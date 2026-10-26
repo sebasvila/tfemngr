@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import {
@@ -15,15 +15,25 @@ export function Layout() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutRequested, setSignOutRequested] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!signOutRequested || session) {
+      return;
+    }
+    setSignOutRequested(false);
+    navigate("/login", { replace: true });
+  }, [navigate, session, signOutRequested]);
 
   async function signOut() {
     setSigningOut(true);
+    setSignOutRequested(true);
     setError(null);
     try {
       await logout();
-      navigate("/login", { replace: true });
     } catch (caught) {
+      setSignOutRequested(false);
       setError(caught instanceof Error ? caught.message : t("problem.INTERNAL_ERROR"));
     } finally {
       setSigningOut(false);

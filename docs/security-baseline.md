@@ -168,4 +168,4 @@ CI gates now include:
 - No WebAuthn, recovery codes, device/session management, or email delivery of activation/reset tokens in Phase 0.
 - Backups are local-volume artifacts until the operator copies them off-host; encryption and retention policy must be applied operationally.
 - API docs are public by default; deployment policy must decide whether to disable them.
-- The CI workflow has not run end to end because the workspace is not a Git repository. Local checks, Compose verification, scans, and SBOM generation passed.
+- <mark class="revision">The remote GitHub Actions workflow passed all jobs on run `40410652469`; local checks, Compose verification, scans, and SBOM generation also passed.</mark>

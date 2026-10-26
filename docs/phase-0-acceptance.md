@@ -7,7 +7,7 @@
 # Phase 0 acceptance record
 
 **Date:** 2026-10-26  
-**Status:** <mark class="revision">Technical acceptance passed; formal product-owner signature pending.</mark>  
+**Status:** <mark class="revision">Technical acceptance passed, including the remote GitHub Actions run; formal product-owner signature pending.</mark>  
 **Scope:** Phase 0 foundation, WP0–WP9.  
 **Plan:** [Phase 0 implementation plan](phase-0-plan.md)  
 **Handoff:** [Phase 1 handoff note](phase-1-handoff.md)  
@@ -37,7 +37,7 @@ The delivered stack itself needs only Docker Engine and Compose. Host Python, No
 
 All thirteen acceptance scenarios in §8 of the plan passed on a clean environment or were covered by an equivalent automated acceptance check. The following governance items remain explicitly open:
 
-1. **Remote CI execution is waived in this workspace.** The workspace is not a Git repository, so the GitHub Actions workflow has not run remotely. The same backend, frontend, contract, Compose, scan, and end-to-end gates were run locally and passed.
+1. **Remote CI passed.** GitHub Actions run [`40410652469`](https://github.com/sebasvila/tfemngr/actions/runs/40410652469) completed successfully for Backend, Frontend, Secret scan, and Containers on commit `1507802`.
 2. **Independent human sign-off is pending.** The demo script is complete and reproducible, but no second human reviewer was available in this environment. The signature block at the end is the remaining governance step.
 3. **Phase 0 roles are code-defined, not database-seeded.** The plan’s “all roles are seeded” wording is satisfied by the code-defined `Role` catalogue and the seven-role authorization matrix; Phase 0 deliberately has no mutable role table.
 
@@ -60,7 +60,7 @@ One defect was found during acceptance and fixed before the final pass:
 | 9 | Backup and restore | Pass | `delivery_smoke.py` verifies a containerized backup, restores into clean replacement volumes, and checks schema, reference rows, people rows, audit history, and a file-volume marker. A stronger drill copied the backup off-volume, ran `down -v`, restored into brand-new `tfemngr_app-data` and `tfemngr_file-data` volumes, started the stack, and verified `0006_outbox_request_id`, 2 years, 4 degrees, 5 areas, 3 teachers, 3 students, 2 external persons, 27 audit events, and `wp9-evidence`. |
 | 10 | Bilingual shell | Pass | 29 frontend tests cover complete Catalan/English catalogues, locale switching and persistence, translated client errors, school-time dates, empty/forbidden/not-found states, keyboard-only flows, and the axe accessibility smoke on login and reference data. |
 | 11 | Container delivery | Pass | Images were built from the repository, all application containers run non-root, the API has no host port, TLS/security headers and CORS pass, and a previous/current tag switch (`acceptance-prev` → `local`) was exercised with readiness checks. |
-| 12 | Quality gates | Pass locally; remote CI waived | `make check`, E2E, delivery smoke, dependency audits, Gitleaks, Trivy, SBOM generation, OpenAPI/client drift, Compose config, and architecture HTML freshness passed. Remote GitHub Actions has not run (no Git remote). |
+| 12 | Quality gates | Pass | Local gates and GitHub Actions run [`40410652469`](https://github.com/sebasvila/tfemngr/actions/runs/40410652469) passed. Backend, Frontend, Secret scan, and Containers jobs completed successfully. |
 | 13 | Scope check | Pass | No thesis, topic, agreement, committee, room, slot, evaluation, or scheduling models or routes exist. The only defence-related entity is the Phase 0 `DefenceCall` container. Deferred items are listed in the plan and handoff note. |
 
 ## 4. Quality gates
@@ -80,13 +80,14 @@ One defect was found during acceptance and fixed before the final pass:
 | OpenAPI | `docs/openapi.json` and `frontend/src/api/schema.d.ts` are current. |
 | Architecture HTML | `tools/architecture-html/build.sh --check` passes; PDF untouched. |
 | Compose | Base and `dev` profiles validate with `docker compose config -q`. |
+| GitHub Actions | Run [`40410652469`](https://github.com/sebasvila/tfemngr/actions/runs/40410652469) passed all four jobs on commit `1507802`. |
 
 ## 5. Definition of Done
 
 The plan’s Appendix A checklist is marked in the plan. The only wording adjustments are:
 
 - “All Phase 0 roles are seeded” is interpreted as the code-defined role catalogue being available and tested; there is intentionally no role database seed.
-- “CI pipeline green” has a remote-execution waiver: the equivalent local gates passed, but the workflow has never run without a Git remote.
+- “CI pipeline green” is satisfied by the successful remote GitHub Actions run; the local equivalents also pass.
 - “Google test path is configured” is satisfied by the validated Google adapter configuration and settings tests; a live Google mailbox send was not attempted because no school credentials were provided.
 
 No undocumented manual step is required to start or restore the system. The bootstrap is deliberately explicit and documented, and the restore/rollback commands are in the runbook and demo script.
@@ -102,7 +103,7 @@ Accepted risks are recorded in the [security baseline](security-baseline.md). Th
 - Development Mailpit uses a `latest` tag and is excluded from production.
 - API docs are reachable through the web edge; deployment policy may restrict them.
 - Field-level API validation text remains server-authored English; stable problem codes and frontend copy are bilingual.
-- Remote CI and independent human sign-off remain governance follow-ups.
+- Remote CI is green; independent human sign-off remains a governance follow-up.
 
 Deferred product work is listed in Appendix C of the plan: thesis/topic workflows, agreements and inscription, committees and scheduling, uploads, plagiarism/format checks, evaluation and results, and the later reporting surfaces. Phase 1 should not rework the Phase 0 foundations.
 

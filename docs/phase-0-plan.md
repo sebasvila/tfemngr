@@ -1,13 +1,13 @@
 # Phase 0 — Foundations: Implementation Plan
 
-**Status:** <mark class="revision">Phase 0 complete; WP0–WP9 implemented and technically accepted locally</mark>  
+**Status:** <mark class="revision">Phase 0 complete; WP0–WP9 implemented and technically accepted; remote CI green</mark>  
 **Date:** 2026-10-26  
 **Source:** [Architecture proposal](./architecture.md), §16 “Delivery roadmap”, Phase 0  
 **Scope:** <mark class="revision">Phase 0 plan and WP0–WP9 implementation/acceptance record</mark>
 
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> All material is new; there is no previous revision to compare against. <mark class="revision">The WP0–WP9 implementation reports, the updated status, and the acceptance checklist are highlighted because they were added after the initial draft.</mark>
+<mark class="revision">New document.</mark> All material is new; there is no previous revision to compare against. <mark class="revision">The WP0–WP9 implementation reports, the updated status, and the acceptance checklist are highlighted because they were added after the initial draft. Historical WP0–WP8 CI notes describe the state at their completion date; the final remote CI result is recorded in WP9.</mark>
 
 </div>
 
@@ -869,7 +869,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 
 <div class="revision">
 
-**Status:** WP8 implemented and verified locally. The CI workflow is ready but has not run because this workspace is not a Git repository.
+**Status:** WP8 implemented and verified. The CI workflow later passed remotely in run `40410652469`.
 
 **WP8 delivered**
 
@@ -888,7 +888,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 |---|---|
 | No high or critical unresolved security finding remains without explicit acceptance. | Trivy fixable gate is 0 on API/worker/web. Full scans report 44 HIGH, 0 CRITICAL unfixed Debian base-utility findings; `docs/security-baseline.md` records the explicit acceptance, rationale, owner, and review point. |
 | Authorization tests cover every Phase 0 role and foundation endpoint. | `test_authorization_matrix.py` parameterizes all seven roles across all eight foundation list endpoints, nested calls, admin/outbox reads, reference/people writes, admin mutations, and test-email enqueue. |
-| The end-to-end smoke test passes in CI. | The committed E2E script ran successfully against a fresh Compose stack and is wired into the containers CI job. CI itself has not run because there is no Git remote. |
+| The end-to-end smoke test passes in CI. | The committed E2E script ran successfully against a fresh Compose stack and is wired into the containers CI job. GitHub Actions run `40410652469` passed the Containers job. |
 | The SQLite concurrency smoke test shows no lock errors under the documented baseline. | `test_sqlite_concurrency.py` passed with 1 writer, 8 readers, 40 writes, and 1,600 reads. |
 | Security headers, CORS, cookie flags, rate limits, lockout, and secret handling are verified. | `test_security.py`, existing identity lockout/rate tests, and the WP7 Compose header/CORS/non-root smoke provide the evidence. |
 | OpenAPI drift and generated-client checks are gates. | `make check` and CI run `tools/openapi/build.py --check` and `npm run api:check`. |
@@ -917,7 +917,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 2. **Rate limiting is process-local.** The supported Phase 0 topology is one API process; a shared limiter is required before horizontal scaling.
 3. **Backups are local and unencrypted at the application layer.** The baseline requires host/volume protection and an encrypted off-host copy before production data is stored.
 4. **`TFEM_SECRET_KEY` rotation remains a planned maintenance operation** because it protects TOTP secrets; the runbook documents the re-enrolment procedure.
-5. **CI status.** Local gates, E2E, scans, and SBOM generation passed. The first push to a Git remote must run the workflow end to end.
+5. **CI status.** Local gates, E2E, scans, and SBOM generation passed, and the first remote GitHub Actions run passed all jobs.
 6. **Cleanup.** The Compose stack and volumes are removed after verification; locally built images and ignored scan artifacts remain.
 
 </div>
@@ -953,7 +953,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 
 <div class="revision">
 
-**Status:** Phase 0 implementation and technical acceptance are complete. The [acceptance record](./phase-0-acceptance.md) records the clean-environment results, quality gates, accepted risks, and the two remaining governance items. CI has still not run remotely because the workspace is not a Git repository.
+**Status:** Phase 0 implementation and technical acceptance are complete. The [acceptance record](./phase-0-acceptance.md) records the clean-environment results, quality gates, accepted risks, and the remaining human sign-off. GitHub Actions run `40410652469` is green.
 
 **WP9 delivered**
 
@@ -970,7 +970,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 | Acceptance criterion | Evidence |
 |---|---|
 | A reviewer who did not implement the phase can follow the demo script. | `docs/demo-script.md` gives exact clean start, bootstrap, E2E, delivery, destructive restore, rollback, and teardown commands. An independent human dry run remains the pending governance sign-off because no second person was available in this environment. |
-| All Definition of Done items are checked or explicitly waived. | The acceptance record and the marked Appendix A checklist show every item. Remote CI is explicitly waived because there is no Git remote; role “seeding” is satisfied by the code-defined, tested role catalogue; live Google delivery was not attempted without school credentials. |
+| All Definition of Done items are checked or explicitly waived. | The acceptance record and the marked Appendix A checklist show every item. Remote CI passed in run `40410652469`; role “seeding” is satisfied by the code-defined, tested role catalogue; live Google delivery was not attempted without school credentials. |
 | No undocumented manual step is required to start or restore the system. | Clean startup is `make up`; bootstrap is documented; E2E and delivery scripts are committed; the destructive restore and rollback are in the demo script and runbook. |
 
 **Acceptance scenarios**
@@ -988,7 +988,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 | 9 | Backup and restore | Pass: off-volume copy, `down -v`, restore into new volumes, schema/data/audit/file verification. |
 | 10 | Bilingual shell | Pass by 29 frontend tests: locale catalogues, switching, translated errors, dates, states, keyboard, axe smoke. |
 | 11 | Container delivery | Pass: images built, non-root, TLS/internal API, tag rollback and readiness. |
-| 12 | Quality gates | Pass locally: `make check`, E2E, delivery smoke, audits, scans, SBOMs, OpenAPI/client, Compose config. Remote CI waived. |
+| 12 | Quality gates | Pass locally and remotely: `make check`, E2E, delivery smoke, audits, scans, SBOMs, OpenAPI/client, Compose config, and GitHub Actions run `40410652469`. |
 | 13 | Scope check | Pass: no Phase 1 domain models or routes; only the Phase 0 defence-call container exists. |
 
 **Verification**
@@ -1004,13 +1004,14 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 | Dependency audits | `pip-audit --skip-editable`: clean. Full `npm audit --audit-level=high`: 0 vulnerabilities. |
 | Secret scan | Gitleaks: no leaks after the reviewed synthetic-test allowlist. |
 | Container scan | Trivy fixable HIGH/CRITICAL: 0 on API, worker, web. Full scan: 44 HIGH, 0 CRITICAL unfixed Debian base findings, explicitly accepted in the security baseline. |
-| SBOMs | CycloneDX 1.7 for API/worker/web: 123/123/73 components. |
+| SBOMs | CycloneDX 1.7 for API/worker/web: 123/123/73 components; uploaded by the successful CI run. |
+| Remote CI | GitHub Actions run [`40410652469`](https://github.com/sebasvila/tfemngr/actions/runs/40410652469): Backend, Frontend, Secret scan, and Containers all passed on commit `1507802`. |
 | Architecture HTML | `tools/architecture-html/build.sh --check` passes; PDF untouched. |
 
 **Notes**
 
 1. **Heartbeat defect.** The destructive drill exposed that `TFEM_RUNTIME_DIR` was documented but ignored by the settings field name. The worker had been logging heartbeat errors to `/tmp/tfemngr`; after the fix, both worker and backup heartbeats are live under `/run/tfemngr` and the delivery smoke rejects stale values.
-2. **CI waiver.** The GitHub Actions workflow is complete but unrun. The local equivalents of every gate passed; the first push to a Git remote must run the workflow end to end.
+2. **CI green.** The GitHub Actions workflow passed all four jobs on run `40410652469`. The initial run exposed an invalid Trivy action tag and a logout-state race; both were fixed before the green run.
 3. **Sign-off.** Technical acceptance is complete. The product-owner and independent-reviewer signatures remain open governance items; the acceptance record leaves them explicitly blank rather than claiming a human signature.
 4. **Cleanup.** The Compose stack and volumes are removed after acceptance; locally built images and ignored scan artifacts remain.
 5. **Phase 1.** Phase 1 can start against the handoff note while the governance signatures are collected. It should not rework the Phase 0 contracts.
@@ -1158,7 +1159,7 @@ Deferred items are expected: bulk registrar CSV, committee and scheduling engine
 - [x] Workstation prerequisites verified, installed where needed, and documented.
 - [x] Node LTS installed locally, pinned in the project, and not sourced from the Debian `nodejs` package.
 - [x] Repository layout and local development commands documented.
-- [x] CI pipeline green for backend, frontend, migrations, and contract checks. **Remote execution waived:** no Git repository/remote; the equivalent local gates passed.
+- [x] CI pipeline green for backend, frontend, migrations, and contract checks. GitHub Actions run `40410652469` passed all jobs; local checks also pass.
 - [x] API, worker, and SPA run together.
 - [x] Health and readiness endpoints work.
 - [x] Initial Alembic migration applies to an empty database.

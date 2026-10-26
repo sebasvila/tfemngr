@@ -7,7 +7,7 @@
 # Phase 1 handoff note
 
 **Date:** 2026-10-26  
-**Phase 0 status:** Technical acceptance passed; remote CI execution and formal owner signature are the remaining governance items.  
+**Phase 0 status:** Technical acceptance passed, including the remote GitHub Actions run; formal owner signature remains the governance item.  
 **Acceptance record:** [Phase 0 acceptance record](phase-0-acceptance.md)  
 **Reviewer demo:** [Demo script](demo-script.md)
 
@@ -81,7 +81,7 @@ See the [security baseline](security-baseline.md) and the plan’s Appendix C fo
 ## 5. Recommended Phase 1 start
 
 1. Hold the Phase 0 handoff review using the [demo script](demo-script.md).
-2. Get the two pending signatures in the acceptance record and run the GitHub Actions workflow once a Git remote exists.
+2. Collect the pending independent-reviewer and owner signatures in the acceptance record; the remote CI workflow is already green.
 3. Add the Phase 1 domain model and migrations behind the existing permissions, audit, and outbox boundaries.
 4. Extend the authorization matrix before exposing Phase 1 routes.
 5. Reuse the generated API client and bilingual resource catalogue for every new screen.

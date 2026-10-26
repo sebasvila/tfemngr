@@ -1,0 +1,14 @@
+title = "TFEMngr secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test passwords, test fixtures, and documentation placeholders are not production secrets."
+paths = [
+  '''tests/.*''',
+  '''tools/e2e/.*''',
+  '''docs/.*''',
+  '''frontend/.*\.test\.tsx''',
+  '''\.env\.example''',
+]

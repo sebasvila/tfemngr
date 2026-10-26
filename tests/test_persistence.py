@@ -1,0 +1,260 @@
+"""Persistence, identifier, seed, and migration tests."""
+
+from __future__ import annotations
+
+import time
+from datetime import UTC
+from uuid import RFC_4122, UUID
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import inspect, select, text, update
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm.exc import StaleDataError
+
+from backend.cli.seed import FOUNDATION_SETTINGS, seed_database
+from backend.config import Settings
+from backend.main import create_app
+from backend.modules.admin.models import FoundationSetting
+from backend.modules.admin.repository import SettingRepository
+from backend.modules.people.models import ExternalPerson, Student, Teacher, TeacherArea
+from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, KnowledgeArea, Term
+from backend.platform.db import Database
+from backend.platform.schema import (
+    ALEMBIC_INI,
+    SchemaMismatchError,
+    inspect_schema,
+    require_current_schema,
+)
+from backend.shared.ids import new_uuid7, new_uuid7_str
+from backend.shared.time import utc_now
+
+
+def test_uuid7_has_version_variant_and_timestamp() -> None:
+    before = time.time_ns() // 1_000_000
+    identifiers = [new_uuid7() for _ in range(100)]
+    after = time.time_ns() // 1_000_000
+
+    assert len(set(identifiers)) == len(identifiers)
+    for identifier in identifiers:
+        assert identifier.version == 7
+        assert identifier.variant == RFC_4122
+        timestamp_ms = (identifier.int >> 80) & ((1 << 48) - 1)
+        assert before <= timestamp_ms <= after
+
+
+def test_uuid7_text_round_trip() -> None:
+    value = new_uuid7_str()
+
+    assert str(UUID(value)) == value
+
+
+def test_utc_now_is_timezone_aware() -> None:
+    value = utc_now()
+
+    assert value.tzinfo is UTC
+
+
+def test_sqlite_pragmas_are_applied(database: Database) -> None:
+    with database.write_engine.connect() as connection:
+        assert connection.exec_driver_sql("PRAGMA journal_mode").scalar_one() == "wal"
+        assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
+        assert connection.exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 5000
+        assert connection.exec_driver_sql("PRAGMA synchronous").scalar_one() == 2
+
+    with database.read_engine.connect() as connection:
+        assert connection.exec_driver_sql("PRAGMA query_only").scalar_one() == 1
+
+
+def test_read_session_cannot_write(database: Database) -> None:
+    with pytest.raises(OperationalError, match="readonly"), database.read_session() as session:
+        session.execute(
+            text(
+                "INSERT INTO admin_setting "
+                "(id, key, value, version, created_at, updated_at) "
+                "VALUES ('read-only-test', 'read-only-test', 'x', 1, "
+                "'2026-01-01 00:00:00', '2026-01-01 00:00:00')"
+            )
+        )
+
+
+def test_write_session_commits(database: Database) -> None:
+    with database.write_session() as session:
+        SettingRepository(session).create(key="test.committed", value="yes")
+
+    with database.read_session() as session:
+        setting = SettingRepository(session).get_by_key("test.committed")
+
+    assert setting is not None
+    assert setting.value == "yes"
+    assert setting.version == 1
+    assert setting.created_at.tzinfo is not None
+    assert setting.updated_at.tzinfo is not None
+
+
+def test_failed_transaction_leaves_no_partial_write(database: Database) -> None:
+    with pytest.raises(RuntimeError, match="abort"), database.write_session() as session:
+        SettingRepository(session).create(key="test.rollback", value="no")
+        raise RuntimeError("abort")
+
+    with database.read_session() as session:
+        assert SettingRepository(session).get_by_key("test.rollback") is None
+
+
+def test_optimistic_concurrency_rejects_stale_write(database: Database) -> None:
+    with pytest.raises(StaleDataError), database.write_session() as session:
+        repository = SettingRepository(session)
+        setting = repository.create(key="test.concurrent", value="first")
+        session.execute(
+            update(FoundationSetting)
+            .where(FoundationSetting.id == setting.id)
+            .values(version=FoundationSetting.version + 1)
+            .execution_options(synchronize_session=False)
+        )
+        setting.value = "second"
+
+    with database.read_session() as session:
+        assert SettingRepository(session).get_by_key("test.concurrent") is None
+
+
+def test_seed_is_idempotent(database: Database) -> None:
+    first = seed_database(database)
+    second = seed_database(database)
+
+    assert first.created == len(FOUNDATION_SETTINGS)
+    assert first.total == len(FOUNDATION_SETTINGS)
+    assert second.created == 0
+    assert second.total == len(FOUNDATION_SETTINGS)
+
+    with database.read_session() as session:
+        settings = SettingRepository(session).list_all()
+        assert {setting.key for setting in settings} == {key for key, _, _ in FOUNDATION_SETTINGS}
+
+
+def test_seed_repairs_changed_values(database: Database) -> None:
+    seed_database(database)
+    with database.write_session() as session:
+        setting = SettingRepository(session).get_by_key("foundation.site_name")
+        assert setting is not None
+        setting.value = "Wrong name"
+
+    result = seed_database(database)
+
+    assert result.created == 0
+    with database.read_session() as session:
+        setting = SettingRepository(session).get_by_key("foundation.site_name")
+        assert setting is not None
+        assert setting.value == "TFEMngr"
+        assert setting.version > 1
+
+
+def test_seed_reference_and_people_data_is_idempotent(database: Database) -> None:
+    first = seed_database(database)
+    second = seed_database(database)
+
+    assert first.reference_created == 9
+    assert first.reference_total == 9
+    assert first.people_created == 5
+    assert first.people_total == 5
+    assert second.reference_created == 0
+    assert second.people_created == 0
+    assert second.reference_total == 9
+    assert second.people_total == 5
+
+    with database.read_session() as session:
+        degrees = session.scalars(select(Degree).order_by(Degree.code)).all()
+        assert {degree.level for degree in degrees} == {"UNDERGRADUATE", "MASTER"}
+        teachers = session.scalars(select(Teacher).order_by(Teacher.email)).all()
+        students = session.scalars(select(Student).order_by(Student.email)).all()
+        external = session.scalars(select(ExternalPerson)).all()
+        assert len(teachers) == 2
+        assert len(students) == 2
+        assert len(external) == 1
+        assert session.scalar(select(AcademicYear).where(AcademicYear.code == "2026-2027"))
+        assert session.scalar(select(Term).where(Term.code == "T2"))
+        assert session.scalar(select(DefenceCall).where(DefenceCall.code == "T2-ORD"))
+        assert session.scalar(select(KnowledgeArea).where(KnowledgeArea.code == "CS"))
+        assert session.scalar(select(TeacherArea)) is not None
+
+
+def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "head")
+
+    database = Database(database_url)
+    try:
+        status = inspect_schema(database)
+        with database.read_engine.connect() as connection:
+            tables = set(inspect(connection).get_table_names())
+            user_columns = {
+                column["name"] for column in inspect(connection).get_columns("auth_user")
+            }
+            outbox_columns = {
+                column["name"] for column in inspect(connection).get_columns("outbox_event")
+            }
+        assert status.is_current
+        assert status.current_revision == "0006_outbox_request_id"
+        assert "locale" in user_columns
+        assert "request_id" in outbox_columns
+        assert "admin_setting" in tables
+        assert "auth_user" in tables
+        assert "auth_session" in tables
+        assert "auth_token" in tables
+        assert "auth_role_assignment" in tables
+        assert "audit_event" in tables
+        assert "academic_year" in tables
+        assert "term" in tables
+        assert "degree" in tables
+        assert "knowledge_area" in tables
+        assert "defence_call" in tables
+        assert "teacher" in tables
+        assert "student" in tables
+        assert "external_person" in tables
+        assert "outbox_event" in tables
+        assert "email_delivery" in tables
+        assert "alembic_version" in tables
+    finally:
+        database.dispose()
+
+
+def test_migration_can_downgrade(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "head")
+    command.downgrade(config, "base")
+
+    database = Database(database_url)
+    try:
+        with database.read_engine.connect() as connection:
+            tables = set(inspect(connection).get_table_names())
+        assert "admin_setting" not in tables
+        assert "auth_user" not in tables
+        assert "audit_event" not in tables
+    finally:
+        database.dispose()
+
+
+def test_unmigrated_database_is_rejected(database_url: str) -> None:
+    database = Database(database_url)
+    try:
+        with pytest.raises(SchemaMismatchError, match="alembic upgrade head"):
+            require_current_schema(database)
+    finally:
+        database.dispose()
+
+
+def test_app_refuses_to_start_without_migration(database_url: str) -> None:
+    settings = Settings(
+        environment="test",
+        database_url=database_url,
+        secret_key=SecretStr("test-only-secret"),
+        log_level="WARNING",
+    )
+    app = create_app(settings)
+
+    with pytest.raises(SchemaMismatchError, match="alembic upgrade head"), TestClient(app):
+        pass

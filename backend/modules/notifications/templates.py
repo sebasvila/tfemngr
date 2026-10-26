@@ -1,0 +1,103 @@
+"""Small versioned notification template catalogue.
+
+Phase 0 ships one operational test template in Catalan and English. Later work
+packages add domain templates without changing the outbox contract: the event
+records a template key and version, and the worker renders it just before send.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from backend.modules.notifications.contracts import EmailLocale
+from backend.platform.mail import EmailMessage
+from backend.shared.time import utc_now
+
+TEST_TEMPLATE_KEY = "test-message"
+TEST_TEMPLATE_VERSION = 1
+
+
+class TemplateNotFoundError(LookupError):
+    """Raised when an outbox event references an unknown template version."""
+
+
+@dataclass(frozen=True)
+class EmailTemplate:
+    """Localized subject and text body for one template version."""
+
+    key: str
+    version: int
+    subjects: dict[EmailLocale, str]
+    bodies: dict[EmailLocale, str]
+
+
+TEST_MESSAGE_TEMPLATE = EmailTemplate(
+    key=TEST_TEMPLATE_KEY,
+    version=TEST_TEMPLATE_VERSION,
+    subjects={
+        EmailLocale.CA: "TFEMngr — missatge de prova",
+        EmailLocale.EN: "TFEMngr — test message",
+    },
+    bodies={
+        EmailLocale.CA: (
+            "Hola,\n\n"
+            "Aquest és un missatge de prova de TFEMngr. Si el rebeu, la cua "
+            "transaccional i el treballador de correu funcionen correctament.\n\n"
+            "Destinatari: {recipient}\n"
+            "Data: {sent_at}\n\n"
+            "Aquest correu forma part de la configuració inicial del sistema."
+        ),
+        EmailLocale.EN: (
+            "Hello,\n\n"
+            "This is a test message from TFEMngr. If you receive it, the "
+            "transactional outbox and the email worker are working correctly.\n\n"
+            "Recipient: {recipient}\n"
+            "Date: {sent_at}\n\n"
+            "This message is part of the initial system verification."
+        ),
+    },
+)
+
+_TEMPLATES: dict[tuple[str, int], EmailTemplate] = {
+    (template.key, template.version): template for template in (TEST_MESSAGE_TEMPLATE,)
+}
+
+
+def render_template(
+    *,
+    template_key: str,
+    template_version: int,
+    locale: EmailLocale,
+    variables: dict[str, str],
+    sent_at: datetime | None = None,
+) -> EmailMessage:
+    """Render one template version for transport."""
+
+    template = _TEMPLATES.get((template_key, template_version))
+    if template is None:
+        raise TemplateNotFoundError(
+            f"unknown notification template {template_key!r} version {template_version}"
+        )
+
+    subject_template = template.subjects.get(locale)
+    body_template = template.bodies.get(locale)
+    if subject_template is None or body_template is None:
+        raise TemplateNotFoundError(
+            f"template {template_key!r} version {template_version} "
+            f"has no {locale.value} translation"
+        )
+
+    render_values = {
+        "app_name": "TFEMngr",
+        "sent_at": (sent_at or utc_now()).isoformat(),
+        **variables,
+    }
+    recipient = render_values.get("recipient")
+    if not recipient:
+        raise ValueError("the notification recipient is missing")
+    return EmailMessage(
+        recipient=str(recipient),
+        subject=subject_template.format_map(render_values),
+        text_body=body_template.format_map(render_values),
+    )

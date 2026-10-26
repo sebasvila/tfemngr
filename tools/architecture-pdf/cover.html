@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{{EYEBROW}} — {{TITLE}}</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body {
+    width: 210mm;
+    height: 297mm;
+    margin: 0;
+    padding: 0;
+    background: #071a2b;
+    color: #eef6ff;
+    font-family: "IBM Plex Sans", "DejaVu Sans", sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cover {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    padding: 22mm 21mm 18mm;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(circle at 93% 7%, rgba(68, 157, 255, .40) 0, rgba(68, 157, 255, 0) 30%),
+      radial-gradient(circle at 4% 96%, rgba(27, 104, 172, .34) 0, rgba(27, 104, 172, 0) 34%),
+      linear-gradient(158deg, #071a2b 0%, #0a223a 56%, #0b2b4a 100%);
+  }
+  .cover::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, .048) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .048) 1px, transparent 1px);
+    background-size: 14mm 14mm;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .9), transparent 86%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .9), transparent 86%);
+    pointer-events: none;
+  }
+  .cover::after {
+    content: "";
+    position: absolute;
+    right: -58mm;
+    bottom: -88mm;
+    width: 194mm;
+    height: 194mm;
+    border: 1px solid rgba(139, 199, 255, .23);
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 18mm rgba(79, 158, 255, .042),
+      0 0 0 38mm rgba(79, 158, 255, .025);
+    pointer-events: none;
+  }
+  .inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10mm;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 4mm;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 11.5mm;
+    height: 11.5mm;
+    border-radius: 2.8mm;
+    background: #4da3ff;
+    color: #071a2b;
+    font-size: 5.4mm;
+    font-weight: 700;
+    letter-spacing: -.04em;
+  }
+  .brand-copy {
+    font-size: 2.9mm;
+    line-height: 1.45;
+    letter-spacing: .10em;
+    text-transform: uppercase;
+    color: #b4d3ec;
+  }
+  .brand-copy strong {
+    display: block;
+    color: #ffffff;
+    font-size: 3.8mm;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: none;
+  }
+  .status {
+    padding: 2.4mm 4.4mm;
+    border: 1px solid rgba(151, 207, 255, .36);
+    border-radius: 99mm;
+    background: rgba(83, 163, 255, .09);
+    color: #dcefff;
+    font-size: 2.8mm;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .hero {
+    margin-top: 27mm;
+  }
+  .eyebrow {
+    margin: 0 0 5.5mm;
+    color: #7fc0ff;
+    font-size: 3.7mm;
+    font-weight: 600;
+    letter-spacing: .20em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0;
+    max-width: 166mm;
+    color: #ffffff;
+    font-size: 16.6mm;
+    font-weight: 600;
+    letter-spacing: -.038em;
+    line-height: 1.055;
+    text-wrap: balance;
+  }
+  .rule {
+    width: 29mm;
+    height: 1.15mm;
+    margin: 9mm 0 7mm;
+    border-radius: 2mm;
+    background: #4da3ff;
+  }
+  .subtitle {
+    max-width: 144mm;
+    margin: 0;
+    color: #c9def2;
+    font-size: 5.0mm;
+    font-weight: 400;
+    line-height: 1.45;
+    letter-spacing: -.005em;
+  }
+  .summary {
+    max-width: 151mm;
+    margin: 8mm 0 0;
+    color: #a9c7df;
+    font-size: 4.0mm;
+    line-height: 1.58;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.6mm;
+    margin-top: 8mm;
+  }
+  .tag {
+    padding: 2.2mm 3.4mm;
+    border: 1px solid rgba(142, 186, 225, .23);
+    border-radius: 2mm;
+    background: rgba(255, 255, 255, .035);
+    color: #bdd8ef;
+    font-size: 3.0mm;
+    letter-spacing: .035em;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5.5mm 9mm;
+    margin-top: auto;
+    padding-top: 8mm;
+    border-top: 1px solid rgba(165, 206, 242, .20);
+  }
+  .fact span {
+    display: block;
+    margin-bottom: 1.5mm;
+    color: #7fa6c6;
+    font-size: 2.65mm;
+    font-weight: 600;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .fact strong {
+    color: #eaf5ff;
+    font-size: 3.65mm;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10mm;
+    margin-top: 9mm;
+    padding-top: 5mm;
+    border-top: 1px solid rgba(165, 206, 242, .14);
+    color: #84a8c4;
+    font-size: 2.75mm;
+    line-height: 1.5;
+  }
+  .footer code {
+    color: #a8c8e2;
+    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-size: 2.7mm;
+  }
+  .footer .right { text-align: right; }
+</style>
+</head>
+<body>
+  <div class="cover">
+    <div class="inner">
+      <div class="top">
+        <div class="brand">
+          <div class="mark">TM</div>
+          <div class="brand-copy">
+            Thesis Management
+            <strong>Architecture proposal</strong>
+          </div>
+        </div>
+        <div class="status">{{STATUS}}</div>
+      </div>
+
+      <div class="hero">
+        <p class="eyebrow">{{EYEBROW}}</p>
+        <h1>{{TITLE}}</h1>
+        <div class="rule"></div>
+        <p class="subtitle">A modular monolith for the complete thesis lifecycle, from topic proposal to evaluated thesis and public release.</p>
+        <p class="summary">This proposal defines the domain model, workflows, interfaces, operating rules, and delivery path for a single-school thesis management application. It treats academic policy, committee work, confidentiality, and the registrar boundary as first-class parts of the design.</p>
+        <div class="tags">
+          <span class="tag">React SPA</span>
+          <span class="tag">FastAPI</span>
+          <span class="tag">SQLite · WAL</span>
+          <span class="tag">{{SECTIONS}} sections · {{DIAGRAMS}} diagrams</span>
+        </div>
+      </div>
+
+      <div class="facts">
+        <div class="fact">
+          <span>Document status</span>
+          <strong>{{STATUS}}</strong>
+        </div>
+        <div class="fact">
+          <span>Date</span>
+          <strong>{{DATE}}</strong>
+        </div>
+        <div class="fact">
+          <span>Source of truth</span>
+          <strong><code>{{SOURCE}}</code></strong>
+        </div>
+        <div class="fact">
+          <span>Requirements</span>
+          <strong><code>{{REQUIREMENTS}}</code></strong>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>Generated from the Markdown architecture source.<br />Do not edit the PDF directly.</div>
+        <div class="right">Single-school deployment<br />Degree and master programmes</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

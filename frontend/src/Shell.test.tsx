@@ -1,0 +1,441 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as axe from "axe-core";
+import { createMemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import App from "./App";
+import { routes } from "./app/routes";
+import type { Role } from "./auth/session";
+import { catalan, english } from "./i18n/resources";
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function requestOf(input: RequestInfo | URL, init?: RequestInit): Request {
+  return input instanceof Request ? input : new Request(String(input), init);
+}
+
+const readiness = {
+  status: "ok",
+  service: "api",
+  version: "0.1.0",
+  checks: { database: "ok", schema_revision: "0006_outbox_request_id" },
+};
+
+const systemInfo = {
+  name: "TFEMngr",
+  version: "0.1.0",
+  environment: "test",
+  api_version: "v1",
+  server_time: "2026-10-26T16:00:00Z",
+};
+
+function userFor(role: Role, locale: "ca" | "en" = "en") {
+  return {
+    id: `user-${role}`,
+    email: `${role.toLowerCase()}@example.com`,
+    display_name: role,
+    locale,
+    status: "ACTIVE",
+    roles: [role],
+    version: 1,
+    must_change_password: false,
+    mfa_enabled: role === "SUPERUSER",
+    last_login_at: "2026-10-26T15:00:00Z",
+    created_at: "2026-10-26T14:00:00Z",
+    updated_at: "2026-10-26T15:00:00Z",
+  };
+}
+
+function sessionFor(role: Role, locale: "ca" | "en" = "en") {
+  return {
+    user: userFor(role, locale),
+    next_step: null,
+    csrf_token: "csrf-token",
+    expires_at: "2026-10-27T08:00:00Z",
+  };
+}
+
+function renderPath(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  return render(<App router={router} />);
+}
+
+function installShellFetch(session: unknown | null) {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = requestOf(input, init);
+    const path = new URL(request.url).pathname;
+    if (path === "/api/v1/auth/session") {
+      return session ? jsonResponse(session) : jsonResponse({}, 401);
+    }
+    if (path === "/health/ready") {
+      return jsonResponse(readiness);
+    }
+    if (path === "/api/v1/system/info") {
+      return jsonResponse(systemInfo);
+    }
+    return jsonResponse({}, 404);
+  });
+}
+
+async function tabTo(
+  user: ReturnType<typeof userEvent.setup>,
+  predicate: (element: Element | null) => boolean,
+  maxTabs = 80,
+) {
+  for (let index = 0; index < maxTabs; index += 1) {
+    await user.tab();
+    if (predicate(document.activeElement)) {
+      return document.activeElement;
+    }
+  }
+  throw new Error(`Could not reach the requested element after ${maxTabs} tabs`);
+}
+
+function isInputNamed(name: string) {
+  return (element: Element | null) =>
+    element instanceof HTMLInputElement && element.name === name;
+}
+
+function isButtonNamed(name: string) {
+  return (element: Element | null) =>
+    element instanceof HTMLButtonElement && element.textContent?.trim() === name;
+}
+
+describe("WP6 role shell, locale switching, keyboard, and accessibility", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+  it.each([
+    ["STUDENT", "Student workspace", []],
+    ["PLAIN", "Teacher workspace", []],
+    ["VICEDEAN", "Vice-dean workspace", []],
+    ["DEGREE_COORDINATOR", "Degree coordinator workspace", []],
+    ["CLERK_PLAIN", "Clerk workspace", ["Reference data", "People"]],
+    [
+      "CLERK_ADMIN",
+      "Clerk administration",
+      ["Reference data", "People", "Outbox", "Accounts"],
+    ],
+    [
+      "SUPERUSER",
+      "System administration",
+      ["Reference data", "People", "Outbox", "Accounts"],
+    ],
+  ] as const)(
+    "renders the %s home and navigation",
+    async (role, heading, allowedLinks) => {
+      vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+      renderPath("/");
+
+      expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
+      const nav = screen.getByRole("navigation", { name: "Primary" });
+      const allAdminLinks = ["Reference data", "People", "Outbox", "Accounts"];
+      for (const name of allAdminLinks) {
+        const link = within(nav).queryByRole("link", { name });
+        if (allowedLinks.includes(name as never)) {
+          expect(link).toBeInTheDocument();
+        } else {
+          expect(link).not.toBeInTheDocument();
+        }
+      }
+      expect(within(nav).getByRole("link", { name: "Security" })).toBeInTheDocument();
+      expect(within(nav).getByRole("link", { name: "API reference" })).toBeInTheDocument();
+    },
+  );
+
+  it("shows forbidden and not-found states", async () => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));
+    const forbidden = renderPath("/admin/users");
+    expect(
+      await screen.findByRole("heading", { name: "Not available for this account" }),
+    ).toBeInTheDocument();
+    forbidden.unmount();
+
+    vi.stubGlobal("fetch", installShellFetch(null));
+    renderPath("/missing-page");
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  });
+
+  it("gives plain clerks read-only foundation access", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") {
+        return jsonResponse(sessionFor("CLERK_PLAIN"));
+      }
+      if (path === "/api/v1/academic-years") {
+        return jsonResponse({
+          items: [
+            {
+              id: "year-1",
+              code: "2026-2027",
+              name: "Academic year 2026-2027",
+              starts_on: "2026-09-01",
+              ends_on: "2027-08-31",
+              status: "ACTIVE",
+              version: 1,
+              created_at: "2026-10-26T14:00:00Z",
+              updated_at: "2026-10-26T14:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      if (path === "/api/v1/terms") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/health/ready") {
+        return jsonResponse(readiness);
+      }
+      if (path === "/api/v1/system/info") {
+        return jsonResponse(systemInfo);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPath("/admin/reference");
+    expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
+    expect(
+      await screen.findByText("Read-only access. A clerk administrator can make changes."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Disable" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Outbox" })).not.toBeInTheDocument();
+  });
+
+  it("has complete Catalan and English translation resources", () => {
+    const englishKeys = Object.keys(english).sort();
+    const catalanKeys = Object.keys(catalan).sort();
+    expect(catalanKeys).toEqual(englishKeys);
+    for (const key of englishKeys) {
+      expect(catalan[key as keyof typeof catalan].trim()).not.toBe("");
+    }
+  });
+
+  it("restores the saved account locale after sign-in", async () => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER", "ca")));
+    renderPath("/");
+
+    expect(
+      await screen.findByRole("heading", { name: "Administració del sistema" }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem("tfemngr.locale")).toBe("ca");
+    expect(document.documentElement.lang).toBe("ca");
+  });
+
+  it("switches locale, persists it, and calls the account preference endpoint", async () => {
+    let patchBody: unknown = null;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") {
+        return jsonResponse(sessionFor("SUPERUSER", "en"));
+      }
+      if (path === "/api/v1/auth/preferences") {
+        patchBody = await request.clone().json();
+        return jsonResponse(sessionFor("SUPERUSER", "ca"));
+      }
+      if (path === "/health/ready") {
+        return jsonResponse(readiness);
+      }
+      if (path === "/api/v1/system/info") {
+        return jsonResponse(systemInfo);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPath("/");
+    expect(await screen.findByRole("heading", { name: "System administration" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "ca" } });
+
+    expect(
+      await screen.findByRole("heading", { name: "Administració del sistema" }),
+    ).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    expect(within(nav).getByRole("link", { name: "Dades de referència" })).toBeInTheDocument();
+    expect(patchBody).toEqual({ locale: "ca" });
+    expect(window.localStorage.getItem("tfemngr.locale")).toBe("ca");
+    expect(document.documentElement.lang).toBe("ca");
+  });
+
+  it("persists an anonymous locale change without calling the API", async () => {
+    const fetchMock = installShellFetch(null);
+    vi.stubGlobal("fetch", fetchMock);
+    renderPath("/login");
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "ca" } });
+
+    expect(await screen.findByRole("heading", { name: "Inicia la sessió" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("tfemngr.locale")).toBe("ca");
+    expect(
+      fetchMock.mock.calls.some(([input, init]) => {
+        const request = requestOf(input, init);
+        return new URL(request.url).pathname === "/api/v1/auth/preferences";
+      }),
+    ).toBe(false);
+  });
+
+  it("shows a translated client-side form error", async () => {
+    vi.stubGlobal("fetch", installShellFetch(null));
+    renderPath("/activate");
+
+    expect(await screen.findByRole("heading", { name: "Activate account" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Single-use token"), {
+      target: { value: "x".repeat(32) },
+    });
+    fireEvent.change(screen.getByLabelText("New password"), {
+      target: { value: "Password-One-123!" },
+    });
+    fireEvent.change(screen.getByLabelText("Repeat new password"), {
+      target: { value: "Password-Two-123!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Activate account" }));
+
+    expect(
+      await screen.findByText("The password and confirmation do not match."),
+    ).toBeInTheDocument();
+  });
+
+  it("supports a keyboard-only login flow", { timeout: 20_000 }, async () => {
+    const user = userEvent.setup();
+    let loginBody: unknown = null;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") {
+        return jsonResponse({}, 401);
+      }
+      if (path === "/api/v1/auth/login") {
+        loginBody = await request.clone().json();
+        return jsonResponse(sessionFor("SUPERUSER"));
+      }
+      if (path === "/health/ready") {
+        return jsonResponse(readiness);
+      }
+      if (path === "/api/v1/system/info") {
+        return jsonResponse(systemInfo);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderPath("/login");
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    await tabTo(user, isInputNamed("email"));
+    await user.keyboard("keyboard@example.com");
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("Password"));
+    await user.keyboard("Keyboard-Horse-2026!Aa");
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Sign in" }));
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => {
+      expect(loginBody).toEqual({
+        email: "keyboard@example.com",
+        password: "Keyboard-Horse-2026!Aa",
+      });
+    });
+  });
+
+  it("supports a keyboard-only foundation create flow", { timeout: 20_000 }, async () => {
+    const user = userEvent.setup();
+    let degreeBody: unknown = null;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") {
+        return jsonResponse(sessionFor("SUPERUSER"));
+      }
+      if (path === "/api/v1/academic-years") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/terms") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/degrees" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
+      }
+      if (path === "/api/v1/degrees" && request.method === "POST") {
+        degreeBody = await request.clone().json();
+        return jsonResponse({
+          id: "degree-keyboard",
+          code: "KBD",
+          name: "Keyboard degree",
+          level: "UNDERGRADUATE",
+          status: "ACTIVE",
+          version: 1,
+          created_at: "2026-10-26T16:00:00Z",
+          updated_at: "2026-10-26T16:00:00Z",
+        });
+      }
+      if (path === "/health/ready") {
+        return jsonResponse(readiness);
+      }
+      if (path === "/api/v1/system/info") {
+        return jsonResponse(systemInfo);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderPath("/admin/reference");
+
+    expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
+    await tabTo(user, isButtonNamed("Degrees"));
+    await user.keyboard("{Enter}");
+    await tabTo(user, isInputNamed("code"));
+    await user.keyboard("KBD");
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+    await user.keyboard("Keyboard degree");
+    await tabTo(user, isButtonNamed("Save changes"));
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => {
+      expect(degreeBody).toEqual({
+        code: "KBD",
+        name: "Keyboard degree",
+        level: "UNDERGRADUATE",
+      });
+    });
+  });
+
+  it("passes an accessibility smoke check on login and reference data", { timeout: 30_000 }, async () => {
+    vi.stubGlobal("fetch", installShellFetch(null));
+    const login = renderPath("/login");
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    const loginResults = await axe.run(login.container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(loginResults.violations).toEqual([]);
+    login.unmount();
+
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER")));
+    const reference = renderPath("/admin/reference");
+    expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
+    const referenceResults = await axe.run(reference.container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(referenceResults.violations).toEqual([]);
+  });
+});

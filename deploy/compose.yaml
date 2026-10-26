@@ -1,0 +1,226 @@
+name: tfemngr
+
+x-app-environment: &app-environment
+  TFEM_ENVIRONMENT: development
+  TFEM_LOG_LEVEL: INFO
+  TFEM_TIMEZONE: Europe/Andorra
+  TFEM_DATABASE_URL: sqlite:////data/tfemngr.db
+  TFEM_RUNTIME_DIR: /run/tfemngr
+  TFEM_FILES_ROOT: /files
+  TFEM_BACKUP_ROOT: /backups
+  TFEM_BACKUP_RETENTION: "7"
+  TFEM_BACKUP_INTERVAL_SECONDS: "86400"
+  TFEM_WEB_ORIGINS: http://localhost:5173,http://localhost:8080,https://localhost:8443,http://127.0.0.1:5173,http://127.0.0.1:8080,https://127.0.0.1:8443
+  TFEM_SECRET_KEY: ${TFEM_SECRET_KEY:-dev-only-change-me}
+  TFEM_SMTP_HOST: ${TFEM_SMTP_HOST:-mailpit}
+  TFEM_SMTP_PORT: ${TFEM_SMTP_PORT:-1025}
+  TFEM_SMTP_FROM: ${TFEM_SMTP_FROM:-tfemngr@example.test}
+  TFEM_EMAIL_TRANSPORT: ${TFEM_EMAIL_TRANSPORT:-mailpit}
+  TFEM_SMTP_SECURITY: ${TFEM_SMTP_SECURITY:-none}
+  TFEM_SMTP_USERNAME: ${TFEM_SMTP_USERNAME:-}
+  TFEM_SMTP_PASSWORD: ${TFEM_SMTP_PASSWORD:-}
+  TFEM_OUTBOX_POLL_INTERVAL_SECONDS: "2"
+
+x-api-build: &api-build
+  context: ..
+  dockerfile: backend/Dockerfile
+  args:
+    APP_VERSION: "0.1.0"
+    APP_REVISION: ${TFEM_IMAGE_TAG:-local}
+
+x-worker-build: &worker-build
+  context: ..
+  dockerfile: worker/Dockerfile
+  args:
+    APP_VERSION: "0.1.0"
+    APP_REVISION: ${TFEM_IMAGE_TAG:-local}
+
+x-web-build: &web-build
+  context: ..
+  dockerfile: frontend/Dockerfile
+  args:
+    APP_VERSION: "0.1.0"
+    APP_REVISION: ${TFEM_IMAGE_TAG:-local}
+
+x-service-security: &service-security
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  migrate:
+    <<: *service-security
+    image: tfemngr-api:${TFEM_IMAGE_TAG:-local}
+    build: *api-build
+    environment: *app-environment
+    volumes:
+      - app-data:/data
+    networks:
+      - backend
+    command:
+      [
+        "sh",
+        "-c",
+        "alembic -c alembic.ini upgrade head && python -m backend.cli.seed",
+      ]
+    restart: "no"
+
+  api:
+    <<: *service-security
+    image: tfemngr-api:${TFEM_IMAGE_TAG:-local}
+    build: *api-build
+    environment: *app-environment
+    volumes:
+      - app-data:/data
+      - file-data:/files
+      - runtime-data:/run/tfemngr
+    networks:
+      - backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).read()",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  worker:
+    <<: *service-security
+    image: tfemngr-worker:${TFEM_IMAGE_TAG:-local}
+    build: *worker-build
+    environment: *app-environment
+    volumes:
+      - app-data:/data
+      - file-data:/files
+      - runtime-data:/run/tfemngr
+    networks:
+      - backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, time; p = '/run/tfemngr/worker-heartbeat'; raise SystemExit(0 if os.path.exists(p) and time.time() - os.path.getmtime(p) < 45 else 1)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  backup:
+    <<: *service-security
+    image: tfemngr-api:${TFEM_IMAGE_TAG:-local}
+    build: *api-build
+    environment: *app-environment
+    volumes:
+      - app-data:/data:ro
+      - file-data:/files:ro
+      - backup-data:/backups
+      - runtime-data:/run/tfemngr
+    networks:
+      - backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command:
+      [
+        "python",
+        "-m",
+        "backend.cli.backup",
+        "sidecar",
+        "--database-url",
+        "sqlite:////data/tfemngr.db",
+        "--files",
+        "/files",
+        "--backups",
+        "/backups",
+        "--heartbeat",
+        "/run/tfemngr/backup-heartbeat",
+      ]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os, time; p = '/run/tfemngr/backup-heartbeat'; raise SystemExit(0 if os.path.exists(p) and time.time() - os.path.getmtime(p) < 180 else 1)",
+        ]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  tls-init:
+    image: tfemngr-web:${TFEM_IMAGE_TAG:-local}
+    build: *web-build
+    network_mode: "none"
+    entrypoint: ["/bin/sh", "/usr/local/bin/tls-init"]
+    volumes:
+      - tls-certs:/certs
+    user: "101"
+    restart: "no"
+
+  web:
+    <<: *service-security
+    image: tfemngr-web:${TFEM_IMAGE_TAG:-local}
+    build: *web-build
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    volumes:
+      - tls-certs:/certs:ro
+    networks:
+      - edge
+      - backend
+    depends_on:
+      api:
+        condition: service_healthy
+      tls-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["dev"]
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    networks:
+      - edge
+      - backend
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  file-data:
+  backup-data:
+  tls-certs:
+  runtime-data:
+
+networks:
+  backend:
+    internal: true
+  edge:

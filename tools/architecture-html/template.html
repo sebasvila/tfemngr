@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>Architecture — Degree and Master Thesis Management System</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --panel-2:#eef1f5; --text:#1f2328; --muted:#5f6b7a;
+  --border:#d7dce3; --accent:#0b63ce; --accent-soft:#e6f0fc; --code-bg:#f1f3f6;
+  --table-head:#eef1f5; --shadow:0 1px 2px rgba(16,24,40,.06), 0 10px 30px rgba(16,24,40,.06);
+  --radius:12px; --sidebar:310px; --content:920px; --topbar:58px;
+  --revision-bg:#fff1a8; --revision-border:#b45309; --revision-legend:#fffaf0;
+}
+:root[data-theme="dark"]{
+  --bg:#0e1116; --panel:#151a21; --panel-2:#1b222c; --text:#e6edf3; --muted:#9aa6b5;
+  --border:#2c3541; --accent:#71b7ff; --accent-soft:#17283c; --code-bg:#1a212a;
+  --table-head:#1b222c; --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px rgba(0,0,0,.35);
+  --revision-bg:#3b3118; --revision-border:#e0a43a; --revision-legend:#1f1a0e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1116; --panel:#151a21; --panel-2:#1b222c; --text:#e6edf3; --muted:#9aa6b5;
+    --border:#2c3541; --accent:#71b7ff; --accent-soft:#17283c; --code-bg:#1a212a;
+    --table-head:#1b222c; --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px rgba(0,0,0,.35);
+    --revision-bg:#3b3118; --revision-border:#e0a43a; --revision-legend:#1f1a0e;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:#fff;padding:10px 14px;border-radius:0 0 8px 0;z-index:50}
+.skip-link:focus{left:0}
+.topbar{position:sticky;top:0;z-index:20;height:var(--topbar);border-bottom:1px solid var(--border);
+  background:var(--panel);box-shadow:var(--shadow)}
+.topbar-inner{max-width:1500px;margin:0 auto;height:100%;padding:0 20px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:650;letter-spacing:.1px}
+.brand-mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;
+  background:var(--accent);color:#fff;font-size:12px;font-weight:700}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.button{appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+  border-radius:9px;padding:6px 11px;font:inherit;font-size:14px;cursor:pointer;text-decoration:none}
+.button:hover{border-color:var(--accent);color:var(--accent)}
+.layout{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);max-width:1500px;margin:0 auto}
+.sidebar{position:sticky;top:var(--topbar);align-self:start;max-height:calc(100vh - var(--topbar));
+  overflow:auto;padding:26px 18px 56px 24px;border-right:1px solid var(--border)}
+.sidebar-title{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px 8px}
+#TOC ul{list-style:none;margin:0;padding-left:0}
+#TOC ul ul{padding-left:12px;border-left:1px solid var(--border);margin-left:5px}
+#TOC li{margin:2px 0}
+#TOC a{display:block;padding:5px 9px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px;line-height:1.35}
+#TOC a:hover{background:var(--accent-soft);color:var(--text)}
+#TOC a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.content{max-width:calc(var(--content) + 96px);padding:44px 48px 110px;min-width:0}
+.content h1{font-size:2.1rem;line-height:1.18;letter-spacing:-.02em;margin:0 0 20px}
+.content h2{font-size:1.5rem;line-height:1.25;margin:2.3em 0 .7em;padding-bottom:.32em;border-bottom:1px solid var(--border)}
+.content h3{font-size:1.14rem;line-height:1.3;margin:1.9em 0 .45em}
+.content h2[id],.content h3[id],.content h4[id]{scroll-margin-top:calc(var(--topbar) + 18px)}
+.content p{margin:0 0 1em}
+.content a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:2px}
+.content strong{font-weight:650}
+.content ul,.content ol{padding-left:1.45em;margin:.6em 0 1.1em}
+.content li{margin:.24em 0}
+.content li > p{margin:.2em 0}
+.content hr{border:0;border-top:1px solid var(--border);margin:2.2em 0}
+.content blockquote{margin:1.2em 0;padding:.55em 1em;border-left:4px solid var(--accent);
+  background:var(--accent-soft);border-radius:0 10px 10px 0;color:var(--text)}
+.content blockquote p:last-child{margin-bottom:0}
+.doc-meta{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px 16px;margin:0 0 30px;color:var(--muted);font-size:14.5px;box-shadow:var(--shadow)}
+.doc-meta strong{color:var(--text)}
+.content code{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;
+  padding:.12em .36em;font:0.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.content pre{background:var(--code-bg);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 16px;overflow:auto;margin:1.1em 0;box-shadow:var(--shadow)}
+.content pre code{background:none;border:0;padding:0;font-size:13.5px;line-height:1.55}
+.table-wrap{overflow-x:auto;margin:1.1em 0;border:1px solid var(--border);border-radius:var(--radius);background:var(--panel);box-shadow:var(--shadow)}
+.content table{border-collapse:collapse;width:100%;margin:0;font-size:14.5px}
+.content th,.content td{border:0;border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:9px 11px;text-align:left;vertical-align:top}
+.content th:last-child,.content td:last-child{border-right:0}
+.content tbody tr:last-child td{border-bottom:0}
+.content thead th{background:var(--table-head);font-weight:650;position:sticky;top:0}
+.content tbody tr:nth-child(even){background:rgba(127,127,127,.055)}
+/* Revision markers: inline highlights and block-level change bars. */
+mark.revision{background:var(--revision-bg);color:inherit;border-left:3px solid var(--revision-border);
+  padding:0 .14em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+div.revision{background:var(--revision-bg);border-left:5px solid var(--revision-border);
+  border-radius:0 8px 8px 0;margin:.9em 0;padding:.55em .9em}
+div.revision > :first-child{margin-top:0}
+div.revision > :last-child{margin-bottom:0}
+.revision-legend{margin:0 0 1.4rem;padding:.65rem .85rem;border:1px solid var(--revision-border);
+  border-radius:8px;background:var(--revision-legend);font-size:.92rem}
+.revision-legend p{margin:0}
+.content .mermaid{display:flex;justify-content:center;margin:1.2em 0;padding:14px;
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow-x:auto;box-shadow:var(--shadow)}
+.content .mermaid svg{max-width:100%;height:auto}
+.content .mermaid:not([data-processed="true"]){white-space:pre-wrap;justify-content:flex-start;
+  font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted)}
+.heading-anchor{opacity:0;margin-left:.4em;color:var(--muted);text-decoration:none;font-weight:400}
+.content h2:hover .heading-anchor,.content h3:hover .heading-anchor,.content h2:focus-within .heading-anchor,.content h3:focus-within .heading-anchor{opacity:1}
+.page-footer{max-width:1500px;margin:0 auto;padding:0 48px 36px;color:var(--muted);font-size:13.5px}
+.page-footer a{color:var(--accent)}
+@media (max-width: 980px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:static;max-height:42vh;overflow:auto;border-right:0;border-bottom:1px solid var(--border);padding:18px 18px 22px}
+  .content{padding:26px 20px 80px}
+  .page-footer{padding:0 20px 28px}
+}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--panel-2:#fff;--text:#000;--muted:#333;--border:#bbb;--accent:#000;--accent-soft:#fff;--code-bg:#f6f6f6;--table-head:#eee;--shadow:none}
+  .topbar,.sidebar,.heading-anchor{display:none}
+  .layout{display:block;max-width:none}
+  .content{max-width:none;padding:0}
+  .page-footer{padding:0}
+  .content h2{page-break-after:avoid}
+  .content table,.content .mermaid,.content pre,.content blockquote{page-break-inside:avoid}
+  .content a{color:#000;text-decoration:underline}
+  mark.revision, div.revision{background:#fff3c4 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  mark.revision{border-left:2px solid #9a5b00 !important}
+  div.revision{border-left:4px solid #9a5b00 !important}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#content">
+      <span class="brand-mark">TM</span>
+      <span>Thesis Management — Architecture</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="button" href="application.md">Requirements</a>
+      <button class="button" id="theme-toggle" type="button" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">◐</button>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" aria-label="Table of contents">
+    <div class="sidebar-title">Contents</div>
+    <nav id="TOC" role="doc-toc">
+$toc$
+    </nav>
+  </aside>
+  <main class="content" id="content">
+$body$
+  </main>
+</div>
+<footer class="page-footer">
+  Generated from <a href="architecture.md">docs/architecture.md</a> · Source requirements: <a href="application.md">docs/application.md</a>
+</footer>
+<script src="mermaid.min.js"></script>
+$for(include-after)$
+$include-after$
+$endfor$
+</body>
+</html>

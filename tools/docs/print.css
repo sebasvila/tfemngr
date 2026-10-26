@@ -1,0 +1,182 @@
+@page {
+  size: A4;
+  margin: 18mm 16mm 18mm;
+}
+
+html {
+  color: #111;
+  font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.45;
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  border-bottom: 2px solid #333;
+  break-before: page;
+  font-size: 20pt;
+  line-height: 1.2;
+  margin: 0 0 14pt;
+  padding-bottom: 6pt;
+}
+
+h1:first-of-type {
+  break-before: auto;
+}
+
+h2 {
+  border-bottom: 1px solid #bbb;
+  font-size: 15pt;
+  line-height: 1.25;
+  margin: 20pt 0 8pt;
+  padding-bottom: 3pt;
+}
+
+h3 {
+  font-size: 12.5pt;
+  margin: 15pt 0 6pt;
+}
+
+h4 {
+  font-size: 11pt;
+  margin: 12pt 0 5pt;
+}
+
+p,
+ul,
+ol,
+blockquote {
+  orphans: 3;
+  widows: 3;
+}
+
+p {
+  margin: 0 0 8pt;
+}
+
+ul,
+ol {
+  margin: 0 0 8pt;
+  padding-left: 20pt;
+}
+
+li {
+  margin: 2pt 0;
+}
+
+a {
+  color: #0645ad;
+  text-decoration: none;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid #bbb;
+  margin: 18pt 0;
+}
+
+blockquote {
+  border-left: 3px solid #999;
+  color: #444;
+  margin-left: 0;
+  padding-left: 10pt;
+}
+
+code {
+  background: #f2f2f2;
+  border-radius: 2px;
+  font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-size: 9pt;
+  padding: 1px 3px;
+}
+
+pre {
+  background: #f6f6f6;
+  border: 1px solid #ddd;
+  font-size: 8.5pt;
+  line-height: 1.35;
+  margin: 8pt 0 12pt;
+  overflow-wrap: anywhere;
+  padding: 8pt;
+  white-space: pre-wrap;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 9pt;
+  margin: 8pt 0 14pt;
+  width: 100%;
+}
+
+thead {
+  display: table-header-group;
+}
+
+th,
+td {
+  border: 1px solid #bbb;
+  padding: 4pt 5pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #eeeeee;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+img,
+svg {
+  height: auto;
+  max-width: 100%;
+}
+
+mark,
+.revision mark {
+  background: #fff0a8;
+}
+
+div.revision {
+  background: #fffbed;
+  border-left: 4px solid #c9a227;
+  margin: 10pt 0;
+  padding: 8pt 12pt;
+}
+
+.revision-legend {
+  background: #f7f7f7;
+  border: 1px solid #ddd;
+  margin: 10pt 0 16pt;
+  padding: 8pt 12pt;
+}
+
+#TOC {
+  background: #fafafa;
+  border: 1px solid #ddd;
+  margin: 12pt 0 20pt;
+  padding: 8pt 14pt;
+}
+
+#TOC ul {
+  list-style: none;
+  padding-left: 12pt;
+}
+
+#TOC li {
+  margin: 2pt 0;
+}
+
+#TOC > ul {
+  padding-left: 0;
+}

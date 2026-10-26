@@ -1,0 +1,255 @@
+"""RFC 9457 problem responses and the shared API error catalogue."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping
+from enum import StrEnum
+from http import HTTPStatus
+from typing import Any, cast
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from backend.platform.logging import get_request_id
+
+logger = logging.getLogger(__name__)
+
+PROBLEM_CONTENT_TYPE = "application/problem+json"
+
+
+class ErrorCode(StrEnum):
+    """Stable machine-readable codes shared by the API and the SPA."""
+
+    VALIDATION_ERROR = "VALIDATION_ERROR"
+    NOT_AUTHENTICATED = "NOT_AUTHENTICATED"
+    NOT_AUTHORIZED = "NOT_AUTHORIZED"
+    AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED"
+    ACCOUNT_LOCKED = "ACCOUNT_LOCKED"
+    CSRF_INVALID = "CSRF_INVALID"
+    MFA_REQUIRED = "MFA_REQUIRED"
+    MFA_INVALID = "MFA_INVALID"
+    PASSWORD_CHANGE_REQUIRED = "PASSWORD_CHANGE_REQUIRED"
+    PASSWORD_POLICY = "PASSWORD_POLICY"
+    INVALID_TOKEN = "INVALID_TOKEN"
+    LAST_SUPERUSER = "LAST_SUPERUSER"
+    ROLE_NOT_ASSIGNABLE = "ROLE_NOT_ASSIGNABLE"
+    NOT_FOUND = "NOT_FOUND"
+    METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
+    CONFLICT = "CONFLICT"
+    STALE_VERSION = "STALE_VERSION"
+    RATE_LIMITED = "RATE_LIMITED"
+    NOT_READY = "NOT_READY"
+    INTERNAL_ERROR = "INTERNAL_ERROR"
+
+
+class ProblemFieldError(BaseModel):
+    """A field-level validation or domain error."""
+
+    field: str
+    message: str
+
+
+class ProblemDetail(BaseModel):
+    """RFC 9457 problem details with TFEMngr extensions."""
+
+    type: str = Field(examples=["urn:tfemngr:problem:not-found"])
+    title: str = Field(examples=["Not Found"])
+    status: int = Field(examples=[404])
+    detail: str = Field(examples=["The requested resource does not exist."])
+    instance: str = Field(examples=["/api/v1/unknown"])
+    code: ErrorCode = Field(examples=[ErrorCode.NOT_FOUND])
+    trace_id: str = Field(examples=["0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"])
+    errors: list[ProblemFieldError] = Field(default_factory=list)
+
+
+def _inline_problem_schema() -> dict[str, Any]:
+    """Return a self-contained JSON Schema for OpenAPI clients.
+
+    Pydantic emits reusable ``$defs`` for nested models. Response-level OpenAPI
+    documents cannot resolve those references from the route subtree, so the
+    small problem schema is flattened before it is published.
+    """
+
+    schema = ProblemDetail.model_json_schema()
+    definitions: dict[str, Any] = schema.pop("$defs", {})
+
+    def resolve(node: Any) -> Any:
+        if isinstance(node, dict):
+            reference = node.get("$ref")
+            if isinstance(reference, str) and reference.startswith("#/$defs/"):
+                name = reference.removeprefix("#/$defs/")
+                return resolve(definitions[name])
+            return {key: resolve(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [resolve(item) for item in node]
+        return node
+
+    return cast(dict[str, Any], resolve(schema))
+
+
+PROBLEM_SCHEMA = _inline_problem_schema()
+
+PROBLEM_RESPONSE = {
+    "description": "RFC 9457 problem details",
+    "content": {
+        PROBLEM_CONTENT_TYPE: {
+            "schema": PROBLEM_SCHEMA,
+        }
+    },
+}
+
+COMMON_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    400: PROBLEM_RESPONSE,
+    401: PROBLEM_RESPONSE,
+    403: PROBLEM_RESPONSE,
+    404: PROBLEM_RESPONSE,
+    409: PROBLEM_RESPONSE,
+    422: PROBLEM_RESPONSE,
+    429: PROBLEM_RESPONSE,
+    500: PROBLEM_RESPONSE,
+}
+
+_HTTP_ERROR_CODES = {
+    400: ErrorCode.VALIDATION_ERROR,
+    401: ErrorCode.NOT_AUTHENTICATED,
+    403: ErrorCode.NOT_AUTHORIZED,
+    404: ErrorCode.NOT_FOUND,
+    405: ErrorCode.METHOD_NOT_ALLOWED,
+    409: ErrorCode.CONFLICT,
+    422: ErrorCode.VALIDATION_ERROR,
+    429: ErrorCode.RATE_LIMITED,
+}
+
+
+class ProblemException(Exception):
+    """Raise a deliberate API problem without leaking implementation details."""
+
+    def __init__(
+        self,
+        *,
+        status_code: int,
+        code: ErrorCode,
+        detail: str,
+        title: str | None = None,
+        errors: list[ProblemFieldError] | None = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> None:
+        super().__init__(detail)
+        self.status_code = status_code
+        self.code = code
+        self.detail = detail
+        self.title = title or _title_for(status_code)
+        self.errors = errors or []
+        self.headers = headers
+
+
+def _title_for(status_code: int) -> str:
+    try:
+        return HTTPStatus(status_code).phrase
+    except ValueError:
+        return "Request failed"
+
+
+def _type_for(code: ErrorCode) -> str:
+    return f"urn:tfemngr:problem:{code.value.lower().replace('_', '-')}"
+
+
+def problem_response(
+    request: Request,
+    *,
+    status_code: int,
+    code: ErrorCode,
+    detail: str,
+    title: str | None = None,
+    errors: list[ProblemFieldError] | None = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    """Build a problem response and record the code for the access log."""
+
+    request.state.error_code = code.value
+    body = ProblemDetail(
+        type=_type_for(code),
+        title=title or _title_for(status_code),
+        status=status_code,
+        detail=detail,
+        instance=request.url.path,
+        code=code,
+        trace_id=get_request_id() or "unknown",
+        errors=errors or [],
+    )
+    return JSONResponse(
+        status_code=status_code,
+        content=body.model_dump(mode="json"),
+        media_type=PROBLEM_CONTENT_TYPE,
+        headers=headers,
+    )
+
+
+def install_exception_handlers(app: FastAPI) -> None:
+    """Register the single problem-response policy for the API."""
+
+    @app.exception_handler(ProblemException)
+    async def handle_problem_exception(request: Request, exc: ProblemException) -> JSONResponse:
+        return problem_response(
+            request,
+            status_code=exc.status_code,
+            code=exc.code,
+            detail=exc.detail,
+            title=exc.title,
+            errors=exc.errors,
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        field_errors = [
+            ProblemFieldError(
+                field=".".join(str(part) for part in error.get("loc", ("body",))),
+                message=str(error.get("msg", "Invalid value")),
+            )
+            for error in exc.errors()
+        ]
+        return problem_response(
+            request,
+            status_code=422,
+            code=ErrorCode.VALIDATION_ERROR,
+            title="Request validation failed",
+            detail="One or more request fields are invalid.",
+            errors=field_errors,
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        detail = exc.detail if isinstance(exc.detail, str) else _title_for(exc.status_code)
+        return problem_response(
+            request,
+            status_code=exc.status_code,
+            code=_HTTP_ERROR_CODES.get(exc.status_code, ErrorCode.INTERNAL_ERROR),
+            detail=detail,
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_exception(request: Request, exc: Exception) -> JSONResponse:
+        logger.exception("unhandled application error", exc_info=exc)
+        return problem_response(
+            request,
+            status_code=500,
+            code=ErrorCode.INTERNAL_ERROR,
+            detail="An unexpected error occurred. Use the trace ID when contacting support.",
+        )
+
+
+def problem_document(status_code: int, description: str) -> dict[str, Any]:
+    """Return an OpenAPI response entry for a documented problem status."""
+
+    return {
+        "description": description,
+        "content": {PROBLEM_CONTENT_TYPE: {"schema": PROBLEM_SCHEMA}},
+    }

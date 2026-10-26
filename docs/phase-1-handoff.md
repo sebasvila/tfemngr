@@ -1,0 +1,105 @@
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This Phase 1 handoff note was introduced with WP9 and has no previous revision.
+
+</div>
+
+# Phase 1 handoff note
+
+**Date:** 2026-10-26  
+**Phase 0 status:** Technical acceptance passed; remote CI execution and formal owner signature are the remaining governance items.  
+**Acceptance record:** [Phase 0 acceptance record](phase-0-acceptance.md)  
+**Reviewer demo:** [Demo script](demo-script.md)
+
+## 1. What Phase 1 can rely on
+
+| Area | Stable foundation |
+|---|---|
+| Runtime | FastAPI API, background worker, React SPA, SQLite, and Docker Compose edge topology. The API is internal; `web` is the only published edge. |
+| Database | SQLite WAL, separate read/write engines, `BEGIN IMMEDIATE` writes, UUIDv7 IDs, UTC timestamps, optimistic `version` columns, Alembic, and idempotent synthetic seed. Current head: `0006_outbox_request_id`. |
+| Identity | Argon2id passwords, throttling, lockout, one-time activation/reset tokens, server-side opaque sessions, CSRF double-submit, mandatory superuser MFA, account/role administration, and last-superuser protection. |
+| Authorization | Code-defined roles and permissions. Superuser and clerk-admin administration; plain clerks have read-only foundation access; other roles have no Phase 0 foundation access. Every role is covered by the HTTP matrix test. |
+| Audit | Append-only `audit_event` records with actor, request ID, entity, before/after JSON, IP, and timestamp; database triggers reject updates/deletes. |
+| Side effects | Transactional outbox, unique dedupe keys, claim leases, retry/backoff, dead-letter state, delivery-attempt history, Mailpit and Google SMTP adapters, and a visible outbox administration screen. |
+| UI | Catalan/English catalogues, account locale persistence, role-aware navigation/home, accessible keyboard flows, school-time formatting, loading/empty/forbidden/not-found states, and an axe smoke baseline. |
+| Delivery | Versioned non-root images, internal backend network, TLS Nginx edge, security headers, CORS/origin checks, health/metrics, JSON logs, verified SQLite/file backups, daily backup sidecar, and restore/rollback runbook. |
+| Quality | 78 backend tests, 29 frontend tests, Ruff, mypy, ESLint, TypeScript, OpenAPI/client drift, Gitleaks, pip-audit, npm audit, Trivy, SBOM generation, Compose E2E, and delivery/restore smoke. |
+
+## 2. Contracts Phase 1 must preserve
+
+- Use `/api/v1` for new endpoints and keep RFC 9457 problem details, request IDs, and stable error codes.
+- Update `tools/openapi/build.py` artifacts whenever the API changes; `make api-check` is a gate.
+- Keep reads query-only and writes inside `Database.write_session`; do not introduce ad-hoc SQLite connections.
+- Keep UUIDv7 IDs, UTC timestamps, optimistic versions, and the existing migration chain. Add forward-only migrations; do not edit shipped migrations.
+- Write an audit event in the same transaction as any privileged state change.
+- Write side effects to the outbox in the same transaction as the domain change; never send email inside a database transaction.
+- Reuse `require_permission`, `require_permission_mutation`, and the existing CSRF/origin protections for new mutations.
+- Add new permissions to the code-defined catalogue and cover them in the authorization matrix; do not create a user-editable role table.
+- Keep `SUPERUSER`/`CLERK_ADMIN` grants restricted to superusers and preserve the last-active-superuser invariant.
+- Add Catalan and English resource keys together; keep the client copy localized. Server field-level validation messages are still English in Phase 0.
+- Keep new runtime configuration under the documented `TFEM_` names. `TFEM_RUNTIME_DIR` now correctly maps to `Settings.runtime_dir`; do not reintroduce the old field-name mismatch.
+- Keep the API off the host and route browser traffic through `web`.
+- Keep Mailpit development-only; production must use the Google SMTP configuration.
+- Keep backups verified before restore and preserve the restore-first rule for incompatible schema rollbacks.
+- Add new Phase 1 domain concepts without changing Phase 0 audit/outbox semantics.
+
+## 3. Deliberately deferred
+
+The following are not missing Phase 0 work; they are planned Phase 1 or later scope:
+
+- topic catalogue, thesis requests, agreements, and inscription;
+- thesis and attempt lifecycles;
+- committees, replacements, rooms, slots, blackout dates, and OR-Tools scheduling;
+- manuscript and auxiliary-file uploads, storage budgets, checksums, and retention;
+- plagiarism and format checks;
+- advisor and committee evaluation, results, `NP`, honors, and grade transfer;
+- WebAuthn/recovery codes/device/session management;
+- automatic activation/reset email notifications (the transport is ready; templates and identity workflows are not wired);
+- PostgreSQL as a supported production database;
+- shared/distributed login rate limiting;
+- application-level backup encryption and a secret key-ring;
+- full browser-based accessibility and visual regression testing;
+- registrar import/export, notifications to registrar, and scheduling dashboards.
+
+See the [security baseline](security-baseline.md) and the plan’s Appendix C for the full list.
+
+## 4. Traceability to architecture
+
+| Phase 0 work | Architecture anchor |
+|---|---|
+| WP0 project setup and CI | A1, A2; §6.4 layout; §14.1 container delivery; §15.3 CI gates |
+| WP1 walking skeleton | A1, A2; §6.1 layers; §11.1 API design |
+| WP2 persistence and migrations | A3, A6, A10; §5.3 SQLite rules; §12.1 database conventions |
+| WP3 identity, sessions, roles | A8, A18; §11.3 authentication and authorization |
+| WP4 reference data and people | §2.3 assumptions; §7.1 core entities; §12.1 data conventions |
+| WP5 audit, outbox, worker, email | A4, A11; §10.2 email; §12.5 backup and recovery |
+| WP6 UI shell and i18n | §11.2 frontend architecture |
+| WP7 container delivery, backup, observability | §12.5 backup; §14.1 container deployment; §14.2 observability |
+| WP8 security and quality | §13 security and privacy; §15 testing and quality |
+| WP9 acceptance and handover | §16 delivery roadmap; §17 risks |
+
+## 5. Recommended Phase 1 start
+
+1. Hold the Phase 0 handoff review using the [demo script](demo-script.md).
+2. Get the two pending signatures in the acceptance record and run the GitHub Actions workflow once a Git remote exists.
+3. Add the Phase 1 domain model and migrations behind the existing permissions, audit, and outbox boundaries.
+4. Extend the authorization matrix before exposing Phase 1 routes.
+5. Reuse the generated API client and bilingual resource catalogue for every new screen.
+6. Add notification templates to the existing outbox rather than bypassing it.
+7. Keep the Phase 0 restore drill in the release checklist; do not begin Phase 1 data work without a current verified backup.
+
+## 6. Operational handoff
+
+| Need | Command or reference |
+|---|---|
+| Start development stack | `make up` |
+| Bootstrap first superuser | `docs/demo-script.md` §3, or the README bootstrap command |
+| Run foundation E2E | `make e2e-smoke` |
+| Run delivery/backup/restore smoke | `make delivery-smoke` |
+| Run all local checks | `make check` |
+| Run dependency/image scans and SBOMs | `make security-scan` |
+| Backup and restore details | [Runbook](runbook.md) §5 |
+| Rollback and secret rotation | [Runbook](runbook.md) §6–7 |
+| Accepted security risks | [Security baseline](security-baseline.md) |
+
+The Phase 0 stack and volumes were removed after verification; locally built images and ignored scan artifacts remain. Phase 1 can start from a clean `make up`.

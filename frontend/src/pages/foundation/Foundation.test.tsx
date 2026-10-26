@@ -1,0 +1,257 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import App from "../../App";
+import { routes } from "../../app/routes";
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function requestOf(input: RequestInfo | URL, init?: RequestInit): Request {
+  return input instanceof Request ? input : new Request(String(input), init);
+}
+
+function list(items: unknown[]) {
+  return { items, total: items.length, limit: 25, offset: 0 };
+}
+
+const adminUser = {
+  id: "user-admin",
+  email: "admin@example.com",
+  display_name: "Administrator",
+  locale: "en",
+  status: "ACTIVE",
+  roles: ["SUPERUSER"],
+  version: 4,
+  must_change_password: false,
+  mfa_enabled: true,
+  last_login_at: "2026-10-25T20:00:00Z",
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T20:00:00Z",
+};
+
+const session = {
+  user: adminUser,
+  next_step: null,
+  csrf_token: "csrf-token",
+  expires_at: "2026-10-26T08:00:00Z",
+};
+
+const year = {
+  id: "year-1",
+  code: "2026-2027",
+  name: "Academic year 2026-2027",
+  starts_on: "2026-09-01",
+  ends_on: "2027-08-31",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T19:00:00Z",
+};
+
+const term = {
+  id: "term-1",
+  academic_year_id: "year-1",
+  code: "T1",
+  name: "First term",
+  sequence: 1,
+  starts_on: "2026-09-14",
+  ends_on: "2027-01-31",
+  inscription_deadline: "2026-11-30T23:59:00Z",
+  enrolment_opens_at: "2026-09-01T08:00:00Z",
+  enrolment_closes_at: "2026-09-30T23:59:00Z",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T19:00:00Z",
+};
+
+const degree = {
+  id: "degree-1",
+  code: "GINF",
+  name: "Degree in Computer Engineering",
+  level: "UNDERGRADUATE",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T19:00:00Z",
+};
+
+const area = {
+  id: "area-1",
+  code: "CS",
+  name: "Computer Science",
+  description: "Algorithms and systems.",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T19:00:00Z",
+};
+
+const createdDegree = {
+  ...degree,
+  id: "degree-2",
+  code: "MENG",
+  name: "Master of Engineering",
+  level: "MASTER",
+};
+
+function renderPath(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  return render(<App router={router} />);
+}
+
+describe("Foundation administration screens", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+  it("loads reference data and creates a degree", async () => {
+    let createdBody: unknown = null;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") {
+        return jsonResponse(session);
+      }
+      if (path === "/api/v1/academic-years") {
+        return jsonResponse(list([year]));
+      }
+      if (path === "/api/v1/terms") {
+        return jsonResponse(list([term]));
+      }
+      if (path === "/api/v1/degrees" && request.method === "GET") {
+        return jsonResponse(list([degree]));
+      }
+      if (path === "/api/v1/degrees" && request.method === "POST") {
+        createdBody = await request.clone().json();
+        return jsonResponse(createdDegree);
+      }
+      if (path === "/api/v1/knowledge-areas") {
+        return jsonResponse(list([area]));
+      }
+      if (path === "/api/v1/admin/users") {
+        return jsonResponse(
+          list([
+            {
+              ...adminUser,
+              id: "user-clerk",
+              email: "clerk@example.com",
+              display_name: "Clerk",
+              roles: ["CLERK_ADMIN"],
+            },
+          ]),
+        );
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPath("/admin/reference");
+
+    expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
+    expect(await screen.findByText("Academic year 2026-2027")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Degrees" }));
+    fireEvent.change(await screen.findByLabelText("Code"), { target: { value: "MENG" } });
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Master of Engineering" },
+    });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "MASTER" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(createdBody).toEqual({
+        code: "MENG",
+        name: "Master of Engineering",
+        level: "MASTER",
+      });
+    });
+    expect(await screen.findByText("Created: Degree")).toBeInTheDocument();
+  });
+
+  it("loads people and records an external person without an account", async () => {
+    let createdBody: unknown = null;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") {
+        return jsonResponse(session);
+      }
+      if (path === "/api/v1/degrees") {
+        return jsonResponse(list([degree]));
+      }
+      if (path === "/api/v1/knowledge-areas") {
+        return jsonResponse(list([area]));
+      }
+      if (path === "/api/v1/admin/users") {
+        return jsonResponse(list([]));
+      }
+      if (path === "/api/v1/teachers") {
+        return jsonResponse(list([]));
+      }
+      if (path === "/api/v1/students") {
+        return jsonResponse(list([]));
+      }
+      if (path === "/api/v1/external-persons" && request.method === "GET") {
+        return jsonResponse(list([]));
+      }
+      if (path === "/api/v1/external-persons" && request.method === "POST") {
+        createdBody = await request.clone().json();
+        return jsonResponse({
+          id: "external-1",
+          email: "advisor@example.com",
+          first_name: "Elena",
+          last_name: "Bosch",
+          organisation: "External Labs",
+          notes: null,
+          status: "ACTIVE",
+          version: 1,
+          created_at: "2026-10-25T19:00:00Z",
+          updated_at: "2026-10-25T19:00:00Z",
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPath("/admin/people");
+
+    expect(await screen.findByRole("heading", { name: "People" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "External persons" }));
+    fireEvent.change(await screen.findByLabelText("First name"), {
+      target: { value: "Elena" },
+    });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Bosch" } });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "advisor@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Organisation"), {
+      target: { value: "External Labs" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(createdBody).toEqual({
+        first_name: "Elena",
+        last_name: "Bosch",
+        email: "advisor@example.com",
+        organisation: "External Labs",
+        notes: null,
+      });
+    });
+    expect(await screen.findByText("Created: External person")).toBeInTheDocument();
+  });
+});

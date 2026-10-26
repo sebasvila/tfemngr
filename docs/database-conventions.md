@@ -1,0 +1,198 @@
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This convention was introduced with WP2 and has no earlier revision.
+
+</div>
+
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> highlighted material was added for the WP3 identity baseline. It covers the identity tables, token and session storage, and the extended schema head.
+
+</div>
+
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> highlighted material was added for the WP4 reference-data and people baseline. It covers the academic-year, term, degree, knowledge-area, defence-call, teacher, student, and external-person tables, their relationships, and the extended schema head.
+
+</div>
+
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> highlighted material was added for the WP5 outbox and email baseline. It covers the append-only database guards, `outbox_event`, `email_delivery`, claiming, retries, deduplication, and the extended schema head.
+
+</div>
+
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> highlighted material was added for the WP6 role shell and internationalization baseline. It covers the persisted `auth_user.locale` preference and the `0005_user_locale` head.
+
+</div>
+
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> highlighted material was added for the WP7 delivery baseline. It covers outbox request correlation and the `0006_outbox_request_id` head.
+
+</div>
+
+# Database and migration conventions
+
+**Status:** <mark class="revision">Active for Phase 0 from WP2; identity conventions added in WP3; reference-data and people conventions added in WP4; outbox and email conventions added in WP5; account locale persistence added in WP6; request correlation added in WP7</mark>  
+**Baseline:** SQLite through SQLAlchemy 2.x and Alembic, with a low-friction PostgreSQL replacement path.
+
+## Runtime shape
+
+- The API and worker each use one synchronous SQLAlchemy engine set. FastAPI endpoints that touch the database are synchronous `def` handlers so SQLite work runs in the threadpool.
+- `Database` owns two engines for SQLite:
+  - a **read engine** with `PRAGMA query_only=ON`, used for endpoint queries and readiness checks;
+  - a **write engine** whose transactions start with `BEGIN IMMEDIATE`.
+- Application services own transaction boundaries through `Database.write_session()`. Repositories never commit.
+- Read sessions must not write; `query_only` turns an accidental write into a database error rather than a partial mutation.
+- One API process and one worker process are the supported SQLite topology. More writers increase lock contention.
+
+## SQLite pragmas
+
+Every SQLite connection applies:
+
+| Pragma | Value | Reason |
+|---|---|---|
+| `journal_mode` | `WAL` | Readers do not block the writer and the writer does not block readers. |
+| `foreign_keys` | `ON` | Foreign-key rules are enforced; SQLite disables them by default. |
+| `busy_timeout` | `5000` ms | Bounded wait instead of immediate lock failure under short contention. |
+| `synchronous` | `FULL` | Academic-integrity writes survive power loss; the write cost is accepted. |
+| `temp_store` | `MEMORY` | Avoids unnecessary temporary-file churn for small query sorts. |
+| `query_only` | `ON` on reads | Read sessions cannot mutate the database. |
+
+Pragmas live in `backend/platform/db.py`, not in repositories or domain code. PostgreSQL should not receive SQLite pragmas.
+
+## Transactions
+
+`Database.write_session()`:
+
+1. opens a write session;
+2. commits when the block completes;
+3. rolls back on any exception;
+4. closes the session.
+
+```python
+with database.write_session() as session:
+    repository = SettingRepository(session)
+    repository.create(key="example", value="value")
+```
+
+Rules:
+
+- Keep transactions short.
+- Never perform SMTP, HTTP, file streaming, or other network I/O inside a transaction.
+- A failed block leaves no partial writes, including rows flushed before the exception.
+- SQLite write transactions begin with `BEGIN IMMEDIATE`, removing deferred lock-upgrade surprises.
+- Tests cover successful commit, rollback, and optimistic-concurrency rejection.
+
+## Identifiers, time, and versioning
+
+- **IDs:** application-generated UUIDv7, stored as `String(36)`. `backend/shared/ids.py` provides `new_uuid7()` and `new_uuid7_str()`. The generator preserves ordering within a process even when several IDs are created in one millisecond.
+- **Time:** UTC instants are stored. `UTCDateTime` normalizes writes to UTC and reattaches UTC on reads, because SQLite drops timezone metadata. Human-facing dates render in the configured school timezone.
+- **Optimistic concurrency:** user-editable aggregates carry a `version` column and use SQLAlchemy's `version_id_col`. A stale update raises `StaleDataError`; API layers map that to `409 STALE_VERSION` in later work.
+- **Constraints:** text enumerations use `CHECK` constraints rather than database-specific enum types. Foundation settings validate a non-empty key and a version of at least one.
+
+<mark class="revision">The first table, `admin_setting`, is intentionally small. It demonstrates the conventions without pre-empting the identity, reference-data, audit, and outbox schemas that followed in later work packages.</mark>
+
+<div class="revision">
+
+## Identity persistence
+
+- `auth_user` stores the canonical lowercase email, display name, <mark class="revision">interface locale (`ca` or `en`, default `ca`)</mark>, status, password hash, temporary-password flag, failure/lockout state, and encrypted TOTP secret. `email` is unique and `version` is optimistic-concurrency controlled.
+- `auth_session` stores only a SHA-256 digest of the opaque session cookie plus the CSRF token, `next_step`, expiry, idle timestamp, revocation metadata, and request context. The raw cookie value is never stored.
+- `auth_token` stores SHA-256 digests for activation and password-reset tokens. Each row records its purpose, expiry, and consumption time; consuming a token is a one-way update inside the same transaction as the password change.
+- `auth_role_assignment` maps users to code-defined roles. Roles are not a database table; the role catalogue and permission matrix live in `backend/modules/identity/roles.py` so authorization rules are reviewed with code. Assignments carry the granting actor and timestamp.
+- `audit_event` is append-only. It records identity, session, MFA, bootstrap, user, role, reference-data, people, and outbox changes with actor, action, entity, request metadata, before/after JSON, and an occurrence time. Migration `0004_outbox_email` adds database triggers that reject `UPDATE` and `DELETE` on the table in SQLite and PostgreSQL.
+- TOTP secrets are Fernet-encrypted with a key derived from `TFEM_SECRET_KEY`. TOTP verification values are never stored, and recovery codes are not part of the WP3 baseline.
+- Sessions are revoked on password reset, account disablement, MFA reset, and password change (except the current session). Tokens are single-use; issuing a replacement expires any unused token for the same purpose. These updates share the write transaction with the triggering change, so a partial revocation cannot commit.
+- The identity migration is `0002_identity`. <mark class="revision">The packaged head is now `0006_outbox_request_id`; both the API and the worker verify the head at startup.</mark>
+
+</div>
+
+<div class="revision">
+
+## Reference data and people persistence
+
+- `academic_year` is the top-level date and policy container. `code` is unique; `starts_on < ends_on`; `status` and `version` follow the shared foundation conventions.
+- `term` belongs to one academic year. `(academic_year_id, code)` and `(academic_year_id, sequence)` are unique, foreign keys use `RESTRICT`, and the service keeps terms inside the parent year.
+- `degree` stores the level (`UNDERGRADUATE` or `MASTER`) and a unique code. `knowledge_area` stores an optional description and a unique code.
+- `defence_call` belongs to one term. `(term_id, code)` is unique. A term may have multiple additional calls but at most one ordinary call, enforced by the service. It records the submission deadline and defence period only; scheduling tables are Phase 2.
+- `teacher` and `student` have a nullable, unique `user_id` foreign key to `auth_user` with `ondelete=SET NULL`. A profile may be unlinked; linking requires an existing non-disabled account with the same email, and one account can link to at most one profile across both tables.
+- `student` requires a unique email, ID-card number, registrar reference, and degree. `teacher` requires a unique email and records full-time status.
+- `teacher_area` and `teacher_degree` are join tables with `CASCADE` from the teacher and `RESTRICT` from the referenced reference row. They are replaced as a set when a teacher is edited.
+- `external_person` has no `user_id` column by design. It stores an optional email, organisation, and notes; external advisors are never provisioned with accounts by this module.
+- Reference and people rows are disabled, not deleted. The API has no generic delete endpoint, so historical references remain resolvable.
+- Every successful create or update writes an `audit_event` with the action (`reference.*` or `people.*`), entity type and ID, actor, request ID, IP address, and before/after JSON where applicable.
+- The reference-and-people migration is `0003_reference_people`. It adds lookup indexes on parent foreign keys, dates, names, and email columns.
+
+</div>
+
+<div class="revision">
+
+## Outbox and email persistence
+
+- `outbox_event` is the durable side-effect queue. It stores the event type and schema version, aggregate reference, a unique `dedupe_key`, JSON payload, lifecycle status, attempt counters, availability time, claim owner/lease, last error, completion time, and UTC creation/update timestamps.
+- Status is constrained to `PENDING`, `CLAIMED`, `COMPLETED`, or `DEAD_LETTER`. A dead letter is a terminal operational state, not a deletion; the visible `last_error` and attempt history remain queryable.
+- The unique `dedupe_key` makes repeated domain commands and event replays idempotent. Enqueuing the same key returns the existing event instead of creating another row. The payload records the template key and version rather than a pre-rendered body.
+- `email_delivery` records one row per email attempt, unique on `(outbox_event_id, attempt)`. It stores the recipient, template version, locale, provider, provider message ID, and provider error. A sent delivery row is the replay guard: if an event is replayed after a successful send, the worker completes it without sending again.
+- Claiming is a short write transaction. Due pending events and expired claims are selected, the attempt counter is incremented, and a lease is assigned. The worker then performs SMTP I/O with no write transaction open. Completion or failure is recorded in a second transaction.
+- Failures return the event to `PENDING` with exponential backoff, capped by the configured maximum. Once `attempts` reaches `max_attempts`, the event becomes `DEAD_LETTER`. The API's manual retry extends the attempt budget by the configured maximum and audits the action, preserving the earlier attempt rows.
+- `outbox_event` stores the originating `request_id` so API access logs and worker delivery logs share a correlation key. The request ID is nullable for maintenance-generated events.
+- The outbox-and-email migration is `0004_outbox_email`. It also installs the `audit_event` immutability triggers. SQLite and PostgreSQL trigger definitions are created in the migration; other database adapters must supply equivalent guards before production use.
+- Migration `0006_outbox_request_id` adds the nullable outbox request-correlation column. Database and reserved file-volume backups are coordinated by the backup CLI; the database is snapshotted with SQLite's online backup API and every backup carries checksums and a schema revision.
+
+</div>
+
+<div class="revision">
+
+## Account locale persistence
+
+- `0005_user_locale` adds `auth_user.locale` as a non-null string with default `ca` and a check constraint limiting values to `ca` and `en`. Existing accounts receive Catalan, matching the documented default.
+- The locale is part of `UserRead` and is persisted through `PATCH /api/v1/auth/preferences`. The update is audited as `user.locale_changed` with before/after values and shares the normal write transaction.
+- The SPA also mirrors the current locale in browser storage so the login and recovery screens can render before a session exists. When an authenticated session is restored, the server value becomes authoritative.
+- Dates and times remain UTC instants in the API and database; the frontend formats them in the school timezone with the selected locale.
+
+</div>
+
+## Migrations
+
+- Alembic configuration: `alembic.ini`; migration scripts: `backend/alembic/versions/`.
+- Revision identifiers use a zero-padded sequence plus a short name, for example `0001_foundation`, `0002_identity`, `0003_reference_people`, `0004_outbox_email`, `0005_user_locale`, and <mark class="revision">`0006_outbox_request_id`</mark>.
+- Production is forward-only. Downgrades remain available where safe and are covered by tests.
+- Application startup calls `require_current_schema()` and refuses to start when the database revision is not exactly the packaged head.
+- Apply migrations as a one-off step before starting a new application version:
+
+```bash
+alembic -c alembic.ini upgrade head
+```
+
+- The Compose `migrate` service runs this command and the development seed before the API and worker start.
+- A fresh empty database must reach head with no manual SQL. CI runs that path as part of the backend test suite.
+- Schema changes must stay portable across SQLite and PostgreSQL. Keep backend-specific SQL in the database adapter and use Alembic batch mode for SQLite table alterations.
+
+## Seed data
+
+The seed command is:
+
+```bash
+python -m backend.cli.seed
+```
+
+- It is idempotent: running it twice leaves the same rows and does not bump versions when values are unchanged.
+- It repairs a changed foundation value back to the expected synthetic value.
+- It refuses to run against a database that is not at the current schema head.
+- <mark class="revision">It contains synthetic foundation settings, reference data, and people records. The demo dataset covers the 2026–2027 academic year, both degree levels, knowledge areas, a defence call, teachers, students, and one external advisor. People records are created without accounts.</mark>
+- It must never load production personal data.
+- <mark class="revision">Reference and people records are inserted once; teacher area and degree links are repaired when missing. Running the seed repeatedly leaves the same counts (9 reference rows and 5 people rows) and does not bump versions.</mark>
+- Tests assert idempotency and repair behaviour.
+
+## PostgreSQL replacement path
+
+The replacement is a configuration and migration exercise, not a repository rewrite:
+
+- Keep models, Alembic revisions, and repositories free of `rowid`, `INSERT OR REPLACE`, backend-specific UUID/date functions, and SQLite-only SQL.
+- Keep the read/write split behind `Database`; the PostgreSQL adapter can use one pool if the query-only constraint is not needed.
+- Run the repository suite against SQLite in CI and add a PostgreSQL smoke profile before treating PostgreSQL as supported for a deployment.
+- Cut over with dump/restore plus a short maintenance window; files remain behind the storage port.

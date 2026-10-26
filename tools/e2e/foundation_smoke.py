@@ -1,0 +1,574 @@
+"""End-to-end foundation smoke: login, data, audit, authorization, and email.
+
+Run against a fresh Compose stack after creating the bootstrap superuser:
+
+    TFEM_BOOTSTRAP_PASSWORD='Smoke-Initial-2026!Aa' \
+      docker compose -f deploy/compose.yaml run --rm \
+      -e TFEM_BOOTSTRAP_PASSWORD \
+      api python -m backend.cli.bootstrap \
+      --email admin@example.com --name "System administrator"
+
+    python tools/e2e/foundation_smoke.py
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pyotp
+import requests
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+COMPOSE = ["docker", "compose", "-f", "deploy/compose.yaml", "--profile", "dev"]
+API = os.environ.get("TFEM_SMOKE_API", "http://127.0.0.1:8080")
+MAILPIT = os.environ.get("TFEM_SMOKE_MAILPIT", "http://127.0.0.1:8025")
+ADMIN_EMAIL = "admin@example.com"
+ADMIN_INITIAL = "Smoke-Initial-2026!Aa"
+ADMIN_FINAL = "Smoke-Final-2026!Bb"
+CLERK_PASSWORD = "Clerk-Smoke-2026!Aa"
+PLAIN_PASSWORD = "Teacher-Smoke-2026!Aa"
+
+
+def check(response: requests.Response, status: int, label: str) -> requests.Response:
+    print(f"{label}: {response.status_code}")
+    if response.status_code != status:
+        print(response.text)
+        raise SystemExit(f"{label} returned {response.status_code}, expected {status}")
+    return response
+
+
+def csrf(session: requests.Session) -> dict[str, str]:
+    return {"X-CSRF-Token": session.cookies["tfemngr_csrf"]}
+
+
+def login(session: requests.Session, email: str, password: str) -> dict:
+    response = check(
+        session.post(f"{API}/api/v1/auth/login", json={"email": email, "password": password}),
+        200,
+        f"login {email}",
+    )
+    return response.json()
+
+
+def wait_for_event(session: requests.Session, event_id: str, status: str) -> dict:
+    deadline = time.monotonic() + 30
+    body: dict = {}
+    while time.monotonic() < deadline:
+        body = check(
+            session.get(f"{API}/api/v1/admin/outbox/events/{event_id}"),
+            200,
+            f"read outbox event {event_id}",
+        ).json()
+        if body["status"] == status:
+            return body
+        time.sleep(0.5)
+    raise SystemExit(f"outbox event {event_id} did not reach {status}: {body}")
+
+
+def wait_for_mail(recipient: str, timeout: float = 30) -> list[dict]:
+    deadline = time.monotonic() + timeout
+    messages: list[dict] = []
+    while time.monotonic() < deadline:
+        response = requests.get(
+            f"{MAILPIT}/api/v1/messages",
+            params={"limit": 200},
+            timeout=3,
+        )
+        if response.status_code == 200:
+            messages = [
+                message
+                for message in response.json().get("messages", [])
+                if any(recipient in str(to) for to in message.get("To", []))
+            ]
+            if messages:
+                return messages
+        time.sleep(0.5)
+    raise SystemExit(f"no Mailpit message arrived for {recipient}")
+
+
+def create_and_assign(
+    admin: requests.Session,
+    *,
+    email: str,
+    name: str,
+    password: str,
+    role: str,
+) -> requests.Session:
+    created = check(
+        admin.post(
+            f"{API}/api/v1/admin/users",
+            headers=csrf(admin),
+            json={"email": email, "display_name": name},
+        ),
+        201,
+        f"create account {email}",
+    ).json()
+    check(
+        requests.post(
+            f"{API}/api/v1/auth/activate",
+            json={"token": created["activation_token"], "password": password},
+        ),
+        204,
+        f"activate {email}",
+    )
+    user = check(
+        admin.get(f"{API}/api/v1/admin/users/{created['user']['id']}"),
+        200,
+        f"read account {email}",
+    ).json()
+    check(
+        admin.put(
+            f"{API}/api/v1/admin/users/{created['user']['id']}/roles",
+            headers=csrf(admin),
+            json={"roles": [role], "version": user["version"]},
+        ),
+        200,
+        f"assign {role} to {email}",
+    )
+    session = requests.Session()
+    state = login(session, email, password)
+    assert state["next_step"] is None, state
+    return session
+
+
+def audit_counts() -> dict[str, int]:
+    code = """
+import json
+from sqlalchemy import func, select
+from backend.config import settings
+from backend.modules.audit.models import AuditEvent
+from backend.platform.db import Database
+
+database = Database(settings.database_url)
+with database.read_session() as session:
+    rows = session.execute(
+        select(AuditEvent.action, func.count()).group_by(AuditEvent.action)
+    ).all()
+print(json.dumps(dict(rows)))
+database.dispose()
+"""
+    result = subprocess.run(
+        [*COMPOSE, "exec", "-T", "api", "python", "-c", code],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(result.stdout)
+        print(result.stderr)
+        raise SystemExit("audit query failed")
+    return {action: int(count) for action, count in json.loads(result.stdout).items()}
+
+
+def audit_evidence() -> list[dict]:
+    code = """
+import json
+from sqlalchemy import select
+from backend.config import settings
+from backend.modules.audit.models import AuditEvent
+from backend.platform.db import Database
+
+database = Database(settings.database_url)
+with database.read_session() as session:
+    rows = session.scalars(
+        select(AuditEvent)
+        .where(AuditEvent.action.in_(["reference.degree.updated", "user.roles_replaced"]))
+        .order_by(AuditEvent.occurred_at.desc())
+        .limit(5)
+    ).all()
+print(json.dumps([
+    {
+        "action": row.action,
+        "actor_user_id": row.actor_user_id,
+        "request_id": row.request_id,
+        "entity_id": row.entity_id,
+        "before_json": row.before_json,
+        "after_json": row.after_json,
+        "occurred_at": row.occurred_at.isoformat(),
+    }
+    for row in rows
+]))
+database.dispose()
+"""
+    result = subprocess.run(
+        [*COMPOSE, "exec", "-T", "api", "python", "-c", code],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(result.stdout)
+        print(result.stderr)
+        raise SystemExit("audit evidence query failed")
+    return json.loads(result.stdout)
+
+
+def main() -> None:
+    readiness = check(requests.get(f"{API}/health/ready"), 200, "readiness").json()
+    assert readiness["checks"]["schema_revision"] == "0006_outbox_request_id", readiness
+
+    admin = requests.Session()
+    state = login(admin, ADMIN_EMAIL, ADMIN_INITIAL)
+    assert state["next_step"] == "CHANGE_PASSWORD", state
+    changed = check(
+        admin.post(
+            f"{API}/api/v1/auth/change-password",
+            headers=csrf(admin),
+            json={"current_password": ADMIN_INITIAL, "new_password": ADMIN_FINAL},
+        ),
+        200,
+        "change superuser password",
+    ).json()
+    assert changed["next_step"] == "MFA_SETUP", changed
+    setup = check(
+        admin.post(f"{API}/api/v1/auth/mfa/setup", headers=csrf(admin)),
+        200,
+        "start MFA setup",
+    ).json()
+    enabled = check(
+        admin.post(
+            f"{API}/api/v1/auth/mfa/enable",
+            headers=csrf(admin),
+            json={"code": pyotp.TOTP(setup["secret"]).now()},
+        ),
+        200,
+        "enable MFA",
+    ).json()
+    assert enabled["next_step"] is None, enabled
+
+    clerk = create_and_assign(
+        admin,
+        email="clerk.e2e@example.com",
+        name="E2E Clerk",
+        password=CLERK_PASSWORD,
+        role="CLERK_ADMIN",
+    )
+    plain = create_and_assign(
+        admin,
+        email="teacher.e2e@example.com",
+        name="E2E Teacher",
+        password=PLAIN_PASSWORD,
+        role="PLAIN",
+    )
+
+    missing_csrf = clerk.post(
+        f"{API}/api/v1/academic-years",
+        json={
+            "code": "NO-CSRF-E2E",
+            "name": "No CSRF",
+            "starts_on": "2027-09-01",
+            "ends_on": "2028-08-31",
+        },
+    )
+    check(missing_csrf, 403, "missing CSRF rejected")
+    assert missing_csrf.json()["code"] == "CSRF_INVALID", missing_csrf.text
+    denied = plain.get(f"{API}/api/v1/admin/users")
+    check(denied, 403, "plain teacher denied administration")
+
+    cross_origin = clerk.post(
+        f"{API}/api/v1/academic-years",
+        headers={"Origin": "https://attacker.example", **csrf(clerk)},
+        json={
+            "code": "CROSS-ORIGIN-E2E",
+            "name": "Cross origin",
+            "starts_on": "2027-09-01",
+            "ends_on": "2028-08-31",
+        },
+    )
+    check(cross_origin, 403, "cross-origin mutation rejected")
+    assert cross_origin.json()["code"] == "CSRF_INVALID", cross_origin.text
+
+    year = check(
+        clerk.post(
+            f"{API}/api/v1/academic-years",
+            headers=csrf(clerk),
+            json={
+                "code": "E2E-2027",
+                "name": "E2E academic year",
+                "starts_on": "2027-09-01",
+                "ends_on": "2028-08-31",
+            },
+        ),
+        201,
+        "create academic year",
+    ).json()
+    duplicate_year = clerk.post(
+        f"{API}/api/v1/academic-years",
+        headers=csrf(clerk),
+        json={
+            "code": "E2E-2027",
+            "name": "Duplicate E2E year",
+            "starts_on": "2027-09-01",
+            "ends_on": "2028-08-31",
+        },
+    )
+    check(duplicate_year, 409, "duplicate academic year rejected")
+    assert duplicate_year.json()["code"] == "CONFLICT", duplicate_year.text
+    invalid_year = clerk.post(
+        f"{API}/api/v1/academic-years",
+        headers=csrf(clerk),
+        json={
+            "code": "E2E-BAD-YEAR",
+            "name": "Invalid E2E year",
+            "starts_on": "2028-08-31",
+            "ends_on": "2027-09-01",
+        },
+    )
+    check(invalid_year, 422, "invalid academic year dates rejected")
+    assert invalid_year.json()["code"] == "VALIDATION_ERROR", invalid_year.text
+
+    degree = check(
+        clerk.post(
+            f"{API}/api/v1/degrees",
+            headers=csrf(clerk),
+            json={"code": "E2E-MASTER", "name": "E2E master", "level": "MASTER"},
+        ),
+        201,
+        "create master degree",
+    ).json()
+    undergraduate = check(
+        clerk.post(
+            f"{API}/api/v1/degrees",
+            headers=csrf(clerk),
+            json={
+                "code": "E2E-UNDERGRAD",
+                "name": "E2E undergraduate",
+                "level": "UNDERGRADUATE",
+            },
+        ),
+        201,
+        "create undergraduate degree",
+    ).json()
+    degree = check(
+        clerk.patch(
+            f"{API}/api/v1/degrees/{degree['id']}",
+            headers=csrf(clerk),
+            json={"name": "E2E master (edited)", "version": degree["version"]},
+        ),
+        200,
+        "edit degree",
+    ).json()
+    assert degree["name"] == "E2E master (edited)", degree
+    off_area = check(
+        clerk.post(
+            f"{API}/api/v1/knowledge-areas",
+            headers=csrf(clerk),
+            json={"code": "E2E-AREA-OFF", "name": "E2E disabled area"},
+        ),
+        201,
+        "create area to disable",
+    ).json()
+    off_area = check(
+        clerk.patch(
+            f"{API}/api/v1/knowledge-areas/{off_area['id']}",
+            headers=csrf(clerk),
+            json={"status": "DISABLED", "version": off_area["version"]},
+        ),
+        200,
+        "disable knowledge area",
+    ).json()
+    assert off_area["status"] == "DISABLED", off_area
+    area = check(
+        clerk.post(
+            f"{API}/api/v1/knowledge-areas",
+            headers=csrf(clerk),
+            json={"code": "E2E-AREA", "name": "E2E area"},
+        ),
+        201,
+        "create knowledge area",
+    ).json()
+    term = check(
+        clerk.post(
+            f"{API}/api/v1/terms",
+            headers=csrf(clerk),
+            json={
+                "academic_year_id": year["id"],
+                "code": "E2E-T1",
+                "name": "E2E first term",
+                "sequence": 1,
+                "starts_on": "2027-09-14",
+                "ends_on": "2028-01-31",
+                "inscription_deadline": "2027-11-30T23:59:00+00:00",
+                "enrolment_opens_at": "2027-09-01T08:00:00+00:00",
+                "enrolment_closes_at": "2027-09-30T23:59:00+00:00",
+            },
+        ),
+        201,
+        "create term",
+    ).json()
+    call = check(
+        clerk.post(
+            f"{API}/api/v1/defence-calls",
+            headers=csrf(clerk),
+            json={
+                "term_id": term["id"],
+                "code": "E2E-CALL",
+                "name": "E2E defence call",
+                "kind": "ORDINARY",
+                "submission_deadline": "2027-11-15T23:59:00+00:00",
+                "defence_starts_on": "2027-12-01",
+                "defence_ends_on": "2027-12-18",
+            },
+        ),
+        201,
+        "create defence call",
+    ).json()
+    teacher = check(
+        clerk.post(
+            f"{API}/api/v1/teachers",
+            headers=csrf(clerk),
+            json={
+                "first_name": "E2E",
+                "last_name": "Teacher",
+                "email": "teacher.person.e2e@example.com",
+                "full_time": True,
+                "area_ids": [area["id"]],
+                "degree_ids": [degree["id"]],
+            },
+        ),
+        201,
+        "create teacher",
+    ).json()
+    student = check(
+        clerk.post(
+            f"{API}/api/v1/students",
+            headers=csrf(clerk),
+            json={
+                "first_name": "E2E",
+                "last_name": "Student",
+                "email": "student.e2e@example.com",
+                "id_card_number": "E2E-ID-1",
+                "registrar_reference": "E2E-REG-1",
+                "degree_id": degree["id"],
+            },
+        ),
+        201,
+        "create student",
+    ).json()
+    external = check(
+        clerk.post(
+            f"{API}/api/v1/external-persons",
+            headers=csrf(clerk),
+            json={
+                "first_name": "E2E",
+                "last_name": "Advisor",
+                "email": "advisor.e2e@example.com",
+                "organisation": "E2E Labs",
+            },
+        ),
+        201,
+        "create external person",
+    ).json()
+
+    nested_calls = check(
+        clerk.get(f"{API}/api/v1/terms/{term['id']}/calls"),
+        200,
+        "list term calls",
+    ).json()
+    assert nested_calls["items"][0]["id"] == call["id"], nested_calls
+
+    for endpoint in ("/api/v1/teachers", "/api/v1/students", "/api/v1/external-persons"):
+        check(plain.get(f"{API}{endpoint}"), 403, f"plain teacher denied {endpoint}")
+    assert "user_id" not in external, external
+    external_login = requests.post(
+        f"{API}/api/v1/auth/login",
+        json={"email": "advisor.e2e@example.com", "password": PLAIN_PASSWORD},
+    )
+    check(external_login, 401, "external person has no login")
+
+    counts = audit_counts()
+    for action in (
+        "reference.academic_year.created",
+        "reference.term.created",
+        "reference.degree.created",
+        "reference.degree.updated",
+        "reference.knowledge_area.created",
+        "reference.knowledge_area.updated",
+        "reference.defence_call.created",
+        "people.teacher.created",
+        "people.student.created",
+        "people.external_person.created",
+        "user.roles_replaced",
+    ):
+        assert counts.get(action, 0) >= 1, (action, counts)
+
+    evidence = audit_evidence()
+    evidence_by_action = {row["action"]: row for row in evidence}
+    for action in ("reference.degree.updated", "user.roles_replaced"):
+        row = evidence_by_action.get(action)
+        assert row is not None, (action, evidence)
+        assert row["actor_user_id"], row
+        assert row["request_id"], row
+        assert row["entity_id"], row
+        assert row["before_json"], row
+        assert row["after_json"], row
+        assert row["occurred_at"], row
+
+    recipient = "e2e-mail@example.com"
+    dedupe = "e2e-test-email"
+    queued = check(
+        clerk.post(
+            f"{API}/api/v1/admin/outbox/test-email",
+            headers=csrf(clerk),
+            json={"recipient": recipient, "locale": "ca", "dedupe_key": dedupe},
+        ),
+        202,
+        "queue test email",
+    ).json()
+    event_id = queued["event"]["id"]
+    completed = wait_for_event(clerk, event_id, "COMPLETED")
+    assert completed["deliveries"][0]["provider"] == "mailpit", completed
+    counts = audit_counts()
+    assert counts.get("outbox.email.enqueued", 0) >= 1, counts
+    delivered = wait_for_mail(recipient)
+    assert len(delivered) == 1, delivered
+    assert "prova" in delivered[0]["Subject"].lower(), delivered[0]
+
+    replay = check(
+        clerk.post(
+            f"{API}/api/v1/admin/outbox/test-email",
+            headers=csrf(clerk),
+            json={"recipient": recipient, "locale": "ca", "dedupe_key": dedupe},
+        ),
+        202,
+        "replay test email",
+    ).json()
+    assert replay["deduplicated"] is True, replay
+    time.sleep(1)
+    assert len(wait_for_mail(recipient)) == 1
+
+    rejected_origin = requests.get(
+        f"{API}/api/v1/system/info",
+        headers={"Origin": "https://attacker.example"},
+        timeout=5,
+    )
+    assert "Access-Control-Allow-Origin" not in rejected_origin.headers
+
+    print(
+        "E2E foundation smoke passed:",
+        {
+            "year": year["code"],
+            "term": term["code"],
+            "degrees": [degree["code"], undergraduate["code"]],
+            "area": area["code"],
+            "disabled_area": off_area["code"],
+            "call": call["code"],
+            "teacher": teacher["id"],
+            "student": student["id"],
+            "external": external["id"],
+            "audit_actions": len(counts),
+            "email_event": event_id,
+        },
+    )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit(130)

@@ -1,0 +1,1113 @@
+"""Application services for academic reference data."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy.exc import IntegrityError
+
+from backend.modules.audit.service import record_audit
+from backend.modules.identity.roles import Permission
+from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.reference import repository
+from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, KnowledgeArea, Term
+from backend.modules.reference.schemas import (
+    AcademicYearCreate,
+    AcademicYearList,
+    AcademicYearRead,
+    DefenceCallCreate,
+    DefenceCallList,
+    DefenceCallRead,
+    DegreeCreate,
+    DegreeList,
+    DegreeRead,
+    KnowledgeAreaCreate,
+    KnowledgeAreaList,
+    KnowledgeAreaRead,
+    TermCreate,
+    TermList,
+    TermRead,
+)
+from backend.platform.db import Database
+from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
+from backend.shared.domain import DefenceCallKind, DegreeLevel, RecordStatus
+from backend.shared.time import as_utc, utc_now
+
+
+def _conflict(detail: str) -> ProblemException:
+    return ProblemException(status_code=409, code=ErrorCode.CONFLICT, detail=detail)
+
+
+def _not_found(detail: str) -> ProblemException:
+    return ProblemException(status_code=404, code=ErrorCode.NOT_FOUND, detail=detail)
+
+
+def _stale() -> ProblemException:
+    return ProblemException(
+        status_code=409,
+        code=ErrorCode.STALE_VERSION,
+        detail="This record changed since it was loaded. Refresh and try again.",
+    )
+
+
+def _validation(field: str, message: str) -> ProblemException:
+    return ProblemException(
+        status_code=422,
+        code=ErrorCode.VALIDATION_ERROR,
+        detail="One or more reference-data fields are invalid.",
+        errors=[ProblemFieldError(field=field, message=message)],
+    )
+
+
+def _forbidden() -> ProblemException:
+    return ProblemException(
+        status_code=403,
+        code=ErrorCode.NOT_AUTHORIZED,
+        detail="You do not have permission to perform this action.",
+    )
+
+
+def _clean_text(value: str, field: str = "name") -> str:
+    cleaned = " ".join(value.split())
+    if not cleaned:
+        raise _validation(field, "This field is required.")
+    return cleaned
+
+
+def _clean_code(value: str) -> str:
+    cleaned = value.strip().upper()
+    if not cleaned:
+        raise _validation("code", "This field is required.")
+    return cleaned
+
+
+def _require_change(changes: dict[str, Any], name: str) -> None:
+    if name in changes and changes[name] is None:
+        raise _validation(name, "This field is required and cannot be cleared.")
+
+
+def _clean_optional(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def _status_value(value: RecordStatus | str) -> str:
+    return RecordStatus(value).value
+
+
+def _as_date(value: date | datetime) -> date:
+    return value.date() if isinstance(value, datetime) else value
+
+
+def _academic_year_read(value: AcademicYear) -> AcademicYearRead:
+    return AcademicYearRead(
+        id=value.id,
+        code=value.code,
+        name=value.name,
+        starts_on=value.starts_on,
+        ends_on=value.ends_on,
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _term_read(value: Term) -> TermRead:
+    return TermRead(
+        id=value.id,
+        academic_year_id=value.academic_year_id,
+        code=value.code,
+        name=value.name,
+        sequence=value.sequence,
+        starts_on=value.starts_on,
+        ends_on=value.ends_on,
+        inscription_deadline=as_utc(value.inscription_deadline),
+        enrolment_opens_at=as_utc(value.enrolment_opens_at),
+        enrolment_closes_at=as_utc(value.enrolment_closes_at),
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _degree_read(value: Degree) -> DegreeRead:
+    return DegreeRead(
+        id=value.id,
+        code=value.code,
+        name=value.name,
+        level=DegreeLevel(value.level),
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _knowledge_area_read(value: KnowledgeArea) -> KnowledgeAreaRead:
+    return KnowledgeAreaRead(
+        id=value.id,
+        code=value.code,
+        name=value.name,
+        description=value.description,
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _defence_call_read(value: DefenceCall) -> DefenceCallRead:
+    return DefenceCallRead(
+        id=value.id,
+        term_id=value.term_id,
+        code=value.code,
+        name=value.name,
+        kind=DefenceCallKind(value.kind),
+        submission_deadline=as_utc(value.submission_deadline),
+        defence_starts_on=value.defence_starts_on,
+        defence_ends_on=value.defence_ends_on,
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _year_snapshot(value: AcademicYear) -> dict[str, Any]:
+    return {
+        "code": value.code,
+        "name": value.name,
+        "starts_on": value.starts_on.isoformat(),
+        "ends_on": value.ends_on.isoformat(),
+        "status": value.status,
+        "version": value.version,
+    }
+
+
+def _term_snapshot(value: Term) -> dict[str, Any]:
+    return {
+        "academic_year_id": value.academic_year_id,
+        "code": value.code,
+        "name": value.name,
+        "sequence": value.sequence,
+        "starts_on": value.starts_on.isoformat(),
+        "ends_on": value.ends_on.isoformat(),
+        "inscription_deadline": as_utc(value.inscription_deadline).isoformat(),
+        "enrolment_opens_at": as_utc(value.enrolment_opens_at).isoformat(),
+        "enrolment_closes_at": as_utc(value.enrolment_closes_at).isoformat(),
+        "status": value.status,
+        "version": value.version,
+    }
+
+
+def _degree_snapshot(value: Degree) -> dict[str, Any]:
+    return {
+        "code": value.code,
+        "name": value.name,
+        "level": value.level,
+        "status": value.status,
+        "version": value.version,
+    }
+
+
+def _knowledge_area_snapshot(value: KnowledgeArea) -> dict[str, Any]:
+    return {
+        "code": value.code,
+        "name": value.name,
+        "description": value.description,
+        "status": value.status,
+        "version": value.version,
+    }
+
+
+def _defence_call_snapshot(value: DefenceCall) -> dict[str, Any]:
+    return {
+        "term_id": value.term_id,
+        "code": value.code,
+        "name": value.name,
+        "kind": value.kind,
+        "submission_deadline": as_utc(value.submission_deadline).isoformat(),
+        "defence_starts_on": value.defence_starts_on.isoformat(),
+        "defence_ends_on": value.defence_ends_on.isoformat(),
+        "status": value.status,
+        "version": value.version,
+    }
+
+
+def _validate_academic_year_dates(*, starts_on: date, ends_on: date) -> None:
+    if starts_on >= ends_on:
+        raise _validation("ends_on", "The end date must be after the start date.")
+
+
+def _validate_term_dates(
+    *,
+    academic_year: AcademicYear,
+    starts_on: date,
+    ends_on: date,
+    inscription_deadline: datetime,
+    enrolment_opens_at: datetime,
+    enrolment_closes_at: datetime,
+) -> None:
+    if starts_on >= ends_on:
+        raise _validation("ends_on", "The end date must be after the start date.")
+    if starts_on < academic_year.starts_on or ends_on > academic_year.ends_on:
+        raise _validation(
+            "starts_on",
+            "The term dates must fall inside the academic year.",
+        )
+    opens = as_utc(enrolment_opens_at)
+    closes = as_utc(enrolment_closes_at)
+    inscription = as_utc(inscription_deadline)
+    if opens >= closes:
+        raise _validation(
+            "enrolment_closes_at",
+            "The enrolment window must close after it opens.",
+        )
+    if not academic_year.starts_on <= opens.date() <= academic_year.ends_on:
+        raise _validation(
+            "enrolment_opens_at",
+            "The enrolment window must start inside the academic year.",
+        )
+    if not academic_year.starts_on <= closes.date() <= academic_year.ends_on:
+        raise _validation(
+            "enrolment_closes_at",
+            "The enrolment window must end inside the academic year.",
+        )
+    if not starts_on <= inscription.date() <= ends_on:
+        raise _validation(
+            "inscription_deadline",
+            "The inscription deadline must fall inside the term.",
+        )
+
+
+def _validate_call_dates(
+    *,
+    term: Term,
+    submission_deadline: datetime,
+    defence_starts_on: date,
+    defence_ends_on: date,
+) -> None:
+    if defence_starts_on > defence_ends_on:
+        raise _validation("defence_ends_on", "The defence period must end on or after it starts.")
+    if defence_starts_on < term.starts_on or defence_ends_on > term.ends_on:
+        raise _validation(
+            "defence_starts_on",
+            "The defence period must fall inside the term.",
+        )
+    deadline = as_utc(submission_deadline)
+    if not term.starts_on <= deadline.date() <= term.ends_on:
+        raise _validation(
+            "submission_deadline",
+            "The submission deadline must fall inside the term.",
+        )
+    if deadline.date() > defence_starts_on:
+        raise _validation(
+            "submission_deadline",
+            "The submission deadline cannot be after the defence period starts.",
+        )
+
+
+class ReferenceDataService:
+    """Create, edit, disable, and list foundation academic data."""
+
+    def __init__(self, database: Database) -> None:
+        self.database = database
+
+    def _require(self, actor: Actor, permission: Permission) -> None:
+        if not actor.has(permission):
+            raise _forbidden()
+
+    # Academic years -----------------------------------------------------
+
+    def list_academic_years(
+        self,
+        actor: Actor,
+        *,
+        search: str | None,
+        status: RecordStatus | None,
+        limit: int,
+        offset: int,
+    ) -> AcademicYearList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            rows, total = repository.list_academic_years(
+                db_session,
+                search=search,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return AcademicYearList(
+                items=[_academic_year_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_academic_year(self, actor: Actor, academic_year_id: str) -> AcademicYearRead:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            row = repository.get_academic_year(db_session, academic_year_id)
+            if row is None:
+                raise _not_found("The academic year does not exist.")
+            return _academic_year_read(row)
+
+    def create_academic_year(
+        self,
+        actor: Actor,
+        payload: AcademicYearCreate,
+        context: RequestContext,
+    ) -> AcademicYearRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        code = _clean_code(payload.code)
+        name = _clean_text(payload.name)
+        _validate_academic_year_dates(starts_on=payload.starts_on, ends_on=payload.ends_on)
+        try:
+            with self.database.write_session() as db_session:
+                if repository.get_academic_year_by_code(db_session, code) is not None:
+                    raise _conflict("An academic year with this code already exists.")
+                row = AcademicYear(
+                    code=code,
+                    name=name,
+                    starts_on=payload.starts_on,
+                    ends_on=payload.ends_on,
+                    status=_status_value(payload.status),
+                )
+                db_session.add(row)
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.academic_year.created",
+                    entity_type="academic_year",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after=_year_snapshot(row),
+                )
+                return _academic_year_read(row)
+        except IntegrityError as exc:
+            raise _conflict("An academic year with this code already exists.") from exc
+
+    def update_academic_year(
+        self,
+        actor: Actor,
+        *,
+        academic_year_id: str,
+        changes: dict[str, Any],
+        version: int,
+        context: RequestContext,
+    ) -> AcademicYearRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        try:
+            with self.database.write_session() as db_session:
+                row = repository.get_academic_year(db_session, academic_year_id)
+                if row is None:
+                    raise _not_found("The academic year does not exist.")
+                if row.version != version:
+                    raise _stale()
+                for field in ("code", "name", "starts_on", "ends_on", "status"):
+                    _require_change(changes, field)
+                starts_on = changes.get("starts_on", row.starts_on)
+                ends_on = changes.get("ends_on", row.ends_on)
+                _validate_academic_year_dates(starts_on=starts_on, ends_on=ends_on)
+                if "code" in changes:
+                    code = _clean_code(changes["code"])
+                    existing = repository.get_academic_year_by_code(db_session, code)
+                    if existing is not None and existing.id != row.id:
+                        raise _conflict("An academic year with this code already exists.")
+                else:
+                    code = row.code
+                for term in repository.terms_for_year(db_session, row.id):
+                    if term.starts_on < starts_on or term.ends_on > ends_on:
+                        raise _validation(
+                            "starts_on",
+                            f"The academic year must contain term {term.code}.",
+                        )
+                    enrolment_window_message = (
+                        f"The academic year must contain the enrolment window of term {term.code}."
+                    )
+                    if not starts_on <= as_utc(term.enrolment_opens_at).date() <= ends_on:
+                        raise _validation("starts_on", enrolment_window_message)
+                    if not starts_on <= as_utc(term.enrolment_closes_at).date() <= ends_on:
+                        raise _validation("starts_on", enrolment_window_message)
+                    for call in repository.calls_for_term(db_session, term.id):
+                        if call.defence_starts_on < starts_on or call.defence_ends_on > ends_on:
+                            raise _validation(
+                                "starts_on",
+                                f"The academic year must contain defence call {call.code}.",
+                            )
+                before = _year_snapshot(row)
+                row.code = code
+                if "name" in changes:
+                    row.name = _clean_text(changes["name"])
+                row.starts_on = starts_on
+                row.ends_on = ends_on
+                if "status" in changes:
+                    row.status = _status_value(changes["status"])
+                row.updated_at = utc_now()
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.academic_year.updated",
+                    entity_type="academic_year",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    before=before,
+                    after=_year_snapshot(row),
+                )
+                return _academic_year_read(row)
+        except IntegrityError as exc:
+            raise _conflict("An academic year with this code already exists.") from exc
+
+    # Terms --------------------------------------------------------------
+
+    def list_terms(
+        self,
+        actor: Actor,
+        *,
+        academic_year_id: str | None,
+        search: str | None,
+        status: RecordStatus | None,
+        limit: int,
+        offset: int,
+    ) -> TermList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            rows, total = repository.list_terms(
+                db_session,
+                academic_year_id=academic_year_id,
+                search=search,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return TermList(
+                items=[_term_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_term(self, actor: Actor, term_id: str) -> TermRead:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            row = repository.get_term(db_session, term_id)
+            if row is None:
+                raise _not_found("The term does not exist.")
+            return _term_read(row)
+
+    def create_term(
+        self,
+        actor: Actor,
+        payload: TermCreate,
+        context: RequestContext,
+    ) -> TermRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        code = _clean_code(payload.code)
+        name = _clean_text(payload.name)
+        try:
+            with self.database.write_session() as db_session:
+                academic_year = repository.get_academic_year(db_session, payload.academic_year_id)
+                if academic_year is None:
+                    raise _not_found("The academic year does not exist.")
+                _validate_term_dates(
+                    academic_year=academic_year,
+                    starts_on=payload.starts_on,
+                    ends_on=payload.ends_on,
+                    inscription_deadline=payload.inscription_deadline,
+                    enrolment_opens_at=payload.enrolment_opens_at,
+                    enrolment_closes_at=payload.enrolment_closes_at,
+                )
+                if (
+                    repository.get_term_by_code(
+                        db_session,
+                        academic_year_id=academic_year.id,
+                        code=code,
+                    )
+                    is not None
+                ):
+                    raise _conflict("A term with this code already exists in the academic year.")
+                if (
+                    repository.get_term_by_sequence(
+                        db_session,
+                        academic_year_id=academic_year.id,
+                        sequence=payload.sequence,
+                    )
+                    is not None
+                ):
+                    raise _conflict(
+                        "A term with this sequence already exists in the academic year."
+                    )
+                row = Term(
+                    academic_year_id=academic_year.id,
+                    code=code,
+                    name=name,
+                    sequence=payload.sequence,
+                    starts_on=payload.starts_on,
+                    ends_on=payload.ends_on,
+                    inscription_deadline=as_utc(payload.inscription_deadline),
+                    enrolment_opens_at=as_utc(payload.enrolment_opens_at),
+                    enrolment_closes_at=as_utc(payload.enrolment_closes_at),
+                    status=_status_value(payload.status),
+                )
+                db_session.add(row)
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.term.created",
+                    entity_type="term",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after=_term_snapshot(row),
+                )
+                return _term_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A term with this code or sequence already exists.") from exc
+
+    def update_term(
+        self,
+        actor: Actor,
+        *,
+        term_id: str,
+        changes: dict[str, Any],
+        version: int,
+        context: RequestContext,
+    ) -> TermRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        try:
+            with self.database.write_session() as db_session:
+                row = repository.get_term(db_session, term_id)
+                if row is None:
+                    raise _not_found("The term does not exist.")
+                if row.version != version:
+                    raise _stale()
+                for field in (
+                    "code",
+                    "name",
+                    "sequence",
+                    "starts_on",
+                    "ends_on",
+                    "inscription_deadline",
+                    "enrolment_opens_at",
+                    "enrolment_closes_at",
+                    "status",
+                ):
+                    _require_change(changes, field)
+                academic_year = repository.get_academic_year(db_session, row.academic_year_id)
+                if academic_year is None:
+                    raise _not_found("The academic year does not exist.")
+                starts_on = changes.get("starts_on", row.starts_on)
+                ends_on = changes.get("ends_on", row.ends_on)
+                inscription_deadline = changes.get(
+                    "inscription_deadline",
+                    row.inscription_deadline,
+                )
+                enrolment_opens_at = changes.get(
+                    "enrolment_opens_at",
+                    row.enrolment_opens_at,
+                )
+                enrolment_closes_at = changes.get(
+                    "enrolment_closes_at",
+                    row.enrolment_closes_at,
+                )
+                _validate_term_dates(
+                    academic_year=academic_year,
+                    starts_on=starts_on,
+                    ends_on=ends_on,
+                    inscription_deadline=inscription_deadline,
+                    enrolment_opens_at=enrolment_opens_at,
+                    enrolment_closes_at=enrolment_closes_at,
+                )
+                code = _clean_code(changes["code"]) if "code" in changes else row.code
+                sequence = changes.get("sequence", row.sequence)
+                existing_code = repository.get_term_by_code(
+                    db_session,
+                    academic_year_id=row.academic_year_id,
+                    code=code,
+                )
+                if existing_code is not None and existing_code.id != row.id:
+                    raise _conflict("A term with this code already exists in the academic year.")
+                existing_sequence = repository.get_term_by_sequence(
+                    db_session,
+                    academic_year_id=row.academic_year_id,
+                    sequence=sequence,
+                )
+                if existing_sequence is not None and existing_sequence.id != row.id:
+                    raise _conflict(
+                        "A term with this sequence already exists in the academic year."
+                    )
+                for call in repository.calls_for_term(db_session, row.id):
+                    if call.defence_starts_on < starts_on or call.defence_ends_on > ends_on:
+                        raise _validation(
+                            "starts_on",
+                            f"The term must contain defence call {call.code}.",
+                        )
+                    if not starts_on <= as_utc(call.submission_deadline).date() <= ends_on:
+                        raise _validation(
+                            "starts_on",
+                            f"The term must contain the deadline for defence call {call.code}.",
+                        )
+                before = _term_snapshot(row)
+                row.code = code
+                if "name" in changes:
+                    row.name = _clean_text(changes["name"])
+                row.sequence = sequence
+                row.starts_on = starts_on
+                row.ends_on = ends_on
+                row.inscription_deadline = as_utc(inscription_deadline)
+                row.enrolment_opens_at = as_utc(enrolment_opens_at)
+                row.enrolment_closes_at = as_utc(enrolment_closes_at)
+                if "status" in changes:
+                    row.status = _status_value(changes["status"])
+                row.updated_at = utc_now()
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.term.updated",
+                    entity_type="term",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    before=before,
+                    after=_term_snapshot(row),
+                )
+                return _term_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A term with this code or sequence already exists.") from exc
+
+    # Degrees ------------------------------------------------------------
+
+    def list_degrees(
+        self,
+        actor: Actor,
+        *,
+        search: str | None,
+        status: RecordStatus | None,
+        limit: int,
+        offset: int,
+    ) -> DegreeList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            rows, total = repository.list_degrees(
+                db_session,
+                search=search,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return DegreeList(
+                items=[_degree_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_degree(self, actor: Actor, degree_id: str) -> DegreeRead:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            row = repository.get_degree(db_session, degree_id)
+            if row is None:
+                raise _not_found("The degree does not exist.")
+            return _degree_read(row)
+
+    def create_degree(
+        self,
+        actor: Actor,
+        payload: DegreeCreate,
+        context: RequestContext,
+    ) -> DegreeRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        code = _clean_code(payload.code)
+        name = _clean_text(payload.name)
+        try:
+            with self.database.write_session() as db_session:
+                if repository.get_degree_by_code(db_session, code) is not None:
+                    raise _conflict("A degree with this code already exists.")
+                row = Degree(
+                    code=code,
+                    name=name,
+                    level=payload.level.value,
+                    status=_status_value(payload.status),
+                )
+                db_session.add(row)
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.degree.created",
+                    entity_type="degree",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after=_degree_snapshot(row),
+                )
+                return _degree_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A degree with this code already exists.") from exc
+
+    def update_degree(
+        self,
+        actor: Actor,
+        *,
+        degree_id: str,
+        changes: dict[str, Any],
+        version: int,
+        context: RequestContext,
+    ) -> DegreeRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        try:
+            with self.database.write_session() as db_session:
+                row = repository.get_degree(db_session, degree_id)
+                if row is None:
+                    raise _not_found("The degree does not exist.")
+                if row.version != version:
+                    raise _stale()
+                for field in ("code", "name", "level", "status"):
+                    _require_change(changes, field)
+                if "code" in changes:
+                    code = _clean_code(changes["code"])
+                    existing = repository.get_degree_by_code(db_session, code)
+                    if existing is not None and existing.id != row.id:
+                        raise _conflict("A degree with this code already exists.")
+                else:
+                    code = row.code
+                before = _degree_snapshot(row)
+                row.code = code
+                if "name" in changes:
+                    row.name = _clean_text(changes["name"])
+                if "level" in changes:
+                    row.level = changes["level"].value
+                if "status" in changes:
+                    row.status = _status_value(changes["status"])
+                row.updated_at = utc_now()
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.degree.updated",
+                    entity_type="degree",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    before=before,
+                    after=_degree_snapshot(row),
+                )
+                return _degree_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A degree with this code already exists.") from exc
+
+    # Knowledge areas ----------------------------------------------------
+
+    def list_knowledge_areas(
+        self,
+        actor: Actor,
+        *,
+        search: str | None,
+        status: RecordStatus | None,
+        limit: int,
+        offset: int,
+    ) -> KnowledgeAreaList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            rows, total = repository.list_knowledge_areas(
+                db_session,
+                search=search,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return KnowledgeAreaList(
+                items=[_knowledge_area_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_knowledge_area(self, actor: Actor, area_id: str) -> KnowledgeAreaRead:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            row = repository.get_knowledge_area(db_session, area_id)
+            if row is None:
+                raise _not_found("The knowledge area does not exist.")
+            return _knowledge_area_read(row)
+
+    def create_knowledge_area(
+        self,
+        actor: Actor,
+        payload: KnowledgeAreaCreate,
+        context: RequestContext,
+    ) -> KnowledgeAreaRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        code = _clean_code(payload.code)
+        name = _clean_text(payload.name)
+        try:
+            with self.database.write_session() as db_session:
+                if repository.get_knowledge_area_by_code(db_session, code) is not None:
+                    raise _conflict("A knowledge area with this code already exists.")
+                row = KnowledgeArea(
+                    code=code,
+                    name=name,
+                    description=_clean_optional(payload.description),
+                    status=_status_value(payload.status),
+                )
+                db_session.add(row)
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.knowledge_area.created",
+                    entity_type="knowledge_area",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after=_knowledge_area_snapshot(row),
+                )
+                return _knowledge_area_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A knowledge area with this code already exists.") from exc
+
+    def update_knowledge_area(
+        self,
+        actor: Actor,
+        *,
+        area_id: str,
+        changes: dict[str, Any],
+        version: int,
+        context: RequestContext,
+    ) -> KnowledgeAreaRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        try:
+            with self.database.write_session() as db_session:
+                row = repository.get_knowledge_area(db_session, area_id)
+                if row is None:
+                    raise _not_found("The knowledge area does not exist.")
+                if row.version != version:
+                    raise _stale()
+                for field in ("code", "name", "status"):
+                    _require_change(changes, field)
+                if "code" in changes:
+                    code = _clean_code(changes["code"])
+                    existing = repository.get_knowledge_area_by_code(db_session, code)
+                    if existing is not None and existing.id != row.id:
+                        raise _conflict("A knowledge area with this code already exists.")
+                else:
+                    code = row.code
+                before = _knowledge_area_snapshot(row)
+                row.code = code
+                if "name" in changes:
+                    row.name = _clean_text(changes["name"])
+                if "description" in changes:
+                    row.description = _clean_optional(changes["description"])
+                if "status" in changes:
+                    row.status = _status_value(changes["status"])
+                row.updated_at = utc_now()
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.knowledge_area.updated",
+                    entity_type="knowledge_area",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    before=before,
+                    after=_knowledge_area_snapshot(row),
+                )
+                return _knowledge_area_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A knowledge area with this code already exists.") from exc
+
+    # Defence calls ------------------------------------------------------
+
+    def list_defence_calls(
+        self,
+        actor: Actor,
+        *,
+        term_id: str | None,
+        search: str | None,
+        status: RecordStatus | None,
+        limit: int,
+        offset: int,
+    ) -> DefenceCallList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            if term_id is not None and repository.get_term(db_session, term_id) is None:
+                raise _not_found("The term does not exist.")
+            rows, total = repository.list_defence_calls(
+                db_session,
+                term_id=term_id,
+                search=search,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return DefenceCallList(
+                items=[_defence_call_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_defence_call(self, actor: Actor, call_id: str) -> DefenceCallRead:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            row = repository.get_defence_call(db_session, call_id)
+            if row is None:
+                raise _not_found("The defence call does not exist.")
+            return _defence_call_read(row)
+
+    def create_defence_call(
+        self,
+        actor: Actor,
+        payload: DefenceCallCreate,
+        context: RequestContext,
+    ) -> DefenceCallRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        code = _clean_code(payload.code)
+        name = _clean_text(payload.name)
+        try:
+            with self.database.write_session() as db_session:
+                term = repository.get_term(db_session, payload.term_id)
+                if term is None:
+                    raise _not_found("The term does not exist.")
+                _validate_call_dates(
+                    term=term,
+                    submission_deadline=payload.submission_deadline,
+                    defence_starts_on=payload.defence_starts_on,
+                    defence_ends_on=payload.defence_ends_on,
+                )
+                if (
+                    repository.get_defence_call_by_code(
+                        db_session,
+                        term_id=term.id,
+                        code=code,
+                    )
+                    is not None
+                ):
+                    raise _conflict("A defence call with this code already exists in the term.")
+                if payload.kind.value == "ORDINARY" and repository.ordinary_call_exists(
+                    db_session,
+                    term_id=term.id,
+                ):
+                    raise _conflict("This term already has an ordinary defence call.")
+                row = DefenceCall(
+                    term_id=term.id,
+                    code=code,
+                    name=name,
+                    kind=payload.kind.value,
+                    submission_deadline=as_utc(payload.submission_deadline),
+                    defence_starts_on=payload.defence_starts_on,
+                    defence_ends_on=payload.defence_ends_on,
+                    status=_status_value(payload.status),
+                )
+                db_session.add(row)
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.defence_call.created",
+                    entity_type="defence_call",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after=_defence_call_snapshot(row),
+                )
+                return _defence_call_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A defence call with this code already exists in the term.") from exc
+
+    def update_defence_call(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        changes: dict[str, Any],
+        version: int,
+        context: RequestContext,
+    ) -> DefenceCallRead:
+        self._require(actor, Permission.REFERENCE_WRITE)
+        try:
+            with self.database.write_session() as db_session:
+                row = repository.get_defence_call(db_session, call_id)
+                if row is None:
+                    raise _not_found("The defence call does not exist.")
+                if row.version != version:
+                    raise _stale()
+                for field in (
+                    "code",
+                    "name",
+                    "kind",
+                    "submission_deadline",
+                    "defence_starts_on",
+                    "defence_ends_on",
+                    "status",
+                ):
+                    _require_change(changes, field)
+                term = repository.get_term(db_session, row.term_id)
+                if term is None:
+                    raise _not_found("The term does not exist.")
+                submission_deadline = changes.get(
+                    "submission_deadline",
+                    row.submission_deadline,
+                )
+                defence_starts_on = changes.get("defence_starts_on", row.defence_starts_on)
+                defence_ends_on = changes.get("defence_ends_on", row.defence_ends_on)
+                _validate_call_dates(
+                    term=term,
+                    submission_deadline=submission_deadline,
+                    defence_starts_on=defence_starts_on,
+                    defence_ends_on=defence_ends_on,
+                )
+                code = _clean_code(changes["code"]) if "code" in changes else row.code
+                existing = repository.get_defence_call_by_code(
+                    db_session,
+                    term_id=row.term_id,
+                    code=code,
+                )
+                if existing is not None and existing.id != row.id:
+                    raise _conflict("A defence call with this code already exists in the term.")
+                kind = changes.get("kind", row.kind)
+                kind_value = kind.value if hasattr(kind, "value") else str(kind)
+                if kind_value == "ORDINARY" and repository.ordinary_call_exists(
+                    db_session,
+                    term_id=row.term_id,
+                    exclude_call_id=row.id,
+                ):
+                    raise _conflict("This term already has an ordinary defence call.")
+                before = _defence_call_snapshot(row)
+                row.code = code
+                if "name" in changes:
+                    row.name = _clean_text(changes["name"])
+                row.kind = kind_value
+                row.submission_deadline = as_utc(submission_deadline)
+                row.defence_starts_on = defence_starts_on
+                row.defence_ends_on = defence_ends_on
+                if "status" in changes:
+                    row.status = _status_value(changes["status"])
+                row.updated_at = utc_now()
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.defence_call.updated",
+                    entity_type="defence_call",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    before=before,
+                    after=_defence_call_snapshot(row),
+                )
+                return _defence_call_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A defence call with this code already exists in the term.") from exc

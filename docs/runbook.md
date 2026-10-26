@@ -1,0 +1,285 @@
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This runbook was introduced with WP7 and has no previous revision.
+
+</div>
+
+# TFEMngr operations runbook
+
+**Scope:** Phase 0 container delivery, monitoring, backup, restore, updates, rollback, and secret rotation.  
+**Audience:** A second operator who did not build the system.
+
+<mark class="revision">Related records: [Phase 0 acceptance](phase-0-acceptance.md), [reviewer demo script](demo-script.md), and [Phase 1 handoff](phase-1-handoff.md).</mark>
+
+## 1. Delivery shape
+
+The host needs only Docker Engine and the Compose plugin. Python, Node, Nginx, Mailpit, SQLite tooling, and OpenSSL run inside the delivered images.
+
+| Service | Role | Host exposure | Network |
+|---|---|---|---|
+| `migrate` | One-off Alembic migration and synthetic seed | none | `backend` |
+| `api` | FastAPI application | none; reached through `web` | `backend` |
+| `worker` | Outbox and email worker | none | `backend` |
+| `backup` | Scheduled verified backup sidecar | none | `backend` |
+| `tls-init` | Generates a development certificate if none exists | none | none |
+| `web` | SPA, TLS edge, API/health proxy, security headers | `8080` HTTP, `8443` HTTPS | `edge`, `backend` |
+| `mailpit` | Development SMTP sink and inbox | `8025`, `1025` | `edge`, `backend`, profile `dev` only |
+
+Named volumes:
+
+- `tfemngr_app-data`: SQLite database and its WAL files.
+- `tfemngr_file-data`: reserved manuscript/file volume. Phase 1 will use it; WP7 backs it up and restores it.
+- `tfemngr_backup-data`: verified backup directories.
+- `tfemngr_tls-certs`: TLS certificate and key.
+- `tfemngr_runtime-data`: worker and backup heartbeats read by metrics.
+
+The `backend` network is internal. The API is not published directly. `mailpit` is only started with the `dev` profile.
+
+## 2. Start and stop
+
+Development, including Mailpit:
+
+```bash
+make up
+docker compose -f deploy/compose.yaml --profile dev ps
+```
+
+Open <http://localhost:8080> or the self-signed development TLS endpoint at <https://localhost:8443>. Mailpit is at <http://localhost:8025>.
+
+Production-shaped startup without Mailpit:
+
+```bash
+export TFEM_IMAGE_TAG=2026-10-26
+export TFEM_ENVIRONMENT=production
+export TFEM_SECRET_KEY='replace-with-at-least-32-characters'
+export TFEM_WEB_ORIGINS='https://thesis.example.edu'
+export TFEM_COOKIE_SECURE=true
+export TFEM_EMAIL_TRANSPORT=google
+export TFEM_SMTP_HOST=smtp.gmail.com
+export TFEM_SMTP_PORT=587
+export TFEM_SMTP_SECURITY=starttls
+export TFEM_SMTP_USERNAME='thesis-notifications@example.edu'
+export TFEM_SMTP_PASSWORD='read-from-a-secret-store'
+docker compose -f deploy/compose.yaml up -d
+```
+
+The base Compose file defaults to Mailpit for local use. Staging and production must set the Google transport variables above; the application refuses `TFEM_EMAIL_TRANSPORT=mailpit` outside development/tests.
+
+Stop:
+
+```bash
+docker compose -f deploy/compose.yaml --profile dev down
+```
+
+Do not add `-v` unless you intend to delete the database, files, backups, and TLS material.
+
+<div class="revision">
+
+Development-only reset helpers are available. They refuse unless `TFEM_ENVIRONMENT` is `development` or `test`:
+
+```bash
+TFEM_ENVIRONMENT=development make dev-reset       # all dev volumes, including backups and TLS
+TFEM_ENVIRONMENT=development make dev-reset-data  # database/files/runtime only
+TFEM_ENVIRONMENT=development DRY_RUN=1 make dev-reset
+```
+
+These targets remove only this Compose project’s named volumes; they do not run `docker system prune`. After a reset, run `make up` and bootstrap the superuser again. See [development data reset](../tools/dev/README.md).
+
+</div>
+
+## 3. TLS and security headers
+
+`tls-init` creates a self-signed certificate with SAN `localhost`/`127.0.0.1` in the `tfemngr_tls-certs` volume when the volume is empty. `web` serves both HTTP `8080` and HTTPS `8443`, adds HSTS, CSP, frame, MIME-sniffing, referrer, and permissions headers, and disables server tokens.
+
+For production, mount the school certificate and key into `/certs` and let `tls-init` leave them unchanged. A Compose override can bind-mount them:
+
+```yaml
+services:
+  web:
+    volumes:
+      - ./certs/tls.crt:/certs/tls.crt:ro
+      - ./certs/tls.key:/certs/tls.key:ro
+  tls-init:
+    volumes:
+      - ./certs/tls.crt:/certs/tls.crt:ro
+      - ./certs/tls.key:/certs/tls.key:ro
+```
+
+After replacing a certificate:
+
+```bash
+docker compose -f deploy/compose.yaml restart tls-init web
+curl -fsS https://thesis.example.edu/health/ready
+```
+
+The private key must be readable only by UID/GID `101` inside the web container. Keep certificate private keys out of the repository.
+
+## 4. Health, logs, and metrics
+
+Readiness checks the database and exact Alembic head:
+
+```bash
+curl -fsS http://localhost:8080/health/ready
+curl -kfsS https://localhost:8443/health/ready
+```
+
+A stale schema or unreachable database returns `503 NOT_READY`; the API and worker also refuse to start outside the test harness when the schema is stale.
+
+Metrics are intentionally available only on the internal API network. They are not proxied by `web`:
+
+```bash
+docker compose -f deploy/compose.yaml exec -T api \
+  python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode())"
+```
+
+Key signals:
+
+- `tfemngr_database_up` and `tfemngr_schema_current`.
+- `tfemngr_outbox_events{status=...}` and `tfemngr_outbox_oldest_pending_age_seconds`.
+- `tfemngr_disk_free_bytes` and `tfemngr_disk_total_bytes`.
+- `tfemngr_worker_heartbeat_age_seconds` and `tfemngr_backup_heartbeat_age_seconds`.
+- `tfemngr_http_requests_total` and `tfemngr_http_requests_in_progress`.
+
+Logs are JSON lines. API access logs include `request_id`, `actor_user_id`, route, status, and duration. Outbox worker logs include `event_id` and the originating `request_id`, so an API request can be correlated with its email delivery attempt.
+
+```bash
+docker compose -f deploy/compose.yaml logs --since=30m api worker backup web
+```
+
+## 5. Backup and restore
+
+The `backup` sidecar creates a verified backup immediately at startup and then every 24 hours. It retains seven copies by default. Each backup contains:
+
+- `database.sqlite`: a consistent SQLite online-backup snapshot.
+- `files/`: a copy of the reserved file volume.
+- `manifest.json`: checksums, byte counts, schema revision, and creation time.
+
+The database and file volume are captured in one backup operation. The backup volume is separate from the live data volumes.
+
+Create and verify on demand:
+
+```bash
+make backup
+make backup-verify BACKUP=/backups/tfemngr-backup-20261026T174658Z-49b1d433
+```
+
+Or directly:
+
+```bash
+docker compose -f deploy/compose.yaml exec -T backup \
+  python -m backend.cli.backup create
+docker compose -f deploy/compose.yaml exec -T backup \
+  python -m backend.cli.backup verify /backups/tfemngr-backup-20261026T174658Z-49b1d433
+```
+
+### Restore into a clean environment
+
+The restore command verifies the manifest and every checksum before writing. It refuses to overwrite an existing database or non-empty file directory unless `--force` is supplied.
+
+```bash
+BACKUP=/backups/tfemngr-backup-20261026T174658Z-49b1d433
+docker volume create tfemngr_restore-data
+docker volume create tfemngr_restore-files
+
+docker run --rm \
+  -v tfemngr_restore-data:/data \
+  -v tfemngr_restore-files:/files \
+  -v tfemngr_backup-data:/backups \
+  tfemngr-api:2026-10-26 \
+  python -m backend.cli.backup restore "$BACKUP" \
+  --database-url sqlite:////data/tfemngr.db --files /files
+
+docker run --rm \
+  -v tfemngr_restore-data:/data \
+  -v tfemngr_restore-files:/files \
+  tfemngr-api:2026-10-26 \
+  python -c "from backend.platform.db import Database; from backend.platform.schema import require_current_schema; d=Database('sqlite:////data/tfemngr.db'); print(require_current_schema(d).head_revision); d.dispose()"
+```
+
+To replace a failed production volume, stop `api`, `worker`, and `backup`, then run the same restore with `--force` against `tfemngr_app-data` and `tfemngr_file-data`, then restart the stack. Take a fresh backup first whenever the current volume is readable.
+
+```bash
+docker compose -f deploy/compose.yaml stop api worker backup
+docker run --rm \
+  -v tfemngr_app-data:/data \
+  -v tfemngr_file-data:/files \
+  -v tfemngr_backup-data:/backups \
+  tfemngr-api:2026-10-26 \
+  python -m backend.cli.backup restore "$BACKUP" \
+  --database-url sqlite:////data/tfemngr.db --files /files --force
+docker compose -f deploy/compose.yaml up -d
+curl -fsS http://localhost:8080/health/ready
+```
+
+A restore drill is not complete until the restored database reports the expected schema revision and a known row/file checksum can be read.
+
+## 6. Image updates and rollback
+
+Images are tagged through `TFEM_IMAGE_TAG`; the default local tag is `local`. Build and start a versioned release:
+
+```bash
+export TFEM_IMAGE_TAG=2026-10-26
+docker compose -f deploy/compose.yaml build
+docker compose -f deploy/compose.yaml up -d
+```
+
+The `migrate` service runs before API and worker start. It fails the stack when Alembic cannot reach head.
+
+Rollback:
+
+1. Keep the previous image tag available locally or in the registry.
+2. Stop the current stack.
+3. Set `TFEM_IMAGE_TAG` to the previous tag.
+4. Start the stack and verify `/health/ready` and a representative read.
+
+```bash
+export TFEM_IMAGE_TAG=2026-10-25
+docker compose -f deploy/compose.yaml up -d
+curl -fsS http://localhost:8080/health/ready
+```
+
+Alembic migrations are forward-only in production. If the new release changed the schema incompatibly, restore the pre-release backup and run the previous image tag; do not attempt an ad-hoc downgrade.
+
+## 7. Secret rotation
+
+### SMTP / Google credentials
+
+1. Create the new credential in the school secret store.
+2. Update `TFEM_SMTP_PASSWORD` (and username if changed) for the API/worker environment.
+3. Restart `api` and `worker`.
+4. Queue a test email from the Outbox screen and confirm Mailpit or the Google mailbox receives it.
+5. Revoke the old credential.
+
+### `TFEM_SECRET_KEY`
+
+This key derives the encryption key for TOTP secrets. Phase 0 does not implement a key-ring or online re-encryption, so rotation is a planned maintenance operation:
+
+1. Back up the database and confirm the backup verifies.
+2. Ensure at least two superuser accounts exist.
+3. With the old key, reset MFA for every account that must keep access, using the Accounts and roles screen. Accounts that have no TOTP secret can enrol again after rotation.
+4. Replace `TFEM_SECRET_KEY` with a new unique value of at least 32 characters.
+5. Restart `api` and `worker`; confirm `/health/ready` and `/metrics`.
+6. Sign in with a superuser, complete the new MFA enrolment, and reset MFA for any account that was missed.
+7. Record the rotation and the re-enrolment list in the audit/operations log.
+
+Rotating the key invalidates existing session cookies? Sessions are opaque and server-side, so they remain valid until revoked; the key is used for TOTP encryption, not session token storage. Revoke sessions through account security controls as part of the maintenance window.
+
+## 8. Monitoring and failure response
+
+| Signal | Action |
+|---|---|
+| Readiness `503` | Check `docker compose logs api migrate`; verify database volume and schema head. |
+| Worker heartbeat stale | Check worker logs, SMTP configuration, and outbox backlog; restart worker if the process is wedged. |
+| Backup heartbeat stale | Check backup logs and free space in `backup-data`; run `make backup` manually. |
+| Outbox backlog or oldest age rising | Check worker health, SMTP credentials, Mailpit/Google reachability, and dead letters in `/admin/outbox`. |
+| Disk free below 20% | Expand the host volume or prune verified backups; never delete the live database. |
+| Dead-letter events | Inspect `last_error`, correct credentials/connectivity, then retry from the Outbox screen. |
+| TLS certificate expired | Replace files in `/certs`, restart `tls-init` and `web`. |
+| API unavailable but container healthy | Check readiness, internal network, and reverse-proxy logs; verify `api:8000` resolves on `backend`. |
+| Restore failed verification | Do not force it; investigate the manifest and source backup, and choose an older verified copy. |
+
+## 9. Host cleanup and data handling
+
+`docker compose down` stops containers but retains named volumes. `down -v` deletes the database, files, backups, and TLS volume. Never use `down -v` during an incident unless the operator has a verified off-host backup.
+
+For a decommissioning or migration, copy `app-data`, `file-data`, and `backup-data` together, and record the schema revision from the backup manifest.

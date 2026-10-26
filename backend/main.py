@@ -1,0 +1,110 @@
+"""FastAPI application entry point."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from backend import __version__
+from backend.api.health import router as health_router
+from backend.api.metrics import router as metrics_router
+from backend.api.v1 import api_router
+from backend.config import Settings
+from backend.config import settings as base_settings
+from backend.modules.identity.service import AuthService, UserAdminService
+from backend.modules.notifications.service import OutboxService
+from backend.modules.people.service import PeopleService
+from backend.modules.reference.service import ReferenceDataService
+from backend.platform.db import Database
+from backend.platform.errors import install_exception_handlers
+from backend.platform.logging import RequestIdMiddleware, configure_logging
+from backend.platform.metrics import MetricsRegistry
+from backend.platform.origin import OriginCheckMiddleware
+from backend.platform.rate_limit import SlidingWindowRateLimiter
+from backend.platform.schema import require_current_schema
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(app_settings: Settings | None = None) -> FastAPI:
+    """Build the API application.
+
+    The factory keeps database and settings ownership explicit, which lets
+    tests start an isolated application against a temporary migrated database.
+    """
+
+    active_settings = app_settings or base_settings
+    configure_logging(active_settings.log_level)
+    database = Database(active_settings.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        started = False
+        try:
+            schema = require_current_schema(database)
+            logger.info(
+                "api started",
+                extra={
+                    "environment": active_settings.environment,
+                    "schema_revision": schema.head_revision,
+                },
+            )
+            started = True
+            yield
+        finally:
+            database.dispose()
+            if started:
+                logger.info("api stopped")
+
+    application = FastAPI(
+        title=active_settings.app_name,
+        version=__version__,
+        description="Degree and master thesis management API.",
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+        lifespan=lifespan,
+    )
+    rate_limiter = SlidingWindowRateLimiter(
+        limit=active_settings.login_rate_limit_attempts,
+        window_seconds=active_settings.login_rate_limit_window_seconds,
+    )
+    application.state.settings = active_settings
+    application.state.database = database
+    application.state.metrics = MetricsRegistry()
+    application.state.rate_limiter = rate_limiter
+    application.state.auth_service = AuthService(database, active_settings, rate_limiter)
+    application.state.user_admin_service = UserAdminService(database, active_settings)
+    application.state.reference_service = ReferenceDataService(database)
+    application.state.people_service = PeopleService(database)
+    application.state.outbox_service = OutboxService(
+        database,
+        max_attempts=active_settings.outbox_max_attempts,
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=active_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["X-Request-ID"],
+    )
+    application.add_middleware(
+        OriginCheckMiddleware,
+        allowed_origins=set(active_settings.cors_origins),
+    )
+    application.add_middleware(RequestIdMiddleware)
+
+    install_exception_handlers(application)
+    application.include_router(health_router)
+    application.include_router(metrics_router)
+    application.include_router(api_router)
+    return application
+
+
+app = create_app()

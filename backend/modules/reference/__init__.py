@@ -1,0 +1,1 @@
+"""Academic reference-data module."""

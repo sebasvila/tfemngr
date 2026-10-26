@@ -1,0 +1,463 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, type ReactNode, useState } from "react";
+
+import { ProblemAlert } from "../../components/ProblemAlert";
+import { useI18n } from "../../i18n";
+import { asArray, asBoolean, asString, type FormValue, type FormValues } from "./form";
+import { statusTone } from "./format";
+import {
+  createResource,
+  fetchResourceList,
+  type ListResponse,
+  type RecordStatus,
+  updateResource,
+} from "./api";
+import { Pagination, ResourceTable } from "./shared";
+
+export type FieldOption = {
+  value: string;
+  label: string;
+};
+
+export type FieldConfig = {
+  name: string;
+  label: string;
+  type:
+    | "text"
+    | "email"
+    | "number"
+    | "date"
+    | "datetime-local"
+    | "select"
+    | "textarea"
+    | "checkbox"
+    | "checkboxes";
+  required?: boolean;
+  min?: number;
+  placeholder?: string;
+  help?: string;
+  options?: FieldOption[];
+  create?: boolean;
+  edit?: boolean;
+  rows?: number;
+};
+
+export type ColumnConfig<T> = {
+  header: string;
+  render: (item: T) => ReactNode;
+};
+
+export type ResourceConfig<T extends { id: string; version: number; status: RecordStatus }> = {
+  key: string;
+  title: string;
+  singular: string;
+  description: string;
+  endpoint: string;
+  fields: FieldConfig[];
+  columns: ColumnConfig<T>[];
+  initialValues: FormValues;
+  toForm: (item: T) => FormValues;
+  toPayload: (values: FormValues, mode: "create" | "edit") => Record<string, unknown>;
+  onSaved?: () => void | Promise<void>;
+};
+
+type EditingState = {
+  id: string;
+  version: number;
+};
+
+const PAGE_SIZE = 25;
+
+export function CrudPanel<T extends { id: string; version: number; status: RecordStatus }>({
+  config,
+  readOnly = false,
+}: {
+  config: ResourceConfig<T>;
+  readOnly?: boolean;
+}) {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const [values, setValues] = useState<FormValues>(config.initialValues);
+  const [editing, setEditing] = useState<EditingState | null>(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<RecordStatus | "">("");
+  const [offset, setOffset] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const listQuery = useQuery({
+    queryKey: [config.key, "list", search, statusFilter, offset],
+    queryFn: () =>
+      fetchResourceList<T>(config.endpoint, {
+        search: search || undefined,
+        status: statusFilter || undefined,
+        limit: PAGE_SIZE,
+        offset,
+      }),
+  });
+
+  const list: ListResponse<T> = listQuery.data ?? {
+    items: [],
+    total: 0,
+    limit: PAGE_SIZE,
+    offset,
+  };
+
+  function setField(name: string, value: FormValue) {
+    setValues((current) => ({ ...current, [name]: value }));
+  }
+
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: [config.key, "list"] });
+  }
+
+  function startEditing(item: T) {
+    setEditing({ id: item.id, version: item.version });
+    setValues(config.toForm(item));
+    setError(null);
+    setNotice(null);
+  }
+
+  function cancelEditing() {
+    setEditing(null);
+    setValues(config.initialValues);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const payload = config.toPayload(values, editing ? "edit" : "create");
+      if (editing) {
+        await updateResource<T>(config.endpoint, editing.id, {
+          ...payload,
+          version: editing.version,
+        });
+        setNotice(t("crud.updated", { entity: config.singular }));
+      } else {
+        await createResource<T>(config.endpoint, payload);
+        setNotice(t("crud.created", { entity: config.singular }));
+      }
+      setEditing(null);
+      setValues(config.initialValues);
+      await refresh();
+      await config.onSaved?.();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught
+          : new Error(t("crud.saveFailed", { entity: config.singular })),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeStatus(item: T) {
+    const next: RecordStatus = item.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await updateResource<T>(config.endpoint, item.id, {
+        status: next,
+        version: item.version,
+      });
+      setNotice(t("crud.statusChanged", { entity: config.singular }));
+      if (editing?.id === item.id) {
+        cancelEditing();
+      }
+      await refresh();
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught : new Error(t("crud.statusFailed")),
+      );
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function applySearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setOffset(0);
+    setSearch(searchInput.trim());
+  }
+
+  const visibleFields = config.fields.filter((field) =>
+    editing ? field.edit !== false : field.create !== false,
+  );
+
+  return (
+    <div className={readOnly ? "admin-grid admin-grid-single" : "admin-grid"}>
+      {!readOnly ? (
+        <article className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">
+                {editing ? t("crud.editKicker") : t("crud.createKicker")}
+              </p>
+              <h2>
+                {editing ? t("crud.editTitle", { entity: config.singular }) : config.singular}
+              </h2>
+            </div>
+            {editing ? (
+              <span className="status-badge status-badge-pending">
+                {t("common.version", { version: editing.version })}
+              </span>
+            ) : null}
+          </div>
+          <p className="panel-note-copy">{config.description}</p>
+          <form className="form-stack" onSubmit={(event) => void submit(event)}>
+            <div className="form-grid">
+              {visibleFields.map((field) => {
+                if (field.type === "checkbox") {
+                  return (
+                    <label className="checkbox-row field-span" key={field.name}>
+                      <input
+                        type="checkbox"
+                        name={field.name}
+                        checked={asBoolean(values, field.name)}
+                        onChange={(event) => setField(field.name, event.target.checked)}
+                      />
+                      <span>{field.label}</span>
+                    </label>
+                  );
+                }
+                if (field.type === "checkboxes") {
+                  return (
+                    <fieldset className="checkbox-panel field-span" key={field.name}>
+                      <legend>{field.label}</legend>
+                      {(field.options ?? []).length === 0 ? (
+                        <p className="muted">{t("crud.noOptions")}</p>
+                      ) : (
+                        <div className="checkbox-grid">
+                          {(field.options ?? []).map((option) => (
+                            <label className="checkbox-row" key={option.value}>
+                              <input
+                                type="checkbox"
+                                name={field.name}
+                                checked={asArray(values, field.name).includes(option.value)}
+                                onChange={(event) => {
+                                  const current = asArray(values, field.name);
+                                  setField(
+                                    field.name,
+                                    event.target.checked
+                                      ? [...current, option.value]
+                                      : current.filter((item) => item !== option.value),
+                                  );
+                                }}
+                              />
+                              <span>{option.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      {field.help ? <p className="field-help">{field.help}</p> : null}
+                    </fieldset>
+                  );
+                }
+                if (field.type === "select") {
+                  const selected = asString(values, field.name);
+                  return (
+                    <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
+                      <span>{field.label}</span>
+                      <select
+                        name={field.name}
+                        required={field.required}
+                        value={selected}
+                        onChange={(event) => setField(field.name, event.target.value)}
+                      >
+                        <option value="">
+                          {field.required ? t("common.select") : t("common.none")}
+                        </option>
+                        {(field.options ?? []).map((option) => (
+                          <option value={option.value} key={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      {field.help ? <span className="field-help">{field.help}</span> : null}
+                    </label>
+                  );
+                }
+                if (field.type === "textarea") {
+                  return (
+                    <label className="field-span" key={field.name}>
+                      <span>{field.label}</span>
+                      <textarea
+                        name={field.name}
+                        required={field.required}
+                        rows={field.rows ?? 3}
+                        placeholder={field.placeholder}
+                        value={asString(values, field.name)}
+                        onChange={(event) => setField(field.name, event.target.value)}
+                      />
+                      {field.help ? <span className="field-help">{field.help}</span> : null}
+                    </label>
+                  );
+                }
+                return (
+                  <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
+                    <span>{field.label}</span>
+                    <input
+                      type={field.type}
+                      name={field.name}
+                      required={field.required}
+                      min={field.min}
+                      placeholder={field.placeholder}
+                      value={asString(values, field.name)}
+                      onChange={(event) => setField(field.name, event.target.value)}
+                    />
+                    {field.help ? <span className="field-help">{field.help}</span> : null}
+                  </label>
+                );
+              })}
+            </div>
+            <div className="link-row">
+              <button className="button" type="submit" disabled={busy}>
+                {busy ? t("crud.working") : t("crud.save")}
+              </button>
+              {editing ? (
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={cancelEditing}
+                  disabled={busy}
+                >
+                  {t("common.cancel")}
+                </button>
+              ) : null}
+            </div>
+          </form>
+        </article>
+      ) : null}
+
+      <article className="panel panel-wide">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("crud.directoryKicker")}</p>
+            <h2>{t("crud.recordCount", { title: config.title, count: list.total })}</h2>
+          </div>
+          <span className="status-badge status-badge-pending">
+            {t("crud.perPage", { count: PAGE_SIZE })}
+          </span>
+        </div>
+
+        {readOnly ? <p className="panel-note-copy">{t("crud.readOnly")}</p> : null}
+        {error ? <ProblemAlert error={error} /> : null}
+        {notice ? (
+          <p className="form-success" role="status">
+            {notice}
+          </p>
+        ) : null}
+
+        <form className="filter-row" onSubmit={applySearch}>
+          <label>
+            <span>{t("common.search")}</span>
+            <input
+              placeholder={t("crud.searchPlaceholder")}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
+          </label>
+          <label>
+            <span>{t("common.status")}</span>
+            <select
+              value={statusFilter}
+              onChange={(event) => {
+                setOffset(0);
+                setStatusFilter(event.target.value as RecordStatus | "");
+              }}
+            >
+              <option value="">{t("common.allStatuses")}</option>
+              <option value="ACTIVE">{t("common.statusActive")}</option>
+              <option value="DISABLED">{t("common.statusDisabled")}</option>
+            </select>
+          </label>
+          <button className="button button-secondary" type="submit">
+            {t("common.apply")}
+          </button>
+        </form>
+
+        {listQuery.isPending ? <p className="loading-line">{t("crud.loading")}</p> : null}
+        {listQuery.isError ? (
+          <ProblemAlert
+            error={listQuery.error ?? new Error(t("crud.loadFailed"))}
+          />
+        ) : null}
+        {!listQuery.isPending && !listQuery.isError && list.items.length === 0 ? (
+          <p className="empty-state">{t("crud.empty")}</p>
+        ) : null}
+
+        {list.items.length > 0 ? (
+          <>
+            <ResourceTable
+              headers={[
+                ...config.columns.map((column) => column.header),
+                t("crud.statusHeader"),
+                ...(readOnly ? [] : [t("crud.actionsHeader")]),
+              ]}
+            >
+              {list.items.map((item) => (
+                <tr key={item.id}>
+                  {config.columns.map((column) => (
+                    <td key={column.header}>{column.render(item)}</td>
+                  ))}
+                  <td>
+                    <span className={`status-badge ${statusTone(item.status)}`}>
+                      {item.status === "ACTIVE"
+                        ? t("common.statusActive")
+                        : t("common.statusDisabled")}
+                    </span>
+                    <span className="cell-subtitle">
+                      {t("common.version", { version: item.version })}
+                    </span>
+                  </td>
+                  {!readOnly ? (
+                    <td>
+                      <div className="action-stack">
+                        <button
+                          type="button"
+                          className="button button-small button-secondary"
+                          onClick={() => startEditing(item)}
+                          disabled={busy}
+                        >
+                          {t("crud.edit")}
+                        </button>
+                        <button
+                          type="button"
+                          className={
+                            item.status === "ACTIVE"
+                              ? "button button-small button-danger"
+                              : "button button-small"
+                          }
+                          onClick={() => void changeStatus(item)}
+                          disabled={busy}
+                        >
+                          {item.status === "ACTIVE"
+                            ? t("crud.disable")
+                            : t("crud.enable")}
+                        </button>
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </ResourceTable>
+            <Pagination
+              total={list.total}
+              limit={PAGE_SIZE}
+              offset={offset}
+              onChange={setOffset}
+            />
+          </>
+        ) : null}
+      </article>
+    </div>
+  );
+}

@@ -1,0 +1,34 @@
+# Project instructions
+
+## Document revision marking policy
+
+When changing a document under `docs/` — especially `docs/architecture.md` —
+mark changed material so reviewers can distinguish it from the previous
+revision without reading a separate changelog.
+
+- **Inline changes:** wrap the new text in
+  `<mark class="revision">...</mark>`.
+- **Block changes:** wrap a replaced paragraph, list, or diagram in
+  `<div class="revision">...</div>`.
+- **Legend:** keep a short legend near the top of the document explaining that
+  highlighted text marks material added or changed since the previous revision.
+- **Source of truth:** keep the marks in the Markdown source. Generated HTML
+  inherits them through the shared template.
+- **New documents:** start with a short “New document” legend. There is no
+  previous revision to compare against, so inline marks are not required for
+  every paragraph.
+- **Plain Markdown:** for documents without the generated HTML template, use
+  the same markup; renderers that support HTML show the default `<mark>`
+  highlight.
+- **PDF:** the PDF is generated from the marked HTML. Rebuild it only when
+  requested; if it is rebuilt, it carries the same marks.
+
+## Working with generated architecture files
+
+1. Edit `docs/architecture.md`.
+2. Mark changed material per the policy above.
+3. Rebuild the HTML: `tools/architecture-html/build.sh`.
+4. Verify freshness: `tools/architecture-html/build.sh --check`.
+5. Do not rebuild `docs/architecture.pdf` unless the user asks for it.
+6. Never edit `docs/architecture.html` or `docs/architecture.pdf` by hand;
+   they are generated.

@@ -1,0 +1,197 @@
+"""Persistence models for accounts, sessions, tokens, and role assignments."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from backend.modules.identity.roles import Role
+from backend.platform.db import Base
+from backend.shared.ids import new_uuid7_str
+from backend.shared.time import UTCDateTime, utc_now
+
+
+class UserStatus(StrEnum):
+    """Account lifecycle states."""
+
+    PENDING_ACTIVATION = "PENDING_ACTIVATION"
+    ACTIVE = "ACTIVE"
+    DISABLED = "DISABLED"
+
+
+class TokenPurpose(StrEnum):
+    """Supported single-use account token purposes."""
+
+    ACTIVATION = "ACTIVATION"
+    PASSWORD_RESET = "PASSWORD_RESET"
+
+
+class UserLocale(StrEnum):
+    """Interface languages supported by the Phase 0 shell."""
+
+    CA = "ca"
+    EN = "en"
+
+
+_STATUS_VALUES = ", ".join(f"'{value.value}'" for value in UserStatus)
+_ROLE_VALUES = ", ".join(f"'{value.value}'" for value in Role)
+_PURPOSE_VALUES = ", ".join(f"'{value.value}'" for value in TokenPurpose)
+_LOCALE_VALUES = ", ".join(f"'{value.value}'" for value in UserLocale)
+
+
+class User(Base):
+    """A local user account.
+
+    Email addresses are normalized to lower case by the service layer and are
+    unique. A pending account has no password until its activation token is
+    consumed.
+    """
+
+    __tablename__ = "auth_user"
+    __table_args__ = (
+        UniqueConstraint("email", name="uq_auth_user_email"),
+        CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_auth_user_status"),
+        CheckConstraint(f"locale IN ({_LOCALE_VALUES})", name="ck_auth_user_locale"),
+        CheckConstraint("failed_login_count >= 0", name="ck_auth_user_failed_login_count"),
+        CheckConstraint("version >= 1", name="ck_auth_user_version"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    locale: Mapped[str] = mapped_column(String(8), nullable=False, default=UserLocale.CA.value)
+    status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=UserStatus.PENDING_ACTIVATION.value,
+    )
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    password_updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    mfa_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    mfa_confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    failed_login_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return f"User(id={self.id!r}, email={self.email!r}, status={self.status!r})"
+
+
+class UserSession(Base):
+    """A server-side browser session.
+
+    Only a SHA-256 digest of the session token is persisted. The CSRF token is
+    stored raw because it is not an authentication credential and must be
+    returned to the browser for the double-submit check.
+    """
+
+    __tablename__ = "auth_session"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_auth_session_token_hash"),
+        CheckConstraint("mfa_attempts >= 0", name="ck_auth_session_mfa_attempts"),
+        Index("ix_auth_session_user_id", "user_id"),
+        Index("ix_auth_session_expires_at", "expires_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    csrf_token: Mapped[str] = mapped_column(String(128), nullable=False)
+    mfa_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    mfa_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"UserSession(id={self.id!r}, user_id={self.user_id!r})"
+
+
+class RoleAssignment(Base):
+    """A role granted to a user."""
+
+    __tablename__ = "auth_role_assignment"
+    __table_args__ = (
+        UniqueConstraint("user_id", "role", name="uq_auth_role_assignment_user_role"),
+        CheckConstraint(f"role IN ({_ROLE_VALUES})", name="ck_auth_role_assignment_role"),
+        Index("ix_auth_role_assignment_user_id", "user_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    role: Mapped[str] = mapped_column(String(32), nullable=False)
+    granted_by_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    granted_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+
+    def __repr__(self) -> str:
+        return f"RoleAssignment(user_id={self.user_id!r}, role={self.role!r})"
+
+
+class AuthToken(Base):
+    """A single-use activation or password-reset token."""
+
+    __tablename__ = "auth_token"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_auth_token_token_hash"),
+        CheckConstraint(f"purpose IN ({_PURPOSE_VALUES})", name="ck_auth_token_purpose"),
+        Index("ix_auth_token_user_purpose", "user_id", "purpose"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    purpose: Mapped[str] = mapped_column(String(24), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_by_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"AuthToken(id={self.id!r}, user_id={self.user_id!r}, purpose={self.purpose!r})"

@@ -1,0 +1,791 @@
+"""Identity, session, MFA, authorization, and audit tests."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from datetime import timedelta
+from typing import cast
+
+import pyotp
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy import select, update
+
+from backend.config import Settings
+from backend.main import create_app
+from backend.modules.audit.models import AuditEvent
+from backend.modules.identity.bootstrap import BootstrapError, bootstrap_superuser
+from backend.modules.identity.models import (
+    AuthToken,
+    RoleAssignment,
+    User,
+    UserSession,
+    UserStatus,
+)
+from backend.modules.identity.passwords import (
+    PasswordPolicyViolation,
+    hash_password,
+    validate_password,
+    verify_password,
+)
+from backend.modules.identity.roles import (
+    Permission,
+    Role,
+    can_manage_user,
+    grantable_roles,
+    permissions_for_roles,
+)
+from backend.modules.identity.schemas import NextStep
+from backend.modules.identity.service import user_read
+from backend.platform.crypto import decrypt_text
+from backend.platform.db import Database
+from backend.platform.rate_limit import SlidingWindowRateLimiter
+from backend.shared.time import utc_now
+
+SUPERUSER_EMAIL = "admin@example.com"
+SUPERUSER_PASSWORD = "Initial-Horse-Battery-9"
+SUPERUSER_NEW_PASSWORD = "Second-Horse-Battery-10"
+CLERK_PASSWORD = "Clerk-Horse-Battery-11"
+
+
+def csrf_headers(client: TestClient) -> dict[str, str]:
+    return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
+
+
+def login(client: TestClient, email: str, password: str) -> dict[str, object]:
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password},
+    )
+    assert response.status_code == 200, response.text
+    return cast(dict[str, object], response.json())
+
+
+def activate_user(client: TestClient, token: str, password: str) -> None:
+    response = client.post(
+        "/api/v1/auth/activate",
+        json={"token": token, "password": password},
+    )
+    assert response.status_code == 204, response.text
+
+
+def enable_superuser(
+    client: TestClient,
+    *,
+    current_password: str,
+    new_password: str,
+) -> str:
+    headers = csrf_headers(client)
+    response = client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": current_password, "new_password": new_password},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    response = client.post("/api/v1/auth/mfa/setup", headers=headers)
+    assert response.status_code == 200, response.text
+    secret = str(response.json()["secret"])
+    response = client.post(
+        "/api/v1/auth/mfa/enable",
+        json={"code": pyotp.TOTP(secret).now()},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["next_step"] is None
+    return secret
+
+
+@pytest.fixture
+def superuser_client(
+    app: FastAPI,
+    database: Database,
+    app_settings: Settings,
+) -> Iterator[tuple[TestClient, dict[str, str], str]]:
+    bootstrap_superuser(
+        database,
+        app_settings,
+        email=SUPERUSER_EMAIL,
+        display_name="Administrator",
+        password=SUPERUSER_PASSWORD,
+    )
+    with TestClient(app) as client:
+        login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        secret = enable_superuser(
+            client,
+            current_password=SUPERUSER_PASSWORD,
+            new_password=SUPERUSER_NEW_PASSWORD,
+        )
+        yield client, csrf_headers(client), secret
+
+
+def create_active_user(
+    database: Database,
+    *,
+    email: str,
+    password: str,
+    roles: tuple[Role, ...] = (),
+) -> str:
+    with database.write_session() as session:
+        user = User(
+            email=email,
+            display_name=email.split("@")[0],
+            status=UserStatus.ACTIVE.value,
+            password_hash=hash_password(password),
+        )
+        session.add(user)
+        session.flush()
+        for role in roles:
+            session.add(RoleAssignment(user_id=user.id, role=role.value))
+        return user.id
+
+
+def test_bootstrap_creates_one_superuser_and_audit_entry(
+    database: Database,
+    app_settings: Settings,
+) -> None:
+    first = bootstrap_superuser(
+        database,
+        app_settings,
+        email=SUPERUSER_EMAIL,
+        display_name="Administrator",
+        password=SUPERUSER_PASSWORD,
+    )
+
+    assert first.email == SUPERUSER_EMAIL
+    assert first.roles == [Role.SUPERUSER]
+    assert first.must_change_password is True
+    assert first.mfa_enabled is False
+
+    with database.read_session() as session:
+        user = session.scalar(select(User).where(User.email == SUPERUSER_EMAIL))
+        assert user is not None
+        assert verify_password(SUPERUSER_PASSWORD, user.password_hash)
+        event = session.scalar(select(AuditEvent).where(AuditEvent.action == "user.bootstrap"))
+        assert event is not None
+        assert event.actor_user_id is None
+
+    with pytest.raises(BootstrapError, match="superuser already exists"):
+        bootstrap_superuser(
+            database,
+            app_settings,
+            email="second@example.com",
+            display_name="Second",
+            password="Third-Horse-Battery-12",
+        )
+
+
+def test_bootstrap_rejects_invalid_email(
+    database: Database,
+    app_settings: Settings,
+) -> None:
+    with pytest.raises(BootstrapError, match="valid email"):
+        bootstrap_superuser(
+            database,
+            app_settings,
+            email="not-an-email",
+            display_name="Administrator",
+            password=SUPERUSER_PASSWORD,
+        )
+
+    with database.read_session() as session:
+        assert session.scalar(select(User).where(User.email == "not-an-email")) is None
+
+
+def test_login_password_change_mfa_gate_logout(
+    app: FastAPI,
+    database: Database,
+    app_settings: Settings,
+) -> None:
+    bootstrap_superuser(
+        database,
+        app_settings,
+        email=SUPERUSER_EMAIL,
+        display_name="Administrator",
+        password=SUPERUSER_PASSWORD,
+    )
+    with TestClient(app) as client:
+        state = login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        assert state["next_step"] == NextStep.CHANGE_PASSWORD
+
+        headers = csrf_headers(client)
+        denied = client.get("/api/v1/admin/users")
+        assert denied.status_code == 403
+        assert denied.json()["code"] == "PASSWORD_CHANGE_REQUIRED"
+
+        missing_csrf = client.post(
+            "/api/v1/auth/change-password",
+            json={
+                "current_password": SUPERUSER_PASSWORD,
+                "new_password": SUPERUSER_NEW_PASSWORD,
+            },
+        )
+        assert missing_csrf.status_code == 403
+        assert missing_csrf.json()["code"] == "CSRF_INVALID"
+
+        state = client.post(
+            "/api/v1/auth/change-password",
+            json={
+                "current_password": SUPERUSER_PASSWORD,
+                "new_password": SUPERUSER_NEW_PASSWORD,
+            },
+            headers=headers,
+        ).json()
+        assert state["next_step"] == NextStep.MFA_SETUP
+
+        denied = client.get("/api/v1/admin/users")
+        assert denied.status_code == 403
+        assert denied.json()["code"] == "MFA_REQUIRED"
+
+        setup = client.post("/api/v1/auth/mfa/setup", headers=headers)
+        assert setup.status_code == 200
+        secret = setup.json()["secret"]
+        enabled = client.post(
+            "/api/v1/auth/mfa/enable",
+            json={"code": pyotp.TOTP(secret).now()},
+            headers=headers,
+        )
+        assert enabled.status_code == 200
+        assert enabled.json()["next_step"] is None
+
+        users = client.get("/api/v1/admin/users")
+        assert users.status_code == 200
+        assert users.json()["total"] == 1
+
+        logged_out = client.post("/api/v1/auth/logout", headers=headers)
+        assert logged_out.status_code == 204
+        assert client.get("/api/v1/auth/session").status_code == 401
+        assert "tfemngr_session" not in client.cookies
+
+
+def test_mfa_verification_and_attempt_limit(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    client, headers, secret = superuser_client
+    client.post("/api/v1/auth/logout", headers=headers)
+
+    state = login(client, SUPERUSER_EMAIL, SUPERUSER_NEW_PASSWORD)
+    assert state["next_step"] == NextStep.MFA_VERIFY
+    assert client.get("/api/v1/admin/users").status_code == 403
+
+    wrong_code = "000000" if pyotp.TOTP(secret).now() != "000000" else "111111"
+    for _ in range(5):
+        response = client.post(
+            "/api/v1/auth/mfa/verify",
+            json={"code": wrong_code},
+            headers=csrf_headers(client),
+        )
+        assert response.status_code == 401
+        assert response.json()["code"] == "MFA_INVALID"
+    assert client.get("/api/v1/auth/session").status_code == 401
+    locked = client.post(
+        "/api/v1/auth/login",
+        json={"email": SUPERUSER_EMAIL, "password": SUPERUSER_NEW_PASSWORD},
+    )
+    assert locked.status_code == 429
+    assert locked.json()["code"] == "ACCOUNT_LOCKED"
+
+    with database.write_session() as session:
+        session.execute(
+            update(User)
+            .where(User.email == SUPERUSER_EMAIL)
+            .values(locked_until=None, failed_login_count=0)
+        )
+
+    login(client, SUPERUSER_EMAIL, SUPERUSER_NEW_PASSWORD)
+    verified = client.post(
+        "/api/v1/auth/mfa/verify",
+        json={"code": pyotp.TOTP(secret).now()},
+        headers=csrf_headers(client),
+    )
+    assert verified.status_code == 200
+    assert verified.json()["next_step"] is None
+    assert client.get("/api/v1/admin/users").status_code == 200
+
+
+def test_session_cookie_flags_and_csrf_cookie_is_readable(
+    app: FastAPI,
+    database: Database,
+    app_settings: Settings,
+) -> None:
+    bootstrap_superuser(
+        database,
+        app_settings,
+        email=SUPERUSER_EMAIL,
+        display_name="Administrator",
+        password=SUPERUSER_PASSWORD,
+    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"email": SUPERUSER_EMAIL, "password": SUPERUSER_PASSWORD},
+        )
+        set_cookies = response.headers.get_list("set-cookie")
+        session_cookie = next(cookie for cookie in set_cookies if "tfemngr_session=" in cookie)
+        csrf_cookie = next(cookie for cookie in set_cookies if "tfemngr_csrf=" in cookie)
+        assert "HttpOnly" in session_cookie
+        assert "HttpOnly" not in csrf_cookie
+        assert "SameSite=lax" in session_cookie
+        assert "Secure" not in session_cookie
+
+        invalid = client.post(
+            "/api/v1/auth/change-password",
+            json={
+                "current_password": SUPERUSER_PASSWORD,
+                "new_password": SUPERUSER_NEW_PASSWORD,
+            },
+            headers={"X-CSRF-Token": "wrong-token"},
+        )
+        assert invalid.status_code == 403
+        assert invalid.json()["code"] == "CSRF_INVALID"
+
+
+def test_locale_preference_persists_and_is_audited(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    create_active_user(
+        database,
+        email="locale@example.com",
+        password=CLERK_PASSWORD,
+    )
+    with TestClient(app) as client:
+        state = login(client, "locale@example.com", CLERK_PASSWORD)
+        assert state["user"]["locale"] == "ca"
+
+        missing_csrf = client.patch(
+            "/api/v1/auth/preferences",
+            json={"locale": "en"},
+        )
+        assert missing_csrf.status_code == 403
+        assert missing_csrf.json()["code"] == "CSRF_INVALID"
+
+        updated = client.patch(
+            "/api/v1/auth/preferences",
+            json={"locale": "en"},
+            headers=csrf_headers(client),
+        )
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["user"]["locale"] == "en"
+
+        invalid = client.patch(
+            "/api/v1/auth/preferences",
+            json={"locale": "fr"},
+            headers=csrf_headers(client),
+        )
+        assert invalid.status_code == 422
+
+        with database.read_session() as session:
+            user = session.scalar(select(User).where(User.email == "locale@example.com"))
+            assert user is not None
+            assert user.locale == "en"
+            event = session.scalar(
+                select(AuditEvent).where(AuditEvent.action == "user.locale_changed")
+            )
+            assert event is not None
+            assert json.loads(event.before_json or "{}") == {"locale": "ca"}
+            assert json.loads(event.after_json or "{}") == {"locale": "en"}
+
+    with TestClient(app) as client:
+        state = login(client, "locale@example.com", CLERK_PASSWORD)
+        assert state["user"]["locale"] == "en"
+
+
+def test_mfa_secret_is_encrypted_at_rest(
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    app_settings: Settings,
+) -> None:
+    _, _, secret = superuser_client
+    with database.read_session() as session:
+        user = session.scalar(select(User).where(User.email == SUPERUSER_EMAIL))
+        assert user is not None
+        assert user.mfa_secret_encrypted is not None
+        assert secret not in user.mfa_secret_encrypted
+        assert (
+            decrypt_text(
+                user.mfa_secret_encrypted,
+                secret_key=app_settings.secret_key.get_secret_value(),
+            )
+            == secret
+        )
+
+
+def test_account_lockout_and_successful_login(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    create_active_user(
+        database,
+        email="locked@example.com",
+        password=CLERK_PASSWORD,
+    )
+    with TestClient(app) as client:
+        for _ in range(5):
+            response = client.post(
+                "/api/v1/auth/login",
+                json={"email": "locked@example.com", "password": "Wrong-Horse-Battery-99"},
+            )
+            assert response.status_code == 401
+        locked = client.post(
+            "/api/v1/auth/login",
+            json={"email": "locked@example.com", "password": CLERK_PASSWORD},
+        )
+        assert locked.status_code == 429
+        assert locked.json()["code"] == "ACCOUNT_LOCKED"
+        assert int(locked.headers["Retry-After"]) > 0
+
+    with database.write_session() as session:
+        session.execute(
+            update(User)
+            .where(User.email == "locked@example.com")
+            .values(locked_until=None, failed_login_count=0)
+        )
+    with TestClient(app) as client:
+        state = login(client, "locked@example.com", CLERK_PASSWORD)
+        assert state["next_step"] is None
+
+
+def test_password_change_reauthentication_is_locked_out(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    email = "reauth@example.com"
+    create_active_user(database, email=email, password=CLERK_PASSWORD)
+    with TestClient(app) as client:
+        login(client, email, CLERK_PASSWORD)
+        for _ in range(5):
+            response = client.post(
+                "/api/v1/auth/change-password",
+                json={
+                    "current_password": "Wrong-Horse-Battery-99",
+                    "new_password": "Other-Horse-Battery-12",
+                },
+                headers=csrf_headers(client),
+            )
+            assert response.status_code == 401
+            assert response.json()["code"] == "AUTHENTICATION_FAILED"
+        assert client.get("/api/v1/auth/session").status_code == 401
+        locked = client.post(
+            "/api/v1/auth/login",
+            json={"email": email, "password": CLERK_PASSWORD},
+        )
+        assert locked.status_code == 429
+        assert locked.json()["code"] == "ACCOUNT_LOCKED"
+
+    with database.write_session() as session:
+        session.execute(
+            update(User).where(User.email == email).values(locked_until=None, failed_login_count=0)
+        )
+    with TestClient(app) as client:
+        state = login(client, email, CLERK_PASSWORD)
+        assert state["next_step"] is None
+
+
+def test_login_rate_limit(
+    migrated_database_url: str,
+    database: Database,
+) -> None:
+    settings = Settings(
+        environment="test",
+        database_url=migrated_database_url,
+        secret_key=SecretStr("test-only-secret"),
+        log_level="WARNING",
+        login_rate_limit_attempts=2,
+        login_max_failures=100,
+    )
+    create_active_user(
+        database,
+        email="rate@example.com",
+        password=CLERK_PASSWORD,
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        for _ in range(2):
+            assert (
+                client.post(
+                    "/api/v1/auth/login",
+                    json={"email": "rate@example.com", "password": "Wrong-Horse-Battery-99"},
+                ).status_code
+                == 401
+            )
+        limited = client.post(
+            "/api/v1/auth/login",
+            json={"email": "rate@example.com", "password": CLERK_PASSWORD},
+        )
+        assert limited.status_code == 429
+        assert limited.json()["code"] == "RATE_LIMITED"
+        assert int(limited.headers["Retry-After"]) >= 1
+
+
+def test_activation_and_reset_tokens_are_single_use(
+    database: Database,
+    app_settings: Settings,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, admin_headers, _ = superuser_client
+    created = admin_client.post(
+        "/api/v1/admin/users",
+        json={"email": "clerk@example.com", "display_name": "Clerk"},
+        headers=admin_headers,
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    user_id = body["user"]["id"]
+    activation_token = body["activation_token"]
+
+    with database.read_session() as session:
+        stored = session.scalar(select(AuthToken).where(AuthToken.user_id == user_id))
+        assert stored is not None
+        assert stored.token_hash != activation_token
+        assert len(stored.token_hash) == 64
+
+    user_app = create_app(app_settings)
+    with TestClient(user_app) as user_client:
+        activate_user(user_client, activation_token, CLERK_PASSWORD)
+        reuse = user_client.post(
+            "/api/v1/auth/activate",
+            json={"token": activation_token, "password": "Other-Horse-Battery-12"},
+        )
+        assert reuse.status_code == 400
+        assert reuse.json()["code"] == "INVALID_TOKEN"
+        reuse_with_weak_password = user_client.post(
+            "/api/v1/auth/activate",
+            json={"token": activation_token, "password": "short"},
+        )
+        assert reuse_with_weak_password.status_code == 400
+        assert reuse_with_weak_password.json()["code"] == "INVALID_TOKEN"
+        state = login(user_client, "clerk@example.com", CLERK_PASSWORD)
+        assert state["next_step"] is None
+
+        reset = admin_client.post(
+            f"/api/v1/admin/users/{user_id}/password-reset-token",
+            headers=admin_headers,
+        )
+        assert reset.status_code == 200
+        reset_token = reset.json()["token"]
+
+        response = user_client.post(
+            "/api/v1/auth/reset-password",
+            json={"token": reset_token, "new_password": "Reset-Horse-Battery-13"},
+        )
+        assert response.status_code == 204
+        assert user_client.get("/api/v1/auth/session").status_code == 401
+        assert (
+            user_client.post(
+                "/api/v1/auth/login",
+                json={"email": "clerk@example.com", "password": CLERK_PASSWORD},
+            ).status_code
+            == 401
+        )
+        login(user_client, "clerk@example.com", "Reset-Horse-Battery-13")
+        reused = user_client.post(
+            "/api/v1/auth/reset-password",
+            json={"token": reset_token, "new_password": "Another-Horse-Battery-14"},
+        )
+        assert reused.status_code == 400
+
+
+def test_role_permissions_and_last_superuser_guard(
+    app: FastAPI,
+    app_settings: Settings,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, admin_headers, _ = superuser_client
+    me = admin_client.get("/api/v1/auth/session").json()["user"]
+    assert me["roles"] == ["SUPERUSER"]
+
+    disable_self = admin_client.patch(
+        f"/api/v1/admin/users/{me['id']}",
+        json={"status": "DISABLED", "version": me["version"]},
+        headers=admin_headers,
+    )
+    assert disable_self.status_code == 409
+    assert disable_self.json()["code"] == "LAST_SUPERUSER"
+
+    remove_own_role = admin_client.put(
+        f"/api/v1/admin/users/{me['id']}/roles",
+        json={"roles": [], "version": me["version"]},
+        headers=admin_headers,
+    )
+    assert remove_own_role.status_code == 409
+    assert remove_own_role.json()["code"] == "LAST_SUPERUSER"
+
+    created = admin_client.post(
+        "/api/v1/admin/users",
+        json={"email": "clerk-admin@example.com", "display_name": "Clerk Admin"},
+        headers=admin_headers,
+    )
+    clerk_id = created.json()["user"]["id"]
+    activation = created.json()["activation_token"]
+    assigned = admin_client.put(
+        f"/api/v1/admin/users/{clerk_id}/roles",
+        json={"roles": ["CLERK_ADMIN"], "version": 1},
+        headers=admin_headers,
+    )
+    assert assigned.status_code == 200, assigned.text
+
+    clerk_app = create_app(app_settings)
+    with TestClient(clerk_app) as clerk_client:
+        activate_user(clerk_client, activation, CLERK_PASSWORD)
+        login(clerk_client, "clerk-admin@example.com", CLERK_PASSWORD)
+        clerk_headers = csrf_headers(clerk_client)
+
+        assert clerk_client.get("/api/v1/admin/users").status_code == 200
+        roles = clerk_client.get("/api/v1/admin/roles")
+        assert roles.status_code == 200
+        superuser_option = next(
+            option for option in roles.json()["roles"] if option["value"] == "SUPERUSER"
+        )
+        assert superuser_option["grantable"] is False
+
+        cannot_manage_superuser = clerk_client.patch(
+            f"/api/v1/admin/users/{me['id']}",
+            json={"display_name": "Renamed", "version": me["version"]},
+            headers=clerk_headers,
+        )
+        assert cannot_manage_superuser.status_code == 403
+
+        ordinary = clerk_client.post(
+            "/api/v1/admin/users",
+            json={"email": "ordinary@example.com", "display_name": "Ordinary"},
+            headers=clerk_headers,
+        )
+        assert ordinary.status_code == 201
+        ordinary_id = ordinary.json()["user"]["id"]
+
+        cannot_grant_superuser = clerk_client.put(
+            f"/api/v1/admin/users/{ordinary_id}/roles",
+            json={"roles": ["SUPERUSER"], "version": 1},
+            headers=clerk_headers,
+        )
+        assert cannot_grant_superuser.status_code == 403
+        assert cannot_grant_superuser.json()["code"] == "ROLE_NOT_ASSIGNABLE"
+
+
+def test_role_changes_write_audit_events(
+    app: FastAPI,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, admin_headers, _ = superuser_client
+    created = admin_client.post(
+        "/api/v1/admin/users",
+        json={"email": "audit@example.com", "display_name": "Audit"},
+        headers=admin_headers,
+    )
+    user_id = created.json()["user"]["id"]
+    response = admin_client.put(
+        f"/api/v1/admin/users/{user_id}/roles",
+        json={"roles": ["CLERK_PLAIN"], "version": 1},
+        headers=admin_headers,
+    )
+    assert response.status_code == 200
+
+    # The app fixture uses the same database file; read through the service app state.
+    database = app.state.database
+    with database.read_session() as session:
+        event = session.scalar(
+            select(AuditEvent)
+            .where(AuditEvent.action == "user.roles_replaced")
+            .order_by(AuditEvent.occurred_at.desc())
+        )
+        assert event is not None
+        assert event.entity_id == user_id
+        assert event.actor_user_id is not None
+        assert json.loads(event.after_json or "{}") == {"roles": ["CLERK_PLAIN"]}
+
+
+def test_idle_session_expiry(
+    migrated_database_url: str,
+    database: Database,
+) -> None:
+    settings = Settings(
+        environment="test",
+        database_url=migrated_database_url,
+        secret_key=SecretStr("test-only-secret"),
+        log_level="WARNING",
+        session_idle_minutes=5,
+    )
+    create_active_user(
+        database,
+        email="idle@example.com",
+        password=CLERK_PASSWORD,
+    )
+    app = create_app(settings)
+    with TestClient(app) as client:
+        login(client, "idle@example.com", CLERK_PASSWORD)
+        with database.write_session() as session:
+            session.execute(
+                update(UserSession).values(last_seen_at=utc_now() - timedelta(minutes=6))
+            )
+        response = client.get("/api/v1/auth/session")
+        assert response.status_code == 401
+        assert response.json()["code"] == "NOT_AUTHENTICATED"
+
+
+def test_password_policy_and_hashing(app_settings: Settings) -> None:
+    with pytest.raises(PasswordPolicyViolation) as issues:
+        validate_password("short", settings=app_settings)
+    assert any("at least" in issue.message for issue in issues.value.issues)
+
+    with pytest.raises(PasswordPolicyViolation):
+        validate_password("alllowercaseonly", settings=app_settings)
+    with pytest.raises(PasswordPolicyViolation):
+        validate_password("Password1234", settings=app_settings)
+
+    validate_password("A-very-long-passphrase-9", settings=app_settings)
+    password_hash = hash_password("A-very-long-passphrase-9")
+    assert password_hash.startswith("$argon2id$")
+    assert verify_password("A-very-long-passphrase-9", password_hash)
+    assert not verify_password("Wrong-Horse-Battery-99", password_hash)
+
+
+def test_permission_matrix() -> None:
+    all_roles = set(Role)
+    assert permissions_for_roles({Role.SUPERUSER}) == frozenset(Permission)
+    assert Permission.USERS_MANAGE in permissions_for_roles({Role.CLERK_ADMIN})
+    assert Permission.USERS_MANAGE not in permissions_for_roles({Role.CLERK_PLAIN})
+    assert grantable_roles({Role.CLERK_ADMIN}) < all_roles
+    assert Role.SUPERUSER not in grantable_roles({Role.CLERK_ADMIN})
+    assert can_manage_user({Role.CLERK_ADMIN}, {Role.CLERK_PLAIN})
+    assert not can_manage_user({Role.CLERK_ADMIN}, {Role.SUPERUSER})
+    assert not can_manage_user({Role.CLERK_ADMIN}, {Role.CLERK_ADMIN})
+    assert can_manage_user({Role.SUPERUSER}, {Role.CLERK_ADMIN})
+
+
+def test_rate_limiter_window() -> None:
+    now = [0.0]
+    limiter = SlidingWindowRateLimiter(
+        limit=2,
+        window_seconds=10,
+        clock=lambda: now[0],
+    )
+    assert limiter.consume("key") is None
+    assert limiter.consume("key") is None
+    assert limiter.consume("key") == 10
+    now[0] = 10.1
+    assert limiter.consume("key") is None
+
+
+def test_user_read_projection_does_not_expose_secrets(
+    database: Database,
+    app_settings: Settings,
+) -> None:
+    create_active_user(
+        database,
+        email="projection@example.com",
+        password=CLERK_PASSWORD,
+        roles=(Role.PLAIN,),
+    )
+    with database.read_session() as session:
+        user = session.scalar(select(User).where(User.email == "projection@example.com"))
+        assert user is not None
+        projection = user_read(user, {Role.PLAIN})
+        payload = projection.model_dump()
+        assert "password_hash" not in payload
+        assert "mfa_secret_encrypted" not in payload
+        assert payload["email"] == "projection@example.com"

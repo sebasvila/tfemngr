@@ -120,7 +120,8 @@ describe("App", () => {
 
     renderApp();
 
-    expect(await screen.findByText("The database is not reachable.")).toBeInTheDocument();
+    expect(await screen.findByText("The service is not ready yet.")).toBeInTheDocument();
+    expect(screen.queryByText("The database is not reachable.")).not.toBeInTheDocument();
     expect(screen.getByText("NOT_READY")).toBeInTheDocument();
     expect(screen.getByText("trace-ready-1")).toBeInTheDocument();
   });

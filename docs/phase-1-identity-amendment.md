@@ -65,7 +65,7 @@ The trade-off is a larger migration and projection code now. That cost is accept
 | WP-A3 scoped roles | Implemented | Role replacement uses `{role, degree_ids}` grants; only `DEGREE_COORDINATOR` accepts active degree scopes; `VICEDEAN` is global; actor projections carry scopes and expose `has_scoped_role`. |
 | WP-A4 people and account linking | Implemented | Profiles share one `person`; account creation attaches an existing person by email; external persons remain accountless; ID-card numbers are optional and non-unique; registrar values are student-only. |
 | WP-A5 API, frontend, and docs | Implemented | OpenAPI/client regenerated; login and admin forms updated; coordinator degree selectors and scope tags added; active docs updated. |
-| WP-A6 verification | Locally complete; CI pending | `make check` passes with 82 backend and 29 frontend tests; fresh-stack foundation E2E and delivery/restore smoke pass; populated migration/backfill test passes. |
+| WP-A6 verification | Locally complete; CI pending | `make check` passes with 82 backend and 32 frontend tests; fresh-stack foundation E2E and delivery/restore smoke pass; populated migration/backfill test passes. |
 
 </div>
 
@@ -231,7 +231,7 @@ Keep it unique and non-null in the student profile. The profile stores `person_i
 
 <div class="revision">
 
-- `make check`: Ruff, Ruff format, mypy, 82 backend tests, ESLint, TypeScript, OpenAPI/client drift, 29 frontend tests, and the production build.
+- `make check`: Ruff, Ruff format, mypy, 82 backend tests, ESLint, TypeScript, OpenAPI/client drift, 32 frontend tests, and the production build.
 - Fresh Compose: `make up` reached readiness at `0007_person_identity_scopes`; foundation E2E passed with corporate login IDs and scoped role grants; delivery/restore smoke verified schema `0007_person_identity_scopes` and restored data.
 - Existing-data migration: an upgrade from a populated `0006` database merged accounts/profiles by email, copied the ID card into `person`, preserved the student registrar user ID, and generated `ada`/`ada-2` login IDs on collision.
 - Security checks: coordinator grants without a degree and global-role grants with a degree are rejected; email is rejected as the login identifier; student ID cards are optional and reusable.

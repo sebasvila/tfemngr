@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { LocalizedError } from "../errors";
 
 type Mode = "activate" | "reset";
 
@@ -36,7 +37,7 @@ export function TokenPasswordPage({ mode }: { mode: Mode }) {
     event.preventDefault();
     setError(null);
     if (password !== confirmation) {
-      setError(new Error(t("token.mismatch")));
+      setError(new LocalizedError(t("token.mismatch")));
       return;
     }
     setBusy(true);
@@ -66,7 +67,7 @@ export function TokenPasswordPage({ mode }: { mode: Mode }) {
       setPassword("");
       setConfirmation("");
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("token.failed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("token.failed")));
     } finally {
       setBusy(false);
     }

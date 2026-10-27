@@ -16,7 +16,7 @@
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](phase-1-identity-amendment.md). Migration `0007_person_identity_scopes` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with 82 backend and 29 frontend tests, foundation E2E passes with corporate login IDs and scoped role grants, and delivery/restore smoke passes at `0007_person_identity_scopes`. The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
+**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](phase-1-identity-amendment.md). Migration `0007_person_identity_scopes` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with 82 backend and 32 frontend tests, foundation E2E passes with corporate login IDs and scoped role grants, and delivery/restore smoke passes at `0007_person_identity_scopes`. The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
 
 </div>
 
@@ -108,7 +108,7 @@ Accepted risks are recorded in the [security baseline](security-baseline.md). Th
 - `TFEM_SECRET_KEY` rotation requires planned MFA re-enrolment.
 - Development Mailpit uses a `latest` tag and is excluded from production.
 - API docs are reachable through the web edge; deployment policy may restrict them.
-- Field-level API validation text remains server-authored English; stable problem codes and frontend copy are bilingual.
+- <mark class="revision">Field-level API validation text remains English in the problem payload, but the SPA translates stable problem codes, known field messages, and a localized fallback before display.</mark>
 - Remote CI is green; independent human sign-off remains a governance follow-up.
 
 Deferred product work is listed in Appendix C of the plan: thesis/topic workflows, agreements and inscription, committees and scheduling, uploads, plagiarism/format checks, evaluation and results, and the later reporting surfaces. Phase 1 should not rework the Phase 0 foundations.

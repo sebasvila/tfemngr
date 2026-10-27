@@ -5,6 +5,7 @@ import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { nextStepPath, useAuth, type SessionState } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { LocalizedError } from "../errors";
 
 export function AccountPasswordPage() {
   const { session, setSession } = useAuth();
@@ -29,7 +30,7 @@ export function AccountPasswordPage() {
     setError(null);
     setSuccess(false);
     if (newPassword !== confirmation) {
-      setError(new Error(t("password.mismatch")));
+      setError(new LocalizedError(t("password.mismatch")));
       return;
     }
     setBusy(true);
@@ -59,7 +60,7 @@ export function AccountPasswordPage() {
         navigate(nextStepPath(updated.next_step));
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("password.failed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("password.failed")));
     } finally {
       setBusy(false);
     }

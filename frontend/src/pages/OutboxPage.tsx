@@ -8,6 +8,7 @@ import { useI18n } from "../i18n";
 import { formatSchoolDateTime } from "../i18n/format";
 import type { TranslationKey } from "../i18n/resources";
 import { FoundationTabs, Pagination, ResourceTable } from "./foundation/shared";
+import { LocalizedError } from "../errors";
 
 type OutboxEvent = components["schemas"]["OutboxEventRead"];
 type OutboxEventList = components["schemas"]["OutboxEventList"];
@@ -107,7 +108,7 @@ export function OutboxPage() {
       setRecipient("");
       await refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("outbox.queueFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("outbox.queueFailed")));
     } finally {
       setBusy(false);
     }
@@ -130,7 +131,7 @@ export function OutboxPage() {
       setNotice(t("outbox.retried", { id: event.id }));
       await refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("outbox.retryFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("outbox.retryFailed")));
     } finally {
       setRetryingId(null);
     }

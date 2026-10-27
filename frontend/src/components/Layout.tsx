@@ -32,9 +32,9 @@ export function Layout() {
     setError(null);
     try {
       await logout();
-    } catch (caught) {
+    } catch {
       setSignOutRequested(false);
-      setError(caught instanceof Error ? caught.message : t("problem.INTERNAL_ERROR"));
+      setError(t("auth.signOutFailed"));
     } finally {
       setSigningOut(false);
     }

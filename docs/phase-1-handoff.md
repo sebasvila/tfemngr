@@ -29,7 +29,7 @@
 | Side effects | Transactional outbox, unique dedupe keys, claim leases, retry/backoff, dead-letter state, delivery-attempt history, Mailpit and Google SMTP adapters, and a visible outbox administration screen. |
 | UI | Catalan/English catalogues, account locale persistence, role-aware navigation/home, accessible keyboard flows, school-time formatting, loading/empty/forbidden/not-found states, and an axe smoke baseline. |
 | Delivery | Versioned non-root images, internal backend network, TLS Nginx edge, security headers, CORS/origin checks, health/metrics, JSON logs, verified SQLite/file backups, daily backup sidecar, and restore/rollback runbook. |
-| Quality | <mark class="revision">82 backend tests, 29 frontend tests, Ruff, mypy, ESLint, TypeScript, OpenAPI/client drift, Gitleaks, pip-audit, npm audit, Trivy, SBOM generation, Compose E2E, populated-migration/backfill coverage, and delivery/restore smoke.</mark> |
+| Quality | <mark class="revision">82 backend tests, 32 frontend tests, Ruff, mypy, ESLint, TypeScript, OpenAPI/client drift, Gitleaks, pip-audit, npm audit, Trivy, SBOM generation, Compose E2E, populated-migration/backfill coverage, and delivery/restore smoke.</mark> |
 
 ## 2. Contracts Phase 1 must preserve
 
@@ -42,7 +42,7 @@
 - Reuse `require_permission`, `require_permission_mutation`, and the existing CSRF/origin protections for new mutations.
 - Add new permissions to the code-defined catalogue and cover them in the authorization matrix; do not create a user-editable role table.
 - Keep `SUPERUSER`/`CLERK_ADMIN` grants restricted to superusers and preserve the last-active-superuser invariant.
-- Add Catalan and English resource keys together; keep the client copy localized. Server field-level validation messages are still English in Phase 0.
+- <mark class="revision">Add Catalan and English resource keys together; keep the client copy localized. API field messages remain English in the problem payload, but the SPA translates stable codes, known field messages, and a localized fallback before display.</mark>
 - Keep new runtime configuration under the documented `TFEM_` names. `TFEM_RUNTIME_DIR` now correctly maps to `Settings.runtime_dir`; do not reintroduce the old field-name mismatch.
 - Keep the API off the host and route browser traffic through `web`.
 - Keep Mailpit development-only; production must use the Google SMTP configuration.

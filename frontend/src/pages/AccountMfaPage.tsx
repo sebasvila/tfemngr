@@ -5,6 +5,7 @@ import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { LocalizedError } from "../errors";
 
 type SetupMaterial = {
   secret: string;
@@ -41,7 +42,7 @@ export function AccountMfaPage() {
       }
       setMaterial({ secret: data.secret, uri: data.otpauth_uri });
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("mfa.setupFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("mfa.setupFailed")));
     } finally {
       setBusy(false);
     }
@@ -63,7 +64,7 @@ export function AccountMfaPage() {
       setCode("");
       setSuccess(t("mfa.enabledSuccess"));
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("mfa.verifyFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("mfa.verifyFailed")));
     } finally {
       setBusy(false);
     }
@@ -85,7 +86,7 @@ export function AccountMfaPage() {
       setCode("");
       setSuccess(t("mfa.disabledSuccess"));
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("mfa.disableFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("mfa.disableFailed")));
     } finally {
       setBusy(false);
     }

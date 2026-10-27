@@ -1,20 +1,25 @@
 import { ApiRequestError } from "../api/client";
+import { LocalizedError } from "../errors";
 import { useI18n } from "../i18n";
-import { isTranslationKey } from "../i18n/resources";
+import { localizedFieldError, localizedProblemMessage } from "../i18n/problems";
 
 export function ProblemAlert({ error }: { error: Error }) {
   const { t } = useI18n();
   const problem = error instanceof ApiRequestError ? error.problem : undefined;
-  const problemKey = problem ? `problem.${problem.code}` : null;
-  const localized =
-    problemKey && isTranslationKey(problemKey) ? t(problemKey) : undefined;
+  const message = problem
+    ? localizedProblemMessage(t, problem)
+    : error instanceof LocalizedError
+      ? error.message
+      : t("problem.UNKNOWN");
   return (
     <div className="inline-error" role="alert">
-      <p>{localized ?? problem?.detail ?? error.message}</p>
+      <p>{message}</p>
       {problem?.errors.length ? (
         <ul className="problem-errors">
           {problem.errors.map((item) => (
-            <li key={`${item.field}-${item.message}`}>{item.message}</li>
+            <li key={`${item.field}-${item.message}`}>
+              {localizedFieldError(t, item.field, item.message)}
+            </li>
           ))}
         </ul>
       ) : null}

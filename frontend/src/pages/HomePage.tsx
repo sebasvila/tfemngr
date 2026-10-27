@@ -13,6 +13,7 @@ import {
   type Role,
 } from "../auth/session";
 import { useI18n } from "../i18n";
+import { ProblemAlert } from "../components/ProblemAlert";
 import { formatSchoolTime } from "../i18n/format";
 import type { TranslationKey } from "../i18n/resources";
 
@@ -63,16 +64,9 @@ function StatusBadge({ tone, children }: { tone: "ok" | "error" | "pending"; chi
 
 function ErrorSummary({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const { t } = useI18n();
-  const problem = error instanceof ApiRequestError ? error.problem : undefined;
   return (
-    <div className="inline-error" role="alert">
-      <p>{problem?.detail ?? error.message}</p>
-      {problem ? (
-        <p className="trace">
-          {t("problem.codeLabel")} <code>{problem.code}</code> · {t("problem.traceLabel")}{" "}
-          <code>{problem.trace_id}</code>
-        </p>
-      ) : null}
+    <div>
+      <ProblemAlert error={error} />
       <button type="button" className="button button-secondary" onClick={onRetry}>
         {t("common.tryAgain")}
       </button>

@@ -5,6 +5,7 @@ import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { nextStepPath, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { LocalizedError } from "../errors";
 
 export function MfaVerifyPage() {
   const { session, setSession } = useAuth();
@@ -35,7 +36,7 @@ export function MfaVerifyPage() {
       setSession(data);
       navigate(nextStepPath(data.next_step), { replace: true });
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("mfaVerify.failed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("mfaVerify.failed")));
     } finally {
       setBusy(false);
     }

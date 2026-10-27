@@ -12,6 +12,7 @@ import {
   ROLE_LABEL_KEYS,
 } from "../i18n/roles";
 import type { TranslationKey } from "../i18n/resources";
+import { LocalizedError } from "../errors";
 
 type UserList = components["schemas"]["UserList"];
 type RoleList = components["schemas"]["RoleList"];
@@ -175,7 +176,7 @@ export function AdminUsersPage() {
       setIdCardNumber("");
       await refreshUsers();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("adminUsers.invitationFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.invitationFailed")));
     } finally {
       setBusy(false);
     }
@@ -209,7 +210,7 @@ export function AdminUsersPage() {
           : t("adminUsers.resetTokenIssued"),
       );
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("adminUsers.tokenFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.tokenFailed")));
     } finally {
       setBusy(false);
     }
@@ -238,7 +239,7 @@ export function AdminUsersPage() {
       );
       await refreshUsers();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("adminUsers.statusFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.statusFailed")));
       await refreshUsers();
     } finally {
       setBusy(false);
@@ -260,7 +261,7 @@ export function AdminUsersPage() {
       setNotice(t("adminUsers.mfaReset", { email: data.email }));
       await refreshUsers();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("adminUsers.mfaResetFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.mfaResetFailed")));
       await refreshUsers();
     } finally {
       setBusy(false);
@@ -326,7 +327,7 @@ export function AdminUsersPage() {
       setEditingId(null);
       await refreshUsers();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("adminUsers.identityFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.identityFailed")));
       await refreshUsers();
     } finally {
       setBusy(false);
@@ -358,7 +359,7 @@ export function AdminUsersPage() {
       setEditingId(null);
       await refreshUsers();
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("adminUsers.rolesFailed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.rolesFailed")));
       await refreshUsers();
     } finally {
       setBusy(false);
@@ -515,7 +516,7 @@ export function AdminUsersPage() {
 
           {usersQuery.isPending ? <p className="loading-line">{t("adminUsers.loading")}</p> : null}
           {usersQuery.isError ? (
-            <ProblemAlert error={usersQuery.error ?? new Error(t("adminUsers.loadFailed"))} />
+            <ProblemAlert error={usersQuery.error ?? new LocalizedError(t("adminUsers.loadFailed"))} />
           ) : null}
           {!usersQuery.isPending && !usersQuery.isError && users.length === 0 ? (
             <p className="empty-state">{t("adminUsers.empty")}</p>

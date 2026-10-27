@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { nextStepPath, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { LocalizedError } from "../errors";
 
 function safeNextPath(value: string | null): string {
   if (value && value.startsWith("/") && !value.startsWith("//")) {
@@ -42,7 +43,7 @@ export function LoginPage() {
         replace: true,
       });
     } catch (caught) {
-      setError(caught instanceof Error ? caught : new Error(t("login.failed")));
+      setError(caught instanceof Error ? caught : new LocalizedError(t("login.failed")));
     } finally {
       setBusy(false);
     }

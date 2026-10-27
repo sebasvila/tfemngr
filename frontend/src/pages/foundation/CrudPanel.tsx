@@ -13,6 +13,7 @@ import {
   updateResource,
 } from "./api";
 import { Pagination, ResourceTable } from "./shared";
+import { LocalizedError } from "../../errors";
 
 export type FieldOption = {
   value: string;
@@ -150,7 +151,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
       setError(
         caught instanceof Error
           ? caught
-          : new Error(t("crud.saveFailed", { entity: config.singular })),
+          : new LocalizedError(t("crud.saveFailed", { entity: config.singular })),
       );
     } finally {
       setBusy(false);
@@ -174,7 +175,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
       await refresh();
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught : new Error(t("crud.statusFailed")),
+        caught instanceof Error ? caught : new LocalizedError(t("crud.statusFailed")),
       );
       await refresh();
     } finally {
@@ -387,7 +388,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
         {listQuery.isPending ? <p className="loading-line">{t("crud.loading")}</p> : null}
         {listQuery.isError ? (
           <ProblemAlert
-            error={listQuery.error ?? new Error(t("crud.loadFailed"))}
+            error={listQuery.error ?? new LocalizedError(t("crud.loadFailed"))}
           />
         ) : null}
         {!listQuery.isPending && !listQuery.isError && list.items.length === 0 ? (

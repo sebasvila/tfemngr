@@ -736,7 +736,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 2. **Two persistence layers.** Browser storage lets anonymous screens remember a choice, while an authenticated account stores the authoritative locale in `auth_user`. Restoring a session adopts the server value.
 3. **Role precedence.** Multi-role accounts use an explicit precedence order for the home layout: superuser, clerk administrator, plain clerk, vice-dean, degree coordinator, teacher, student.
 4. **Read-only clerks.** Plain clerks can inspect reference data and people but cannot open the outbox or account administration, and mutation controls are hidden as well as denied by the API.
-5. **API problem messages.** The client localizes stable problem codes and all frontend copy. Field-level validation messages returned by the API remain server-authored English in Phase 0; a later API localization pass can localize those messages without changing the client contract.
+5. <mark class="revision">**API problem messages.** The client localizes stable problem codes, known field-level validation messages, dynamic validation messages, and unknown field errors. The API payload remains English for non-browser clients; the SPA no longer renders raw server detail.</mark>
 6. **Accessibility scope.** The axe smoke is a regression baseline, not a full manual WCAG audit. It covers structure, names, roles, labels, and common ARIA issues in jsdom; real-browser testing remains part of the end-to-end work.
 7. **CI status.** Local checks, a fresh Compose smoke, dependency audits, and image scans passed. The first push to a Git remote must run the workflow end to end.
 8. **Cleanup.** The Compose stack and its volume are removed after verification; locally built images remain.

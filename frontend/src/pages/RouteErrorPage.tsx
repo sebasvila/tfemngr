@@ -6,13 +6,13 @@ export function RouteErrorPage() {
   const { t } = useI18n();
   const error = useRouteError();
   const status = isRouteErrorResponse(error) ? error.status : 500;
-  const title = isRouteErrorResponse(error)
-    ? error.statusText || t("routeError.unexpected")
-    : t("routeError.titleFallback");
-  const detail =
-    error instanceof Error
-      ? error.message
-      : t("routeError.detailFallback");
+  const title =
+    isRouteErrorResponse(error) && error.status === 404
+      ? t("notFound.title")
+      : isRouteErrorResponse(error) && error.status === 403
+        ? t("forbidden.title")
+        : t("routeError.titleFallback");
+  const detail = t("routeError.detailFallback");
 
   return (
     <section className="standalone-message" role="alert">

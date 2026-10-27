@@ -40,7 +40,8 @@ Actors in this applications are:
 
 Some of them have several roles:
 - teacher: advisor, co-advisor, tutor, tribunal president, tribunal
-  vocal, degree coordinator
+  vocal, degree coordinator (scoped assignment), vice-dean (scoped assigment)
+- clerk: admin, plain
 
 External (to University) persons can be involved, but in this case
 they are simply annoted and do not interact with the application.
@@ -233,7 +234,21 @@ interface.
 
 Other than superuser, other users a classified as:
 - Clerk. Two roles: ADMIN, PLAIN
-- Teacher. Several roles: VICEDEAN, PLAIN
+- Teacher. Several roles: VICEDEAN, PLAIN, DEGREE_COORDINATOR
+
+Users have the following attributes at least:
+
+- Name and Surname.
+- UserId. A unique userid. It is the usual login id. It is shared with
+  other corporative services.
+- Email. The unique corporative email of this user.
+- IdCardNumber. The identifier of the legal id card (string).
+- RegistrarUserId. A unique registrar code for students (not faculty nor staff).
+
+IdCardNumber is a controversial info because there are several kinds
+of legal cards (passport, idcard, workpermission, health system
+number, etc). Modelling it in the right way is far beyond this
+application. Assume just a string with an informative role.
 
 
 ## Email notifications

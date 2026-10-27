@@ -11,6 +11,12 @@
 **Acceptance record:** [Phase 0 acceptance record](phase-0-acceptance.md)  
 **Reviewer demo:** [Demo script](demo-script.md)
 
+<div class="revision">
+
+**Pending foundation amendment:** `application.md` now defines a corporate `UserId` as the login identifier, common account identity attributes, a student-only registrar user ID, a school-wide vice-dean, and degree-scoped coordinator assignments. These changes are not part of the accepted Phase 0 schema. Implement [Phase 1 identity amendment plan](phase-1-identity-amendment.md) before starting Phase 1 domain work; do not add thesis-domain tables on top of the old login/role assumptions.
+
+</div>
+
 ## 1. What Phase 1 can rely on
 
 | Area | Stable foundation |
@@ -77,16 +83,18 @@ See the [security baseline](security-baseline.md) and the plan’s Appendix C fo
 | WP7 container delivery, backup, observability | §12.5 backup; §14.1 container deployment; §14.2 observability |
 | WP8 security and quality | §13 security and privacy; §15 testing and quality |
 | WP9 acceptance and handover | §16 delivery roadmap; §17 risks |
+| Identity amendment (pending) | A18, A20; §11.3.1 identity and role amendment |
 
 ## 5. Recommended Phase 1 start
 
 1. Hold the Phase 0 handoff review using the [demo script](demo-script.md).
 2. Collect the pending independent-reviewer and owner signatures in the acceptance record; the remote CI workflow is already green.
-3. Add the Phase 1 domain model and migrations behind the existing permissions, audit, and outbox boundaries.
-4. Extend the authorization matrix before exposing Phase 1 routes.
-5. Reuse the generated API client and bilingual resource catalogue for every new screen.
-6. Add notification templates to the existing outbox rather than bypassing it.
-7. Keep the Phase 0 restore drill in the release checklist; do not begin Phase 1 data work without a current verified backup.
+3. Implement the [Phase 1 identity amendment](phase-1-identity-amendment.md): corporate login ID, account identity attributes, registrar user ID, migration/backfill, and degree-scoped roles.
+4. Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries.
+5. Extend the authorization matrix before exposing Phase 1 routes.
+6. Reuse the generated API client and bilingual resource catalogue for every new screen.
+7. Add notification templates to the existing outbox rather than bypassing it.
+8. Keep the Phase 0 restore drill in the release checklist; do not begin Phase 1 data work without a current verified backup.
 
 ## 6. Operational handoff
 

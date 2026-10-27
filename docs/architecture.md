@@ -1,9 +1,9 @@
 # Architecture Proposal — Degree and Master Thesis Management System
 
 **Status:** Proposed  
-**Date:** <mark class="revision">2026-10-25</mark>  
+**Date:** <mark class="revision">2026-10-27</mark>  
 **Requirements:** [application.md](./application.md)  
-**Revision notes:** <mark class="revision">This revision aligns evaluation with the revised requirements (`0.00–10.00` scores or `NP`, pass mark `5.00`), treats SQLite as the initial database with a low-friction PostgreSQL replacement, selects OR-Tools CP-SAT as the preferred bulk defence planner, standardizes delivery on Docker Compose containers, and links the Phase 0 implementation plan.</mark>
+**Revision notes:** <mark class="revision">This revision adds the revised identity requirements: a corporate `UserId` used as the login identifier, name/surname and optional informative ID-card attributes, a student-only registrar user ID, a school-wide vice-dean, and degree-scoped coordinator assignments. Earlier revisions aligned evaluation with `0.00–10.00` scores or `NP`, selected SQLite with a PostgreSQL path, adopted OR-Tools CP-SAT for bulk planning, standardized Docker Compose delivery, and linked the Phase 0 implementation plan.</mark>
 
 <div class="revision-legend">
 
@@ -65,7 +65,7 @@ SQLite is a reasonable initial database for a single-school workload if the syst
 - Thesis topics are durable offerings independent of academic year or term. They are offered to one or more degrees, usually produce one thesis, and are disabled rather than deleted.
 - The registrar interface is operated by clerks. Bulk exchanges such as eligibility, enrolment, and people onboarding use a versioned CSV file; individual actions use the clerk console. No direct API is required initially.
 - Email is an official communication channel, not a marketing channel, and is relayed through the university's Google Education mail service. Users cannot opt out of notifications; external advisors may receive a configured subset.
-- Authentication starts with local identities. Students and teachers are pre-provisioned from registrar data and activate through their corporate email; staff accounts are managed in the application. A corporate identity provider is expected later.
+- Authentication starts with local identities. Students and teachers are pre-provisioned from registrar data and activate through their corporate email; the corporate `UserId` is their login identifier. Staff accounts are managed in the application. A corporate identity provider is expected later.
 - The user interface is available in Catalan and English; code and internal identifiers are English.
 - File submission is critical data. The manuscript is a mandatory PDF, the auxiliary file is optional, and the storage budgets are about 40 GB for manuscripts and 60 GB for auxiliary material.
 - Finished theses are public by default unless an approved, unexpired confidentiality decision applies.
@@ -123,8 +123,9 @@ Peak concurrency is not specified. The design assumes the 224 peak-term submissi
 | A15 | Confidentiality is a vice-dean-approved, time-bounded state | Confidentiality changes inscription and public release, and must expire. | Closed reason set, supporting documents, approval gate, expiry job, public-status projection. |
 | A16 | <mark class="revision">Defence scheduling is an OR-Tools CP-SAT batch optimisation with manual exception handling</mark> | <mark class="revision">Rooms, slots, committees, supervisors, and consecutive-service limits interact globally; OR-Tools is a proven fit for the bulk appointment problem.</mark> | <mark class="revision">`SchedulingRun` per call; planner port, explicit constraints, solver status/diagnostics, and provisional-to-firm appointments.</mark> |
 | A17 | Committee replacement uses an online solver | Replacement is an exception that must be resolved quickly, not by re-running the full batch. | Single-thesis candidate search, mandatory reason, full revalidation, audited history, notifications. |
-| A18 | Superuser plus scoped operational roles | The first user is a superuser; clerks and teachers have distinct capabilities. | `SUPERUSER`, clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `VICEDEAN/PLAIN`, and scoped degree-coordinator assignments. |
+| A18 | Superuser plus scoped operational roles | The first user is a superuser; clerks and teachers have distinct capabilities. | `SUPERUSER`, clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `PLAIN`, school-wide `VICEDEAN`, and degree-scoped `DEGREE_COORDINATOR` assignments. |
 | A19 | Public information and teacher statistics are read models | The public directory and service lists must never expose transactional or private data. | Cached projections, explicit field allow-lists, confidentiality filtering, and teacher-only endpoints. |
+| A20 | Corporate login ID with a canonical person record | `UserId` is the stable login identifier shared with corporate services; email remains the unique corporate contact address. | A shared `person` record stores name, surname, email, and optional ID card; `auth_user` stores `login_id`, credentials, and a one-to-one person link. Existing accounts and profiles receive a merge/backfill migration. |
 
 ## 4. System context
 
@@ -134,7 +135,7 @@ flowchart LR
     Teacher([Teacher<br/>VICEDEAN / PLAIN])
     Clerk([Clerk<br/>ADMIN / PLAIN])
     Coordinator([Degree coordinator<br/>scoped teacher])
-    ViceDean([Vice-dean<br/>teacher role])
+    ViceDean([Vice-dean<br/>school-wide teacher])
     Superuser([Superuser])
     Public([Public])
 
@@ -244,9 +245,9 @@ Dependencies point inward:
 
 | Module | Responsibilities | Main entities |
 |---|---|---|
-| Identity and access | Local accounts, sessions, superuser, clerk/teacher roles, degree-coordinator scopes, permission checks, future identity adapters. | User, Session, RoleAssignment |
+| Identity and access | Local accounts, sessions, superuser, clerk/teacher roles, school-wide vice-dean and degree-scoped coordinator assignments, permission checks, future identity adapters. | User, Session, RoleAssignment, RoleAssignmentScope |
 | Academic catalog | Academic years, terms, degrees, knowledge areas, defence calls, rooms, slots, calendars, policy sets. | AcademicYear, Term, DefenceCall, Room, DefenceSlot, RoomBlackout, Degree, KnowledgeArea, PolicySet |
-| People | Student and teacher profiles, areas, degrees taught, full-time status, external persons, onboarding state. | Student, Teacher, TeacherArea, TeacherDegree, ExternalPerson |
+| People | Person identity, student and teacher profiles, areas, degrees taught, full-time status, external persons, onboarding state. | Person, Student, Teacher, TeacherArea, TeacherDegree, ExternalPerson |
 | Topics and agreements | Durable topic catalogue, multi-degree offerings, availability, requests, confidentiality requests, agreements. | ThesisTopic, TopicDegree, TopicRequest, ThesisAgreement, ConfidentialityRequest |
 | Theses and attempts | Thesis lifecycle, supervisor links, inscription, attempts, eligibility, enrolment mirror, publication state. | Thesis, ThesisSupervisor, ThesisAttempt, ThesisEnrolment |
 | Committees and defence | Committee runs, appointment, replacement, scheduling runs, appointments, acts, attendance, evaluations, incidences. | Committee, CommitteeMember, CommitteeRun, CommitteeReplacement, CommitteeIssue, SchedulingRun, DefenceAppointment, DefenceAct, Evaluation |
@@ -334,9 +335,10 @@ deploy/
 | RoomBlackout | A room's unavailability for a call or time range. | Scheduling validation rejects appointments in blacked-out rooms. |
 | Degree | Study programme, with level (degree or master). | Determines committee rules, evaluation scheme, and honors quotas. |
 | KnowledgeArea | Area of knowledge. | Teachers belong to one or more; topics have a main and optional secondary area. |
-| Teacher | Teaching staff profile. | Full-time flag, areas, degrees taught; all time-varying data is snapshotted at appointment. |
-| Student | Student profile linked to a degree. | Holds name, ID-card number, registrar reference, degree, and corporate email from onboarding. |
-| ExternalPerson | Annotated external participant, such as a modality B advisor. | No account and no interactive access; may have an email for configured notifications. |
+| Person | Canonical identity for anyone in the academic community. | First name, surname, unique email when present, optional non-unique ID-card number, version; may be accountless or linked to one account. |
+| Teacher | Teaching staff profile. | Links to one person; full-time flag, areas, degrees taught; all time-varying data is snapshotted at appointment. Contextual roles such as advisor, co-advisor, tutor, president, and vocal are domain relationships, not account roles. |
+| Student | Student profile linked to one degree and one person. | Holds the student-only registrar user ID, degree, and academic state; name/email/ID-card come from the person. |
+| ExternalPerson | Annotated external participant, such as a modality B advisor. | Links to one person; no account and no interactive access; may have an email for configured notifications. |
 | ThesisSupervisor | Role link between a thesis and a teacher or external person. | Roles are advisor, co-advisor, and tutor; exactly one person reference is set. The approver is the advisor in modality A and the tutor in modality B. |
 | ThesisTopic | Durable thesis offering, independent of academic year or term. | Owner teacher, title, abstract, modality, areas, offered degrees, last-interest timestamp, status `DRAFT/OPEN/ASSIGNED/DISABLED` where `ASSIGNED` is effectively disabled, and optional confidentiality request; disabled rather than deleted. |
 | TopicDegree | The degrees for which a topic is offered. | Carries the credit value for that degree; the owner must teach every offered degree. |
@@ -371,9 +373,10 @@ deploy/
 | Notification | Notification intent and delivery status. | Created in the outbox; sent by the worker; users cannot opt out. |
 | EmailDelivery | Delivery attempt and provider response. | Retries, bounce handling, and dead-letter state. |
 | ReminderSchedule | Time-based reminder derived from the calendar and current state. | Idempotent per entity, event, and deadline. |
-| User | Local login identity. | One of superuser, student, teacher, or clerk; linked to a person where applicable; locale (`ca`/`en`); no self-registration. |
+| User | Local login identity. | Internal UUID plus external corporate `UserId` (`login_id`); one-to-one link to a `Person`; credentials, locale (`ca`/`en`), status, and security state; no self-registration. |
 | Session | Revocable server-side session. | HttpOnly cookie; expiry and revocation recorded. |
-| RoleAssignment | Staff or teacher role grant. | Clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `VICEDEAN/PLAIN`, and scoped `DEGREE_COORDINATOR` assignments. |
+| RoleAssignment | Staff or teacher role grant. | Clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `PLAIN`, school-wide `VICEDEAN`, and degree-scoped `DEGREE_COORDINATOR` assignments. |
+| RoleAssignmentScope | Degree scope attached to a role grant. | Required for `DEGREE_COORDINATOR`; a grant may cover one or more degrees. `VICEDEAN` is global. |
 | AuditEvent | Append-only record of changes and sensitive reads. | Actor, action, entity, before/after, reason, request ID. |
 | CorrectionRequest | Typed privileged correction. | Revalidates invariants and may require four-eyes approval. |
 | RetentionRun | Scheduled expunge of an old academic year. | Refuses to run until a verified archive extract exists. |
@@ -856,12 +859,12 @@ Design principles:
 | Outbound | Export grade transfer | Student, thesis, final grade, call, result reference. |
 | Inbound | Enrolment confirmed | Student, thesis, term, call, registrar reference. |
 | Inbound | Eligibility status | Student, term, eligible/not eligible, reason. |
-| Inbound | Student/teacher onboarding | Name and surname, ID-card number, registrar reference, degree, corporate email. |
+| Inbound | Student/teacher onboarding | Name and surname, corporate `UserId`, ID-card number, registrar user ID for students, degree, corporate email. |
 | Inbound | Academic record update | Student, degree, relevant record snapshot. |
 
 Bulk tasks use a task header plus per-student items, so a 320-student eligibility list is not 320 separate console entries. The clerk can complete items individually or in batch, and partial failures remain visible. A task moves `PENDING -> CLAIMED -> COMPLETED / FAILED / CANCELLED`; an inbound event moves `RECEIVED -> APPLIED / REJECTED / RECONCILIATION`.
 
-Student and teacher onboarding is also an inbound batch: the registrar data supplies name and surname, ID-card number, unique registrar reference, degree, and corporate email. A student is added when clerks consider them eligible to begin the thesis procedure. There is no self-registration and no user-created account; the person activates access by proving control of the corporate email. Teachers follow the same pattern. Staff accounts are created and managed through the administration interface.
+Student and teacher onboarding is also an inbound batch: the registrar data supplies name and surname, corporate `UserId`, ID-card number (optional), unique registrar user ID for students, degree, and corporate email. A `Person` record is created or matched by email; the student/teacher profile and, later, the account link to the same person. A student is added when clerks consider them eligible to begin the thesis procedure. There is no self-registration and no user-created account; the person activates access by proving control of the corporate email. Teachers follow the same pattern. Staff accounts are created and managed through the administration interface.
 
 **Bulk CSV contract.** Clerks prefer a suitable CSV file for bulk interaction, so CSV is the supported bulk transport for eligibility, enrolment, people onboarding, and grade-transfer batches, not an afterthought:
 
@@ -971,12 +974,15 @@ Conventions:
 ### 11.3 Authentication and authorization
 
 - **Local accounts are the first implementation**, placed behind an `IdentityProvider` port. Passwords are stored with Argon2id and a per-user salt; password policy, breached-password checks, and rate limiting are enforced server-side.
-- Students and teachers are provisioned in batches from registrar data with name and surname, ID-card number, unique registrar reference, degree, and corporate email. They activate access by proving control of that corporate email through a single-use token. There is no self-registration and no user-created account.
-- Staff accounts are created and managed through the application's administration interface. The first deployment starts with a single **superuser** who bootstraps the system; subsequent superusers, clerk accounts, and role assignments are audited. At least one active superuser must always remain; deactivating the last one is rejected. Until a second privileged account exists, four-eyes corrections remain unavailable rather than being silently downgraded.
+- <mark class="revision">Every account has two identifiers: the internal UUID used by foreign keys, and the external corporate `UserId` used to sign in and shared with other corporate services. `UserId` is unique, normalized for lookup, and immutable in normal operation. Email is a separate unique corporate contact address; changing it does not change the login identifier.</mark>
+- <mark class="revision">A shared `Person` record stores first name, surname, corporate email, and an optional informative ID-card number. `auth_user` stores the login identity and credentials and links one-to-one to that person. The ID-card value is an unvalidated string: several legal document types exist, so it is not an authentication factor, is not unique, and may be omitted. `display_name` remains a derived compatibility field for existing screens and audit projections.</mark>
+- <mark class="revision">Students and teachers are provisioned from registrar data as a `Person` plus the appropriate student/teacher profile, with name, surname, corporate email, optional ID-card number, degree, and, for students, a unique registrar user ID. Account activation links their corporate email and login ID to the existing person. Accountless profiles remain valid until activation; no duplicate person is created.</mark>
+- Staff accounts are created and managed through the application's administration interface. Each staff account also has a `Person` record. The first deployment starts with a single **superuser** who bootstraps the system; subsequent superusers, clerk accounts, and role assignments are audited. At least one active superuser must always remain; deactivating the last one is rejected. Until a second privileged account exists, four-eyes corrections remain unavailable rather than being silently downgraded.
+- <mark class="revision">Teacher contextual roles—advisor, co-advisor, tutor, committee president, and committee vocal—are relationships on the thesis, supervisor, and committee records, not entries in the authentication role catalogue. Adding them to `Role` would confuse account authorization with per-thesis responsibility.</mark>
 - Sessions are server-side in SQLite and can be revoked. The browser receives an HttpOnly, Secure, SameSite session cookie; CSRF protection is required for cookie-authenticated mutations.
 - Authentication endpoints are rate-limited and temporarily locked after repeated failures. TOTP-based MFA is supported for privileged roles and required for superusers and recommended for clerk administrators and vice-deans.
 - A future corporate OIDC integration is an adapter, not a redesign. It links an existing person to an external subject after verified-email or administrator confirmation, and maps directory groups to the same role assignments.
-- External persons never receive accounts. If an email is recorded, they may receive configured notifications only.
+- External persons are accountless `Person` rows with an external-person profile. If an email is recorded, they may receive configured notifications only.
 
 The role model is deliberately small:
 
@@ -985,15 +991,51 @@ The role model is deliberately small:
 | `SUPERUSER` | System account | Full application powers through audited commands; bootstrap, user management, settings, retention, audit. Still bound by domain invariants. |
 | `CLERK_ADMIN` | Clerk | Registrar console, bulk import/export, people onboarding, user management, operational settings. |
 | `CLERK_PLAIN` | Clerk | Registrar task console, data entry, import review; no user administration. |
-| `VICEDEAN` | Teacher | Incidence review, confidentiality approval, committee replacement, corrections, oversight. |
+| `VICEDEAN` | Teacher, school-wide assignment | Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school. |
 | `PLAIN` | Teacher | Own topics, advisees/tutees, committee work, evaluations, service statistics. |
-| `DEGREE_COORDINATOR` | Scoped teacher assignment | Honors decisions and degree-level oversight for the assigned degree. |
+| `DEGREE_COORDINATOR` | Teacher, degree-scoped assignment | Honors decisions and degree-level oversight for the assigned degree(s). |
 | `STUDENT` | Student | Own topic requests, thesis, submission, result, and public information. |
 | External | External person | No login; optional configured email notifications only. |
 
-- Authorization uses an `ActorContext` with these roles, scoped degree-coordinator assignments, and relationship checks.
+- Authorization uses an `ActorContext` with these roles, degree-scoped coordinator assignments, and relationship checks. `DEGREE_COORDINATOR` grants carry one or more degree scopes; `SUPERUSER`, clerk roles, `VICEDEAN`, `PLAIN`, and `STUDENT` are global. A coordinator role without at least one degree scope is invalid.
+- <mark class="revision">Role management replaces the previous `roles: [Role]` shape with grants of `{role, degree_ids}`. The server validates that every degree exists and is active, that global roles carry no scopes, and that scoped roles carry at least one. The account projection includes the scope map so the SPA can show the correct degree context and hide unsupported actions.</mark>
 - Contextual relationships—approver (advisor or tutor), co-advisor, committee member, thesis owner—are derived from domain data, never from client claims.
 - Policy functions such as `can_view_manuscript(actor, thesis)`, `can_approve_confidentiality(actor, request)`, and `can_submit_evaluation(actor, act)` are unit-tested. Endpoints call them explicitly.
+
+<div class="revision">
+
+#### 11.3.1 Identity and role amendment
+
+The revised application requirements add a corporate login identifier and common person attributes. **Option B is selected:** a shared `person` table is the canonical source for name, surname, email, and optional ID-card number; `auth_user` stores credentials, login identity, account state, and the person link. Student, teacher, and external-person profiles attach to the same person.
+
+| Field | Storage | Rule |
+|---|---|---|
+| Person | `person` | First name and surname required; optional ID-card number; email unique when present. |
+| Corporate email | `person.email` | Unique when present; required for account-bearing persons, students, and teachers; used for activation, reset, and notifications, not login. |
+| ID-card number | `person.id_card_number` | Optional informative string; no uniqueness and no authentication/authorization meaning. |
+| Corporate `UserId` | `auth_user.login_id` | Unique, normalized, immutable in normal operation; the login identifier. |
+| Account-to-person link | `auth_user.person_id` | Unique and required; one person has at most one account. |
+| Registrar user ID | `student.registrar_user_id` | Unique and required for students; null for faculty/staff; projected into a student account view. |
+| Student/teacher/external links | `student.person_id`, `teacher.person_id`, `external_person.person_id` | Unique on each profile table; a person may hold the relevant academic profile(s). |
+| Locale and security state | existing `auth_user` columns | Unchanged. |
+
+Staff accounts also require a `person` row; external persons are accountless persons with an external-person profile. The migration creates people from existing accounts and profiles, merges rows that share a normalized email, and then removes the duplicated name/email/ID-card columns from the account and profile tables. `student.registrar_reference` becomes `student.registrar_user_id`. `login_id` is backfilled from the normalized email local part with a deterministic collision suffix; production identifiers must come from corporate/registrar data.
+
+`UserRead` remains the browser-facing account projection and joins `person` and the relevant profile to expose `login_id`, first name, surname, display name (derived), email, ID card, and student registrar ID. Optimistic concurrency remains on `auth_user` and each profile; `person` also carries a version so common identity edits cannot silently overwrite one another.
+
+Scoped roles use a separate `role_assignment_scope` row per degree:
+
+- `DEGREE_COORDINATOR` requires at least one active degree scope.
+- `VICEDEAN` is school-wide and global; it must not carry degree scopes.
+- `SUPERUSER`, `CLERK_ADMIN`, `CLERK_PLAIN`, `PLAIN`, and `STUDENT` are global and reject scopes.
+- A user may hold multiple degree scopes for the coordinator role and multiple roles.
+- The actor projection carries `roles` plus `scopes_by_role`; scoped policy checks use the target thesis/topic degree, never a client-supplied claim.
+- The administration API accepts grants of `{role, degree_ids}`. The frontend shows a degree selector for `DEGREE_COORDINATOR` and validates the selection before submitting.
+- Advisor, co-advisor, tutor, committee president, and committee vocal remain contextual relationships in the domain model; they are not account roles.
+
+The implementation sequence and migration details are in the [Phase 1 identity amendment plan](./phase-1-identity-amendment.md). No application code has been changed by the documentation amendment itself.
+
+</div>
 
 ## 12. Data and storage
 
@@ -1248,7 +1290,7 @@ The default operational retention window is moderate—about five academic years
 6. Which specific notifications should external advisors receive, if any, and should they include the defence appointment and result?
 7. Should a topic marked confidential appear in the open-topic catalogue before vice-dean approval, and with which fields?
 8. Is a finished thesis manuscript public immediately after consolidation, or only at term close? The architecture assumes immediate publication unless confidentiality applies.
-9. Who approves assignments and removals of `VICEDEAN` and degree-coordinator roles, beyond the superuser's technical ability to make the change?
+9. Who approves assignments and removals of `VICEDEAN` and degree-scoped coordinator roles, beyond the superuser's technical ability to make the change?
 
 ## Appendix A: Domain events
 
@@ -1291,7 +1333,11 @@ Domain events are persisted in the outbox with the state change. They are not a 
 - **Teacher service statistics:** the teacher-only projection of confirmed committee attendances, non-attendances, and filed incompatibilities.
 - **Retention export:** a complete, checksummed, universally readable archive of an academic year that must be verified before the year is expunged.
 - **Superuser:** the bootstrap system account with full application powers, still constrained by domain invariants and audit.
-- **Degree coordinator:** a scoped teacher responsibility for honors decisions and degree-level oversight, not a separate account class.
+- <mark class="revision">**Person:** the canonical identity record for a student, teacher, external participant, or staff member. It stores name, surname, optional ID card, and unique email; an account and academic profiles link to it.</mark>
+- <mark class="revision">**UserId:** the unique corporate login identifier stored on the account; it is distinct from the internal UUID and from the corporate email.</mark>
+- <mark class="revision">**Registrar user ID:** the unique registrar-assigned student identifier; it is stored on the student account/profile and is not used by faculty or staff.</mark>
+- <mark class="revision">**Scoped role:** a role assignment limited to one or more degrees, currently `DEGREE_COORDINATOR`. Clerk, teacher (`PLAIN`), vice-dean, student, and superuser roles are global.</mark>
+- <mark class="revision">**Degree coordinator:** a degree-scoped teacher responsibility for honors decisions and degree-level oversight, not a separate account class. A vice-dean is school-wide.</mark>
 - **Modality A:** thesis done at the university. **Modality B:** thesis done during an external internship, with an external advisor and a university tutor who acts as the approver and academic proxy.
 - **Policy set:** a versioned collection of academic rules such as rubrics, weights, deadlines, confidentiality reasons, retention, and quotas.
 - **Outbox:** database table holding side effects (emails, registrar tasks) written transactionally with state changes.

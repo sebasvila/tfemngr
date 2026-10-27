@@ -134,6 +134,7 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Phase 0 acceptance](docs/phase-0-acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
 - [Reviewer demo script](docs/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/phase-1-handoff.md): stable contracts, deferred scope, and recommended next steps.
+- [Phase 1 identity amendment](docs/phase-1-identity-amendment.md): proposed account, login, registrar-ID, and scoped-role changes required by the revised requirements.
 - [Markdown to PDF](tools/docs/README.md): on-demand readable PDF rendering with Pandoc and Chromium.
 - [Development data reset](tools/dev/README.md): guarded Make targets for removing test data.
 - [Architecture proposal](docs/architecture.md): system-level decisions and module boundaries.

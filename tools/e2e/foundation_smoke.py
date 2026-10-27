@@ -6,7 +6,8 @@ Run against a fresh Compose stack after creating the bootstrap superuser:
       docker compose -f deploy/compose.yaml run --rm \
       -e TFEM_BOOTSTRAP_PASSWORD \
       api python -m backend.cli.bootstrap \
-      --email admin@example.com --name "System administrator"
+      --login-id admin --email admin@example.com \
+      --first-name System --last-name Administrator
 
     python tools/e2e/foundation_smoke.py
 """
@@ -48,7 +49,10 @@ def csrf(session: requests.Session) -> dict[str, str]:
 
 def login(session: requests.Session, email: str, password: str) -> dict:
     response = check(
-        session.post(f"{API}/api/v1/auth/login", json={"email": email, "password": password}),
+        session.post(
+            f"{API}/api/v1/auth/login",
+            json={"login_id": email.split("@", 1)[0], "password": password},
+        ),
         200,
         f"login {email}",
     )
@@ -103,7 +107,12 @@ def create_and_assign(
         admin.post(
             f"{API}/api/v1/admin/users",
             headers=csrf(admin),
-            json={"email": email, "display_name": name},
+            json={
+                "login_id": email.split("@", 1)[0],
+                "first_name": name.split(" ", 1)[0],
+                "last_name": name.split(" ", 1)[1] if " " in name else "User",
+                "email": email,
+            },
         ),
         201,
         f"create account {email}",
@@ -125,7 +134,10 @@ def create_and_assign(
         admin.put(
             f"{API}/api/v1/admin/users/{created['user']['id']}/roles",
             headers=csrf(admin),
-            json={"roles": [role], "version": user["version"]},
+            json={
+                "grants": [{"role": role, "degree_ids": []}],
+                "version": user["version"],
+            },
         ),
         200,
         f"assign {role} to {email}",
@@ -210,7 +222,7 @@ database.dispose()
 
 def main() -> None:
     readiness = check(requests.get(f"{API}/health/ready"), 200, "readiness").json()
-    assert readiness["checks"]["schema_revision"] == "0006_outbox_request_id", readiness
+    assert readiness["checks"]["schema_revision"] == "0007_person_identity_scopes", readiness
 
     admin = requests.Session()
     state = login(admin, ADMIN_EMAIL, ADMIN_INITIAL)
@@ -443,7 +455,7 @@ def main() -> None:
                 "last_name": "Student",
                 "email": "student.e2e@example.com",
                 "id_card_number": "E2E-ID-1",
-                "registrar_reference": "E2E-REG-1",
+                "registrar_user_id": "E2E-REG-1",
                 "degree_id": degree["id"],
             },
         ),
@@ -477,7 +489,7 @@ def main() -> None:
     assert "user_id" not in external, external
     external_login = requests.post(
         f"{API}/api/v1/auth/login",
-        json={"email": "advisor.e2e@example.com", "password": PLAIN_PASSWORD},
+        json={"login_id": "advisor.e2e", "password": PLAIN_PASSWORD},
     )
     check(external_login, 401, "external person has no login")
 

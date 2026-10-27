@@ -1,6 +1,6 @@
 # TFEMngr
 
-Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
+Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment is implemented on migration `0007_person_identity_scopes`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
 
 No thesis-domain workflows are implemented yet. The planned sequence is in [docs/phase-0-plan.md](docs/phase-0-plan.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
@@ -11,11 +11,11 @@ No thesis-domain workflows are implemented yet. The planned sequence is in [docs
 - React 19 shell with routing, layout, error boundary, loading/error states, and a system health/version view.
 - SQLAlchemy 2.x sessions with explicit read/write transaction boundaries, SQLite WAL and pragma configuration, and `BEGIN IMMEDIATE` write transactions.
 - UUIDv7 identifiers, UTC timestamps, and optimistic-concurrency `version` columns.
-- Local accounts with Argon2id password hashing, a 12–128 character password policy, login throttling, and per-account lockout shared by password and MFA failures.
+- Shared canonical people, corporate user-ID login (email is not the login key), Argon2id password hashing, a 12–128 character password policy, login throttling, and per-account lockout shared by password and MFA failures.
 - Single-use activation and password-reset tokens stored only as SHA-256 digests.
 - Server-side sessions with HttpOnly session cookies, readable CSRF cookies, double-submit protection, idle/absolute expiry, logout, and revocation on password reset, password change, account disablement, and MFA reset.
 - One-time superuser bootstrap, forced temporary-password change, mandatory TOTP enrolment for superusers, and TOTP verification for every privileged sign-in.
-- Code-defined role catalogue and permission matrix; delegated account administration; last-active-superuser protection.
+- Code-defined role catalogue and permission matrix; school-wide vice-dean and degree-scoped coordinator assignments; delegated account administration; last-active-superuser protection.
 - Sign-in, activation, password-reset, password-change, MFA setup/verification, and account/role administration screens.
 - Append-only audit events for identity, role, reference-data, people, and outbox actions, with database triggers that reject updates and deletes on `audit_event`.
 - Transactional outbox events written in the same transaction as domain changes, with a unique dedupe key, claim leases, exponential retry, completion records, and a dead-letter view.
@@ -87,7 +87,7 @@ Create the one-time superuser after the schema is current:
 
 ```bash
 # Prompts for the password; set TFEM_BOOTSTRAP_PASSWORD for automation.
-make bootstrap EMAIL=admin@example.com NAME="System administrator"
+make bootstrap EMAIL=admin@example.com NAME="System administrator"  # derives login ID admin
 ```
 
 The bootstrap command refuses to run when a superuser already exists. The
@@ -134,7 +134,7 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Phase 0 acceptance](docs/phase-0-acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
 - [Reviewer demo script](docs/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/phase-1-handoff.md): stable contracts, deferred scope, and recommended next steps.
-- [Phase 1 identity amendment](docs/phase-1-identity-amendment.md): proposed account, login, registrar-ID, and scoped-role changes required by the revised requirements.
+- [Phase 1 identity amendment](docs/phase-1-identity-amendment.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
 - [Markdown to PDF](tools/docs/README.md): on-demand readable PDF rendering with Pandoc and Chromium.
 - [Development data reset](tools/dev/README.md): guarded Make targets for removing test data.
 - [Architecture proposal](docs/architecture.md): system-level decisions and module boundaries.
@@ -150,7 +150,7 @@ make api-check                            # fail when generated artifacts are st
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
 
-The current foundation revision is `0006_outbox_request_id`. It adds request correlation to outbox events and builds on `0005_user_locale` (account locale), `0004_outbox_email` (transactional outbox and append-only audit guards), `0003_reference_people`, and the identity baseline. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
+The current foundation revision is `0007_person_identity_scopes`. It adds the shared Person identity, corporate login ID, scoped coordinator assignments, and student registrar-user ID, building on `0006_outbox_request_id`, `0005_user_locale`, `0004_outbox_email`, `0003_reference_people`, and the identity baseline. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
 
 ## Container delivery
 
@@ -167,7 +167,8 @@ Create the first superuser inside the Compose network after the migration servic
 docker compose -f deploy/compose.yaml run --rm \
   -e TFEM_BOOTSTRAP_PASSWORD='Change-Me-Initial-2026!' \
   api python -m backend.cli.bootstrap \
-  --email admin@example.com --name "System administrator"
+  --login-id admin --email admin@example.com \
+  --first-name System --last-name Administrator
 ```
 
 Replace the example password before running the command. The bootstrap is intentionally not part of `migrate`: it needs a human-chosen password and must remain an explicit operator step.

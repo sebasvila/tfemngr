@@ -38,9 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session: query.data ?? null,
       isLoading: query.isPending,
       isAuthenticated: Boolean(query.data),
-      async login(email, password) {
+      async login(loginId, password) {
         const { data, error, response } = await api.POST("/api/v1/auth/login", {
-          body: { email, password },
+          body: { login_id: loginId, password },
         });
         if (!data) {
           throw requestError(response.status, error);

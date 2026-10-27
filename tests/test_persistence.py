@@ -167,8 +167,8 @@ def test_seed_reference_and_people_data_is_idempotent(database: Database) -> Non
     with database.read_session() as session:
         degrees = session.scalars(select(Degree).order_by(Degree.code)).all()
         assert {degree.level for degree in degrees} == {"UNDERGRADUATE", "MASTER"}
-        teachers = session.scalars(select(Teacher).order_by(Teacher.email)).all()
-        students = session.scalars(select(Student).order_by(Student.email)).all()
+        teachers = session.scalars(select(Teacher).order_by(Teacher.id)).all()
+        students = session.scalars(select(Student).order_by(Student.id)).all()
         external = session.scalars(select(ExternalPerson)).all()
         assert len(teachers) == 2
         assert len(students) == 2
@@ -197,7 +197,7 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
                 column["name"] for column in inspect(connection).get_columns("outbox_event")
             }
         assert status.is_current
-        assert status.current_revision == "0006_outbox_request_id"
+        assert status.current_revision == "0007_person_identity_scopes"
         assert "locale" in user_columns
         assert "request_id" in outbox_columns
         assert "admin_setting" in tables
@@ -258,3 +258,98 @@ def test_app_refuses_to_start_without_migration(database_url: str) -> None:
 
     with pytest.raises(SchemaMismatchError, match="alembic upgrade head"), TestClient(app):
         pass
+
+
+def test_identity_migration_backfills_people_and_login_ids(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "0006_outbox_request_id")
+
+    database = Database(database_url)
+    now = utc_now()
+    try:
+        with database.write_session() as session:
+            session.execute(
+                text(
+                    "INSERT INTO degree "
+                    "(id, code, name, level, status, version, created_at, updated_at) "
+                    "VALUES (:id, 'GINF', 'Computer engineering', 'UNDERGRADUATE', "
+                    "'ACTIVE', 1, :now, :now)"
+                ),
+                {"id": "degree-1", "now": now},
+            )
+            for user_id, email, display_name in (
+                ("user-1", "ada@example.com", "Ada Lovelace"),
+                ("user-2", "ada@school.test", "Ada Second"),
+            ):
+                session.execute(
+                    text(
+                        "INSERT INTO auth_user "
+                        "(id, email, display_name, status, version, created_at, updated_at) "
+                        "VALUES (:id, :email, :display_name, 'ACTIVE', 1, :now, :now)"
+                    ),
+                    {
+                        "id": user_id,
+                        "email": email,
+                        "display_name": display_name,
+                        "now": now,
+                    },
+                )
+            session.execute(
+                text(
+                    "INSERT INTO student "
+                    "(id, user_id, first_name, last_name, email, id_card_number, "
+                    "registrar_reference, degree_id, status, version, created_at, updated_at) "
+                    "VALUES ('student-1', 'user-1', 'Ada', 'Lovelace', 'ada@example.com', "
+                    "'CARD-1', 'REG-1', 'degree-1', 'ACTIVE', 1, :now, :now)"
+                ),
+                {"now": now},
+            )
+            session.execute(
+                text(
+                    "INSERT INTO teacher "
+                    "(id, user_id, first_name, last_name, email, full_time, status, "
+                    "version, created_at, updated_at) "
+                    "VALUES ('teacher-1', NULL, 'Grace', 'Hopper', 'grace@example.com', 1, "
+                    "'ACTIVE', 1, :now, :now)"
+                ),
+                {"now": now},
+            )
+            session.execute(
+                text(
+                    "INSERT INTO external_person "
+                    "(id, first_name, last_name, email, organisation, notes, status, "
+                    "version, created_at, updated_at) "
+                    "VALUES ('external-1', 'Elena', 'Bosch', 'elena@example.com', "
+                    "'External Labs', NULL, 'ACTIVE', 1, :now, :now)"
+                ),
+                {"now": now},
+            )
+
+        command.upgrade(config, "head")
+
+        with database.read_session() as session:
+            person_count = session.scalar(text("SELECT COUNT(*) FROM person"))
+            assert person_count == 4
+            login_rows = session.execute(
+                text("SELECT id, login_id, person_id FROM auth_user ORDER BY id")
+            ).all()
+            assert [row.login_id for row in login_rows] == ["ada", "ada-2"]
+            assert all(row.person_id for row in login_rows)
+            student_row = session.execute(
+                text(
+                    "SELECT s.registrar_user_id, p.email, p.id_card_number "
+                    "FROM student s JOIN person p ON p.id = s.person_id"
+                )
+            ).one()
+            assert student_row.registrar_user_id == "REG-1"
+            assert student_row.email == "ada@example.com"
+            assert student_row.id_card_number == "CARD-1"
+            columns = {
+                column["name"] for column in inspect(session.connection()).get_columns("auth_user")
+            }
+            assert "email" not in columns
+            assert "display_name" not in columns
+            assert "login_id" in columns
+    finally:
+        database.dispose()

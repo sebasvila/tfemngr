@@ -224,10 +224,10 @@ export function PeoplePage() {
         name: "id_card_number",
         label: t("people.student.idCard"),
         type: "text",
-        required: true,
+        required: false,
       },
       {
-        name: "registrar_reference",
+        name: "registrar_user_id",
         label: t("people.student.registrar"),
         type: "text",
         required: true,
@@ -273,9 +273,9 @@ export function PeoplePage() {
         header: t("people.student.registrarColumn"),
         render: (item) => (
           <>
-            <span>{item.registrar_reference}</span>
+            <span>{item.registrar_user_id}</span>
             <span className="cell-subtitle">
-              {t("people.student.idLabel", { id: item.id_card_number })}
+              {t("people.student.idLabel", { id: item.id_card_number ?? "—" })}
             </span>
           </>
         ),
@@ -293,7 +293,7 @@ export function PeoplePage() {
       last_name: "",
       email: "",
       id_card_number: "",
-      registrar_reference: "",
+      registrar_user_id: "",
       degree_id: "",
       user_id: "",
     },
@@ -301,8 +301,8 @@ export function PeoplePage() {
       first_name: item.first_name,
       last_name: item.last_name,
       email: item.email,
-      id_card_number: item.id_card_number,
-      registrar_reference: item.registrar_reference,
+      id_card_number: item.id_card_number ?? "",
+      registrar_user_id: item.registrar_user_id,
       degree_id: item.degree_id,
       user_id: item.user_id ?? "",
       status: item.status,
@@ -312,7 +312,7 @@ export function PeoplePage() {
       last_name: asString(values, "last_name"),
       email: asString(values, "email"),
       id_card_number: asString(values, "id_card_number"),
-      registrar_reference: asString(values, "registrar_reference"),
+      registrar_user_id: asString(values, "registrar_user_id"),
       ...(mode === "create" ? { degree_id: asString(values, "degree_id") } : {}),
       user_id: asString(values, "user_id") || null,
       ...statusPayload(values, mode),

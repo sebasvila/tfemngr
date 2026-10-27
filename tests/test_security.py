@@ -14,6 +14,7 @@ from backend.main import create_app
 from backend.modules.identity.models import RoleAssignment, User, UserStatus
 from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.roles import Role
+from backend.modules.people.models import Person
 from backend.platform.db import Database
 
 PASSWORD = "Security-Horse-Battery-2026!Aa"
@@ -21,9 +22,16 @@ PASSWORD = "Security-Horse-Battery-2026!Aa"
 
 def create_user(database: Database, *, email: str, roles: tuple[Role, ...] = ()) -> str:
     with database.write_session() as session:
-        user = User(
+        person = Person(
+            first_name="Security",
+            last_name="User",
             email=email,
-            display_name="Security user",
+        )
+        session.add(person)
+        session.flush()
+        user = User(
+            person_id=person.id,
+            login_id=email.split("@")[0],
             status=UserStatus.ACTIVE.value,
             password_hash=hash_password(PASSWORD),
         )
@@ -35,7 +43,9 @@ def create_user(database: Database, *, email: str, roles: tuple[Role, ...] = ())
 
 
 def login(client: TestClient, email: str) -> None:
-    response = client.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
+    response = client.post(
+        "/api/v1/auth/login", json={"login_id": email.split("@", 1)[0], "password": PASSWORD}
+    )
     assert response.status_code == 200, response.text
 
 
@@ -62,7 +72,7 @@ def test_cross_origin_unsafe_request_is_rejected(
     database: Database,
 ) -> None:
     create_user(database, email="origin@example.com")
-    body = {"email": "origin@example.com", "password": PASSWORD}
+    body = {"login_id": "origin", "password": PASSWORD}
     rejected = client.post(
         "/api/v1/auth/login",
         headers={"Origin": "https://attacker.example"},
@@ -107,7 +117,7 @@ def test_production_cookies_are_secure_http_only_and_csrf_is_readable(
     with TestClient(app) as client:
         response = client.post(
             "/api/v1/auth/login",
-            json={"email": "production@example.com", "password": PASSWORD},
+            json={"login_id": "production", "password": PASSWORD},
         )
         assert response.status_code == 200, response.text
         cookies = response.headers.get_list("set-cookie")

@@ -11,6 +11,12 @@
 
 </div>
 
+<div class="revision">
+
+**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. The current foundation head is `0007_person_identity_scopes`, which implements the [Phase 1 identity amendment](phase-1-identity-amendment.md): shared `person` identity, corporate login IDs, student registrar user IDs, and degree-scoped coordinator assignments. The Phase 0 acceptance scenarios were rechecked on the amended stack.
+
+</div>
+
 ## 1. Purpose
 
 The architecture proposal defines Phase 0 as a deployable skeleton with local authentication, reference data, people, audit, outbox, worker, email, bilingual UI, CI, and backups. This document turns that outline into a plan that can be reviewed and approved before implementation starts.

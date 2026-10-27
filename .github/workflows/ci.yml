@@ -217,6 +217,7 @@ jobs:
           docker compose -f deploy/compose.yaml exec -T \
             -e TFEM_BOOTSTRAP_PASSWORD='Smoke-Initial-2026!Aa' api \
             python -m backend.cli.bootstrap \
-            --email admin@example.com --name "System administrator"
+            --login-id admin --email admin@example.com \
+            --first-name System --last-name Administrator
           python tools/e2e/foundation_smoke.py
           python tools/e2e/delivery_smoke.py

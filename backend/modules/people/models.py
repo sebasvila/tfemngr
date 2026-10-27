@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -15,12 +16,15 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.platform.db import Base
 from backend.shared.domain import RecordStatus
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import UTCDateTime, utc_now
+
+if TYPE_CHECKING:
+    from backend.modules.identity.models import User
 
 
 def _values(enum_type: type[StrEnum]) -> str:
@@ -30,32 +34,83 @@ def _values(enum_type: type[StrEnum]) -> str:
 _STATUS_VALUES = _values(RecordStatus)
 
 
-class Student(Base):
-    """A student profile linked to one degree."""
+class Person(Base):
+    """Canonical identity shared by accounts and people profiles."""
 
-    __tablename__ = "student"
+    __tablename__ = "person"
     __table_args__ = (
-        UniqueConstraint("user_id", name="uq_student_user_id"),
-        UniqueConstraint("email", name="uq_student_email"),
-        UniqueConstraint("id_card_number", name="uq_student_id_card_number"),
-        UniqueConstraint("registrar_reference", name="uq_student_registrar_reference"),
-        CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_student_status"),
-        CheckConstraint("version >= 1", name="ck_student_version"),
-        Index("ix_student_degree_id", "degree_id"),
-        Index("ix_student_name", "last_name", "first_name"),
+        UniqueConstraint("email", name="uq_person_email"),
+        CheckConstraint("version >= 1", name="ck_person_version"),
+        Index("ix_person_email", "email"),
+        Index("ix_person_name", "last_name", "first_name"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    user_id: Mapped[str | None] = mapped_column(
-        String(36),
-        ForeignKey("auth_user.id", ondelete="SET NULL"),
-        nullable=True,
-    )
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    email: Mapped[str] = mapped_column(String(320), nullable=False)
-    id_card_number: Mapped[str] = mapped_column(String(40), nullable=False)
-    registrar_reference: Mapped[str] = mapped_column(String(80), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    id_card_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    account: Mapped[User | None] = relationship(
+        "User",
+        back_populates="person",
+        uselist=False,
+    )
+    student: Mapped[Student | None] = relationship(
+        "Student",
+        back_populates="person",
+        uselist=False,
+        lazy="joined",
+    )
+    teacher: Mapped[Teacher | None] = relationship(
+        "Teacher",
+        back_populates="person",
+        uselist=False,
+    )
+    external_person: Mapped[ExternalPerson | None] = relationship(
+        "ExternalPerson",
+        back_populates="person",
+        uselist=False,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    @property
+    def display_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
+
+    def __repr__(self) -> str:
+        return f"Person(id={self.id!r}, email={self.email!r})"
+
+
+class Student(Base):
+    """A student profile linked to one degree and one person."""
+
+    __tablename__ = "student"
+    __table_args__ = (
+        UniqueConstraint("person_id", name="uq_student_person_id"),
+        UniqueConstraint("registrar_user_id", name="uq_student_registrar_user_id"),
+        CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_student_status"),
+        CheckConstraint("version >= 1", name="ck_student_version"),
+        Index("ix_student_degree_id", "degree_id"),
+        Index("ix_student_person_id", "person_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    person_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    registrar_user_id: Mapped[str] = mapped_column(String(80), nullable=False)
     degree_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("degree.id", ondelete="RESTRICT"),
@@ -75,34 +130,36 @@ class Student(Base):
         onupdate=utc_now,
     )
 
+    person: Mapped[Person] = relationship(
+        "Person",
+        back_populates="student",
+        lazy="selectin",
+    )
+
     __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self) -> str:
-        return f"Student(email={self.email!r}, degree_id={self.degree_id!r})"
+        return f"Student(person_id={self.person_id!r}, degree_id={self.degree_id!r})"
 
 
 class Teacher(Base):
-    """A teaching-staff profile."""
+    """A teaching-staff profile linked to one person."""
 
     __tablename__ = "teacher"
     __table_args__ = (
-        UniqueConstraint("user_id", name="uq_teacher_user_id"),
-        UniqueConstraint("email", name="uq_teacher_email"),
+        UniqueConstraint("person_id", name="uq_teacher_person_id"),
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_teacher_status"),
         CheckConstraint("version >= 1", name="ck_teacher_version"),
-        Index("ix_teacher_name", "last_name", "first_name"),
         Index("ix_teacher_full_time", "full_time"),
+        Index("ix_teacher_person_id", "person_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    user_id: Mapped[str | None] = mapped_column(
+    person_id: Mapped[str] = mapped_column(
         String(36),
-        ForeignKey("auth_user.id", ondelete="SET NULL"),
-        nullable=True,
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=False,
     )
-    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    last_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    email: Mapped[str] = mapped_column(String(320), nullable=False)
     full_time: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     status: Mapped[str] = mapped_column(
         String(16),
@@ -118,10 +175,12 @@ class Teacher(Base):
         onupdate=utc_now,
     )
 
+    person: Mapped[Person] = relationship("Person", back_populates="teacher", lazy="joined")
+
     __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self) -> str:
-        return f"Teacher(email={self.email!r}, full_time={self.full_time!r})"
+        return f"Teacher(person_id={self.person_id!r}, full_time={self.full_time!r})"
 
 
 class TeacherArea(Base):
@@ -169,20 +228,22 @@ class TeacherDegree(Base):
 
 
 class ExternalPerson(Base):
-    """An external advisor who never receives an account."""
+    """An external advisor profile linked to an accountless person."""
 
     __tablename__ = "external_person"
     __table_args__ = (
+        UniqueConstraint("person_id", name="uq_external_person_person_id"),
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_external_person_status"),
         CheckConstraint("version >= 1", name="ck_external_person_version"),
-        Index("ix_external_person_name", "last_name", "first_name"),
-        Index("ix_external_person_email", "email"),
+        Index("ix_external_person_person_id", "person_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    last_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    person_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
     organisation: Mapped[str | None] = mapped_column(String(200), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text(), nullable=True)
     status: Mapped[str] = mapped_column(
@@ -199,7 +260,13 @@ class ExternalPerson(Base):
         onupdate=utc_now,
     )
 
+    person: Mapped[Person] = relationship(
+        "Person",
+        back_populates="external_person",
+        lazy="joined",
+    )
+
     __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self) -> str:
-        return f"ExternalPerson(email={self.email!r}, status={self.status!r})"
+        return f"ExternalPerson(person_id={self.person_id!r}, status={self.status!r})"

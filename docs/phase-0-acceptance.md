@@ -14,6 +14,12 @@
 **Demo:** [Reviewer demo script](demo-script.md)  
 **Security:** [Security and quality baseline](security-baseline.md)
 
+<div class="revision">
+
+**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](phase-1-identity-amendment.md). Migration `0007_person_identity_scopes` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with 82 backend and 29 frontend tests, foundation E2E passes with corporate login IDs and scoped role grants, and delivery/restore smoke passes at `0007_person_identity_scopes`. The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
+
+</div>
+
 ## 1. Environment under test
 
 | Component | Value |

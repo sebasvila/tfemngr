@@ -46,7 +46,7 @@ router = APIRouter(
 @router.post(
     "/login",
     response_model=SessionState,
-    summary="Sign in with email and password",
+    summary="Sign in with corporate user ID and password",
 )
 def login(
     payload: LoginRequest,
@@ -57,7 +57,7 @@ def login(
 ) -> SessionState:
     """Create a browser session and report the next required security step."""
 
-    issued = auth.login(email=payload.email, password=payload.password, context=context)
+    issued = auth.login(login_id=payload.login_id, password=payload.password, context=context)
     request.state.actor_user_id = issued.actor.user_id
     set_session_cookies(
         response,

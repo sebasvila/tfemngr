@@ -784,6 +784,18 @@
             "title": "First Name",
             "type": "string"
           },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
           "last_name": {
             "maxLength": 150,
             "minLength": 1,
@@ -884,6 +896,17 @@
             "title": "Id",
             "type": "string"
           },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
           "last_name": {
             "title": "Last Name",
             "type": "string"
@@ -910,6 +933,10 @@
             ],
             "title": "Organisation"
           },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
           "status": {
             "$ref": "#/components/schemas/RecordStatus"
           },
@@ -925,9 +952,11 @@
         },
         "required": [
           "id",
+          "person_id",
           "first_name",
           "last_name",
           "email",
+          "id_card_number",
           "organisation",
           "notes",
           "status",
@@ -964,6 +993,18 @@
               }
             ],
             "title": "First Name"
+          },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
           },
           "last_name": {
             "anyOf": [
@@ -1253,9 +1294,10 @@
       },
       "LoginRequest": {
         "properties": {
-          "email": {
-            "format": "email",
-            "title": "Email",
+          "login_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Login Id",
             "type": "string"
           },
           "password": {
@@ -1266,7 +1308,7 @@
           }
         },
         "required": [
-          "email",
+          "login_id",
           "password"
         ],
         "title": "LoginRequest",
@@ -1830,6 +1872,27 @@
         "title": "Role",
         "type": "string"
       },
+      "RoleGrant": {
+        "description": "A role and its optional degree scopes.",
+        "properties": {
+          "degree_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Degree Ids",
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "RoleGrant",
+        "type": "object"
+      },
       "RoleList": {
         "properties": {
           "roles": {
@@ -1860,6 +1923,10 @@
             "title": "Label",
             "type": "string"
           },
+          "requires_scope": {
+            "title": "Requires Scope",
+            "type": "boolean"
+          },
           "value": {
             "$ref": "#/components/schemas/Role"
           }
@@ -1868,18 +1935,19 @@
           "value",
           "label",
           "description",
-          "grantable"
+          "grantable",
+          "requires_scope"
         ],
         "title": "RoleOption",
         "type": "object"
       },
       "RoleReplaceRequest": {
         "properties": {
-          "roles": {
+          "grants": {
             "items": {
-              "$ref": "#/components/schemas/Role"
+              "$ref": "#/components/schemas/RoleGrant"
             },
-            "title": "Roles",
+            "title": "Grants",
             "type": "array"
           },
           "version": {
@@ -1889,7 +1957,7 @@
           }
         },
         "required": [
-          "roles",
+          "grants",
           "version"
         ],
         "title": "RoleReplaceRequest",
@@ -1950,10 +2018,16 @@
             "type": "string"
           },
           "id_card_number": {
-            "maxLength": 40,
-            "minLength": 1,
-            "title": "Id Card Number",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
           },
           "last_name": {
             "maxLength": 150,
@@ -1961,10 +2035,10 @@
             "title": "Last Name",
             "type": "string"
           },
-          "registrar_reference": {
+          "registrar_user_id": {
             "maxLength": 80,
             "minLength": 1,
-            "title": "Registrar Reference",
+            "title": "Registrar User Id",
             "type": "string"
           },
           "status": {
@@ -1988,8 +2062,7 @@
           "first_name",
           "last_name",
           "email",
-          "id_card_number",
-          "registrar_reference",
+          "registrar_user_id",
           "degree_id"
         ],
         "title": "StudentCreate",
@@ -2051,15 +2124,26 @@
             "type": "string"
           },
           "id_card_number": {
-            "title": "Id Card Number",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
           },
           "last_name": {
             "title": "Last Name",
             "type": "string"
           },
-          "registrar_reference": {
-            "title": "Registrar Reference",
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
+          "registrar_user_id": {
+            "title": "Registrar User Id",
             "type": "string"
           },
           "status": {
@@ -2088,12 +2172,13 @@
         },
         "required": [
           "id",
+          "person_id",
           "user_id",
           "first_name",
           "last_name",
           "email",
           "id_card_number",
-          "registrar_reference",
+          "registrar_user_id",
           "degree_id",
           "status",
           "version",
@@ -2147,7 +2232,6 @@
             "anyOf": [
               {
                 "maxLength": 40,
-                "minLength": 1,
                 "type": "string"
               },
               {
@@ -2169,7 +2253,7 @@
             ],
             "title": "Last Name"
           },
-          "registrar_reference": {
+          "registrar_user_id": {
             "anyOf": [
               {
                 "maxLength": 80,
@@ -2180,7 +2264,7 @@
                 "type": "null"
               }
             ],
-            "title": "Registrar Reference"
+            "title": "Registrar User Id"
           },
           "status": {
             "anyOf": [
@@ -2286,6 +2370,18 @@
             "title": "Full Time",
             "type": "boolean"
           },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
           "last_name": {
             "maxLength": 150,
             "minLength": 1,
@@ -2386,8 +2482,23 @@
             "title": "Id",
             "type": "string"
           },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
           "last_name": {
             "title": "Last Name",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
             "type": "string"
           },
           "status": {
@@ -2416,10 +2527,12 @@
         },
         "required": [
           "id",
+          "person_id",
           "user_id",
           "first_name",
           "last_name",
           "email",
+          "id_card_number",
           "full_time",
           "area_ids",
           "degree_ids",
@@ -2498,6 +2611,18 @@
               }
             ],
             "title": "Full Time"
+          },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
           },
           "last_name": {
             "anyOf": [
@@ -2940,21 +3065,47 @@
       },
       "UserCreateRequest": {
         "properties": {
-          "display_name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Display Name",
-            "type": "string"
-          },
           "email": {
             "format": "email",
             "title": "Email",
             "type": "string"
+          },
+          "first_name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "First Name",
+            "type": "string"
+          },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
+          "last_name": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Last Name",
+            "type": "string"
+          },
+          "login_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Login Id",
+            "type": "string"
           }
         },
         "required": [
-          "email",
-          "display_name"
+          "login_id",
+          "first_name",
+          "last_name",
+          "email"
         ],
         "title": "UserCreateRequest",
         "type": "object"
@@ -3039,9 +3190,24 @@
             "title": "Email",
             "type": "string"
           },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
           },
           "last_login_at": {
             "anyOf": [
@@ -3055,8 +3221,16 @@
             ],
             "title": "Last Login At"
           },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string"
+          },
           "locale": {
             "$ref": "#/components/schemas/UserLocale"
+          },
+          "login_id": {
+            "title": "Login Id",
+            "type": "string"
           },
           "mfa_enabled": {
             "title": "Mfa Enabled",
@@ -3065,6 +3239,32 @@
           "must_change_password": {
             "title": "Must Change Password",
             "type": "boolean"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          },
+          "person_version": {
+            "title": "Person Version",
+            "type": "integer"
+          },
+          "registrar_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registrar User Id"
+          },
+          "role_grants": {
+            "items": {
+              "$ref": "#/components/schemas/RoleGrant"
+            },
+            "title": "Role Grants",
+            "type": "array"
           },
           "roles": {
             "items": {
@@ -3088,12 +3288,20 @@
         },
         "required": [
           "id",
-          "email",
+          "person_id",
+          "login_id",
+          "first_name",
+          "last_name",
           "display_name",
+          "email",
+          "id_card_number",
+          "registrar_user_id",
           "locale",
           "status",
           "roles",
+          "role_grants",
           "version",
+          "person_version",
           "must_change_password",
           "mfa_enabled",
           "last_login_at",
@@ -3115,10 +3323,22 @@
       },
       "UserUpdateRequest": {
         "properties": {
-          "display_name": {
+          "email": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
                 "minLength": 1,
                 "type": "string"
               },
@@ -3126,7 +3346,32 @@
                 "type": "null"
               }
             ],
-            "title": "Display Name"
+            "title": "First Name"
+          },
+          "id_card_number": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Card Number"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
           },
           "status": {
             "anyOf": [
@@ -14726,7 +14971,7 @@
         ]
       },
       "patch": {
-        "description": "Update a display name or enable/disable an account.",
+        "description": "Update account identity fields or enable/disable an account.",
         "operationId": "update_user_api_v1_admin_users__user_id__patch",
         "parameters": [
           {
@@ -18548,7 +18793,7 @@
     },
     "/api/v1/admin/users/{user_id}/roles": {
       "put": {
-        "description": "Replace the role set without allowing privilege escalation.",
+        "description": "Replace role grants without allowing privilege escalation.",
         "operationId": "replace_roles_api_v1_admin_users__user_id__roles_put",
         "parameters": [
           {
@@ -22352,7 +22597,7 @@
             "description": "RFC 9457 problem details"
           }
         },
-        "summary": "Sign in with email and password",
+        "summary": "Sign in with corporate user ID and password",
         "tags": [
           "auth"
         ]

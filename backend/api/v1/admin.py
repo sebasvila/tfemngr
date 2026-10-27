@@ -14,7 +14,7 @@ from backend.api.deps import (
     require_permission_mutation,
 )
 from backend.modules.identity.models import TokenPurpose, UserStatus
-from backend.modules.identity.roles import Permission
+from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.schemas import (
     RoleList,
     RoleReplaceRequest,
@@ -88,8 +88,11 @@ def create_user(
 
     return service.create_user(
         actor,
+        login_id=payload.login_id,
+        first_name=payload.first_name,
+        last_name=payload.last_name,
         email=payload.email,
-        display_name=payload.display_name,
+        id_card_number=payload.id_card_number,
         context=context,
     )
 
@@ -121,12 +124,15 @@ def update_user(
     service: Annotated[UserAdminService, Depends(get_user_admin_service)],
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> UserRead:
-    """Update a display name or enable/disable an account."""
+    """Update account identity fields or enable/disable an account."""
 
     return service.update_user(
         actor,
         user_id=user_id,
-        display_name=payload.display_name,
+        first_name=payload.first_name,
+        last_name=payload.last_name,
+        email=payload.email,
+        id_card_number=payload.id_card_number,
         status=payload.status,
         version=payload.version,
         context=context,
@@ -145,12 +151,15 @@ def replace_roles(
     service: Annotated[UserAdminService, Depends(get_user_admin_service)],
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> UserRead:
-    """Replace the role set without allowing privilege escalation."""
+    """Replace role grants without allowing privilege escalation."""
 
+    grants: dict[Role, set[str]] = {}
+    for grant in payload.grants:
+        grants.setdefault(grant.role, set()).update(grant.degree_ids)
     return service.replace_roles(
         actor,
         user_id=user_id,
-        roles=set(payload.roles),
+        grants=grants,
         version=payload.version,
         context=context,
     )

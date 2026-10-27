@@ -15,6 +15,7 @@ import type { TranslationKey } from "../i18n/resources";
 
 type UserList = components["schemas"]["UserList"];
 type RoleList = components["schemas"]["RoleList"];
+type DegreeList = components["schemas"]["DegreeList"];
 type UserStatus = components["schemas"]["UserStatus"];
 
 type TokenNotice = {
@@ -65,15 +66,23 @@ export function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<UserStatus | "">("");
   const [offset, setOffset] = useState(0);
+  const [loginId, setLoginId] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [displayName, setDisplayName] = useState("");
+  const [idCardNumber, setIdCardNumber] = useState("");
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tokenNotice, setTokenNotice] = useState<TokenNotice | null>(null);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRoles, setEditRoles] = useState<Role[]>([]);
+  const [editScopes, setEditScopes] = useState<Record<string, string[]>>({});
   const [editVersion, setEditVersion] = useState(1);
+  const [editFirstName, setEditFirstName] = useState("");
+  const [editLastName, setEditLastName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editIdCard, setEditIdCard] = useState("");
 
   const usersQuery = useQuery({
     queryKey: ["admin", "users", search, statusFilter, offset],
@@ -95,6 +104,19 @@ export function AdminUsersPage() {
     },
   });
 
+  const degreesQuery = useQuery({
+    queryKey: ["reference", "degrees"],
+    queryFn: async () => {
+      const { data, error: problem, response } = await api.GET("/api/v1/degrees", {
+        params: { query: { limit: 100, offset: 0 } },
+      });
+      if (!data) {
+        throw requestError(response.status, problem);
+      }
+      return data as DegreeList;
+    },
+  });
+
   const rolesQuery = useQuery({
     queryKey: ["admin", "roles"],
     queryFn: async () => {
@@ -111,6 +133,7 @@ export function AdminUsersPage() {
   }
   const actor = session.user;
   const roleOptions = rolesQuery.data?.roles ?? [];
+  const degrees = degreesQuery.data?.items ?? [];
   const roleLabel = new Map(
     roleOptions.map((option) => [option.value, t(ROLE_LABEL_KEYS[option.value])]),
   );
@@ -127,7 +150,13 @@ export function AdminUsersPage() {
     setTokenNotice(null);
     try {
       const { data, error: problem, response } = await api.POST("/api/v1/admin/users", {
-        body: { email, display_name: displayName },
+        body: {
+          login_id: loginId,
+          first_name: firstName,
+          last_name: lastName,
+          email,
+          id_card_number: idCardNumber || undefined,
+        },
       });
       if (!data) {
         throw requestError(response.status, problem);
@@ -139,8 +168,11 @@ export function AdminUsersPage() {
         email: data.user.email,
       });
       setNotice(t("adminUsers.invitationCreated", { email: data.user.email }));
+      setLoginId("");
+      setFirstName("");
+      setLastName("");
       setEmail("");
-      setDisplayName("");
+      setIdCardNumber("");
       await refreshUsers();
     } catch (caught) {
       setError(caught instanceof Error ? caught : new Error(t("adminUsers.invitationFailed")));
@@ -238,7 +270,16 @@ export function AdminUsersPage() {
   function startEditing(user: UserRead) {
     setEditingId(user.id);
     setEditRoles([...user.roles]);
+    setEditScopes(
+      Object.fromEntries(
+        user.role_grants.map((grant) => [grant.role, [...(grant.degree_ids ?? [])]]),
+      ),
+    );
     setEditVersion(user.version);
+    setEditFirstName(user.first_name);
+    setEditLastName(user.last_name);
+    setEditEmail(user.email);
+    setEditIdCard(user.id_card_number ?? "");
     setError(null);
   }
 
@@ -246,6 +287,50 @@ export function AdminUsersPage() {
     setEditRoles((current) =>
       current.includes(role) ? current.filter((item) => item !== role) : [...current, role],
     );
+  }
+
+  function toggleDegree(role: Role, degreeId: string) {
+    setEditScopes((current) => {
+      const selected = current[role] ?? [];
+      return {
+        ...current,
+        [role]: selected.includes(degreeId)
+          ? selected.filter((item) => item !== degreeId)
+          : [...selected, degreeId],
+      };
+    });
+  }
+
+  async function saveIdentity(user: UserRead) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { data, error: problem, response } = await api.PATCH(
+        "/api/v1/admin/users/{user_id}",
+        {
+          params: { path: { user_id: user.id } },
+          body: {
+            first_name: editFirstName,
+            last_name: editLastName,
+            email: editEmail,
+            id_card_number: editIdCard,
+            version: user.version,
+          },
+        },
+      );
+      if (!data) {
+        throw requestError(response.status, problem);
+      }
+      setNotice(t("adminUsers.identityUpdated", { email: data.email }));
+      setEditingId(null);
+      await refreshUsers();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught : new Error(t("adminUsers.identityFailed")));
+      await refreshUsers();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveRoles(user: UserRead) {
@@ -257,7 +342,13 @@ export function AdminUsersPage() {
         "/api/v1/admin/users/{user_id}/roles",
         {
           params: { path: { user_id: user.id } },
-          body: { roles: editRoles, version: editVersion },
+          body: {
+            grants: editRoles.map((role) => ({
+              role,
+              degree_ids: role === "DEGREE_COORDINATOR" ? (editScopes[role] ?? []) : [],
+            })),
+            version: editVersion,
+          },
         },
       );
       if (!data) {
@@ -337,6 +428,31 @@ export function AdminUsersPage() {
           <h2>{t("adminUsers.createTitle")}</h2>
           <form className="form-stack" onSubmit={createUser}>
             <label>
+              <span>{t("adminUsers.loginId")}</span>
+              <input
+                required
+                autoComplete="username"
+                value={loginId}
+                onChange={(event) => setLoginId(event.target.value)}
+              />
+            </label>
+            <label>
+              <span>{t("adminUsers.firstName")}</span>
+              <input
+                required
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+              />
+            </label>
+            <label>
+              <span>{t("adminUsers.lastName")}</span>
+              <input
+                required
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+              />
+            </label>
+            <label>
               <span>{t("adminUsers.email")}</span>
               <input
                 type="email"
@@ -346,11 +462,10 @@ export function AdminUsersPage() {
               />
             </label>
             <label>
-              <span>{t("adminUsers.displayName")}</span>
+              <span>{t("adminUsers.idCardNumber")}</span>
               <input
-                required
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
+                value={idCardNumber}
+                onChange={(event) => setIdCardNumber(event.target.value)}
               />
             </label>
             <button className="button" type="submit" disabled={busy}>
@@ -427,6 +542,7 @@ export function AdminUsersPage() {
                         <tr>
                           <td>
                             <strong>{user.display_name}</strong>
+                            <span className="cell-subtitle">{user.login_id}</span>
                             <span className="cell-subtitle">{user.email}</span>
                             <span className="cell-subtitle">v{user.version}</span>
                           </td>
@@ -435,11 +551,21 @@ export function AdminUsersPage() {
                               {user.roles.length === 0 ? (
                                 <span className="muted">{t("adminUsers.noRoles")}</span>
                               ) : (
-                                user.roles.map((role) => (
-                                  <span className="role-tag" key={role}>
-                                    {roleLabel.get(role) ?? role}
-                                  </span>
-                                ))
+                                user.roles.map((role) => {
+                                  const degreeIds =
+                                    user.role_grants.find((grant) => grant.role === role)
+                                      ?.degree_ids ?? [];
+                                  const degreeCodes = degreeIds
+                                    .map((degreeId) => degrees.find((degree) => degree.id === degreeId)?.code)
+                                    .filter(Boolean)
+                                    .join(", ");
+                                  return (
+                                    <span className="role-tag" key={role}>
+                                      {roleLabel.get(role) ?? role}
+                                      {degreeCodes ? ` · ${degreeCodes}` : ""}
+                                    </span>
+                                  );
+                                })
                               )}
                             </div>
                           </td>
@@ -529,20 +655,87 @@ export function AdminUsersPage() {
                           <tr>
                             <td className="role-editor-cell" colSpan={5}>
                               <fieldset className="role-editor">
+                                <legend>{t("adminUsers.identityFor", { email: user.email })}</legend>
+                                <div className="form-stack">
+                                  <label>
+                                    <span>{t("adminUsers.loginId")}</span>
+                                    <input value={user.login_id} readOnly />
+                                  </label>
+                                  <label>
+                                    <span>{t("adminUsers.firstName")}</span>
+                                    <input
+                                      value={editFirstName}
+                                      onChange={(event) => setEditFirstName(event.target.value)}
+                                    />
+                                  </label>
+                                  <label>
+                                    <span>{t("adminUsers.lastName")}</span>
+                                    <input
+                                      value={editLastName}
+                                      onChange={(event) => setEditLastName(event.target.value)}
+                                    />
+                                  </label>
+                                  <label>
+                                    <span>{t("adminUsers.email")}</span>
+                                    <input
+                                      type="email"
+                                      value={editEmail}
+                                      onChange={(event) => setEditEmail(event.target.value)}
+                                    />
+                                  </label>
+                                  <label>
+                                    <span>{t("adminUsers.idCardNumber")}</span>
+                                    <input
+                                      value={editIdCard}
+                                      onChange={(event) => setEditIdCard(event.target.value)}
+                                    />
+                                  </label>
+                                  <div className="link-row">
+                                    <button
+                                      type="button"
+                                      className="button"
+                                      onClick={() => void saveIdentity(user)}
+                                      disabled={busy}
+                                    >
+                                      {t("adminUsers.saveIdentity")}
+                                    </button>
+                                  </div>
+                                </div>
+                              </fieldset>
+                              <fieldset className="role-editor">
                                 <legend>{t("adminUsers.rolesFor", { email: user.email })}</legend>
                                 {roleOptions.map((option) => (
-                                  <label key={option.value} className="checkbox-row">
-                                    <input
-                                      type="checkbox"
-                                      checked={editRoles.includes(option.value)}
-                                      disabled={!option.grantable}
-                                      onChange={() => toggleRole(option.value)}
-                                    />
-                                    <span>
-                                      <strong>{t(ROLE_LABEL_KEYS[option.value])}</strong>
-                                      <small>{t(ROLE_DESCRIPTION_KEYS[option.value])}</small>
-                                    </span>
-                                  </label>
+                                  <div key={option.value}>
+                                    <label className="checkbox-row">
+                                      <input
+                                        type="checkbox"
+                                        checked={editRoles.includes(option.value)}
+                                        disabled={!option.grantable}
+                                        onChange={() => toggleRole(option.value)}
+                                      />
+                                      <span>
+                                        <strong>{t(ROLE_LABEL_KEYS[option.value])}</strong>
+                                        <small>{t(ROLE_DESCRIPTION_KEYS[option.value])}</small>
+                                      </span>
+                                    </label>
+                                    {option.requires_scope && editRoles.includes(option.value) ? (
+                                      <fieldset className="role-editor">
+                                        <legend>{t("adminUsers.degreeScope")}</legend>
+                                        {degrees.map((degree) => (
+                                          <label key={degree.id} className="checkbox-row">
+                                            <input
+                                              type="checkbox"
+                                              checked={(editScopes[option.value] ?? []).includes(
+                                                degree.id,
+                                              )}
+                                              onChange={() => toggleDegree(option.value, degree.id)}
+                                            />
+                                            <span>{degree.name}</span>
+                                          </label>
+                                        ))}
+                                      </fieldset>
+                                    ) : null}
+                                  </div>
                                 ))}
                                 <div className="link-row">
                                   <button

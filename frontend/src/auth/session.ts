@@ -63,7 +63,7 @@ export type AuthContextValue = {
   session: SessionState | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<SessionState>;
+  login: (loginId: string, password: string) => Promise<SessionState>;
   logout: () => Promise<void>;
   setSession: (session: SessionState) => void;
   refresh: () => Promise<void>;

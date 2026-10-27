@@ -46,6 +46,22 @@ docker compose -f deploy/compose.yaml --profile dev ps
 
 Open <http://localhost:8080> or the self-signed development TLS endpoint at <https://localhost:8443>. Mailpit is at <http://localhost:8025>.
 
+<div class="revision">
+
+On a fresh volume, create the first superuser with a corporate login ID and name/surname:
+
+```bash
+make bootstrap EMAIL=admin@example.com NAME="System Administrator"
+# or, inside Compose:
+docker compose -f deploy/compose.yaml exec -T -e TFEM_BOOTSTRAP_PASSWORD='...' api \
+  python -m backend.cli.bootstrap --login-id admin --email admin@example.com \
+  --first-name System --last-name Administrator
+```
+
+The operator is prompted for a password when `TFEM_BOOTSTRAP_PASSWORD` is unset. Sign in with the corporate user ID (`admin`), not the email address. The bootstrap command refuses to run after a superuser exists.
+
+</div>
+
 Production-shaped startup without Mailpit:
 
 ```bash

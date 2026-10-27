@@ -15,9 +15,10 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.modules.identity.roles import Role
+from backend.modules.people.models import Person
 from backend.platform.db import Base
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import UTCDateTime, utc_now
@@ -52,25 +53,26 @@ _LOCALE_VALUES = ", ".join(f"'{value.value}'" for value in UserLocale)
 
 
 class User(Base):
-    """A local user account.
-
-    Email addresses are normalized to lower case by the service layer and are
-    unique. A pending account has no password until its activation token is
-    consumed.
-    """
+    """A local user account linked to a canonical person."""
 
     __tablename__ = "auth_user"
     __table_args__ = (
-        UniqueConstraint("email", name="uq_auth_user_email"),
+        UniqueConstraint("person_id", name="uq_auth_user_person_id"),
+        UniqueConstraint("login_id", name="uq_auth_user_login_id"),
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_auth_user_status"),
         CheckConstraint(f"locale IN ({_LOCALE_VALUES})", name="ck_auth_user_locale"),
         CheckConstraint("failed_login_count >= 0", name="ck_auth_user_failed_login_count"),
         CheckConstraint("version >= 1", name="ck_auth_user_version"),
+        Index("ix_auth_user_login_id", "login_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    email: Mapped[str] = mapped_column(String(320), nullable=False)
-    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    person_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    login_id: Mapped[str] = mapped_column(String(120), nullable=False)
     locale: Mapped[str] = mapped_column(String(8), nullable=False, default=UserLocale.CA.value)
     status: Mapped[str] = mapped_column(
         String(24),
@@ -95,10 +97,37 @@ class User(Base):
         onupdate=utc_now,
     )
 
+    person: Mapped[Person] = relationship("Person", back_populates="account", lazy="joined")
+
     __mapper_args__ = {"version_id_col": version}
 
+    @property
+    def email(self) -> str:
+        return self.person.email or ""
+
+    @property
+    def first_name(self) -> str:
+        return self.person.first_name
+
+    @property
+    def last_name(self) -> str:
+        return self.person.last_name
+
+    @property
+    def display_name(self) -> str:
+        return self.person.display_name
+
+    @property
+    def id_card_number(self) -> str | None:
+        return self.person.id_card_number
+
+    @property
+    def registrar_user_id(self) -> str | None:
+        student = self.person.student
+        return student.registrar_user_id if student is not None else None
+
     def __repr__(self) -> str:
-        return f"User(id={self.id!r}, email={self.email!r}, status={self.status!r})"
+        return f"User(id={self.id!r}, login_id={self.login_id!r}, status={self.status!r})"
 
 
 class UserSession(Base):
@@ -161,9 +190,45 @@ class RoleAssignment(Base):
         nullable=True,
     )
     granted_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    scopes: Mapped[list[RoleAssignmentScope]] = relationship(
+        "RoleAssignmentScope",
+        back_populates="assignment",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
 
     def __repr__(self) -> str:
         return f"RoleAssignment(user_id={self.user_id!r}, role={self.role!r})"
+
+
+class RoleAssignmentScope(Base):
+    """A degree scope attached to a role assignment."""
+
+    __tablename__ = "auth_role_assignment_scope"
+    __table_args__ = (Index("ix_auth_role_assignment_scope_degree_id", "degree_id"),)
+
+    assignment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("auth_role_assignment.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    degree_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("degree.id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+
+    assignment: Mapped[RoleAssignment] = relationship(
+        "RoleAssignment",
+        back_populates="scopes",
+        lazy="joined",
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"RoleAssignmentScope(assignment_id={self.assignment_id!r}, "
+            f"degree_id={self.degree_id!r})"
+        )
 
 
 class AuthToken(Base):

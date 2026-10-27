@@ -1,15 +1,15 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.md`; no application code has been changed by this plan yet.
+<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.md`. The shared-Person implementation, migration, API, client, UI, and tests are now in place; the implementation status section records the evidence.
 
 </div>
 
 # Phase 1 identity amendment plan
 
-**Status:** Option B selected; implementation planned, awaiting approval to change code.  
+**Status:** <mark class="revision">Option B implemented and locally verified; remote CI is the remaining automated evidence.</mark>
 **Source requirement:** [application.md](application.md) revision on 2026-10-27.  
 **Architecture:** [Architecture §11.3.1](architecture.md#1131-identity-and-role-amendment).  
-**Phase 0 baseline:** [`0006_outbox_request_id`](../backend/alembic/versions/0006_outbox_request_id.py); the amendment adds a forward-only migration.
+**Phase 0 baseline:** `0006_outbox_request_id`; <mark class="revision">the amendment migration is [`0007_person_identity_scopes`](../backend/alembic/versions/0007_person_identity_scopes.py).</mark>
 
 ## 1. Requirement delta
 
@@ -24,7 +24,7 @@ The revised application now requires:
 
 ## 2. Selected decisions
 
-These decisions are confirmed and drive the implementation. The code must not be changed until the plan itself is approved.
+These decisions are confirmed and drive the implementation. <mark class="revision">The plan was approved and the implementation is complete as recorded below.</mark>
 
 | Topic | Working decision |
 |---|---|
@@ -53,6 +53,21 @@ Why this option:
 - It avoids a second migration once real registrar data exists.
 
 The trade-off is a larger migration and projection code now. That cost is accepted before Phase 1 domain work.
+
+### 2.2 Implementation status
+
+<div class="revision">
+
+| Work package | Status | Evidence |
+|---|---|---|
+| WP-A1 schema and migration | Implemented | `0007_person_identity_scopes` creates `person`, account/profile links, scoped assignments, backfills legacy data, derives login IDs, and keeps a downgrade path. A populated `0006` migration test covers merge and collision behavior. |
+| WP-A2 authentication and account service | Implemented | Login, rate limiting, projections, bootstrap, admin invite, and seed use the corporate `login_id`; the generated client and login screen match. |
+| WP-A3 scoped roles | Implemented | Role replacement uses `{role, degree_ids}` grants; only `DEGREE_COORDINATOR` accepts active degree scopes; `VICEDEAN` is global; actor projections carry scopes and expose `has_scoped_role`. |
+| WP-A4 people and account linking | Implemented | Profiles share one `person`; account creation attaches an existing person by email; external persons remain accountless; ID-card numbers are optional and non-unique; registrar values are student-only. |
+| WP-A5 API, frontend, and docs | Implemented | OpenAPI/client regenerated; login and admin forms updated; coordinator degree selectors and scope tags added; active docs updated. |
+| WP-A6 verification | Locally complete; CI pending | `make check` passes with 82 backend and 29 frontend tests; fresh-stack foundation E2E and delivery/restore smoke pass; populated migration/backfill test passes. |
+
+</div>
 
 ## 3. Target data model
 
@@ -212,7 +227,18 @@ Keep it unique and non-null in the student profile. The profile stores `person_i
 - Full `make check`, OpenAPI/client drift, Compose E2E, delivery smoke, scans, and CI.
 - Update the Phase 0 acceptance record only if the amendment is treated as a new foundation acceptance; otherwise record it in the Phase 1 handoff.
 
-## 5. Expected affected files
+## 5. Verification evidence
+
+<div class="revision">
+
+- `make check`: Ruff, Ruff format, mypy, 82 backend tests, ESLint, TypeScript, OpenAPI/client drift, 29 frontend tests, and the production build.
+- Fresh Compose: `make up` reached readiness at `0007_person_identity_scopes`; foundation E2E passed with corporate login IDs and scoped role grants; delivery/restore smoke verified schema `0007_person_identity_scopes` and restored data.
+- Existing-data migration: an upgrade from a populated `0006` database merged accounts/profiles by email, copied the ID card into `person`, preserved the student registrar user ID, and generated `ada`/`ada-2` login IDs on collision.
+- Security checks: coordinator grants without a degree and global-role grants with a degree are rejected; email is rejected as the login identifier; student ID cards are optional and reusable.
+
+</div>
+
+## 6. Expected affected files
 
 Backend:
 

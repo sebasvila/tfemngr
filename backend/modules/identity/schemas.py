@@ -19,16 +19,31 @@ class NextStep(StrEnum):
     MFA_VERIFY = "MFA_VERIFY"
 
 
+class RoleGrant(BaseModel):
+    """A role and its optional degree scopes."""
+
+    role: Role
+    degree_ids: list[str] = Field(default_factory=list, max_length=50)
+
+
 class UserRead(BaseModel):
     """Public account projection. Password and MFA material are never included."""
 
     id: str
-    email: EmailStr
+    person_id: str
+    login_id: str
+    first_name: str
+    last_name: str
     display_name: str
+    email: EmailStr
+    id_card_number: str | None
+    registrar_user_id: str | None
     locale: UserLocale
     status: UserStatus
     roles: list[Role]
+    role_grants: list[RoleGrant]
     version: int
+    person_version: int
     must_change_password: bool
     mfa_enabled: bool
     last_login_at: datetime | None
@@ -46,7 +61,7 @@ class SessionState(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    login_id: str = Field(min_length=1, max_length=120)
     password: str = Field(min_length=1, max_length=1024)
 
 
@@ -88,6 +103,7 @@ class RoleOption(BaseModel):
     label: str
     description: str
     grantable: bool
+    requires_scope: bool
 
 
 class RoleList(BaseModel):
@@ -95,24 +111,30 @@ class RoleList(BaseModel):
 
 
 class UserCreateRequest(BaseModel):
+    login_id: str = Field(min_length=1, max_length=120)
+    first_name: str = Field(min_length=1, max_length=100)
+    last_name: str = Field(min_length=1, max_length=150)
     email: EmailStr
-    display_name: str = Field(min_length=1, max_length=200)
+    id_card_number: str | None = Field(default=None, max_length=40)
 
 
 class UserUpdateRequest(BaseModel):
-    display_name: str | None = Field(default=None, min_length=1, max_length=200)
+    first_name: str | None = Field(default=None, min_length=1, max_length=100)
+    last_name: str | None = Field(default=None, min_length=1, max_length=150)
+    email: EmailStr | None = None
+    id_card_number: str | None = Field(default=None, max_length=40)
     status: UserStatus | None = None
     version: int = Field(ge=1)
 
     @model_validator(mode="after")
     def _at_least_one_change(self) -> UserUpdateRequest:
-        if self.display_name is None and self.status is None:
-            raise ValueError("provide display_name, status, or both")
+        if not self.model_fields_set - {"version"}:
+            raise ValueError("provide at least one field to update")
         return self
 
 
 class RoleReplaceRequest(BaseModel):
-    roles: list[Role]
+    grants: list[RoleGrant]
     version: int = Field(ge=1)
 
 

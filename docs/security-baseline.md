@@ -35,10 +35,10 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 
 | Threat | Control | Evidence |
 |---|---|---|
-| Credential stuffing / brute force | Per-email sliding-window limiter, per-account lockout, identical generic failure response | `test_login_rate_limit`, `test_account_lockout_and_successful_login`, `test_rate_limiter_window` |
+| Credential stuffing / brute force | <mark class="revision">Per-login-ID sliding-window limiter, per-account lockout, identical generic failure response</mark> | `test_login_rate_limit`, `test_account_lockout_and_successful_login`, `test_rate_limiter_window` |
 | Session theft via JavaScript | HttpOnly session cookie; opaque random token stored only as SHA-256 | `test_session_cookie_flags_and_csrf_cookie_is_readable` |
 | CSRF on cookie-authenticated mutation | Session-bound double-submit token required on every mutation; unsafe browser requests must also name an allowed `Origin`/`Referer` | Matrix and identity/reference/outbox tests; `test_cross_origin_unsafe_request_is_rejected`; `require_permission_mutation` |
-| Privilege escalation | Code-defined permission matrix; clerk admins cannot manage superusers or clerk admins; only superusers grant sensitive roles | `test_role_permissions_and_last_superuser_guard`, `test_authorization_matrix` |
+| Privilege escalation | <mark class="revision">Code-defined permission matrix and degree-scoped coordinator assignments; clerk admins cannot manage superusers or clerk admins; only superusers grant sensitive roles; global roles cannot carry degree scopes</mark> | `test_role_permissions_and_last_superuser_guard`, `test_authorization_matrix`, <mark class="revision">scope validation tests</mark> |
 | Orphaning the system | Last active superuser cannot be disabled or lose the role | `test_role_permissions_and_last_superuser_guard` |
 | Stolen MFA device | Superuser can reset MFA and revoke sessions | Identity tests and admin UI |
 | TOTP secret exposure | Fernet encryption with a key derived from `TFEM_SECRET_KEY`; no plaintext in responses | `test_mfa_secret_is_encrypted_at_rest`, projection security test |
@@ -60,6 +60,8 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 ## 3. Authorization matrix
 
 The code-defined role matrix is:
+
+<mark class="revision">`VICEDEAN` is school-wide. `DEGREE_COORDINATOR` grants require one or more active degree scopes; no other role accepts scopes. Student registrar user IDs are student-only, and ID-card numbers are optional, non-unique, and never used for authentication or authorization.</mark>
 
 | Permission | Superuser | Clerk admin | Clerk | Vice-dean | Teacher | Coordinator | Student |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -92,7 +94,7 @@ It also verifies the superuser path after MFA completion, rather than relying on
 |---|---|
 | Session cookies | Production session cookie is `Secure`, `HttpOnly`, and `SameSite=Lax`; CSRF cookie is readable and Secure. |
 | CSRF | Missing or mismatched token returns `403 CSRF_INVALID`; matrix checks mutations with and without the header. Unsafe browser requests with a disallowed Origin/Referer are rejected before CSRF dependency resolution. |
-| Authentication failures | Generic message, timing-equalized unknown-email path, rate limit, and account lockout are covered. |
+| Authentication failures | <mark class="revision">Generic message, timing-equalized unknown-login-ID path, rate limit, and account lockout are covered.</mark> |
 | Role escalation | Clerk admins cannot manage superusers or other clerk admins, cannot grant `SUPERUSER`/`CLERK_ADMIN`, and cannot remove the last superuser. |
 | Projection safety | Session and admin responses contain no password hash, MFA secret, token hash, or plaintext password. |
 | CORS | Configured origin receives `Access-Control-Allow-Origin`; an attacker origin does not. |

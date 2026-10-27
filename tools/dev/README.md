@@ -25,7 +25,8 @@ make up
 docker compose -f deploy/compose.yaml exec -T \
   -e TFEM_BOOTSTRAP_PASSWORD='Dev-Admin-2026!ChangeMe' \
   api python -m backend.cli.bootstrap \
-  --email admin@example.com --name "System administrator"
+  --login-id admin --email admin@example.com \
+  --first-name System --last-name Administrator
 ```
 
 ## Data only

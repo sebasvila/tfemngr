@@ -25,6 +25,7 @@ help:
 		'  migrate             Apply Alembic migrations to the configured database' \
 		'  seed                Apply idempotent synthetic seed data' \
 		'  bootstrap           Create the first superuser; needs EMAIL, NAME, and a password' \
+		'                      Optional: LOGIN_ID, FIRST_NAME, LAST_NAME' \
 		'  backend-run         Run the FastAPI development server' \
 		'  worker-run          Run the worker process' \
 		'  lint                Run Python and frontend lint' \
@@ -73,7 +74,12 @@ bootstrap:
 		echo "Set TFEM_BOOTSTRAP_PASSWORD for non-interactive use; otherwise the command prompts." >&2; \
 		exit 2; \
 	fi
-	$(BOOTSTRAP) --email "$(EMAIL)" --name "$(NAME)"
+	@login_id="$(LOGIN_ID)"; [ -n "$$login_id" ] || login_id="$${EMAIL%%@*}"; \
+	first_name="$(FIRST_NAME)"; [ -n "$$first_name" ] || first_name="$(firstword $(NAME))"; \
+	last_name="$(LAST_NAME)"; [ -n "$$last_name" ] || last_name="$(wordlist 2,$(words $(NAME)),$(NAME))"; \
+	[ -n "$$last_name" ] || last_name="User"; \
+	$(BOOTSTRAP) --login-id "$$login_id" --email "$(EMAIL)" \
+		--first-name "$$first_name" --last-name "$$last_name"
 
 backend-run:
 	$(UVICORN) backend.main:app --reload --host 0.0.0.0 --port 8000

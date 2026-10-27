@@ -27,7 +27,7 @@ def test_readiness_reports_database_and_schema(client: TestClient) -> None:
         "version": "0.1.0",
         "checks": {
             "database": "ok",
-            "schema_revision": "0006_outbox_request_id",
+            "schema_revision": "0007_person_identity_scopes",
         },
     }
 

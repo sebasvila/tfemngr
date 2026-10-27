@@ -6,14 +6,14 @@
 
 # Phase 1 handoff note
 
-**Date:** 2026-10-26  
+**Date:** <mark class="revision">2026-10-27</mark>
 **Phase 0 status:** Technical acceptance passed, including the remote GitHub Actions run; formal owner signature remains the governance item.  
 **Acceptance record:** [Phase 0 acceptance record](phase-0-acceptance.md)  
 **Reviewer demo:** [Demo script](demo-script.md)
 
 <div class="revision">
 
-**Pending foundation amendment:** `application.md` now defines a corporate `UserId` as the login identifier, common account identity attributes, a student-only registrar user ID, a school-wide vice-dean, and degree-scoped coordinator assignments. These changes are not part of the accepted Phase 0 schema. Implement [Phase 1 identity amendment plan](phase-1-identity-amendment.md) before starting Phase 1 domain work; do not add thesis-domain tables on top of the old login/role assumptions.
+**Foundation amendment implemented:** the [Phase 1 identity amendment plan](phase-1-identity-amendment.md) is implemented on the shared-Person design. Migration `0007_person_identity_scopes` adds `person`, the corporate `login_id`, person links for accounts and profiles, the student registrar user ID, and degree-scoped coordinator assignments. The local `make check`, fresh Compose foundation E2E, delivery/restore smoke, and populated-database migration test pass. Remote CI and human signatures remain the handoff evidence to collect.
 
 </div>
 
@@ -22,14 +22,14 @@
 | Area | Stable foundation |
 |---|---|
 | Runtime | FastAPI API, background worker, React SPA, SQLite, and Docker Compose edge topology. The API is internal; `web` is the only published edge. |
-| Database | SQLite WAL, separate read/write engines, `BEGIN IMMEDIATE` writes, UUIDv7 IDs, UTC timestamps, optimistic `version` columns, Alembic, and idempotent synthetic seed. Current head: `0006_outbox_request_id`. |
-| Identity | Argon2id passwords, throttling, lockout, one-time activation/reset tokens, server-side opaque sessions, CSRF double-submit, mandatory superuser MFA, account/role administration, and last-superuser protection. |
-| Authorization | Code-defined roles and permissions. Superuser and clerk-admin administration; plain clerks have read-only foundation access; other roles have no Phase 0 foundation access. Every role is covered by the HTTP matrix test. |
+| Database | SQLite WAL, separate read/write engines, `BEGIN IMMEDIATE` writes, UUIDv7 IDs, UTC timestamps, optimistic `version` columns, Alembic, and idempotent synthetic seed. <mark class="revision">Current head: `0007_person_identity_scopes`.</mark> |
+| Identity | <mark class="revision">Shared canonical `person` records, corporate `login_id` authentication, Argon2id passwords, throttling, lockout, one-time activation/reset tokens, server-side opaque sessions, CSRF double-submit, mandatory superuser MFA, account/role administration, and last-superuser protection.</mark> |
+| Authorization | <mark class="revision">Code-defined roles and permissions. Superuser and clerk-admin administration; plain clerks have read-only foundation access; `VICEDEAN` is school-wide; `DEGREE_COORDINATOR` grants carry active degree scopes; other roles have no Phase 0 foundation access. Every role is covered by the HTTP matrix test.</mark> |
 | Audit | Append-only `audit_event` records with actor, request ID, entity, before/after JSON, IP, and timestamp; database triggers reject updates/deletes. |
 | Side effects | Transactional outbox, unique dedupe keys, claim leases, retry/backoff, dead-letter state, delivery-attempt history, Mailpit and Google SMTP adapters, and a visible outbox administration screen. |
 | UI | Catalan/English catalogues, account locale persistence, role-aware navigation/home, accessible keyboard flows, school-time formatting, loading/empty/forbidden/not-found states, and an axe smoke baseline. |
 | Delivery | Versioned non-root images, internal backend network, TLS Nginx edge, security headers, CORS/origin checks, health/metrics, JSON logs, verified SQLite/file backups, daily backup sidecar, and restore/rollback runbook. |
-| Quality | 78 backend tests, 29 frontend tests, Ruff, mypy, ESLint, TypeScript, OpenAPI/client drift, Gitleaks, pip-audit, npm audit, Trivy, SBOM generation, Compose E2E, and delivery/restore smoke. |
+| Quality | <mark class="revision">82 backend tests, 29 frontend tests, Ruff, mypy, ESLint, TypeScript, OpenAPI/client drift, Gitleaks, pip-audit, npm audit, Trivy, SBOM generation, Compose E2E, populated-migration/backfill coverage, and delivery/restore smoke.</mark> |
 
 ## 2. Contracts Phase 1 must preserve
 
@@ -83,18 +83,18 @@ See the [security baseline](security-baseline.md) and the plan’s Appendix C fo
 | WP7 container delivery, backup, observability | §12.5 backup; §14.1 container deployment; §14.2 observability |
 | WP8 security and quality | §13 security and privacy; §15 testing and quality |
 | WP9 acceptance and handover | §16 delivery roadmap; §17 risks |
-| Identity amendment (pending) | A18, A20; §11.3.1 identity and role amendment |
+| <mark class="revision">Identity amendment (implemented)</mark> | <mark class="revision">A18, A20; §11.3.1 identity and role amendment</mark> |
 
 ## 5. Recommended Phase 1 start
 
-1. Hold the Phase 0 handoff review using the [demo script](demo-script.md).
+1. Hold the Phase 0 handoff review using the [demo script](demo-script.md), now including the identity amendment checks.
 2. Collect the pending independent-reviewer and owner signatures in the acceptance record; the remote CI workflow is already green.
-3. Implement the [Phase 1 identity amendment](phase-1-identity-amendment.md): corporate login ID, account identity attributes, registrar user ID, migration/backfill, and degree-scoped roles.
-4. Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries.
-5. Extend the authorization matrix before exposing Phase 1 routes.
-6. Reuse the generated API client and bilingual resource catalogue for every new screen.
-7. Add notification templates to the existing outbox rather than bypassing it.
-8. Keep the Phase 0 restore drill in the release checklist; do not begin Phase 1 data work without a current verified backup.
+3. <mark class="revision">Review the implemented [Phase 1 identity amendment](phase-1-identity-amendment.md) evidence and record the new schema head `0007_person_identity_scopes` in the handoff decision.</mark>
+4. <mark class="revision">Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries.</mark>
+5. <mark class="revision">Extend the authorization matrix with domain permissions, including explicit cross-degree coordinator checks.</mark>
+6. <mark class="revision">Reuse the generated API client and bilingual resource catalogue for every new screen.</mark>
+7. <mark class="revision">Add notification templates to the existing outbox rather than bypassing it.</mark>
+8. <mark class="revision">Keep the Phase 0 restore drill in the release checklist; do not begin Phase 1 data work without a current verified backup.</mark>
 
 ## 6. Operational handoff
 
@@ -110,4 +110,4 @@ See the [security baseline](security-baseline.md) and the plan’s Appendix C fo
 | Rollback and secret rotation | [Runbook](runbook.md) §6–7 |
 | Accepted security risks | [Security baseline](security-baseline.md) |
 
-The Phase 0 stack and volumes were removed after verification; locally built images and ignored scan artifacts remain. Phase 1 can start from a clean `make up`.
+<mark class="revision">The amended stack was verified on fresh volumes with the foundation E2E and delivery/restore smoke. Local volumes remain disposable development data; Phase 1 can start from a clean `make up`.</mark>

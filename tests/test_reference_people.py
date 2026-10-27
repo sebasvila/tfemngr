@@ -14,7 +14,7 @@ from backend.modules.audit.models import AuditEvent
 from backend.modules.identity.models import RoleAssignment, User, UserStatus
 from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.roles import Role
-from backend.modules.people.models import ExternalPerson, Student, Teacher
+from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
 from backend.platform.db import Database
 
 CLERK_PASSWORD = "Clerk-Horse-Battery-11"
@@ -30,9 +30,18 @@ def create_account(
     status: UserStatus = UserStatus.ACTIVE,
 ) -> str:
     with database.write_session() as session:
+        person = session.scalar(select(Person).where(Person.email == email))
+        if person is None:
+            person = Person(
+                first_name=email.split("@")[0],
+                last_name="User",
+                email=email,
+            )
+            session.add(person)
+            session.flush()
         user = User(
-            email=email,
-            display_name=email.split("@")[0],
+            person_id=person.id,
+            login_id=email.split("@")[0],
             status=status.value,
             password_hash=hash_password(password) if status is UserStatus.ACTIVE else None,
         )
@@ -46,7 +55,7 @@ def create_account(
 def login(client: TestClient, email: str, password: str) -> None:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": password},
+        json={"login_id": email.split("@", 1)[0], "password": password},
     )
     assert response.status_code == 200, response.text
 
@@ -373,27 +382,13 @@ def test_people_crud_account_link_validation_and_audit(
             "last_name": "Hopper",
             "email": "grace@example.com",
             "id_card_number": "AD-2001",
-            "registrar_reference": "REG-2001",
+            "registrar_user_id": "REG-2001",
             "degree_id": degree["id"],
         },
         headers=csrf(clerk_client),
     )
     assert student_response.status_code == 201, student_response.text
     student = student_response.json()
-
-    duplicate_student = clerk_client.post(
-        "/api/v1/students",
-        json={
-            "first_name": "Grace",
-            "last_name": "Hopper",
-            "email": "grace2@example.com",
-            "id_card_number": "AD-2001",
-            "registrar_reference": "REG-2002",
-            "degree_id": degree["id"],
-        },
-        headers=csrf(clerk_client),
-    )
-    assert duplicate_student.status_code == 409
 
     external_response = clerk_client.post(
         "/api/v1/external-persons",
@@ -458,7 +453,7 @@ def test_people_crud_account_link_validation_and_audit(
     listed_students = clerk_client.get("/api/v1/students")
     assert listed_students.status_code == 200
     assert listed_students.json()["total"] == 1
-    assert listed_students.json()["items"][0]["registrar_reference"] == "REG-2001"
+    assert listed_students.json()["items"][0]["registrar_user_id"] == "REG-2001"
 
     listed_teachers = clerk_client.get("/api/v1/teachers")
     assert listed_teachers.status_code == 200
@@ -470,10 +465,20 @@ def test_people_crud_account_link_validation_and_audit(
 
     with database.read_session() as session:
         actions = set(session.scalars(select(AuditEvent.action)).all())
-        assert session.scalar(select(Student).where(Student.email == "grace@example.com"))
-        assert session.scalar(select(Teacher).where(Teacher.email == "ada@example.com"))
         assert session.scalar(
-            select(ExternalPerson).where(ExternalPerson.email == "elena@example.com")
+            select(Student)
+            .join(Person, Person.id == Student.person_id)
+            .where(Person.email == "grace@example.com")
+        )
+        assert session.scalar(
+            select(Teacher)
+            .join(Person, Person.id == Teacher.person_id)
+            .where(Person.email == "ada@example.com")
+        )
+        assert session.scalar(
+            select(ExternalPerson)
+            .join(Person, Person.id == ExternalPerson.person_id)
+            .where(Person.email == "elena@example.com")
         )
     for action in (
         "people.teacher.created",
@@ -613,3 +618,45 @@ def test_required_fields_cannot_be_blank_or_cleared(clerk_client: TestClient) ->
         headers=csrf(clerk_client),
     )
     assert cleared_teacher.status_code == 422
+
+
+def test_student_id_card_is_optional_and_not_unique(clerk_client: TestClient) -> None:
+    degree = create_degree(clerk_client)
+    payload = {
+        "first_name": "Shared",
+        "last_name": "Card",
+        "email": "shared1@example.com",
+        "id_card_number": "SAME-CARD",
+        "registrar_user_id": "REG-SAME-1",
+        "degree_id": degree["id"],
+    }
+    first = clerk_client.post(
+        "/api/v1/students",
+        json=payload,
+        headers=csrf(clerk_client),
+    )
+    assert first.status_code == 201, first.text
+    second = clerk_client.post(
+        "/api/v1/students",
+        json={
+            **payload,
+            "email": "shared2@example.com",
+            "registrar_user_id": "REG-SAME-2",
+        },
+        headers=csrf(clerk_client),
+    )
+    assert second.status_code == 201, second.text
+
+    without_card = clerk_client.post(
+        "/api/v1/students",
+        json={
+            "first_name": "No",
+            "last_name": "Card",
+            "email": "nocard@example.com",
+            "registrar_user_id": "REG-NO-CARD",
+            "degree_id": degree["id"],
+        },
+        headers=csrf(clerk_client),
+    )
+    assert without_card.status_code == 201, without_card.text
+    assert without_card.json()["id_card_number"] is None

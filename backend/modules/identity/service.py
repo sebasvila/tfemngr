@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
@@ -44,6 +44,7 @@ from backend.modules.identity.roles import (
 )
 from backend.modules.identity.schemas import (
     NextStep,
+    RoleGrant,
     RoleList,
     RoleOption,
     SessionState,
@@ -53,6 +54,9 @@ from backend.modules.identity.schemas import (
     UserRead,
 )
 from backend.modules.identity.tokens import new_token, token_digest
+from backend.modules.people import repository as people_repository
+from backend.modules.people.models import Person
+from backend.modules.reference import repository as reference_repository
 from backend.platform.crypto import decrypt_text, encrypt_text
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
@@ -77,6 +81,7 @@ class Actor:
     session: UserSession
     roles: frozenset[Role]
     permissions: frozenset[Permission]
+    scopes: dict[Role, frozenset[str]] = field(default_factory=dict)
 
     @property
     def user_id(self) -> str:
@@ -89,6 +94,11 @@ class Actor:
     def has(self, permission: Permission) -> bool:
         return permission in self.permissions
 
+    def has_scoped_role(self, role: Role, degree_id: str) -> bool:
+        """Return whether a scoped role covers the supplied degree."""
+
+        return role in self.roles and degree_id in self.scopes.get(role, frozenset())
+
 
 @dataclass(frozen=True)
 class IssuedSession:
@@ -100,17 +110,37 @@ class IssuedSession:
     expires_at: datetime
 
 
-def user_read(user: User, roles: set[Role] | frozenset[Role]) -> UserRead:
+def user_read(
+    user: User,
+    roles: set[Role] | frozenset[Role],
+    scopes: dict[Role, frozenset[str]] | None = None,
+) -> UserRead:
     """Build the public account projection."""
 
+    role_scopes = scopes or {}
+    ordered_roles = sorted(roles, key=lambda role: role.value)
     return UserRead(
         id=user.id,
-        email=user.email,
+        person_id=user.person_id,
+        login_id=user.login_id,
+        first_name=user.first_name,
+        last_name=user.last_name,
         display_name=user.display_name,
+        email=user.email,
+        id_card_number=user.id_card_number,
+        registrar_user_id=user.registrar_user_id,
         locale=UserLocale(user.locale),
         status=UserStatus(user.status),
-        roles=sorted(roles, key=lambda role: role.value),
+        roles=ordered_roles,
+        role_grants=[
+            RoleGrant(
+                role=role,
+                degree_ids=sorted(role_scopes.get(role, frozenset())),
+            )
+            for role in ordered_roles
+        ],
         version=user.version,
+        person_version=user.person.version,
         must_change_password=user.must_change_password,
         mfa_enabled=user.mfa_enabled,
         last_login_at=user.last_login_at,
@@ -135,7 +165,7 @@ def session_state(actor: Actor) -> SessionState:
     """Project an authenticated actor as API session state."""
 
     return SessionState(
-        user=user_read(actor.user, actor.roles),
+        user=user_read(actor.user, actor.roles, actor.scopes),
         next_step=next_step_for(actor),
         csrf_token=actor.session.csrf_token,
         expires_at=actor.session.expires_at,
@@ -158,7 +188,7 @@ def _authentication_failed() -> ProblemException:
     return ProblemException(
         status_code=401,
         code=ErrorCode.AUTHENTICATION_FAILED,
-        detail="The email or password is incorrect.",
+        detail="The user ID or password is incorrect.",
     )
 
 
@@ -252,11 +282,11 @@ class AuthService:
         )
         return raw_token, csrf_token, session
 
-    def login(self, *, email: str, password: str, context: RequestContext) -> IssuedSession:
+    def login(self, *, login_id: str, password: str, context: RequestContext) -> IssuedSession:
         """Verify a password and create a session with the required next step."""
 
-        normalized_email = repository.normalize_email(email)
-        retry_after = self.rate_limiter.consume(normalized_email)
+        normalized_login_id = repository.normalize_login_id(login_id)
+        retry_after = self.rate_limiter.consume(normalized_login_id)
         if retry_after is not None:
             raise ProblemException(
                 status_code=429,
@@ -268,7 +298,7 @@ class AuthService:
         failure: ProblemException | None = None
         result: IssuedSession | None = None
         with self.database.write_session() as db_session:
-            user = repository.get_user_by_email(db_session, normalized_email)
+            user = repository.get_user_by_login_id(db_session, normalized_login_id)
             now = utc_now()
             locked_until = as_utc(user.locked_until) if user and user.locked_until else None
             if user is None or user.status != UserStatus.ACTIVE.value:
@@ -295,6 +325,7 @@ class AuthService:
                 failure = _authentication_failed()
             else:
                 roles = repository.roles_for_user(db_session, user.id)
+                scopes = repository.scopes_for_user(db_session, user.id)
                 if not user.mfa_enabled:
                     user.failed_login_count = 0
                     user.locked_until = None
@@ -316,6 +347,7 @@ class AuthService:
                     session=user_session,
                     roles=frozenset(roles),
                     permissions=permissions_for_roles(roles),
+                    scopes=scopes,
                 )
                 result = IssuedSession(
                     actor=actor,
@@ -329,7 +361,7 @@ class AuthService:
         if result is None:
             raise _authentication_failed()
         if not result.actor.user.mfa_enabled:
-            self.rate_limiter.reset(normalized_email)
+            self.rate_limiter.reset(normalized_login_id)
         return result
 
     def authenticate(self, raw_token: str | None, context: RequestContext) -> Actor:
@@ -382,11 +414,13 @@ class AuthService:
                         ):
                             user_session.last_seen_at = now
                         roles = repository.roles_for_user(db_session, user.id)
+                        scopes = repository.scopes_for_user(db_session, user.id)
                         actor = Actor(
                             user=user,
                             session=user_session,
                             roles=frozenset(roles),
                             permissions=permissions_for_roles(roles),
+                            scopes=scopes,
                         )
         if failure is not None:
             raise failure
@@ -531,11 +565,13 @@ class AuthService:
                     ip_address=context.ip_address,
                 )
                 roles = repository.roles_for_user(db_session, user.id)
+                scopes = repository.scopes_for_user(db_session, user.id)
                 updated_actor = Actor(
                     user=user,
                     session=user_session,
                     roles=frozenset(roles),
                     permissions=permissions_for_roles(roles),
+                    scopes=scopes,
                 )
         if failure is not None:
             raise failure
@@ -684,11 +720,13 @@ class AuthService:
                 ip_address=context.ip_address,
             )
             roles = repository.roles_for_user(db_session, user.id)
+            scopes = repository.scopes_for_user(db_session, user.id)
             return Actor(
                 user=user,
                 session=user_session,
                 roles=frozenset(roles),
                 permissions=permissions_for_roles(roles),
+                scopes=scopes,
             )
 
     def verify_mfa(self, actor: Actor, *, code: str, context: RequestContext) -> Actor:
@@ -717,11 +755,13 @@ class AuthService:
                 )
             elif user_session.mfa_verified:
                 roles = repository.roles_for_user(db_session, user.id)
+                scopes = repository.scopes_for_user(db_session, user.id)
                 result = Actor(
                     user=user,
                     session=user_session,
                     roles=frozenset(roles),
                     permissions=permissions_for_roles(roles),
+                    scopes=scopes,
                 )
             else:
                 user_session.mfa_attempts += 1
@@ -745,11 +785,13 @@ class AuthService:
                         ip_address=context.ip_address,
                     )
                     roles = repository.roles_for_user(db_session, user.id)
+                    scopes = repository.scopes_for_user(db_session, user.id)
                     result = Actor(
                         user=user,
                         session=user_session,
                         roles=frozenset(roles),
                         permissions=permissions_for_roles(roles),
+                        scopes=scopes,
                     )
                 else:
                     user.failed_login_count += 1
@@ -766,7 +808,7 @@ class AuthService:
             raise failure
         if result is None:
             raise _mfa_invalid()
-        self.rate_limiter.reset(result.user.email)
+        self.rate_limiter.reset(result.user.login_id)
         return result
 
     def disable_mfa(
@@ -789,6 +831,7 @@ class AuthService:
                     detail="The session is no longer valid. Sign in again.",
                 )
             roles = repository.roles_for_user(db_session, user.id)
+            scopes = repository.scopes_for_user(db_session, user.id)
             if is_superuser(roles):
                 raise _conflict("Superusers must keep multi-factor authentication enabled.")
             if not user.mfa_enabled or not user.mfa_secret_encrypted:
@@ -819,6 +862,7 @@ class AuthService:
                 session=user_session,
                 roles=frozenset(roles),
                 permissions=permissions_for_roles(roles),
+                scopes=scopes,
             )
 
 
@@ -846,13 +890,14 @@ class UserAdminService:
         actor: Actor,
         context: RequestContext,
     ) -> TokenIssueResponse:
+        raw_token = new_token()
+        expires_at = self._token_expiry(purpose)
         repository.expire_unused_tokens(
             db_session,
             user_id=user.id,
             purpose=purpose.value,
+            now=utc_now(),
         )
-        raw_token = new_token()
-        expires_at = self._token_expiry(purpose)
         db_session.add(
             AuthToken(
                 user_id=user.id,
@@ -884,18 +929,110 @@ class UserAdminService:
         *,
         actor: Actor,
         user_id: str,
-    ) -> tuple[User, set[Role]]:
+    ) -> tuple[User, set[Role], dict[Role, frozenset[str]]]:
         user = repository.get_user(db_session, user_id)
         if user is None:
             raise _not_found()
         roles = repository.roles_for_user(db_session, user.id)
+        scopes = repository.scopes_for_user(db_session, user.id)
         if not can_manage_user(actor.roles, roles):
             raise ProblemException(
                 status_code=403,
                 code=ErrorCode.NOT_AUTHORIZED,
                 detail="You cannot manage this account.",
             )
-        return user, roles
+        return user, roles, scopes
+
+    @staticmethod
+    def _validate_identity(
+        *,
+        login_id: str,
+        first_name: str,
+        last_name: str,
+        email: str,
+    ) -> tuple[str, str, str, str]:
+        normalized_login = repository.normalize_login_id(login_id)
+        if not normalized_login:
+            raise ProblemException(
+                status_code=422,
+                code=ErrorCode.VALIDATION_ERROR,
+                detail="User ID is required.",
+                errors=[ProblemFieldError(field="login_id", message="Enter a user ID.")],
+            )
+        clean_first = " ".join(first_name.split())
+        clean_last = " ".join(last_name.split())
+        if not clean_first or not clean_last:
+            raise ProblemException(
+                status_code=422,
+                code=ErrorCode.VALIDATION_ERROR,
+                detail="First name and surname are required.",
+                errors=[ProblemFieldError(field="name", message="Enter first name and surname.")],
+            )
+        normalized_email = repository.normalize_email(email)
+        if not normalized_email:
+            raise ProblemException(
+                status_code=422,
+                code=ErrorCode.VALIDATION_ERROR,
+                detail="Email is required.",
+                errors=[ProblemFieldError(field="email", message="Enter an email address.")],
+            )
+        return normalized_login, clean_first, clean_last, normalized_email
+
+    @staticmethod
+    def _validate_grants(
+        db_session: Session,
+        *,
+        actor: Actor,
+        grants: dict[Role, set[str]],
+    ) -> dict[Role, set[str]]:
+        grantable = grantable_roles(actor.roles)
+        if not set(grants) <= grantable:
+            raise ProblemException(
+                status_code=403,
+                code=ErrorCode.ROLE_NOT_ASSIGNABLE,
+                detail="You cannot grant one or more of the selected roles.",
+            )
+        for role, degree_ids in grants.items():
+            if role is Role.DEGREE_COORDINATOR:
+                if not degree_ids:
+                    raise ProblemException(
+                        status_code=422,
+                        code=ErrorCode.VALIDATION_ERROR,
+                        detail="Degree coordinators require at least one degree scope.",
+                        errors=[
+                            ProblemFieldError(
+                                field="degree_ids",
+                                message="Select at least one degree.",
+                            )
+                        ],
+                    )
+                for degree_id in degree_ids:
+                    degree = reference_repository.get_degree(db_session, degree_id)
+                    if degree is None or degree.status != "ACTIVE":
+                        raise ProblemException(
+                            status_code=422,
+                            code=ErrorCode.VALIDATION_ERROR,
+                            detail="One or more degree scopes are invalid.",
+                            errors=[
+                                ProblemFieldError(
+                                    field="degree_ids",
+                                    message="Select active degrees only.",
+                                )
+                            ],
+                        )
+            elif degree_ids:
+                raise ProblemException(
+                    status_code=422,
+                    code=ErrorCode.VALIDATION_ERROR,
+                    detail=f"{role.value} is a global role and cannot carry degree scopes.",
+                    errors=[
+                        ProblemFieldError(
+                            field="degree_ids",
+                            message="Remove degree scopes for a global role.",
+                        )
+                    ],
+                )
+        return {role: set(degree_ids) for role, degree_ids in grants.items()}
 
     def list_users(
         self,
@@ -915,9 +1052,18 @@ class UserAdminService:
                 limit=limit,
                 offset=offset,
             )
-            role_map = repository.roles_for_users(db_session, [user.id for user in users])
+            user_ids = [user.id for user in users]
+            role_map = repository.roles_for_users(db_session, user_ids)
+            scopes_map = repository.scopes_for_users(db_session, user_ids)
             return UserList(
-                items=[user_read(user, role_map.get(user.id, set())) for user in users],
+                items=[
+                    user_read(
+                        user,
+                        role_map.get(user.id, set()),
+                        scopes_map.get(user.id, {}),
+                    )
+                    for user in users
+                ],
                 total=total,
                 limit=limit,
                 offset=offset,
@@ -930,32 +1076,51 @@ class UserAdminService:
             if user is None:
                 raise _not_found()
             roles = repository.roles_for_user(db_session, user.id)
-            return user_read(user, roles)
+            scopes = repository.scopes_for_user(db_session, user.id)
+            return user_read(user, roles, scopes)
 
     def create_user(
         self,
         actor: Actor,
         *,
+        login_id: str,
+        first_name: str,
+        last_name: str,
         email: str,
-        display_name: str,
+        id_card_number: str | None,
         context: RequestContext,
     ) -> UserCreateResponse:
         _require_permission(actor, Permission.USERS_MANAGE)
-        normalized_email = repository.normalize_email(email)
-        clean_name = display_name.strip()
-        if not clean_name:
-            raise ProblemException(
-                status_code=422,
-                code=ErrorCode.VALIDATION_ERROR,
-                detail="Display name is required.",
-                errors=[ProblemFieldError(field="display_name", message="Enter a display name.")],
-            )
+        normalized_login, clean_first, clean_last, normalized_email = self._validate_identity(
+            login_id=login_id,
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+        )
         with self.database.write_session() as db_session:
+            if repository.get_user_by_login_id(db_session, normalized_login) is not None:
+                raise _conflict("An account with this user ID already exists.")
             if repository.get_user_by_email(db_session, normalized_email) is not None:
                 raise _conflict("An account with this email address already exists.")
+            person = people_repository.get_person_by_email(db_session, normalized_email)
+            if person is None:
+                person = Person(
+                    first_name=clean_first,
+                    last_name=clean_last,
+                    email=normalized_email,
+                    id_card_number=id_card_number.strip() if id_card_number else None,
+                )
+                db_session.add(person)
+                db_session.flush()
+            else:
+                person.first_name = clean_first
+                person.last_name = clean_last
+                if id_card_number:
+                    person.id_card_number = id_card_number.strip()
+                person.updated_at = utc_now()
             user = User(
-                email=normalized_email,
-                display_name=clean_name,
+                person_id=person.id,
+                login_id=normalized_login,
                 status=UserStatus.PENDING_ACTIVATION.value,
             )
             db_session.add(user)
@@ -969,8 +1134,11 @@ class UserAdminService:
                 request_id=context.request_id,
                 ip_address=context.ip_address,
                 after={
-                    "email": user.email,
-                    "display_name": user.display_name,
+                    "login_id": user.login_id,
+                    "person_id": person.id,
+                    "email": person.email,
+                    "first_name": person.first_name,
+                    "last_name": person.last_name,
                     "status": user.status,
                 },
             )
@@ -982,7 +1150,7 @@ class UserAdminService:
                 context=context,
             )
             return UserCreateResponse(
-                user=user_read(user, set()),
+                user=user_read(user, set(), {}),
                 activation_token=token.token,
                 activation_expires_at=token.expires_at,
             )
@@ -997,7 +1165,7 @@ class UserAdminService:
     ) -> TokenIssueResponse:
         _require_permission(actor, Permission.USERS_MANAGE)
         with self.database.write_session() as db_session:
-            user, _ = self._target(db_session, actor=actor, user_id=user_id)
+            user, _, _ = self._target(db_session, actor=actor, user_id=user_id)
             if purpose is TokenPurpose.ACTIVATION:
                 if user.status != UserStatus.PENDING_ACTIVATION.value:
                     raise _conflict("Activation tokens are only valid for pending accounts.")
@@ -1016,14 +1184,17 @@ class UserAdminService:
         actor: Actor,
         *,
         user_id: str,
-        display_name: str | None,
+        first_name: str | None,
+        last_name: str | None,
+        email: str | None,
+        id_card_number: str | None,
         status: UserStatus | None,
         version: int,
         context: RequestContext,
     ) -> UserRead:
         _require_permission(actor, Permission.USERS_MANAGE)
         with self.database.write_session() as db_session:
-            user, roles = self._target(db_session, actor=actor, user_id=user_id)
+            user, roles, scopes = self._target(db_session, actor=actor, user_id=user_id)
             if user.version != version:
                 raise ProblemException(
                     status_code=409,
@@ -1046,36 +1217,56 @@ class UserAdminService:
                     code=ErrorCode.LAST_SUPERUSER,
                     detail="The last active superuser cannot be disabled.",
                 )
+
+            person = user.person
             before = {
-                "display_name": user.display_name,
+                "first_name": person.first_name,
+                "last_name": person.last_name,
+                "email": person.email,
+                "id_card_number": person.id_card_number,
                 "status": user.status,
                 "version": user.version,
             }
-            now = utc_now()
-            if display_name is not None:
-                clean_name = display_name.strip()
-                if not clean_name:
+            if email is not None:
+                normalized_email = repository.normalize_email(email)
+                existing = repository.get_user_by_email(db_session, normalized_email)
+                if existing is not None and existing.id != user.id:
+                    raise _conflict("An account with this email address already exists.")
+                person.email = normalized_email
+            if first_name is not None:
+                clean_first = " ".join(first_name.split())
+                if not clean_first:
                     raise ProblemException(
                         status_code=422,
                         code=ErrorCode.VALIDATION_ERROR,
-                        detail="Display name is required.",
+                        detail="First name is required.",
                         errors=[
-                            ProblemFieldError(
-                                field="display_name",
-                                message="Enter a display name.",
-                            )
+                            ProblemFieldError(field="first_name", message="Enter a first name.")
                         ],
                     )
-                user.display_name = clean_name
+                person.first_name = clean_first
+            if last_name is not None:
+                clean_last = " ".join(last_name.split())
+                if not clean_last:
+                    raise ProblemException(
+                        status_code=422,
+                        code=ErrorCode.VALIDATION_ERROR,
+                        detail="Surname is required.",
+                        errors=[ProblemFieldError(field="last_name", message="Enter a surname.")],
+                    )
+                person.last_name = clean_last
+            if id_card_number is not None:
+                person.id_card_number = id_card_number.strip() or None
             if status is not None and status.value != user.status:
                 was_disabled = user.status == UserStatus.DISABLED.value
                 user.status = status.value
                 if status is UserStatus.DISABLED:
-                    repository.revoke_user_sessions(db_session, user_id=user.id, now=now)
+                    repository.revoke_user_sessions(db_session, user_id=user.id)
                 elif status is UserStatus.ACTIVE and was_disabled:
                     user.failed_login_count = 0
                     user.locked_until = None
-            user.updated_at = now
+            person.updated_at = utc_now()
+            user.updated_at = utc_now()
             db_session.flush()
             record_audit(
                 db_session,
@@ -1087,42 +1278,41 @@ class UserAdminService:
                 ip_address=context.ip_address,
                 before=before,
                 after={
-                    "display_name": user.display_name,
+                    "first_name": person.first_name,
+                    "last_name": person.last_name,
+                    "email": person.email,
+                    "id_card_number": person.id_card_number,
                     "status": user.status,
                     "version": user.version,
                 },
             )
-            return user_read(user, roles)
+            return user_read(user, roles, scopes)
 
     def replace_roles(
         self,
         actor: Actor,
         *,
         user_id: str,
-        roles: set[Role],
+        grants: dict[Role, set[str]],
         version: int,
         context: RequestContext,
     ) -> UserRead:
         _require_permission(actor, Permission.ROLES_MANAGE)
         with self.database.write_session() as db_session:
-            user, current_roles = self._target(db_session, actor=actor, user_id=user_id)
+            user, current_roles, current_scopes = self._target(
+                db_session, actor=actor, user_id=user_id
+            )
             if user.version != version:
                 raise ProblemException(
                     status_code=409,
                     code=ErrorCode.STALE_VERSION,
                     detail="This account changed since it was loaded. Refresh and try again.",
                 )
-            grantable = grantable_roles(actor.roles)
-            if not roles <= grantable:
-                raise ProblemException(
-                    status_code=403,
-                    code=ErrorCode.ROLE_NOT_ASSIGNABLE,
-                    detail="You cannot grant one or more of the selected roles.",
-                )
+            validated = self._validate_grants(db_session, actor=actor, grants=grants)
             if (
                 user.status == UserStatus.ACTIVE.value
                 and Role.SUPERUSER in current_roles
-                and Role.SUPERUSER not in roles
+                and Role.SUPERUSER not in validated
                 and repository.active_superuser_count(db_session, exclude_user_id=user.id) == 0
             ):
                 raise ProblemException(
@@ -1130,15 +1320,19 @@ class UserAdminService:
                     code=ErrorCode.LAST_SUPERUSER,
                     detail="The last active superuser must keep the superuser role.",
                 )
-            before = {"roles": sorted(role.value for role in current_roles)}
+            before = {
+                "roles": sorted(role.value for role in current_roles),
+                "scopes": {role.value: sorted(values) for role, values in current_scopes.items()},
+            }
             repository.set_roles(
                 db_session,
                 user_id=user.id,
-                roles=roles,
+                grants=validated,
                 actor_user_id=actor.user_id,
             )
             user.updated_at = utc_now()
             db_session.flush()
+            after_scopes = repository.scopes_for_user(db_session, user.id)
             record_audit(
                 db_session,
                 action="user.roles_replaced",
@@ -1148,16 +1342,19 @@ class UserAdminService:
                 request_id=context.request_id,
                 ip_address=context.ip_address,
                 before=before,
-                after={"roles": sorted(role.value for role in roles)},
+                after={
+                    "roles": sorted(role.value for role in validated),
+                    "scopes": {role.value: sorted(values) for role, values in after_scopes.items()},
+                },
             )
-            return user_read(user, roles)
+            return user_read(user, set(validated), after_scopes)
 
     def reset_mfa(self, actor: Actor, *, user_id: str, context: RequestContext) -> UserRead:
         """Remove a user's MFA and revoke their sessions for re-enrolment."""
 
         _require_permission(actor, Permission.USERS_MANAGE)
         with self.database.write_session() as db_session:
-            user, roles = self._target(db_session, actor=actor, user_id=user_id)
+            user, roles, scopes = self._target(db_session, actor=actor, user_id=user_id)
             if not user.mfa_enabled and not user.mfa_secret_encrypted:
                 raise _conflict("Multi-factor authentication is not configured for this account.")
             user.mfa_enabled = False
@@ -1177,7 +1374,7 @@ class UserAdminService:
                 request_id=context.request_id,
                 ip_address=context.ip_address,
             )
-            return user_read(user, roles)
+            return user_read(user, roles, scopes)
 
     def role_options(self, actor: Actor) -> RoleList:
         """Return the role catalogue annotated with what the actor may grant."""
@@ -1191,6 +1388,7 @@ class UserAdminService:
                     label=ROLE_LABELS[role],
                     description=ROLE_DESCRIPTIONS[role],
                     grantable=role in grantable,
+                    requires_scope=role is Role.DEGREE_COORDINATOR,
                 )
                 for role in Role
             ]

@@ -37,6 +37,7 @@ from backend.modules.notifications.templates import (
     TEST_TEMPLATE_VERSION,
     render_template,
 )
+from backend.modules.people.models import Person
 from backend.modules.reference.models import Degree
 from backend.platform.db import Database
 from backend.platform.mail import (
@@ -64,9 +65,16 @@ def create_account(
     roles: tuple[Role, ...],
 ) -> str:
     with database.write_session() as session:
-        user = User(
+        person = Person(
+            first_name=email.split("@")[0],
+            last_name="User",
             email=email,
-            display_name=email.split("@")[0],
+        )
+        session.add(person)
+        session.flush()
+        user = User(
+            person_id=person.id,
+            login_id=email.split("@")[0],
             status=UserStatus.ACTIVE.value,
             password_hash=hash_password(password),
         )
@@ -80,7 +88,7 @@ def create_account(
 def login(client: TestClient, email: str, password: str) -> None:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": password},
+        json={"login_id": email.split("@", 1)[0], "password": password},
     )
     assert response.status_code == 200, response.text
 

@@ -18,7 +18,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<Error | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const state = await login(email, password);
+      const state = await login(loginId, password);
       navigate(nextStepPath(state.next_step) === "/" ? next : nextStepPath(state.next_step), {
         replace: true,
       });
@@ -64,14 +64,14 @@ export function LoginPage() {
         <form className="form-stack" onSubmit={onSubmit}>
           {error ? <ProblemAlert error={error} /> : null}
           <label>
-            <span>{t("login.email")}</span>
+            <span>{t("login.userId")}</span>
             <input
-              type="email"
-              name="email"
+              type="text"
+              name="login_id"
               autoComplete="username"
               required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              value={loginId}
+              onChange={(event) => setLoginId(event.target.value)}
             />
           </label>
           <label>

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from backend.modules.people.models import (
     ExternalPerson,
+    Person,
     Student,
     Teacher,
     TeacherArea,
@@ -26,16 +27,30 @@ def get_student(session: Session, student_id: str) -> Student | None:
     return session.get(Student, student_id)
 
 
+def get_person(session: Session, person_id: str) -> Person | None:
+    return session.get(Person, person_id)
+
+
+def get_person_by_email(session: Session, email: str) -> Person | None:
+    return session.scalar(select(Person).where(Person.email == email.strip().lower()))
+
+
 def get_student_by_email(session: Session, email: str) -> Student | None:
-    return session.scalar(select(Student).where(Student.email == email))
+    return session.scalar(
+        select(Student).join(Person, Person.id == Student.person_id).where(Person.email == email)
+    )
 
 
 def get_student_by_id_card(session: Session, id_card_number: str) -> Student | None:
-    return session.scalar(select(Student).where(Student.id_card_number == id_card_number))
+    return session.scalar(
+        select(Student)
+        .join(Person, Person.id == Student.person_id)
+        .where(Person.id_card_number == id_card_number)
+    )
 
 
-def get_student_by_registrar_reference(session: Session, reference: str) -> Student | None:
-    return session.scalar(select(Student).where(Student.registrar_reference == reference))
+def get_student_by_registrar_user_id(session: Session, reference: str) -> Student | None:
+    return session.scalar(select(Student).where(Student.registrar_user_id == reference))
 
 
 def list_students(
@@ -52,25 +67,33 @@ def list_students(
         pattern = _like(search)
         conditions.append(
             or_(
-                Student.first_name.ilike(pattern),
-                Student.last_name.ilike(pattern),
-                Student.email.ilike(pattern),
-                Student.id_card_number.ilike(pattern),
-                Student.registrar_reference.ilike(pattern),
+                Person.first_name.ilike(pattern),
+                Person.last_name.ilike(pattern),
+                Person.email.ilike(pattern),
+                Person.id_card_number.ilike(pattern),
+                Student.registrar_user_id.ilike(pattern),
             )
         )
     if status is not None:
         conditions.append(Student.status == status.value)
     if degree_id:
         conditions.append(Student.degree_id == degree_id)
-    return _page(
-        session,
-        Student,
-        conditions=conditions,
-        order_by=[Student.last_name, Student.first_name, Student.email],
-        limit=limit,
-        offset=offset,
+    count_statement = (
+        select(func.count()).select_from(Student).join(Person, Person.id == Student.person_id)
     )
+    statement = select(Student).join(Person, Person.id == Student.person_id)
+    if conditions:
+        count_statement = count_statement.where(*conditions)
+        statement = statement.where(*conditions)
+    total = int(session.scalar(count_statement) or 0)
+    rows = list(
+        session.scalars(
+            statement.order_by(Person.last_name, Person.first_name, Person.email, Student.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
 
 
 def get_teacher(session: Session, teacher_id: str) -> Teacher | None:
@@ -78,7 +101,9 @@ def get_teacher(session: Session, teacher_id: str) -> Teacher | None:
 
 
 def get_teacher_by_email(session: Session, email: str) -> Teacher | None:
-    return session.scalar(select(Teacher).where(Teacher.email == email))
+    return session.scalar(
+        select(Teacher).join(Person, Person.id == Teacher.person_id).where(Person.email == email)
+    )
 
 
 def list_teachers(
@@ -96,9 +121,9 @@ def list_teachers(
         pattern = _like(search)
         conditions.append(
             or_(
-                Teacher.first_name.ilike(pattern),
-                Teacher.last_name.ilike(pattern),
-                Teacher.email.ilike(pattern),
+                Person.first_name.ilike(pattern),
+                Person.last_name.ilike(pattern),
+                Person.email.ilike(pattern),
             )
         )
     if status is not None:
@@ -113,14 +138,22 @@ def list_teachers(
                 select(TeacherDegree.teacher_id).where(TeacherDegree.degree_id == degree_id)
             )
         )
-    return _page(
-        session,
-        Teacher,
-        conditions=conditions,
-        order_by=[Teacher.last_name, Teacher.first_name, Teacher.email],
-        limit=limit,
-        offset=offset,
+    count_statement = (
+        select(func.count()).select_from(Teacher).join(Person, Person.id == Teacher.person_id)
     )
+    statement = select(Teacher).join(Person, Person.id == Teacher.person_id)
+    if conditions:
+        count_statement = count_statement.where(*conditions)
+        statement = statement.where(*conditions)
+    total = int(session.scalar(count_statement) or 0)
+    rows = list(
+        session.scalars(
+            statement.order_by(Person.last_name, Person.first_name, Person.email, Teacher.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
 
 
 def area_ids_for_teachers(session: Session, teacher_ids: list[str]) -> dict[str, list[str]]:
@@ -180,37 +213,51 @@ def list_external_persons(
         pattern = _like(search)
         conditions.append(
             or_(
-                ExternalPerson.first_name.ilike(pattern),
-                ExternalPerson.last_name.ilike(pattern),
-                ExternalPerson.email.ilike(pattern),
+                Person.first_name.ilike(pattern),
+                Person.last_name.ilike(pattern),
+                Person.email.ilike(pattern),
                 ExternalPerson.organisation.ilike(pattern),
             )
         )
     if status is not None:
         conditions.append(ExternalPerson.status == status.value)
-    return _page(
-        session,
-        ExternalPerson,
-        conditions=conditions,
-        order_by=[ExternalPerson.last_name, ExternalPerson.first_name, ExternalPerson.email],
-        limit=limit,
-        offset=offset,
+    count_statement = (
+        select(func.count())
+        .select_from(ExternalPerson)
+        .join(Person, Person.id == ExternalPerson.person_id)
     )
+    statement = select(ExternalPerson).join(Person, Person.id == ExternalPerson.person_id)
+    if conditions:
+        count_statement = count_statement.where(*conditions)
+        statement = statement.where(*conditions)
+    total = int(session.scalar(count_statement) or 0)
+    rows = list(
+        session.scalars(
+            statement.order_by(Person.last_name, Person.first_name, Person.email, ExternalPerson.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
 
 
 def linked_profile_exists(
     session: Session,
     *,
-    user_id: str,
+    person_id: str,
     exclude_student_id: str | None = None,
     exclude_teacher_id: str | None = None,
 ) -> bool:
-    student_statement = select(func.count()).select_from(Student).where(Student.user_id == user_id)
+    student_statement = (
+        select(func.count()).select_from(Student).where(Student.person_id == person_id)
+    )
     if exclude_student_id is not None:
         student_statement = student_statement.where(Student.id != exclude_student_id)
     if int(session.scalar(student_statement) or 0) > 0:
         return True
-    teacher_statement = select(func.count()).select_from(Teacher).where(Teacher.user_id == user_id)
+    teacher_statement = (
+        select(func.count()).select_from(Teacher).where(Teacher.person_id == person_id)
+    )
     if exclude_teacher_id is not None:
         teacher_statement = teacher_statement.where(Teacher.id != exclude_teacher_id)
     return int(session.scalar(teacher_statement) or 0) > 0

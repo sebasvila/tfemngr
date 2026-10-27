@@ -195,7 +195,7 @@ export interface paths {
         head?: never;
         /**
          * Update an account
-         * @description Update a display name or enable/disable an account.
+         * @description Update account identity fields or enable/disable an account.
          */
         patch: operations["update_user_api_v1_admin_users__user_id__patch"];
         trace?: never;
@@ -270,7 +270,7 @@ export interface paths {
         get?: never;
         /**
          * Replace an account's roles
-         * @description Replace the role set without allowing privilege escalation.
+         * @description Replace role grants without allowing privilege escalation.
          */
         put: operations["replace_roles_api_v1_admin_users__user_id__roles_put"];
         post?: never;
@@ -330,7 +330,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign in with email and password
+         * Sign in with corporate user ID and password
          * @description Create a browser session and report the next required security step.
          */
         post: operations["login_api_v1_auth_login_post"];
@@ -1215,6 +1215,8 @@ export interface components {
             email?: string | null;
             /** First Name */
             first_name: string;
+            /** Id Card Number */
+            id_card_number?: string | null;
             /** Last Name */
             last_name: string;
             /** Notes */
@@ -1248,12 +1250,16 @@ export interface components {
             first_name: string;
             /** Id */
             id: string;
+            /** Id Card Number */
+            id_card_number: string | null;
             /** Last Name */
             last_name: string;
             /** Notes */
             notes: string | null;
             /** Organisation */
             organisation: string | null;
+            /** Person Id */
+            person_id: string;
             status: components["schemas"]["RecordStatus"];
             /**
              * Updated At
@@ -1269,6 +1275,8 @@ export interface components {
             email?: string | null;
             /** First Name */
             first_name?: string | null;
+            /** Id Card Number */
+            id_card_number?: string | null;
             /** Last Name */
             last_name?: string | null;
             /** Notes */
@@ -1363,11 +1371,8 @@ export interface components {
         };
         /** LoginRequest */
         LoginRequest: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
+            /** Login Id */
+            login_id: string;
             /** Password */
             password: string;
         };
@@ -1592,6 +1597,15 @@ export interface components {
          * @enum {string}
          */
         Role: "SUPERUSER" | "CLERK_ADMIN" | "CLERK_PLAIN" | "VICEDEAN" | "PLAIN" | "DEGREE_COORDINATOR" | "STUDENT";
+        /**
+         * RoleGrant
+         * @description A role and its optional degree scopes.
+         */
+        RoleGrant: {
+            /** Degree Ids */
+            degree_ids?: string[];
+            role: components["schemas"]["Role"];
+        };
         /** RoleList */
         RoleList: {
             /** Roles */
@@ -1605,12 +1619,14 @@ export interface components {
             grantable: boolean;
             /** Label */
             label: string;
+            /** Requires Scope */
+            requires_scope: boolean;
             value: components["schemas"]["Role"];
         };
         /** RoleReplaceRequest */
         RoleReplaceRequest: {
-            /** Roles */
-            roles: components["schemas"]["Role"][];
+            /** Grants */
+            grants: components["schemas"]["RoleGrant"][];
             /** Version */
             version: number;
         };
@@ -1641,11 +1657,11 @@ export interface components {
             /** First Name */
             first_name: string;
             /** Id Card Number */
-            id_card_number: string;
+            id_card_number?: string | null;
             /** Last Name */
             last_name: string;
-            /** Registrar Reference */
-            registrar_reference: string;
+            /** Registrar User Id */
+            registrar_user_id: string;
             /** @default ACTIVE */
             status: components["schemas"]["RecordStatus"];
             /** User Id */
@@ -1681,11 +1697,13 @@ export interface components {
             /** Id */
             id: string;
             /** Id Card Number */
-            id_card_number: string;
+            id_card_number: string | null;
             /** Last Name */
             last_name: string;
-            /** Registrar Reference */
-            registrar_reference: string;
+            /** Person Id */
+            person_id: string;
+            /** Registrar User Id */
+            registrar_user_id: string;
             status: components["schemas"]["RecordStatus"];
             /**
              * Updated At
@@ -1709,8 +1727,8 @@ export interface components {
             id_card_number?: string | null;
             /** Last Name */
             last_name?: string | null;
-            /** Registrar Reference */
-            registrar_reference?: string | null;
+            /** Registrar User Id */
+            registrar_user_id?: string | null;
             status?: components["schemas"]["RecordStatus"] | null;
             /** User Id */
             user_id?: string | null;
@@ -1758,6 +1776,8 @@ export interface components {
              * @default true
              */
             full_time: boolean;
+            /** Id Card Number */
+            id_card_number?: string | null;
             /** Last Name */
             last_name: string;
             /** @default ACTIVE */
@@ -1798,8 +1818,12 @@ export interface components {
             full_time: boolean;
             /** Id */
             id: string;
+            /** Id Card Number */
+            id_card_number: string | null;
             /** Last Name */
             last_name: string;
+            /** Person Id */
+            person_id: string;
             status: components["schemas"]["RecordStatus"];
             /**
              * Updated At
@@ -1823,6 +1847,8 @@ export interface components {
             first_name?: string | null;
             /** Full Time */
             full_time?: boolean | null;
+            /** Id Card Number */
+            id_card_number?: string | null;
             /** Last Name */
             last_name?: string | null;
             status?: components["schemas"]["RecordStatus"] | null;
@@ -1996,13 +2022,19 @@ export interface components {
         TokenPurpose: "ACTIVATION" | "PASSWORD_RESET";
         /** UserCreateRequest */
         UserCreateRequest: {
-            /** Display Name */
-            display_name: string;
             /**
              * Email
              * Format: email
              */
             email: string;
+            /** First Name */
+            first_name: string;
+            /** Id Card Number */
+            id_card_number?: string | null;
+            /** Last Name */
+            last_name: string;
+            /** Login Id */
+            login_id: string;
         };
         /** UserCreateResponse */
         UserCreateResponse: {
@@ -2049,15 +2081,31 @@ export interface components {
              * Format: email
              */
             email: string;
+            /** First Name */
+            first_name: string;
             /** Id */
             id: string;
+            /** Id Card Number */
+            id_card_number: string | null;
             /** Last Login At */
             last_login_at: string | null;
+            /** Last Name */
+            last_name: string;
             locale: components["schemas"]["UserLocale"];
+            /** Login Id */
+            login_id: string;
             /** Mfa Enabled */
             mfa_enabled: boolean;
             /** Must Change Password */
             must_change_password: boolean;
+            /** Person Id */
+            person_id: string;
+            /** Person Version */
+            person_version: number;
+            /** Registrar User Id */
+            registrar_user_id: string | null;
+            /** Role Grants */
+            role_grants: components["schemas"]["RoleGrant"][];
             /** Roles */
             roles: components["schemas"]["Role"][];
             status: components["schemas"]["UserStatus"];
@@ -2077,8 +2125,14 @@ export interface components {
         UserStatus: "PENDING_ACTIVATION" | "ACTIVE" | "DISABLED";
         /** UserUpdateRequest */
         UserUpdateRequest: {
-            /** Display Name */
-            display_name?: string | null;
+            /** Email */
+            email?: string | null;
+            /** First Name */
+            first_name?: string | null;
+            /** Id Card Number */
+            id_card_number?: string | null;
+            /** Last Name */
+            last_name?: string | null;
             status?: components["schemas"]["UserStatus"] | null;
             /** Version */
             version: number;

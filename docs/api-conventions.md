@@ -12,7 +12,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> highlighted material was added for the WP4 reference-data and people baseline. It covers the new resource endpoints, permissions, optimistic updates, and people response caching.
+<mark class="revision">Revision:</mark> highlighted material covers the WP4 reference-data and people baseline and the shared-Person identity amendment. It includes corporate login IDs, Person-backed account projections, scoped coordinator grants, and student registrar user IDs.
 
 </div>
 
@@ -122,7 +122,7 @@ Unhandled exceptions never return stack traces or implementation details. The ge
 <div class="revision">
 
 - Authentication endpoints live under `/api/v1/auth`. Account administration lives under `/api/v1/admin`.
-- `POST /auth/login` creates a server-side session. The response body returns the current user, the CSRF token, and `next_step`: `CHANGE_PASSWORD`, `MFA_SETUP`, `MFA_VERIFY`, or `null`.
+- <mark class="revision">`POST /auth/login` accepts `{"login_id": "...", "password": "..."}`. The corporate `login_id`, not email, is the login identifier. The response body returns the current user, the CSRF token, and `next_step`: `CHANGE_PASSWORD`, `MFA_SETUP`, `MFA_VERIFY`, or `null`.</mark>
 - A limited session can read `/auth/session`, log out, change its password, and complete MFA. Other protected endpoints return `403 PASSWORD_CHANGE_REQUIRED` or `403 MFA_REQUIRED` until the required step is complete.
 - `tfemngr_session` is HttpOnly; `tfemngr_csrf` is readable by the SPA. Both use `Path=/`, `SameSite=Lax`, and `Secure` in staging/production (or when `TFEM_COOKIE_SECURE=true`).
 - Every cookie-authenticated mutation requires `X-CSRF-Token` matching both the readable cookie and the session-bound value in the database. Missing or mismatched values return `403 CSRF_INVALID`.
@@ -130,7 +130,8 @@ Unhandled exceptions never return stack traces or implementation details. The ge
 - Sessions have an absolute lifetime and an idle timeout. Logout revokes the current session; password reset, account disablement, MFA reset, and password change revoke sessions as documented in the repository service. Five invalid TOTP codes revoke the MFA-pending session, and password and MFA failures share the account lockout.
 - <mark class="revision">Auth, administration, people, and outbox responses carry `Cache-Control: no-store`.</mark>
 - Activation and reset tokens are returned once to the administrator. Only their SHA-256 digests are stored. Reuse and expired tokens return `400 INVALID_TOKEN`.
-- <mark class="revision">Every `UserRead` projection includes `locale` (`ca` or `en`, default `ca`). `PATCH /api/v1/auth/preferences` with `{"locale":"ca"}` or `{"locale":"en"}` persists the account preference, returns the refreshed `SessionState`, requires the CSRF token, and audits the change as `user.locale_changed`. A limited session may update its locale.</mark>
+- <mark class="revision">Every `UserRead` projection includes `login_id`, `person_id`, first name, surname, derived display name, email, optional ID-card number, optional student registrar user ID, `role_grants`, `locale`, and both account/person versions. Email is for activation/reset/notifications; it is not accepted as the login ID.</mark>
+- <mark class="revision">`PATCH /api/v1/auth/preferences` with `{"locale":"ca"}` or `{"locale":"en"}` persists the account preference, returns the refreshed `SessionState`, requires the CSRF token, and audits the change as `user.locale_changed`. A limited session may update its locale.</mark>
 - Superusers must enrol and verify TOTP before administration. TOTP secrets are encrypted with a key derived from `TFEM_SECRET_KEY`.
 
 </div>
@@ -140,12 +141,14 @@ Unhandled exceptions never return stack traces or implementation details. The ge
 <div class="revision">
 
 - Reference data lives under `/api/v1/academic-years`, `/api/v1/terms`, `/api/v1/degrees`, `/api/v1/knowledge-areas`, and `/api/v1/defence-calls`. `GET /api/v1/terms/{term_id}/calls` returns the defence-call containers for one term.
-- People profiles live under `/api/v1/teachers`, `/api/v1/students`, and `/api/v1/external-persons`. External-person reads deliberately have no account field, and writes cannot assign one.
+- <mark class="revision">People profiles live under `/api/v1/teachers`, `/api/v1/students`, and `/api/v1/external-persons`. They expose person-backed name/email/ID-card fields and `person_id`; `user_id` is the linked account when one exists. External-person reads deliberately have no account field, and writes cannot assign one.
+- Student registrar values use `registrar_user_id`, replacing `registrar_reference`. The registrar ID is unique to students; ID-card numbers are optional and non-unique.</mark>
 - Every resource supports list, read, create, and `PATCH`. Lists accept `search`, `status`, `limit`, and `offset`; terms also accept `academic_year_id`, teachers accept `area_id` and `degree_id`, students accept `degree_id`, and defence calls accept `term_id`.
 - Updates carry the record's current `version`. A mismatch returns `409 STALE_VERSION`; disabling is a `PATCH` with `status=DISABLED`. There is no generic delete.
 - Permissions are `REFERENCE_READ`, `REFERENCE_WRITE`, `PEOPLE_READ`, and `PEOPLE_WRITE`. Superusers and clerk administrators can write; plain clerks can read; teacher, vice-dean, coordinator, and student roles have no foundation read permission in Phase 0.
 - Dates are validated against the parent academic year or term. Duplicate codes, duplicate term sequences, multiple ordinary calls in one term, blank required fields, and clearing required fields return `409 CONFLICT` or `422 VALIDATION_ERROR`.
-- A teacher or student may link an existing account only when the account is not disabled, the emails match, and the account is not linked to another profile. Staff accounts are created and assigned roles through `/api/v1/admin/users`.
+- <mark class="revision">A teacher or student profile links to one `person`, and an account links to at most one person. Account creation for an existing person attaches to that person rather than creating a duplicate. Staff and student/teacher accounts are managed through `/api/v1/admin/users`.</mark>
+- <mark class="revision">Role replacement uses `{"grants": [{"role": "...", "degree_ids": [...]}], "version": ...}`. `DEGREE_COORDINATOR` requires at least one active degree; all other roles reject degree scopes. `VICEDEAN` is school-wide.</mark>
 - Defence calls are containers only. Creating a call records its deadline and defence period; rooms, slots, blackout dates, and scheduling runs remain Phase 2.
 
 </div>

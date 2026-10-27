@@ -35,8 +35,11 @@ def _read_password(*, from_stdin: bool) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create the first TFEMngr superuser.")
+    parser.add_argument("--login-id", required=True, help="Corporate login ID.")
     parser.add_argument("--email", required=True, help="Superuser email address.")
-    parser.add_argument("--name", required=True, help="Display name.")
+    parser.add_argument("--first-name", required=True, help="First name.")
+    parser.add_argument("--last-name", required=True, help="Surname.")
+    parser.add_argument("--id-card", default=None, help="Optional ID-card number.")
     parser.add_argument(
         "--password-stdin",
         action="store_true",
@@ -52,9 +55,12 @@ def main() -> None:
         user = bootstrap_superuser(
             database,
             settings,
+            login_id=arguments.login_id,
             email=arguments.email,
-            display_name=arguments.name,
+            first_name=arguments.first_name,
+            last_name=arguments.last_name,
             password=password,
+            id_card_number=arguments.id_card,
         )
     except (BootstrapError, PasswordPolicyViolation) as exc:
         if isinstance(exc, PasswordPolicyViolation):
@@ -66,7 +72,7 @@ def main() -> None:
     finally:
         database.dispose()
 
-    print(f"Created superuser {user.email} ({user.id}).")
+    print(f"Created superuser {user.login_id} / {user.email} ({user.id}).")
     print("Sign in to change the temporary password and enrol TOTP multi-factor authentication.")
 
 

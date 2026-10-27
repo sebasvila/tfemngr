@@ -17,7 +17,12 @@ from sqlalchemy import select, update
 from backend.config import Settings
 from backend.main import create_app
 from backend.modules.audit.models import AuditEvent
-from backend.modules.identity.bootstrap import BootstrapError, bootstrap_superuser
+from backend.modules.identity.bootstrap import (
+    BootstrapError,
+)
+from backend.modules.identity.bootstrap import (
+    bootstrap_superuser as _bootstrap_superuser,
+)
 from backend.modules.identity.models import (
     AuthToken,
     RoleAssignment,
@@ -40,6 +45,7 @@ from backend.modules.identity.roles import (
 )
 from backend.modules.identity.schemas import NextStep
 from backend.modules.identity.service import user_read
+from backend.modules.people.models import Person
 from backend.platform.crypto import decrypt_text
 from backend.platform.db import Database
 from backend.platform.rate_limit import SlidingWindowRateLimiter
@@ -51,6 +57,30 @@ SUPERUSER_NEW_PASSWORD = "Second-Horse-Battery-10"
 CLERK_PASSWORD = "Clerk-Horse-Battery-11"
 
 
+def in_email(email: str) -> str:
+    return email.strip().lower().split("@", 1)[0]
+
+
+def bootstrap_superuser(
+    database: Database,
+    settings: Settings,
+    *,
+    email: str,
+    display_name: str,
+    password: str,
+) -> object:
+    parts = display_name.split(maxsplit=1)
+    return _bootstrap_superuser(
+        database,
+        settings,
+        login_id=in_email(email),
+        email=email,
+        first_name=parts[0],
+        last_name=parts[1] if len(parts) > 1 else "Unknown",
+        password=password,
+    )
+
+
 def csrf_headers(client: TestClient) -> dict[str, str]:
     return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
 
@@ -58,7 +88,7 @@ def csrf_headers(client: TestClient) -> dict[str, str]:
 def login(client: TestClient, email: str, password: str) -> dict[str, object]:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": password},
+        json={"login_id": in_email(email), "password": password},
     )
     assert response.status_code == 200, response.text
     return cast(dict[str, object], response.json())
@@ -129,9 +159,16 @@ def create_active_user(
     roles: tuple[Role, ...] = (),
 ) -> str:
     with database.write_session() as session:
+        person = Person(
+            first_name=email.split("@")[0],
+            last_name="User",
+            email=email.lower(),
+        )
+        session.add(person)
+        session.flush()
         user = User(
-            email=email,
-            display_name=email.split("@")[0],
+            person_id=person.id,
+            login_id=in_email(email),
             status=UserStatus.ACTIVE.value,
             password_hash=hash_password(password),
         )
@@ -160,7 +197,11 @@ def test_bootstrap_creates_one_superuser_and_audit_entry(
     assert first.mfa_enabled is False
 
     with database.read_session() as session:
-        user = session.scalar(select(User).where(User.email == SUPERUSER_EMAIL))
+        user = session.scalar(
+            select(User)
+            .join(Person, Person.id == User.person_id)
+            .where(Person.email == SUPERUSER_EMAIL)
+        )
         assert user is not None
         assert verify_password(SUPERUSER_PASSWORD, user.password_hash)
         event = session.scalar(select(AuditEvent).where(AuditEvent.action == "user.bootstrap"))
@@ -191,7 +232,14 @@ def test_bootstrap_rejects_invalid_email(
         )
 
     with database.read_session() as session:
-        assert session.scalar(select(User).where(User.email == "not-an-email")) is None
+        assert (
+            session.scalar(
+                select(User)
+                .join(Person, Person.id == User.person_id)
+                .where(Person.email == "not-an-email")
+            )
+            is None
+        )
 
 
 def test_login_password_change_mfa_gate_logout(
@@ -284,7 +332,7 @@ def test_mfa_verification_and_attempt_limit(
     assert client.get("/api/v1/auth/session").status_code == 401
     locked = client.post(
         "/api/v1/auth/login",
-        json={"email": SUPERUSER_EMAIL, "password": SUPERUSER_NEW_PASSWORD},
+        json={"login_id": in_email(SUPERUSER_EMAIL), "password": SUPERUSER_NEW_PASSWORD},
     )
     assert locked.status_code == 429
     assert locked.json()["code"] == "ACCOUNT_LOCKED"
@@ -292,7 +340,7 @@ def test_mfa_verification_and_attempt_limit(
     with database.write_session() as session:
         session.execute(
             update(User)
-            .where(User.email == SUPERUSER_EMAIL)
+            .where(User.login_id == in_email(SUPERUSER_EMAIL))
             .values(locked_until=None, failed_login_count=0)
         )
 
@@ -322,7 +370,7 @@ def test_session_cookie_flags_and_csrf_cookie_is_readable(
     with TestClient(app) as client:
         response = client.post(
             "/api/v1/auth/login",
-            json={"email": SUPERUSER_EMAIL, "password": SUPERUSER_PASSWORD},
+            json={"login_id": in_email(SUPERUSER_EMAIL), "password": SUPERUSER_PASSWORD},
         )
         set_cookies = response.headers.get_list("set-cookie")
         session_cookie = next(cookie for cookie in set_cookies if "tfemngr_session=" in cookie)
@@ -380,7 +428,11 @@ def test_locale_preference_persists_and_is_audited(
         assert invalid.status_code == 422
 
         with database.read_session() as session:
-            user = session.scalar(select(User).where(User.email == "locale@example.com"))
+            user = session.scalar(
+                select(User)
+                .join(Person, Person.id == User.person_id)
+                .where(Person.email == "locale@example.com")
+            )
             assert user is not None
             assert user.locale == "en"
             event = session.scalar(
@@ -402,7 +454,11 @@ def test_mfa_secret_is_encrypted_at_rest(
 ) -> None:
     _, _, secret = superuser_client
     with database.read_session() as session:
-        user = session.scalar(select(User).where(User.email == SUPERUSER_EMAIL))
+        user = session.scalar(
+            select(User)
+            .join(Person, Person.id == User.person_id)
+            .where(Person.email == SUPERUSER_EMAIL)
+        )
         assert user is not None
         assert user.mfa_secret_encrypted is not None
         assert secret not in user.mfa_secret_encrypted
@@ -428,12 +484,12 @@ def test_account_lockout_and_successful_login(
         for _ in range(5):
             response = client.post(
                 "/api/v1/auth/login",
-                json={"email": "locked@example.com", "password": "Wrong-Horse-Battery-99"},
+                json={"login_id": "locked", "password": "Wrong-Horse-Battery-99"},
             )
             assert response.status_code == 401
         locked = client.post(
             "/api/v1/auth/login",
-            json={"email": "locked@example.com", "password": CLERK_PASSWORD},
+            json={"login_id": "locked", "password": CLERK_PASSWORD},
         )
         assert locked.status_code == 429
         assert locked.json()["code"] == "ACCOUNT_LOCKED"
@@ -442,7 +498,7 @@ def test_account_lockout_and_successful_login(
     with database.write_session() as session:
         session.execute(
             update(User)
-            .where(User.email == "locked@example.com")
+            .where(User.login_id == "locked")
             .values(locked_until=None, failed_login_count=0)
         )
     with TestClient(app) as client:
@@ -472,14 +528,16 @@ def test_password_change_reauthentication_is_locked_out(
         assert client.get("/api/v1/auth/session").status_code == 401
         locked = client.post(
             "/api/v1/auth/login",
-            json={"email": email, "password": CLERK_PASSWORD},
+            json={"login_id": in_email(email), "password": CLERK_PASSWORD},
         )
         assert locked.status_code == 429
         assert locked.json()["code"] == "ACCOUNT_LOCKED"
 
     with database.write_session() as session:
         session.execute(
-            update(User).where(User.email == email).values(locked_until=None, failed_login_count=0)
+            update(User)
+            .where(User.login_id == in_email(email))
+            .values(locked_until=None, failed_login_count=0)
         )
     with TestClient(app) as client:
         state = login(client, email, CLERK_PASSWORD)
@@ -509,13 +567,13 @@ def test_login_rate_limit(
             assert (
                 client.post(
                     "/api/v1/auth/login",
-                    json={"email": "rate@example.com", "password": "Wrong-Horse-Battery-99"},
+                    json={"login_id": "rate", "password": "Wrong-Horse-Battery-99"},
                 ).status_code
                 == 401
             )
         limited = client.post(
             "/api/v1/auth/login",
-            json={"email": "rate@example.com", "password": CLERK_PASSWORD},
+            json={"login_id": "rate", "password": CLERK_PASSWORD},
         )
         assert limited.status_code == 429
         assert limited.json()["code"] == "RATE_LIMITED"
@@ -530,7 +588,12 @@ def test_activation_and_reset_tokens_are_single_use(
     admin_client, admin_headers, _ = superuser_client
     created = admin_client.post(
         "/api/v1/admin/users",
-        json={"email": "clerk@example.com", "display_name": "Clerk"},
+        json={
+            "login_id": "clerk",
+            "first_name": "Clerk",
+            "last_name": "User",
+            "email": "clerk@example.com",
+        },
         headers=admin_headers,
     )
     assert created.status_code == 201, created.text
@@ -578,7 +641,7 @@ def test_activation_and_reset_tokens_are_single_use(
         assert (
             user_client.post(
                 "/api/v1/auth/login",
-                json={"email": "clerk@example.com", "password": CLERK_PASSWORD},
+                json={"login_id": "clerk", "password": CLERK_PASSWORD},
             ).status_code
             == 401
         )
@@ -609,7 +672,7 @@ def test_role_permissions_and_last_superuser_guard(
 
     remove_own_role = admin_client.put(
         f"/api/v1/admin/users/{me['id']}/roles",
-        json={"roles": [], "version": me["version"]},
+        json={"grants": [], "version": me["version"]},
         headers=admin_headers,
     )
     assert remove_own_role.status_code == 409
@@ -617,14 +680,19 @@ def test_role_permissions_and_last_superuser_guard(
 
     created = admin_client.post(
         "/api/v1/admin/users",
-        json={"email": "clerk-admin@example.com", "display_name": "Clerk Admin"},
+        json={
+            "login_id": "clerk-admin",
+            "first_name": "Clerk",
+            "last_name": "Admin",
+            "email": "clerk-admin@example.com",
+        },
         headers=admin_headers,
     )
     clerk_id = created.json()["user"]["id"]
     activation = created.json()["activation_token"]
     assigned = admin_client.put(
         f"/api/v1/admin/users/{clerk_id}/roles",
-        json={"roles": ["CLERK_ADMIN"], "version": 1},
+        json={"grants": [{"role": "CLERK_ADMIN", "degree_ids": []}], "version": 1},
         headers=admin_headers,
     )
     assert assigned.status_code == 200, assigned.text
@@ -645,14 +713,19 @@ def test_role_permissions_and_last_superuser_guard(
 
         cannot_manage_superuser = clerk_client.patch(
             f"/api/v1/admin/users/{me['id']}",
-            json={"display_name": "Renamed", "version": me["version"]},
+            json={"first_name": "Renamed", "version": me["version"]},
             headers=clerk_headers,
         )
         assert cannot_manage_superuser.status_code == 403
 
         ordinary = clerk_client.post(
             "/api/v1/admin/users",
-            json={"email": "ordinary@example.com", "display_name": "Ordinary"},
+            json={
+                "login_id": "ordinary",
+                "first_name": "Ordinary",
+                "last_name": "User",
+                "email": "ordinary@example.com",
+            },
             headers=clerk_headers,
         )
         assert ordinary.status_code == 201
@@ -660,7 +733,7 @@ def test_role_permissions_and_last_superuser_guard(
 
         cannot_grant_superuser = clerk_client.put(
             f"/api/v1/admin/users/{ordinary_id}/roles",
-            json={"roles": ["SUPERUSER"], "version": 1},
+            json={"grants": [{"role": "SUPERUSER", "degree_ids": []}], "version": 1},
             headers=clerk_headers,
         )
         assert cannot_grant_superuser.status_code == 403
@@ -674,13 +747,18 @@ def test_role_changes_write_audit_events(
     admin_client, admin_headers, _ = superuser_client
     created = admin_client.post(
         "/api/v1/admin/users",
-        json={"email": "audit@example.com", "display_name": "Audit"},
+        json={
+            "login_id": "audit",
+            "first_name": "Audit",
+            "last_name": "User",
+            "email": "audit@example.com",
+        },
         headers=admin_headers,
     )
     user_id = created.json()["user"]["id"]
     response = admin_client.put(
         f"/api/v1/admin/users/{user_id}/roles",
-        json={"roles": ["CLERK_PLAIN"], "version": 1},
+        json={"grants": [{"role": "CLERK_PLAIN", "degree_ids": []}], "version": 1},
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -696,7 +774,7 @@ def test_role_changes_write_audit_events(
         assert event is not None
         assert event.entity_id == user_id
         assert event.actor_user_id is not None
-        assert json.loads(event.after_json or "{}") == {"roles": ["CLERK_PLAIN"]}
+        assert json.loads(event.after_json or "{}") == {"roles": ["CLERK_PLAIN"], "scopes": {}}
 
 
 def test_idle_session_expiry(
@@ -782,10 +860,103 @@ def test_user_read_projection_does_not_expose_secrets(
         roles=(Role.PLAIN,),
     )
     with database.read_session() as session:
-        user = session.scalar(select(User).where(User.email == "projection@example.com"))
+        user = session.scalar(
+            select(User)
+            .join(Person, Person.id == User.person_id)
+            .where(Person.email == "projection@example.com")
+        )
         assert user is not None
         projection = user_read(user, {Role.PLAIN})
         payload = projection.model_dump()
         assert "password_hash" not in payload
         assert "mfa_secret_encrypted" not in payload
         assert payload["email"] == "projection@example.com"
+
+
+def test_login_uses_corporate_user_id_not_email(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    create_active_user(database, email="login-id@example.com", password=CLERK_PASSWORD)
+    with TestClient(app) as client:
+        email_attempt = client.post(
+            "/api/v1/auth/login",
+            json={"login_id": "login-id@example.com", "password": CLERK_PASSWORD},
+        )
+        assert email_attempt.status_code == 401
+        logged_in = client.post(
+            "/api/v1/auth/login",
+            json={"login_id": "login-id", "password": CLERK_PASSWORD},
+        )
+        assert logged_in.status_code == 200
+        assert logged_in.json()["user"]["login_id"] == "login-id"
+
+
+def test_scoped_roles_validate_degree_assignments(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, headers, _ = superuser_client
+    degree = admin_client.post(
+        "/api/v1/degrees",
+        json={"code": "SCOPE", "name": "Scoped degree", "level": "MASTER"},
+        headers=headers,
+    )
+    assert degree.status_code == 201, degree.text
+    degree_id = degree.json()["id"]
+
+    created = admin_client.post(
+        "/api/v1/admin/users",
+        json={
+            "login_id": "coordinator",
+            "first_name": "Degree",
+            "last_name": "Coordinator",
+            "email": "coordinator@example.com",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    user_id = created.json()["user"]["id"]
+
+    missing_scope = admin_client.put(
+        f"/api/v1/admin/users/{user_id}/roles",
+        json={
+            "grants": [{"role": "DEGREE_COORDINATOR", "degree_ids": []}],
+            "version": 1,
+        },
+        headers=headers,
+    )
+    assert missing_scope.status_code == 422
+
+    global_role_with_scope = admin_client.put(
+        f"/api/v1/admin/users/{user_id}/roles",
+        json={
+            "grants": [{"role": "VICEDEAN", "degree_ids": [degree_id]}],
+            "version": 1,
+        },
+        headers=headers,
+    )
+    assert global_role_with_scope.status_code == 422
+
+    assigned = admin_client.put(
+        f"/api/v1/admin/users/{user_id}/roles",
+        json={
+            "grants": [{"role": "DEGREE_COORDINATOR", "degree_ids": [degree_id]}],
+            "version": 1,
+        },
+        headers=headers,
+    )
+    assert assigned.status_code == 200, assigned.text
+    body = assigned.json()
+    assert body["roles"] == ["DEGREE_COORDINATOR"]
+    assert body["role_grants"] == [{"role": "DEGREE_COORDINATOR", "degree_ids": [degree_id]}]
+
+    vice_dean = admin_client.put(
+        f"/api/v1/admin/users/{user_id}/roles",
+        json={
+            "grants": [{"role": "VICEDEAN", "degree_ids": []}],
+            "version": body["version"],
+        },
+        headers=headers,
+    )
+    assert vice_dean.status_code == 200, vice_dean.text
+    assert vice_dean.json()["role_grants"] == [{"role": "VICEDEAN", "degree_ids": []}]

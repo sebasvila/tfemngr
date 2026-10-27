@@ -25,12 +25,20 @@ const unauthorized = {
 
 const adminUser = {
   id: "user-admin",
+  person_id: "person-admin",
+  login_id: "admin",
+  first_name: "Admin",
+  last_name: "Istrator",
   email: "admin@example.com",
+  id_card_number: null,
+  registrar_user_id: null,
   display_name: "Administrator",
   locale: "en",
   status: "ACTIVE",
   roles: ["SUPERUSER"],
+  role_grants: [{ role: "SUPERUSER", degree_ids: [] }],
   version: 4,
+  person_version: 1,
   must_change_password: false,
   mfa_enabled: true,
   last_login_at: "2026-10-25T20:00:00Z",
@@ -58,12 +66,14 @@ const roles = {
       label: "Superuser",
       description: "Full system administration.",
       grantable: true,
+      requires_scope: false,
     },
     {
       value: "CLERK_PLAIN",
       label: "Clerk",
       description: "Day-to-day clerical work.",
       grantable: true,
+      requires_scope: false,
     },
   ],
 };
@@ -98,7 +108,7 @@ describe("Identity screens", () => {
       if (request.url.endsWith("/api/v1/auth/login")) {
         const body = await request.clone().json();
         expect(body).toEqual({
-          email: "admin@example.com",
+          login_id: "admin",
           password: "Initial-Horse-Battery-9",
         });
         return jsonResponse(nextStepSession);
@@ -109,8 +119,8 @@ describe("Identity screens", () => {
 
     renderPath("/login");
 
-    fireEvent.change(screen.getByLabelText("Email address"), {
-      target: { value: "admin@example.com" },
+    fireEvent.change(screen.getByLabelText("User ID"), {
+      target: { value: "admin" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "Initial-Horse-Battery-9" },
@@ -173,8 +183,11 @@ describe("Identity screens", () => {
   it("lists accounts and shows a one-time activation link after inviting a user", async () => {
     const created = {
       id: "user-new",
+      login_id: "new",
+      first_name: "New",
+      last_name: "Person",
       email: "new@example.com",
-      display_name: "New Person",
+      id_card_number: null,
       status: "PENDING_ACTIVATION",
       roles: [],
       version: 1,
@@ -225,11 +238,17 @@ describe("Identity screens", () => {
     expect(await screen.findByRole("heading", { name: "Accounts and roles" })).toBeInTheDocument();
     expect(await screen.findByText("admin@example.com")).toBeInTheDocument();
 
+    fireEvent.change(screen.getByLabelText("Corporate user ID"), {
+      target: { value: "new" },
+    });
+    fireEvent.change(screen.getByLabelText("First name"), {
+      target: { value: "New" },
+    });
+    fireEvent.change(screen.getByLabelText("Surname"), {
+      target: { value: "Person" },
+    });
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "new@example.com" },
-    });
-    fireEvent.change(screen.getByLabelText("Display name"), {
-      target: { value: "New Person" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
 

@@ -14,6 +14,7 @@ from sqlalchemy import update
 from backend.modules.identity.models import RoleAssignment, User, UserSession, UserStatus
 from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.roles import Role
+from backend.modules.people.models import Person
 from backend.platform.db import Database
 
 PASSWORD = "Matrix-Horse-Battery-2026!Aa"
@@ -23,10 +24,18 @@ FOUNDATION_ROLES = {Role.SUPERUSER, Role.CLERK_ADMIN, Role.CLERK_PLAIN}
 
 def create_account(database: Database, role: Role) -> str:
     mfa_enabled = role is Role.SUPERUSER
+    email = f"matrix-{role.value.lower()}@example.com"
     with database.write_session() as session:
+        person = Person(
+            first_name="Matrix",
+            last_name=role.value.title(),
+            email=email,
+        )
+        session.add(person)
+        session.flush()
         user = User(
-            email=f"matrix-{role.value.lower()}@example.com",
-            display_name=f"Matrix {role.value}",
+            person_id=person.id,
+            login_id=f"matrix-{role.value.lower()}",
             status=UserStatus.ACTIVE.value,
             password_hash=hash_password(PASSWORD),
             mfa_enabled=mfa_enabled,
@@ -40,7 +49,7 @@ def create_account(database: Database, role: Role) -> str:
 def login(client: TestClient, email: str) -> None:
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": PASSWORD},
+        json={"login_id": email.split("@", 1)[0], "password": PASSWORD},
     )
     assert response.status_code == 200, response.text
 
@@ -142,8 +151,10 @@ def test_every_role_and_foundation_endpoint_authorization(
             "/api/v1/admin/users",
             headers=csrf(client),
             json={
+                "login_id": f"matrix-created-{role.value.lower()}",
+                "first_name": "Created",
+                "last_name": role.value,
                 "email": f"matrix-created-{role.value.lower()}@example.com",
-                "display_name": f"Created by {role.value}",
             },
         )
         assert account.status_code == (201 if role in ADMIN_ROLES else 403), (

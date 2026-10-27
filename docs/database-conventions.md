@@ -30,7 +30,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> highlighted material was added for the WP7 delivery baseline. It covers outbox request correlation and the `0006_outbox_request_id` head.
+<mark class="revision">Revision:</mark> highlighted material was added for the WP7 delivery baseline and the shared-Person identity amendment. It covers outbox request correlation, `person`, corporate login IDs, scoped coordinator roles, and the `0007_person_identity_scopes` head.
 
 </div>
 
@@ -100,14 +100,14 @@ Rules:
 
 ## Identity persistence
 
-- `auth_user` stores the canonical lowercase email, display name, <mark class="revision">interface locale (`ca` or `en`, default `ca`)</mark>, status, password hash, temporary-password flag, failure/lockout state, and encrypted TOTP secret. `email` is unique and `version` is optimistic-concurrency controlled.
+- <mark class="revision">`person` is the canonical identity record: first name, surname, optional non-unique ID-card number, and unique corporate email when present. It has its own optimistic version. `auth_user` links one-to-one through `person_id` and stores the external corporate `login_id` (the login identifier), interface locale (`ca` or `en`, default `ca`), status, password hash, temporary-password flag, failure/lockout state, and encrypted TOTP secret. Auth email and display name are no longer stored on `auth_user`.</mark>
 - `auth_session` stores only a SHA-256 digest of the opaque session cookie plus the CSRF token, `next_step`, expiry, idle timestamp, revocation metadata, and request context. The raw cookie value is never stored.
 - `auth_token` stores SHA-256 digests for activation and password-reset tokens. Each row records its purpose, expiry, and consumption time; consuming a token is a one-way update inside the same transaction as the password change.
-- `auth_role_assignment` maps users to code-defined roles. Roles are not a database table; the role catalogue and permission matrix live in `backend/modules/identity/roles.py` so authorization rules are reviewed with code. Assignments carry the granting actor and timestamp.
+- `auth_role_assignment` maps users to code-defined roles. Roles are not a database table; the role catalogue and permission matrix live in `backend/modules/identity/roles.py` so authorization rules are reviewed with code. Assignments carry the granting actor and timestamp. <mark class="revision">`auth_role_assignment_scope` adds one or more degree scopes; only `DEGREE_COORDINATOR` is scoped. `VICEDEAN` is school-wide and global.</mark>
 - `audit_event` is append-only. It records identity, session, MFA, bootstrap, user, role, reference-data, people, and outbox changes with actor, action, entity, request metadata, before/after JSON, and an occurrence time. Migration `0004_outbox_email` adds database triggers that reject `UPDATE` and `DELETE` on the table in SQLite and PostgreSQL.
 - TOTP secrets are Fernet-encrypted with a key derived from `TFEM_SECRET_KEY`. TOTP verification values are never stored, and recovery codes are not part of the WP3 baseline.
 - Sessions are revoked on password reset, account disablement, MFA reset, and password change (except the current session). Tokens are single-use; issuing a replacement expires any unused token for the same purpose. These updates share the write transaction with the triggering change, so a partial revocation cannot commit.
-- The identity migration is `0002_identity`. <mark class="revision">The packaged head is now `0006_outbox_request_id`; both the API and the worker verify the head at startup.</mark>
+- The identity migration is `0002_identity`. <mark class="revision">`0007_person_identity_scopes` introduces `person`, corporate login IDs, the person link, student registrar user IDs, and scoped coordinator assignments. The packaged head is now `0007_person_identity_scopes`; both the API and the worker verify the head at startup.</mark>
 
 </div>
 
@@ -119,13 +119,13 @@ Rules:
 - `term` belongs to one academic year. `(academic_year_id, code)` and `(academic_year_id, sequence)` are unique, foreign keys use `RESTRICT`, and the service keeps terms inside the parent year.
 - `degree` stores the level (`UNDERGRADUATE` or `MASTER`) and a unique code. `knowledge_area` stores an optional description and a unique code.
 - `defence_call` belongs to one term. `(term_id, code)` is unique. A term may have multiple additional calls but at most one ordinary call, enforced by the service. It records the submission deadline and defence period only; scheduling tables are Phase 2.
-- `teacher` and `student` have a nullable, unique `user_id` foreign key to `auth_user` with `ondelete=SET NULL`. A profile may be unlinked; linking requires an existing non-disabled account with the same email, and one account can link to at most one profile across both tables.
-- `student` requires a unique email, ID-card number, registrar reference, and degree. `teacher` requires a unique email and records full-time status.
+- <mark class="revision">`teacher`, `student`, and `external_person` link to `person` through a unique `person_id`. A person may exist without an account/profile link; a linked account is reached through `person.account`. Profiles do not duplicate name, email, or ID-card data.
+- `student` requires a unique registrar user ID and a degree. `teacher` records full-time status. `external_person` has no account and may have an organisation, notes, and optional person email.</mark>
 - `teacher_area` and `teacher_degree` are join tables with `CASCADE` from the teacher and `RESTRICT` from the referenced reference row. They are replaced as a set when a teacher is edited.
-- `external_person` has no `user_id` column by design. It stores an optional email, organisation, and notes; external advisors are never provisioned with accounts by this module.
+- <mark class="revision">`external_person` has no account link by design. It links to a `person` record, which may have no email; external advisors are never provisioned with accounts by this module.</mark>
 - Reference and people rows are disabled, not deleted. The API has no generic delete endpoint, so historical references remain resolvable.
 - Every successful create or update writes an `audit_event` with the action (`reference.*` or `people.*`), entity type and ID, actor, request ID, IP address, and before/after JSON where applicable.
-- The reference-and-people migration is `0003_reference_people`. It adds lookup indexes on parent foreign keys, dates, names, and email columns.
+- The reference-and-people migration is `0003_reference_people`. <mark class="revision">The identity amendment `0007_person_identity_scopes` moves common identity fields to `person`, renames `student.registrar_reference` to `registrar_user_id`, and adds the scoped role table.</mark>
 
 </div>
 
@@ -141,7 +141,7 @@ Rules:
 - Failures return the event to `PENDING` with exponential backoff, capped by the configured maximum. Once `attempts` reaches `max_attempts`, the event becomes `DEAD_LETTER`. The API's manual retry extends the attempt budget by the configured maximum and audits the action, preserving the earlier attempt rows.
 - `outbox_event` stores the originating `request_id` so API access logs and worker delivery logs share a correlation key. The request ID is nullable for maintenance-generated events.
 - The outbox-and-email migration is `0004_outbox_email`. It also installs the `audit_event` immutability triggers. SQLite and PostgreSQL trigger definitions are created in the migration; other database adapters must supply equivalent guards before production use.
-- Migration `0006_outbox_request_id` adds the nullable outbox request-correlation column. Database and reserved file-volume backups are coordinated by the backup CLI; the database is snapshotted with SQLite's online backup API and every backup carries checksums and a schema revision.
+- Migration `0006_outbox_request_id` adds the nullable outbox request-correlation column. <mark class="revision">Migration `0007_person_identity_scopes` adds the Person identity amendment and is the current head.</mark> Database and reserved file-volume backups are coordinated by the backup CLI; the database is snapshotted with SQLite's online backup API and every backup carries checksums and a schema revision.
 
 </div>
 
@@ -159,7 +159,7 @@ Rules:
 ## Migrations
 
 - Alembic configuration: `alembic.ini`; migration scripts: `backend/alembic/versions/`.
-- Revision identifiers use a zero-padded sequence plus a short name, for example `0001_foundation`, `0002_identity`, `0003_reference_people`, `0004_outbox_email`, `0005_user_locale`, and <mark class="revision">`0006_outbox_request_id`</mark>.
+- Revision identifiers use a zero-padded sequence plus a short name, for example `0001_foundation`, `0002_identity`, `0003_reference_people`, `0004_outbox_email`, `0005_user_locale`, `0006_outbox_request_id`, and <mark class="revision">`0007_person_identity_scopes`</mark>.
 - Production is forward-only. Downgrades remain available where safe and are covered by tests.
 - Application startup calls `require_current_schema()` and refuses to start when the database revision is not exactly the packaged head.
 - Apply migrations as a one-off step before starting a new application version:

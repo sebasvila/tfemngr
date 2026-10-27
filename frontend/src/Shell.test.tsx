@@ -38,12 +38,20 @@ const systemInfo = {
 function userFor(role: Role, locale: "ca" | "en" = "en") {
   return {
     id: `user-${role}`,
+    person_id: `person-${role}`,
+    login_id: role.toLowerCase(),
+    first_name: role,
+    last_name: "User",
     email: `${role.toLowerCase()}@example.com`,
+    id_card_number: null,
+    registrar_user_id: role === "STUDENT" ? "REG-100" : null,
     display_name: role,
     locale,
     status: "ACTIVE",
     roles: [role],
+    role_grants: [{ role, degree_ids: [] }],
     version: 1,
+    person_version: 1,
     must_change_password: false,
     mfa_enabled: role === "SUPERUSER",
     last_login_at: "2026-10-26T15:00:00Z",
@@ -341,8 +349,8 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     renderPath("/login");
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
-    await tabTo(user, isInputNamed("email"));
-    await user.keyboard("keyboard@example.com");
+    await tabTo(user, isInputNamed("login_id"));
+    await user.keyboard("keyboard");
     await user.tab();
     expect(document.activeElement).toBe(screen.getByLabelText("Password"));
     await user.keyboard("Keyboard-Horse-2026!Aa");
@@ -352,7 +360,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
     await waitFor(() => {
       expect(loginBody).toEqual({
-        email: "keyboard@example.com",
+        login_id: "keyboard",
         password: "Keyboard-Horse-2026!Aa",
       });
     });

@@ -13,6 +13,7 @@ class TeacherCreate(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=150)
     email: EmailStr
+    id_card_number: str | None = Field(default=None, max_length=40)
     full_time: bool = True
     area_ids: list[str] = Field(default_factory=list, max_length=50)
     degree_ids: list[str] = Field(default_factory=list, max_length=50)
@@ -24,6 +25,7 @@ class TeacherUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=150)
     email: EmailStr | None = None
+    id_card_number: str | None = Field(default=None, max_length=40)
     full_time: bool | None = None
     area_ids: list[str] | None = Field(default=None, max_length=50)
     degree_ids: list[str] | None = Field(default=None, max_length=50)
@@ -40,10 +42,12 @@ class TeacherUpdate(BaseModel):
 
 class TeacherRead(BaseModel):
     id: str
+    person_id: str
     user_id: str | None
     first_name: str
     last_name: str
     email: EmailStr
+    id_card_number: str | None
     full_time: bool
     area_ids: list[str]
     degree_ids: list[str]
@@ -64,8 +68,8 @@ class StudentCreate(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=150)
     email: EmailStr
-    id_card_number: str = Field(min_length=1, max_length=40)
-    registrar_reference: str = Field(min_length=1, max_length=80)
+    id_card_number: str | None = Field(default=None, max_length=40)
+    registrar_user_id: str = Field(min_length=1, max_length=80)
     degree_id: str = Field(min_length=1, max_length=36)
     user_id: str | None = Field(default=None, max_length=36)
     status: RecordStatus = RecordStatus.ACTIVE
@@ -75,8 +79,8 @@ class StudentUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=150)
     email: EmailStr | None = None
-    id_card_number: str | None = Field(default=None, min_length=1, max_length=40)
-    registrar_reference: str | None = Field(default=None, min_length=1, max_length=80)
+    id_card_number: str | None = Field(default=None, max_length=40)
+    registrar_user_id: str | None = Field(default=None, min_length=1, max_length=80)
     degree_id: str | None = Field(default=None, min_length=1, max_length=36)
     user_id: str | None = Field(default=None, max_length=36)
     status: RecordStatus | None = None
@@ -91,12 +95,13 @@ class StudentUpdate(BaseModel):
 
 class StudentRead(BaseModel):
     id: str
+    person_id: str
     user_id: str | None
     first_name: str
     last_name: str
     email: EmailStr
-    id_card_number: str
-    registrar_reference: str
+    id_card_number: str | None
+    registrar_user_id: str
     degree_id: str
     status: RecordStatus
     version: int
@@ -115,6 +120,7 @@ class ExternalPersonCreate(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=150)
     email: EmailStr | None = None
+    id_card_number: str | None = Field(default=None, max_length=40)
     organisation: str | None = Field(default=None, max_length=200)
     notes: str | None = Field(default=None, max_length=2000)
     status: RecordStatus = RecordStatus.ACTIVE
@@ -124,6 +130,7 @@ class ExternalPersonUpdate(BaseModel):
     first_name: str | None = Field(default=None, min_length=1, max_length=100)
     last_name: str | None = Field(default=None, min_length=1, max_length=150)
     email: EmailStr | None = None
+    id_card_number: str | None = Field(default=None, max_length=40)
     organisation: str | None = Field(default=None, max_length=200)
     notes: str | None = Field(default=None, max_length=2000)
     status: RecordStatus | None = None
@@ -138,9 +145,11 @@ class ExternalPersonUpdate(BaseModel):
 
 class ExternalPersonRead(BaseModel):
     id: str
+    person_id: str
     first_name: str
     last_name: str
     email: EmailStr | None
+    id_card_number: str | None
     organisation: str | None
     notes: str | None
     status: RecordStatus

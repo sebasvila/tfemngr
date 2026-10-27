@@ -39,7 +39,7 @@ curl -kfsS https://localhost:8443/health/ready
 docker compose -f deploy/compose.yaml --profile dev ps
 ```
 
-Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports `schema_revision: 0006_outbox_request_id`.
+Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports `schema_revision: 0007_person_identity_scopes`.
 
 Open:
 
@@ -54,10 +54,11 @@ The HTTPS certificate is self-signed for development. Accept the browser warning
 docker compose -f deploy/compose.yaml exec -T \
   -e TFEM_BOOTSTRAP_PASSWORD='Smoke-Initial-2026!Aa' \
   api python -m backend.cli.bootstrap \
-  --email admin@example.com --name "System administrator"
+  --login-id admin --email admin@example.com \
+  --first-name System --last-name Administrator
 ```
 
-Sign in as `admin@example.com` with the bootstrap password. The application forces:
+Sign in as `admin` with the bootstrap password. The application forces:
 
 1. a password change;
 2. TOTP enrolment.
@@ -183,7 +184,7 @@ docker run --rm -v tfemngr_file-data:/files tfemngr-api:local \
   cat /files/wp9-evidence.txt
 ```
 
-Expected after the recorded acceptance run: schema `0006_outbox_request_id`, 2 years, 4 degrees, 5 areas, 3 teachers, 3 students, 2 external persons, 27 audit events, and `wp9-evidence` in the file volume.
+Expected after the recorded acceptance run: schema `0007_person_identity_scopes`, 2 years, 4 degrees, 5 areas, 3 teachers, 3 students, 2 external persons, 27 audit events, and `wp9-evidence` in the file volume.
 
 Clean the host copy after the drill:
 
@@ -221,7 +222,7 @@ This deletes the development database, files, backups, and TLS material. It is i
 
 ## 9. Reviewer checklist
 
-- [ ] Clean `make up` reaches readiness and runs schema `0006_outbox_request_id`.
+- [ ] Clean `make up` reaches readiness and runs schema `0007_person_identity_scopes`.
 - [ ] Bootstrap enforces password change and MFA.
 - [ ] CSRF and cross-origin rejection return `403`.
 - [ ] Catalan/English switching and accessibility checks pass.

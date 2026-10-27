@@ -16,6 +16,7 @@ from backend.modules.audit import models as audit_models  # noqa: F401
 from backend.modules.identity import models as identity_models  # noqa: F401
 from backend.modules.people.models import (
     ExternalPerson,
+    Person,
     Student,
     Teacher,
     TeacherArea,
@@ -142,7 +143,7 @@ SEED_STUDENTS: tuple[dict[str, object], ...] = (
         "first_name": "Laura",
         "last_name": "Vidal",
         "id_card_number": "AD-1001",
-        "registrar_reference": "REG-S-1001",
+        "registrar_user_id": "REG-S-1001",
         "degree_code": "GINF",
     },
     {
@@ -150,7 +151,7 @@ SEED_STUDENTS: tuple[dict[str, object], ...] = (
         "first_name": "Marc",
         "last_name": "Roca",
         "id_card_number": "AD-1002",
-        "registrar_reference": "REG-S-1002",
+        "registrar_user_id": "REG-S-1002",
         "degree_code": "MINF",
     },
 )
@@ -290,12 +291,20 @@ def _seed_people(session: Session) -> tuple[int, int]:
     created = 0
 
     for values in SEED_TEACHERS:
-        teacher = session.scalar(select(Teacher).where(Teacher.email == values["email"]))
-        if teacher is None:
-            teacher = Teacher(
-                email=str(values["email"]),
+        email = str(values["email"]).strip().lower()
+        person = session.scalar(select(Person).where(Person.email == email))
+        if person is None:
+            person = Person(
                 first_name=str(values["first_name"]),
                 last_name=str(values["last_name"]),
+                email=email,
+            )
+            session.add(person)
+            session.flush()
+        teacher = session.scalar(select(Teacher).where(Teacher.person_id == person.id))
+        if teacher is None:
+            teacher = Teacher(
+                person_id=person.id,
                 full_time=bool(values["full_time"]),
                 status=RecordStatus.ACTIVE.value,
             )
@@ -310,17 +319,25 @@ def _seed_people(session: Session) -> tuple[int, int]:
         )
 
     for values in SEED_STUDENTS:
-        student = session.scalar(select(Student).where(Student.email == values["email"]))
+        email = str(values["email"]).strip().lower()
+        person = session.scalar(select(Person).where(Person.email == email))
+        if person is None:
+            person = Person(
+                first_name=str(values["first_name"]),
+                last_name=str(values["last_name"]),
+                email=email,
+                id_card_number=str(values["id_card_number"]),
+            )
+            session.add(person)
+            session.flush()
+        student = session.scalar(select(Student).where(Student.person_id == person.id))
         if student is None:
             degree = session.scalar(select(Degree).where(Degree.code == values["degree_code"]))
             if degree is None:
                 continue
             student = Student(
-                email=str(values["email"]),
-                first_name=str(values["first_name"]),
-                last_name=str(values["last_name"]),
-                id_card_number=str(values["id_card_number"]),
-                registrar_reference=str(values["registrar_reference"]),
+                person_id=person.id,
+                registrar_user_id=str(values["registrar_user_id"]),
                 degree_id=degree.id,
                 status=RecordStatus.ACTIVE.value,
             )
@@ -329,22 +346,33 @@ def _seed_people(session: Session) -> tuple[int, int]:
             created += 1
 
     for values in SEED_EXTERNAL_PERSONS:
-        email = values["email"]
+        external_email: str | None = (
+            str(values["email"]).strip().lower() if values["email"] else None
+        )
         person = (
-            session.scalar(select(ExternalPerson).where(ExternalPerson.email == email))
-            if email
+            session.scalar(select(Person).where(Person.email == external_email))
+            if external_email
             else None
         )
         if person is None:
-            person = ExternalPerson(
-                email=str(email) if email else None,
+            person = Person(
                 first_name=str(values["first_name"]),
                 last_name=str(values["last_name"]),
+                email=external_email,
+            )
+            session.add(person)
+            session.flush()
+        external = session.scalar(
+            select(ExternalPerson).where(ExternalPerson.person_id == person.id)
+        )
+        if external is None:
+            external = ExternalPerson(
+                person_id=person.id,
                 organisation=str(values["organisation"]) if values["organisation"] else None,
                 notes=str(values["notes"]) if values["notes"] else None,
                 status=RecordStatus.ACTIVE.value,
             )
-            session.add(person)
+            session.add(external)
             session.flush()
             created += 1
 

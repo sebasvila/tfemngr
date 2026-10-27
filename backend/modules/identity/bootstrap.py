@@ -13,6 +13,7 @@ from backend.modules.identity.passwords import hash_password, validate_password
 from backend.modules.identity.roles import Role
 from backend.modules.identity.schemas import UserRead
 from backend.modules.identity.service import RequestContext, user_read
+from backend.modules.people.models import Person
 from backend.platform.db import Database
 from backend.shared.time import utc_now
 
@@ -28,9 +29,12 @@ def bootstrap_superuser(
     database: Database,
     settings: Settings,
     *,
+    login_id: str,
     email: str,
-    display_name: str,
+    first_name: str,
+    last_name: str,
     password: str,
+    id_card_number: str | None = None,
     context: RequestContext | None = None,
 ) -> UserRead:
     """Create the first active superuser and require a password/MFA change.
@@ -44,11 +48,15 @@ def bootstrap_superuser(
         normalized_email = repository.normalize_email(str(_EMAIL_ADAPTER.validate_python(email)))
     except ValidationError as exc:
         raise BootstrapError("a valid email address is required") from exc
-    clean_name = display_name.strip()
-    if not clean_name:
-        raise BootstrapError("display name is required")
-    if len(clean_name) > 200:
-        raise BootstrapError("display name must be at most 200 characters")
+    normalized_login = repository.normalize_login_id(login_id)
+    if not normalized_login:
+        raise BootstrapError("a corporate user ID is required")
+    if len(normalized_login) > 120:
+        raise BootstrapError("corporate user ID must be at most 120 characters")
+    clean_first = " ".join(first_name.split())
+    clean_last = " ".join(last_name.split())
+    if not clean_first or not clean_last:
+        raise BootstrapError("first name and surname are required")
     validate_password(password, settings=settings)
     password_hash = hash_password(password)
     now = utc_now()
@@ -60,12 +68,22 @@ def bootstrap_superuser(
         )
         if existing_superuser is not None:
             raise BootstrapError("a superuser already exists; use the administration screens")
+        if repository.get_user_by_login_id(db_session, normalized_login) is not None:
+            raise BootstrapError("an account with this user ID already exists")
         if repository.get_user_by_email(db_session, normalized_email) is not None:
             raise BootstrapError("an account with this email address already exists")
 
-        user = User(
+        person = Person(
+            first_name=clean_first,
+            last_name=clean_last,
             email=normalized_email,
-            display_name=clean_name,
+            id_card_number=id_card_number.strip() if id_card_number else None,
+        )
+        db_session.add(person)
+        db_session.flush()
+        user = User(
+            person_id=person.id,
+            login_id=normalized_login,
             status=UserStatus.ACTIVE.value,
             password_hash=password_hash,
             password_updated_at=now,
@@ -89,10 +107,13 @@ def bootstrap_superuser(
             request_id=request_context.request_id,
             ip_address=request_context.ip_address,
             after={
+                "login_id": user.login_id,
+                "person_id": person.id,
                 "email": user.email,
-                "display_name": user.display_name,
+                "first_name": person.first_name,
+                "last_name": person.last_name,
                 "status": user.status,
                 "roles": [Role.SUPERUSER.value],
             },
         )
-        return user_read(user, {Role.SUPERUSER})
+        return user_read(user, {Role.SUPERUSER}, {})

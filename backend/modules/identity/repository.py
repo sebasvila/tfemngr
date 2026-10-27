@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from backend.modules.identity.models import (
     AuthToken,
     RoleAssignment,
+    RoleAssignmentScope,
     User,
     UserSession,
     UserStatus,
 )
 from backend.modules.identity.roles import Role
+from backend.modules.people.models import Person
 from backend.shared.time import utc_now
 
 
@@ -27,12 +30,26 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+def normalize_login_id(login_id: str) -> str:
+    """Normalize the external corporate login identifier."""
+
+    return login_id.strip().lower()
+
+
 def get_user(session: Session, user_id: str) -> User | None:
     return session.get(User, user_id)
 
 
+def get_user_by_login_id(session: Session, login_id: str) -> User | None:
+    return session.scalar(select(User).where(User.login_id == normalize_login_id(login_id)))
+
+
 def get_user_by_email(session: Session, email: str) -> User | None:
-    return session.scalar(select(User).where(User.email == normalize_email(email)))
+    return session.scalar(
+        select(User)
+        .join(Person, Person.id == User.person_id)
+        .where(Person.email == normalize_email(email))
+    )
 
 
 def roles_for_user(session: Session, user_id: str) -> set[Role]:
@@ -56,22 +73,65 @@ def roles_for_users(session: Session, user_ids: list[str]) -> dict[str, set[Role
     return grouped
 
 
+def scopes_for_user(session: Session, user_id: str) -> dict[Role, frozenset[str]]:
+    scopes: dict[Role, set[str]] = defaultdict(set)
+    rows = session.execute(
+        select(RoleAssignment.role, RoleAssignmentScope.degree_id)
+        .join(RoleAssignmentScope, RoleAssignmentScope.assignment_id == RoleAssignment.id)
+        .where(RoleAssignment.user_id == user_id)
+    ).all()
+    for role, degree_id in rows:
+        scopes[Role(role)].add(degree_id)
+    return {role: frozenset(values) for role, values in scopes.items()}
+
+
+def scopes_for_users(
+    session: Session, user_ids: list[str]
+) -> dict[str, dict[Role, frozenset[str]]]:
+    grouped: dict[str, dict[Role, set[str]]] = defaultdict(lambda: defaultdict(set))
+    if not user_ids:
+        return {}
+    rows = session.execute(
+        select(RoleAssignment.user_id, RoleAssignment.role, RoleAssignmentScope.degree_id)
+        .join(RoleAssignmentScope, RoleAssignmentScope.assignment_id == RoleAssignment.id)
+        .where(RoleAssignment.user_id.in_(user_ids))
+    ).all()
+    for user_id, role, degree_id in rows:
+        grouped[user_id][Role(role)].add(degree_id)
+    return {
+        user_id: {role: frozenset(values) for role, values in role_map.items()}
+        for user_id, role_map in grouped.items()
+    }
+
+
 def set_roles(
     session: Session,
     *,
     user_id: str,
-    roles: set[Role],
+    grants: Mapping[Role, set[str] | frozenset[str]],
     actor_user_id: str | None,
 ) -> None:
-    session.execute(delete(RoleAssignment).where(RoleAssignment.user_id == user_id))
-    for role in sorted(roles):
-        session.add(
-            RoleAssignment(
-                user_id=user_id,
-                role=role.value,
-                granted_by_id=actor_user_id,
-            )
+    existing = list(
+        session.scalars(select(RoleAssignment).where(RoleAssignment.user_id == user_id)).all()
+    )
+    for assignment in existing:
+        session.delete(assignment)
+    session.flush()
+    for role in sorted(grants):
+        assignment = RoleAssignment(
+            user_id=user_id,
+            role=role.value,
+            granted_by_id=actor_user_id,
         )
+        session.add(assignment)
+        session.flush()
+        for degree_id in sorted(grants[role]):
+            session.add(
+                RoleAssignmentScope(
+                    assignment_id=assignment.id,
+                    degree_id=degree_id,
+                )
+            )
 
 
 def active_superuser_count(session: Session, *, exclude_user_id: str | None = None) -> int:
@@ -167,20 +227,28 @@ def list_users(
         if term:
             conditions.append(
                 or_(
-                    User.email.contains(term, autoescape=True),
-                    User.display_name.contains(term, autoescape=True),
+                    Person.email.contains(term, autoescape=True),
+                    Person.first_name.contains(term, autoescape=True),
+                    Person.last_name.contains(term, autoescape=True),
+                    User.login_id.contains(term, autoescape=True),
                 )
             )
     if status is not None:
         conditions.append(User.status == status.value)
 
-    count_statement = select(func.count()).select_from(User)
-    statement = select(User)
+    count_statement = (
+        select(func.count()).select_from(User).join(Person, Person.id == User.person_id)
+    )
+    statement = select(User).join(Person, Person.id == User.person_id)
     if conditions:
         count_statement = count_statement.where(*conditions)
         statement = statement.where(*conditions)
     total = int(session.scalar(count_statement) or 0)
     users = list(
-        session.scalars(statement.order_by(User.email, User.id).limit(limit).offset(offset)).all()
+        session.scalars(
+            statement.order_by(Person.last_name, Person.first_name, Person.email, User.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
     )
     return users, total

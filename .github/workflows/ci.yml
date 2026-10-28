@@ -209,8 +209,19 @@ jobs:
           done
 
           curl -fsS http://localhost:8080/health/ready
+          for attempt in $(seq 1 30); do
+            if curl -kfsS https://localhost:8443/health/ready >/dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              docker compose -f deploy/compose.yaml --profile dev ps
+              docker compose -f deploy/compose.yaml --profile dev logs web
+              exit 1
+            fi
+            sleep 2
+          done
           curl -kfsS https://localhost:8443/health/ready
-          curl -fsS http://localhost:8080/ | grep -q "TFEMngr"
+          curl -fsS http://localhost:8080/ | grep -q "OficinaTFE"
           docker compose -f deploy/compose.yaml exec -T api \
             python -c "import urllib.request; assert b'tfemngr_database_up 1' in urllib.request.urlopen('http://127.0.0.1:8000/metrics').read()"
 

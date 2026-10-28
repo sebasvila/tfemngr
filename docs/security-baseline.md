@@ -86,7 +86,7 @@ The code-defined role matrix is:
 - the nested term-call endpoint;
 - account, role, and outbox event lists;
 - academic-year and teacher creation;
-- person/account creation through the directory;
+- person/account creation through the profile compatibility flow and directory read access;
 - test-email enqueue;
 - missing-CSRF mutation rejection;
 - anonymous rejection.

@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
+from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.identity import repository
 from backend.modules.identity.models import User, UserStatus
 from backend.platform.db import Database
 from backend.shared.time import as_utc, utc_now
+
+
+def student_access_expiry(
+    closure_at: datetime,
+    *,
+    settings: Settings,
+) -> datetime:
+    """Return the configured account-access expiry from a TFE closure date."""
+
+    return closure_at + timedelta(days=settings.student_access_grace_days)
 
 
 def disable_expired_accounts(database: Database, *, now: datetime | None = None) -> int:

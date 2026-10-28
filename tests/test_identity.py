@@ -1378,9 +1378,16 @@ def test_superuser_can_force_a_temporary_password(
         assert state["next_step"] == "CHANGE_PASSWORD"
 
 
-def test_expired_student_access_is_disabled_by_the_worker_hook(database: Database) -> None:
-    from backend.modules.identity.access import disable_expired_accounts
+def test_expired_student_access_is_disabled_by_the_worker_hook(
+    database: Database,
+    app_settings: Settings,
+) -> None:
+    from backend.modules.identity.access import disable_expired_accounts, student_access_expiry
 
+    assert (
+        student_access_expiry(utc_now(), settings=app_settings).day
+        == (utc_now() + timedelta(days=app_settings.student_access_grace_days)).day
+    )
     user_id = create_active_user(
         database,
         email="expired.student@example.com",

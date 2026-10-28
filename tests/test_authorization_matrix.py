@@ -92,6 +92,7 @@ def test_every_role_and_foundation_endpoint_authorization(
         "/api/v1/teachers",
         "/api/v1/students",
         "/api/v1/external-persons",
+        "/api/v1/admin/people",
     ]
     admin_endpoints = [
         "/api/v1/admin/users",

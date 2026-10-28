@@ -13,7 +13,7 @@
 
 <div class="revision">
 
-**Foundation amendment implemented:** the [Phase 1 identity amendment plan](phase-1-identity-amendment.md) is implemented on the shared-Person design. <mark class="revision">Migrations `0007_person_identity_scopes` and `0008_mfa_policy` add the shared Person model, corporate login ID, person links, student registrar user ID, degree-scoped coordinator assignments, and the global clerk MFA policy.</mark> The local `make check`, fresh Compose foundation E2E, delivery/restore smoke, and populated-database migration test pass. Remote CI and human signatures remain the handoff evidence to collect.
+**Foundation amendment implemented:** the [Phase 1 identity amendment plan](phase-1-identity-amendment.md) is implemented on the shared-Person design. <mark class="revision">Migrations `0007_person_identity_scopes` and `0008_mfa_policy` add the shared Person model, corporate login ID, person links, student registrar user ID, degree-scoped coordinator assignments, and the global clerk MFA policy.</mark> <mark class="revision">The local `make check`, fresh Compose foundation E2E, delivery/restore smoke, and populated-database migration test pass. Remote CI is green in run [`40719909027`](https://github.com/sebasvila/tfemngr/actions/runs/40719909027) on commit `0b28c69`; human signatures remain the handoff evidence to collect.</mark>
 
 </div>
 

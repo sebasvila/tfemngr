@@ -65,7 +65,7 @@ The trade-off is a larger migration and projection code now. That cost is accept
 | WP-A3 scoped roles | Implemented | Role replacement uses `{role, degree_ids}` grants; only `DEGREE_COORDINATOR` accepts active degree scopes; `VICEDEAN` is global; actor projections carry scopes and expose `has_scoped_role`. |
 | WP-A4 people and account linking | Implemented | Profiles share one `person`; account creation attaches an existing person by email; external persons remain accountless; ID-card numbers are optional and non-unique; registrar values are student-only. |
 | WP-A5 API, frontend, and docs | Implemented | OpenAPI/client regenerated; login and admin forms updated; coordinator degree selectors and scope tags added; active docs updated. |
-| WP-A6 verification | <mark class="revision">Locally and remotely verified</mark> | <mark class="revision">`make check` passes with 91 backend and 31 frontend tests; fresh-stack foundation E2E and delivery/restore smoke pass; populated migration/backfill test passes; remote CI run [`40719909027`](https://github.com/sebasvila/tfemngr/actions/runs/40719909027) passed Backend, Frontend, Secret scan, and Containers.</mark> |
+| WP-A6 verification | <mark class="revision">Locally and remotely verified</mark> | <mark class="revision">`make check` passes with 91 backend and 31 frontend tests; fresh-stack foundation E2E and delivery/restore smoke pass; populated migration/backfill test passes; remote CI run [`40785251493`](https://github.com/sebasvila/tfemngr/actions/runs/40785251493) passed Backend, Frontend, Secret scan, and Containers.</mark> |
 
 </div>
 

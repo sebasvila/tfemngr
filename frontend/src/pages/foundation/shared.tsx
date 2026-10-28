@@ -1,59 +1,6 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
 
-import {
-  canReadFoundation,
-  hasAdminRole,
-  useAuth,
-} from "../../auth/session";
 import { useI18n } from "../../i18n";
-
-export function FoundationTabs() {
-  const { session } = useAuth();
-  const { t } = useI18n();
-  if (!session) {
-    return null;
-  }
-  const foundation = canReadFoundation(session.user);
-  const admin = hasAdminRole(session.user);
-
-  return (
-    <nav className="tab-row" aria-label={t("nav.adminSections")}>
-      {foundation ? (
-        <>
-          <NavLink
-            to="/admin/reference"
-            className={({ isActive }) => (isActive ? "tab-link is-active" : "tab-link")}
-          >
-            {t("nav.reference")}
-          </NavLink>
-          <NavLink
-            to="/admin/people"
-            className={({ isActive }) => (isActive ? "tab-link is-active" : "tab-link")}
-          >
-            {t("nav.people")}
-          </NavLink>
-        </>
-      ) : null}
-      {admin ? (
-        <>
-          <NavLink
-            to="/admin/outbox"
-            className={({ isActive }) => (isActive ? "tab-link is-active" : "tab-link")}
-          >
-            {t("nav.outbox")}
-          </NavLink>
-          <NavLink
-            to="/admin/users"
-            className={({ isActive }) => (isActive ? "tab-link is-active" : "tab-link")}
-          >
-            {t("nav.accounts")}
-          </NavLink>
-        </>
-      ) : null}
-    </nav>
-  );
-}
 
 export function Pagination({
   total,

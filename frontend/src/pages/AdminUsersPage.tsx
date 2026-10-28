@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type FormEvent, useState } from "react";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
+import { api, ApiRequestError, isApiProblem, isStaleVersionError } from "../api/client";
 import type { components } from "../api/schema";
-import { useAuth, type Role, type UserRead } from "../auth/session";
+import { isSuperuser, useAuth, type Role, type UserRead } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { formatSchoolDateTime } from "../i18n/format";
@@ -17,6 +17,7 @@ import { LocalizedError } from "../errors";
 type UserList = components["schemas"]["UserList"];
 type RoleList = components["schemas"]["RoleList"];
 type DegreeList = components["schemas"]["DegreeList"];
+type MfaPolicy = components["schemas"]["MfaPolicyRead"];
 type UserStatus = components["schemas"]["UserStatus"];
 
 type TokenNotice = {
@@ -129,10 +130,23 @@ export function AdminUsersPage() {
     },
   });
 
+  const mfaPolicyQuery = useQuery({
+    queryKey: ["admin", "mfa-policy"],
+    enabled: session ? isSuperuser(session.user) : false,
+    queryFn: async () => {
+      const { data, error: problem, response } = await api.GET("/api/v1/admin/mfa-policy");
+      if (!data) {
+        throw requestError(response.status, problem);
+      }
+      return data as MfaPolicy;
+    },
+  });
+
   if (!session) {
     return null;
   }
   const actor = session.user;
+  const superuser = isSuperuser(actor);
   const roleOptions = rolesQuery.data?.roles ?? [];
   const degrees = degreesQuery.data?.items ?? [];
   const roleLabel = new Map(
@@ -239,6 +253,9 @@ export function AdminUsersPage() {
       );
       await refreshUsers();
     } catch (caught) {
+      if (isStaleVersionError(caught) && editingId === user.id) {
+        setEditingId(null);
+      }
       setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.statusFailed")));
       await refreshUsers();
     } finally {
@@ -327,6 +344,9 @@ export function AdminUsersPage() {
       setEditingId(null);
       await refreshUsers();
     } catch (caught) {
+      if (isStaleVersionError(caught)) {
+        setEditingId(null);
+      }
       setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.identityFailed")));
       await refreshUsers();
     } finally {
@@ -359,8 +379,41 @@ export function AdminUsersPage() {
       setEditingId(null);
       await refreshUsers();
     } catch (caught) {
+      if (isStaleVersionError(caught)) {
+        setEditingId(null);
+      }
       setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.rolesFailed")));
       await refreshUsers();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleMfaPolicy(required: boolean) {
+    if (!mfaPolicyQuery.data) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { data, error: problem, response } = await api.PUT("/api/v1/admin/mfa-policy", {
+        body: {
+          clerks_required: required,
+          version: mfaPolicyQuery.data.version,
+        },
+      });
+      if (!data) {
+        throw requestError(response.status, problem);
+      }
+      setNotice(t("adminUsers.mfaPolicyUpdated"));
+      await queryClient.invalidateQueries({ queryKey: ["admin", "mfa-policy"] });
+      await refreshUsers();
+    } catch (caught) {
+      if (isStaleVersionError(caught)) {
+        await queryClient.invalidateQueries({ queryKey: ["admin", "mfa-policy"] });
+      }
+      setError(caught instanceof Error ? caught : new LocalizedError(t("adminUsers.mfaPolicyFailed")));
     } finally {
       setBusy(false);
     }
@@ -377,12 +430,6 @@ export function AdminUsersPage() {
 
   return (
     <section className="page-stack">
-      <div className="hero">
-        <p className="eyebrow">{t("adminUsers.eyebrow")}</p>
-        <h1>{t("adminUsers.title")}</h1>
-        <p className="lede">{t("adminUsers.lede")}</p>
-      </div>
-
       {error ? <ProblemAlert error={error} /> : null}
       {notice ? (
         <p className="form-success" role="status">
@@ -421,6 +468,37 @@ export function AdminUsersPage() {
             </a>
           </div>
         </article>
+      ) : null}
+
+      {superuser && mfaPolicyQuery.data ? (
+        <article className="panel security-policy-panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("adminUsers.mfaPolicyKicker")}</p>
+              <h2>{t("adminUsers.mfaPolicyTitle")}</h2>
+            </div>
+            <span className="status-badge status-badge-pending">
+              {mfaPolicyQuery.data.clerks_required
+                ? t("adminUsers.mfaPolicyEnabled")
+                : t("adminUsers.mfaPolicyDisabled")}
+            </span>
+          </div>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={mfaPolicyQuery.data.clerks_required}
+              disabled={busy}
+              onChange={(event) => void toggleMfaPolicy(event.target.checked)}
+            />
+            <span>
+              {t("adminUsers.mfaPolicyToggle")}
+              <small>{t("adminUsers.mfaPolicyHelp")}</small>
+            </span>
+          </label>
+        </article>
+      ) : null}
+      {superuser && mfaPolicyQuery.isError ? (
+        <ProblemAlert error={mfaPolicyQuery.error} />
       ) : null}
 
       <div className="admin-grid">
@@ -524,7 +602,7 @@ export function AdminUsersPage() {
 
           {users.length > 0 ? (
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table admin-users-table">
                 <thead>
                   <tr>
                     <th scope="col">{t("adminUsers.accountHeader")}</th>
@@ -540,14 +618,13 @@ export function AdminUsersPage() {
                     const editing = editingId === user.id;
                     return (
                       <Fragment key={user.id}>
-                        <tr>
-                          <td>
+                        <tr className="admin-user-row">
+                          <td data-label={t("adminUsers.accountHeader")}>
                             <strong>{user.display_name}</strong>
                             <span className="cell-subtitle">{user.login_id}</span>
                             <span className="cell-subtitle">{user.email}</span>
-                            <span className="cell-subtitle">v{user.version}</span>
                           </td>
-                          <td>
+                          <td data-label={t("adminUsers.rolesHeader")}>
                             <div className="role-tags">
                               {user.roles.length === 0 ? (
                                 <span className="muted">{t("adminUsers.noRoles")}</span>
@@ -570,20 +647,22 @@ export function AdminUsersPage() {
                               )}
                             </div>
                           </td>
-                          <td>
-                            <span className={`status-badge ${statusTone(user.status)}`}>
-                              {t(USER_STATUS_KEYS[user.status])}
+                          <td className="status-column" data-label={t("adminUsers.statusHeader")}>
+                            <span className="status-cell">
+                              <span className={`status-badge ${statusTone(user.status)}`}>
+                                {t(USER_STATUS_KEYS[user.status])}
+                              </span>
+                              {user.mfa_enabled ? (
+                                <span className="cell-subtitle">{t("adminUsers.mfaEnabled")}</span>
+                              ) : null}
                             </span>
-                            {user.mfa_enabled ? (
-                              <span className="cell-subtitle">{t("adminUsers.mfaEnabled")}</span>
-                            ) : null}
                           </td>
-                          <td>
+                          <td data-label={t("adminUsers.lastSignIn")}>
                             {user.last_login_at
                               ? formatSchoolDateTime(user.last_login_at, locale)
                               : t("adminUsers.never")}
                           </td>
-                          <td>
+                          <td data-label={t("adminUsers.actionsHeader")}>
                             <div className="action-stack">
                               {manageable ? (
                                 <>
@@ -615,7 +694,7 @@ export function AdminUsersPage() {
                                       >
                                         {t("adminUsers.resetToken")}
                                       </button>
-                                      {user.mfa_enabled ? (
+                                      {superuser && user.mfa_enabled ? (
                                         <button
                                           type="button"
                                           className="button button-small button-secondary"
@@ -654,7 +733,7 @@ export function AdminUsersPage() {
                         </tr>
                         {editing ? (
                           <tr>
-                            <td className="role-editor-cell" colSpan={5}>
+                            <td className="role-editor-cell" colSpan={5} data-label="">
                               <fieldset className="role-editor">
                                 <legend>{t("adminUsers.identityFor", { email: user.email })}</legend>
                                 <div className="form-stack">

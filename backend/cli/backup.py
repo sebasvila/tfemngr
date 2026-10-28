@@ -324,7 +324,7 @@ def run_sidecar(
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="TFEMngr backup and restore")
+    parser = argparse.ArgumentParser(description="OficinaTFE backup and restore")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     def add_paths(command: argparse.ArgumentParser) -> None:

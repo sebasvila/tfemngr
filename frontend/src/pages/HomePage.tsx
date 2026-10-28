@@ -90,8 +90,9 @@ function RoleWorkspace() {
 
   return (
     <section className="panel panel-wide" aria-labelledby="role-heading">
-      <p className="panel-kicker">{session.user.email}</p>
-      <h2 id="role-heading">{t("home.workspaceActions")}</h2>
+      <div className="panel-heading">
+        <h2 id="role-heading">{t("home.workspaceActions")}</h2>
+      </div>
       <div className="link-row">
         {foundation ? (
           <>
@@ -125,27 +126,41 @@ function RoleWorkspace() {
 export function HomePage() {
   const { session } = useAuth();
   const { t, locale } = useI18n();
+  const showStatus = Boolean(session && isSuperuser(session.user));
   const readiness = useQuery({
     queryKey: ["health", "ready"],
     queryFn: fetchReadiness,
+    enabled: showStatus,
   });
   const info = useQuery({
     queryKey: ["system", "info"],
     queryFn: fetchSystemInfo,
+    enabled: showStatus,
   });
 
   const role = session ? primaryRole(session.user) : null;
-  const showStatus = !session || isSuperuser(session.user);
   const title = role ? t(ROLE_TITLE[role]) : t("home.publicTitle");
   const lede = role ? t(ROLE_DESCRIPTION[role]) : t("home.publicLede");
 
   return (
     <div className="page-stack">
-      <section className="hero">
-        <p className="eyebrow">{session ? t("home.roleEyebrow") : t("home.publicEyebrow")}</p>
-        <h1>{title}</h1>
-        <p className="lede">{lede}</p>
-      </section>
+      {session ? (
+        <header className="home-heading">
+          <p className="eyebrow">{t("home.roleEyebrow")}</p>
+          <h1>{title}</h1>
+        </header>
+      ) : (
+        <section className="hero">
+          <p className="eyebrow">{t("home.publicEyebrow")}</p>
+          <h1>{title}</h1>
+          <p className="lede">{lede}</p>
+          <div className="link-row">
+            <Link className="button" to="/login">
+              {t("login.submit")}
+            </Link>
+          </div>
+        </section>
+      )}
 
       <RoleWorkspace />
 
@@ -237,21 +252,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {!session ? (
-        <section className="panel panel-wide" aria-labelledby="identity-heading">
-          <p className="panel-kicker">{t("home.identityKicker")}</p>
-          <h2 id="identity-heading">{t("home.publicIdentityTitle")}</h2>
-          <p>{t("home.identityBody")}</p>
-          <div className="link-row">
-            <Link className="button" to="/login">
-              {t("login.submit")}
-            </Link>
-            <a className="button button-secondary" href="/api/docs">
-              {t("home.apiDocs")}
-            </a>
-          </div>
-        </section>
-      ) : null}
+
     </div>
   );
 }

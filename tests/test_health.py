@@ -27,21 +27,16 @@ def test_readiness_reports_database_and_schema(client: TestClient) -> None:
         "version": "0.1.0",
         "checks": {
             "database": "ok",
-            "schema_revision": "0007_person_identity_scopes",
+            "schema_revision": "0008_mfa_policy",
         },
     }
 
 
-def test_versioned_system_info(client: TestClient) -> None:
+def test_versioned_system_info_requires_superuser(client: TestClient) -> None:
     response = client.get("/api/v1/system/info")
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["name"] == "TFEMngr"
-    assert body["version"] == "0.1.0"
-    assert body["api_version"] == "v1"
-    assert body["environment"] == "test"
-    assert body["server_time"].endswith("Z")
+    assert response.status_code == 401
+    assert response.json()["code"] == "NOT_AUTHENTICATED"
 
 
 def test_request_id_is_preserved_and_returned(client: TestClient) -> None:

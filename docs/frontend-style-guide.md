@@ -1,0 +1,229 @@
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This frontend style guide records the visual direction accepted on 2026-10-27. It is normative for future frontend work; page-specific information architecture and content can still be discussed separately.
+
+</div>
+
+# OficinaTFE frontend style guide
+
+**Status:** Applied to the current frontend shell, tokens, login, responsive navigation, and shared table/form primitives. Page-specific refinements remain open.
+**Reference artifact:** [Visual reference](design/frontend-style-reference.html)
+**Brand assets:** [UPC logo](design/assets/upc-logo.svg)
+**Applies to:** all future frontend screens, shared components, and visual tokens.
+**Does not define:** page-by-page information architecture, domain copy, or API behavior. Those are reviewed per page.
+
+## 1. Direction in one sentence
+
+A quiet academic operations workspace: institutional, editorial, legible, and efficient, with the warmth of paper rather than the gloss of a generic SaaS admin panel.
+
+## 2. Brand
+
+- Public name: **OficinaTFE**.
+- Subtitle: **UPC Manresa**.
+- Use the official UPC “ball” logo supplied in `docs/design/assets/upc-logo.svg`; do not replace it with a monogram or recolor it.
+- Keep the logo at a legible size: 28–40 px in the application chrome, with clear space around it.
+- Always provide the alternative text `UPC`.
+- The wordmark is the text `OficinaTFE`; it accompanies the logo on desktop and in the login view.
+- Use the logo alone in compact rails where the wordmark would compete with navigation.
+
+## 3. Design principles
+
+1. **Hierarchy before decoration.** Page title, role context, and primary task come first. Cards and ornamental blocks never compete with the work.
+2. **Useful density.** Academic administration benefits from compact, scannable data. Keep tables and forms readable; density is not permission for tiny text.
+3. **Mobile is a first-class workspace.** Do not merely stack desktop columns. Navigation, tables, filters, forms, and login have dedicated mobile behaviour.
+4. **Role-sensitive navigation.** Administration sees the full rail; students see a short, personal rail. Never expose administrative sections to students.
+5. **Calm surfaces, clear states.** Warm paper, quiet lines, explicit status labels and visible focus. Colour supports meaning but is never the only signal.
+6. **One design system.** Page-specific requests must reuse these tokens and primitives. Do not introduce one-off colours, type scales, or navigation patterns.
+
+## 4. Colour tokens
+
+The exact corporate blue is used for the institutional mark and decorative accents. For small text and primary actions use the darker derivative to preserve contrast.
+
+| Token | Value | Use |
+|---|---|---|
+| `--ink` | `#13252C` | Primary text, dark rails, strong surfaces |
+| `--ink-2` | `#213841` | Secondary dark surfaces |
+| `--paper` | `#F2EEE4` | Main application background |
+| `--paper-2` | `#E8E2D5` | Recessed or tonal areas |
+| `--surface` | `#FFFDF8` | Cards, forms, tables |
+| `--line` | `#D7D0C1` | Hairline borders and separators |
+| `--muted` | `#647078` | Secondary text and metadata |
+| `--corporate` | `#0077C8` | UPC mark reference and decorative accent |
+| `--accent` | `#005A9C` | Accessible primary text links and actions |
+| `--accent-dark` | `#00446F` | Hover/active primary action |
+| `--accent-soft` | `#DCEEFC` | Institutional highlight and avatar backgrounds |
+| `--clay` | `#A44A2A` | Editorial accent, current step, focus ring |
+| `--clay-soft` | `#F4E3DA` | Warm highlight surface |
+| `--ok` | `#2E6B4F` | Success text and indicators |
+| `--ok-soft` | `#E1EFE7` | Success background |
+| `--amber` | `#84621D` | Warning text and indicators |
+| `--amber-soft` | `#F8EED8` | Warning background |
+| `--danger` | `#8B2F3D` | Error and destructive text |
+| `--danger-soft` | `#F8E3E6` | Error background |
+
+Rules:
+
+- Do not use `#0077C8` for small text or as a primary-button background without checking contrast.
+- Use the blue family for institutional identity, primary actions, active navigation, and focus-adjacent accents.
+- Use clay for the current process step and editorial emphasis; do not use it for destructive actions.
+- Status always includes text, not only a coloured dot or badge.
+
+## 5. Typography
+
+- **Display serif:** headings, page titles, key dates, and prominent numbers. System stack:
+  `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif`.
+- **UI sans:** body, controls, tables, labels:
+  `"Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif`.
+- **Mono:** identifiers, schema revisions, tokens, and code:
+  `"SFMono-Regular", Consolas, "Liberation Mono", monospace`.
+- Body text: 15 px / 1.55.
+- Page title: 30–46 px desktop, 26–30 px mobile, serif, tight but readable line-height.
+- Table body: 13 px minimum in production; metadata and labels 11–12 px with adequate contrast.
+- Do not use continuous text below 12 px.
+- Use uppercase labels sparingly: 10–11 px, letter-spaced, for section kickers and table headers.
+
+## 6. Shape, spacing, and focus
+
+- Spacing scale: `4 / 8 / 12 / 16 / 24 / 32 / 48`.
+- Radii: 4–6 px for controls and cards; avoid pill-shaped buttons except status/filter chips.
+- Borders: 1 px hairlines using `--line`; reserve shadow for floating surfaces, drawers, and modals.
+- Primary/secondary buttons: minimum 40 px desktop, 44 px mobile.
+- Focus ring: 3 px `--clay`, 3 px offset, visible on every interactive element.
+- Touch targets: at least 44 × 44 px in mobile layouts.
+- Transitions: 120–180 ms and disabled under `prefers-reduced-motion`.
+
+## 7. App shell and navigation
+
+### Desktop administration
+
+- Persistent left rail, 218 px.
+- Dark ink surface with light text.
+- Group labels in small uppercase text.
+- Active item uses a quiet highlight and a 2 px light-blue edge.
+- Page top bar: breadcrumb, current academic context, account avatar.
+- Main content width: up to 1240 px with 27–32 px page padding.
+
+### Desktop student
+
+- Slim rail, 76 px, so the main workspace keeps its width.
+- Logo only at the top.
+- Exactly three primary entries: **Inici**, **TFE**, **Docs**.
+- Icon plus short label; full label available through `aria-label` and `title`.
+- No administrative groups, no “El meu espai” heading, no secondary card in the rail.
+- Account avatar at the bottom.
+
+### Mobile
+
+- Top app bar of 52–56 px with the UPC logo and `OficinaTFE`.
+- Hamburger opens a drawer; do not wrap navigation into multiple rows above the page.
+- The page title and the primary action appear before secondary content.
+- Login shows the form first; intro and help copy come after the form or behind a disclosure.
+- Filters become a horizontal scroll row or a filter drawer.
+- Provide safe-area padding for notched devices.
+- No horizontal table scrolling as the primary mobile pattern.
+
+Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navigation and single-column forms, 430 px for compact rail/action adjustments.
+
+## 8. Shared component directives
+
+### Page header
+
+- The current page title belongs in the application top bar as the single `h1`; the rail provides global navigation.
+- Do not repeat the rail's first-level navigation as a tab row. Keep only the second-level tabs that select a sub-view, such as teacher/student/external or year/term/degree.
+- Do not add a hero, kicker, and description above every operational page. Start with the work: filters, tabs, table, form, or empty state.
+- Use a compact context line only when it changes the user's decision; omit descriptions that merely restate the page title.
+- Primary actions belong near the object they affect; on mobile they follow the data rather than preceding it.
+- Avoid repeating the same title in a header and a card.
+
+### Buttons and links
+
+- Primary: accessible blue fill, white text.
+- Secondary: transparent/white surface, hairline border, ink text.
+- Destructive: danger text, danger border, never filled by default.
+- Text links: blue; use an arrow only when it communicates navigation.
+- Do not use a card as a button unless the whole card has an accessible interactive role.
+
+### Data tables and records
+
+- Desktop: hairline rows, compact 13 px body, uppercase 10–11 px headers, sticky header where the dataset is long.
+- Row actions stay in the final column; destructive actions require confirmation.
+- Mobile: replace the table with labelled record cards. Every card shows the primary identifier, status, and the two or three fields needed to decide the next action.
+- Never hide the only path to an action inside a hover-only element.
+
+### Forms
+
+- One column on mobile; two columns only when fields are genuinely related.
+- Labels above fields, help text below, errors adjacent to the field and summarized at the top.
+- Required fields are explicit; optional fields say “optional”.
+- Long forms use a clear primary action area; do not rely on a button buried below an unbounded list.
+- Validation errors use the shared localized problem renderer; no raw server detail.
+
+### Status and metadata
+
+- Status is a small badge with text and a subtle background; include a dot only as a secondary cue.
+- Role scopes use short text chips, for example `Coordinadora · GINF · MINF`.
+- Technical identifiers use mono and secondary colour.
+- Never render the optimistic-concurrency `version` in user-facing tables or forms. It is an implementation detail: keep it in React state and API payloads, and surface conflicts through the localized stale-version message.
+- On `409 STALE_VERSION`, refetch the affected list and close the stale editor. Tell the user that unsaved changes were not applied, then let them reopen the current record. Do not ask the user to edit or compare a hidden version number.
+- A status column contains status only; do not append internal version numbers or unrelated metadata to the badge.
+
+### Login
+
+- Desktop: split layout with a dark institutional panel and the form on a warm surface.
+- Mobile: logo and form first; no long introductory block before the fields.
+- Use the corporate user ID, not email, as the login label.
+- Secondary links: activation and password reset, below the primary action.
+
+## 9. Accessibility and internationalization
+
+- All user-facing strings go through the Catalan/English resources; no hardcoded copy.
+- Catalan is the default; English is the fallback and must remain complete.
+- Error messages use stable problem codes and localized field messages; never render raw API `detail` text.
+- Maintain minimum contrast for small text and controls.
+- Keep keyboard navigation, skip links, visible focus, reduced motion, and labelled controls.
+- Do not rely on colour alone for status or errors.
+- Test at 390 px, 768 px, and 1440 px widths.
+- Run the frontend lint, typecheck, unit tests, OpenAPI/client check, and build for every frontend change.
+
+## 10. Page-specific work
+
+This guide fixes the visual language, shell, tokens, and shared primitives. It intentionally does not fix every page layout.
+
+Page-specific discussions may adjust:
+
+- information architecture and section order;
+- which fields appear in a table or card;
+- the exact primary action and workflow copy;
+- role-specific navigation entries beyond the agreed student rail;
+- empty, loading, permission, and error copy.
+
+They must not introduce:
+
+- a different palette or type scale;
+- a second navigation pattern on the same viewport;
+- raw unstyled tables on mobile;
+- new one-off button or status styles;
+- unlocalized strings or raw API errors.
+
+When a page needs a new component, define it in the shared component layer and add it to this guide after review.
+
+## 11. Reference artifact
+
+Open the visual reference:
+
+- [Full reference](design/frontend-style-reference.html)
+- [Student, desktop](design/frontend-style-reference.html?screen=student&viewport=desktop)
+- [Student, mobile](design/frontend-style-reference.html?screen=student&viewport=mobile)
+- [People, mobile cards](design/frontend-style-reference.html?screen=people&viewport=mobile)
+- [Login](design/frontend-style-reference.html?screen=login&viewport=mobile)
+
+The artifact is a visual prototype, not a production page specification. It demonstrates the shell, palette, type, table-to-card behaviour, role rail, and mobile form rules.
+
+## 12. Application order
+
+1. Introduce tokens and typography.
+2. Replace the shell and navigation with the desktop rail/mobile drawer.
+3. Build shared page header, table, record card, form, status, and alert primitives.
+4. Apply the primitives to login, home, people, accounts, reference data, and outbox.
+5. Review each page visually at desktop and mobile widths; discuss page-specific changes separately.
+6. Keep backend contracts and authorization behavior unchanged unless a page requirement explicitly requires an API change.

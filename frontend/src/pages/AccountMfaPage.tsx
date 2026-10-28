@@ -17,7 +17,6 @@ export function AccountMfaPage() {
   const { t } = useI18n();
   const [material, setMaterial] = useState<SetupMaterial | null>(null);
   const [code, setCode] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<Error | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,36 +69,8 @@ export function AccountMfaPage() {
     }
   }
 
-  async function disableMfa(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const { data, error: problem, response } = await api.POST("/api/v1/auth/mfa/disable", {
-        body: { current_password: password, code },
-      });
-      if (!data) {
-        throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
-      }
-      setSession(data);
-      setPassword("");
-      setCode("");
-      setSuccess(t("mfa.disabledSuccess"));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught : new LocalizedError(t("mfa.disableFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <section className="page-stack">
-      <div className="hero">
-        <p className="eyebrow">{t("mfa.eyebrow")}</p>
-        <h1>{t("mfa.title")}</h1>
-        <p className="lede">{t("mfa.lede")}</p>
-      </div>
-
       <div className="content-grid">
         <article className="panel">
           {error ? <ProblemAlert error={error} /> : null}
@@ -118,37 +89,7 @@ export function AccountMfaPage() {
                 </div>
                 <span className="status-badge status-badge-ok">{t("mfa.protected")}</span>
               </div>
-              {superuser ? (
-                <p>{t("mfa.superuserCannotDisable")}</p>
-              ) : (
-                <form className="form-stack" onSubmit={disableMfa}>
-                  <p>{t("mfa.disableIntro")}</p>
-                  <label>
-                    <span>{t("mfa.currentPassword")}</span>
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <span>{t("mfa.code")}</span>
-                    <input
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      pattern="[0-9 ]{6,12}"
-                      required
-                      value={code}
-                      onChange={(event) => setCode(event.target.value)}
-                    />
-                  </label>
-                  <button className="button button-secondary" type="submit" disabled={busy}>
-                    {t("mfa.disable")}
-                  </button>
-                </form>
-              )}
+              <p>{superuser ? t("mfa.superuserCannotDisable") : t("mfa.managedByAdmin")}</p>
             </>
           ) : material ? (
             <form className="form-stack" onSubmit={enableMfa}>
@@ -184,14 +125,21 @@ export function AccountMfaPage() {
                 {busy ? t("common.verifying") : t("mfa.enable")}
               </button>
             </form>
-          ) : (
+          ) : session.user.mfa_required ? (
             <>
               <p className="panel-kicker">{t("mfa.step1")}</p>
               <h2>{t("mfa.startTitle")}</h2>
+              <p>{t("mfa.requiredByPolicy")}</p>
               <p>{t("mfa.startBody")}</p>
               <button className="button" type="button" onClick={() => void startSetup()} disabled={busy}>
                 {busy ? t("common.starting") : t("mfa.start")}
               </button>
+            </>
+          ) : (
+            <>
+              <p className="panel-kicker">{t("mfa.statusEyebrow")}</p>
+              <h2>{t("mfa.notRequiredTitle")}</h2>
+              <p>{t("mfa.notRequiredBody")}</p>
             </>
           )}
         </article>

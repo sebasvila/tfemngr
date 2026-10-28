@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from backend import __version__
-from backend.api.deps import get_app_settings
+from backend.api.deps import get_app_settings, require_superuser
 from backend.platform.errors import problem_document
 from backend.shared.time import utc_now
 
@@ -32,7 +32,10 @@ class SystemInfo(BaseModel):
     summary="System and API version information",
     responses={500: problem_document(500, "The API could not produce version information.")},
 )
-def system_info(request: Request) -> SystemInfo:
+def system_info(
+    request: Request,
+    _actor: Annotated[object, Depends(require_superuser)],
+) -> SystemInfo:
     """Return the deployment identity and the server's UTC clock."""
 
     app_settings = get_app_settings(request)

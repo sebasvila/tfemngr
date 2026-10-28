@@ -14,7 +14,6 @@ from backend.api.deps import (
     get_request_context,
     no_store,
     require_csrf,
-    require_full_csrf,
     set_session_cookies,
 )
 from backend.config import Settings
@@ -23,7 +22,6 @@ from backend.modules.identity.schemas import (
     LocaleUpdateRequest,
     LoginRequest,
     MfaCodeRequest,
-    MfaDisableRequest,
     MfaSetupResponse,
     PasswordChangeRequest,
     ResetPasswordRequest,
@@ -219,26 +217,4 @@ def verify_mfa(
     """Elevate a password-authenticated session after TOTP verification."""
 
     updated = auth.verify_mfa(actor, code=payload.code, context=context)
-    return session_state(updated)
-
-
-@router.post(
-    "/mfa/disable",
-    response_model=SessionState,
-    summary="Disable optional TOTP multi-factor authentication",
-)
-def disable_mfa(
-    payload: MfaDisableRequest,
-    actor: Annotated[Actor, Depends(require_full_csrf)],
-    auth: Annotated[AuthService, Depends(get_auth_service)],
-    context: Annotated[RequestContext, Depends(get_request_context)],
-) -> SessionState:
-    """Disable MFA for a non-superuser after password and TOTP re-authentication."""
-
-    updated = auth.disable_mfa(
-        actor,
-        current_password=payload.current_password,
-        code=payload.code,
-        context=context,
-    )
     return session_state(updated)

@@ -1,22 +1,65 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import {
   canReadFoundation,
   hasAdminRole,
+  isSuperuser,
   nextStepPath,
   useAuth,
 } from "../auth/session";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useI18n } from "../i18n";
+import type { TranslationKey } from "../i18n/resources";
+
+const PAGE_LABELS: Record<string, TranslationKey> = {
+  "/": "nav.home",
+  "/login": "auth.signIn",
+  "/activate": "token.activate.title",
+  "/reset-password": "token.reset.title",
+  "/mfa": "mfaVerify.title",
+  "/admin/users": "adminUsers.title",
+  "/admin/reference": "reference.title",
+  "/admin/people": "people.title",
+  "/admin/outbox": "outbox.title",
+  "/account/password": "password.title",
+  "/account/mfa": "mfa.title",
+};
+
+function CompactNavIcon({ name }: { name: "home" | "security" }) {
+  if (name === "home") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+      </svg>
+    );
+  }
+  if (name === "security") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3 5 6v5c0 4.3 2.8 8.2 7 10 4.2-1.8 7-5.7 7-10V6z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    );
+  }
+  return null;
+}
+
 
 export function Layout() {
   const { session, logout } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutRequested, setSignOutRequested] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!signOutRequested || session) {
@@ -41,120 +84,215 @@ export function Layout() {
   }
 
   const admin = session ? hasAdminRole(session.user) : false;
+  const superuser = session ? isSuperuser(session.user) : false;
   const foundationReader = session ? canReadFoundation(session.user) : false;
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
+  const compact = Boolean(session && !foundationReader);
+  const pageLabel = PAGE_LABELS[location.pathname] ?? "nav.home";
+  const accountLabel = session?.user.display_name ?? "";
 
-  return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">
-        {t("nav.skip")}
-      </a>
-      <header className="site-header">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            TF
-          </span>
-          <div>
-            <p className="brand-name">TFEMngr</p>
-            <p className="brand-subtitle">{t("app.brandSubtitle")}</p>
-          </div>
-        </div>
-        <nav aria-label={t("nav.primary")}>
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
-          >
-            {t("nav.system")}
+  const navLink = ({ isActive }: { isActive: boolean }) =>
+    `nav-link${isActive ? " is-active" : ""}`;
+
+  const primaryNav = (
+    <nav id="app-sidebar-nav" className={`app-nav${compact ? " compact" : ""}`} aria-label={t("nav.primary")}>
+      {!compact ? <p className="nav-group-label">{t("nav.workspace")}</p> : null}
+      <NavLink to="/" end className={navLink} title={compact ? t("nav.home") : undefined}>
+        {compact ? <CompactNavIcon name="home" /> : null}
+        <span>{t("nav.home")}</span>
+      </NavLink>
+
+      {session?.next_step ? (
+        <NavLink to={stepPath} className={navLink}>
+          {compact ? <CompactNavIcon name="home" /> : null}
+          <span>{t("nav.securitySetup")}</span>
+        </NavLink>
+      ) : null}
+
+      {fullSession && foundationReader ? (
+        <>
+          {!compact ? <p className="nav-group-label">{t("nav.adminSections")}</p> : null}
+          <NavLink to="/admin/reference" className={navLink}>
+
+            <span>{t("nav.reference")}</span>
           </NavLink>
-          {session?.next_step ? (
-            <NavLink
-              to={stepPath}
-              className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
-            >
-              {t("nav.securitySetup")}
-            </NavLink>
-          ) : null}
-          {fullSession && foundationReader ? (
-            <>
-              <NavLink
-                to="/admin/reference"
-                className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
-              >
-                {t("nav.reference")}
-              </NavLink>
-              <NavLink
-                to="/admin/people"
-                className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
-              >
-                {t("nav.people")}
-              </NavLink>
-            </>
-          ) : null}
-          {fullSession && admin ? (
-            <>
-              <NavLink
-                to="/admin/outbox"
-                className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
-              >
-                {t("nav.outbox")}
-              </NavLink>
-              <NavLink
-                to="/admin/users"
-                className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
-              >
-                {t("nav.accounts")}
-              </NavLink>
-            </>
-          ) : null}
-          {session ? (
-            <NavLink
-              to="/account/mfa"
-              className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}
-            >
-              {t("nav.security")}
-            </NavLink>
-          ) : null}
-          <a className="nav-link" href="/api/docs">
-            {t("nav.api")}
-          </a>
-        </nav>
-        <div className="header-account">
-          <LocaleSwitcher />
-          {session ? (
-            <>
-              <span title={session.user.email}>{session.user.display_name}</span>
-              <button
-                type="button"
-                className="button button-small button-secondary"
-                onClick={() => void signOut()}
-                disabled={signingOut}
-              >
-                {signingOut ? t("auth.signingOut") : t("auth.signOut")}
-              </button>
-            </>
-          ) : (
+          <NavLink to="/admin/people" className={navLink}>
+
+            <span>{t("nav.people")}</span>
+          </NavLink>
+        </>
+      ) : null}
+
+      {fullSession && admin ? (
+        <>
+          <NavLink to="/admin/outbox" className={navLink}>
+            <span>{t("nav.outbox")}</span>
+          </NavLink>
+          <NavLink to="/admin/users" className={navLink}>
+            <span>{t("nav.accounts")}</span>
+          </NavLink>
+        </>
+      ) : null}
+
+      {session ? (
+        <NavLink to="/account/mfa" className={navLink} title={compact ? t("nav.security") : undefined}>
+          {compact ? <CompactNavIcon name="security" /> : null}
+          <span>{t("nav.security")}</span>
+        </NavLink>
+      ) : null}
+
+      {superuser ? (
+        <a className="nav-link nav-api-link" href="/api/docs">
+          <span>{t("nav.api")}</span>
+        </a>
+      ) : null}
+    </nav>
+  );
+
+  if (!session) {
+    return (
+      <div className="app-shell public-shell">
+        <a className="skip-link" href="#main-content">
+          {t("nav.skip")}
+        </a>
+        <header className="public-header">
+          <NavLink className="brand" to="/" aria-label={t("app.name")}>
+            <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
+            <span>
+              <span className="brand-name">{t("app.name")}</span>
+              <span className="brand-subtitle">{t("app.brandSubtitle")}</span>
+            </span>
+          </NavLink>
+          <div className="header-account">
+            <LocaleSwitcher />
             <NavLink className="button button-small" to="/login">
               {t("auth.signIn")}
             </NavLink>
-          )}
+          </div>
+        </header>
+        {error ? (
+          <p className="header-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <main id="main-content" className="public-main">
+          <Outlet />
+        </main>
+        <footer className="site-footer">
+          <p>{t("app.footerPhase")}</p>
+        </footer>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`app-shell${compact ? " is-compact" : ""}`}>
+      <a className="skip-link" href="#main-content">
+        {t("nav.skip")}
+      </a>
+      <button
+        className={`nav-overlay${mobileNavOpen ? " is-open" : ""}`}
+        type="button"
+        aria-label={t("common.cancel")}
+        onClick={() => setMobileNavOpen(false)}
+      />
+      <aside className={`app-sidebar${compact ? " compact" : ""}${mobileNavOpen ? " is-open" : ""}`}>
+        <div className="sidebar-head">
+          <NavLink className="brand" to="/" aria-label={t("app.name")}>
+            <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
+            {!compact ? (
+              <span>
+                <span className="brand-name">{t("app.name")}</span>
+                <span className="brand-subtitle">{t("app.brandSubtitle")}</span>
+              </span>
+            ) : null}
+          </NavLink>
+          <button
+            className="sidebar-close"
+            type="button"
+            aria-label={t("common.cancel")}
+            onClick={() => setMobileNavOpen(false)}
+          >
+            ×
+          </button>
         </div>
-      </header>
-      {error ? (
-        <p className="header-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+        {primaryNav}
+        <div className="sidebar-bottom">
+          {!compact ? (
+            <div className="sidebar-user">
+              <span className="avatar" aria-hidden="true">
+                {accountLabel.slice(0, 2).toUpperCase()}
+              </span>
+              <span>
+                <strong>{accountLabel}</strong>
+                <small>{session.user.login_id}</small>
+              </span>
+            </div>
+          ) : (
+            <span className="avatar sidebar-avatar" title={accountLabel} aria-hidden="true">
+              {accountLabel.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+          <button
+            type="button"
+            className="sidebar-signout"
+            onClick={() => void signOut()}
+            disabled={signingOut}
+            title={signingOut ? t("auth.signingOut") : t("auth.signOut")}
+          >
+            <span aria-hidden="true">↪</span>
+            {!compact ? (signingOut ? t("auth.signingOut") : t("auth.signOut")) : null}
+          </button>
+        </div>
+      </aside>
 
-      <main id="main-content" className="main-content">
-        <Outlet />
-      </main>
-
-      <footer className="site-footer">
-        <p>{t("app.footerPhase")}</p>
-        <p>{t("app.footerApi")}</p>
-      </footer>
+      <div className="app-main">
+        <header className="app-topbar">
+          <div className="topbar-leading">
+            <button
+              className="mobile-menu-button"
+              type="button"
+              aria-label={t("nav.primary")}
+              aria-expanded={mobileNavOpen}
+              aria-controls="app-sidebar-nav"
+              onClick={() => setMobileNavOpen((current) => !current)}
+            >
+              <span aria-hidden="true">☰</span>
+            </button>
+            <NavLink className="mobile-brand" to="/" aria-label={t("app.name")}>
+              <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
+              <span>{t("app.name")}</span>
+            </NavLink>
+            <div className="breadcrumb">
+              <span>{t("app.name")}</span>
+              <i aria-hidden="true">/</i>
+              {location.pathname === "/" || location.pathname === "/mfa" ? (
+                <strong>{t(pageLabel)}</strong>
+              ) : (
+                <h1 className="topbar-title">{t(pageLabel)}</h1>
+              )}
+            </div>
+          </div>
+          <div className="topbar-actions">
+            <LocaleSwitcher />
+            <span className="topbar-avatar" title={session.user.email} aria-hidden="true">
+              {accountLabel.slice(0, 2).toUpperCase()}
+            </span>
+          </div>
+        </header>
+        {error ? (
+          <p className="header-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <main id="main-content" className="main-content">
+          <Outlet />
+        </main>
+        <footer className="site-footer">
+          <p>{t("app.footerPhase")}</p>
+        </footer>
+      </div>
     </div>
   );
 }

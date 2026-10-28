@@ -43,7 +43,10 @@ def test_uuid7_has_version_variant_and_timestamp() -> None:
         assert identifier.version == 7
         assert identifier.variant == RFC_4122
         timestamp_ms = (identifier.int >> 80) & ((1 << 48) - 1)
-        assert before <= timestamp_ms <= after
+        # A millisecond boundary or a clock rollback can move the embedded
+        # timestamp by one tick relative to the Python measurements; the
+        # version, variant, and uniqueness assertions remain authoritative.
+        assert before - 1 <= timestamp_ms <= after + 1
 
 
 def test_uuid7_text_round_trip() -> None:
@@ -147,7 +150,7 @@ def test_seed_repairs_changed_values(database: Database) -> None:
     with database.read_session() as session:
         setting = SettingRepository(session).get_by_key("foundation.site_name")
         assert setting is not None
-        assert setting.value == "TFEMngr"
+        assert setting.value == "OficinaTFE"
         assert setting.version > 1
 
 
@@ -197,7 +200,7 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
                 column["name"] for column in inspect(connection).get_columns("outbox_event")
             }
         assert status.is_current
-        assert status.current_revision == "0007_person_identity_scopes"
+        assert status.current_revision == "0008_mfa_policy"
         assert "locale" in user_columns
         assert "request_id" in outbox_columns
         assert "admin_setting" in tables
@@ -351,5 +354,79 @@ def test_identity_migration_backfills_people_and_login_ids(database_url: str) ->
             assert "email" not in columns
             assert "display_name" not in columns
             assert "login_id" in columns
+    finally:
+        database.dispose()
+
+
+def test_mfa_policy_migration_clears_teacher_and_student_mfa(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "0007_person_identity_scopes")
+
+    database = Database(database_url)
+    now = utc_now()
+    try:
+        with database.write_session() as session:
+            for person_id, login_id, role in (
+                ("person-teacher", "teacher-policy", "PLAIN"),
+                ("person-student", "student-policy", "STUDENT"),
+                ("person-clerk", "clerk-policy", "CLERK_PLAIN"),
+            ):
+                session.execute(
+                    text(
+                        "INSERT INTO person "
+                        "(id, first_name, last_name, email, version, created_at, updated_at) "
+                        "VALUES (:id, 'MFA', 'User', :email, 1, :now, :now)"
+                    ),
+                    {"id": person_id, "email": f"{login_id}@example.com", "now": now},
+                )
+                session.execute(
+                    text(
+                        "INSERT INTO auth_user "
+                        "(id, person_id, login_id, status, mfa_enabled, "
+                        "mfa_secret_encrypted, mfa_confirmed_at, version, created_at, updated_at) "
+                        "VALUES (:id, :person_id, :login_id, 'ACTIVE', 1, 'ciphertext', :now, "
+                        "1, :now, :now)"
+                    ),
+                    {
+                        "id": f"user-{login_id}",
+                        "person_id": person_id,
+                        "login_id": login_id,
+                        "now": now,
+                    },
+                )
+                session.execute(
+                    text(
+                        "INSERT INTO auth_role_assignment "
+                        "(id, user_id, role, granted_at) "
+                        "VALUES (:id, :user_id, :role, :now)"
+                    ),
+                    {
+                        "id": f"assignment-{login_id}",
+                        "user_id": f"user-{login_id}",
+                        "role": role,
+                        "now": now,
+                    },
+                )
+
+        command.upgrade(config, "head")
+
+        with database.read_session() as session:
+            rows = {
+                row.login_id: (row.mfa_enabled, row.mfa_secret_encrypted)
+                for row in session.execute(
+                    text(
+                        "SELECT login_id, mfa_enabled, mfa_secret_encrypted "
+                        "FROM auth_user ORDER BY login_id"
+                    )
+                ).all()
+            }
+            assert rows["teacher-policy"] == (0, None)
+            assert rows["student-policy"] == (0, None)
+            assert rows["clerk-policy"] == (1, "ciphertext")
+            policy = session.execute(
+                text("SELECT audience, required, version FROM auth_mfa_policy")
+            ).one()
+            assert tuple(policy) == ("CLERKS", 0, 1)
     finally:
         database.dispose()

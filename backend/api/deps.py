@@ -106,7 +106,13 @@ def require_full_actor(actor: Annotated[Actor, Depends(get_current_actor)]) -> A
             code=ErrorCode.PASSWORD_CHANGE_REQUIRED,
             detail="Change the password before continuing.",
         )
-    if not actor.session.mfa_verified or (actor.is_superuser and not actor.user.mfa_enabled):
+    if actor.mfa_required and not actor.user.mfa_enabled:
+        raise ProblemException(
+            status_code=403,
+            code=ErrorCode.MFA_REQUIRED,
+            detail="Complete multi-factor setup before continuing.",
+        )
+    if actor.user.mfa_enabled and not actor.session.mfa_verified:
         raise ProblemException(
             status_code=403,
             code=ErrorCode.MFA_REQUIRED,
@@ -226,3 +232,17 @@ def actor_has_role(actor: Actor, role: Role) -> bool:
     """Return whether an actor has a role. Kept next to authorization helpers."""
 
     return role in actor.roles
+
+
+def require_superuser(
+    actor: Annotated[Actor, Depends(require_full_actor)],
+) -> Actor:
+    """Restrict technical surfaces to a fully authenticated superuser."""
+
+    if not actor.is_superuser:
+        raise ProblemException(
+            status_code=403,
+            code=ErrorCode.NOT_AUTHORIZED,
+            detail="You do not have permission to access the API reference.",
+        )
+    return actor

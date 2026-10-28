@@ -9,7 +9,6 @@ import { CrudPanel, type ResourceConfig } from "./CrudPanel";
 import { asString, type FormValues } from "./form";
 import { fetchResourceList } from "./api";
 import { toDateTimeInput } from "./format";
-import { FoundationTabs } from "./shared";
 
 type AcademicYear = components["schemas"]["AcademicYearRead"];
 type Term = components["schemas"]["TermRead"];
@@ -500,12 +499,6 @@ export function ReferenceDataPage() {
 
   return (
     <section className="page-stack">
-      <div className="hero">
-        <p className="eyebrow">{t("reference.eyebrow")}</p>
-        <h1>{t("reference.title")}</h1>
-        <p className="lede">{t("reference.lede")}</p>
-      </div>
-      <FoundationTabs />
       <div className="tab-row" aria-label={t("reference.tabsLabel")}>
         {(Object.keys(tabLabels) as Tab[]).map((key) => (
           <button

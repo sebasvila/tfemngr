@@ -7,7 +7,7 @@ import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { formatSchoolDateTime } from "../i18n/format";
 import type { TranslationKey } from "../i18n/resources";
-import { FoundationTabs, Pagination, ResourceTable } from "./foundation/shared";
+import { Pagination, ResourceTable } from "./foundation/shared";
 import { LocalizedError } from "../errors";
 
 type OutboxEvent = components["schemas"]["OutboxEventRead"];
@@ -139,12 +139,6 @@ export function OutboxPage() {
 
   return (
     <section className="page-stack">
-      <div className="hero">
-        <p className="eyebrow">{t("outbox.eyebrow")}</p>
-        <h1>{t("outbox.title")}</h1>
-        <p className="lede">{t("outbox.lede")}</p>
-      </div>
-      <FoundationTabs />
 
       {error ? <ProblemAlert error={error} /> : null}
       {notice ? <p className="form-success">{notice}</p> : null}
@@ -236,21 +230,23 @@ export function OutboxPage() {
               >
                 {list.items.map((event) => (
                   <tr key={event.id}>
-                    <td>{formatSchoolDateTime(event.created_at, locale)}</td>
-                    <td>
+                    <td data-label={t("outbox.created")}>
+                      {formatSchoolDateTime(event.created_at, locale)}
+                    </td>
+                    <td data-label={t("outbox.event")}>
                       <strong>{formatEventLabel(event)}</strong>
                       <span className="cell-subtitle break-code">{event.id}</span>
                     </td>
-                    <td>{event.recipient ?? "—"}</td>
-                    <td>
+                    <td data-label={t("outbox.recipientHeader")}>{event.recipient ?? "—"}</td>
+                    <td data-label={t("outbox.attempts")}>
                       {event.attempts} / {event.max_attempts}
                     </td>
-                    <td>
+                    <td data-label={t("outbox.status")}>
                       <span className={statusTone(event.status)}>
                         {t(OUTBOX_STATUS_KEYS[event.status])}
                       </span>
                     </td>
-                    <td>
+                    <td data-label={t("outbox.reason")}>
                       {event.last_error ? (
                         <span className="inline-error break-code">{event.last_error}</span>
                       ) : (

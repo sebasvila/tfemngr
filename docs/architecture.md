@@ -980,7 +980,7 @@ Conventions:
 - Staff accounts are created and managed through the application's administration interface. Each staff account also has a `Person` record. The first deployment starts with a single **superuser** who bootstraps the system; subsequent superusers, clerk accounts, and role assignments are audited. At least one active superuser must always remain; deactivating the last one is rejected. Until a second privileged account exists, four-eyes corrections remain unavailable rather than being silently downgraded.
 - <mark class="revision">Teacher contextual roles—advisor, co-advisor, tutor, committee president, and committee vocal—are relationships on the thesis, supervisor, and committee records, not entries in the authentication role catalogue. Adding them to `Role` would confuse account authorization with per-thesis responsibility.</mark>
 - Sessions are server-side in SQLite and can be revoked. The browser receives an HttpOnly, Secure, SameSite session cookie; CSRF protection is required for cookie-authenticated mutations.
-- Authentication endpoints are rate-limited and temporarily locked after repeated failures. TOTP-based MFA is supported for privileged roles and required for superusers and recommended for clerk administrators and vice-deans.
+- Authentication endpoints are rate-limited and temporarily locked after repeated failures. <mark class="revision">TOTP is mandatory for superusers. A single superuser-controlled policy applies MFA to the clerk cohort (clerks, vice-deans, and degree coordinators); teachers and students never use MFA.</mark>
 - A future corporate OIDC integration is an adapter, not a redesign. It links an existing person to an external subject after verified-email or administrator confirmation, and maps directory groups to the same role assignments.
 - External persons are accountless `Person` rows with an external-person profile. If an email is recorded, they may receive configured notifications only.
 
@@ -1127,7 +1127,7 @@ The default operational retention window is moderate—about five academic years
 - TLS everywhere; HSTS, content security policy, and standard security headers at the reverse proxy.
 - CORS restricted to the SPA origin; no wildcard origins.
 - Session cookies: HttpOnly, Secure, SameSite; server-side revocation; CSRF tokens for mutations.
-- Passwords: Argon2id, per-user salt, policy checks, rate-limited login, temporary lockout, single-use activation and reset tokens; TOTP MFA is required for superusers and recommended for clerk administrators and vice-deans.
+- Passwords: Argon2id, per-user salt, policy checks, rate-limited login, temporary lockout, single-use activation and reset tokens; <mark class="revision">TOTP MFA is mandatory for superusers and controlled by a global superuser policy for the clerk cohort; teachers and students never use MFA.</mark>
 - Rate limiting on authentication, uploads, public directory, and public KPI endpoints.
 - Input validation at the edge and in the domain; ORM parameters only, no dynamic SQL.
 - File validation, checksum verification, durable write ordering, mandatory-PDF enforcement, and optional antivirus scanning; no executable content served inline. Public downloads are served only through the public projection and a final confidentiality check.
@@ -1266,7 +1266,7 @@ The default operational retention window is moderate—about five academic years
 | Committee rules change | Wrong appointments or constant code changes. | Versioned policy, explicit set-based rules, rule traces, tests per degree level. |
 | No feasible committee | Defence cannot be scheduled. | Diagnostics, clerk task, explicit privileged waiver, solver upgrade path. |
 | Email deliverability or Google quota | Actors miss deadlines. | University Google Education sender, TLS, SPF/DKIM/DMARC at the domain, bounce handling, rate-aware queue, visible delivery status, fallback adapter. |
-| Local account compromise or weak lifecycle | Unauthorized access to sensitive records. | Argon2id, rate limiting, lockout, MFA for privileged roles, audited provisioning, revocation, future OIDC adapter. |
+| Local account compromise or weak lifecycle | Unauthorized access to sensitive records. | Argon2id, rate limiting, lockout, <mark class="revision">mandatory superuser MFA, global clerk-cohort MFA policy</mark>, audited provisioning, revocation, future OIDC adapter. |
 | Superuser misuse or accidental bypass | Unauthorized or inconsistent changes. | Typed audited commands, no generic table editor, invariant checks, four-eyes for sensitive corrections, MFA, alerting. |
 | Single-host operations | Downtime or data loss. | Backups, restore drills, monitoring, documented runbooks, maintenance windows. |
 | Manuscript loss or corruption | Student cannot be evaluated and may miss a deadline. | Durable write ordering, checksums, idempotent retries, versioning, file backups, integrity checks, restore drills. |

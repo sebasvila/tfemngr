@@ -41,6 +41,7 @@ const adminUser = {
   person_version: 1,
   must_change_password: false,
   mfa_enabled: true,
+  mfa_required: true,
   last_login_at: "2026-10-25T20:00:00Z",
   created_at: "2026-10-25T19:00:00Z",
   updated_at: "2026-10-25T20:00:00Z",
@@ -130,7 +131,7 @@ describe("Identity screens", () => {
     expect(
       await screen.findByRole("heading", { name: "Change password" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/temporary password must be replaced/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Current password")).toBeInTheDocument();
   });
 
   it("sends unauthenticated visitors from administration to sign in", async () => {
@@ -165,6 +166,9 @@ describe("Identity screens", () => {
         if (pathname === "/api/v1/admin/roles") {
           return jsonResponse(roles);
         }
+        if (pathname === "/api/v1/admin/mfa-policy") {
+          return jsonResponse({ clerks_required: false, version: 1, updated_at: "2026-10-25T20:00:00Z" });
+        }
         if (pathname === "/api/v1/admin/users") {
           return jsonResponse({ items: [adminUser], total: 1, limit: 25, offset: 0 });
         }
@@ -193,6 +197,7 @@ describe("Identity screens", () => {
       version: 1,
       must_change_password: false,
       mfa_enabled: false,
+      mfa_required: false,
       last_login_at: null,
       created_at: "2026-10-25T20:00:00Z",
       updated_at: "2026-10-25T20:00:00Z",
@@ -209,6 +214,9 @@ describe("Identity screens", () => {
         }
         if (pathname === "/api/v1/admin/roles") {
           return jsonResponse(roles);
+        }
+        if (pathname === "/api/v1/admin/mfa-policy") {
+          return jsonResponse({ clerks_required: false, version: 1, updated_at: "2026-10-25T20:00:00Z" });
         }
         if (pathname === "/api/v1/admin/users" && request.method === "GET") {
           return jsonResponse({

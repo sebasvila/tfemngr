@@ -18,7 +18,7 @@ Protected assets:
 - Audit history and academic reference/people records.
 - Outbox payloads, delivery attempts, and backups.
 - The SQLite database, reserved file volume, backups, and TLS private key.
-- Administrative capabilities: bootstrap, role assignment, account disablement, MFA reset, reference/people mutation, and outbox resend.
+- Administrative capabilities: bootstrap, role assignment, account disablement, <mark class="revision">superuser-only MFA reset and clerk MFA policy</mark>, reference/people mutation, and outbox resend.
 
 Trust boundaries:
 
@@ -40,9 +40,10 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 | CSRF on cookie-authenticated mutation | Session-bound double-submit token required on every mutation; unsafe browser requests must also name an allowed `Origin`/`Referer` | Matrix and identity/reference/outbox tests; `test_cross_origin_unsafe_request_is_rejected`; `require_permission_mutation` |
 | Privilege escalation | <mark class="revision">Code-defined permission matrix and degree-scoped coordinator assignments; clerk admins cannot manage superusers or clerk admins; only superusers grant sensitive roles; global roles cannot carry degree scopes</mark> | `test_role_permissions_and_last_superuser_guard`, `test_authorization_matrix`, <mark class="revision">scope validation tests</mark> |
 | Orphaning the system | Last active superuser cannot be disabled or lose the role | `test_role_permissions_and_last_superuser_guard` |
-| Stolen MFA device | Superuser can reset MFA and revoke sessions | Identity tests and admin UI |
+| Stolen MFA device | <mark class="revision">Only a superuser can reset clerk-cohort MFA and revoke sessions; the next login re-enters the required setup flow.</mark> | Identity tests and admin UI |
 | TOTP secret exposure | Fernet encryption with a key derived from `TFEM_SECRET_KEY`; no plaintext in responses | `test_mfa_secret_is_encrypted_at_rest`, projection security test |
 | Password guessing via MFA path | Password and TOTP failures share account failure state; five TOTP failures revoke the pending session | `test_mfa_verification_and_attempt_limit`, lockout tests |
+| <mark class="revision">MFA scope bypass</mark> | <mark class="revision">Clerk-cohort MFA is a superuser-controlled global policy; teachers/students are never prompted or allowed to enrol; self-enable and self-disable are rejected.</mark> | <mark class="revision">MFA policy and role-cohort tests</mark> |
 | Admin endpoint abuse | Read/manage permissions plus target-role checks; mutations require CSRF | `test_role_permissions_and_last_superuser_guard`, matrix |
 | Unauthorized foundation reads/writes | Explicit `REFERENCE_*` and `PEOPLE_*` permissions on every route and service | `test_authorization_matrix`, `test_reference_and_people_permissions` |
 | Unauthorized outbox/account access | `OUTBOX_*`, `USERS_*`, and `ROLES_*` permissions; outbox/account UI hidden for non-admin roles | Matrix, `test_worker_loop_dispatches_test_email_and_permissions` |
@@ -66,7 +67,7 @@ The code-defined role matrix is:
 | Permission | Superuser | Clerk admin | Clerk | Vice-dean | Teacher | Coordinator | Student |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `USERS_READ` / `USERS_MANAGE` | yes | yes | no | no | no | no | no |
-| `ROLES_MANAGE` | yes | yes | no | no | no | no | no |
+| `ROLES_MANAGE` | yes | yes | no | no | no | no | no |\n| <mark class="revision">`MFA_POLICY_MANAGE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
 | `REFERENCE_READ` | yes | yes | yes | no | no | no | no |
 | `REFERENCE_WRITE` | yes | yes | no | no | no | no | no |
 | `PEOPLE_READ` | yes | yes | yes | no | no | no | no |
@@ -136,7 +137,7 @@ Result: **no lock errors or failed reads** in the local and CI test configuratio
 | Mailpit image uses a development `latest` tag | Low | Mailpit is excluded from production by Compose profile and by application configuration. | Phase 0 maintainers; pin a digest before any non-development use |
 | Backup volume is not application-encrypted | Medium | Accepted for local Phase 0. Protect host/volume encryption and copy verified backups to the school’s encrypted off-host store; application-level encryption is deferred. | Operations; required before production data |
 | `TFEM_SECRET_KEY` rotation requires MFA re-enrolment | Medium | Documented as planned maintenance in the runbook; no key-ring/online re-encryption in Phase 0. | Security owner; revisit before Phase 1 |
-| API docs are reachable through the web edge | Low | They expose the contract, not credentials or data. Disable or restrict `/api/docs` at the edge if the school policy requires it. | Operations; review with deployment policy |
+| <mark class="revision">API docs are restricted to superusers</mark> | <mark class="revision">Resolved</mark> | <mark class="revision">`/api/docs` and `/api/openapi.json` require a fully authenticated superuser session. Public and non-superuser access is rejected by the application.</mark> | <mark class="revision">Identity tests cover unauthenticated, clerk, and superuser access.</mark> |
 | <mark class="revision">Field-level API validation messages are server-authored English</mark> | <mark class="revision">Low</mark> | <mark class="revision">Resolved in the SPA: stable problem codes, known field messages, dynamic validation messages, and unknown field errors are translated or replaced by a localized fallback. The API payload remains English for non-browser clients.</mark> | <mark class="revision">Product/UX; keep translation coverage under review</mark> |
 
 No HIGH or CRITICAL finding is unresolved without an explicit acceptance above. The 44 unfixed Debian findings are the only accepted HIGH set; there are no accepted CRITICAL findings.
@@ -169,5 +170,5 @@ CI gates now include:
 - PostgreSQL portability remains a smoke-profile exercise, not a supported production database yet.
 - No WebAuthn, recovery codes, device/session management, or email delivery of activation/reset tokens in Phase 0.
 - Backups are local-volume artifacts until the operator copies them off-host; encryption and retention policy must be applied operationally.
-- API docs are public by default; deployment policy must decide whether to disable them.
+- <mark class="revision">API docs are protected by superuser authentication; deployment policy may still disable the routes entirely.</mark>
 - <mark class="revision">The remote GitHub Actions workflow passed all jobs on run `40410652469`; local checks, Compose verification, scans, and SBOM generation also passed.</mark>

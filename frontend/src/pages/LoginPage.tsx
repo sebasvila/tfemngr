@@ -50,10 +50,10 @@ export function LoginPage() {
   }
 
   return (
-    <section className="auth-layout">
-      <div className="auth-intro">
-        <p className="eyebrow">{t("login.eyebrow")}</p>
-        <h1>{t("login.title")}</h1>
+    <section className="auth-layout login-layout">
+      <div className="auth-intro login-intro">
+        <p className="eyebrow">{t("app.name")} · {t("app.brandSubtitle")}</p>
+        <p className="login-statement">{t("login.statement")}</p>
         <p className="lede">{t("login.lede")}</p>
         <div className="auth-hint">
           <h2>{t("login.hintTitle")}</h2>
@@ -62,6 +62,10 @@ export function LoginPage() {
       </div>
 
       <div className="auth-card">
+        <div className="auth-card-heading">
+          <p className="eyebrow">{t("login.eyebrow")}</p>
+          <h1>{t("login.title")}</h1>
+        </div>
         <form className="form-stack" onSubmit={onSubmit}>
           {error ? <ProblemAlert error={error} /> : null}
           <label>

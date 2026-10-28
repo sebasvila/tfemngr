@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 FOUNDATION_SETTINGS: tuple[tuple[str, str, str], ...] = (
     (
         "foundation.site_name",
-        "TFEMngr",
+        "OficinaTFE",
         "Name shown by the application shell.",
     ),
     (

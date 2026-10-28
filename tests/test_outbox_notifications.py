@@ -273,7 +273,7 @@ def test_duplicate_enqueue_and_replay_do_not_send_twice(
     assert summary.sent == 1
     assert summary.deduplicated == 0
     assert len(port.sent) == 1
-    assert port.sent[0].subject == "TFEMngr — missatge de prova"
+    assert port.sent[0].subject == "OficinaTFE — missatge de prova"
     assert "missatge de prova" in port.sent[0].text_body
     assert RECIPIENT in port.sent[0].text_body
 
@@ -450,7 +450,7 @@ def test_worker_loop_dispatches_test_email_and_permissions(
         worker.request_stop()
         thread.join(timeout=3)
     assert not thread.is_alive()
-    assert port.sent[0].subject == "TFEMngr — test message"
+    assert port.sent[0].subject == "OficinaTFE — test message"
     assert "This is a test message" in port.sent[0].text_body
 
     completed = clerk_client.get(

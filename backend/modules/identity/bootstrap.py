@@ -116,4 +116,4 @@ def bootstrap_superuser(
                 "roles": [Role.SUPERUSER.value],
             },
         )
-        return user_read(user, {Role.SUPERUSER}, {})
+        return user_read(user, {Role.SUPERUSER}, {}, mfa_required=True)

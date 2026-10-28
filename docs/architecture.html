@@ -2015,7 +2015,7 @@ deploy/
 <li>Staff accounts are created and managed through the application's administration interface. Each staff account also has a <code>Person</code> record. The first deployment starts with a single <strong>superuser</strong> who bootstraps the system; subsequent superusers, clerk accounts, and role assignments are audited. At least one active superuser must always remain; deactivating the last one is rejected. Until a second privileged account exists, four-eyes corrections remain unavailable rather than being silently downgraded.</li>
 <li><mark class="revision">Teacher contextual roles—advisor, co-advisor, tutor, committee president, and committee vocal—are relationships on the thesis, supervisor, and committee records, not entries in the authentication role catalogue. Adding them to <code>Role</code> would confuse account authorization with per-thesis responsibility.</mark></li>
 <li>Sessions are server-side in SQLite and can be revoked. The browser receives an HttpOnly, Secure, SameSite session cookie; CSRF protection is required for cookie-authenticated mutations.</li>
-<li>Authentication endpoints are rate-limited and temporarily locked after repeated failures. TOTP-based MFA is supported for privileged roles and required for superusers and recommended for clerk administrators and vice-deans.</li>
+<li>Authentication endpoints are rate-limited and temporarily locked after repeated failures. <mark class="revision">TOTP is mandatory for superusers. A single superuser-controlled policy applies MFA to the clerk cohort (clerks, vice-deans, and degree coordinators); teachers and students never use MFA.</mark></li>
 <li>A future corporate OIDC integration is an adapter, not a redesign. It links an existing person to an external subject after verified-email or administrator confirmation, and maps directory groups to the same role assignments.</li>
 <li>External persons are accountless <code>Person</code> rows with an external-person profile. If an email is recorded, they may receive configured notifications only.</li>
 </ul>
@@ -2348,7 +2348,7 @@ deploy/
 <li>TLS everywhere; HSTS, content security policy, and standard security headers at the reverse proxy.</li>
 <li>CORS restricted to the SPA origin; no wildcard origins.</li>
 <li>Session cookies: HttpOnly, Secure, SameSite; server-side revocation; CSRF tokens for mutations.</li>
-<li>Passwords: Argon2id, per-user salt, policy checks, rate-limited login, temporary lockout, single-use activation and reset tokens; TOTP MFA is required for superusers and recommended for clerk administrators and vice-deans.</li>
+<li>Passwords: Argon2id, per-user salt, policy checks, rate-limited login, temporary lockout, single-use activation and reset tokens; <mark class="revision">TOTP MFA is mandatory for superusers and controlled by a global superuser policy for the clerk cohort; teachers and students never use MFA.</mark></li>
 <li>Rate limiting on authentication, uploads, public directory, and public KPI endpoints.</li>
 <li>Input validation at the edge and in the domain; ORM parameters only, no dynamic SQL.</li>
 <li>File validation, checksum verification, durable write ordering, mandatory-PDF enforcement, and optional antivirus scanning; no executable content served inline. Public downloads are served only through the public projection and a final confidentiality check.</li>
@@ -2596,7 +2596,7 @@ deploy/
 <tr class="even">
 <td>Local account compromise or weak lifecycle</td>
 <td>Unauthorized access to sensitive records.</td>
-<td>Argon2id, rate limiting, lockout, MFA for privileged roles, audited provisioning, revocation, future OIDC adapter.</td>
+<td>Argon2id, rate limiting, lockout, <mark class="revision">mandatory superuser MFA, global clerk-cohort MFA policy</mark>, audited provisioning, revocation, future OIDC adapter.</td>
 </tr>
 <tr class="odd">
 <td>Superuser misuse or accidental bypass</td>

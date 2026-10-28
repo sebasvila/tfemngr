@@ -36,13 +36,13 @@ TEST_MESSAGE_TEMPLATE = EmailTemplate(
     key=TEST_TEMPLATE_KEY,
     version=TEST_TEMPLATE_VERSION,
     subjects={
-        EmailLocale.CA: "TFEMngr — missatge de prova",
-        EmailLocale.EN: "TFEMngr — test message",
+        EmailLocale.CA: "OficinaTFE — missatge de prova",
+        EmailLocale.EN: "OficinaTFE — test message",
     },
     bodies={
         EmailLocale.CA: (
             "Hola,\n\n"
-            "Aquest és un missatge de prova de TFEMngr. Si el rebeu, la cua "
+            "Aquest és un missatge de prova de OficinaTFE. Si el rebeu, la cua "
             "transaccional i el treballador de correu funcionen correctament.\n\n"
             "Destinatari: {recipient}\n"
             "Data: {sent_at}\n\n"
@@ -50,7 +50,7 @@ TEST_MESSAGE_TEMPLATE = EmailTemplate(
         ),
         EmailLocale.EN: (
             "Hello,\n\n"
-            "This is a test message from TFEMngr. If you receive it, the "
+            "This is a test message from OficinaTFE. If you receive it, the "
             "transactional outbox and the email worker are working correctly.\n\n"
             "Recipient: {recipient}\n"
             "Date: {sent_at}\n\n"
@@ -89,7 +89,7 @@ def render_template(
         )
 
     render_values = {
-        "app_name": "TFEMngr",
+        "app_name": "OficinaTFE",
         "sent_at": (sent_at or utc_now()).isoformat(),
         **variables,
     }

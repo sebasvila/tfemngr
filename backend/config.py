@@ -22,7 +22,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "TFEMngr"
+    app_name: str = "OficinaTFE"
     environment: Literal["development", "test", "staging", "production"] = "development"
     log_level: str = "INFO"
     timezone: str = "Europe/Andorra"

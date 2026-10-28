@@ -7,7 +7,6 @@ import { useI18n } from "../../i18n";
 import { CrudPanel, type ResourceConfig } from "./CrudPanel";
 import { asArray, asBoolean, asString } from "./form";
 import { fetchResourceList } from "./api";
-import { FoundationTabs } from "./shared";
 
 type Degree = components["schemas"]["DegreeRead"];
 type KnowledgeArea = components["schemas"]["KnowledgeAreaRead"];
@@ -420,12 +419,6 @@ export function PeoplePage() {
 
   return (
     <section className="page-stack">
-      <div className="hero">
-        <p className="eyebrow">{t("people.eyebrow")}</p>
-        <h1>{t("people.title")}</h1>
-        <p className="lede">{t("people.lede")}</p>
-      </div>
-      <FoundationTabs />
       <div className="tab-row" aria-label={t("people.tabsLabel")}>
         {(Object.keys(tabLabels) as Tab[]).map((key) => (
           <button

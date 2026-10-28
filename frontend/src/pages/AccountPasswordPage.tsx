@@ -68,16 +68,6 @@ export function AccountPasswordPage() {
 
   return (
     <section className="page-stack">
-      <div className="hero">
-        <p className="eyebrow">{t("password.eyebrow")}</p>
-        <h1>{t("password.title")}</h1>
-        <p className="lede">
-          {session.user.must_change_password
-            ? t("password.ledeRequired")
-            : t("password.ledeOptional")}
-        </p>
-      </div>
-
       <div className="content-grid">
         <article className="panel">
           <form className="form-stack" onSubmit={onSubmit}>

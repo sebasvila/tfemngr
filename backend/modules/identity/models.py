@@ -231,6 +231,36 @@ class RoleAssignmentScope(Base):
         )
 
 
+class MfaPolicy(Base):
+    """Global MFA requirement for a role cohort."""
+
+    __tablename__ = "auth_mfa_policy"
+    __table_args__ = (
+        CheckConstraint("audience IN ('CLERKS')", name="ck_auth_mfa_policy_audience"),
+        CheckConstraint("version >= 1", name="ck_auth_mfa_policy_version"),
+    )
+
+    audience: Mapped[str] = mapped_column(String(32), primary_key=True)
+    required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    updated_by_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return f"MfaPolicy(audience={self.audience!r}, required={self.required!r})"
+
+
 class AuthToken(Base):
     """A single-use activation or password-reset token."""
 

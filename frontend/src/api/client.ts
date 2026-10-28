@@ -68,6 +68,10 @@ export class ApiRequestError extends Error {
   }
 }
 
+export function isStaleVersionError(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.problem?.code === "STALE_VERSION";
+}
+
 export function isApiProblem(value: unknown): value is ApiProblem {
   if (!value || typeof value !== "object") {
     return false;

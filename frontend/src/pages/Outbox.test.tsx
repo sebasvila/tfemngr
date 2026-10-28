@@ -26,6 +26,7 @@ const adminUser = {
   version: 1,
   must_change_password: false,
   mfa_enabled: true,
+  mfa_required: true,
   last_login_at: "2026-10-25T20:00:00Z",
   created_at: "2026-10-25T19:00:00Z",
   updated_at: "2026-10-25T20:00:00Z",

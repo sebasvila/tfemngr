@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Guia visual</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --corporate-deep: #005a9c;
+        --corporate-soft: #dceefc;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-dark); }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+
+      .proposal-shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 20px;
+        padding: 26px 0 22px; border-bottom: 1px solid var(--line);
+      }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; flex: none; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+      .review-pill {
+        display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px;
+        border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink-3);
+        font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+        background: rgb(255 253 248 / 60%);
+      }
+      .review-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+
+      main { padding: 68px 0 100px; }
+      .eyebrow {
+        display: flex; align-items: center; gap: 10px; margin: 0 0 16px;
+        color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      h1, h2, h3, p { margin-top: 0; }
+      h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 920px; margin-bottom: 24px; font-size: clamp(44px, 7vw, 88px); line-height: .96; }
+      h2 { margin-bottom: 14px; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.02; }
+      h3 { margin-bottom: 8px; font-size: 22px; line-height: 1.12; }
+      .lede { max-width: 730px; margin-bottom: 0; color: var(--muted); font-size: 18px; line-height: 1.65; }
+      .cover { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); gap: 52px; align-items: end; padding-bottom: 66px; }
+      .cover-note {
+        padding: 22px 24px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 55%);
+        color: var(--ink-3); font-size: 14px; line-height: 1.65;
+      }
+      .cover-note strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+
+      .section { padding: 52px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: 26px; }
+      .section-head p { max-width: 560px; margin-bottom: 0; color: var(--muted); }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 12px; letter-spacing: .08em; }
+      .audit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .audit-card, .principle, .token-card, .rule-card, .rollout-card {
+        padding: 22px 22px 20px; border: 1px solid var(--line); border-radius: 8px; background: rgb(255 253 248 / 72%);
+      }
+      .audit-card h3 { font-size: 19px; }
+      .audit-card p, .principle p, .rollout-card p { margin-bottom: 0; color: var(--muted); line-height: 1.65; }
+      .audit-card.good { border-top: 3px solid var(--accent); }
+      .audit-card.bad { border-top: 3px solid var(--clay); }
+      .audit-card ul { margin: 12px 0 0; padding: 0; list-style: none; color: var(--ink-3); }
+      .audit-card li { position: relative; margin-top: 8px; padding-left: 16px; }
+      .audit-card li::before { content: ""; position: absolute; top: .65em; left: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }
+
+      .principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .principle { border-top: 3px solid var(--ink); }
+      .principle span { display: block; margin-bottom: 20px; color: var(--clay); font-family: var(--mono); font-size: 11px; }
+      .principle h3 { font-size: 24px; }
+      .principle p { font-size: 14px; }
+
+      .brand-decision { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .brand-decision div { padding: 15px 17px; background: var(--surface); }
+      .brand-decision span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .brand-decision strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: -.03em; }
+      .tokens { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; }
+      .token-card { background: var(--surface); }
+      .swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+      .swatch { min-height: 76px; padding: 10px; border: 1px solid rgb(19 37 44 / 10%); border-radius: 5px; color: var(--surface); font-size: 10px; font-weight: 700; line-height: 1.25; display: flex; flex-direction: column; justify-content: space-between; }
+      .swatch.light { color: var(--ink); }
+      .type-sample { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+      .type-sample .serif { font-family: var(--serif); font-size: 34px; letter-spacing: -.035em; line-height: 1.05; }
+      .type-sample .sans { margin-top: 10px; font-size: 14px; color: var(--muted); }
+      .type-sample .mono { margin-top: 12px; color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; }
+      .token-list { display: grid; gap: 9px; margin: 16px 0 0; padding: 0; list-style: none; }
+      .token-list li { display: flex; justify-content: space-between; gap: 12px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+      .token-list strong { color: var(--ink); font-weight: 700; text-align: right; }
+
+      .preview-wrap { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: #e5dfd3; }
+      .preview-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+      .segmented { display: inline-flex; flex-wrap: wrap; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: rgb(255 253 248 / 80%); }
+      .segmented button { padding: 7px 11px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; }
+      .segmented button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+      .preview-label { color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+      .preview-stage { display: flex; justify-content: center; min-height: 660px; padding: 28px; background: #d8d1c2; border-radius: 7px; overflow: auto; }
+      .preview-screen { display: none; width: 100%; }
+      .preview-stage[data-screen="dashboard"] [data-screen-panel="dashboard"],
+      .preview-stage[data-screen="student"] [data-screen-panel="student"],
+      .preview-stage[data-screen="people"] [data-screen-panel="people"],
+      .preview-stage[data-screen="accounts"] [data-screen-panel="accounts"],
+      .preview-stage[data-screen="login"] [data-screen-panel="login"] { display: block; }
+
+      /* Production direction mockup */
+      .app-frame {
+        width: 100%; min-height: 610px; display: grid; grid-template-columns: 218px minmax(0, 1fr);
+        overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 11px;
+        background: var(--paper); box-shadow: var(--shadow); transition: width .25s ease, border-radius .25s ease;
+      }
+      .app-sidebar { display: flex; flex-direction: column; min-height: 610px; padding: 22px 14px 16px; background: var(--ink); color: #f7f2e8; }
+      .app-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 28px; }
+      .app-brand .upc-logo { width: 32px; height: 32px; }
+      .app-brand strong { display: block; font-size: 13px; letter-spacing: -.02em; }
+      .app-brand small { display: block; margin-top: 2px; color: #aebec0; font-size: 10px; letter-spacing: .04em; }
+      .app-nav { display: grid; gap: 3px; }
+      .app-nav a { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 8px 9px; border-radius: 5px; color: #cbd5d4; font-size: 12px; font-weight: 650; text-decoration: none; }
+      .app-nav a:hover { background: rgb(255 253 248 / 8%); color: #fffdf8; }
+      .app-nav a.active { background: rgb(255 253 248 / 12%); color: #fffdf8; box-shadow: inset 2px 0 0 #75c2ea; }
+      .nav-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .55; }
+      .app-nav .nav-label { margin: 23px 9px 7px; color: #8ea2a1; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .sidebar-bottom { margin-top: auto; padding: 16px 8px 0; border-top: 1px solid rgb(255 253 248 / 12%); }
+      .sidebar-user { display: flex; align-items: center; gap: 9px; color: #d8e2df; font-size: 11px; }
+      .avatar { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #e3d8c4; color: var(--ink); font-size: 10px; font-weight: 800; }
+      .app-main { min-width: 0; background: var(--paper); }
+      .app-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 0 24px; border-top: 2px solid var(--corporate); border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%); }
+      .breadcrumb { color: var(--muted); font-size: 11px; }
+      .breadcrumb strong { color: var(--ink); font-weight: 700; }
+      .topbar-actions { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; }
+      .topbar-actions .tiny-avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); display: grid; place-items: center; font-size: 9px; font-weight: 800; }
+      .mobile-appbar { display: none; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 17px; border-bottom: 1px solid var(--line); background: var(--surface); }
+      .mobile-appbar .wordmark { gap: 8px; }
+      .mobile-appbar .upc-logo { width: 27px; height: 27px; }
+      .mobile-appbar .wordmark small { display: none; }
+      .hamburger { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink); }
+      .page { padding: 30px 27px 32px; }
+      .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+      .page-kicker { margin: 0 0 6px; color: var(--clay); font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .page h4 { margin: 0; font-family: var(--serif); font-size: 29px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+      .page-sub { max-width: 440px; margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 8px 13px; border: 1px solid transparent; border-radius: 4px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 750; text-decoration: none; }
+      .button:hover { background: var(--accent-dark); color: #fff; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.secondary:hover { background: var(--surface); color: var(--ink); }
+      .button.small { min-height: 30px; padding: 5px 9px; font-size: 10px; }
+      .greeting { display: grid; grid-template-columns: 1.35fr .65fr; gap: 12px; margin-bottom: 12px; }
+      .greeting-main { padding: 22px 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .greeting-main h5 { margin: 0 0 8px; font-family: var(--serif); font-size: 31px; font-weight: 600; letter-spacing: -.04em; line-height: 1.03; }
+      .greeting-main p { max-width: 440px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .context-card { padding: 18px 19px; border-radius: 6px; background: var(--ink); color: #e6eeea; }
+      .context-card .page-kicker { color: #a8d8f2; }
+      .context-card strong { display: block; margin-top: 13px; font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.1; }
+      .context-card span { display: block; margin-top: 5px; color: #aebfbc; font-size: 10px; }
+      .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+      .stat { padding: 15px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .stat-label { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .stat strong { display: block; margin-top: 6px; font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1; }
+      .stat small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+      .content-row { display: grid; grid-template-columns: 1.12fr .88fr; gap: 12px; }
+      .plain-panel { padding: 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      .panel-head h6 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .panel-link { color: var(--accent); font-size: 10px; font-weight: 750; text-decoration: none; }
+      .task-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .task-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+      .task-list li:first-child { border-top: 0; padding-top: 0; }
+      .task-main { min-width: 0; }
+      .task-main strong { display: block; font-size: 11px; font-weight: 750; }
+      .task-main span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+      .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 3px; font-size: 9px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; }
+      .status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+      .status.ok { background: var(--ok-soft); color: var(--ok); }
+      .status.warn { background: var(--amber-soft); color: var(--amber); }
+      .status.danger { background: var(--danger-soft); color: var(--danger); }
+      .status.neutral { background: var(--surface-2); color: var(--muted); }
+      .quick-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .quick-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--ink); font-size: 10px; font-weight: 700; text-decoration: none; }
+      .quick-link:hover { border-color: var(--accent); color: var(--accent-dark); }
+      .quick-link span { color: var(--muted); font-size: 13px; }
+
+      .tabs { display: flex; gap: 16px; margin: 0 0 15px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+      .tabs a { padding: 0 0 10px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 11px; font-weight: 750; text-decoration: none; }
+      .tabs a.active { border-color: var(--corporate); color: var(--ink); }
+      .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+      .search { display: flex; align-items: center; gap: 7px; min-height: 35px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 10px; min-width: 260px; }
+      .search::before { content: "⌕"; color: var(--ink-3); font-size: 16px; line-height: 1; }
+      .toolbar-actions { display: flex; gap: 7px; }
+      .data-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+      .data-table th { padding: 8px 8px; border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .09em; text-align: left; text-transform: uppercase; }
+      .data-table td { padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      .data-table tr:hover td { background: #faf6ec; }
+      .record-name { display: block; color: var(--ink); font-size: 10px; font-weight: 750; }
+      .record-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+      .role-chip { display: inline-block; margin: 1px 3px 1px 0; padding: 3px 5px; border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: 8px; font-weight: 750; }
+      .table-actions { color: var(--accent); font-size: 10px; font-weight: 750; white-space: nowrap; }
+      .mobile-list { display: none; gap: 9px; }
+      .mobile-record { padding: 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+      .mobile-record-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .mobile-record h5 { margin: 0; font-size: 12px; font-weight: 750; }
+      .mobile-record p { margin: 3px 0 11px; color: var(--muted); font-size: 10px; }
+      .mobile-record dl { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0; padding-top: 9px; border-top: 1px solid var(--line); }
+      .mobile-record dt { color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      .mobile-record dd { margin: 2px 0 0; font-size: 10px; }
+      .mobile-filterbar { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 2px; }
+      .mobile-filterbar span { flex: none; padding: 6px 9px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--muted); font-size: 9px; font-weight: 700; white-space: nowrap; }
+      .mobile-filterbar span:first-child { border-color: var(--ink); color: var(--ink); }
+
+      .app-frame.student-frame { grid-template-columns: 76px minmax(0, 1fr); }
+      .student-rail { align-items: center; padding: 16px 8px; }
+      .student-rail .app-brand { justify-content: center; padding: 0 0 22px; }
+      .student-rail .app-brand .upc-logo { width: 34px; height: 34px; }
+      .student-nav { width: 100%; gap: 5px; }
+      .student-nav a { display: grid; justify-items: center; gap: 4px; min-height: 52px; padding: 8px 2px; border-radius: 5px; font-size: 8px; line-height: 1.1; text-align: center; }
+      .student-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .student-rail .sidebar-bottom { display: flex; justify-content: center; width: 100%; padding: 14px 0 0; }
+      .student-rail .sidebar-user { justify-content: center; }
+      .student-rail .sidebar-user > span:last-child { display: none; }
+      .student-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 12px; }
+      .student-status { padding: 20px 21px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .student-status .student-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+      .student-status h5 { max-width: 500px; margin: 0; font-family: var(--serif); font-size: 23px; font-weight: 600; letter-spacing: -.035em; line-height: 1.08; }
+      .student-status > p { margin: 8px 0 0; color: var(--muted); font-size: 10px; }
+      .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin-top: 19px; padding-top: 15px; border-top: 1px solid var(--line); }
+      .step { position: relative; min-width: 0; padding-right: 9px; color: var(--muted); font-size: 9px; }
+      .step::before { content: ""; position: absolute; top: -16px; left: 0; width: calc(100% - 9px); height: 2px; background: var(--line); }
+      .step.done::before { background: var(--accent); }
+      .step.current::before { background: var(--clay); }
+      .step strong { display: block; margin-bottom: 3px; color: var(--ink); font-size: 9px; font-weight: 750; }
+      .step.current strong { color: var(--clay); }
+      .step span { display: block; font-size: 8px; }
+      .document-list { margin: 0; padding: 0; list-style: none; }
+      .document-row { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-top: 1px solid var(--line); }
+      .document-row:first-child { border-top: 0; padding-top: 0; }
+      .doc-icon { display: grid; place-items: center; flex: none; width: 25px; height: 30px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface-2); color: var(--accent); font-size: 8px; font-weight: 800; }
+      .doc-main { min-width: 0; flex: 1; }
+      .doc-main strong { display: block; font-size: 10px; font-weight: 750; }
+      .doc-main span { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+      .doc-action { color: var(--accent); font-size: 9px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+      .student-side { display: grid; gap: 12px; align-content: start; }
+      .deadline-card { padding: 18px 19px; border-top: 3px solid var(--corporate); border-radius: 6px; background: var(--accent); color: #fff; }
+      .deadline-card .page-kicker { color: #cce9fb; }
+      .deadline-card strong { display: block; margin-top: 12px; font-family: var(--serif); font-size: 37px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+      .deadline-card > span { display: block; margin-top: 5px; color: #d9edf9; font-size: 10px; }
+      .deadline-card .deadline-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 22px; padding-top: 11px; border-top: 1px solid rgb(255 255 255 / 24%); color: #d9edf9; font-size: 9px; }
+      .deadline-card .deadline-foot strong { margin: 0; font-family: var(--sans); font-size: 10px; letter-spacing: 0; color: #fff; }
+      .advisor-line { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-top: 1px solid var(--line); }
+      .advisor-line:first-of-type { border-top: 0; padding-top: 0; }
+      .advisor-avatar { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 9px; font-weight: 800; }
+      .advisor-line strong { display: block; font-size: 10px; }
+      .advisor-line span { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+      .login-frame { display: grid; grid-template-columns: .95fr 1.05fr; width: min(100%, 850px); min-height: 520px; overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+      .login-brand { display: flex; flex-direction: column; justify-content: space-between; padding: 36px; background: var(--ink); color: #f7f2e8; }
+      .login-brand .upc-logo { width: 40px; height: 40px; }
+      .login-brand h4 { max-width: 340px; margin: 0; font-family: var(--serif); font-size: 34px; font-weight: 600; letter-spacing: -.04em; line-height: 1.03; }
+      .login-brand p { max-width: 320px; margin: 16px 0 0; color: #b7d5e5; font-size: 12px; line-height: 1.65; }
+      .login-brand .brand-note { color: #8fb3c4; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+      .login-form { display: flex; flex-direction: column; justify-content: center; padding: 42px 48px; }
+      .login-form h4 { margin: 0 0 7px; font-family: var(--serif); font-size: 31px; font-weight: 600; letter-spacing: -.04em; }
+      .login-form > p { margin: 0 0 27px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .field { display: grid; gap: 6px; margin-bottom: 14px; }
+      .field label { font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+      .field input { min-height: 40px; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 12px; }
+      .field input:focus { border-color: var(--accent); outline: 3px solid rgb(12 92 86 / 16%); }
+      .login-form .button { width: 100%; min-height: 42px; margin-top: 3px; }
+      .login-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 10px; }
+      .login-links a { color: var(--accent); font-weight: 700; text-decoration: none; }
+
+      .rules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .rule-card { min-height: 150px; }
+      .rule-card span { display: block; margin-bottom: 16px; color: var(--clay); font-family: var(--mono); font-size: 10px; }
+      .rule-card strong { display: block; margin-bottom: 6px; font-size: 13px; }
+      .rule-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+      .rollout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .rollout-card { position: relative; }
+      .rollout-card span { color: var(--clay); font-family: var(--mono); font-size: 11px; }
+      .rollout-card h3 { margin-top: 20px; font-size: 20px; }
+      .rollout-card p { font-size: 13px; }
+      .open-questions { margin-top: 18px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .open-questions h3 { font-size: 20px; }
+      .open-questions ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+      .footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+      @media (max-width: 980px) {
+        .cover, .tokens { grid-template-columns: 1fr; gap: 24px; }
+        .brand-decision { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .principles, .rules, .rollout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .preview-stage { padding: 16px; }
+      }
+      @media (max-width: 720px) {
+        .proposal-shell { width: min(100% - 28px, 620px); }
+        .topbar { align-items: flex-start; flex-direction: column; padding-top: 18px; }
+        .cover { padding-bottom: 42px; }
+        h1 { font-size: clamp(42px, 13vw, 64px); }
+        .lede { font-size: 16px; }
+        .section { padding: 38px 0; }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .audit-grid, .principles, .rules, .rollout, .brand-decision { grid-template-columns: 1fr; }
+        .preview-wrap { padding: 10px; }
+        .preview-toolbar { align-items: flex-start; flex-direction: column; }
+        .preview-stage { min-height: 0; padding: 8px; }
+        .footer { flex-direction: column; }
+      }
+
+      /* The mockup uses the same responsive behaviour that the real shell
+         will adopt. The artifact viewport switch forces it for review. */
+      .preview-stage.mobile .app-frame { width: 390px; max-width: 100%; min-height: 690px; border-radius: 22px; grid-template-columns: 1fr; }
+      .preview-stage.mobile .app-sidebar { display: none; }
+      .preview-stage.mobile .mobile-appbar { display: flex; }
+      .preview-stage.mobile .app-topbar { display: none; }
+      .preview-stage.mobile .page { padding: 21px 17px 24px; }
+      .preview-stage.mobile .page-head { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 17px; }
+      .preview-stage.mobile .page h4 { font-size: 26px; }
+      .preview-stage.mobile .page-sub { font-size: 11px; }
+      .preview-stage.mobile .greeting, .preview-stage.mobile .content-row, .preview-stage.mobile .stat-row, .preview-stage.mobile .student-grid { grid-template-columns: 1fr; }
+      .preview-stage.mobile .greeting-main { padding: 18px; }
+      .preview-stage.mobile .greeting-main h5 { font-size: 26px; }
+      .preview-stage.mobile .context-card { padding: 15px 17px; }
+      .preview-stage.mobile .stat-row { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+      .preview-stage.mobile .stat { padding: 11px 10px; }
+      .preview-stage.mobile .stat strong { font-size: 22px; }
+      .preview-stage.mobile .stat-label { font-size: 7px; }
+      .preview-stage.mobile .stat small { font-size: 8px; }
+      .preview-stage.mobile .content-row { gap: 9px; }
+      .preview-stage.mobile .plain-panel { padding: 14px; }
+      .preview-stage.mobile .quick-links { grid-template-columns: 1fr 1fr; }
+      .preview-stage.mobile .steps { grid-template-columns: 1fr; gap: 0; margin-top: 15px; padding-top: 0; border-top: 0; }
+      .preview-stage.mobile .step { padding: 8px 0 8px 14px; border-left: 2px solid var(--line); font-size: 9px; }
+      .preview-stage.mobile .step::before { display: none; }
+      .preview-stage.mobile .step.done { border-color: var(--accent); }
+      .preview-stage.mobile .step.current { border-color: var(--clay); }
+      .preview-stage.mobile .student-status { padding: 16px; }
+      .preview-stage.mobile .student-status h5 { font-size: 21px; }
+      .preview-stage.mobile .deadline-card strong { font-size: 31px; }
+      .preview-stage.mobile .desktop-table { display: none; }
+      .preview-stage.mobile .mobile-list { display: grid; }
+      .preview-stage.mobile .tabs { overflow-x: auto; gap: 13px; }
+      .preview-stage.mobile .tabs a { flex: none; }
+      .preview-stage.mobile .toolbar { align-items: stretch; flex-direction: column; }
+      .preview-stage.mobile .search { min-width: 0; }
+      .preview-stage.mobile .toolbar-actions { justify-content: flex-end; }
+      .preview-stage.mobile .login-frame { width: 390px; max-width: 100%; grid-template-columns: 1fr; min-height: 650px; border-radius: 22px; }
+      .preview-stage.mobile .login-brand { display: none; }
+      .preview-stage.mobile .login-form { padding: 38px 26px; }
+      .preview-stage.mobile .login-form h4 { font-size: 29px; }
+      .preview-stage.mobile .login-links { font-size: 10px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .app-frame { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="proposal-shell">
+      <header class="topbar">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <div><strong>OficinaTFE</strong><small>UPC Manresa · Direcció d'interfície</small></div>
+        </div>
+        <div class="review-pill"><i></i> Direcció aprovada · aplicada al shell</div>
+      </header>
+
+      <main>
+        <section class="cover">
+          <div>
+            <p class="eyebrow">Guia visual / 2026</p>
+            <h1>L'oficina dels TFE, amb més criteri.</h1>
+            <p class="lede">Una direcció més institucional i editorial per a OficinaTFE: menys decoració de producte, més jerarquia acadèmica, dades llegibles i una experiència de mòbil que no és una taula encongida.</p>
+          </div>
+          <aside class="cover-note">
+            <strong>La idea en una frase</strong>
+            Un espai de treball acadèmic que transmet confiança, ordena la feina diària i deixa que les persones i els documents siguin els protagonistes.
+          </aside>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div><p class="eyebrow">01 / Lectura de l'actual</p><h2>Què funciona i què no acaba d'encaixar</h2></div>
+            <p>L'actual interfície és clara i consistent. El problema no és la qualitat del codi visual: és que encara parla com un producte SaaS genèric i no com una eina de gestió acadèmica.</p>
+          </div>
+          <div class="audit-grid">
+            <article class="audit-card good">
+              <h3>Ja hi és</h3>
+              <ul>
+                <li>Bona base d'accessibilitat: focus visible, etiquetes, skip link i estats buits.</li>
+                <li>Tokens coherents de color, espaiat i tipografia, amb català i anglès complets.</li>
+                <li>Jerarquia llegible a escriptori i formularis amb objectius clars.</li>
+                <li>Estats de càrrega, error i permisos ja integrats a les pantalles.</li>
+              </ul>
+            </article>
+            <article class="audit-card bad">
+              <h3>El que distreu</h3>
+              <ul>
+                <li>El hero de 4.5rem domina una eina operativa; la feina real queda per sota.</li>
+                <li>Blaus, gradients i targetes arrodonides semblen un panell d'startup, no una secretaria acadèmica.</li>
+                <li>El menú superior desborda en mòbil: tres files de navegació i accions abans del contingut.</li>
+                <li>Les taules de 5 columnes només fan scroll horitzontal; no es transformen en fitxes llegibles.</li>
+                <li>El formulari de login queda sota el plec en un telèfon: primer es llegeix la introducció, després s'arriba als camps.</li>
+                <li>Els botons d'acció de 2.15rem queden per sota dels 44px tàctils recomanats.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div><p class="eyebrow">02 / Direcció</p><h2>Acadèmica, no corporativa</h2></div>
+            <p>La metàfora és el despatx: paper, expedients, signatures i terminis. La interfície ha de ser seriosa però càlida, densa però respirable, i sobretot previsible.</p>
+          </div>
+          <div class="principles">
+            <article class="principle"><span>01</span><h3>Jerarquia abans que decoració</h3><p>El títol de la tasca, el context del curs i l'acció principal han de ser el primer que es veu. Les targetes no competeixen amb el contingut.</p></article>
+            <article class="principle"><span>02</span><h3>Densitat útil</h3><p>Més files visibles, tipografia compacta i línies fines. La informació administrativa no necessita tant aire com una pàgina de màrqueting.</p></article>
+            <article class="principle"><span>03</span><h3>Mòbil de veritat</h3><p>No n'hi ha prou amb apilar columnes: les taules es converteixen en fitxes, el menú és un calaix i les accions tenen àrea tàctil suficient.</p></article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div><p class="eyebrow">03 / Llenguatge visual</p><h2>Paleta i tipografia</h2></div>
+            <p>Un fons paper càlid, tinta profunda i el blau corporatiu Pantone 3005 com a accent institucional. L'argila queda com a accent editorial i de focus; la serif es reserva per a títols i xifres.</p>
+          </div>
+          <div class="brand-decision">
+            <div><span>Nom públic</span><strong>OficinaTFE</strong></div>
+            <div><span>Subtítol</span><strong>UPC Manresa</strong></div>
+            <div><span>Monograma</span><strong>OT</strong></div>
+            <div><span>Color corporatiu</span><strong>Pantone 3005 C · #0077C8</strong></div>
+          </div>
+          <p style="margin:-4px 0 18px; color:var(--muted); font-size:12px;">El nom permet una URL descriptiva i estable, per validar amb la UPC. El monograma OT funcionaria també com a icona de l'aplicació.</p>
+          <div class="tokens">
+            <article class="token-card">
+              <h3>Color</h3>
+              <p>Menys saturació, més contrast semàntic. El blau corporatiu identifica la marca; per a text i botons s'usa la variant fosca, que garanteix contrast. El color no és l'única senyal d'estat: cada estat porta text.</p>
+              <div class="swatches">
+                <div class="swatch" style="background:#13252c">Tinta<br />#13252c</div>
+                <div class="swatch" style="background:#0077c8">Blau UPC<br />#0077C8</div>
+                <div class="swatch" style="background:#005a9c">Blau profund<br />#005A9C</div>
+                <div class="swatch" style="background:#a44a2a">Argila<br />#A44A2A</div>
+                <div class="swatch light" style="background:#f2eee4">Paper<br />#F2EEE4</div>
+                <div class="swatch light" style="background:#fffdf8; border-color:#d7d0c1">Superfície<br />#FFFDF8</div>
+                <div class="swatch light" style="background:#dceefc">Blau suau<br />#DCEEFC</div>
+                <div class="swatch" style="background:#2e6b4f">Èxit<br />#2E6B4F</div>
+              </div>
+            </article>
+            <article class="token-card">
+              <h3>Tipografia</h3>
+              <div class="type-sample">
+                <div class="serif">Expedients, persones, terminis.</div>
+                <div class="sans">Inter / Segoe UI · cos 15px, interfície 12–14px, taules 12–13px.</div>
+                <div class="mono">Codi, identificadors i versions · mono 11px</div>
+              </div>
+              <ul class="token-list">
+                <li><span>Radis</span><strong>4–6px, no 18px</strong></li>
+                <li><span>Ombres</span><strong>Només per a flotants</strong></li>
+                <li><span>Espaiat</span><strong>Escala de 4/8/12/16/24/32</strong></li>
+                <li><span>Àrea tàctil</span><strong>44px mínim en mòbil</strong></li>
+                <li><span>Focus</span><strong>Anell argila de 3px</strong></li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" id="preview">
+          <div class="section-head">
+            <div><p class="eyebrow">04 / Prototip</p><h2>La direcció aplicada</h2></div>
+            <p>Canvia de pantalla i de dispositiu. El prototip és HTML real i respon al mateix viewport; inclou la vista d'estudiant per contrastar el rail administratiu amb un recorregut personal.</p>
+          </div>
+          <div class="preview-wrap">
+            <div class="preview-toolbar">
+              <div class="segmented" role="tablist" aria-label="Pantalles del prototip">
+                <button type="button" role="tab" aria-selected="true" data-screen-target="dashboard">Tauler</button>
+                <button type="button" role="tab" aria-selected="false" data-screen-target="student">Estudiant</button>
+                <button type="button" role="tab" aria-selected="false" data-screen-target="people">Persones</button>
+                <button type="button" role="tab" aria-selected="false" data-screen-target="accounts">Comptes</button>
+                <button type="button" role="tab" aria-selected="false" data-screen-target="login">Accés</button>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="preview-label">Vista</span>
+                <div class="segmented" role="group" aria-label="Amplada de la vista prèvia">
+                  <button type="button" aria-pressed="true" data-viewport="desktop">Escriptori</button>
+                  <button type="button" aria-pressed="false" data-viewport="mobile">Mòbil</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-stage" data-screen="dashboard">
+              <div class="preview-screen" data-screen-panel="dashboard">
+                <div class="app-frame">
+                  <aside class="app-sidebar">
+                    <div class="app-brand"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><div><strong>OficinaTFE</strong><small>UPC Manresa</small></div></div>
+                    <nav class="app-nav" aria-label="Navegació principal">
+                      <div class="nav-label">Espai de treball</div>
+                      <a class="active" href="#"><i class="nav-dot"></i>Inici</a>
+                      <a href="#"><i class="nav-dot"></i>Les meves tasques</a>
+                      <a href="#"><i class="nav-dot"></i>Sol·licituds</a>
+                      <div class="nav-label">Administració</div>
+                      <a href="#"><i class="nav-dot"></i>Persones</a>
+                      <a href="#"><i class="nav-dot"></i>Referència</a>
+                      <a href="#"><i class="nav-dot"></i>Comptes i rols</a>
+                      <a href="#"><i class="nav-dot"></i>Cua de sortida</a>
+                    </nav>
+                    <div class="sidebar-bottom"><div class="sidebar-user"><span class="avatar">LC</span><span>Laia Carbonell<br /><span style="font-size:9px;color:#8fb3c4;">Coordinadora</span></span></div></div>
+                  </aside>
+                  <div class="app-main">
+                    <div class="app-topbar"><div class="breadcrumb">Inici <span style="color:#b3afa4;">/</span> <strong>Tauler</strong></div><div class="topbar-actions"><span>Curs 2026–27 · T2</span><span class="tiny-avatar">LC</span></div></div>
+                    <div class="mobile-appbar"><div class="wordmark"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><strong>OficinaTFE</strong></div><button class="hamburger" aria-label="Obre el menú">☰</button></div>
+                    <div class="page">
+                      <div class="page-head"><div><p class="page-kicker">Dilluns, 27 d'octubre</p><h4>Bon dia, Laia.</h4><p class="page-sub">Tens tres assumptes que demanen atenció abans de dijous. La resta del curs segueix el seu curs.</p></div><a class="button" href="#">Revisa la cua <span style="margin-left:7px;">→</span></a></div>
+                      <div class="greeting">
+                        <article class="greeting-main"><p class="page-kicker">La teva setmana</p><h5>Tres decisions, un sol lloc.</h5><p>Coordines GINF i MINF. Les sol·licituds de tema i les propostes de tribunal s'ordenen per termini i estat, sense haver de saltar entre pantalles.</p></article>
+                        <aside class="context-card"><p class="page-kicker">Context actiu</p><strong>2026–27<br />Segon trimestre</strong><span>GINF · MINF · 84 expedients</span></aside>
+                      </div>
+                      <div class="stat-row">
+                        <article class="stat"><span class="stat-label">Pendents</span><strong>03</strong><small>sol·licituds de tema</small></article>
+                        <article class="stat"><span class="stat-label">Tribunals</span><strong>12</strong><small>propostes per revisar</small></article>
+                        <article class="stat"><span class="stat-label">Termini</span><strong>4d</strong><small>per al lliurament</small></article>
+                      </div>
+                      <div class="content-row">
+                        <article class="plain-panel"><div class="panel-head"><h6>Feines recents</h6><a class="panel-link" href="#">Veure tot →</a></div><ul class="task-list"><li><div class="task-main"><strong>Sol·licitud de tema · M. Vidal</strong><span>GINF · Professorat</span></div><span class="status warn">Pendent</span></li><li><div class="task-main"><strong>Proposta de tribunal · T2-ORD</strong><span>MINF · 8 membres</span></div><span class="status ok">Revisada</span></li><li><div class="task-main"><strong>Alta de professor extern</strong><span>Persones · Compte pendent</span></div><span class="status neutral">Oberta</span></li></ul></article>
+                        <article class="plain-panel"><div class="panel-head"><h6>Accions ràpides</h6></div><div class="quick-links"><a class="quick-link" href="#">Persones <span>→</span></a><a class="quick-link" href="#">Referència <span>→</span></a><a class="quick-link" href="#">Comptes <span>→</span></a><a class="quick-link" href="#">Cua <span>→</span></a></div><div class="panel-head" style="margin-top:18px;margin-bottom:9px;"><h6>Estat del sistema</h6><span class="status ok">Operatiu</span></div><div style="display:flex;justify-content:space-between;gap:10px;font-size:10px;color:var(--muted);"><span>API v1 · schema 0007</span><a class="panel-link" href="#">Detalls →</a></div></article>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="preview-screen" data-screen-panel="student">
+                <div class="app-frame student-frame">
+                  <aside class="app-sidebar student-rail" aria-label="Navegació de l'estudiant">
+                    <div class="app-brand"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /></div>
+                    <nav class="app-nav student-nav" aria-label="Seccions de l'estudiant">
+                      <a href="#" title="Inici" aria-label="Inici"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Inici</a>
+                      <a class="active" href="#" title="El meu TFE" aria-label="El meu TFE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>TFE</a>
+                      <a href="#" title="Documents" aria-label="Documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg>Docs</a>
+                    </nav>
+                    <div class="sidebar-bottom"><div class="sidebar-user"><span class="avatar" style="background:#dceefc;color:#005a9c;">MS</span></div></div>
+                  </aside>
+                  <div class="app-main">
+                    <div class="app-topbar"><div class="breadcrumb">Inici <span style="color:#b3afa4;">/</span> <strong>El meu TFE</strong></div><div class="topbar-actions"><span>Curs 2026–27 · T2</span><span class="tiny-avatar" style="background:#dceefc;color:#005a9c;">MS</span></div></div>
+                    <div class="mobile-appbar"><div class="wordmark"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><strong>OficinaTFE</strong></div><button class="hamburger" aria-label="Obre el menú">☰</button></div>
+                    <div class="page">
+                      <div class="page-head"><div><p class="page-kicker">El meu TFE · GINF</p><h4>Hola, Marta.</h4><p class="page-sub">El teu tema ja està assignat. La propera fita és la inscripció: revisa les dades i puja el document abans del 12 de febrer.</p></div><a class="button" href="#">Puja un document <span style="margin-left:7px;">↗</span></a></div>
+                      <div class="student-grid">
+                        <div>
+                          <article class="student-status">
+                            <div class="student-meta"><span class="status ok">En curs</span><span class="record-meta">GINF · 2026–27 · T2</span></div>
+                            <h5>Sistemes de recomanació per a la gestió de treballs de fi d'estudis</h5>
+                            <p>Tutor: Ada Lovelace · Co-tutora: Elena Bosch</p>
+                            <div class="steps">
+                              <div class="step done"><strong>Tema assignat</strong><span>12 set 2026</span></div>
+                              <div class="step done"><strong>Acord signat</strong><span>30 set 2026</span></div>
+                              <div class="step current"><strong>Inscripció</strong><span>Pendent · 12 febrer 2027</span></div>
+                              <div class="step"><strong>Lliurament</strong><span>12 juny 2027</span></div>
+                              <div class="step"><strong>Defensa</strong><span>Per assignar</span></div>
+                            </div>
+                          </article>
+                          <article class="plain-panel" style="margin-top:12px;">
+                            <div class="panel-head"><h6>Documents del meu TFE</h6><a class="panel-link" href="#">Veure tots →</a></div>
+                            <ul class="document-list">
+                              <li class="document-row"><span class="doc-icon">PDF</span><span class="doc-main"><strong>Acord del TFE</strong><span>Signat · 30 set 2026</span></span><a class="doc-action" href="#">Obre</a></li>
+                              <li class="document-row"><span class="doc-icon">PDF</span><span class="doc-main"><strong>Full d'inscripció</strong><span>Pendent de pujar · plantilla</span></span><a class="doc-action" href="#">Descarrega</a></li>
+                              <li class="document-row"><span class="doc-icon">DOC</span><span class="doc-main"><strong>Annex de confidencialitat</strong><span>No requerit</span></span><a class="doc-action" href="#">Veure</a></li>
+                            </ul>
+                          </article>
+                        </div>
+                        <aside class="student-side">
+                          <article class="deadline-card"><p class="page-kicker">Propera fita</p><strong>12 de febrer</strong><span>Inscripció al TFE</span><div class="deadline-foot"><span>Queden 108 dies</span><strong>2027</strong></div></article>
+                          <article class="plain-panel">
+                            <div class="panel-head"><h6>Tutor i tribunal</h6><span class="status neutral">Pendent</span></div>
+                            <div class="advisor-line"><span class="advisor-avatar">AL</span><div><strong>Ada Lovelace</strong><span>Tutora del TFE</span></div></div>
+                            <div class="advisor-line"><span class="advisor-avatar">EB</span><div><strong>Elena Bosch</strong><span>Co-tutora del TFE</span></div></div>
+                            <p style="margin:14px 0 0;padding-top:11px;border-top:1px solid var(--line);color:var(--muted);font-size:9px;line-height:1.55;">Quan la comissió assigni el tribunal, veuràs aquí les persones i la data de la defensa.</p>
+                          </article>
+                        </aside>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="preview-screen" data-screen-panel="people">
+                <div class="app-frame">
+                  <aside class="app-sidebar">
+                    <div class="app-brand"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><div><strong>OficinaTFE</strong><small>UPC Manresa</small></div></div>
+                    <nav class="app-nav" aria-label="Navegació principal">
+                      <div class="nav-label">Espai de treball</div><a href="#"><i class="nav-dot"></i>Inici</a><a href="#"><i class="nav-dot"></i>Les meves tasques</a><a href="#"><i class="nav-dot"></i>Sol·licituds</a>
+                      <div class="nav-label">Administració</div><a class="active" href="#"><i class="nav-dot"></i>Persones</a><a href="#"><i class="nav-dot"></i>Referència</a><a href="#"><i class="nav-dot"></i>Comptes i rols</a><a href="#"><i class="nav-dot"></i>Cua de sortida</a>
+                    </nav>
+                    <div class="sidebar-bottom"><div class="sidebar-user"><span class="avatar">LC</span><span>Laia Carbonell<br /><span style="font-size:9px;color:#8fb3c4;">Coordinadora</span></span></div></div>
+                  </aside>
+                  <div class="app-main">
+                    <div class="app-topbar"><div class="breadcrumb">Administració <span style="color:#b3afa4;">/</span> <strong>Persones</strong></div><div class="topbar-actions"><span>Curs 2026–27 · T2</span><span class="tiny-avatar">LC</span></div></div>
+                    <div class="mobile-appbar"><div class="wordmark"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><strong>OficinaTFE</strong></div><button class="hamburger" aria-label="Obre el menú">☰</button></div>
+                    <div class="page">
+                      <div class="page-head"><div><p class="page-kicker">Administració · Persones</p><h4>Persones</h4><p class="page-sub">Professorat, estudiants i persones externes. Una fitxa canònica per a cada persona, amb els seus vincles i el seu compte.</p></div><a class="button" href="#">+ Afegeix una persona</a></div>
+                      <div class="tabs"><a class="active" href="#">Professorat <span style="color:#b3afa4;">24</span></a><a href="#">Estudiants <span style="color:#b3afa4;">84</span></a><a href="#">Externs <span style="color:#b3afa4;">7</span></a></div>
+                      <div class="toolbar"><div class="search">Cerca per nom, correu o identificador</div><div class="toolbar-actions"><button class="button secondary small">Filtra</button><button class="button secondary small">Exporta</button></div></div>
+                      <table class="data-table desktop-table"><thead><tr><th>Persona</th><th>Titulació / àrea</th><th>Compte</th><th>Estat</th><th></th></tr></thead><tbody><tr><td><span class="record-name">Ada Lovelace</span><span class="record-meta">ada@example.com · DNI opcional</span></td><td><span class="record-name">GINF</span><span class="record-meta">Sistemes · 2 assignatures</span></td><td><span class="record-name">ada</span><span class="record-meta">Compte actiu</span></td><td><span class="status ok">Activa</span></td><td class="table-actions">Obre fitxa →</td></tr><tr><td><span class="record-name">Grace Hopper</span><span class="record-meta">grace@example.com</span></td><td><span class="record-name">MINF</span><span class="record-meta">Compiladors</span></td><td><span class="record-name">grace.hopper</span><span class="record-meta">Compte actiu</span></td><td><span class="status ok">Activa</span></td><td class="table-actions">Obre fitxa →</td></tr><tr><td><span class="record-name">Elena Bosch</span><span class="record-meta">elena@external.example</span></td><td><span class="record-name">Extern</span><span class="record-meta">External Labs</span></td><td><span class="record-name">—</span><span class="record-meta">Sense compte</span></td><td><span class="status neutral">Externa</span></td><td class="table-actions">Obre fitxa →</td></tr><tr><td><span class="record-name">Pere Soler</span><span class="record-meta">pere@example.com</span></td><td><span class="record-name">GINF</span><span class="record-meta">Bases de dades</span></td><td><span class="record-name">pere</span><span class="record-meta">Pendent d'activació</span></td><td><span class="status warn">Pendent</span></td><td class="table-actions">Obre fitxa →</td></tr></tbody></table>
+                      <div class="mobile-filterbar"><span>Tots</span><span>Titulació</span><span>Compte</span><span>Estat</span></div>
+                      <div class="mobile-list">
+                        <article class="mobile-record"><div class="mobile-record-head"><h5>Ada Lovelace</h5><span class="status ok">Activa</span></div><p>ada@example.com</p><dl><div><dt>Titulació</dt><dd>GINF</dd></div><div><dt>Compte</dt><dd>ada</dd></div><div><dt>Àrees</dt><dd>Sistemes</dd></div><div><dt>Docència</dt><dd>2 assignatures</dd></div></dl></article>
+                        <article class="mobile-record"><div class="mobile-record-head"><h5>Grace Hopper</h5><span class="status ok">Activa</span></div><p>grace@example.com</p><dl><div><dt>Titulació</dt><dd>MINF</dd></div><div><dt>Compte</dt><dd>grace.hopper</dd></div><div><dt>Àrea</dt><dd>Compiladors</dd></div><div><dt>Docència</dt><dd>1 assignatura</dd></div></dl></article>
+                        <article class="mobile-record"><div class="mobile-record-head"><h5>Pere Soler</h5><span class="status warn">Pendent</span></div><p>pere@example.com</p><dl><div><dt>Titulació</dt><dd>GINF</dd></div><div><dt>Compte</dt><dd>pere</dd></div><div><dt>Àrea</dt><dd>Bases de dades</dd></div><div><dt>Acció</dt><dd>Activa</dd></div></dl></article>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="preview-screen" data-screen-panel="accounts">
+                <div class="app-frame">
+                  <aside class="app-sidebar">
+                    <div class="app-brand"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><div><strong>OficinaTFE</strong><small>UPC Manresa</small></div></div>
+                    <nav class="app-nav" aria-label="Navegació principal">
+                      <div class="nav-label">Espai de treball</div><a href="#"><i class="nav-dot"></i>Inici</a><a href="#"><i class="nav-dot"></i>Les meves tasques</a><a href="#"><i class="nav-dot"></i>Sol·licituds</a>
+                      <div class="nav-label">Administració</div><a href="#"><i class="nav-dot"></i>Persones</a><a href="#"><i class="nav-dot"></i>Referència</a><a class="active" href="#"><i class="nav-dot"></i>Comptes i rols</a><a href="#"><i class="nav-dot"></i>Cua de sortida</a>
+                    </nav>
+                    <div class="sidebar-bottom"><div class="sidebar-user"><span class="avatar">LC</span><span>Laia Carbonell<br /><span style="font-size:9px;color:#8fb3c4;">Coordinadora</span></span></div></div>
+                  </aside>
+                  <div class="app-main">
+                    <div class="app-topbar"><div class="breadcrumb">Administració <span style="color:#b3afa4;">/</span> <strong>Comptes i rols</strong></div><div class="topbar-actions"><span>Curs 2026–27 · T2</span><span class="tiny-avatar">LC</span></div></div>
+                    <div class="mobile-appbar"><div class="wordmark"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><strong>OficinaTFE</strong></div><button class="hamburger" aria-label="Obre el menú">☰</button></div>
+                    <div class="page">
+                      <div class="page-head"><div><p class="page-kicker">Administració · Identitat</p><h4>Comptes i rols</h4><p class="page-sub">Convida persones, assigna rols amb abast de titulació i revisa l'estat de seguretat de cada compte.</p></div><a class="button" href="#">+ Convida un compte</a></div>
+                      <div class="toolbar"><div class="search">Cerca per identificador, nom o correu</div><div class="toolbar-actions"><button class="button secondary small">Filtra</button></div></div>
+                      <table class="data-table desktop-table"><thead><tr><th>Compte</th><th>Rols</th><th>Seguretat</th><th>Últim accés</th><th></th></tr></thead><tbody><tr><td><span class="record-name">Laia Carbonell</span><span class="record-meta">laia.carbonell · laia@example.com</span></td><td><span class="role-chip">Coordinadora</span><span class="role-chip">GINF</span><span class="role-chip">MINF</span></td><td><span class="status ok">MFA actiu</span></td><td><span class="record-meta">Avui · 09:42</span></td><td class="table-actions">Gestiona →</td></tr><tr><td><span class="record-name">Miquel Vidal</span><span class="record-meta">m.vidal · miquel@example.com</span></td><td><span class="role-chip">Professor</span></td><td><span class="status neutral">Sense MFA</span></td><td><span class="record-meta">Ahir · 17:20</span></td><td class="table-actions">Gestiona →</td></tr><tr><td><span class="record-name">Pere Soler</span><span class="record-meta">pere · pere@example.com</span></td><td><span class="role-chip">Professor</span></td><td><span class="status warn">Pendent</span></td><td><span class="record-meta">Mai</span></td><td class="table-actions">Gestiona →</td></tr></tbody></table>
+                      <div class="mobile-filterbar"><span>Tots</span><span>Actius</span><span>Pendents</span><span>Desactivats</span></div>
+                      <div class="mobile-list">
+                        <article class="mobile-record"><div class="mobile-record-head"><h5>Laia Carbonell</h5><span class="status ok">Actiu</span></div><p>laia.carbonell · laia@example.com</p><dl><div><dt>Rols</dt><dd>Coordinadora · GINF · MINF</dd></div><div><dt>Seguretat</dt><dd>MFA actiu</dd></div><div><dt>Accés</dt><dd>Avui · 09:42</dd></div><div><dt>Acció</dt><dd>Gestiona</dd></div></dl></article>
+                        <article class="mobile-record"><div class="mobile-record-head"><h5>Miquel Vidal</h5><span class="status neutral">Actiu</span></div><p>m.vidal · miquel@example.com</p><dl><div><dt>Rol</dt><dd>Professor</dd></div><div><dt>Seguretat</dt><dd>Sense MFA</dd></div><div><dt>Accés</dt><dd>Ahir · 17:20</dd></div><div><dt>Acció</dt><dd>Gestiona</dd></div></dl></article>
+                        <article class="mobile-record"><div class="mobile-record-head"><h5>Pere Soler</h5><span class="status warn">Pendent</span></div><p>pere · pere@example.com</p><dl><div><dt>Rol</dt><dd>Professor</dd></div><div><dt>Seguretat</dt><dd>Pendent</dd></div><div><dt>Accés</dt><dd>Mai</dd></div><div><dt>Acció</dt><dd>Activa</dd></div></dl></article>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="preview-screen" data-screen-panel="login">
+                <div class="login-frame">
+                  <section class="login-brand">
+                    <div class="wordmark"><img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" /><div><strong style="display:block;font-size:13px;">OficinaTFE</strong><span style="font-size:10px;color:#aebfbc;">UPC Manresa</span></div></div>
+                    <div><h4>La feina acadèmica, en ordre.</h4><p>Expedients, persones, terminis i signatures. Un accés únic per a la secretaria, la coordinació i el professorat.</p></div>
+                    <p class="brand-note">UPC Manresa · curs 2026–27</p>
+                  </section>
+                  <section class="login-form">
+                    <p class="page-kicker">Accés restringit</p>
+                    <h4>Inicia la sessió</h4>
+                    <p>Utilitza l'identificador corporatiu que t'ha assignat el centre.</p>
+                    <div class="field"><label>Identificador d'usuari</label><input value="laia.carbonell" /></div>
+                    <div class="field"><label>Contrasenya</label><input type="password" value="········" /></div>
+                    <button class="button" type="button">Inicia la sessió <span style="margin-left:auto;">→</span></button>
+                    <div class="login-links"><a href="#">Activa un compte</a><a href="#">Restableix la contrasenya</a></div>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div><p class="eyebrow">05 / Responsive</p><h2>Regles per a telèfon</h2></div>
+            <p>Aquesta direcció no tracta el mòbil com una versió reduïda. Reorganitza la navegació i les dades per a la consulta ràpida i l'acció amb una mà.</p>
+          </div>
+          <div class="rules">
+            <article class="rule-card"><span>01</span><strong>Navegació</strong><p>Menú en calaix, barra superior de 52–56px i accions al panell. Mai tres files de navegació abans del contingut.</p></article>
+            <article class="rule-card"><span>02</span><strong>Taules</strong><p>Cada fila es converteix en una fitxa amb etiquetes. Les accions principals queden dins de la fitxa; les secundàries, en un menú contextual.</p></article>
+            <article class="rule-card"><span>03</span><strong>Controls</strong><p>Botons de 44px mínim, camps de 44px, filtres en una fila horitzontal desplaçable o calaix. El focus visible es manté.</p></article>
+            <article class="rule-card"><span>04</span><strong>Contingut</strong><p>Títol, context i acció principal abans del plec. La informació secundària baixa; cap formulari queda darrere d'una introducció llarga.</p></article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div><p class="eyebrow">06 / Aplicació</p><h2>Com ho portaríem al codi</h2></div>
+            <p>Aquesta direcció no requereix canvis d'API ni de model de dades. És una evolució del shell, els tokens i els patrons de pàgina.</p>
+          </div>
+          <div class="rollout">
+            <article class="rollout-card"><span>Fase 01</span><h3>Shell i tokens</h3><p>Substituir el gradient per la paleta paper/tinta, introduir la serif de títol, el rail lateral i la barra mòbil. Mantenir totes les rutes i permisos actuals.</p></article>
+            <article class="rollout-card"><span>Fase 02</span><h3>Patrons de dades</h3><p>Crear PageHeader, DataTable i RecordCard. Aplicar-los a Persones, Comptes, Referència i Cua, amb estats i accions consistents.</p></article>
+            <article class="rollout-card"><span>Fase 03</span><h3>Formularis i login</h3><p>Formulari de login centrat en mòbil, camps de 44px, ajuda contextual, accions de formulari i missatges d'error amb el llenguatge visual nou.</p></article>
+          </div>
+          <div class="open-questions">
+            <h3>Detalls de pàgina a concretar</h3>
+            <ul>
+              <li>La vista d'estudiant ha de mostrar el tribunal pendent o només quan estigui assignat?</li>
+              <li>El rail de l'estudiant amb tres entrades (Inici, TFE, Documents) és suficient o cal afegir-hi Ajuda?</li>
+              <li>Confirmem el Pantone 3005 com a referència de marca, amb la variant fosca per a text i accions?</li>
+              <li>El to de la serif és prou institucional sense carregar una font externa?</li>
+            </ul>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <span>OficinaTFE · UPC Manresa · guia visual aprovada</span>
+          <span>Referència visual aplicada al shell actual · detalls de pàgina oberts</span>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      const stage = document.querySelector(".preview-stage");
+      const screenButtons = document.querySelectorAll("[data-screen-target]");
+      const viewportButtons = document.querySelectorAll("[data-viewport]");
+      const params = new URLSearchParams(window.location.search);
+
+      function selectScreen(target) {
+        stage.dataset.screen = target;
+        screenButtons.forEach((item) =>
+          item.setAttribute("aria-selected", String(item.dataset.screenTarget === target)),
+        );
+      }
+
+      function selectViewport(target) {
+        const mobile = target === "mobile";
+        stage.classList.toggle("mobile", mobile);
+        viewportButtons.forEach((item) =>
+          item.setAttribute("aria-pressed", String(item.dataset.viewport === target)),
+        );
+      }
+
+      if (params.get("screen")) {
+        selectScreen(params.get("screen"));
+      }
+      if (params.get("viewport")) {
+        selectViewport(params.get("viewport"));
+      } else if (window.matchMedia("(max-width: 720px)").matches) {
+        selectViewport("mobile");
+      }
+
+      screenButtons.forEach((button) => {
+        button.addEventListener("click", () => selectScreen(button.dataset.screenTarget));
+      });
+
+      viewportButtons.forEach((button) => {
+        button.addEventListener("click", () => selectViewport(button.dataset.viewport));
+      });
+
+      if (params.get("capture") === "preview") {
+        window.addEventListener("load", () => document.getElementById("preview")?.scrollIntoView());
+      }
+    </script>
+  </body>
+</html>

@@ -103,7 +103,7 @@ class SmtpEmailPort:
 
     def send(self, message: EmailMessage) -> EmailSendResult:
         stdlib_message = StdlibEmailMessage()
-        stdlib_message["From"] = formataddr(("TFEMngr", self.sender))
+        stdlib_message["From"] = formataddr(("OficinaTFE", self.sender))
         stdlib_message["To"] = message.recipient
         stdlib_message["Subject"] = message.subject
         stdlib_message["Message-ID"] = make_msgid(domain=self.sender.rsplit("@", 1)[-1])

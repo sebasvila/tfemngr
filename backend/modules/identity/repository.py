@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from backend.modules.identity.models import (
     AuthToken,
+    MfaPolicy,
     RoleAssignment,
     RoleAssignmentScope,
     User,
@@ -38,6 +39,10 @@ def normalize_login_id(login_id: str) -> str:
 
 def get_user(session: Session, user_id: str) -> User | None:
     return session.get(User, user_id)
+
+
+def get_mfa_policy(session: Session) -> MfaPolicy | None:
+    return session.get(MfaPolicy, "CLERKS")
 
 
 def get_user_by_login_id(session: Session, login_id: str) -> User | None:
@@ -71,6 +76,18 @@ def roles_for_users(session: Session, user_ids: list[str]) -> dict[str, set[Role
     for user_id, role in rows:
         grouped[user_id].add(Role(role))
     return grouped
+
+
+def user_ids_with_roles(session: Session, roles: set[Role] | frozenset[Role]) -> list[str]:
+    if not roles:
+        return []
+    return list(
+        session.scalars(
+            select(RoleAssignment.user_id)
+            .where(RoleAssignment.role.in_([role.value for role in roles]))
+            .distinct()
+        ).all()
+    )
 
 
 def scopes_for_user(session: Session, user_id: str) -> dict[Role, frozenset[str]]:

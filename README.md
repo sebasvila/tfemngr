@@ -1,6 +1,6 @@
-# TFEMngr
+# OficinaTFE
 
-Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment is implemented on migration `0007_person_identity_scopes`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
+Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment is implemented on migrations `0007_person_identity_scopes` and `0008_mfa_policy`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
 
 No thesis-domain workflows are implemented yet. The planned sequence is in [docs/phase-0-plan.md](docs/phase-0-plan.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
@@ -14,7 +14,7 @@ No thesis-domain workflows are implemented yet. The planned sequence is in [docs
 - Shared canonical people, corporate user-ID login (email is not the login key), Argon2id password hashing, a 12–128 character password policy, login throttling, and per-account lockout shared by password and MFA failures.
 - Single-use activation and password-reset tokens stored only as SHA-256 digests.
 - Server-side sessions with HttpOnly session cookies, readable CSRF cookies, double-submit protection, idle/absolute expiry, logout, and revocation on password reset, password change, account disablement, and MFA reset.
-- One-time superuser bootstrap, forced temporary-password change, mandatory TOTP enrolment for superusers, and TOTP verification for every privileged sign-in.
+- One-time superuser bootstrap, forced temporary-password change, mandatory TOTP for superusers, and a superuser-controlled global MFA policy for the clerk cohort; teachers and students never use MFA.
 - Code-defined role catalogue and permission matrix; school-wide vice-dean and degree-scoped coordinator assignments; delegated account administration; last-active-superuser protection.
 - Sign-in, activation, password-reset, password-change, MFA setup/verification, and account/role administration screens.
 - Append-only audit events for identity, role, reference-data, people, and outbox actions, with database triggers that reject updates and deletes on `audit_event`.
@@ -115,7 +115,7 @@ In a third terminal, start the frontend:
 make frontend-dev
 ```
 
-Open <http://localhost:5173>. Vite proxies `/api` and `/health` to the API on port 8000. The home page calls `/health/ready` and `/api/v1/system/info` through the generated client, so a contract mismatch is visible immediately.
+Open <http://localhost:5173>. Vite proxies `/api` and `/health` to the API on port 8000. The public landing is anonymous and does not request runtime metadata; superusers see the system status inside the authenticated shell.
 
 Copy the environment template if you need local overrides:
 
@@ -135,6 +135,7 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Reviewer demo script](docs/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/phase-1-handoff.md): stable contracts, deferred scope, and recommended next steps.
 - [Phase 1 identity amendment](docs/phase-1-identity-amendment.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
+- [Frontend style guide](docs/frontend-style-guide.md): accepted OficinaTFE visual direction, tokens, responsive rules, and shared component directives; includes the [visual reference](docs/design/frontend-style-reference.html).
 - [Markdown to PDF](tools/docs/README.md): on-demand readable PDF rendering with Pandoc and Chromium.
 - [Development data reset](tools/dev/README.md): guarded Make targets for removing test data.
 - [Architecture proposal](docs/architecture.md): system-level decisions and module boundaries.
@@ -150,7 +151,7 @@ make api-check                            # fail when generated artifacts are st
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
 
-The current foundation revision is `0007_person_identity_scopes`. It adds the shared Person identity, corporate login ID, scoped coordinator assignments, and student registrar-user ID, building on `0006_outbox_request_id`, `0005_user_locale`, `0004_outbox_email`, `0003_reference_people`, and the identity baseline. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
+The current foundation revision is `0008_mfa_policy`. It adds the global clerk-cohort MFA policy on top of the shared Person identity, corporate login ID, scoped coordinator assignments, and student registrar-user ID, building on `0007_person_identity_scopes` and the earlier foundation migrations. Teachers and students never use MFA. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
 
 ## Container delivery
 
@@ -159,7 +160,7 @@ make docker-build
 make up
 ```
 
-Open <http://localhost:8080> or the self-signed development TLS endpoint at <https://localhost:8443>. The API is intentionally not published directly; Nginx at the `web` service proxies `/api` and `/health` over the internal backend network. The API documentation is available at <http://localhost:8080/api/docs>.
+Open <http://localhost:8080> or the self-signed development TLS endpoint at <https://localhost:8443>. The API is intentionally not published directly; Nginx at the `web` service proxies `/api` and `/health` over the internal backend network. The API documentation is restricted to an authenticated superuser at <http://localhost:8080/api/docs>.
 
 Create the first superuser inside the Compose network after the migration service finishes:
 

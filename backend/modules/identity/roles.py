@@ -37,6 +37,7 @@ class Permission(StrEnum):
     PEOPLE_WRITE = "PEOPLE_WRITE"
     OUTBOX_READ = "OUTBOX_READ"
     OUTBOX_MANAGE = "OUTBOX_MANAGE"
+    MFA_POLICY_MANAGE = "MFA_POLICY_MANAGE"
 
 
 ROLE_LABELS: dict[Role, str] = {
@@ -105,6 +106,33 @@ _GRANTABLE_BY: dict[Role, frozenset[Role]] = {
 }
 
 _SENSITIVE_ROLES = frozenset({Role.SUPERUSER, Role.CLERK_ADMIN})
+
+MFA_CLERK_ROLES = frozenset(
+    {
+        Role.CLERK_ADMIN,
+        Role.CLERK_PLAIN,
+        Role.VICEDEAN,
+        Role.DEGREE_COORDINATOR,
+    }
+)
+
+
+def uses_mfa_roles(roles: set[Role] | frozenset[Role]) -> bool:
+    """Return whether the role set belongs to the MFA-governed clerk cohort."""
+
+    return Role.SUPERUSER in roles or bool(roles & MFA_CLERK_ROLES)
+
+
+def mfa_required_for_roles(
+    roles: set[Role] | frozenset[Role],
+    *,
+    clerks_required: bool,
+) -> bool:
+    """Return whether MFA is required for this role set."""
+
+    if Role.SUPERUSER in roles:
+        return True
+    return bool(roles & MFA_CLERK_ROLES) and clerks_required
 
 
 def permissions_for_roles(roles: set[Role] | frozenset[Role]) -> frozenset[Permission]:

@@ -28,7 +28,7 @@ const readiness = {
 };
 
 const systemInfo = {
-  name: "TFEMngr",
+  name: "OficinaTFE",
   version: "0.1.0",
   environment: "test",
   api_version: "v1",
@@ -54,6 +54,7 @@ function userFor(role: Role, locale: "ca" | "en" = "en") {
     person_version: 1,
     must_change_password: false,
     mfa_enabled: role === "SUPERUSER",
+    mfa_required: role === "SUPERUSER" || role === "CLERK_ADMIN" || role === "CLERK_PLAIN" || role === "VICEDEAN" || role === "DEGREE_COORDINATOR",
     last_login_at: "2026-10-26T15:00:00Z",
     created_at: "2026-10-26T14:00:00Z",
     updated_at: "2026-10-26T15:00:00Z",
@@ -161,9 +162,23 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
         }
       }
       expect(within(nav).getByRole("link", { name: "Security" })).toBeInTheDocument();
-      expect(within(nav).getByRole("link", { name: "API reference" })).toBeInTheDocument();
+      if (role === "SUPERUSER") {
+        expect(within(nav).getByRole("link", { name: "API reference" })).toBeInTheDocument();
+      } else {
+        expect(within(nav).queryByRole("link", { name: "API reference" })).not.toBeInTheDocument();
+      }
     },
   );
+
+  it("shows runtime status only when the signed-in user is a superuser", async () => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER")));
+    renderPath("/");
+
+    expect(await screen.findByText("Operational")).toBeInTheDocument();
+    expect(await screen.findByText("Connected")).toBeInTheDocument();
+    expect(screen.getByText("0006_outbox_request_id")).toBeInTheDocument();
+    expect(screen.getByText("test")).toBeInTheDocument();
+  });
 
   it("shows forbidden and not-found states", async () => {
     vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));

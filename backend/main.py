@@ -6,10 +6,13 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import JSONResponse
 
 from backend import __version__
+from backend.api.deps import require_superuser
 from backend.api.health import router as health_router
 from backend.api.metrics import router as metrics_router
 from backend.api.v1 import api_router
@@ -64,9 +67,9 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         title=active_settings.app_name,
         version=__version__,
         description="Degree and master thesis management API.",
-        docs_url="/api/docs",
+        docs_url=None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url=None,
         lifespan=lifespan,
     )
     rate_limiter = SlidingWindowRateLimiter(
@@ -99,6 +102,21 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         allowed_origins=set(active_settings.cors_origins),
     )
     application.add_middleware(RequestIdMiddleware)
+
+    @application.get("/api/openapi.json", include_in_schema=False)
+    def protected_openapi(
+        _actor: object = Depends(require_superuser),
+    ) -> JSONResponse:
+        return JSONResponse(application.openapi())
+
+    @application.get("/api/docs", include_in_schema=False)
+    def protected_docs(
+        _actor: object = Depends(require_superuser),
+    ) -> object:
+        return get_swagger_ui_html(
+            openapi_url="/api/openapi.json",
+            title=f"{active_settings.app_name} API",
+        )
 
     install_exception_handlers(application)
     application.include_router(health_router)

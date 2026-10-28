@@ -46,6 +46,7 @@ class UserRead(BaseModel):
     person_version: int
     must_change_password: bool
     mfa_enabled: bool
+    mfa_required: bool
     last_login_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -88,14 +89,20 @@ class MfaCodeRequest(BaseModel):
     code: str = Field(min_length=6, max_length=12)
 
 
-class MfaDisableRequest(BaseModel):
-    current_password: str = Field(min_length=1, max_length=1024)
-    code: str = Field(min_length=6, max_length=12)
-
-
 class MfaSetupResponse(BaseModel):
     secret: str
     otpauth_uri: str
+
+
+class MfaPolicyRead(BaseModel):
+    clerks_required: bool
+    version: int
+    updated_at: datetime
+
+
+class MfaPolicyUpdate(BaseModel):
+    clerks_required: bool
+    version: int = Field(ge=1)
 
 
 class RoleOption(BaseModel):

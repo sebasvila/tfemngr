@@ -53,14 +53,14 @@ def test_cors_allow_list_allows_configured_origin_and_rejects_other_origins(
     client: TestClient,
 ) -> None:
     allowed = client.get(
-        "/api/v1/system/info",
+        "/health/live",
         headers={"Origin": "http://localhost:5173"},
     )
     assert allowed.status_code == 200
     assert allowed.headers.get("Access-Control-Allow-Origin") == "http://localhost:5173"
 
     rejected = client.get(
-        "/api/v1/system/info",
+        "/health/live",
         headers={"Origin": "https://attacker.example"},
     )
     assert rejected.status_code == 200

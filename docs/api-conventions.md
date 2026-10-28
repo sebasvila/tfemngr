@@ -43,7 +43,8 @@
 
 - Domain endpoints live under `/api/v1`.
 - Operational probes stay outside the versioned namespace so container orchestration does not depend on API versioning: `GET /health/live` and `GET /health/ready`.
-- The API serves OpenAPI at `GET /api/openapi.json` and interactive documentation at `GET /api/docs`.
+- <mark class="revision">`GET /api/v1/system/info` requires a fully authenticated superuser; the public landing does not call it and exposes no runtime metadata.</mark>
+- <mark class="revision">The API serves OpenAPI at `GET /api/openapi.json` and interactive documentation at `GET /api/docs` only to a fully authenticated superuser. Other accounts receive `403 NOT_AUTHORIZED`; unauthenticated requests receive `401 NOT_AUTHENTICATED`.</mark>
 - The OpenAPI document is generated, never hand-edited. `make openapi` regenerates both the document and the typed SPA client.
 - `make api-check` fails when either generated artifact differs from the application.
 
@@ -102,6 +103,7 @@ Validation errors use `VALIDATION_ERROR` and populate `errors` with `field` and 
 | <mark class="revision">`CSRF_INVALID`</mark> | <mark class="revision">403</mark> | <mark class="revision">Missing or mismatched session-bound CSRF token.</mark> |
 | <mark class="revision">`MFA_REQUIRED`</mark> | <mark class="revision">403</mark> | <mark class="revision">The session is authenticated but the required TOTP step is incomplete.</mark> |
 | <mark class="revision">`MFA_INVALID`</mark> | <mark class="revision">401</mark> | <mark class="revision">The TOTP code is invalid, expired, or the attempt limit was exceeded.</mark> |
+| <mark class="revision">`MFA_NOT_REQUIRED`</mark> | <mark class="revision">403</mark> | <mark class="revision">MFA setup is not available for this account because it is outside the active clerk policy.</mark> |
 | <mark class="revision">`PASSWORD_CHANGE_REQUIRED`</mark> | <mark class="revision">403</mark> | <mark class="revision">The account must replace a temporary password before continuing.</mark> |
 | <mark class="revision">`PASSWORD_POLICY`</mark> | <mark class="revision">422</mark> | <mark class="revision">The proposed password violates policy; `errors` lists the reasons.</mark> |
 | <mark class="revision">`INVALID_TOKEN`</mark> | <mark class="revision">400</mark> | <mark class="revision">An activation or reset token is unknown, expired, or already used.</mark> |
@@ -130,9 +132,10 @@ Unhandled exceptions never return stack traces or implementation details. The ge
 - Sessions have an absolute lifetime and an idle timeout. Logout revokes the current session; password reset, account disablement, MFA reset, and password change revoke sessions as documented in the repository service. Five invalid TOTP codes revoke the MFA-pending session, and password and MFA failures share the account lockout.
 - <mark class="revision">Auth, administration, people, and outbox responses carry `Cache-Control: no-store`.</mark>
 - Activation and reset tokens are returned once to the administrator. Only their SHA-256 digests are stored. Reuse and expired tokens return `400 INVALID_TOKEN`.
-- <mark class="revision">Every `UserRead` projection includes `login_id`, `person_id`, first name, surname, derived display name, email, optional ID-card number, optional student registrar user ID, `role_grants`, `locale`, and both account/person versions. Email is for activation/reset/notifications; it is not accepted as the login ID.</mark>
+- <mark class="revision">Every `UserRead` projection includes `login_id`, `person_id`, first name, surname, derived display name, email, optional ID-card number, optional student registrar user ID, `role_grants`, `locale`, `mfa_enabled`, `mfa_required`, and both account/person versions. Email is for activation/reset/notifications; it is not accepted as the login ID.</mark>
 - <mark class="revision">`PATCH /api/v1/auth/preferences` with `{"locale":"ca"}` or `{"locale":"en"}` persists the account preference, returns the refreshed `SessionState`, requires the CSRF token, and audits the change as `user.locale_changed`. A limited session may update its locale.</mark>
-- Superusers must enrol and verify TOTP before administration. TOTP secrets are encrypted with a key derived from `TFEM_SECRET_KEY`.
+- <mark class="revision">Superusers must enrol and verify TOTP before administration. A superuser-controlled global policy requires MFA for the clerk cohort (`CLERK_ADMIN`, `CLERK_PLAIN`, `VICEDEAN`, `DEGREE_COORDINATOR`); teachers and students never use MFA. TOTP secrets are encrypted with a key derived from `TFEM_SECRET_KEY`.</mark>
+- <mark class="revision">`GET /api/v1/admin/mfa-policy` and `PUT /api/v1/admin/mfa-policy` are superuser-only. `POST /api/v1/admin/users/{id}/reset-mfa` is also superuser-only. The policy version is optimistic; a stale update returns `409 STALE_VERSION`.</mark>
 
 </div>
 

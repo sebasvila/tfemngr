@@ -34,7 +34,7 @@ def _read_password(*, from_stdin: bool) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create the first TFEMngr superuser.")
+    parser = argparse.ArgumentParser(description="Create the first OficinaTFE superuser.")
     parser.add_argument("--login-id", required=True, help="Corporate login ID.")
     parser.add_argument("--email", required=True, help="Superuser email address.")
     parser.add_argument("--first-name", required=True, help="First name.")

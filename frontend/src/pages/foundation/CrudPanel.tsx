@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useState } from "react";
 
+import { isStaleVersionError } from "../../api/client";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useI18n } from "../../i18n";
 import { asArray, asBoolean, asString, type FormValue, type FormValues } from "./form";
@@ -148,6 +149,12 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
       await refresh();
       await config.onSaved?.();
     } catch (caught) {
+      if (isStaleVersionError(caught)) {
+        // The record was edited elsewhere. Close the stale editor and reload
+        // the list so the user can reopen the current representation.
+        cancelEditing();
+        await refresh();
+      }
       setError(
         caught instanceof Error
           ? caught
@@ -174,6 +181,9 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
       }
       await refresh();
     } catch (caught) {
+      if (isStaleVersionError(caught) && editing?.id === item.id) {
+        cancelEditing();
+      }
       setError(
         caught instanceof Error ? caught : new LocalizedError(t("crud.statusFailed")),
       );
@@ -206,11 +216,6 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                 {editing ? t("crud.editTitle", { entity: config.singular }) : config.singular}
               </h2>
             </div>
-            {editing ? (
-              <span className="status-badge status-badge-pending">
-                {t("common.version", { version: editing.version })}
-              </span>
-            ) : null}
           </div>
           <p className="panel-note-copy">{config.description}</p>
           <form className="form-stack" onSubmit={(event) => void submit(event)}>
@@ -407,20 +412,19 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
               {list.items.map((item) => (
                 <tr key={item.id}>
                   {config.columns.map((column) => (
-                    <td key={column.header}>{column.render(item)}</td>
+                    <td key={column.header} data-label={column.header}>
+                      {column.render(item)}
+                    </td>
                   ))}
-                  <td>
+                  <td className="status-column" data-label={t("crud.statusHeader")}>
                     <span className={`status-badge ${statusTone(item.status)}`}>
                       {item.status === "ACTIVE"
                         ? t("common.statusActive")
                         : t("common.statusDisabled")}
                     </span>
-                    <span className="cell-subtitle">
-                      {t("common.version", { version: item.version })}
-                    </span>
                   </td>
                   {!readOnly ? (
-                    <td>
+                    <td data-label={t("crud.actionsHeader")}>
                       <div className="action-stack">
                         <button
                           type="button"

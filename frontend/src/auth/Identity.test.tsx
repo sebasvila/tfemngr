@@ -151,88 +151,94 @@ describe("Identity screens", () => {
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  it("clears the local session when the server session is already gone", async () => {
+  it("loads the person directory and signs out cleanly", async () => {
+    const directoryPerson = {
+      id: "person-admin",
+      first_name: "Admin",
+      last_name: "Istrator",
+      display_name: "Administrator",
+      email: "admin@example.com",
+      id_card_number: null,
+      version: 1,
+      access_visible: true,
+      teacher: null,
+      student: null,
+      external: null,
+      account: {
+        user_id: "user-admin",
+        login_id: "admin",
+        state: "ACTIVE",
+        roles: ["SUPERUSER"],
+        role_grants: [{ role: "SUPERUSER", degree_ids: [] }],
+        mfa_enabled: true,
+        mfa_required: true,
+        disabled_reason: null,
+        disabled_at: null,
+        access_expires_at: null,
+        last_login_at: "2026-10-25T20:00:00Z",
+        version: 4,
+      },
+    };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const request = requestOf(input);
         const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") {
-          return jsonResponse(session);
+        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
+        if (pathname === "/api/v1/auth/logout") return jsonResponse(unauthorized, 401);
+        if (pathname === "/api/v1/admin/people") {
+          return jsonResponse({ items: [directoryPerson], total: 1, limit: 25, offset: 0 });
         }
-        if (pathname === "/api/v1/auth/logout") {
-          return jsonResponse(unauthorized, 401);
-        }
-        if (pathname === "/api/v1/admin/roles") {
-          return jsonResponse(roles);
-        }
-        if (pathname === "/api/v1/admin/mfa-policy") {
-          return jsonResponse({ clerks_required: false, version: 1, updated_at: "2026-10-25T20:00:00Z" });
-        }
-        if (pathname === "/api/v1/admin/users") {
-          return jsonResponse({ items: [adminUser], total: 1, limit: 25, offset: 0 });
+        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
+        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
+          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
         }
         return jsonResponse({}, 404);
       }),
     );
 
-    renderPath("/admin/users");
+    renderPath("/admin/people");
 
-    expect(await screen.findByRole("heading", { name: "Accounts and roles" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
+    expect(await screen.findByText("admin@example.com")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   });
 
-  it("lists accounts and shows a one-time activation link after inviting a user", async () => {
-    const created = {
-      id: "user-new",
-      login_id: "new",
-      first_name: "New",
-      last_name: "Person",
-      email: "new@example.com",
-      id_card_number: null,
-      status: "PENDING_ACTIVATION",
-      roles: [],
-      version: 1,
-      must_change_password: false,
-      mfa_enabled: false,
-      mfa_required: false,
-      last_login_at: null,
-      created_at: "2026-10-25T20:00:00Z",
-      updated_at: "2026-10-25T20:00:00Z",
-    };
+  it("creates a person and account from the directory", async () => {
     let createRequest: Request | null = null;
-
+    let createBody: Record<string, unknown> | null = null;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const request = requestOf(input);
         const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") {
-          return jsonResponse(session);
+        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
+        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
+        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
+          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
         }
-        if (pathname === "/api/v1/admin/roles") {
-          return jsonResponse(roles);
+        if (pathname === "/api/v1/admin/people" && request.method === "GET") {
+          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
         }
-        if (pathname === "/api/v1/admin/mfa-policy") {
-          return jsonResponse({ clerks_required: false, version: 1, updated_at: "2026-10-25T20:00:00Z" });
-        }
-        if (pathname === "/api/v1/admin/users" && request.method === "GET") {
-          return jsonResponse({
-            items: [adminUser],
-            total: 1,
-            limit: 25,
-            offset: 0,
-          });
-        }
-        if (pathname === "/api/v1/admin/users" && request.method === "POST") {
+        if (pathname === "/api/v1/admin/people" && request.method === "POST") {
           createRequest = request.clone();
+          createBody = (await request.clone().json()) as Record<string, unknown>;
           return jsonResponse(
             {
-              user: created,
-              activation_token: "single-use-activation-token",
-              activation_expires_at: "2026-10-26T20:00:00Z",
+              id: "person-new",
+              first_name: "New",
+              last_name: "Person",
+              display_name: "New Person",
+              email: "new@example.com",
+              id_card_number: null,
+              version: 1,
+              access_visible: true,
+              teacher: {},
+              student: null,
+              external: null,
+              account: null,
             },
             201,
           );
@@ -241,34 +247,25 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/users");
+    renderPath("/admin/people");
 
-    expect(await screen.findByRole("heading", { name: "Accounts and roles" })).toBeInTheDocument();
-    expect(await screen.findByText("admin@example.com")).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Corporate user ID"), {
-      target: { value: "new" },
-    });
-    fireEvent.change(screen.getByLabelText("First name"), {
-      target: { value: "New" },
-    });
-    fireEvent.change(screen.getByLabelText("Surname"), {
-      target: { value: "Person" },
-    });
+    expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "New" } });
+    fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Person" } });
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "new@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create person" }));
 
-    expect(await screen.findByText("Activation link")).toBeInTheDocument();
-    expect(screen.getByText("single-use-activation-token")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open the link" })).toHaveAttribute(
-      "href",
-      "/activate?token=single-use-activation-token",
-    );
-
+    expect(await screen.findByText("Person created for new@example.com.")).toBeInTheDocument();
     await waitFor(() => {
       expect(createRequest?.headers.get("X-CSRF-Token")).toBe("test-csrf");
+    });
+    expect(createBody).toMatchObject({
+      first_name: "New",
+      last_name: "Person",
+      email: "new@example.com",
+      relationship: "TEACHER",
     });
   });
 });

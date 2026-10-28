@@ -17,10 +17,10 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/login": "auth.signIn",
   "/activate": "token.activate.title",
   "/reset-password": "token.reset.title",
+  "/forgot-password": "forgot.title",
   "/mfa": "mfaVerify.title",
-  "/admin/users": "adminUsers.title",
   "/admin/reference": "reference.title",
-  "/admin/people": "people.title",
+  "/admin/people": "directory.title",
   "/admin/outbox": "outbox.title",
   "/account/password": "password.title",
   "/account/mfa": "mfa.title",
@@ -113,13 +113,11 @@ export function Layout() {
       {fullSession && foundationReader ? (
         <>
           {!compact ? <p className="nav-group-label">{t("nav.adminSections")}</p> : null}
-          <NavLink to="/admin/reference" className={navLink}>
-
-            <span>{t("nav.reference")}</span>
-          </NavLink>
           <NavLink to="/admin/people" className={navLink}>
-
-            <span>{t("nav.people")}</span>
+            <span>{t("nav.directory")}</span>
+          </NavLink>
+          <NavLink to="/admin/reference" className={navLink}>
+            <span>{t("nav.reference")}</span>
           </NavLink>
         </>
       ) : null}
@@ -128,9 +126,6 @@ export function Layout() {
         <>
           <NavLink to="/admin/outbox" className={navLink}>
             <span>{t("nav.outbox")}</span>
-          </NavLink>
-          <NavLink to="/admin/users" className={navLink}>
-            <span>{t("nav.accounts")}</span>
           </NavLink>
         </>
       ) : null}

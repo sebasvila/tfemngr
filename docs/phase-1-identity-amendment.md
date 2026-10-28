@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.md`. The shared-Person implementation, migration, API, client, UI, and tests are in place. The follow-on `0008_mfa_policy` migration adds the global clerk-cohort MFA policy; the implementation status section records the evidence.
+<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.md`. The shared-Person implementation, migration, API, client, UI, and tests are in place. The follow-on `0008_mfa_policy` migration adds the global clerk-cohort MFA policy, and `0009_user_management_model` adds the person-centric directory and automatic first-login accounts; the implementation status section records the evidence.
 
 </div>
 
@@ -65,7 +65,7 @@ The trade-off is a larger migration and projection code now. That cost is accept
 | WP-A3 scoped roles | Implemented | Role replacement uses `{role, degree_ids}` grants; only `DEGREE_COORDINATOR` accepts active degree scopes; `VICEDEAN` is global; actor projections carry scopes and expose `has_scoped_role`. |
 | WP-A4 people and account linking | Implemented | Profiles share one `person`; account creation attaches an existing person by email; external persons remain accountless; ID-card numbers are optional and non-unique; registrar values are student-only. |
 | WP-A5 API, frontend, and docs | Implemented | OpenAPI/client regenerated; login and admin forms updated; coordinator degree selectors and scope tags added; active docs updated. |
-| WP-A6 verification | <mark class="revision">Locally and remotely verified</mark> | <mark class="revision">`make check` passes with 87 backend and 31 frontend tests; fresh-stack foundation E2E and delivery/restore smoke pass; populated migration/backfill test passes; remote CI run [`40719909027`](https://github.com/sebasvila/tfemngr/actions/runs/40719909027) passed Backend, Frontend, Secret scan, and Containers.</mark> |
+| WP-A6 verification | <mark class="revision">Locally and remotely verified</mark> | <mark class="revision">`make check` passes with 91 backend and 31 frontend tests; fresh-stack foundation E2E and delivery/restore smoke pass; populated migration/backfill test passes; remote CI run [`40719909027`](https://github.com/sebasvila/tfemngr/actions/runs/40719909027) passed Backend, Frontend, Secret scan, and Containers.</mark> |
 
 </div>
 
@@ -231,8 +231,8 @@ Keep it unique and non-null in the student profile. The profile stores `person_i
 
 <div class="revision">
 
-- `make check`: Ruff, Ruff format, mypy, 87 backend tests, ESLint, TypeScript, OpenAPI/client drift, 31 frontend tests, and the production build.
-- <mark class="revision">Fresh Compose: `make up` reached readiness at `0008_mfa_policy`; foundation E2E passed with corporate login IDs and scoped role grants; delivery/restore smoke verified schema `0008_mfa_policy` and restored data. The follow-on global clerk MFA policy is covered by the identity test suite.</mark>
+- `make check`: Ruff, Ruff format, mypy, 91 backend tests, ESLint, TypeScript, OpenAPI/client drift, 31 frontend tests, and the production build.
+- <mark class="revision">Fresh Compose: `make up` reached readiness at `0009_user_management_model`; foundation E2E passed with corporate login IDs and scoped role grants; delivery/restore smoke verified schema `0009_user_management_model` and restored data. The follow-on global clerk MFA policy and person-centric account model are covered by the identity and directory test suites.</mark>
 - Existing-data migration: an upgrade from a populated `0006` database merged accounts/profiles by email, copied the ID card into `person`, preserved the student registrar user ID, and generated `ada`/`ada-2` login IDs on collision.
 - Security checks: coordinator grants without a degree and global-role grants with a degree are rejected; email is rejected as the login identifier; student ID cards are optional and reusable.
 

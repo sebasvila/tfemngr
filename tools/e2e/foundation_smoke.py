@@ -222,7 +222,7 @@ database.dispose()
 
 def main() -> None:
     readiness = check(requests.get(f"{API}/health/ready"), 200, "readiness").json()
-    assert readiness["checks"]["schema_revision"] == "0008_mfa_policy", readiness
+    assert readiness["checks"]["schema_revision"] == "0009_user_management_model", readiness
 
     admin = requests.Session()
     state = login(admin, ADMIN_EMAIL, ADMIN_INITIAL)
@@ -462,6 +462,34 @@ def main() -> None:
         201,
         "create student",
     ).json()
+    teacher_directory = check(
+        clerk.get(
+            f"{API}/api/v1/admin/people",
+            params={"search": "teacher.person.e2e"},
+        ),
+        200,
+        "read teacher directory record",
+    ).json()
+    teacher_person = next(
+        item for item in teacher_directory["items"] if item["teacher"] is not None
+    )
+    assert teacher_person["account"]["state"] == "FIRST_LOGIN_PENDING", teacher_person
+    assert teacher_person["account"]["roles"] == ["PLAIN"], teacher_person
+
+    student_directory = check(
+        clerk.get(
+            f"{API}/api/v1/admin/people",
+            params={"search": "student.e2e"},
+        ),
+        200,
+        "read student directory record",
+    ).json()
+    student_person = next(
+        item for item in student_directory["items"] if item["student"] is not None
+    )
+    assert student_person["account"]["state"] == "FIRST_LOGIN_PENDING", student_person
+    assert student_person["account"]["roles"] == ["STUDENT"], student_person
+
     external = check(
         clerk.post(
             f"{API}/api/v1/external-persons",
@@ -487,6 +515,18 @@ def main() -> None:
     for endpoint in ("/api/v1/teachers", "/api/v1/students", "/api/v1/external-persons"):
         check(plain.get(f"{API}{endpoint}"), 403, f"plain teacher denied {endpoint}")
     assert "user_id" not in external, external
+    external_directory = check(
+        clerk.get(
+            f"{API}/api/v1/admin/people",
+            params={"search": "advisor.e2e"},
+        ),
+        200,
+        "read external directory record",
+    ).json()
+    external_person = next(
+        item for item in external_directory["items"] if item["external"] is not None
+    )
+    assert external_person["account"] is None, external_person
     external_login = requests.post(
         f"{API}/api/v1/auth/login",
         json={"login_id": "advisor.e2e", "password": PLAIN_PASSWORD},

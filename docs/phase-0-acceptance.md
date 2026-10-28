@@ -16,7 +16,7 @@
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](phase-1-identity-amendment.md). <mark class="revision">Migration `0008_mfa_policy` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with 87 backend and 31 frontend tests, foundation E2E passes with corporate login IDs and scoped role grants, and delivery/restore smoke passes at `0008_mfa_policy`.</mark> The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
+**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](phase-1-identity-amendment.md). <mark class="revision">Migration `0009_user_management_model` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with 91 backend and 31 frontend tests, foundation E2E passes with corporate login IDs and scoped role grants, and delivery/restore smoke passes at `0009_user_management_model`.</mark> The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
 
 </div>
 

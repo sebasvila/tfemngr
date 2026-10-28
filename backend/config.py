@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "OficinaTFE"
+    public_base_url: str = "http://localhost:8080"
     environment: Literal["development", "test", "staging", "production"] = "development"
     log_level: str = "INFO"
     timezone: str = "Europe/Andorra"
@@ -55,6 +56,7 @@ class Settings(BaseSettings):
     account_lockout_minutes: int = Field(default=15, ge=1, le=1_440)
     activation_token_minutes: int = Field(default=1_440, ge=5, le=43_200)
     password_reset_token_minutes: int = Field(default=60, ge=5, le=43_200)
+    student_access_grace_days: int = Field(default=180, ge=0, le=3_650)
 
     email_transport: Literal["mailpit", "google"] = "mailpit"
     smtp_host: str = "localhost"

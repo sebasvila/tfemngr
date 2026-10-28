@@ -39,7 +39,7 @@ curl -kfsS https://localhost:8443/health/ready
 docker compose -f deploy/compose.yaml --profile dev ps
 ```
 
-Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports <mark class="revision">`schema_revision: 0008_mfa_policy`</mark>.
+Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports <mark class="revision">`schema_revision: 0009_user_management_model`</mark>.
 
 Open:
 
@@ -71,10 +71,11 @@ Do this **before** running the automated E2E, because the E2E consumes the same 
 
 1. Switch between Catalan and English in the header; reload and confirm the authenticated preference is restored.
 2. Open Reference data and create/edit/disable a record. Try a duplicate code and an invalid date to see the validation response.
-3. Open People and create a teacher, student, and external person. Confirm the external person has no account.
-4. Open Administration and invite an account; assign a role; confirm a plain clerk cannot open outbox or account administration.
-5. Queue a test email from Outbox, open Mailpit, and confirm delivery. Replay the same dedupe key and confirm no second message.
-6. Confirm keyboard-only navigation, focus visibility, and the translated empty/forbidden states.
+3. Open Directory and create a teacher, student, and external person. Confirm the teacher and student receive enabled first-login-pending accounts and the external person has no account.
+4. Use the directory to add a vice-dean or degree-coordinator responsibility to a teacher and confirm the degree scope is required. Confirm a plain clerk can read the directory but cannot create people, change access, or open outbox administration.
+5. Request a first-login link for a newly created account, open Mailpit, and use the link to set a password. Reuse the same link and confirm it is rejected.
+6. Queue a test email from Outbox, open Mailpit, and confirm delivery. Replay the same dedupe key and confirm no second message.
+7. Confirm keyboard-only navigation, focus visibility, and the translated empty/forbidden states.
 
 If you need to run the automated E2E after this walkthrough, reset the environment first with §2 and re-run the clean startup. The E2E is intentionally designed for a fresh stack.
 
@@ -90,6 +91,7 @@ Expected coverage and output:
 
 - forced password change and TOTP enrolment;
 - clerk-admin and plain-teacher account provisioning;
+- person-centric directory creation with automatic first-login accounts;
 - CSRF rejection, cross-origin rejection, and plain-role denial;
 - academic year, both degree levels, term, defence call, teacher, student, and external-person creation;
 - duplicate and invalid-date rejection;
@@ -184,7 +186,7 @@ docker run --rm -v tfemngr_file-data:/files tfemngr-api:local \
   cat /files/wp9-evidence.txt
 ```
 
-Expected after the recorded acceptance run: schema <mark class="revision">`0008_mfa_policy`</mark>, 2 years, 4 degrees, 5 areas, 3 teachers, 3 students, 2 external persons, 27 audit events, and `wp9-evidence` in the file volume.
+Expected after the recorded acceptance run: schema <mark class="revision">`0009_user_management_model`</mark>, 2 years, 4 degrees, 5 areas, 3 teachers, 3 students, 2 external persons, 27 audit events, and `wp9-evidence` in the file volume.
 
 Clean the host copy after the drill:
 
@@ -222,7 +224,7 @@ This deletes the development database, files, backups, and TLS material. It is i
 
 ## 9. Reviewer checklist
 
-- [ ] Clean `make up` reaches readiness and runs schema `0008_mfa_policy`.
+- [ ] Clean `make up` reaches readiness and runs schema `0009_user_management_model`.
 - [ ] Bootstrap enforces password change and MFA.
 - [ ] CSRF and cross-origin rejection return `403`.
 - [ ] Catalan/English switching and accessibility checks pass.

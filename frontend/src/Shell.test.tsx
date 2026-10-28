@@ -133,16 +133,16 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     ["PLAIN", "Teacher workspace", []],
     ["VICEDEAN", "Vice-dean workspace", []],
     ["DEGREE_COORDINATOR", "Degree coordinator workspace", []],
-    ["CLERK_PLAIN", "Clerk workspace", ["Reference data", "People"]],
+    ["CLERK_PLAIN", "Clerk workspace", ["Directory", "Reference data"]],
     [
       "CLERK_ADMIN",
       "Clerk administration",
-      ["Reference data", "People", "Outbox", "Accounts"],
+      ["Directory", "Reference data", "Outbox"],
     ],
     [
       "SUPERUSER",
       "System administration",
-      ["Reference data", "People", "Outbox", "Accounts"],
+      ["Directory", "Reference data", "Outbox"],
     ],
   ] as const)(
     "renders the %s home and navigation",
@@ -152,7 +152,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
       expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
       const nav = screen.getByRole("navigation", { name: "Primary" });
-      const allAdminLinks = ["Reference data", "People", "Outbox", "Accounts"];
+      const allAdminLinks = ["Directory", "Reference data", "Outbox"];
       for (const name of allAdminLinks) {
         const link = within(nav).queryByRole("link", { name });
         if (allowedLinks.includes(name as never)) {

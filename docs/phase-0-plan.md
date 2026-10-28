@@ -13,7 +13,7 @@
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0008_mfa_policy`, which implements the [Phase 1 identity amendment](phase-1-identity-amendment.md) and the follow-on MFA policy: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, and superuser-controlled clerk MFA.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
+**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0009_user_management_model`, which implements the [Phase 1 identity amendment](phase-1-identity-amendment.md) and the follow-on MFA policy: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, and superuser-controlled clerk MFA.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
 
 </div>
 

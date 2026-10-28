@@ -7,6 +7,7 @@ from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from backend.config import Settings
+from backend.modules.directory.service import DirectoryService
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.service import (
     Actor,
@@ -40,6 +41,11 @@ def get_auth_service(request: Request) -> AuthService:
 
 def get_user_admin_service(request: Request) -> UserAdminService:
     service: UserAdminService = request.app.state.user_admin_service
+    return service
+
+
+def get_directory_service(request: Request) -> DirectoryService:
+    service: DirectoryService = request.app.state.directory_service
     return service
 
 

@@ -101,3 +101,38 @@ def render_template(
         subject=subject_template.format_map(render_values),
         text_body=body_template.format_map(render_values),
     )
+
+
+PASSWORD_RESET_TEMPLATE_KEY = "password-reset"
+PASSWORD_RESET_TEMPLATE_VERSION = 1
+
+PASSWORD_RESET_TEMPLATE = EmailTemplate(
+    key=PASSWORD_RESET_TEMPLATE_KEY,
+    version=PASSWORD_RESET_TEMPLATE_VERSION,
+    subjects={
+        EmailLocale.CA: "OficinaTFE — establiu la vostra contrasenya",
+        EmailLocale.EN: "OficinaTFE — set your password",
+    },
+    bodies={
+        EmailLocale.CA: (
+            "Hola,\n\n"
+            "Hem rebut una sol·licitud per establir o restablir la contrasenya "
+            "del vostre compte d'OficinaTFE.\n\n"
+            "Obriu aquest enllaç d'un sol ús: {reset_url}\n\n"
+            "L'enllaç caduca d'aquí a {expires_minutes} minuts. Si no heu fet "
+            "aquesta sol·licitud, no cal que feu res.\n\n"
+            "Aquest correu forma part del flux de seguretat del compte."
+        ),
+        EmailLocale.EN: (
+            "Hello,\n\n"
+            "We received a request to set or reset the password for your "
+            "OficinaTFE account.\n\n"
+            "Open this single-use link: {reset_url}\n\n"
+            "The link expires in {expires_minutes} minutes. If you did not make "
+            "this request, you do not need to do anything.\n\n"
+            "This message is part of the account security flow."
+        ),
+    },
+)
+
+_TEMPLATES[(PASSWORD_RESET_TEMPLATE.key, PASSWORD_RESET_TEMPLATE.version)] = PASSWORD_RESET_TEMPLATE

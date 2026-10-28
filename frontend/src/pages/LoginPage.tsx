@@ -95,8 +95,7 @@ export function LoginPage() {
           </button>
         </form>
         <div className="auth-links">
-          <Link to="/activate">{t("login.activate")}</Link>
-          <Link to="/reset-password">{t("login.reset")}</Link>
+          <Link to="/forgot-password">{t("login.forgot")}</Link>
         </div>
       </div>
     </section>

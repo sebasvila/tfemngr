@@ -24,6 +24,7 @@ from backend.modules.identity.schemas import (
     MfaCodeRequest,
     MfaSetupResponse,
     PasswordChangeRequest,
+    PasswordResetRequest,
     ResetPasswordRequest,
     SessionState,
 )
@@ -150,6 +151,21 @@ def activate_account(
         new_password=payload.password,
         context=context,
     )
+
+
+@router.post(
+    "/password-reset/request",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Send a first-login or password-reset link",
+)
+def request_password_reset(
+    payload: PasswordResetRequest,
+    auth: Annotated[AuthService, Depends(get_auth_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> None:
+    """Send the same one-time link for first login and forgotten passwords."""
+
+    auth.request_password_reset(identifier=payload.identifier, context=context)
 
 
 @router.post(

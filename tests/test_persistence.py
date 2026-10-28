@@ -200,7 +200,7 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
                 column["name"] for column in inspect(connection).get_columns("outbox_event")
             }
         assert status.is_current
-        assert status.current_revision == "0008_mfa_policy"
+        assert status.current_revision == "0009_user_management_model"
         assert "locale" in user_columns
         assert "request_id" in outbox_columns
         assert "admin_setting" in tables
@@ -337,7 +337,7 @@ def test_identity_migration_backfills_people_and_login_ids(database_url: str) ->
             login_rows = session.execute(
                 text("SELECT id, login_id, person_id FROM auth_user ORDER BY id")
             ).all()
-            assert [row.login_id for row in login_rows] == ["ada", "ada-2"]
+            assert sorted(row.login_id for row in login_rows) == ["ada", "ada-2", "grace"]
             assert all(row.person_id for row in login_rows)
             student_row = session.execute(
                 text(
@@ -354,6 +354,7 @@ def test_identity_migration_backfills_people_and_login_ids(database_url: str) ->
             assert "email" not in columns
             assert "display_name" not in columns
             assert "login_id" in columns
+            assert "disabled_reason" in columns
     finally:
         database.dispose()
 

@@ -1171,3 +1171,233 @@ def test_clerk_admin_cannot_manage_mfa_policy(
         )
     assert admin_client.get("/api/v1/admin/mfa-policy").status_code == 200
     assert admin_headers
+
+
+def _latest_reset_token(database: Database) -> str:
+    from backend.modules.notifications.models import OutboxEvent
+
+    with database.read_session() as session:
+        event = session.scalar(select(OutboxEvent).order_by(OutboxEvent.created_at.desc()).limit(1))
+        assert event is not None
+        payload = json.loads(event.payload_json)
+        return str(payload["variables"]["reset_url"]).split("token=", 1)[1]
+
+
+def test_directory_creates_account_and_first_login_flow(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, admin_headers, _ = superuser_client
+    created = admin_client.post(
+        "/api/v1/admin/people",
+        headers=admin_headers,
+        json={
+            "first_name": "Ada",
+            "last_name": "Lovelace",
+            "email": "ada.directory@example.com",
+            "relationship": "TEACHER",
+            "teacher": {"full_time": True, "area_ids": [], "degree_ids": []},
+            "access_roles": [],
+        },
+    )
+    assert created.status_code == 201, created.text
+    person = created.json()
+    assert person["teacher"]["status"] == "ACTIVE"
+    assert person["account"]["state"] == "FIRST_LOGIN_PENDING"
+    assert person["account"]["login_id"] == "ada.directory"
+    assert person["account"]["roles"] == ["PLAIN"]
+    assert person["access_visible"] is True
+
+    external = admin_client.post(
+        "/api/v1/admin/people",
+        headers=admin_headers,
+        json={
+            "first_name": "Elena",
+            "last_name": "External",
+            "email": "elena.directory@example.com",
+            "relationship": "EXTERNAL",
+            "external": {"organisation": "External Labs"},
+        },
+    )
+    assert external.status_code == 201, external.text
+    assert external.json()["account"] is None
+
+    filtered = admin_client.get(
+        "/api/v1/admin/people",
+        params={"relationship": "TEACHER", "state": "FIRST_LOGIN_PENDING"},
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert any(item["email"] == "ada.directory@example.com" for item in filtered.json()["items"])
+    no_account = admin_client.get(
+        "/api/v1/admin/people",
+        params={"relationship": "EXTERNAL", "state": "NO_ACCOUNT"},
+    )
+    assert no_account.status_code == 200, no_account.text
+    assert any(
+        item["email"] == "elena.directory@example.com" for item in no_account.json()["items"]
+    )
+
+    request = TestClient(app).post(
+        "/api/v1/auth/password-reset/request",
+        json={"identifier": "ada.directory@example.com"},
+    )
+    assert request.status_code == 204, request.text
+    token = _latest_reset_token(database)
+    with TestClient(app) as user_client:
+        reset = user_client.post(
+            "/api/v1/auth/reset-password",
+            json={"token": token, "new_password": "Directory-Horse-Battery-12"},
+        )
+        assert reset.status_code == 204, reset.text
+        state = login(user_client, "ada.directory@example.com", "Directory-Horse-Battery-12")
+        assert state["next_step"] is None
+        assert state["user"]["roles"] == ["PLAIN"]
+
+
+def test_clerk_admin_can_re_enable_student_but_plain_clerk_cannot(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, admin_headers, _ = superuser_client
+    created = admin_client.post(
+        "/api/v1/admin/people",
+        headers=admin_headers,
+        json={
+            "first_name": "Grace",
+            "last_name": "Student",
+            "email": "grace.directory@example.com",
+            "relationship": "STUDENT",
+            "student": {
+                "registrar_user_id": "DIR-REG-1",
+                "degree_id": "missing-degree",
+            },
+        },
+    )
+    assert created.status_code == 422, created.text
+
+    # Create the degree and retry the student creation on a fresh person.
+    degree = admin_client.post(
+        "/api/v1/degrees",
+        headers=admin_headers,
+        json={"code": "DIR-GEI", "name": "Directory degree", "level": "UNDERGRADUATE"},
+    )
+    assert degree.status_code == 201, degree.text
+    created = admin_client.post(
+        "/api/v1/admin/people",
+        headers=admin_headers,
+        json={
+            "first_name": "Grace",
+            "last_name": "Student",
+            "email": "grace.directory@example.com",
+            "relationship": "STUDENT",
+            "student": {
+                "registrar_user_id": "DIR-REG-1",
+                "degree_id": degree.json()["id"],
+            },
+        },
+    )
+    assert created.status_code == 201, created.text
+    person = created.json()
+    person_id = person["id"]
+    version = person["account"]["version"]
+
+    create_active_user(
+        database,
+        email="directory.clerk.admin@example.com",
+        password=CLERK_PASSWORD,
+        roles=(Role.CLERK_ADMIN,),
+    )
+    create_active_user(
+        database,
+        email="directory.clerk.plain@example.com",
+        password=CLERK_PASSWORD,
+        roles=(Role.CLERK_PLAIN,),
+    )
+
+    with TestClient(app) as clerk_admin_client:
+        login(clerk_admin_client, "directory.clerk.admin@example.com", CLERK_PASSWORD)
+        headers = csrf_headers(clerk_admin_client)
+        disabled = clerk_admin_client.post(
+            f"/api/v1/admin/people/{person_id}/access/disable",
+            headers=headers,
+            json={"reason": "TFE_ENDED", "version": version},
+        )
+        assert disabled.status_code == 200, disabled.text
+        assert disabled.json()["account"]["state"] == "DISABLED"
+        enable_version = disabled.json()["account"]["version"]
+        enabled = clerk_admin_client.post(
+            f"/api/v1/admin/people/{person_id}/access/enable",
+            headers=headers,
+            json={"version": enable_version},
+        )
+        assert enabled.status_code == 200, enabled.text
+        assert enabled.json()["account"]["state"] == "FIRST_LOGIN_PENDING"
+
+    with TestClient(app) as plain_client:
+        login(plain_client, "directory.clerk.plain@example.com", CLERK_PASSWORD)
+        denied = plain_client.post(
+            f"/api/v1/admin/people/{person_id}/access/enable",
+            headers=csrf_headers(plain_client),
+            json={"version": 3},
+        )
+        assert denied.status_code == 403
+
+
+def test_superuser_can_force_a_temporary_password(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, admin_headers, _ = superuser_client
+    created = admin_client.post(
+        "/api/v1/admin/people",
+        headers=admin_headers,
+        json={
+            "first_name": "Mary",
+            "last_name": "Teacher",
+            "email": "mary.directory@example.com",
+            "relationship": "TEACHER",
+            "teacher": {"full_time": True, "area_ids": [], "degree_ids": []},
+        },
+    )
+    assert created.status_code == 201, created.text
+    person_id = created.json()["id"]
+
+    response = admin_client.post(
+        f"/api/v1/admin/people/{person_id}/temporary-password",
+        headers=admin_headers,
+    )
+    assert response.status_code == 200, response.text
+    temporary = response.json()["temporary_password"]
+    assert len(temporary) >= 16
+
+    with TestClient(app) as user_client:
+        state = login(user_client, "mary.directory@example.com", temporary)
+        assert state["next_step"] == "CHANGE_PASSWORD"
+
+
+def test_expired_student_access_is_disabled_by_the_worker_hook(database: Database) -> None:
+    from backend.modules.identity.access import disable_expired_accounts
+
+    user_id = create_active_user(
+        database,
+        email="expired.student@example.com",
+        password=CLERK_PASSWORD,
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        user = session.get(User, user_id)
+        assert user is not None
+        user.access_expires_at = utc_now() - timedelta(minutes=1)
+        session.flush()
+
+    assert disable_expired_accounts(database) == 1
+
+    with database.read_session() as session:
+        user = session.get(User, user_id)
+        assert user is not None
+        assert user.status == UserStatus.DISABLED.value
+        assert user.disabled_reason == "TFE_ENDED"
+        assert user.disabled_at is not None

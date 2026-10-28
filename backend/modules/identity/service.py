@@ -32,6 +32,7 @@ from backend.modules.identity.passwords import (
     verify_dummy_password,
     verify_password,
 )
+from backend.modules.identity.provisioning import issue_password_reset_token
 from backend.modules.identity.roles import (
     MFA_CLERK_ROLES,
     ROLE_DESCRIPTIONS,
@@ -151,6 +152,9 @@ def user_read(
         must_change_password=user.must_change_password,
         mfa_enabled=user.mfa_enabled,
         mfa_required=mfa_required,
+        disabled_reason=user.disabled_reason,
+        disabled_at=user.disabled_at,
+        access_expires_at=user.access_expires_at,
         last_login_at=user.last_login_at,
         created_at=user.created_at,
         updated_at=user.updated_at,
@@ -640,7 +644,10 @@ class AuthService:
                     code=ErrorCode.INVALID_TOKEN,
                     detail="The account token is invalid or has expired.",
                 )
-            if not activate and user.status != UserStatus.ACTIVE.value:
+            if not activate and user.status not in {
+                UserStatus.ACTIVE.value,
+                UserStatus.PENDING_ACTIVATION.value,
+            }:
                 raise ProblemException(
                     status_code=400,
                     code=ErrorCode.INVALID_TOKEN,
@@ -657,13 +664,52 @@ class AuthService:
             user.failed_login_count = 0
             user.locked_until = None
             user.updated_at = now
-            if activate:
+            if activate or user.status == UserStatus.PENDING_ACTIVATION.value:
                 user.status = UserStatus.ACTIVE.value
             token.used_at = now
             repository.revoke_user_sessions(db_session, user_id=user.id, now=now)
             record_audit(
                 db_session,
                 action="auth.account_activated" if activate else "auth.password_reset",
+                entity_type="user",
+                entity_id=user.id,
+                actor_user_id=user.id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+            )
+
+    def request_password_reset(self, *, identifier: str, context: RequestContext) -> None:
+        """Issue a generic first-login/password-reset link when the account exists."""
+
+        normalized = repository.normalize_login_id(identifier)
+        if not normalized:
+            return
+        retry_after = self.rate_limiter.consume(f"password-reset:{normalized}")
+        if retry_after is not None:
+            raise ProblemException(
+                status_code=429,
+                code=ErrorCode.RATE_LIMITED,
+                detail="Too many recovery requests. Try again later.",
+                headers={"Retry-After": str(int(retry_after) or 1)},
+            )
+        with self.database.write_session() as db_session:
+            user = repository.get_user_by_login_id(db_session, normalized)
+            if user is None:
+                user = repository.get_user_by_email(db_session, normalized)
+            if user is None or user.status == UserStatus.DISABLED.value or not user.email:
+                return
+            issue_password_reset_token(
+                db_session,
+                settings=self.settings,
+                user=user,
+                request_id=context.request_id,
+                first_login=(
+                    user.status == UserStatus.PENDING_ACTIVATION.value or not user.password_hash
+                ),
+            )
+            record_audit(
+                db_session,
+                action="auth.password_reset_requested",
                 entity_type="user",
                 entity_id=user.id,
                 actor_user_id=user.id,

@@ -1,4 +1,4 @@
-import { createBrowserRouter, type RouteObject } from "react-router-dom";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 
 import {
   RequireAdmin,
@@ -9,8 +9,8 @@ import {
 import { Layout } from "../components/Layout";
 import { AccountMfaPage } from "../pages/AccountMfaPage";
 import { AccountPasswordPage } from "../pages/AccountPasswordPage";
-import { AdminUsersPage } from "../pages/AdminUsersPage";
-import { PeoplePage } from "../pages/foundation/PeoplePage";
+import { DirectoryPage } from "../pages/DirectoryPage";
+import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
 import { ReferenceDataPage } from "../pages/foundation/ReferenceDataPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
@@ -30,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: "login", element: <LoginPage /> },
       { path: "activate", element: <TokenPasswordPage mode="activate" /> },
       { path: "reset-password", element: <TokenPasswordPage mode="reset" /> },
+      { path: "forgot-password", element: <ForgotPasswordPage /> },
       {
         path: "mfa",
         element: (
@@ -54,18 +55,7 @@ export const routes: RouteObject[] = [
           </RequireSession>
         ),
       },
-      {
-        path: "admin/users",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireAdmin>
-                <AdminUsersPage />
-              </RequireAdmin>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
-      },
+      { path: "admin/users", element: <Navigate to="/admin/people" replace /> },
       {
         path: "admin/reference",
         element: (
@@ -84,7 +74,7 @@ export const routes: RouteObject[] = [
           <RequireSession>
             <RequireCompleteSession>
               <RequireFoundationReader>
-                <PeoplePage />
+                <DirectoryPage />
               </RequireFoundationReader>
             </RequireCompleteSession>
           </RequireSession>

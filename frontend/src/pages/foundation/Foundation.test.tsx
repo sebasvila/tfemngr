@@ -183,46 +183,37 @@ describe("Foundation administration screens", () => {
     expect(await screen.findByText("Created: Degree")).toBeInTheDocument();
   });
 
-  it("loads people and records an external person without an account", async () => {
-    let createdBody: unknown = null;
+  it("creates an external person without an account from the directory", async () => {
+    let createdBody: Record<string, unknown> | null = null;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") {
-        return jsonResponse(session);
-      }
-      if (path === "/api/v1/degrees") {
-        return jsonResponse(list([degree]));
-      }
-      if (path === "/api/v1/knowledge-areas") {
-        return jsonResponse(list([area]));
-      }
-      if (path === "/api/v1/admin/users") {
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/degrees") return jsonResponse(list([degree]));
+      if (path === "/api/v1/knowledge-areas") return jsonResponse(list([area]));
+      if (path === "/api/v1/admin/roles") return jsonResponse({ roles: [] });
+      if (path === "/api/v1/admin/people" && request.method === "GET") {
         return jsonResponse(list([]));
       }
-      if (path === "/api/v1/teachers") {
-        return jsonResponse(list([]));
-      }
-      if (path === "/api/v1/students") {
-        return jsonResponse(list([]));
-      }
-      if (path === "/api/v1/external-persons" && request.method === "GET") {
-        return jsonResponse(list([]));
-      }
-      if (path === "/api/v1/external-persons" && request.method === "POST") {
-        createdBody = await request.clone().json();
-        return jsonResponse({
-          id: "external-1",
-          email: "advisor@example.com",
-          first_name: "Elena",
-          last_name: "Bosch",
-          organisation: "External Labs",
-          notes: null,
-          status: "ACTIVE",
-          version: 1,
-          created_at: "2026-10-25T19:00:00Z",
-          updated_at: "2026-10-25T19:00:00Z",
-        });
+      if (path === "/api/v1/admin/people" && request.method === "POST") {
+        createdBody = (await request.clone().json()) as Record<string, unknown>;
+        return jsonResponse(
+          {
+            id: "person-external",
+            first_name: "Elena",
+            last_name: "Bosch",
+            display_name: "Elena Bosch",
+            email: "advisor@example.com",
+            id_card_number: null,
+            version: 1,
+            access_visible: true,
+            teacher: null,
+            student: null,
+            external: { id: "external-1", organisation: "External Labs", notes: null, status: "ACTIVE", version: 1 },
+            account: null,
+          },
+          201,
+        );
       }
       return jsonResponse({}, 404);
     });
@@ -230,29 +221,29 @@ describe("Foundation administration screens", () => {
 
     renderPath("/admin/people");
 
-    expect(await screen.findByRole("heading", { name: "People" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "External persons" }));
-    fireEvent.change(await screen.findByLabelText("First name"), {
-      target: { value: "Elena" },
+    expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText("Relationship")[0], {
+      target: { value: "EXTERNAL" },
     });
-    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Bosch" } });
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Elena" } });
+    fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Bosch" } });
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "advisor@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Organisation"), {
       target: { value: "External Labs" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create person" }));
 
     await waitFor(() => {
-      expect(createdBody).toEqual({
+      expect(createdBody).toMatchObject({
         first_name: "Elena",
         last_name: "Bosch",
         email: "advisor@example.com",
-        organisation: "External Labs",
-        notes: null,
+        relationship: "EXTERNAL",
+        external: { organisation: "External Labs", status: "ACTIVE" },
       });
     });
-    expect(await screen.findByText("Created: External person")).toBeInTheDocument();
+    expect(await screen.findByText("Person created for advisor@example.com.")).toBeInTheDocument();
   });
 });

@@ -16,6 +16,7 @@ from types import FrameType
 
 from backend.config import Settings
 from backend.config import settings as base_settings
+from backend.modules.identity.access import disable_expired_accounts
 from backend.modules.notifications.dispatcher import DispatchSummary, OutboxDispatcher
 from backend.platform.db import Database
 from backend.platform.logging import configure_logging
@@ -61,8 +62,11 @@ class Worker:
             logger.exception("worker heartbeat write failed")
 
     def process_once(self) -> DispatchSummary:
-        """Process one due batch. Exposed for health checks and tests."""
+        """Process one due batch and expiry transition. Exposed for tests."""
 
+        disabled = disable_expired_accounts(self._database)
+        if disabled:
+            logger.info("expired account access disabled", extra={"count": disabled})
         return self._dispatcher.process_batch(on_progress=self._touch_heartbeat)
 
     def run(self) -> None:

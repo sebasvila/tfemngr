@@ -7,9 +7,11 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.identity import repository as identity_repository
-from backend.modules.identity.roles import Permission
+from backend.modules.identity.provisioning import provision_person_account
+from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.people import repository
 from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
@@ -324,8 +326,9 @@ def _ensure_profile_free(
 class PeopleService:
     """Manage people records without a generic delete operation."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(self, database: Database, settings: Settings) -> None:
         self.database = database
+        self.settings = settings
 
     def _require(self, actor: Actor, permission: Permission) -> None:
         if not actor.has(permission):
@@ -396,7 +399,6 @@ class PeopleService:
         email = _email(str(payload.email))
         try:
             with self.database.write_session() as db_session:
-                _ensure_email_available(db_session, email=email)
                 area_ids = _validate_areas(db_session, payload.area_ids)
                 degree_ids = _validate_degrees(db_session, payload.degree_ids)
                 person = _resolve_person(
@@ -421,6 +423,17 @@ class PeopleService:
                     teacher_id=row.id,
                     degree_ids=degree_ids,
                 )
+                try:
+                    provision_person_account(
+                        db_session,
+                        person=person,
+                        settings=self.settings,
+                        grants={Role.PLAIN: set()},
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                    )
+                except ValueError as exc:
+                    raise _conflict(str(exc)) from exc
                 db_session.flush()
                 record_audit(
                     db_session,
@@ -587,7 +600,6 @@ class PeopleService:
         email = _email(str(payload.email))
         try:
             with self.database.write_session() as db_session:
-                _ensure_email_available(db_session, email=email)
                 _validate_degree(db_session, payload.degree_id)
                 registrar = _clean_identifier(payload.registrar_user_id, "registrar_user_id")
                 if repository.get_student_by_registrar_user_id(db_session, registrar):
@@ -609,6 +621,17 @@ class PeopleService:
                 )
                 db_session.add(row)
                 db_session.flush()
+                try:
+                    provision_person_account(
+                        db_session,
+                        person=person,
+                        settings=self.settings,
+                        grants={Role.STUDENT: set()},
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                    )
+                except ValueError as exc:
+                    raise _conflict(str(exc)) from exc
                 record_audit(
                     db_session,
                     action="people.student.created",

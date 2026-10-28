@@ -47,6 +47,9 @@ class UserRead(BaseModel):
     must_change_password: bool
     mfa_enabled: bool
     mfa_required: bool
+    disabled_reason: str | None
+    disabled_at: datetime | None
+    access_expires_at: datetime | None
     last_login_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -87,6 +90,10 @@ class ResetPasswordRequest(BaseModel):
 
 class MfaCodeRequest(BaseModel):
     code: str = Field(min_length=6, max_length=12)
+
+
+class PasswordResetRequest(BaseModel):
+    identifier: str = Field(min_length=1, max_length=320)
 
 
 class MfaSetupResponse(BaseModel):

@@ -14,11 +14,11 @@
 
 Protected assets:
 
-- Account credentials, MFA secrets, session tokens, CSRF tokens, and activation/reset tokens.
+- Account credentials, MFA secrets, session tokens, CSRF tokens, and first-login/reset tokens.
 - Audit history and academic reference/people records.
 - Outbox payloads, delivery attempts, and backups.
 - The SQLite database, reserved file volume, backups, and TLS private key.
-- Administrative capabilities: bootstrap, role assignment, account disablement, <mark class="revision">superuser-only MFA reset and clerk MFA policy</mark>, reference/people mutation, and outbox resend.
+- Administrative capabilities: bootstrap, role assignment, account disablement and re-enablement, <mark class="revision">superuser-only MFA reset, temporary-password fallback, and clerk MFA policy</mark>, reference/people mutation, and outbox resend.
 
 Trust boundaries:
 
@@ -44,6 +44,9 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 | TOTP secret exposure | Fernet encryption with a key derived from `TFEM_SECRET_KEY`; no plaintext in responses | `test_mfa_secret_is_encrypted_at_rest`, projection security test |
 | Password guessing via MFA path | Password and TOTP failures share account failure state; five TOTP failures revoke the pending session | `test_mfa_verification_and_attempt_limit`, lockout tests |
 | <mark class="revision">MFA scope bypass</mark> | <mark class="revision">Clerk-cohort MFA is a superuser-controlled global policy; teachers/students are never prompted or allowed to enrol; self-enable and self-disable are rejected.</mark> | <mark class="revision">MFA policy and role-cohort tests</mark> |
+| <mark class="revision">First-login link abuse</mark> | <mark class="revision">Generic reset response, rate limiting, one-time tokens stored as digests, short expiry, outbox delivery, and no reset for disabled accounts.</mark> | <mark class="revision">Directory and password-reset tests</mark> |
+| <mark class="revision">Dormant student access</mark> | <mark class="revision">TFE access expiry disables the account and revokes sessions; re-enablement clears the password and starts a fresh first-login flow.</mark> | <mark class="revision">`test_expired_student_access...` and directory access tests</mark> |
+| <mark class="revision">Clerk-admin account misuse</mark> | <mark class="revision">Clerk administrators can only manage non-sensitive accounts; plain clerks cannot manage accounts or re-enable students.</mark> | <mark class="revision">Directory permission tests</mark> |
 | Admin endpoint abuse | Read/manage permissions plus target-role checks; mutations require CSRF | `test_role_permissions_and_last_superuser_guard`, matrix |
 | Unauthorized foundation reads/writes | Explicit `REFERENCE_*` and `PEOPLE_*` permissions on every route and service | `test_authorization_matrix`, `test_reference_and_people_permissions` |
 | Unauthorized outbox/account access | `OUTBOX_*`, `USERS_*`, and `ROLES_*` permissions; outbox/account UI hidden for non-admin roles | Matrix, `test_worker_loop_dispatches_test_email_and_permissions` |
@@ -67,7 +70,8 @@ The code-defined role matrix is:
 | Permission | Superuser | Clerk admin | Clerk | Vice-dean | Teacher | Coordinator | Student |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `USERS_READ` / `USERS_MANAGE` | yes | yes | no | no | no | no | no |
-| `ROLES_MANAGE` | yes | yes | no | no | no | no | no |\n| <mark class="revision">`MFA_POLICY_MANAGE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
+| `ROLES_MANAGE` | yes | yes | no | no | no | no | no |
+| <mark class="revision">`MFA_POLICY_MANAGE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
 | `REFERENCE_READ` | yes | yes | yes | no | no | no | no |
 | `REFERENCE_WRITE` | yes | yes | no | no | no | no | no |
 | `PEOPLE_READ` | yes | yes | yes | no | no | no | no |
@@ -82,7 +86,7 @@ The code-defined role matrix is:
 - the nested term-call endpoint;
 - account, role, and outbox event lists;
 - academic-year and teacher creation;
-- account invitation;
+- person/account creation through the directory;
 - test-email enqueue;
 - missing-CSRF mutation rejection;
 - anonymous rejection.

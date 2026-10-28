@@ -1,6 +1,6 @@
 # OficinaTFE
 
-Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment is implemented on migrations `0007_person_identity_scopes` and `0008_mfa_policy`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
+Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment and user-management model are implemented on migrations `0007_person_identity_scopes`, `0008_mfa_policy`, and `0009_user_management_model`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
 
 No thesis-domain workflows are implemented yet. The planned sequence is in [docs/phase-0-plan.md](docs/phase-0-plan.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
@@ -14,9 +14,9 @@ No thesis-domain workflows are implemented yet. The planned sequence is in [docs
 - Shared canonical people, corporate user-ID login (email is not the login key), Argon2id password hashing, a 12–128 character password policy, login throttling, and per-account lockout shared by password and MFA failures.
 - Single-use activation and password-reset tokens stored only as SHA-256 digests.
 - Server-side sessions with HttpOnly session cookies, readable CSRF cookies, double-submit protection, idle/absolute expiry, logout, and revocation on password reset, password change, account disablement, and MFA reset.
-- One-time superuser bootstrap, forced temporary-password change, mandatory TOTP for superusers, and a superuser-controlled global MFA policy for the clerk cohort; teachers and students never use MFA.
+- One-time superuser bootstrap, forced temporary-password change, mandatory TOTP for superusers, a superuser-controlled global MFA policy for the clerk cohort, and a person-centric directory with automatic first-login accounts. Teachers and students never use MFA.
 - Code-defined role catalogue and permission matrix; school-wide vice-dean and degree-scoped coordinator assignments; delegated account administration; last-active-superuser protection.
-- Sign-in, activation, password-reset, password-change, MFA setup/verification, and account/role administration screens.
+- Person-centric directory, self-service first-login and password-reset links, account enablement, password changes, MFA setup/verification, and role administration.
 - Append-only audit events for identity, role, reference-data, people, and outbox actions, with database triggers that reject updates and deletes on `audit_event`.
 - Transactional outbox events written in the same transaction as domain changes, with a unique dedupe key, claim leases, exponential retry, completion records, and a dead-letter view.
 - Containerized Mailpit email delivery for development and a Google Education SMTP adapter selected by configuration. Test messages are rendered from a versioned Catalan/English template.
@@ -135,6 +135,7 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Reviewer demo script](docs/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/phase-1-handoff.md): stable contracts, deferred scope, and recommended next steps.
 - [Phase 1 identity amendment](docs/phase-1-identity-amendment.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
+- [User management model](docs/user-management-model.md): implemented person-centric directory, first-login/reset flow, account lifecycle, and student access-expiry policy.
 - [Frontend style guide](docs/frontend-style-guide.md): accepted OficinaTFE visual direction, tokens, responsive rules, and shared component directives; includes the [visual reference](docs/design/frontend-style-reference.html).
 - [Markdown to PDF](tools/docs/README.md): on-demand readable PDF rendering with Pandoc and Chromium.
 - [Development data reset](tools/dev/README.md): guarded Make targets for removing test data.
@@ -151,7 +152,7 @@ make api-check                            # fail when generated artifacts are st
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
 
-The current foundation revision is `0008_mfa_policy`. It adds the global clerk-cohort MFA policy on top of the shared Person identity, corporate login ID, scoped coordinator assignments, and student registrar-user ID, building on `0007_person_identity_scopes` and the earlier foundation migrations. Teachers and students never use MFA. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
+The current foundation revision is `0009_user_management_model`. It adds the person-centric directory and automatic first-login accounts on top of the shared Person identity, corporate login ID, scoped coordinator assignments, student registrar-user ID, and global clerk MFA policy. Teachers and students never use MFA. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
 
 ## Container delivery
 

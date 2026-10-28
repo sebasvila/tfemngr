@@ -18,6 +18,7 @@ from backend.api.metrics import router as metrics_router
 from backend.api.v1 import api_router
 from backend.config import Settings
 from backend.config import settings as base_settings
+from backend.modules.directory.service import DirectoryService
 from backend.modules.identity.service import AuthService, UserAdminService
 from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
@@ -82,8 +83,9 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     application.state.rate_limiter = rate_limiter
     application.state.auth_service = AuthService(database, active_settings, rate_limiter)
     application.state.user_admin_service = UserAdminService(database, active_settings)
+    application.state.directory_service = DirectoryService(database, active_settings)
     application.state.reference_service = ReferenceDataService(database)
-    application.state.people_service = PeopleService(database)
+    application.state.people_service = PeopleService(database, active_settings)
     application.state.outbox_service = OutboxService(
         database,
         max_attempts=active_settings.outbox_max_attempts,

@@ -404,12 +404,14 @@ def test_people_crud_account_link_validation_and_audit(
     external = external_response.json()
     assert "user_id" not in external
 
-    account_id = create_account(
-        database,
-        email="ada@example.com",
-        password=PLAIN_PASSWORD,
-        roles=(Role.PLAIN,),
-    )
+    with database.read_session() as session:
+        account = session.scalar(
+            select(User)
+            .join(Person, Person.id == User.person_id)
+            .where(Person.email == "ada@example.com")
+        )
+        assert account is not None
+        account_id = account.id
     linked = clerk_client.patch(
         f"/api/v1/teachers/{teacher['id']}",
         json={"user_id": account_id, "version": 1},

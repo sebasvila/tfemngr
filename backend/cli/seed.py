@@ -355,6 +355,15 @@ def _seed_people(session: Session) -> tuple[int, int]:
             session.add(student)
             session.flush()
             created += 1
+        provision_person_account(
+            session,
+            person=person,
+            settings=settings,
+            grants={Role.STUDENT: set()},
+            actor_user_id=None,
+            request_id=None,
+            send_email=False,
+        )
 
     for values in SEED_EXTERNAL_PERSONS:
         external_email: str | None = (

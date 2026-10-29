@@ -20,6 +20,7 @@ from backend.config import Settings
 from backend.main import create_app
 from backend.modules.admin.models import FoundationSetting
 from backend.modules.admin.repository import SettingRepository
+from backend.modules.identity.models import RoleAssignment, User
 from backend.modules.people.models import ExternalPerson, Student, Teacher, TeacherArea
 from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, KnowledgeArea, Term
 from backend.platform.db import Database
@@ -176,6 +177,19 @@ def test_seed_reference_and_people_data_is_idempotent(database: Database) -> Non
         assert len(teachers) == 2
         assert len(students) == 2
         assert len(external) == 1
+        seed_accounts = {user.login_id: user for user in session.scalars(select(User)).all()}
+        assert {"ana.puig", "jordi.serra", "laura.vidal", "marc.roca"} <= set(seed_accounts)
+        assert all(seed_accounts[login].password_hash is None for login in seed_accounts)
+        seed_roles = {
+            row.login_id: row.role
+            for row in session.execute(
+                select(User.login_id, RoleAssignment.role).join(
+                    RoleAssignment, RoleAssignment.user_id == User.id
+                )
+            ).all()
+        }
+        assert seed_roles["ana.puig"] == "PLAIN"
+        assert seed_roles["laura.vidal"] == "STUDENT"
         assert session.scalar(select(AcademicYear).where(AcademicYear.code == "2026-2027"))
         assert session.scalar(select(Term).where(Term.code == "T2"))
         assert session.scalar(select(DefenceCall).where(DefenceCall.code == "T2-ORD"))

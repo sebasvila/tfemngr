@@ -13,7 +13,7 @@
 
 <div class="revision">
 
-**Foundation amendment implemented:** the [Phase 1 identity amendment plan](phase-1-identity-amendment.md) is implemented on the shared-Person design. <mark class="revision">Migrations `0007_person_identity_scopes`, `0008_mfa_policy`, and `0009_user_management_model` add the shared Person model, corporate login ID, person links, student registrar user ID, degree-scoped coordinator assignments, the global clerk MFA policy, and the person-centric directory with automatic first-login accounts.</mark> <mark class="revision">The local `make check`, fresh Compose foundation E2E, delivery/restore smoke, and populated-database migration test pass. Remote CI is green in run [`40785251493`](https://github.com/sebasvila/tfemngr/actions/runs/40785251493) on commit `6a8124e`; human signatures remain the handoff evidence to collect.</mark>
+**Foundation amendment implemented:** the [Phase 1 identity amendment plan](phase-1-identity-amendment.md) is implemented on the shared-Person design. <mark class="revision">Migrations `0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, and `0010_teacher_role_name` add the shared Person model, corporate login ID, person links, student registrar user ID, degree-scoped coordinator assignments, the global clerk MFA policy, the person-centric directory with automatic first-login accounts, and the `TEACHER` role name.</mark> <mark class="revision">The local `make check`, fresh Compose foundation E2E, delivery/restore smoke, and populated-database migration test pass. Remote CI is green in run [`40785251493`](https://github.com/sebasvila/tfemngr/actions/runs/40785251493) on commit `6a8124e`; human signatures remain the handoff evidence to collect.</mark>
 
 </div>
 
@@ -22,7 +22,7 @@
 | Area | Stable foundation |
 |---|---|
 | Runtime | FastAPI API, background worker, React SPA, SQLite, and Docker Compose edge topology. The API is internal; `web` is the only published edge. |
-| Database | SQLite WAL, separate read/write engines, `BEGIN IMMEDIATE` writes, UUIDv7 IDs, UTC timestamps, optimistic `version` columns, Alembic, and idempotent synthetic seed. <mark class="revision">Current head: `0009_user_management_model`.</mark> |
+| Database | SQLite WAL, separate read/write engines, `BEGIN IMMEDIATE` writes, UUIDv7 IDs, UTC timestamps, optimistic `version` columns, Alembic, and idempotent synthetic seed. <mark class="revision">Current head: `0010_teacher_role_name`.</mark> |
 | Identity | <mark class="revision">Shared canonical `person` records, corporate `login_id` authentication, Argon2id passwords, throttling, lockout, one-time activation/reset tokens, server-side opaque sessions, CSRF double-submit, mandatory superuser MFA, account/role administration, and last-superuser protection.</mark> |
 | Authorization | <mark class="revision">Code-defined roles and permissions. Superuser and clerk-admin administration; plain clerks have read-only foundation access; `VICEDEAN` is school-wide; `DEGREE_COORDINATOR` grants carry active degree scopes; other roles have no Phase 0 foundation access. Every role is covered by the HTTP matrix test.</mark> |
 | Audit | Append-only `audit_event` records with actor, request ID, entity, before/after JSON, IP, and timestamp; database triggers reject updates/deletes. |
@@ -90,7 +90,7 @@ See the [security baseline](security-baseline.md) and the plan’s Appendix C fo
 
 1. Hold the Phase 0 handoff review using the [demo script](demo-script.md), now including the identity amendment checks.
 2. Collect the pending independent-reviewer and owner signatures in the acceptance record; the remote CI workflow is already green.
-3. <mark class="revision">Review the implemented [Phase 1 identity amendment](phase-1-identity-amendment.md) evidence and record the new schema head `0009_user_management_model` in the handoff decision.</mark>
+3. <mark class="revision">Review the implemented [Phase 1 identity amendment](phase-1-identity-amendment.md) evidence and record the new schema head `0010_teacher_role_name` in the handoff decision.</mark>
 4. <mark class="revision">Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries.</mark>
 5. <mark class="revision">Extend the authorization matrix with domain permissions, including explicit cross-degree coordinator checks.</mark>
 6. <mark class="revision">Reuse the generated API client and bilingual resource catalogue for every new screen.</mark>

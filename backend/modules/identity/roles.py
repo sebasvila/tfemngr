@@ -17,7 +17,7 @@ class Role(StrEnum):
     CLERK_ADMIN = "CLERK_ADMIN"
     CLERK_PLAIN = "CLERK_PLAIN"
     VICEDEAN = "VICEDEAN"
-    PLAIN = "PLAIN"
+    TEACHER = "TEACHER"
     DEGREE_COORDINATOR = "DEGREE_COORDINATOR"
     STUDENT = "STUDENT"
 
@@ -45,7 +45,7 @@ ROLE_LABELS: dict[Role, str] = {
     Role.CLERK_ADMIN: "Clerk administrator",
     Role.CLERK_PLAIN: "Clerk",
     Role.VICEDEAN: "Vice-dean",
-    Role.PLAIN: "Teacher",
+    Role.TEACHER: "Teacher",
     Role.DEGREE_COORDINATOR: "Degree coordinator",
     Role.STUDENT: "Student",
 }
@@ -55,7 +55,7 @@ ROLE_DESCRIPTIONS: dict[Role, str] = {
     Role.CLERK_ADMIN: "Manages non-superuser accounts and the clerical workflow.",
     Role.CLERK_PLAIN: "Performs day-to-day eligibility, enrolment, and scheduling work.",
     Role.VICEDEAN: "Reviews incidences, confidentiality, replacements, and corrections.",
-    Role.PLAIN: "Teaching staff member.",
+    Role.TEACHER: "Teaching staff member.",
     Role.DEGREE_COORDINATOR: "Reviews degree-level results and honors decisions.",
     Role.STUDENT: "Student portal access.",
 }
@@ -87,7 +87,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         }
     ),
     Role.VICEDEAN: frozenset(),
-    Role.PLAIN: frozenset(),
+    Role.TEACHER: frozenset(),
     Role.DEGREE_COORDINATOR: frozenset(),
     Role.STUDENT: frozenset(),
 }
@@ -98,7 +98,7 @@ _GRANTABLE_BY: dict[Role, frozenset[Role]] = {
         {
             Role.CLERK_PLAIN,
             Role.VICEDEAN,
-            Role.PLAIN,
+            Role.TEACHER,
             Role.DEGREE_COORDINATOR,
             Role.STUDENT,
         }

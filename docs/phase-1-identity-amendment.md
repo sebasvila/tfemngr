@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.md`. The shared-Person implementation, migration, API, client, UI, and tests are in place. The follow-on `0008_mfa_policy` migration adds the global clerk-cohort MFA policy, and `0009_user_management_model` adds the person-centric directory and automatic first-login accounts; the implementation status section records the evidence.
+<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.md`. The shared-Person implementation, migration, API, client, UI, and tests are in place. The follow-on `0008_mfa_policy` migration adds the global clerk-cohort MFA policy, `0009_user_management_model` adds the person-centric directory and automatic first-login accounts, and `0010_teacher_role_name` renames the teaching role to `TEACHER`; the implementation status section records the evidence.
 
 </div>
 
@@ -34,7 +34,7 @@ These decisions are confirmed and drive the implementation. <mark class="revisio
 | Name | Store `first_name` and `last_name`; keep `display_name` as a derived compatibility field for existing screens/audit projections. |
 | ID-card number | Store an optional informative string. Do not use it as a login factor, authorization claim, or unique identity key. |
 | Registrar user ID | Unique student-only field on `student`; projected into a linked student account. It is not used by faculty or staff. |
-| Scoped roles | Only `DEGREE_COORDINATOR` requires one or more active degree scopes. `VICEDEAN` is school-wide and global. `SUPERUSER`, clerk roles, `PLAIN`, and `STUDENT` are also global. |
+| Scoped roles | Only `DEGREE_COORDINATOR` requires one or more active degree scopes. `VICEDEAN` is school-wide and global. `SUPERUSER`, clerk roles, `TEACHER`, and `STUDENT` are also global. |
 | Vice-dean scope | Confirmed school-wide: no degree scope. |
 | Profile storage | **Selected: Option B, shared `Person`.** `person` is canonical for name, surname, email, and optional ID card; `auth_user` stores credentials/login ID and links to it. |
 | Existing accounts | Backfill `login_id` from the normalized email local part, with a deterministic collision suffix. Phase 0 has synthetic data only. Production identifiers must come from corporate/registrar data. |
@@ -232,7 +232,7 @@ Keep it unique and non-null in the student profile. The profile stores `person_i
 <div class="revision">
 
 - `make check`: Ruff, Ruff format, mypy, 91 backend tests, ESLint, TypeScript, OpenAPI/client drift, 31 frontend tests, and the production build.
-- <mark class="revision">Fresh Compose: `make up` reached readiness at `0009_user_management_model`; foundation E2E passed with corporate login IDs and scoped role grants; delivery/restore smoke verified schema `0009_user_management_model` and restored data. The follow-on global clerk MFA policy and person-centric account model are covered by the identity and directory test suites.</mark>
+- <mark class="revision">Fresh Compose: `make up` reached readiness at `0010_teacher_role_name`; foundation E2E passed with corporate login IDs and scoped role grants; delivery/restore smoke verified schema `0010_teacher_role_name` and restored data. The follow-on global clerk MFA policy and person-centric account model are covered by the identity and directory test suites.</mark>
 - Existing-data migration: an upgrade from a populated `0006` database merged accounts/profiles by email, copied the ID card into `person`, preserved the student registrar user ID, and generated `ada`/`ada-2` login IDs on collision.
 - Security checks: coordinator grants without a degree and global-role grants with a degree are rejected; email is rejected as the login identifier; student ID cards are optional and reusable.
 

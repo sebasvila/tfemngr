@@ -231,8 +231,8 @@ export const english = {
   "roleHome.DEGREE_COORDINATOR.title": "Degree coordinator workspace",
   "roleHome.DEGREE_COORDINATOR.description":
     "Degree-level results and honors decisions will appear here in later phases.",
-  "roleHome.PLAIN.title": "Teacher workspace",
-  "roleHome.PLAIN.description":
+  "roleHome.TEACHER.title": "Teacher workspace",
+  "roleHome.TEACHER.description":
     "Supervision, committee appointments, and evaluations will appear here in later phases.",
   "roleHome.STUDENT.title": "Student workspace",
   "roleHome.STUDENT.description":
@@ -388,8 +388,8 @@ export const english = {
   "role.CLERK_PLAIN.description": "Performs day-to-day eligibility, enrolment, and scheduling work.",
   "role.VICEDEAN.label": "Vice-dean",
   "role.VICEDEAN.description": "Reviews incidences, confidentiality, replacements, and corrections.",
-  "role.PLAIN.label": "Teacher",
-  "role.PLAIN.description": "Teaching staff member.",
+  "role.TEACHER.label": "Teacher",
+  "role.TEACHER.description": "Teaching staff member.",
   "role.DEGREE_COORDINATOR.label": "Degree coordinator",
   "role.DEGREE_COORDINATOR.description": "Reviews degree-level results and honors decisions.",
   "role.STUDENT.label": "Student",
@@ -942,8 +942,8 @@ export const catalan: Record<TranslationKey, string> = {
   "roleHome.DEGREE_COORDINATOR.title": "Espai de coordinació de titulació",
   "roleHome.DEGREE_COORDINATOR.description":
     "Els resultats per titulació i les decisions de matrícula d'honor apareixeran aquí en fases posteriors.",
-  "roleHome.PLAIN.title": "Espai del professorat",
-  "roleHome.PLAIN.description":
+  "roleHome.TEACHER.title": "Espai del professorat",
+  "roleHome.TEACHER.description":
     "La tutoria, els nomenaments de comissions i les avaluacions apareixeran aquí en fases posteriors.",
   "roleHome.STUDENT.title": "Espai de l'estudiantat",
   "roleHome.STUDENT.description":
@@ -959,7 +959,7 @@ export const catalan: Record<TranslationKey, string> = {
   "directory.relationship.TEACHER": "Professorat",
   "directory.relationship.STUDENT": "Estudiantat",
   "directory.relationship.EXTERNAL": "Col·laborador extern",
-  "directory.relationship.STAFF": "Personal",
+  "directory.relationship.STAFF": "PAS",
   "directory.loginId": "Identificador corporatiu (opcional)",
   "directory.loginIdAuto": "Derivat del correu corporatiu",
   "directory.loginIdHelp": "Deixeu-ho buit per derivar un identificador corporatiu únic del correu.",
@@ -1102,8 +1102,8 @@ export const catalan: Record<TranslationKey, string> = {
   "role.VICEDEAN.label": "Vicedegà",
   "role.VICEDEAN.description":
     "Revisa incidències, confidencialitat, substitucions i correccions.",
-  "role.PLAIN.label": "Professor",
-  "role.PLAIN.description": "Membre del personal docent.",
+  "role.TEACHER.label": "Professor",
+  "role.TEACHER.description": "Membre del personal docent.",
   "role.DEGREE_COORDINATOR.label": "Coordinador de titulació",
   "role.DEGREE_COORDINATOR.description":
     "Revisa els resultats i les decisions de matrícula d'honor de la titulació.",

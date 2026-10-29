@@ -1,6 +1,6 @@
 # OficinaTFE
 
-Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment and user-management model are implemented on migrations `0007_person_identity_scopes`, `0008_mfa_policy`, and `0009_user_management_model`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
+Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment and user-management model are implemented on migrations `0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, and `0010_teacher_role_name`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
 
 No thesis-domain workflows are implemented yet. The planned sequence is in [docs/phase-0-plan.md](docs/phase-0-plan.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
@@ -152,7 +152,7 @@ make api-check                            # fail when generated artifacts are st
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
 
-The current foundation revision is `0009_user_management_model`. It adds the person-centric directory and automatic first-login accounts on top of the shared Person identity, corporate login ID, scoped coordinator assignments, student registrar-user ID, and global clerk MFA policy. Teachers and students never use MFA. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
+The current foundation revision is `0010_teacher_role_name`. It adds the person-centric directory and automatic first-login accounts on top of the shared Person identity, corporate login ID, scoped coordinator assignments, student registrar-user ID, and global clerk MFA policy; the teaching role is now named `TEACHER`. Teachers and students never use MFA. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
 
 ## Container delivery
 

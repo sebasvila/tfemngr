@@ -409,7 +409,7 @@ class DirectoryService:
         grantable = grantable_roles(actor.roles)
         if not set(grants) <= grantable:
             raise _forbidden("You cannot grant one or more of the selected roles.")
-        academic_roles = {Role.VICEDEAN, Role.DEGREE_COORDINATOR, Role.PLAIN, Role.STUDENT}
+        academic_roles = {Role.VICEDEAN, Role.DEGREE_COORDINATOR, Role.TEACHER, Role.STUDENT}
         if relationship is PersonRelationship.STAFF and set(grants) & academic_roles:
             raise _validation(
                 "access_roles",
@@ -521,7 +521,7 @@ class DirectoryService:
                     teacher_id=teacher.id,
                     degree_ids=degree_ids,
                 )
-                grants[Role.PLAIN] = set()
+                grants[Role.TEACHER] = set()
                 record_audit(
                     db_session,
                     action="people.teacher.created",

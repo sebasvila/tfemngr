@@ -861,7 +861,7 @@ def test_user_read_projection_does_not_expose_secrets(
         database,
         email="projection@example.com",
         password=CLERK_PASSWORD,
-        roles=(Role.PLAIN,),
+        roles=(Role.TEACHER,),
     )
     with database.read_session() as session:
         user = session.scalar(
@@ -870,7 +870,7 @@ def test_user_read_projection_does_not_expose_secrets(
             .where(Person.email == "projection@example.com")
         )
         assert user is not None
-        projection = user_read(user, {Role.PLAIN})
+        projection = user_read(user, {Role.TEACHER})
         payload = projection.model_dump()
         assert "password_hash" not in payload
         assert "mfa_secret_encrypted" not in payload
@@ -1019,7 +1019,7 @@ def test_global_clerk_mfa_policy_controls_roles(
         database,
         email="policy-teacher@example.com",
         password=CLERK_PASSWORD,
-        roles=(Role.PLAIN,),
+        roles=(Role.TEACHER,),
     )
     create_active_user(
         database,
@@ -1031,13 +1031,13 @@ def test_global_clerk_mfa_policy_controls_roles(
         database,
         email="policy-coordinator@example.com",
         password=CLERK_PASSWORD,
-        roles=(Role.PLAIN, Role.DEGREE_COORDINATOR),
+        roles=(Role.TEACHER, Role.DEGREE_COORDINATOR),
     )
     create_active_user(
         database,
         email="policy-vicedean@example.com",
         password=CLERK_PASSWORD,
-        roles=(Role.PLAIN, Role.VICEDEAN),
+        roles=(Role.TEACHER, Role.VICEDEAN),
     )
 
     with TestClient(app) as clerk_client:
@@ -1206,7 +1206,7 @@ def test_directory_creates_account_and_first_login_flow(
     assert person["teacher"]["status"] == "ACTIVE"
     assert person["account"]["state"] == "FIRST_LOGIN_PENDING"
     assert person["account"]["login_id"] == "ada.directory"
-    assert person["account"]["roles"] == ["PLAIN"]
+    assert person["account"]["roles"] == ["TEACHER"]
     assert person["access_visible"] is True
 
     external = admin_client.post(
@@ -1252,7 +1252,7 @@ def test_directory_creates_account_and_first_login_flow(
         assert reset.status_code == 204, reset.text
         state = login(user_client, "ada.directory@example.com", "Directory-Horse-Battery-12")
         assert state["next_step"] is None
-        assert state["user"]["roles"] == ["PLAIN"]
+        assert state["user"]["roles"] == ["TEACHER"]
 
 
 def test_clerk_admin_can_re_enable_student_but_plain_clerk_cannot(

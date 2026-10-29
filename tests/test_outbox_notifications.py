@@ -53,7 +53,7 @@ from backend.shared.time import utc_now
 from worker.main import Worker
 
 CLERK_PASSWORD = "Clerk-Horse-Battery-21"
-PLAIN_PASSWORD = "Plain-Horse-Battery-22"
+TEACHER_PASSWORD = "Plain-Horse-Battery-22"
 RECIPIENT = "test-recipient@example.com"
 
 
@@ -115,11 +115,11 @@ def plain_client(app: FastAPI, database: Database) -> Iterator[TestClient]:
     create_account(
         database,
         email="teacher@example.com",
-        password=PLAIN_PASSWORD,
-        roles=(Role.PLAIN,),
+        password=TEACHER_PASSWORD,
+        roles=(Role.TEACHER,),
     )
     with TestClient(app) as client:
-        login(client, "teacher@example.com", PLAIN_PASSWORD)
+        login(client, "teacher@example.com", TEACHER_PASSWORD)
         yield client
 
 
@@ -626,7 +626,7 @@ def test_permission_matrix_includes_outbox_management() -> None:
     assert Permission.OUTBOX_READ in permissions_for_roles({Role.CLERK_ADMIN})
     assert Permission.OUTBOX_MANAGE in permissions_for_roles({Role.CLERK_ADMIN})
     assert Permission.OUTBOX_READ not in permissions_for_roles({Role.CLERK_PLAIN})
-    assert Permission.OUTBOX_MANAGE not in permissions_for_roles({Role.PLAIN})
+    assert Permission.OUTBOX_MANAGE not in permissions_for_roles({Role.TEACHER})
 
 
 def test_dead_letter_view_requires_an_authorized_actor(plain_client: TestClient) -> None:

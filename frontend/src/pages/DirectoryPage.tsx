@@ -188,7 +188,7 @@ export function DirectoryPage() {
       return option.value === "VICEDEAN" || option.value === "DEGREE_COORDINATOR";
     }
     if (relationship === "STAFF") {
-      return !["PLAIN", "STUDENT", "VICEDEAN", "DEGREE_COORDINATOR"].includes(option.value);
+      return !["TEACHER", "STUDENT", "VICEDEAN", "DEGREE_COORDINATOR"].includes(option.value);
     }
     return false;
   });
@@ -262,12 +262,12 @@ export function DirectoryPage() {
     setEditIdCard(person.id_card_number ?? "");
     setEditVersion(person.version);
     const account = person.account;
-    setEditRoles(account ? account.roles.filter((role) => role !== "PLAIN" && role !== "STUDENT") : []);
+    setEditRoles(account ? account.roles.filter((role) => role !== "TEACHER" && role !== "STUDENT") : []);
     setEditScopes(
       account
         ? Object.fromEntries(
             account.role_grants
-              .filter((grant) => grant.role !== "PLAIN" && grant.role !== "STUDENT")
+              .filter((grant) => grant.role !== "TEACHER" && grant.role !== "STUDENT")
               .map((grant) => [grant.role, [...(grant.degree_ids ?? [])]]),
           )
         : {},
@@ -327,7 +327,7 @@ export function DirectoryPage() {
     setNotice(null);
     try {
       const currentAutomatic = editing.account.roles.filter(
-        (role) => role === "PLAIN" || role === "STUDENT",
+        (role) => role === "TEACHER" || role === "STUDENT",
       );
       const grants = [...currentAutomatic, ...editRoles].map((role) => ({
         role,
@@ -534,7 +534,7 @@ export function DirectoryPage() {
     if (editing.teacher) {
       return ["VICEDEAN", "DEGREE_COORDINATOR"].includes(option.value);
     }
-    return !["PLAIN", "STUDENT", "VICEDEAN", "DEGREE_COORDINATOR"].includes(option.value);
+    return !["TEACHER", "STUDENT", "VICEDEAN", "DEGREE_COORDINATOR"].includes(option.value);
   });
 
   return (
@@ -864,9 +864,9 @@ export function DirectoryPage() {
                           </td>
                           <td data-label={t("directory.responsibilitiesHeader")}>
                             <div className="role-tags">
-                              {roles.filter((role) => role !== "PLAIN" && role !== "STUDENT").length === 0 ? (
+                              {roles.filter((role) => role !== "TEACHER" && role !== "STUDENT").length === 0 ? (
                                 <span className="muted">{t("directory.noResponsibilities")}</span>
-                              ) : roles.filter((role) => role !== "PLAIN" && role !== "STUDENT").map((role) => {
+                              ) : roles.filter((role) => role !== "TEACHER" && role !== "STUDENT").map((role) => {
                                 const scopes = account?.role_grants.find((grant) => grant.role === role)?.degree_ids ?? [];
                                 return (
                                   <span className="role-tag" key={role}>

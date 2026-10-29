@@ -39,7 +39,7 @@ curl -kfsS https://localhost:8443/health/ready
 docker compose -f deploy/compose.yaml --profile dev ps
 ```
 
-Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports <mark class="revision">`schema_revision: 0009_user_management_model`</mark>.
+Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports <mark class="revision">`schema_revision: 0010_teacher_role_name`</mark>.
 
 Open:
 
@@ -186,7 +186,7 @@ docker run --rm -v tfemngr_file-data:/files tfemngr-api:local \
   cat /files/wp9-evidence.txt
 ```
 
-Expected after the recorded acceptance run: schema <mark class="revision">`0009_user_management_model`</mark>, 2 years, 4 degrees, 5 areas, 3 teachers, 3 students, 2 external persons, 27 audit events, and `wp9-evidence` in the file volume.
+Expected after the recorded acceptance run: schema <mark class="revision">`0010_teacher_role_name`</mark>, 2 years, 4 degrees, 5 areas, 3 teachers, 3 students, 2 external persons, 27 audit events, and `wp9-evidence` in the file volume.
 
 Clean the host copy after the drill:
 
@@ -224,7 +224,7 @@ This deletes the development database, files, backups, and TLS material. It is i
 
 ## 9. Reviewer checklist
 
-- [ ] Clean `make up` reaches readiness and runs schema `0009_user_management_model`.
+- [ ] Clean `make up` reaches readiness and runs schema `0010_teacher_role_name`.
 - [ ] Bootstrap enforces password change and MFA.
 - [ ] CSRF and cross-origin rejection return `403`.
 - [ ] Catalan/English switching and accessibility checks pass.

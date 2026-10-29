@@ -428,7 +428,7 @@ class PeopleService:
                         db_session,
                         person=person,
                         settings=self.settings,
-                        grants={Role.PLAIN: set()},
+                        grants={Role.TEACHER: set()},
                         actor_user_id=actor.user_id,
                         request_id=context.request_id,
                     )

@@ -130,7 +130,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
   it.each([
     ["STUDENT", "Student workspace", []],
-    ["PLAIN", "Teacher workspace", []],
+    ["TEACHER", "Teacher workspace", []],
     ["VICEDEAN", "Vice-dean workspace", []],
     ["DEGREE_COORDINATOR", "Degree coordinator workspace", []],
     ["CLERK_PLAIN", "Clerk workspace", ["Directory", "Reference data"]],

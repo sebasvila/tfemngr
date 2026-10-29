@@ -1902,7 +1902,7 @@ export interface components {
          * @description Roles available to the application.
          * @enum {string}
          */
-        Role: "SUPERUSER" | "CLERK_ADMIN" | "CLERK_PLAIN" | "VICEDEAN" | "PLAIN" | "DEGREE_COORDINATOR" | "STUDENT";
+        Role: "SUPERUSER" | "CLERK_ADMIN" | "CLERK_PLAIN" | "VICEDEAN" | "TEACHER" | "DEGREE_COORDINATOR" | "STUDENT";
         /**
          * RoleGrant
          * @description A role and its optional degree scopes.

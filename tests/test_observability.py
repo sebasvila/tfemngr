@@ -40,7 +40,7 @@ def create_user(database: Database, email: str) -> str:
         )
         session.add(user)
         session.flush()
-        session.add(RoleAssignment(user_id=user.id, role=Role.PLAIN.value))
+        session.add(RoleAssignment(user_id=user.id, role=Role.TEACHER.value))
         return user.id
 
 

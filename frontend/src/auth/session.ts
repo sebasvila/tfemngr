@@ -46,7 +46,7 @@ const ROLE_ORDER: Role[] = [
   "CLERK_PLAIN",
   "VICEDEAN",
   "DEGREE_COORDINATOR",
-  "PLAIN",
+  "TEACHER",
   "STUDENT",
 ];
 

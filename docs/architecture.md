@@ -123,7 +123,7 @@ Peak concurrency is not specified. The design assumes the 224 peak-term submissi
 | A15 | Confidentiality is a vice-dean-approved, time-bounded state | Confidentiality changes inscription and public release, and must expire. | Closed reason set, supporting documents, approval gate, expiry job, public-status projection. |
 | A16 | <mark class="revision">Defence scheduling is an OR-Tools CP-SAT batch optimisation with manual exception handling</mark> | <mark class="revision">Rooms, slots, committees, supervisors, and consecutive-service limits interact globally; OR-Tools is a proven fit for the bulk appointment problem.</mark> | <mark class="revision">`SchedulingRun` per call; planner port, explicit constraints, solver status/diagnostics, and provisional-to-firm appointments.</mark> |
 | A17 | Committee replacement uses an online solver | Replacement is an exception that must be resolved quickly, not by re-running the full batch. | Single-thesis candidate search, mandatory reason, full revalidation, audited history, notifications. |
-| A18 | Superuser plus scoped operational roles | The first user is a superuser; clerks and teachers have distinct capabilities. | `SUPERUSER`, clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `PLAIN`, school-wide `VICEDEAN`, and degree-scoped `DEGREE_COORDINATOR` assignments. |
+| A18 | Superuser plus scoped operational roles | The first user is a superuser; clerks and teachers have distinct capabilities. | `SUPERUSER`, clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `TEACHER`, school-wide `VICEDEAN`, and degree-scoped `DEGREE_COORDINATOR` assignments. |
 | A19 | Public information and teacher statistics are read models | The public directory and service lists must never expose transactional or private data. | Cached projections, explicit field allow-lists, confidentiality filtering, and teacher-only endpoints. |
 | A20 | Corporate login ID with a canonical person record | `UserId` is the stable login identifier shared with corporate services; email remains the unique corporate contact address. | A shared `person` record stores name, surname, email, and optional ID card; `auth_user` stores `login_id`, credentials, and a one-to-one person link. Existing accounts and profiles receive a merge/backfill migration. |
 
@@ -132,8 +132,8 @@ Peak concurrency is not specified. The design assumes the 224 peak-term submissi
 ```mermaid
 flowchart LR
     Student([Student])
-    Teacher([Teacher<br/>VICEDEAN / PLAIN])
-    Clerk([Clerk<br/>ADMIN / PLAIN])
+    Teacher([Teacher<br/>VICEDEAN / TEACHER])
+    Clerk([Clerk<br/>CLERK_ADMIN / CLERK_PLAIN])
     Coordinator([Degree coordinator<br/>scoped teacher])
     ViceDean([Vice-dean<br/>school-wide teacher])
     Superuser([Superuser])
@@ -375,7 +375,7 @@ deploy/
 | ReminderSchedule | Time-based reminder derived from the calendar and current state. | Idempotent per entity, event, and deadline. |
 | User | Local login identity. | Internal UUID plus external corporate `UserId` (`login_id`); one-to-one link to a `Person`; credentials, locale (`ca`/`en`), status, and security state; no self-registration. |
 | Session | Revocable server-side session. | HttpOnly cookie; expiry and revocation recorded. |
-| RoleAssignment | Staff or teacher role grant. | Clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `PLAIN`, school-wide `VICEDEAN`, and degree-scoped `DEGREE_COORDINATOR` assignments. |
+| RoleAssignment | Staff or teacher role grant. | Clerk `CLERK_ADMIN/CLERK_PLAIN`, teacher `TEACHER`, school-wide `VICEDEAN`, and degree-scoped `DEGREE_COORDINATOR` assignments. |
 | RoleAssignmentScope | Degree scope attached to a role grant. | Required for `DEGREE_COORDINATOR`; a grant may cover one or more degrees. `VICEDEAN` is global. |
 | AuditEvent | Append-only record of changes and sensitive reads. | Actor, action, entity, before/after, reason, request ID. |
 | CorrectionRequest | Typed privileged correction. | Revalidates invariants and may require four-eyes approval. |
@@ -960,7 +960,7 @@ Conventions:
 - **Layouts by role:**
   - student: dashboard, open topics, my requests, my thesis, submission, result;
   - teacher: my topics, requests, advisees/tutees, pending reviews, committees, evaluations, service statistics;
-  - clerk (ADMIN/PLAIN): eligibility and enrolment console, registrar task inbox, people onboarding, committee and scheduling runs, calendars, reconciliation;
+  - clerk (CLERK_ADMIN/CLERK_PLAIN): eligibility and enrolment console, registrar task inbox, people onboarding, committee and scheduling runs, calendars, reconciliation;
   - coordinator: degree overview, honors decisions;
   - vice-dean: incidence review, confidentiality review, committee replacement, corrections, KPIs, audit;
   - superuser: bootstrap, user management, settings, retention, audit;
@@ -994,12 +994,12 @@ The role model is deliberately small:
 | `CLERK_ADMIN` | Clerk | Registrar console, bulk import/export, people onboarding, user management, operational settings. |
 | `CLERK_PLAIN` | Clerk | Registrar task console, data entry, import review; no user administration. |
 | `VICEDEAN` | Teacher, school-wide assignment | Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school. |
-| `PLAIN` | Teacher | Own topics, advisees/tutees, committee work, evaluations, service statistics. |
+| `TEACHER` | Teacher | Own topics, advisees/tutees, committee work, evaluations, service statistics. |
 | `DEGREE_COORDINATOR` | Teacher, degree-scoped assignment | Honors decisions and degree-level oversight for the assigned degree(s). |
 | `STUDENT` | Student | Own topic requests, thesis, submission, result, and public information. |
 | External | External person | No login; optional configured email notifications only. |
 
-- Authorization uses an `ActorContext` with these roles, degree-scoped coordinator assignments, and relationship checks. `DEGREE_COORDINATOR` grants carry one or more degree scopes; `SUPERUSER`, clerk roles, `VICEDEAN`, `PLAIN`, and `STUDENT` are global. A coordinator role without at least one degree scope is invalid.
+- Authorization uses an `ActorContext` with these roles, degree-scoped coordinator assignments, and relationship checks. `DEGREE_COORDINATOR` grants carry one or more degree scopes; `SUPERUSER`, clerk roles, `VICEDEAN`, `TEACHER`, and `STUDENT` are global. A coordinator role without at least one degree scope is invalid.
 - <mark class="revision">Role management replaces the previous `roles: [Role]` shape with grants of `{role, degree_ids}`. The server validates that every degree exists and is active, that global roles carry no scopes, and that scoped roles carry at least one. The account projection includes the scope map so the SPA can show the correct degree context and hide unsupported actions.</mark>
 - Contextual relationships—approver (advisor or tutor), co-advisor, committee member, thesis owner—are derived from domain data, never from client claims.
 - Policy functions such as `can_view_manuscript(actor, thesis)`, `can_approve_confidentiality(actor, request)`, and `can_submit_evaluation(actor, act)` are unit-tested. Endpoints call them explicitly.
@@ -1029,7 +1029,7 @@ Scoped roles use a separate `role_assignment_scope` row per degree:
 
 - `DEGREE_COORDINATOR` requires at least one active degree scope.
 - `VICEDEAN` is school-wide and global; it must not carry degree scopes.
-- `SUPERUSER`, `CLERK_ADMIN`, `CLERK_PLAIN`, `PLAIN`, and `STUDENT` are global and reject scopes.
+- `SUPERUSER`, `CLERK_ADMIN`, `CLERK_PLAIN`, `TEACHER`, and `STUDENT` are global and reject scopes.
 - A user may hold multiple degree scopes for the coordinator role and multiple roles.
 - The actor projection carries `roles` plus `scopes_by_role`; scoped policy checks use the target thesis/topic degree, never a client-supplied claim.
 - The administration API accepts grants of `{role, degree_ids}`. The frontend shows a degree selector for `DEGREE_COORDINATOR` and validates the selection before submitting.
@@ -1338,7 +1338,7 @@ Domain events are persisted in the outbox with the state change. They are not a 
 - <mark class="revision">**Person:** the canonical identity record for a student, teacher, external participant, or staff member. It stores name, surname, optional ID card, and unique email; an account and academic profiles link to it.</mark>
 - <mark class="revision">**UserId:** the unique corporate login identifier stored on the account; it is distinct from the internal UUID and from the corporate email.</mark>
 - <mark class="revision">**Registrar user ID:** the unique registrar-assigned student identifier; it is stored on the student account/profile and is not used by faculty or staff.</mark>
-- <mark class="revision">**Scoped role:** a role assignment limited to one or more degrees, currently `DEGREE_COORDINATOR`. Clerk, teacher (`PLAIN`), vice-dean, student, and superuser roles are global.</mark>
+- <mark class="revision">**Scoped role:** a role assignment limited to one or more degrees, currently `DEGREE_COORDINATOR`. Clerk, teacher (`TEACHER`), vice-dean, student, and superuser roles are global.</mark>
 - <mark class="revision">**Degree coordinator:** a degree-scoped teacher responsibility for honors decisions and degree-level oversight, not a separate account class. A vice-dean is school-wide.</mark>
 - **Modality A:** thesis done at the university. **Modality B:** thesis done during an external internship, with an external advisor and a university tutor who acts as the approver and academic proxy.
 - **Policy set:** a versioned collection of academic rules such as rubrics, weights, deadlines, confidentiality reasons, retention, and quotas.

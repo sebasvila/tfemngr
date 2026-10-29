@@ -1,12 +1,12 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This document records the implemented person-centric user-management model. The implementation is covered by migration `0009_user_management_model`, the directory API and UI, the self-service first-login/reset flow, and account lifecycle tests.
+<mark class="revision">New document.</mark> This document records the implemented person-centric user-management model. The implementation is covered by migrations `0009_user_management_model` and `0010_teacher_role_name`, the directory API and UI, the self-service first-login/reset flow, and account lifecycle tests.
 
 </div>
 
 # User management model
 
-**Status:** Implemented in migration `0009_user_management_model`  
+**Status:** Implemented in migrations `0009_user_management_model` and `0010_teacher_role_name`  
 **Date:** 2026-10-28  
 **Related documents:** [Architecture](architecture.md), [Phase 1 identity amendment](phase-1-identity-amendment.md), [Frontend style guide](frontend-style-guide.md), [Security baseline](security-baseline.md)
 
@@ -199,7 +199,7 @@ Suggested columns:
 
 The table must not show:
 
-- internal role enums such as `PLAIN` or `CLERK_PLAIN`;
+- internal role enums such as `TEACHER` or `CLERK_PLAIN`;
 - person IDs or account IDs;
 - optimistic-lock versions;
 - raw MFA configuration;
@@ -295,7 +295,7 @@ Proposed mapping from internal roles to user-facing intents:
 
 | Internal role | User-facing intent |
 |---|---|
-| `PLAIN` | Teacher workspace |
+| `TEACHER` | Teacher workspace |
 | `STUDENT` | Student portal |
 | `CLERK_PLAIN` | Clerk |
 | `CLERK_ADMIN` | Clerk administrator |
@@ -456,7 +456,7 @@ An account must not be left without a workspace or responsibility. A Teacher or 
 
 Implemented in this amendment:
 
-1. Migration `0009_user_management_model` adds `disabled_reason`, `disabled_at`, and `access_expires_at`; it backfills accounts and automatic workspace roles for existing non-external people.
+1. Migration `0009_user_management_model` adds `disabled_reason`, `disabled_at`, and `access_expires_at`; it backfills accounts and automatic workspace roles for existing non-external people. Migration `0010_teacher_role_name` renames the teaching role to `TEACHER`.
 2. The person-centric `/api/v1/admin/people` read model and directory UI replace the separate People and Accounts administration screens.
 3. Non-external person creation provisions an enabled first-login-pending account automatically.
 4. Self-service first-login and password reset use a one-time email link; no invitation UI remains.

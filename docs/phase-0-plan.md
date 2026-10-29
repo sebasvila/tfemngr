@@ -13,7 +13,7 @@
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0009_user_management_model`, which implements the [Phase 1 identity amendment](phase-1-identity-amendment.md) and the follow-on MFA policy: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, and superuser-controlled clerk MFA.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
+**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0010_teacher_role_name`, which implements the [Phase 1 identity amendment](phase-1-identity-amendment.md) and the follow-on MFA policy: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, and superuser-controlled clerk MFA.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
 
 </div>
 
@@ -374,7 +374,7 @@ The critical path is `WP0 -> WP2 -> WP3 -> WP4 -> WP7 -> WP8 -> WP9`. WP1 and WP
 - Implement Argon2id password storage, password policy, rate limiting, lockout, and single-use activation/reset tokens.
 - Implement server-side sessions with HttpOnly, Secure, SameSite cookies, CSRF protection, logout, and session revocation.
 - Add a one-time superuser bootstrap command.
-- Seed the roles `SUPERUSER`, `CLERK_ADMIN`, `CLERK_PLAIN`, `VICEDEAN`, `PLAIN`, `DEGREE_COORDINATOR`, and `STUDENT`.
+- Seed the roles `SUPERUSER`, `CLERK_ADMIN`, `CLERK_PLAIN`, `VICEDEAN`, `TEACHER`, `DEGREE_COORDINATOR`, and `STUDENT`.
 - Require TOTP MFA for superusers; recommend it for clerk administrators and vice-deans.
 - Add authorization dependencies and a permission matrix test suite.
 - Add login, logout, password change, and user/role administration screens.
@@ -421,7 +421,7 @@ This baseline is intentionally small. Later modules add capabilities; they shoul
 - Login gating through `next_step`: `CHANGE_PASSWORD`, `MFA_SETUP`, `MFA_VERIFY`, or `null`. Limited sessions can only read their state, log out, change the password, and complete the required MFA step.
 - One-time `tfemngr-bootstrap` command that refuses when any superuser role exists, sets `must_change_password`, and writes a bootstrap audit event. The password comes from the environment, stdin, or a prompt, never a CLI argument.
 - TOTP MFA with Fernet-encrypted secrets derived from `TFEM_SECRET_KEY`; superusers must enrol and verify before administration. Non-superusers may enrol from the account screen. Five invalid codes revoke the sign-in session, and MFA failures count toward the same account lockout as password failures.
-- Code-defined roles and permission matrix: `SUPERUSER`, `CLERK_ADMIN`, `CLERK_PLAIN`, `VICEDEAN`, `PLAIN`, `DEGREE_COORDINATOR`, and `STUDENT`. Superusers manage all roles; clerk administrators manage only non-superuser, non-clerk-admin accounts. The last active superuser cannot be disabled or lose the role.
+- Code-defined roles and permission matrix: `SUPERUSER`, `CLERK_ADMIN`, `CLERK_PLAIN`, `VICEDEAN`, `TEACHER`, `DEGREE_COORDINATOR`, and `STUDENT`. Superusers manage all roles; clerk administrators manage only non-superuser, non-clerk-admin accounts. The last active superuser cannot be disabled or lose the role.
 - Append-only audit events for bootstrap, login/logout, password and MFA changes, token issuance, user changes, and role replacement.
 - Auth endpoints: login, logout, session, password change, activation, reset, MFA setup/enable/verify/disable. Administration endpoints: user list/create/read/update, role replacement, activation/reset token issuance, MFA reset, and the role catalogue.
 - React screens for sign-in, activation, password reset, forced password change, MFA setup/verification, account security, account administration, and the role catalogue. Route guards, session navigation, logout, problem alerts, and responsive styles accompany them.
@@ -538,7 +538,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 | Migration lifecycle | `test_migration_reaches_head_from_empty_database` reached `0003_reference_people`; `test_migration_can_downgrade` removed the schema down to base. |
 | Fresh Compose migration and seed | `0001_foundation -> 0002_identity -> 0003_reference_people`; the seed reported 9 reference rows and 5 people rows. API, worker, and web became healthy. |
 | Compose bootstrap | `python -m backend.cli.bootstrap` created one superuser; the smoke changed the temporary password and enrolled TOTP. |
-| Compose accounts | The superuser created, activated, and assigned `CLERK_ADMIN` and `PLAIN` accounts; the plain teacher was denied reference reads and writes with `403`. |
+| Compose accounts | The superuser created, activated, and assigned `CLERK_ADMIN` and `TEACHER` accounts; the plain teacher was denied reference reads and writes with `403`. |
 | Compose API flow | Created the year, term, degree, area, ordinary call, teacher, student, and external person; listed term calls; updated and disabled records; rejected a stale update and an out-of-year term; confirmed CSRF rejection. |
 | Compose web flow | The unprivileged Nginx container served the SPA reference route and proxied `/health/ready` and `/api/v1/system/info`; readiness reported `0003_reference_people`. |
 | `pip-audit` | No known vulnerabilities; the local `tfemngr` project is skipped because it is not on PyPI. |
@@ -629,7 +629,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 | `make check` | Passed: Ruff, Ruff format, mypy (72 source files), 59 backend tests, ESLint, TypeScript, OpenAPI drift, generated-client drift, 12 frontend tests, and Vite build. |
 | Migration lifecycle | `test_migration_reaches_head_from_empty_database` reached `0004_outbox_email`; `test_migration_can_downgrade` removed the schema and audit triggers down to base. |
 | Fresh Compose migration and seed | `0001_foundation -> 0002_identity -> 0003_reference_people -> 0004_outbox_email`; the seed reported 9 reference rows and 5 people rows. API, worker, web, and Mailpit became healthy. |
-| Compose bootstrap and accounts | The bootstrap created one superuser; the smoke changed the password, enrolled TOTP, and created active `CLERK_ADMIN` and `PLAIN` accounts. The plain teacher was denied the outbox with `403`. |
+| Compose bootstrap and accounts | The bootstrap created one superuser; the smoke changed the password, enrolled TOTP, and created active `CLERK_ADMIN` and `TEACHER` accounts. The plain teacher was denied the outbox with `403`. |
 | Compose outbox flow | Queued a test email with CSRF protection, observed worker completion with provider `mailpit`, and found the Catalan message in Mailpit. Reusing the dedupe key did not add a second message. Stopping Mailpit produced a dead letter with a visible reason; restarting Mailpit and retrying produced delivery attempts `FAILED, SENT` and one recovered message. |
 | Compose web flow | The unprivileged Nginx container served `/admin/outbox` and proxied `/health/ready` and `/api/v1/system/info`; readiness reported `0004_outbox_email`. |
 | `pip-audit` | No known vulnerabilities; the editable local project is skipped because it is not on PyPI. |

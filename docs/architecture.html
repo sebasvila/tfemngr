@@ -549,7 +549,7 @@ div.revision > :last-child{margin-bottom:0}
 <td>A18</td>
 <td>Superuser plus scoped operational roles</td>
 <td>The first user is a superuser; clerks and teachers have distinct capabilities.</td>
-<td><code>SUPERUSER</code>, clerk <code>CLERK_ADMIN/CLERK_PLAIN</code>, teacher <code>PLAIN</code>, school-wide <code>VICEDEAN</code>, and degree-scoped <code>DEGREE_COORDINATOR</code> assignments.</td>
+<td><code>SUPERUSER</code>, clerk <code>CLERK_ADMIN/CLERK_PLAIN</code>, teacher <code>TEACHER</code>, school-wide <code>VICEDEAN</code>, and degree-scoped <code>DEGREE_COORDINATOR</code> assignments.</td>
 </tr>
 <tr class="odd">
 <td>A19</td>
@@ -568,8 +568,8 @@ div.revision > :last-child{margin-bottom:0}
 <h2 id="4-system-context">4. System context</h2>
 <div class="mermaid">flowchart LR
     Student([Student])
-    Teacher([Teacher&lt;br/&gt;VICEDEAN / PLAIN])
-    Clerk([Clerk&lt;br/&gt;ADMIN / PLAIN])
+    Teacher([Teacher&lt;br/&gt;VICEDEAN / TEACHER])
+    Clerk([Clerk&lt;br/&gt;CLERK_ADMIN / CLERK_PLAIN])
     Coordinator([Degree coordinator&lt;br/&gt;scoped teacher])
     ViceDean([Vice-dean&lt;br/&gt;school-wide teacher])
     Superuser([Superuser])
@@ -1090,7 +1090,7 @@ deploy/
 <tr class="odd">
 <td>RoleAssignment</td>
 <td>Staff or teacher role grant.</td>
-<td>Clerk <code>CLERK_ADMIN/CLERK_PLAIN</code>, teacher <code>PLAIN</code>, school-wide <code>VICEDEAN</code>, and degree-scoped <code>DEGREE_COORDINATOR</code> assignments.</td>
+<td>Clerk <code>CLERK_ADMIN/CLERK_PLAIN</code>, teacher <code>TEACHER</code>, school-wide <code>VICEDEAN</code>, and degree-scoped <code>DEGREE_COORDINATOR</code> assignments.</td>
 </tr>
 <tr class="even">
 <td>RoleAssignmentScope</td>
@@ -1994,7 +1994,7 @@ deploy/
 <ul>
 <li>student: dashboard, open topics, my requests, my thesis, submission, result;</li>
 <li>teacher: my topics, requests, advisees/tutees, pending reviews, committees, evaluations, service statistics;</li>
-<li>clerk (ADMIN/PLAIN): eligibility and enrolment console, registrar task inbox, people onboarding, committee and scheduling runs, calendars, reconciliation;</li>
+<li>clerk (CLERK_ADMIN/CLERK_PLAIN): eligibility and enrolment console, registrar task inbox, people onboarding, committee and scheduling runs, calendars, reconciliation;</li>
 <li>coordinator: degree overview, honors decisions;</li>
 <li>vice-dean: incidence review, confidentiality review, committee replacement, corrections, KPIs, audit;</li>
 <li>superuser: bootstrap, user management, settings, retention, audit;</li>
@@ -2052,7 +2052,7 @@ deploy/
 <td>Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school.</td>
 </tr>
 <tr class="odd">
-<td><code>PLAIN</code></td>
+<td><code>TEACHER</code></td>
 <td>Teacher</td>
 <td>Own topics, advisees/tutees, committee work, evaluations, service statistics.</td>
 </tr>
@@ -2074,7 +2074,7 @@ deploy/
 </tbody>
 </table>
 <ul>
-<li>Authorization uses an <code>ActorContext</code> with these roles, degree-scoped coordinator assignments, and relationship checks. <code>DEGREE_COORDINATOR</code> grants carry one or more degree scopes; <code>SUPERUSER</code>, clerk roles, <code>VICEDEAN</code>, <code>PLAIN</code>, and <code>STUDENT</code> are global. A coordinator role without at least one degree scope is invalid.</li>
+<li>Authorization uses an <code>ActorContext</code> with these roles, degree-scoped coordinator assignments, and relationship checks. <code>DEGREE_COORDINATOR</code> grants carry one or more degree scopes; <code>SUPERUSER</code>, clerk roles, <code>VICEDEAN</code>, <code>TEACHER</code>, and <code>STUDENT</code> are global. A coordinator role without at least one degree scope is invalid.</li>
 <li><mark class="revision">Role management replaces the previous <code>roles: [Role]</code> shape with grants of <code>{role, degree_ids}</code>. The server validates that every degree exists and is active, that global roles carry no scopes, and that scoped roles carry at least one. The account projection includes the scope map so the SPA can show the correct degree context and hide unsupported actions.</mark></li>
 <li>Contextual relationships—approver (advisor or tutor), co-advisor, committee member, thesis owner—are derived from domain data, never from client claims.</li>
 <li>Policy functions such as <code>can_view_manuscript(actor, thesis)</code>, <code>can_approve_confidentiality(actor, request)</code>, and <code>can_submit_evaluation(actor, act)</code> are unit-tested. Endpoints call them explicitly.</li>
@@ -2140,7 +2140,7 @@ deploy/
 <ul>
 <li><code>DEGREE_COORDINATOR</code> requires at least one active degree scope.</li>
 <li><code>VICEDEAN</code> is school-wide and global; it must not carry degree scopes.</li>
-<li><code>SUPERUSER</code>, <code>CLERK_ADMIN</code>, <code>CLERK_PLAIN</code>, <code>PLAIN</code>, and <code>STUDENT</code> are global and reject scopes.</li>
+<li><code>SUPERUSER</code>, <code>CLERK_ADMIN</code>, <code>CLERK_PLAIN</code>, <code>TEACHER</code>, and <code>STUDENT</code> are global and reject scopes.</li>
 <li>A user may hold multiple degree scopes for the coordinator role and multiple roles.</li>
 <li>The actor projection carries <code>roles</code> plus <code>scopes_by_role</code>; scoped policy checks use the target thesis/topic degree, never a client-supplied claim.</li>
 <li>The administration API accepts grants of <code>{role, degree_ids}</code>. The frontend shows a degree selector for <code>DEGREE_COORDINATOR</code> and validates the selection before submitting.</li>
@@ -2774,7 +2774,7 @@ deploy/
 <li><mark class="revision"><strong>Person:</strong> the canonical identity record for a student, teacher, external participant, or staff member. It stores name, surname, optional ID card, and unique email; an account and academic profiles link to it.</mark></li>
 <li><mark class="revision"><strong>UserId:</strong> the unique corporate login identifier stored on the account; it is distinct from the internal UUID and from the corporate email.</mark></li>
 <li><mark class="revision"><strong>Registrar user ID:</strong> the unique registrar-assigned student identifier; it is stored on the student account/profile and is not used by faculty or staff.</mark></li>
-<li><mark class="revision"><strong>Scoped role:</strong> a role assignment limited to one or more degrees, currently <code>DEGREE_COORDINATOR</code>. Clerk, teacher (<code>PLAIN</code>), vice-dean, student, and superuser roles are global.</mark></li>
+<li><mark class="revision"><strong>Scoped role:</strong> a role assignment limited to one or more degrees, currently <code>DEGREE_COORDINATOR</code>. Clerk, teacher (<code>TEACHER</code>), vice-dean, student, and superuser roles are global.</mark></li>
 <li><mark class="revision"><strong>Degree coordinator:</strong> a degree-scoped teacher responsibility for honors decisions and degree-level oversight, not a separate account class. A vice-dean is school-wide.</mark></li>
 <li><strong>Modality A:</strong> thesis done at the university. <strong>Modality B:</strong> thesis done during an external internship, with an external advisor and a university tutor who acts as the approver and academic proxy.</li>
 <li><strong>Policy set:</strong> a versioned collection of academic rules such as rubrics, weights, deadlines, confidentiality reasons, retention, and quotas.</li>

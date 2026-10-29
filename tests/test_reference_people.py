@@ -18,7 +18,7 @@ from backend.modules.people.models import ExternalPerson, Person, Student, Teach
 from backend.platform.db import Database
 
 CLERK_PASSWORD = "Clerk-Horse-Battery-11"
-PLAIN_PASSWORD = "Plain-Horse-Battery-12"
+TEACHER_PASSWORD = "Plain-Horse-Battery-12"
 
 
 def create_account(
@@ -88,11 +88,11 @@ def plain_client(
     create_account(
         database,
         email="teacher@example.com",
-        password=PLAIN_PASSWORD,
-        roles=(Role.PLAIN,),
+        password=TEACHER_PASSWORD,
+        roles=(Role.TEACHER,),
     )
     with TestClient(app) as client:
-        login(client, "teacher@example.com", PLAIN_PASSWORD)
+        login(client, "teacher@example.com", TEACHER_PASSWORD)
         yield client
 
 
@@ -511,8 +511,8 @@ def test_reference_and_people_permissions(
     create_account(
         database,
         email="teacher@example.com",
-        password=PLAIN_PASSWORD,
-        roles=(Role.PLAIN,),
+        password=TEACHER_PASSWORD,
+        roles=(Role.TEACHER,),
     )
 
     with TestClient(app) as admin_client:
@@ -533,7 +533,7 @@ def test_reference_and_people_permissions(
         assert denied.json()["code"] == "NOT_AUTHORIZED"
 
     with TestClient(app) as teacher_client:
-        login(teacher_client, "teacher@example.com", PLAIN_PASSWORD)
+        login(teacher_client, "teacher@example.com", TEACHER_PASSWORD)
         assert teacher_client.get("/api/v1/degrees").status_code == 403
         assert teacher_client.get("/api/v1/students").status_code == 403
 

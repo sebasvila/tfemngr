@@ -188,7 +188,7 @@ def test_seed_reference_and_people_data_is_idempotent(database: Database) -> Non
                 )
             ).all()
         }
-        assert seed_roles["ana.puig"] == "PLAIN"
+        assert seed_roles["ana.puig"] == "TEACHER"
         assert seed_roles["laura.vidal"] == "STUDENT"
         assert session.scalar(select(AcademicYear).where(AcademicYear.code == "2026-2027"))
         assert session.scalar(select(Term).where(Term.code == "T2"))
@@ -214,7 +214,7 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
                 column["name"] for column in inspect(connection).get_columns("outbox_event")
             }
         assert status.is_current
-        assert status.current_revision == "0009_user_management_model"
+        assert status.current_revision == "0010_teacher_role_name"
         assert "locale" in user_columns
         assert "request_id" in outbox_columns
         assert "admin_setting" in tables
@@ -443,5 +443,8 @@ def test_mfa_policy_migration_clears_teacher_and_student_mfa(database_url: str) 
                 text("SELECT audience, required, version FROM auth_mfa_policy")
             ).one()
             assert tuple(policy) == ("CLERKS", 0, 1)
+            roles = set(session.execute(text("SELECT role FROM auth_role_assignment")).scalars())
+            assert "TEACHER" in roles
+            assert "PLAIN" not in roles
     finally:
         database.dispose()

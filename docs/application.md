@@ -233,8 +233,8 @@ Other users are created via the UI or bulk loaded through the clerks
 interface.
 
 Other than superuser, other users a classified as:
-- Clerk. Two roles: ADMIN, PLAIN
-- Teacher. Several roles: VICEDEAN, PLAIN, DEGREE_COORDINATOR
+- Clerk. Two roles: CLERK_ADMIN, CLERK_PLAIN
+- Teacher. Several roles: VICEDEAN, TEACHER, DEGREE_COORDINATOR
 
 Users have the following attributes at least:
 

@@ -323,7 +323,7 @@ def _seed_people(session: Session) -> tuple[int, int]:
             session,
             person=person,
             settings=settings,
-            grants={Role.PLAIN: set()},
+            grants={Role.TEACHER: set()},
             actor_user_id=None,
             request_id=None,
             send_email=False,

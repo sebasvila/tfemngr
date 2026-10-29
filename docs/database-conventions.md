@@ -30,7 +30,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> highlighted material was added for the WP7 delivery baseline and the shared-Person identity amendment. It covers outbox request correlation, `person`, corporate login IDs, scoped coordinator roles, and the `0009_user_management_model` head.
+<mark class="revision">Revision:</mark> highlighted material was added for the WP7 delivery baseline and the shared-Person identity amendment. It covers outbox request correlation, `person`, corporate login IDs, scoped coordinator roles, and the `0010_teacher_role_name` head.
 
 </div>
 
@@ -107,7 +107,7 @@ Rules:
 - `audit_event` is append-only. It records identity, session, MFA, bootstrap, user, role, reference-data, people, and outbox changes with actor, action, entity, request metadata, before/after JSON, and an occurrence time. Migration `0004_outbox_email` adds database triggers that reject `UPDATE` and `DELETE` on the table in SQLite and PostgreSQL.
 - TOTP secrets are Fernet-encrypted with a key derived from `TFEM_SECRET_KEY`. TOTP verification values are never stored, and recovery codes are not part of the WP3 baseline.
 - Sessions are revoked on password reset, account disablement, MFA reset, and password change (except the current session). Tokens are single-use; issuing a replacement expires any unused token for the same purpose. These updates share the write transaction with the triggering change, so a partial revocation cannot commit.
-- The identity migration is `0002_identity`. <mark class="revision">`0007_person_identity_scopes` introduces `person`, corporate login IDs, the person link, student registrar user IDs, and scoped coordinator assignments. The packaged head is now `0009_user_management_model`; both the API and the worker verify the head at startup.</mark>
+- The identity migration is `0002_identity`. <mark class="revision">`0007_person_identity_scopes` introduces `person`, corporate login IDs, the person link, student registrar user IDs, and scoped coordinator assignments. The packaged head is now `0010_teacher_role_name`; both the API and the worker verify the head at startup.</mark>
 
 </div>
 
@@ -141,7 +141,7 @@ Rules:
 - Failures return the event to `PENDING` with exponential backoff, capped by the configured maximum. Once `attempts` reaches `max_attempts`, the event becomes `DEAD_LETTER`. The API's manual retry extends the attempt budget by the configured maximum and audits the action, preserving the earlier attempt rows.
 - `outbox_event` stores the originating `request_id` so API access logs and worker delivery logs share a correlation key. The request ID is nullable for maintenance-generated events.
 - The outbox-and-email migration is `0004_outbox_email`. It also installs the `audit_event` immutability triggers. SQLite and PostgreSQL trigger definitions are created in the migration; other database adapters must supply equivalent guards before production use.
-- Migration `0006_outbox_request_id` adds the nullable outbox request-correlation column. <mark class="revision">Migration `0007_person_identity_scopes` adds the Person identity amendment. Migration `0008_mfa_policy` adds the global clerk-cohort MFA policy. Migration `0009_user_management_model` adds disabled-account metadata, access expiry, and accounts for existing non-external people; it is the current head.</mark> Database and reserved file-volume backups are coordinated by the backup CLI; the database is snapshotted with SQLite's online backup API and every backup carries checksums and a schema revision.
+- Migration `0006_outbox_request_id` adds the nullable outbox request-correlation column. <mark class="revision">Migration `0007_person_identity_scopes` adds the Person identity amendment. Migration `0008_mfa_policy` adds the global clerk-cohort MFA policy. Migration `0009_user_management_model` adds disabled-account metadata, access expiry, and accounts for existing non-external people. Migration `0010_teacher_role_name` renames the teaching role from `PLAIN` to `TEACHER`; it is the current head.</mark> Database and reserved file-volume backups are coordinated by the backup CLI; the database is snapshotted with SQLite's online backup API and every backup carries checksums and a schema revision.
 
 </div>
 
@@ -159,7 +159,7 @@ Rules:
 ## Migrations
 
 - Alembic configuration: `alembic.ini`; migration scripts: `backend/alembic/versions/`.
-- Revision identifiers use a zero-padded sequence plus a short name, for example `0001_foundation`, `0002_identity`, `0003_reference_people`, `0004_outbox_email`, `0005_user_locale`, `0006_outbox_request_id`, and <mark class="revision">`0007_person_identity_scopes`, `0008_mfa_policy`, and `0009_user_management_model`</mark>.
+- Revision identifiers use a zero-padded sequence plus a short name, for example `0001_foundation`, `0002_identity`, `0003_reference_people`, `0004_outbox_email`, `0005_user_locale`, `0006_outbox_request_id`, and <mark class="revision">`0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, and `0010_teacher_role_name`</mark>.
 - Production is forward-only. Downgrades remain available where safe and are covered by tests.
 - Application startup calls `require_current_schema()` and refuses to start when the database revision is not exactly the packaged head.
 - Apply migrations as a one-off step before starting a new application version:

@@ -26,7 +26,7 @@ const ROLE_TITLE: Record<Role, TranslationKey> = {
   CLERK_PLAIN: "roleHome.CLERK_PLAIN.title",
   VICEDEAN: "roleHome.VICEDEAN.title",
   DEGREE_COORDINATOR: "roleHome.DEGREE_COORDINATOR.title",
-  PLAIN: "roleHome.PLAIN.title",
+  TEACHER: "roleHome.TEACHER.title",
   STUDENT: "roleHome.STUDENT.title",
 };
 
@@ -36,11 +36,11 @@ const ROLE_DESCRIPTION: Record<Role, TranslationKey> = {
   CLERK_PLAIN: "roleHome.CLERK_PLAIN.description",
   VICEDEAN: "roleHome.VICEDEAN.description",
   DEGREE_COORDINATOR: "roleHome.DEGREE_COORDINATOR.description",
-  PLAIN: "roleHome.PLAIN.description",
+  TEACHER: "roleHome.TEACHER.description",
   STUDENT: "roleHome.STUDENT.description",
 };
 
-const PLACEHOLDER_ROLES: Role[] = ["VICEDEAN", "DEGREE_COORDINATOR", "PLAIN", "STUDENT"];
+const PLACEHOLDER_ROLES: Role[] = ["VICEDEAN", "DEGREE_COORDINATOR", "TEACHER", "STUDENT"];
 
 async function fetchReadiness(): Promise<Readiness> {
   const { data, error, response } = await api.GET("/health/ready");

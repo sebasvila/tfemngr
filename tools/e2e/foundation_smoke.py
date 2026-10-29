@@ -32,7 +32,7 @@ ADMIN_EMAIL = "admin@example.com"
 ADMIN_INITIAL = "Smoke-Initial-2026!Aa"
 ADMIN_FINAL = "Smoke-Final-2026!Bb"
 CLERK_PASSWORD = "Clerk-Smoke-2026!Aa"
-PLAIN_PASSWORD = "Teacher-Smoke-2026!Aa"
+TEACHER_PASSWORD = "Teacher-Smoke-2026!Aa"
 
 
 def check(response: requests.Response, status: int, label: str) -> requests.Response:
@@ -222,7 +222,7 @@ database.dispose()
 
 def main() -> None:
     readiness = check(requests.get(f"{API}/health/ready"), 200, "readiness").json()
-    assert readiness["checks"]["schema_revision"] == "0009_user_management_model", readiness
+    assert readiness["checks"]["schema_revision"] == "0010_teacher_role_name", readiness
 
     admin = requests.Session()
     state = login(admin, ADMIN_EMAIL, ADMIN_INITIAL)
@@ -264,8 +264,8 @@ def main() -> None:
         admin,
         email="teacher.e2e@example.com",
         name="E2E Teacher",
-        password=PLAIN_PASSWORD,
-        role="PLAIN",
+        password=TEACHER_PASSWORD,
+        role="TEACHER",
     )
 
     missing_csrf = clerk.post(
@@ -474,7 +474,7 @@ def main() -> None:
         item for item in teacher_directory["items"] if item["teacher"] is not None
     )
     assert teacher_person["account"]["state"] == "FIRST_LOGIN_PENDING", teacher_person
-    assert teacher_person["account"]["roles"] == ["PLAIN"], teacher_person
+    assert teacher_person["account"]["roles"] == ["TEACHER"], teacher_person
 
     student_directory = check(
         clerk.get(
@@ -529,7 +529,7 @@ def main() -> None:
     assert external_person["account"] is None, external_person
     external_login = requests.post(
         f"{API}/api/v1/auth/login",
-        json={"login_id": "advisor.e2e", "password": PLAIN_PASSWORD},
+        json={"login_id": "advisor.e2e", "password": TEACHER_PASSWORD},
     )
     check(external_login, 401, "external person has no login")
 

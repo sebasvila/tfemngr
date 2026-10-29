@@ -18,10 +18,35 @@ from sqlalchemy.orm import selectinload
 
 from backend.config import settings
 from backend.modules.identity.models import RoleAssignment, User, UserStatus
+from backend.modules.identity.passwords import verify_password
 from backend.modules.people.models import Person
 from backend.platform.db import Database
 from backend.platform.schema import require_current_schema
 from backend.shared.time import as_utc
+
+# These are the synthetic credentials intentionally used by the local bootstrap,
+# seed, and E2E workflows. The database stores only password hashes, so the
+# inventory can display a password only when one of these known candidates
+# matches the stored hash.
+KNOWN_DEV_PASSWORDS: dict[str, tuple[str, ...]] = {
+    "admin": (
+        "Smoke-Initial-2026!Aa",
+        "Smoke-Final-2026!Bb",
+        "Initial-Horse-Battery-9",
+        "Second-Horse-Battery-10",
+    ),
+    "clerk.e2e": ("Clerk-Smoke-2026!Aa", "Clerk-Horse-Battery-11"),
+    "teacher.e2e": ("Teacher-Smoke-2026!Aa", "Plain-Horse-Battery-12"),
+}
+
+
+def _password_display(user: User) -> str:
+    if not user.password_hash:
+        return "(none)"
+    for candidate in KNOWN_DEV_PASSWORDS.get(user.login_id, ()):
+        if verify_password(candidate, user.password_hash):
+            return candidate
+    return "(set; unknown)"
 
 
 @dataclass(frozen=True)
@@ -29,7 +54,7 @@ class AccountRow:
     login_id: str
     email: str
     status: str
-    password_set: bool
+    password: str
     mfa_enabled: bool
     roles: str
     relationship: str
@@ -83,7 +108,7 @@ def load_rows(database: Database) -> list[AccountRow]:
                 login_id=user.login_id,
                 email=user.email,
                 status=_status(user),
-                password_set=bool(user.password_hash),
+                password=_password_display(user),
                 mfa_enabled=user.mfa_enabled,
                 roles=", ".join(roles_by_user.get(user.id, [])) or "—",
                 relationship=_relationship(user.person),
@@ -114,7 +139,7 @@ def _print_table(rows: list[AccountRow]) -> None:
             row.login_id,
             row.email,
             row.status,
-            "set" if row.password_set else "none",
+            row.password,
             "yes" if row.mfa_enabled else "no",
             row.roles,
             row.relationship,
@@ -135,8 +160,8 @@ def _print_table(rows: list[AccountRow]) -> None:
     print("First login or forgotten password: http://localhost:8080/forgot-password")
     print("Local email inbox: http://localhost:8025")
     print(
-        "Passwords are not printed. E2E account passwords are defined in "
-        "tools/e2e/foundation_smoke.py."
+        "Only known synthetic development passwords are shown. Custom passwords "
+        "appear as (set; unknown); password hashes are never printed."
     )
 
 

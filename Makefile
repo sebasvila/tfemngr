@@ -46,7 +46,7 @@ help:
 		'  backup-verify       Verify BACKUP=/backups/... in the running stack' \
 		'  e2e-smoke           Run the foundation E2E smoke against the running stack' \
 		'  delivery-smoke      Run TLS, container, metrics, backup, and restore checks' \
-		'  dev-accounts        List local development accounts without passwords' \
+		'  dev-accounts        List local accounts with known synthetic passwords' \
 		'  security-scan       Run dependency and image scans and generate SBOMs' \
 		'  pdf                 Render DOC=docs/<file>.md to build/pdf/<file>.pdf' \
 		'  dev-reset           Remove all dev volumes; requires TFEM_ENVIRONMENT=development' \

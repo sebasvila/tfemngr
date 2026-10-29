@@ -148,7 +148,7 @@ make migrate                              # alembic upgrade head
 make seed                                 # idempotent synthetic seed
 make openapi                              # regenerate docs/openapi.json and frontend/src/api/schema.d.ts
 make api-check                            # fail when generated artifacts are stale
-make dev-accounts                         # list local accounts without passwords
+make dev-accounts                         # list local accounts and known synthetic passwords
 .venv/bin/alembic -c alembic.ini current  # inspect the current revision
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
@@ -162,7 +162,7 @@ make docker-build
 make up
 ```
 
-Use `make dev-accounts` to inspect the local account inventory. It shows status, roles, relationship/profile, whether a password is set, MFA state, and last sign-in without printing password hashes or recoverable credentials. Accounts without a password use the first-login/forgot-password flow; local email is available at Mailpit.
+Use `make dev-accounts` to inspect the local account inventory. It shows status, roles, relationship/profile, MFA state, last sign-in, and known synthetic development passwords. Custom passwords appear as `(set; unknown)`; password hashes are never printed. Accounts without a password use the first-login/forgot-password flow; local email is available at Mailpit.
 
 Open <http://localhost:8080> or the self-signed development TLS endpoint at <https://localhost:8443>. The API is intentionally not published directly; Nginx at the `web` service proxies `/api` and `/health` over the internal backend network. The API documentation is restricted to an authenticated superuser at <http://localhost:8080/api/docs>.
 

@@ -44,6 +44,8 @@ make up
 docker compose -f deploy/compose.yaml --profile dev ps
 ```
 
+Use `make dev-accounts` to list the local account inventory without password values. It is development/test-only. Accounts without a password use the first-login/forgot-password flow.
+
 Open <http://localhost:8080> or the self-signed development TLS endpoint at <https://localhost:8443>. Mailpit is at <http://localhost:8025>.
 
 <div class="revision">

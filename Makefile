@@ -16,7 +16,7 @@ RUFF_TARGETS := backend worker tests tools/openapi tools/e2e
 .PHONY: help install migrate seed bootstrap backend-run worker-run lint format typecheck test \
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
 	frontend-typecheck frontend-test docker-build up down logs backup backup-verify e2e-smoke \
-	delivery-smoke security-scan pdf dev-reset dev-reset-data
+	delivery-smoke security-scan pdf dev-accounts dev-reset dev-reset-data
 
 help:
 	@printf '%s\n' \
@@ -46,6 +46,7 @@ help:
 		'  backup-verify       Verify BACKUP=/backups/... in the running stack' \
 		'  e2e-smoke           Run the foundation E2E smoke against the running stack' \
 		'  delivery-smoke      Run TLS, container, metrics, backup, and restore checks' \
+		'  dev-accounts        List local development accounts without passwords' \
 		'  security-scan       Run dependency and image scans and generate SBOMs' \
 		'  pdf                 Render DOC=docs/<file>.md to build/pdf/<file>.pdf' \
 		'  dev-reset           Remove all dev volumes; requires TFEM_ENVIRONMENT=development' \
@@ -158,6 +159,13 @@ e2e-smoke:
 
 delivery-smoke:
 	$(VENV)/bin/python tools/e2e/delivery_smoke.py
+
+dev-accounts:
+	@$(COMPOSE_DEV) ps -q api | grep -q . || { \
+		echo "The development API container is not running. Run 'make up' first." >&2; \
+		exit 1; \
+	}
+	$(COMPOSE_DEV) exec -T api python -m backend.cli.accounts
 
 security-scan:
 	tools/security/scan.sh

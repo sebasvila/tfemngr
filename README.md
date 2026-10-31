@@ -1,8 +1,8 @@
 # OficinaTFE
 
-Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment and user-management model are implemented on migrations `0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, and `0010_teacher_role_name`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
+Degree and master thesis management system. This repository contains the **Phase 0 foundation through WP9**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, student and teacher records, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. Phase 0 is technically accepted for Phase 1 handoff; the identity amendment and four-profile user-management model are implemented on migrations `0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, `0010_teacher_role_name`, `0011_user_profiles`, and `0012_external_profile_active`, the remote CI workflow is green, and formal owner sign-off remains the governance follow-up.
 
-No thesis-domain workflows are implemented yet. The planned sequence is in [docs/phase-0-plan.md](docs/phase-0-plan.md); the architecture is in [docs/architecture.md](docs/architecture.md).
+No thesis-domain workflows are implemented yet. The planned sequence is in [docs/delivery/phase-0/plan.md](docs/delivery/phase-0/plan.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
 ## What is implemented
 
@@ -127,16 +127,18 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 
 ## Database and API conventions
 
-- [Database conventions](docs/database-conventions.md): SQLite pragmas, transaction boundaries, UUIDv7, UTC timestamps, versioning, migrations, and seed rules.
-- [API conventions](docs/api-conventions.md): versioning, request IDs, RFC 9457 problem details, error codes, OpenAPI artifacts, and client generation.
-- [Operations runbook](docs/runbook.md): container delivery, TLS, health, metrics, backup/restore, updates, rollback, and secret rotation.
-- [Security baseline](docs/security-baseline.md): threat review, authorization matrix, control tests, scan results, accepted findings, and SQLite baseline.
-- [Phase 0 acceptance](docs/phase-0-acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
-- [Reviewer demo script](docs/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
-- [Phase 1 handoff](docs/phase-1-handoff.md): stable contracts, deferred scope, and recommended next steps.
-- [Phase 1 identity amendment](docs/phase-1-identity-amendment.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
-- [User management model](docs/user-management-model.md): implemented person-centric directory, first-login/reset flow, account lifecycle, and student access-expiry policy.
-- [Frontend style guide](docs/frontend-style-guide.md): accepted OficinaTFE visual direction, tokens, responsive rules, and shared component directives; includes the [visual reference](docs/design/frontend-style-reference.html).
+- [Documentation index](docs/README.md): organization, starting points, status labels, and generated-file guidance.
+- [Database conventions](docs/guides/database-conventions.md): SQLite pragmas, transaction boundaries, UUIDv7, UTC timestamps, versioning, migrations, and seed rules.
+- [API conventions](docs/guides/api-conventions.md): versioning, request IDs, RFC 9457 problem details, error codes, OpenAPI artifacts, and client generation.
+- [Operations runbook](docs/operations/runbook.md): container delivery, TLS, health, metrics, backup/restore, updates, rollback, and secret rotation.
+- [Security baseline](docs/guides/security-baseline.md): threat review, authorization matrix, control tests, scan results, accepted findings, and SQLite baseline.
+- [Phase 0 acceptance](docs/delivery/phase-0/acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
+- [Reviewer demo script](docs/operations/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
+- [Phase 1 handoff](docs/delivery/phase-1/handoff.md): stable contracts, deferred scope, and recommended next steps.
+- [Phase 1 identity amendment](docs/delivery/phase-1/identity-amendment.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
+- [User management model](docs/product/history/user-management-model.md): earlier person-centric directory model, retained for history.
+- [Four-profile user model amendment](docs/delivery/phase-1/user-model-amendment.md): explicit Staff/Teacher/Student/External profiles, computed baseline roles, profile lifecycle, and the `0011_user_profiles`/`0012_external_profile_active` implementation.
+- [Frontend style guide](docs/guides/frontend-style-guide.md): accepted OficinaTFE visual direction, tokens, responsive rules, and shared component directives; includes the [visual reference](docs/design/frontend-style-reference.html).
 - [Markdown to PDF](tools/docs/README.md): on-demand readable PDF rendering with Pandoc and Chromium.
 - [Development data reset](tools/dev/README.md): guarded Make targets for removing test data.
 - [Architecture proposal](docs/architecture.md): system-level decisions and module boundaries.
@@ -153,7 +155,7 @@ make dev-accounts                         # list local accounts and known synthe
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
 
-The current foundation revision is `0010_teacher_role_name`. It adds the person-centric directory and automatic first-login accounts on top of the shared Person identity, corporate login ID, scoped coordinator assignments, student registrar-user ID, and global clerk MFA policy; the teaching role is now named `TEACHER`. Teachers and students never use MFA. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
+The current foundation revision is `0012_external_profile_active`. It makes Staff an explicit profile, allows multiple internal profiles per Person with one account, gives internal profiles an ACTIVE/DISABLED lifecycle, computes baseline roles from active profiles, keeps only profile-scoped optional responsibilities in storage, and keeps External profiles permanently active and accountless. It builds on the shared Person identity, corporate login ID, scoped coordinator assignments, student registrar-user ID, and global clerk MFA policy. Teachers and students never use MFA. Thesis-workflow tables and scheduling inside defence calls remain in later work packages.
 
 ## Container delivery
 
@@ -187,7 +189,7 @@ The Compose stack includes:
 - `web`: an unprivileged Nginx edge with TLS, security headers, SPA assets, API/health proxying, and HTTP/HTTPS listeners;
 - `mailpit`, the local SMTP sink and inbox, available only through the `dev` Compose profile.
 
-The development stack (including Mailpit) is started with `make up`, which adds `--profile dev`. Production starts the same file without the profile and must set the Google SMTP configuration. See the [operations runbook](docs/runbook.md) for the exact production command, TLS mounting, image rollback, and secret rotation.
+The development stack (including Mailpit) is started with `make up`, which adds `--profile dev`. Production starts the same file without the profile and must set the Google SMTP configuration. See the [operations runbook](docs/operations/runbook.md) for the exact production command, TLS mounting, image rollback, and secret rotation.
 
 Mailpit UI: <http://localhost:8025>. Queue a test message from the Outbox administration screen after signing in as a clerk administrator or superuser. The worker sends it through Mailpit outside the database transaction; the dead-letter view shows the failure reason and supports manual retry.
 
@@ -218,7 +220,7 @@ make frontend-build
 make e2e-smoke     # foundation E2E against a running stack with a bootstrapped admin
 make delivery-smoke # TLS, non-root, metrics/heartbeats, backup, and restore checks
 make security-scan # dependency/image scans and CycloneDX SBOM generation
-make pdf DOC=docs/runbook.md  # readable PDF in build/pdf/runbook.pdf
+make pdf DOC=docs/operations/runbook.md  # readable PDF in build/pdf/runbook.pdf
 TFEM_ENVIRONMENT=development make dev-reset       # remove all dev data
 TFEM_ENVIRONMENT=development make dev-reset-data  # keep backups and TLS
 make check         # all local checks

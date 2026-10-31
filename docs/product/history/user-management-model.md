@@ -1,14 +1,20 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This document records the implemented person-centric user-management model. The implementation is covered by migrations `0009_user_management_model` and `0010_teacher_role_name`, the directory API and UI, the self-service first-login/reset flow, and account lifecycle tests.
+<mark class="revision">New document.</mark> This document records the earlier person-centric user-management model. The current four-profile model supersedes it: migrations `0011_user_profiles` and `0012_external_profile_active` and [Phase 1 user model amendment](../../delivery/phase-1/user-model-amendment.md) make Staff explicit, make profiles statusful, allow multiple internal profiles per Person, and compute baseline roles instead of storing them.
+
+</div>
+
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> This document now describes the earlier implemented model and is retained for history. The current implementation is the four-profile model in `0011_user_profiles` and `0012_external_profile_active`.
 
 </div>
 
 # User management model
 
-**Status:** Implemented in migrations `0009_user_management_model` and `0010_teacher_role_name`  
-**Date:** 2026-10-28  
-**Related documents:** [Architecture](architecture.md), [Phase 1 identity amendment](phase-1-identity-amendment.md), [Frontend style guide](frontend-style-guide.md), [Security baseline](security-baseline.md)
+**Status:** <mark class="revision">Earlier model, superseded by `0011_user_profiles` and `0012_external_profile_active`</mark>
+**Date:** 2026-10-28
+**Related documents:** [Architecture](../../architecture.md), [Phase 1 identity amendment](../../delivery/phase-1/identity-amendment.md), [Frontend style guide](../../guides/frontend-style-guide.md), [Security baseline](../../guides/security-baseline.md)
 
 ## 1. Purpose
 
@@ -183,7 +189,7 @@ A password reset does not bypass MFA.
 
 Replace the separate **People** and **Accounts and roles** destinations with one administration destination:
 
-> **People & access**  
+> **People & access**
 > or **Directory**
 
 There is one row per person, regardless of their profile or account state.
@@ -456,7 +462,7 @@ An account must not be left without a workspace or responsibility. A Teacher or 
 
 Implemented in this amendment:
 
-1. Migration `0009_user_management_model` adds `disabled_reason`, `disabled_at`, and `access_expires_at`; it backfills accounts and automatic workspace roles for existing non-external people. Migration `0010_teacher_role_name` renames the teaching role to `TEACHER`.
+1. <mark class="revision">Migration `0009_user_management_model` added `disabled_reason`, `disabled_at`, and `access_expires_at`; it backfilled accounts for existing non-external people. Migration `0010_teacher_role_name` renamed the teaching role to `TEACHER`. The current four-profile amendment replaces the inferred Staff relationship and stored baseline roles with explicit Staff profiles, profile lifecycle status, and computed baseline roles.</mark>
 2. The person-centric `/api/v1/admin/people` read model and directory UI replace the separate People and Accounts administration screens.
 3. Non-external person creation provisions an enabled first-login-pending account automatically.
 4. Self-service first-login and password reset use a one-time email link; no invitation UI remains.

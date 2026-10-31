@@ -4,11 +4,17 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> Added the focused right-side drawer pattern and the directory layout proposal artifact. The drawer is for occasional create/edit tasks; it does not replace the persistent rail.
+
+</div>
+
 # OficinaTFE frontend style guide
 
 **Status:** Applied to the current frontend shell, tokens, login, responsive navigation, and shared table/form primitives. Page-specific refinements remain open.
-**Reference artifact:** [Visual reference](design/frontend-style-reference.html)
-**Brand assets:** [UPC logo](design/assets/upc-logo.svg)
+**Reference artifact:** [Visual reference](../design/frontend-style-reference.html)
+**Brand assets:** [UPC logo](../design/assets/upc-logo.svg)
 **Applies to:** all future frontend screens, shared components, and visual tokens.
 **Does not define:** page-by-page information architecture, domain copy, or API behavior. Those are reviewed per page.
 
@@ -158,6 +164,15 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Long forms use a clear primary action area; do not rely on a button buried below an unbounded list.
 - Validation errors use the shared localized problem renderer; no raw server detail.
 
+### Drawers
+
+- Use a right-side drawer for an occasional create or edit task that would otherwise consume permanent page width.
+- Desktop width: approximately 480 px. Mobile: full-width sheet with safe-area padding.
+- Keep the page title and primary action visible behind the scrim; close on Escape, scrim click, or Cancel, and return focus to the trigger.
+- Use a sticky footer for Cancel and the primary action. Long forms scroll inside the drawer, never behind the footer.
+- Drawers are not a second navigation pattern: do not put the rail, page navigation, or a duplicate quick-action menu inside one.
+- Group long forms into short, labelled sections. For the directory, the creation sections are Identity, Profile, and Access.
+
 ### Status and metadata
 
 - Status is a small badge with text and a subtle background; include a dot only as a secondary cue.
@@ -211,11 +226,12 @@ When a page needs a new component, define it in the shared component layer and a
 
 Open the visual reference:
 
-- [Full reference](design/frontend-style-reference.html)
-- [Student, desktop](design/frontend-style-reference.html?screen=student&viewport=desktop)
-- [Student, mobile](design/frontend-style-reference.html?screen=student&viewport=mobile)
-- [People, mobile cards](design/frontend-style-reference.html?screen=people&viewport=mobile)
-- [Login](design/frontend-style-reference.html?screen=login&viewport=mobile)
+- [Full reference](../design/frontend-style-reference.html)
+- [Student, desktop](../design/frontend-style-reference.html?screen=student&viewport=desktop)
+- [Student, mobile](../design/frontend-style-reference.html?screen=student&viewport=mobile)
+- [People, mobile cards](../design/frontend-style-reference.html?screen=people&viewport=mobile)
+- [Directory layout proposal](../design/directory-layout-proposal.html)
+- [Login](../design/frontend-style-reference.html?screen=login&viewport=mobile)
 
 The artifact is a visual prototype, not a production page specification. It demonstrates the shell, palette, type, table-to-card behaviour, role rail, and mobile form rules.
 

@@ -9,7 +9,7 @@
 **Scope:** Phase 0 container delivery, monitoring, backup, restore, updates, rollback, and secret rotation.  
 **Audience:** A second operator who did not build the system.
 
-<mark class="revision">Related records: [Phase 0 acceptance](phase-0-acceptance.md), [reviewer demo script](demo-script.md), and [Phase 1 handoff](phase-1-handoff.md).</mark>
+<mark class="revision">Related records: [Phase 0 acceptance](../delivery/phase-0/acceptance.md), [reviewer demo script](demo-script.md), and [Phase 1 handoff](../delivery/phase-1/handoff.md).</mark>
 
 ## 1. Delivery shape
 
@@ -101,7 +101,7 @@ TFEM_ENVIRONMENT=development make dev-reset-data  # database/files/runtime only
 TFEM_ENVIRONMENT=development DRY_RUN=1 make dev-reset
 ```
 
-These targets remove only this Compose project’s named volumes; they do not run `docker system prune`. After a reset, run `make up` and bootstrap the superuser again. See [development data reset](../tools/dev/README.md).
+These targets remove only this Compose project’s named volumes; they do not run `docker system prune`. After a reset, run `make up` and bootstrap the superuser again. See [development data reset](../../tools/dev/README.md).
 
 </div>
 

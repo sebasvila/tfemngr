@@ -37,7 +37,7 @@
 # API conventions
 
 **Status:** <mark class="revision">Active for Phase 0 from WP1; identity conventions added in WP3; reference-data and people conventions added in WP4; outbox and email operations added in WP5; account locale preferences added in WP6; delivery and observability conventions added in WP7</mark>  
-**Source of truth:** the generated OpenAPI document at [`docs/openapi.json`](./openapi.json), produced from the FastAPI application.
+**Source of truth:** the generated OpenAPI document at [`docs/openapi.json`](../openapi.json), produced from the FastAPI application.
 
 ## Versioning and routes
 

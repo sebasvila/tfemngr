@@ -25,7 +25,7 @@ revision without reading a separate changelog.
 
 ## Frontend style
 
-- Follow `docs/frontend-style-guide.md` for all frontend visual and interaction work.
+- Follow `docs/guides/frontend-style-guide.md` for all frontend visual and interaction work.
 - Use `docs/design/frontend-style-reference.html` as the visual reference; it is not a production page specification.
 - Page-specific information architecture and content can be discussed separately, but do not introduce one-off palettes, navigation patterns, or component styles without updating the guide.
 

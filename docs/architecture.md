@@ -1,8 +1,8 @@
 # Architecture Proposal — Degree and Master Thesis Management System
 
-**Status:** Proposed  
-**Date:** <mark class="revision">2026-10-27</mark>  
-**Requirements:** [application.md](./application.md)  
+**Status:** Proposed<br />
+**Date:** <mark class="revision">2026-10-27</mark><br />
+**Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
 **Revision notes:** <mark class="revision">This revision adds the revised identity requirements: a corporate `UserId` used as the login identifier, name/surname and optional informative ID-card attributes, a student-only registrar user ID, a school-wide vice-dean, and degree-scoped coordinator assignments. Earlier revisions aligned evaluation with `0.00–10.00` scores or `NP`, selected SQLite with a PostgreSQL path, adopted OR-Tools CP-SAT for bulk planning, standardized Docker Compose delivery, and linked the Phase 0 implementation plan.</mark>
 
 <div class="revision-legend">
@@ -1035,7 +1035,22 @@ Scoped roles use a separate `role_assignment_scope` row per degree:
 - The administration API accepts grants of `{role, degree_ids}`. The frontend shows a degree selector for `DEGREE_COORDINATOR` and validates the selection before submitting.
 - Advisor, co-advisor, tutor, committee president, and committee vocal remain contextual relationships in the domain model; they are not account roles.
 
-The implementation sequence and migration details are in the [Phase 1 identity amendment plan](./phase-1-identity-amendment.md). No application code has been changed by the documentation amendment itself.
+The implementation sequence and migration details are in the [Phase 1 identity amendment plan](./delivery/phase-1/identity-amendment.md).
+
+<div class="revision">
+
+#### 11.3.2 Four-profile amendment
+
+The current identity model has four explicit profiles: **Staff, Teacher, Student, and External**. A Person has at least one profile and at most one of each type. Staff, Teacher, and Student profiles share exactly one account; External is exclusive and accountless. Internal profiles have an `ACTIVE`/`DISABLED` lifecycle and are never physically deleted. External profiles are always `ACTIVE` and cannot be disabled.
+
+- `CLERK_PLAIN`, `TEACHER`, and `STUDENT` are computed baseline roles from active profiles, not stored assignments.
+- The database stores only optional profile-scoped roles: `SUPERUSER` and `CLERK_ADMIN` on Staff, `VICEDEAN` and `DEGREE_COORDINATOR` on Teacher.
+- Disabling a profile removes its workspace and optional roles from effective access while retaining the role rows for history and review. The last enabled internal profile cannot be disabled; the account is disabled instead.
+- The account state is `PENDING_FIRST_LOGIN`, `ACTIVE`, or `DISABLED`. Re-enabling an account can preserve its password or start a new first-login flow; it never re-enables disabled profiles.
+- The directory groups one row per Person, shows all profile badges and statuses, and exposes only optional roles as editable responsibilities. The workspace switcher represents all active internal profiles.
+- Migration `0011_user_profiles` adds the Staff table, profile status and optional role typing, the account-state rename, and the backfill from the earlier role-based model. Migration `0012_external_profile_active` keeps External profiles permanently active.
+
+</div>
 
 </div>
 
@@ -1335,7 +1350,7 @@ Domain events are persisted in the outbox with the state change. They are not a 
 - **Teacher service statistics:** the teacher-only projection of confirmed committee attendances, non-attendances, and filed incompatibilities.
 - **Retention export:** a complete, checksummed, universally readable archive of an academic year that must be verified before the year is expunged.
 - **Superuser:** the bootstrap system account with full application powers, still constrained by domain invariants and audit.
-- <mark class="revision">**Person:** the canonical identity record for a student, teacher, external participant, or staff member. It stores name, surname, optional ID card, and unique email; an account and academic profiles link to it.</mark>
+- <mark class="revision">**Person:** the canonical identity record for a student, teacher, external participant, or staff member. It stores name, surname, optional ID card, and mandatory unique email; an account and one or more Staff/Teacher/Student/External profiles link to it.</mark>
 - <mark class="revision">**UserId:** the unique corporate login identifier stored on the account; it is distinct from the internal UUID and from the corporate email.</mark>
 - <mark class="revision">**Registrar user ID:** the unique registrar-assigned student identifier; it is stored on the student account/profile and is not used by faculty or staff.</mark>
 - <mark class="revision">**Scoped role:** a role assignment limited to one or more degrees, currently `DEGREE_COORDINATOR`. Clerk, teacher (`TEACHER`), vice-dean, student, and superuser roles are global.</mark>

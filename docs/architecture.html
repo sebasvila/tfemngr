@@ -133,7 +133,7 @@ div.revision > :last-child{margin-bottom:0}
       <span>Thesis Management — Architecture</span>
     </a>
     <div class="topbar-actions">
-      <a class="button" href="application.md">Requirements</a>
+      <a class="button" href="product/source/application.orig.md">Requirements</a>
       <button class="button" id="theme-toggle" type="button" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">◐</button>
     </div>
   </div>
@@ -248,10 +248,7 @@ div.revision > :last-child{margin-bottom:0}
   </aside>
   <main class="content" id="content">
 <h1 id="architecture-proposal--degree-and-master-thesis-management-system">Architecture Proposal — Degree and Master Thesis Management System</h1>
-<p><strong>Status:</strong> Proposed<br />
-<strong>Date:</strong> <mark class="revision">2026-10-27</mark><br />
-<strong>Requirements:</strong> <a href="./application.md">application.md</a><br />
-<strong>Revision notes:</strong> <mark class="revision">This revision adds the revised identity requirements: a corporate <code>UserId</code> used as the login identifier, name/surname and optional informative ID-card attributes, a student-only registrar user ID, a school-wide vice-dean, and degree-scoped coordinator assignments. Earlier revisions aligned evaluation with <code>0.00–10.00</code> scores or <code>NP</code>, selected SQLite with a PostgreSQL path, adopted OR-Tools CP-SAT for bulk planning, standardized Docker Compose delivery, and linked the Phase 0 implementation plan.</mark></p>
+<p><strong>Status:</strong> Proposed<br /> <strong>Date:</strong> <mark class="revision">2026-10-27</mark><br /> <strong>Requirements:</strong> <a href="./product/source/application.orig.md">application.orig.md</a><br /> <strong>Revision notes:</strong> <mark class="revision">This revision adds the revised identity requirements: a corporate <code>UserId</code> used as the login identifier, name/surname and optional informative ID-card attributes, a student-only registrar user ID, a school-wide vice-dean, and degree-scoped coordinator assignments. Earlier revisions aligned evaluation with <code>0.00–10.00</code> scores or <code>NP</code>, selected SQLite with a PostgreSQL path, adopted OR-Tools CP-SAT for bulk planning, standardized Docker Compose delivery, and linked the Phase 0 implementation plan.</mark></p>
 <div class="revision-legend">
 
 <p><mark class="revision">Highlighted text</mark> marks material added or changed since the previous revision.</p>
@@ -2146,7 +2143,21 @@ deploy/
 <li>The administration API accepts grants of <code>{role, degree_ids}</code>. The frontend shows a degree selector for <code>DEGREE_COORDINATOR</code> and validates the selection before submitting.</li>
 <li>Advisor, co-advisor, tutor, committee president, and committee vocal remain contextual relationships in the domain model; they are not account roles.</li>
 </ul>
-<p>The implementation sequence and migration details are in the <a href="./phase-1-identity-amendment.md">Phase 1 identity amendment plan</a>. No application code has been changed by the documentation amendment itself.</p>
+<p>The implementation sequence and migration details are in the <a href="./delivery/phase-1/identity-amendment.md">Phase 1 identity amendment plan</a>.</p>
+<div class="revision">
+
+<h4 id="1132-four-profile-amendment">11.3.2 Four-profile amendment</h4>
+<p>The current identity model has four explicit profiles: <strong>Staff, Teacher, Student, and External</strong>. A Person has at least one profile and at most one of each type. Staff, Teacher, and Student profiles share exactly one account; External is exclusive and accountless. Internal profiles have an <code>ACTIVE</code>/<code>DISABLED</code> lifecycle and are never physically deleted. External profiles are always <code>ACTIVE</code> and cannot be disabled.</p>
+<ul>
+<li><code>CLERK_PLAIN</code>, <code>TEACHER</code>, and <code>STUDENT</code> are computed baseline roles from active profiles, not stored assignments.</li>
+<li>The database stores only optional profile-scoped roles: <code>SUPERUSER</code> and <code>CLERK_ADMIN</code> on Staff, <code>VICEDEAN</code> and <code>DEGREE_COORDINATOR</code> on Teacher.</li>
+<li>Disabling a profile removes its workspace and optional roles from effective access while retaining the role rows for history and review. The last enabled internal profile cannot be disabled; the account is disabled instead.</li>
+<li>The account state is <code>PENDING_FIRST_LOGIN</code>, <code>ACTIVE</code>, or <code>DISABLED</code>. Re-enabling an account can preserve its password or start a new first-login flow; it never re-enables disabled profiles.</li>
+<li>The directory groups one row per Person, shows all profile badges and statuses, and exposes only optional roles as editable responsibilities. The workspace switcher represents all active internal profiles.</li>
+<li>Migration <code>0011_user_profiles</code> adds the Staff table, profile status and optional role typing, the account-state rename, and the backfill from the earlier role-based model. Migration <code>0012_external_profile_active</code> keeps External profiles permanently active.</li>
+</ul>
+</div>
+
 </div>
 
 <h2 id="12-data-and-storage">12. Data and storage</h2>
@@ -2771,7 +2782,7 @@ deploy/
 <li><strong>Teacher service statistics:</strong> the teacher-only projection of confirmed committee attendances, non-attendances, and filed incompatibilities.</li>
 <li><strong>Retention export:</strong> a complete, checksummed, universally readable archive of an academic year that must be verified before the year is expunged.</li>
 <li><strong>Superuser:</strong> the bootstrap system account with full application powers, still constrained by domain invariants and audit.</li>
-<li><mark class="revision"><strong>Person:</strong> the canonical identity record for a student, teacher, external participant, or staff member. It stores name, surname, optional ID card, and unique email; an account and academic profiles link to it.</mark></li>
+<li><mark class="revision"><strong>Person:</strong> the canonical identity record for a student, teacher, external participant, or staff member. It stores name, surname, optional ID card, and mandatory unique email; an account and one or more Staff/Teacher/Student/External profiles link to it.</mark></li>
 <li><mark class="revision"><strong>UserId:</strong> the unique corporate login identifier stored on the account; it is distinct from the internal UUID and from the corporate email.</mark></li>
 <li><mark class="revision"><strong>Registrar user ID:</strong> the unique registrar-assigned student identifier; it is stored on the student account/profile and is not used by faculty or staff.</mark></li>
 <li><mark class="revision"><strong>Scoped role:</strong> a role assignment limited to one or more degrees, currently <code>DEGREE_COORDINATOR</code>. Clerk, teacher (<code>TEACHER</code>), vice-dean, student, and superuser roles are global.</mark></li>
@@ -2784,7 +2795,7 @@ deploy/
   </main>
 </div>
 <footer class="page-footer">
-  Generated from <a href="architecture.md">docs/architecture.md</a> · Source requirements: <a href="application.md">docs/application.md</a>
+  Generated from <a href="architecture.md">docs/architecture.md</a> · Source requirements: <a href="product/source/application.orig.md">docs/product/source/application.orig.md</a>
 </footer>
 <script src="mermaid.min.js"></script>
 <script>

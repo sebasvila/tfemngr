@@ -9,7 +9,7 @@
 Render any Markdown document to a readable A4 PDF with Pandoc and headless Chromium:
 
 ```bash
-make pdf DOC=docs/runbook.md
+make pdf DOC=docs/operations/runbook.md
 ```
 
 The default output is:
@@ -21,13 +21,13 @@ build/pdf/runbook.pdf
 Choose a different path with `OUT`:
 
 ```bash
-make pdf DOC=docs/security-baseline.md OUT=/tmp/security-baseline.pdf
+make pdf DOC=docs/guides/security-baseline.md OUT=/tmp/security-baseline.pdf
 ```
 
 Or call the script directly:
 
 ```bash
-tools/docs/build-pdf.sh docs/phase-0-acceptance.md build/pdf/acceptance.pdf
+tools/docs/build-pdf.sh docs/delivery/phase-0/acceptance.md build/pdf/acceptance.pdf
 ```
 
 The conversion includes a table of contents up to level 3, wraps long code lines, breaks tables cleanly, and preserves revision highlights. It is intentionally generic; diagrams written as Mermaid code blocks remain code blocks. Use `tools/architecture-pdf/build.sh` for the curated architecture PDF.

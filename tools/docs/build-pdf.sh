@@ -3,8 +3,8 @@
 # Render one Markdown document to a readable A4 PDF.
 #
 # Usage:
-#   tools/docs/build-pdf.sh docs/runbook.md
-#   tools/docs/build-pdf.sh docs/runbook.md docs/runbook.pdf
+#   tools/docs/build-pdf.sh docs/operations/runbook.md
+#   tools/docs/build-pdf.sh docs/operations/runbook.md docs/runbook.pdf
 #
 # The default output is build/pdf/<document>.pdf. Set PDF_OUT to override it.
 #
@@ -22,7 +22,7 @@ usage() {
   cat <<'EOF'
 Usage: tools/docs/build-pdf.sh DOCUMENT [OUTPUT]
 
-  DOCUMENT   Markdown file to render, for example docs/runbook.md.
+  DOCUMENT   Markdown file to render, for example docs/operations/runbook.md.
   OUTPUT     Optional PDF path. Defaults to build/pdf/<document>.pdf.
              PDF_OUT is also accepted as an environment override.
 EOF

@@ -9,14 +9,14 @@
 **Date:** 2026-10-26  
 **Status:** <mark class="revision">Technical acceptance passed, including the remote GitHub Actions run; formal product-owner signature pending.</mark>  
 **Scope:** Phase 0 foundation, WP0–WP9.  
-**Plan:** [Phase 0 implementation plan](phase-0-plan.md)  
-**Handoff:** [Phase 1 handoff note](phase-1-handoff.md)  
-**Demo:** [Reviewer demo script](demo-script.md)  
-**Security:** [Security and quality baseline](security-baseline.md)
+**Plan:** [Phase 0 implementation plan](plan.md)<br />
+**Handoff:** [Phase 1 handoff note](../phase-1/handoff.md)<br />
+**Demo:** [Reviewer demo script](../../operations/demo-script.md)<br />
+**Security:** [Security and quality baseline](../../guides/security-baseline.md)
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](phase-1-identity-amendment.md). <mark class="revision">Migration `0010_teacher_role_name` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with 91 backend and 31 frontend tests, foundation E2E passes with corporate login IDs and scoped role grants, and delivery/restore smoke passes at `0010_teacher_role_name`.</mark> The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
+**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](../phase-1/identity-amendment.md). <mark class="revision">Migration `0012_external_profile_active` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with the profile-backed identity tests, foundation E2E passes with explicit Staff/Teacher profiles, and delivery/restore smoke passes at `0012_external_profile_active`.</mark> The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
 
 </div>
 
@@ -100,7 +100,7 @@ No undocumented manual step is required to start or restore the system. The boot
 
 ## 6. Accepted risks and deferred work
 
-Accepted risks are recorded in the [security baseline](security-baseline.md). The main Phase 0 carry-overs are:
+Accepted risks are recorded in the [security baseline](../../guides/security-baseline.md). The main Phase 0 carry-overs are:
 
 - The 44 unfixed HIGH Debian base-utility findings in API/worker; no fix is available in the pinned base, no CRITICAL findings, and the fixable gate remains blocking.
 - Process-local login rate limiting, appropriate for the supported single-API-process topology.

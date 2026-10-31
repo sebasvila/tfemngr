@@ -1,15 +1,15 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.md`. The shared-Person implementation, migration, API, client, UI, and tests are in place. The follow-on `0008_mfa_policy` migration adds the global clerk-cohort MFA policy, `0009_user_management_model` adds the person-centric directory and automatic first-login accounts, and `0010_teacher_role_name` renames the teaching role to `TEACHER`; the implementation status section records the evidence.
+<mark class="revision">New document.</mark> This identity-amendment plan was introduced after the revised `application.orig.md`. The shared-Person implementation, migration, API, client, UI, and tests are in place. The follow-on `0008_mfa_policy` migration adds the global clerk-cohort MFA policy, `0009_user_management_model` adds the person-centric directory and automatic first-login accounts, and `0010_teacher_role_name` renames the teaching role to `TEACHER`; the four-profile amendments `0011_user_profiles` and `0012_external_profile_active` make Staff explicit, compute baseline roles from profile status, and keep External profiles active.
 
 </div>
 
 # Phase 1 identity amendment plan
 
-**Status:** <mark class="revision">Option B implemented and verified locally and in remote CI run [`40719909027`](https://github.com/sebasvila/tfemngr/actions/runs/40719909027).</mark>
-**Source requirement:** [application.md](application.md) revision on 2026-10-27.  
-**Architecture:** [Architecture §11.3.1](architecture.md#1131-identity-and-role-amendment).  
-**Phase 0 baseline:** `0006_outbox_request_id`; <mark class="revision">the amendment migration is [`0007_person_identity_scopes`](../backend/alembic/versions/0007_person_identity_scopes.py).</mark>
+**Status:** <mark class="revision">Option B implemented and verified locally and in remote CI run [`40719909027`](https://github.com/sebasvila/tfemngr/actions/runs/40719909027).</mark><br />
+**Source requirement:** [application.orig.md](../../product/source/application.orig.md) revision on 2026-10-27.<br />
+**Architecture:** [Architecture §11.3.1](../../architecture.md#1131-identity-and-role-amendment).<br />
+**Phase 0 baseline:** `0006_outbox_request_id`; <mark class="revision">the amendment migration is [`0007_person_identity_scopes`](../../../backend/alembic/versions/0007_person_identity_scopes.py).</mark><br />
 
 ## 1. Requirement delta
 
@@ -210,10 +210,10 @@ Keep it unique and non-null in the student profile. The profile stores `person_i
 - Regenerate `docs/openapi.json` and `frontend/src/api/schema.d.ts`.
 - Update:
   - `docs/architecture.md`;
-  - `docs/database-conventions.md`;
-  - `docs/api-conventions.md`;
-  - `docs/runbook.md` bootstrap examples;
-  - `docs/demo-script.md` and E2E credentials;
+  - `docs/guides/database-conventions.md`;
+  - `docs/guides/api-conventions.md`;
+  - `docs/operations/runbook.md` bootstrap examples;
+  - `docs/operations/demo-script.md` and E2E credentials;
   - `README.md`.
 - Add a short migration note in the Phase 1 handoff.
 
@@ -232,7 +232,7 @@ Keep it unique and non-null in the student profile. The profile stores `person_i
 <div class="revision">
 
 - `make check`: Ruff, Ruff format, mypy, 91 backend tests, ESLint, TypeScript, OpenAPI/client drift, 31 frontend tests, and the production build.
-- <mark class="revision">Fresh Compose: `make up` reached readiness at `0010_teacher_role_name`; foundation E2E passed with corporate login IDs and scoped role grants; delivery/restore smoke verified schema `0010_teacher_role_name` and restored data. The follow-on global clerk MFA policy and person-centric account model are covered by the identity and directory test suites.</mark>
+- <mark class="revision">Fresh Compose: `make up` reached readiness at `0012_external_profile_active`; foundation E2E passed with explicit Staff/Teacher profiles; delivery/restore smoke verified schema `0012_external_profile_active` and restored data. The four-profile model, computed baseline roles, and profile lifecycle are covered by the identity, profile-model, and directory test suites.</mark>
 - Existing-data migration: an upgrade from a populated `0006` database merged accounts/profiles by email, copied the ID card into `person`, preserved the student registrar user ID, and generated `ada`/`ada-2` login IDs on collision.
 - Security checks: coordinator grants without a degree and global-role grants with a degree are rejected; email is rejected as the login identifier; student ID cards are optional and reusable.
 

@@ -2,7 +2,7 @@
 
 **Status:** <mark class="revision">Phase 0 complete; WP0–WP9 implemented and technically accepted; remote CI green</mark>  
 **Date:** 2026-10-26  
-**Source:** [Architecture proposal](./architecture.md), §16 “Delivery roadmap”, Phase 0  
+**Source:** [Architecture proposal](../../architecture.md), §16 “Delivery roadmap”, Phase 0<br />
 **Scope:** <mark class="revision">Phase 0 plan and WP0–WP9 implementation/acceptance record</mark>
 
 <div class="revision-legend">
@@ -13,7 +13,7 @@
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0010_teacher_role_name`, which implements the [Phase 1 identity amendment](phase-1-identity-amendment.md) and the follow-on MFA policy: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, and superuser-controlled clerk MFA.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
+**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0012_external_profile_active`, which implements the [Phase 1 identity amendment](../phase-1/identity-amendment.md) and the follow-on MFA policy: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, and superuser-controlled clerk MFA.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
 
 </div>
 
@@ -333,7 +333,7 @@ The critical path is `WP0 -> WP2 -> WP3 -> WP4 -> WP7 -> WP8 -> WP9`. WP1 and WP
 - Initial `0001_foundation` migration creating `admin_setting`, with upgrade and downgrade paths.
 - Idempotent synthetic seed for three foundation settings, refusing to run against a stale schema.
 - Repository tests for commit, rollback, read-only enforcement, optimistic concurrency, schema refusal, and seed idempotency.
-- Convention documents: `docs/api-conventions.md` and `docs/database-conventions.md`.
+- Convention documents: `docs/guides/api-conventions.md` and `docs/guides/database-conventions.md`.
 
 **Verification**
 
@@ -794,7 +794,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 - `GET /metrics` exposes Prometheus text metrics for database/schema state, outbox counts and oldest age, disk free/total bytes, worker and backup heartbeat ages, and in-process request counters. It is not proxied by the public web edge.
 - `0006_outbox_request_id` stores the originating API request ID on outbox events. API access logs include request ID and actor reference; worker delivery logs include the same request ID and event ID.
 - `backend.cli.backup` provides `create`, `verify`, `restore`, and `sidecar` commands. The backup sidecar creates verified daily snapshots of the database and reserved file volume, keeps seven copies, and writes a heartbeat. Restore refuses existing destinations unless forced and verifies every checksum and SQLite integrity.
-- `docs/runbook.md` documents the service shape, development and production startup, TLS, health/metrics/logs, backup/restore, image update and rollback, secret rotation, and failure response.
+- `docs/operations/runbook.md` documents the service shape, development and production startup, TLS, health/metrics/logs, backup/restore, image update and rollback, secret rotation, and failure response.
 
 **Acceptance evidence**
 
@@ -879,7 +879,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 
 **WP8 delivered**
 
-- `docs/security-baseline.md` records the threat model, controls, authorization matrix, scan results, accepted findings, CI gates, and residual risks.
+- `docs/guides/security-baseline.md` records the threat model, controls, authorization matrix, scan results, accepted findings, CI gates, and residual risks.
 - `tests/test_authorization_matrix.py` exercises every Phase 0 role against all foundation list endpoints, nested term calls, account/role/outbox lists, reference and people writes, account creation, test-email enqueue, missing-CSRF rejection, and anonymous rejection. The superuser case completes the MFA-gated session path.
 - `tests/test_security.py` covers CORS allow/reject, unsafe cross-origin request rejection, production cookie flags, secret-free user projections, and the reverse-proxy security/header configuration.
 - Unsafe browser requests with a disallowed `Origin` or `Referer` are rejected before mutation handling; non-browser clients that omit both headers remain supported.
@@ -892,7 +892,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 
 | Acceptance criterion | Evidence |
 |---|---|
-| No high or critical unresolved security finding remains without explicit acceptance. | Trivy fixable gate is 0 on API/worker/web. Full scans report 44 HIGH, 0 CRITICAL unfixed Debian base-utility findings; `docs/security-baseline.md` records the explicit acceptance, rationale, owner, and review point. |
+| No high or critical unresolved security finding remains without explicit acceptance. | Trivy fixable gate is 0 on API/worker/web. Full scans report 44 HIGH, 0 CRITICAL unfixed Debian base-utility findings; `docs/guides/security-baseline.md` records the explicit acceptance, rationale, owner, and review point. |
 | Authorization tests cover every Phase 0 role and foundation endpoint. | `test_authorization_matrix.py` parameterizes all seven roles across all eight foundation list endpoints, nested calls, admin/outbox reads, reference/people writes, admin mutations, and test-email enqueue. |
 | The end-to-end smoke test passes in CI. | The committed E2E script ran successfully against a fresh Compose stack and is wired into the containers CI job. GitHub Actions run `40410652469` passed the Containers job. |
 | The SQLite concurrency smoke test shows no lock errors under the documented baseline. | `test_sqlite_concurrency.py` passed with 1 writer, 8 readers, 40 writes, and 1,600 reads. |
@@ -911,7 +911,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 | `npm audit` | 0 vulnerabilities. |
 | Gitleaks | No leaks after the reviewed allowlist for synthetic test passwords and documentation placeholders. |
 | Trivy fixable gate | API, worker, and web: 0 fixable HIGH/CRITICAL. |
-| Full Trivy scan | API/worker: 44 HIGH, 0 CRITICAL unfixed Debian base findings; web: 0. Explicitly accepted in `docs/security-baseline.md`. |
+| Full Trivy scan | API/worker: 44 HIGH, 0 CRITICAL unfixed Debian base findings; web: 0. Explicitly accepted in `docs/guides/security-baseline.md`. |
 | SBOMs | CycloneDX 1.7 generated for API, worker, and web: 123, 123, and 73 components; CI uploads the three artifacts. |
 | SQLite baseline | 1 writer, 8 readers, 40 writes, 1,600 reads, no lock errors. |
 | Architecture HTML freshness | `docs/architecture.html` is up to date; the architecture source did not need a revision for this package. |
@@ -959,13 +959,13 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 
 <div class="revision">
 
-**Status:** Phase 0 implementation and technical acceptance are complete. The [acceptance record](./phase-0-acceptance.md) records the clean-environment results, quality gates, accepted risks, and the remaining human sign-off. GitHub Actions run `40410652469` is green.
+**Status:** Phase 0 implementation and technical acceptance are complete. The [acceptance record](./acceptance.md) records the clean-environment results, quality gates, accepted risks, and the remaining human sign-off. GitHub Actions run `40410652469` is green.
 
 **WP9 delivered**
 
-- `docs/phase-0-acceptance.md` records all thirteen acceptance scenarios, quality-gate results, Definition of Done status, accepted risks, deferred work, and the sign-off block.
-- `docs/demo-script.md` is a reviewer-runnable path from clean startup through bootstrap, UI walkthrough, automated E2E, delivery/restore checks, destructive restore, and image-tag rollback.
-- `docs/phase-1-handoff.md` lists the stable contracts Phase 1 must preserve, the deferred scope, traceability to the architecture decisions, and recommended first steps.
+- `docs/delivery/phase-0/acceptance.md` records all thirteen acceptance scenarios, quality-gate results, Definition of Done status, accepted risks, deferred work, and the sign-off block.
+- `docs/operations/demo-script.md` is a reviewer-runnable path from clean startup through bootstrap, UI walkthrough, automated E2E, delivery/restore checks, destructive restore, and image-tag rollback.
+- `docs/delivery/phase-1/handoff.md` lists the stable contracts Phase 1 must preserve, the deferred scope, traceability to the architecture decisions, and recommended first steps.
 - `tools/e2e/delivery_smoke.py` is committed and wired into CI. It verifies TLS/headers, CORS, the internal API, non-root containers, live metrics/heartbeats, image metadata, verified backup, clean-volume restore, and restored schema/data/audit/file evidence.
 - `tools/e2e/foundation_smoke.py` was expanded to cover both degree levels, duplicate and invalid-date validation, record edit/disable, external-person login denial, permitted-role people access, audit field evidence, and the role-change audit action.
 - The worker/backup runtime directory was corrected from the undocumented `runtime_directory` field to `TFEM_RUNTIME_DIR`/`runtime_dir`. A regression test covers the environment mapping, and the delivery smoke now rejects stale heartbeat values instead of merely checking that the metric name exists.
@@ -975,7 +975,7 @@ Defence calls are created as the container for later work. Rooms, slots, blackou
 
 | Acceptance criterion | Evidence |
 |---|---|
-| A reviewer who did not implement the phase can follow the demo script. | `docs/demo-script.md` gives exact clean start, bootstrap, E2E, delivery, destructive restore, rollback, and teardown commands. An independent human dry run remains the pending governance sign-off because no second person was available in this environment. |
+| A reviewer who did not implement the phase can follow the demo script. | `docs/operations/demo-script.md` gives exact clean start, bootstrap, E2E, delivery, destructive restore, rollback, and teardown commands. An independent human dry run remains the pending governance sign-off because no second person was available in this environment. |
 | All Definition of Done items are checked or explicitly waived. | The acceptance record and the marked Appendix A checklist show every item. Remote CI passed in run `40410652469`; role “seeding” is satisfied by the code-defined, tested role catalogue; live Google delivery was not attempted without school credentials. |
 | No undocumented manual step is required to start or restore the system. | Clean startup is `make up`; bootstrap is documented; E2E and delivery scripts are committed; the destructive restore and rollback are in the demo script and runbook. |
 

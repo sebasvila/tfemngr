@@ -2,6 +2,8 @@
 
 <mark class="revision">New document.</mark> This Phase 1 implementation plan was prepared on 2026-11-01 from the current architecture and the completed Phase 0 baseline. It is a plan, not an implemented contract.
 
+<mark class="revision">Revision:</mark> aligned the Phase 1 model and acceptance rules with the co-advisor policy.
+
 </div>
 
 # Phase 1 plan — Topics and theses
@@ -20,6 +22,7 @@
 - Student topic catalogue and topic requests.
 - Teacher request decisions with a single accepted student per topic.
 - Thesis creation and supervisor configuration from an accepted request.
+- <mark class="revision">Optional single co-advisor for modality A only, with read-only participation defined by the [co-advisor policy](../../product/source/coadvisors-policy.md).</mark>
 - Student/approver agreement signatures.
 - Confidentiality request and vice-dean decision as an inscription gate.
 - Thesis inscription.
@@ -40,13 +43,13 @@ Those remain Phase 2 or later as defined in the architecture.
 
 | Package | Deliverable |
 |---|---|
-| P1.0 Policy decisions | Confirm topic inactivity, confidentiality reasons/windows, credit values, agreement semantics, and modality B fields. |
-| P1.1 Schema | Migration `0015_topics_theses` with topics, topic-degree offerings, requests, confidentiality, theses, agreements, and supervisor links. |
-| P1.2 Topic management | Teacher topic list, create/edit, open, disable/re-enable, and offered-degree validation. |
+| P1.0 Policy decisions | Confirm topic inactivity, confidentiality reasons/windows, credit values, agreement semantics, modality B fields, and the <mark class="revision">[co-advisor policy](../../product/source/coadvisors-policy.md)</mark>. |
+| P1.1 Schema | Migration `0015_topics_theses` with topics, topic-degree offerings, requests, confidentiality, theses, agreements, <mark class="revision">topic co-advisor links</mark>, and thesis supervisor links. |
+| P1.2 Topic management | Teacher topic list, create/edit, <mark class="revision">optional modality A co-advisor</mark>, open, disable/re-enable, and offered-degree validation. |
 | P1.3 Requests | Student catalogue, one active request per student, request submission, owner accept/reject, and automatic resolution of competing requests. |
-| P1.4 Thesis lifecycle | Thesis creation, supervisor/approver snapshot, agreement signatures, confidentiality gate, and inscription. |
-| P1.5 Notifications | Transactional outbox events and bilingual templates for requested, decided, signed, confidentiality-decided, and inscribed states. |
-| P1.6 UI | Teacher topic workspace, student topic/request workspace, thesis agreement view, and vice-dean confidentiality queue using the shared table/drawer/form primitives. |
+| P1.4 Thesis lifecycle | Thesis creation, supervisor/approver snapshot, <mark class="revision">co-advisor snapshot</mark>, agreement signatures, confidentiality gate, and inscription. |
+| P1.5 Notifications | Transactional outbox events and bilingual templates for requested, decided, signed, confidentiality-decided, <mark class="revision">co-advisor events</mark>, and inscribed states. |
+| P1.6 UI | Teacher topic workspace, student topic/request workspace, thesis agreement view, <mark class="revision">co-advisor read-only views</mark>, and vice-dean confidentiality queue using the shared table/drawer/form primitives. |
 | P1.7 Quality | Invariant, authorization, migration, outbox, frontend, and E2E tests; OpenAPI/client regeneration; architecture and guide updates. |
 
 ## 3. Data model
@@ -55,11 +58,12 @@ Those remain Phase 2 or later as defined in the architecture.
 |---|---|
 | `ThesisTopic` | Durable offering owned by one teacher; title, abstract, modality, areas, lifecycle status, ownership, and last-interest timestamp. |
 | `ThesisTopicDegree` | Offered degree plus the credit value that will be snapshotted into the thesis. |
+| <mark class="revision">`ThesisTopicCoadvisor`</mark> | <mark class="revision">Optional single modality A co-advisor: active Teacher or ExternalPerson, with no approver authority.</mark> |
 | `TopicRequest` | Student request for one offered degree; one active request per student. |
 | `ConfidentialityRequest` | Optional restriction request with reason, evidence, vice-dean decision, start, and expiry. |
 | `Thesis` | Durable student/topic relationship with snapshotted title, abstract, modality, areas, degree, credits, approver, and publication state. |
 | `ThesisAgreement` | Student and approver signature timestamps for the accepted offer. |
-| `ThesisSupervisor` | Advisor, co-advisor, or tutor link; exactly one teacher or external-person reference per link. |
+| <mark class="revision">`ThesisSupervisor`</mark> | <mark class="revision">Advisor, co-advisor, or tutor link; exactly one teacher or external-person reference per link; modality A has one advisor and at most one co-advisor, modality B has one tutor and one external advisor.</mark> |
 
 Suggested lifecycle:
 
@@ -81,6 +85,7 @@ Phase 1 must add **object-level policies**, not only role permissions:
 - Teacher: manages topics they own and decides requests for their topics.
 - Student: sees open topics for their active degree and can request one; sees only their own requests and thesis.
 - Approver: sees and signs the thesis they own as advisor or tutor.
+- <mark class="revision">Co-advisor: read-only topic/thesis visibility; no decisions, signatures, evaluations, or mutations.</mark>
 - Vice-dean: sees and decides confidentiality requests.
 - Clerks: read-only oversight unless a later requirement explicitly adds an action.
 - Superuser: full access through audited commands, still constrained by domain invariants.
@@ -128,13 +133,17 @@ Use optimistic versions and stable problem codes. Accepted requests, thesis crea
 - The thesis keeps its snapshot when the topic later changes.
 - Agreement requires both student and approver signatures.
 - Confidentiality blocks inscription until approved.
+- <mark class="revision">Modality A may have at most one co-advisor; modality B cannot have one.</mark>
+- <mark class="revision">The co-advisor has read-only visibility and no approval, signature, evaluation, decision, or mutation rights.</mark>
+- <mark class="revision">A co-advisor is excluded from the committee.</mark>
 - A topic is disabled or assigned, never hard-deleted.
 - Every state change is audited and every notification is written to the outbox in the same transaction.
 
 ## 7. UI
 
-- **Teacher:** My topics, create/edit topic, offered degrees/credits, open/disable, request inbox, agreement review.
-- **Student:** Open topics filtered by degree and area, topic detail, request action, my requests, agreement/signature, thesis status.
+- **Teacher:** My topics, create/edit topic, offered degrees/credits, <mark class="revision">co-advisor selection</mark>, open/disable, request inbox, agreement review.
+- **Student:** Open topics filtered by degree and area, topic detail <mark class="revision">including co-advisor</mark>, request action, my requests, agreement/signature, thesis status.
+- <mark class="revision">**Co-advisor:** Read-only topic/thesis view and notification history; no lifecycle actions.</mark>
 - **Vice-dean:** Confidentiality queue, evidence, decision.
 - **Clerk:** Read-only topic/thesis oversight; no hidden write actions.
 - Reuse the existing responsive table, status, drawer, form, empty, loading, forbidden, and error patterns.
@@ -144,6 +153,8 @@ Use optimistic versions and stable problem codes. Accepted requests, thesis crea
 
 Use the existing outbox/worker:
 
+- <mark class="revision">topic opened, disabled, or re-enabled;</mark>
+- <mark class="revision">co-advisor declared or changed;</mark>
 - topic request received;
 - request accepted or rejected;
 - agreement ready for signature;
@@ -161,7 +172,7 @@ No inline email sends. Respect the recipient locale and current outbox retry/dea
 - Object-level authorization tests for teacher, student, approver, vice-dean, clerk, and superuser.
 - Outbox/event and notification-template tests.
 - Frontend tests for all role-specific screens and disabled actions.
-- One end-to-end path: teacher creates and opens a topic; student requests it; teacher accepts; both sign; confidentiality is approved if required; thesis becomes inscribed; notifications are queued.
+- One end-to-end path: teacher creates and opens a topic <mark class="revision">with a co-advisor</mark>; student requests it; teacher accepts; both sign; confidentiality is approved if required; thesis becomes inscribed; <mark class="revision">co-advisor notifications are queued</mark>.
 
 ## 10. Decisions to confirm before P1.1
 

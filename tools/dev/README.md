@@ -1,4 +1,36 @@
-# Development data reset
+# Development tooling
+
+## Debian host bootstrap
+
+The repository targets Debian 13 (trixie). On a fresh host, run:
+
+```bash
+tools/dev/bootstrap-debian.sh
+```
+
+The script:
+
+- checks that the host is Debian 13 and refuses other distributions;
+- installs the Debian development packages used by the project;
+- installs Node.js 24.22.1 and uv 0.13.5 under `~/.local`;
+- adds `~/.local/bin` to `~/.profile`, `~/.bashrc`, and the current session;
+- starts Docker when systemd is available and adds the current user to the `docker` group.
+
+Run it as a normal user with sudo access, not with `sudo`. To install the Python and frontend dependencies as well:
+
+```bash
+tools/dev/bootstrap-debian.sh --with-project
+```
+
+To audit an existing machine without changing it:
+
+```bash
+tools/dev/bootstrap-debian.sh --check
+```
+
+Debian package versions follow the current trixie repositories; Node.js and uv are pinned by the script. Log out and back in after the first run so the Docker group membership applies. The Node major is pinned in `.nvmrc`; update the exact bootstrap version and checksum together when upgrading it.
+
+## Development data reset
 
 The Make targets below remove only this Compose project's named volumes. They do not run `docker system prune` and do not touch unrelated containers, images, or volumes.
 

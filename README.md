@@ -41,8 +41,9 @@ No thesis-domain workflows are implemented yet. The planned sequence is in [docs
 
 | Component | Verified on 2026-10-26 | Notes |
 |---|---|---|
+| Debian | 13 (trixie) | Host bootstrap: `tools/dev/bootstrap-debian.sh`. |
 | Python | 3.13.5 | Python 3.12+ is supported. |
-| uv | 0.13.5 | Used to create the venv because Debian's `python3.13-venv` is not installed on this host. |
+| uv | 0.13.5 | Installed under `~/.local/bin` by the bootstrap; the Makefile uses it when available. |
 | Docker Engine | 26.1.5 | Installed from Debian packages. |
 | Docker Compose | 2.26.1 | `docker compose` and `docker-compose` are available. |
 | Node.js | 24.22.1 local | Installed under `~/.local/share/node`; the system Node 20 is not used. |
@@ -50,6 +51,18 @@ No thesis-domain workflows are implemented yet. The planned sequence is in [docs
 | Make | 4.4.1 | Used for the documented shortcuts. |
 
 The host needs Docker Engine and Compose for delivery. Python and Node are needed for local development only; the delivered images contain their own runtimes. Nginx, Mailpit, OpenSSL, and SQLite tooling are container/one-off-container concerns.
+
+### Debian host bootstrap
+
+On Debian 13 (trixie), install the host packages and local runtimes with:
+
+```bash
+tools/dev/bootstrap-debian.sh
+```
+
+Use `--with-project` to also run `make install` and `make frontend-install`. Use `--check` to audit an existing machine without changing it. The script installs Debian packages with apt, installs Node.js 24.22.1 and uv 0.13.5 under `~/.local`, and adds your user to the `docker` group. Log out and back in after the first run so Docker permissions apply.
+
+Run it as a normal user with sudo access, not with `sudo`. The script is intentionally pinned to Debian 13 and refuses other distributions. The fuller host-tool and reset notes are in [development tooling](tools/dev/README.md).
 
 Node is pinned in `.nvmrc` and by `engines` in `frontend/package.json`. The local installation is not a Debian package:
 
@@ -140,7 +153,7 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Four-profile user model amendment](docs/delivery/phase-1/user-model-amendment.md): explicit Staff/Teacher/Student/External profiles, computed baseline roles, profile lifecycle, and the `0011_user_profiles` through `0014_discard_disabled_profile_roles` implementation.
 - [Frontend style guide](docs/guides/frontend-style-guide.md): accepted OficinaTFE visual direction, tokens, responsive rules, and shared component directives; includes the [visual reference](docs/design/frontend-style-reference.html).
 - [Markdown to PDF](tools/docs/README.md): on-demand readable PDF rendering with Pandoc and Chromium.
-- [Development data reset](tools/dev/README.md): guarded Make targets for removing test data.
+- [Development tooling](tools/dev/README.md): Debian host bootstrap and guarded data-reset targets.
 - [Architecture proposal](docs/architecture.md): system-level decisions and module boundaries.
 
 Useful commands:

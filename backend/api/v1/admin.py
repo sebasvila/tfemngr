@@ -16,8 +16,6 @@ from backend.api.deps import (
 from backend.modules.identity.models import TokenPurpose, UserStatus
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.schemas import (
-    MfaPolicyRead,
-    MfaPolicyUpdate,
     RoleList,
     RoleReplaceRequest,
     TokenIssueResponse,
@@ -34,37 +32,6 @@ router = APIRouter(
     tags=["administration"],
     dependencies=[Depends(no_store)],
 )
-
-
-@router.get(
-    "/mfa-policy",
-    response_model=MfaPolicyRead,
-    summary="Read the clerk MFA policy",
-)
-def get_mfa_policy(
-    actor: Annotated[Actor, Depends(require_permission(Permission.MFA_POLICY_MANAGE))],
-    service: Annotated[UserAdminService, Depends(get_user_admin_service)],
-) -> MfaPolicyRead:
-    return service.get_mfa_policy(actor)
-
-
-@router.put(
-    "/mfa-policy",
-    response_model=MfaPolicyRead,
-    summary="Update the clerk MFA policy",
-)
-def update_mfa_policy(
-    payload: MfaPolicyUpdate,
-    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.MFA_POLICY_MANAGE))],
-    service: Annotated[UserAdminService, Depends(get_user_admin_service)],
-    context: Annotated[RequestContext, Depends(get_request_context)],
-) -> MfaPolicyRead:
-    return service.update_mfa_policy(
-        actor,
-        clerks_required=payload.clerks_required,
-        version=payload.version,
-        context=context,
-    )
 
 
 @router.get(

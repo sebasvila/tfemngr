@@ -13,7 +13,7 @@
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0012_external_profile_active`, which implements the [Phase 1 identity amendment](../phase-1/identity-amendment.md) and the follow-on MFA policy: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, and superuser-controlled clerk MFA.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
+**Post-acceptance identity amendment (2026-10-27):** the Phase 0 implementation record below remains historical. <mark class="revision">The current foundation head is `0014_discard_disabled_profile_roles`, which implements the [Phase 1 identity amendment](../phase-1/identity-amendment.md), the follow-on MFA policy, and destructive optional-role cleanup when profiles are disabled: shared `person` identity, corporate login IDs, student registrar user IDs, degree-scoped coordinator assignments, mandatory MFA for superusers and clerk administrators, per-account MFA for Staff and Teachers, and no retained optional roles on disabled profiles.</mark> The Phase 0 acceptance scenarios were rechecked on the amended stack.
 
 </div>
 

@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api, ApiRequestError, isApiProblem } from "../api/client";
-import { nextStepPath, useAuth } from "../auth/session";
+import { nextStepPath, safeNextPath, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { LocalizedError } from "../errors";
@@ -11,6 +11,8 @@ export function MfaVerifyPage() {
   const { session, setSession } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
   const [code, setCode] = useState("");
   const [error, setError] = useState<Error | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +21,7 @@ export function MfaVerifyPage() {
     return null;
   }
   if (session.next_step !== "MFA_VERIFY") {
-    return <Navigate to={nextStepPath(session.next_step)} replace />;
+    return <Navigate to={nextStepPath(session.next_step, next)} replace />;
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -34,7 +36,7 @@ export function MfaVerifyPage() {
         throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
       }
       setSession(data);
-      navigate(nextStepPath(data.next_step), { replace: true });
+      navigate(nextStepPath(data.next_step, next), { replace: true });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("mfaVerify.failed")));
     } finally {

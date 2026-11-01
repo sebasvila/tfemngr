@@ -18,12 +18,20 @@ from backend.modules.directory.schemas import (
     DirectoryExternalRead,
     DirectoryPersonList,
     DirectoryPersonRead,
+    DirectoryProfileRead,
+    DirectoryStaffRead,
     DirectoryStudentRead,
     DirectoryTeacherRead,
     DisabledReason,
+    MfaRequirementRequest,
     PersonCreateRequest,
     PersonRelationship,
+    PersonRoleReplaceRequest,
     PersonUpdateRequest,
+    ProfileAddRequest,
+    ProfileStatusRequest,
+    StaffProfileInput,
+    StaffProfileUpdate,
     TemporaryPasswordResponse,
 )
 from backend.modules.identity import repository as identity_repository
@@ -36,16 +44,20 @@ from backend.modules.identity.provisioning import (
     provision_person_account,
 )
 from backend.modules.identity.roles import (
+    MFA_MANDATORY_ROLES,
+    OPTIONAL_ROLES,
+    ROLE_PROFILE_TYPE,
     Permission,
     Role,
     can_manage_user,
     grantable_roles,
+    mfa_eligible_for_roles,
     mfa_required_for_roles,
 )
 from backend.modules.identity.schemas import RoleGrant
-from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.identity.service import Actor, RequestContext, clear_mfa_if_ineligible
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
+from backend.modules.people.models import ExternalPerson, Person, Staff, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
@@ -100,6 +112,13 @@ def _normalize_grants(grants: list[RoleGrant]) -> dict[Role, set[str]]:
     return grouped
 
 
+def _grants_json(grants: Mapping[Role, frozenset[str]]) -> list[dict[str, Any]]:
+    return [
+        {"role": role.value, "degree_ids": sorted(scopes)}
+        for role, scopes in sorted(grants.items(), key=lambda item: item[0].value)
+    ]
+
+
 class DirectoryService:
     """Read and command side of the person-centric administration model."""
 
@@ -115,17 +134,13 @@ class DirectoryService:
         if not actor.is_superuser:
             raise _forbidden("Only a superuser can perform this action.")
 
-    def _policy_required(self, db_session: Session) -> bool:
-        policy = identity_repository.get_mfa_policy(db_session)
-        return bool(policy and policy.required)
-
     def _account_read(
         self,
         *,
         user: User,
         roles: set[Role],
         scopes: Mapping[Role, frozenset[str]],
-        policy_required: bool,
+        active_superuser_ids: set[str],
     ) -> DirectoryAccountRead:
         ordered_roles = sorted(roles, key=lambda role: role.value)
         state = account_state(user)
@@ -133,6 +148,11 @@ class DirectoryService:
             reason = DisabledReason(user.disabled_reason) if user.disabled_reason else None
         except ValueError:
             reason = None
+        is_last_active_superuser = (
+            user.status == UserStatus.ACTIVE.value
+            and Role.SUPERUSER in roles
+            and not (active_superuser_ids - {user.id})
+        )
         return DirectoryAccountRead(
             user_id=user.id,
             login_id=user.login_id,
@@ -148,12 +168,13 @@ class DirectoryService:
             mfa_enabled=user.mfa_enabled,
             mfa_required=mfa_required_for_roles(
                 roles,
-                clerks_required=policy_required,
+                account_mfa_required=user.mfa_required,
             ),
             disabled_reason=reason,
             disabled_at=user.disabled_at,
             access_expires_at=user.access_expires_at,
             last_login_at=user.last_login_at,
+            is_last_active_superuser=is_last_active_superuser,
             version=user.version,
         )
 
@@ -165,8 +186,8 @@ class DirectoryService:
         scopes: Mapping[Role, frozenset[str]],
         area_ids: list[str],
         degree_ids: list[str],
-        policy_required: bool,
         access_visible: bool,
+        active_superuser_ids: set[str],
     ) -> DirectoryPersonRead:
         account = None
         if access_visible and person.account is not None:
@@ -174,17 +195,44 @@ class DirectoryService:
                 user=person.account,
                 roles=roles,
                 scopes=scopes,
-                policy_required=policy_required,
+                active_superuser_ids=active_superuser_ids,
+            )
+        staff = None
+        profiles: list[DirectoryProfileRead] = []
+        if person.staff is not None:
+            staff = DirectoryStaffRead(
+                id=person.staff.id,
+                position=person.staff.position,
+                organisational_unit=person.staff.organisational_unit,
+                employee_id=person.staff.employee_id,
+                status=RecordStatus(person.staff.status),
+                version=person.staff.version,
+            )
+            profiles.append(
+                DirectoryProfileRead(
+                    kind=PersonRelationship.STAFF,
+                    status=RecordStatus(person.staff.status),
+                    version=person.staff.version,
+                )
             )
         teacher = None
         if person.teacher is not None:
             teacher = DirectoryTeacherRead(
                 id=person.teacher.id,
+                department=person.teacher.department,
+                employee_id=person.teacher.employee_id,
                 full_time=person.teacher.full_time,
                 area_ids=area_ids,
                 degree_ids=degree_ids,
                 status=RecordStatus(person.teacher.status),
                 version=person.teacher.version,
+            )
+            profiles.append(
+                DirectoryProfileRead(
+                    kind=PersonRelationship.TEACHER,
+                    status=RecordStatus(person.teacher.status),
+                    version=person.teacher.version,
+                )
             )
         student = None
         if person.student is not None:
@@ -195,6 +243,13 @@ class DirectoryService:
                 status=RecordStatus(person.student.status),
                 version=person.student.version,
             )
+            profiles.append(
+                DirectoryProfileRead(
+                    kind=PersonRelationship.STUDENT,
+                    status=RecordStatus(person.student.status),
+                    version=person.student.version,
+                )
+            )
         external = None
         if person.external_person is not None:
             external = DirectoryExternalRead(
@@ -203,6 +258,13 @@ class DirectoryService:
                 notes=person.external_person.notes,
                 status=RecordStatus(person.external_person.status),
                 version=person.external_person.version,
+            )
+            profiles.append(
+                DirectoryProfileRead(
+                    kind=PersonRelationship.EXTERNAL,
+                    status=RecordStatus(person.external_person.status),
+                    version=person.external_person.version,
+                )
             )
         return DirectoryPersonRead(
             id=person.id,
@@ -213,9 +275,12 @@ class DirectoryService:
             id_card_number=person.id_card_number,
             version=person.version,
             access_visible=access_visible,
+            profiles=profiles,
+            staff=staff,
             teacher=teacher,
             student=student,
             external=external,
+            effective_roles=sorted(roles, key=lambda role: role.value),
             account=account,
         )
 
@@ -223,6 +288,7 @@ class DirectoryService:
     def _base_statement() -> Any:
         return select(Person).options(
             selectinload(Person.account),
+            selectinload(Person.staff),
             selectinload(Person.teacher),
             selectinload(Person.student),
             selectinload(Person.external_person),
@@ -254,14 +320,7 @@ class DirectoryService:
         elif relationship is PersonRelationship.EXTERNAL:
             conditions.append(Person.external_person.has())
         elif relationship is PersonRelationship.STAFF:
-            conditions.extend(
-                [
-                    ~Person.teacher.has(),
-                    ~Person.student.has(),
-                    ~Person.external_person.has(),
-                    Person.account.has(),
-                ]
-            )
+            conditions.append(Person.staff.has())
         if state is not None:
             if state is AccountAccessState.NO_ACCOUNT:
                 conditions.append(~Person.account.has())
@@ -271,7 +330,7 @@ class DirectoryService:
                 conditions.append(
                     Person.account.has(
                         or_(
-                            User.status == UserStatus.PENDING_ACTIVATION.value,
+                            User.status == UserStatus.PENDING_FIRST_LOGIN.value,
                             User.password_hash.is_(None),
                         )
                     )
@@ -327,7 +386,7 @@ class DirectoryService:
             teacher_ids = [person.teacher.id for person in people if person.teacher is not None]
             area_map = people_repository.area_ids_for_teachers(db_session, teacher_ids)
             degree_map = people_repository.degree_ids_for_teachers(db_session, teacher_ids)
-            policy_required = self._policy_required(db_session)
+            active_superuser_ids = identity_repository.active_superuser_ids(db_session)
             items = [
                 self._person_read(
                     person,
@@ -335,8 +394,8 @@ class DirectoryService:
                     scopes=scopes_map.get(person.account.id, {}) if person.account else {},
                     area_ids=area_map.get(person.teacher.id, []) if person.teacher else [],
                     degree_ids=degree_map.get(person.teacher.id, []) if person.teacher else [],
-                    policy_required=policy_required,
                     access_visible=access_visible,
+                    active_superuser_ids=active_superuser_ids,
                 )
                 for person in people
             ]
@@ -379,8 +438,8 @@ class DirectoryService:
                 scopes=scopes,
                 area_ids=area_ids,
                 degree_ids=degree_ids,
-                policy_required=self._policy_required(db_session),
                 access_visible=access_visible,
+                active_superuser_ids=identity_repository.active_superuser_ids(db_session),
             )
 
     def _validate_identity(
@@ -388,14 +447,16 @@ class DirectoryService:
         *,
         first_name: str,
         last_name: str,
-        email: str | None,
+        email: str,
         id_card_number: str | None,
-    ) -> tuple[str, str, str | None, str | None]:
+    ) -> tuple[str, str, str, str | None]:
         clean_first = " ".join(first_name.split())
         clean_last = " ".join(last_name.split())
         if not clean_first or not clean_last:
             raise _validation("name", "First name and surname are required.")
-        normalized_email = identity_repository.normalize_email(email) if email is not None else None
+        normalized_email = identity_repository.normalize_email(email)
+        if not normalized_email:
+            raise _validation("email", "Email is required.")
         return clean_first, clean_last, normalized_email, (id_card_number or None)
 
     def _validate_grants(
@@ -404,27 +465,39 @@ class DirectoryService:
         *,
         actor: Actor,
         grants: Mapping[Role, set[str]],
-        relationship: PersonRelationship,
+        profile_kinds: set[PersonRelationship],
+        active_kinds: set[PersonRelationship],
     ) -> None:
+        if set(grants) - OPTIONAL_ROLES:
+            raise ProblemException(
+                status_code=403,
+                code=ErrorCode.ROLE_NOT_ASSIGNABLE,
+                detail=(
+                    "Baseline workspace roles are derived from profiles and cannot be assigned."
+                ),
+            )
         grantable = grantable_roles(actor.roles)
         if not set(grants) <= grantable:
             raise _forbidden("You cannot grant one or more of the selected roles.")
-        academic_roles = {Role.VICEDEAN, Role.DEGREE_COORDINATOR, Role.TEACHER, Role.STUDENT}
-        if relationship is PersonRelationship.STAFF and set(grants) & academic_roles:
+        by_profile: dict[str, set[Role]] = {}
+        for role in grants:
+            by_profile.setdefault(ROLE_PROFILE_TYPE[role], set()).add(role)
+        if len(by_profile.get("STAFF", set())) > 1 or len(by_profile.get("TEACHER", set())) > 1:
             raise _validation(
                 "access_roles",
-                "A staff-only person cannot receive an academic workspace or responsibility.",
+                "A profile may hold at most one optional responsibility.",
             )
-        if relationship is PersonRelationship.STUDENT and set(grants) - {Role.STUDENT}:
-            raise _validation(
-                "access_roles",
-                "A student account can only have the Student portal workspace.",
-            )
-        if relationship is PersonRelationship.TEACHER and Role.STUDENT in grants:
-            raise _validation(
-                "access_roles",
-                "A teacher account cannot use the Student portal workspace.",
-            )
+        for profile_type in by_profile:
+            if profile_type not in {kind.value for kind in profile_kinds}:
+                raise _validation(
+                    "access_roles",
+                    "Every optional responsibility requires its corresponding profile.",
+                )
+            if profile_type not in {kind.value for kind in active_kinds}:
+                raise _validation(
+                    "access_roles",
+                    "New optional responsibilities require an active profile.",
+                )
         for role, degree_ids in grants.items():
             if role is Role.DEGREE_COORDINATOR:
                 if not degree_ids:
@@ -441,13 +514,6 @@ class DirectoryService:
                     "degree_ids",
                     f"{role.value} is a global role and cannot carry degree scopes.",
                 )
-        if relationship is not PersonRelationship.TEACHER and (
-            Role.VICEDEAN in grants or Role.DEGREE_COORDINATOR in grants
-        ):
-            raise _validation(
-                "access_roles",
-                "Vice-dean and degree coordinator responsibilities require a Teacher relationship.",
-            )
 
     def create_person(
         self,
@@ -456,26 +522,57 @@ class DirectoryService:
         context: RequestContext,
     ) -> DirectoryPersonRead:
         self._require(actor, Permission.PEOPLE_WRITE)
-        if payload.relationship is not PersonRelationship.EXTERNAL:
+        kinds = set(payload.requested_profile_kinds())
+        if PersonRelationship.EXTERNAL not in kinds:
             self._require(actor, Permission.USERS_MANAGE)
+        if (
+            PersonRelationship.EXTERNAL in kinds
+            and payload.external is not None
+            and payload.external.status is not RecordStatus.ACTIVE
+        ):
+            raise _validation(
+                "external.status",
+                "External profiles are always active and cannot be disabled.",
+            )
         first_name, last_name, email, id_card = self._validate_identity(
             first_name=payload.first_name,
             last_name=payload.last_name,
-            email=str(payload.email) if payload.email is not None else None,
+            email=str(payload.email),
             id_card_number=payload.id_card_number,
         )
         requested_grants = _normalize_grants(payload.access_roles)
+        active_kinds = set(kinds)
+
+        def active(kind: PersonRelationship) -> bool:
+            if kind is PersonRelationship.STAFF:
+                return (
+                    payload.staff.status if payload.staff else RecordStatus.ACTIVE
+                ) is RecordStatus.ACTIVE
+            if kind is PersonRelationship.TEACHER:
+                return payload.teacher is not None and payload.teacher.status is RecordStatus.ACTIVE
+            if kind is PersonRelationship.STUDENT:
+                return payload.student is not None and payload.student.status is RecordStatus.ACTIVE
+            if kind is PersonRelationship.EXTERNAL:
+                return (
+                    payload.external is not None and payload.external.status is RecordStatus.ACTIVE
+                )
+            return False
+
+        active_kinds = {kind for kind in kinds if active(kind)}
+        if kinds - {PersonRelationship.EXTERNAL} and not active_kinds:
+            raise _validation(
+                "profiles",
+                "At least one internal profile must be active when the person is created.",
+            )
         with self.database.write_session() as db_session:
-            if (
-                email is not None
-                and people_repository.get_person_by_email(db_session, email) is not None
-            ):
+            if people_repository.get_person_by_email(db_session, email) is not None:
                 raise _conflict("A person with this email address already exists.")
             self._validate_grants(
                 db_session,
                 actor=actor,
                 grants=requested_grants,
-                relationship=payload.relationship,
+                profile_kinds=kinds,
+                active_kinds=active_kinds,
             )
             person = Person(
                 first_name=first_name,
@@ -497,15 +594,38 @@ class DirectoryService:
                     "email": person.email,
                     "first_name": person.first_name,
                     "last_name": person.last_name,
+                    "profiles": sorted(kind.value for kind in kinds),
                 },
             )
-            grants = dict(requested_grants)
-            if payload.relationship is PersonRelationship.TEACHER:
+            if PersonRelationship.STAFF in kinds:
+                staff_input = payload.staff or StaffProfileInput()
+                staff = Staff(
+                    person_id=person.id,
+                    position=(staff_input.position or "").strip() or None,
+                    organisational_unit=(staff_input.organisational_unit or "").strip() or None,
+                    employee_id=(staff_input.employee_id or "").strip() or None,
+                    status=staff_input.status.value,
+                )
+                db_session.add(staff)
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="people.staff.created",
+                    entity_type="staff",
+                    entity_id=staff.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after={"status": staff_input.status.value},
+                )
+            if PersonRelationship.TEACHER in kinds:
                 assert payload.teacher is not None
                 area_ids = self._validate_areas(db_session, payload.teacher.area_ids)
                 degree_ids = self._validate_degrees(db_session, payload.teacher.degree_ids)
                 teacher = Teacher(
                     person_id=person.id,
+                    department=(payload.teacher.department or "").strip() or None,
+                    employee_id=(payload.teacher.employee_id or "").strip() or None,
                     full_time=payload.teacher.full_time,
                     status=payload.teacher.status.value,
                 )
@@ -521,7 +641,6 @@ class DirectoryService:
                     teacher_id=teacher.id,
                     degree_ids=degree_ids,
                 )
-                grants[Role.TEACHER] = set()
                 record_audit(
                     db_session,
                     action="people.teacher.created",
@@ -531,15 +650,15 @@ class DirectoryService:
                     request_id=context.request_id,
                     ip_address=context.ip_address,
                 )
-            elif payload.relationship is PersonRelationship.STUDENT:
+            if PersonRelationship.STUDENT in kinds:
                 assert payload.student is not None
                 degree = reference_repository.get_degree(db_session, payload.student.degree_id)
                 if degree is None or degree.status != RecordStatus.ACTIVE.value:
                     raise _validation("degree_id", "Select an active degree.")
-                registrar = payload.student.registrar_user_id.strip()
-                if not registrar:
-                    raise _validation("registrar_user_id", "Registrar user ID is required.")
-                if people_repository.get_student_by_registrar_user_id(db_session, registrar):
+                registrar = (payload.student.registrar_user_id or "").strip() or None
+                if registrar and people_repository.get_student_by_registrar_user_id(
+                    db_session, registrar
+                ):
                     raise _conflict("A student with this registrar user ID already exists.")
                 student = Student(
                     person_id=person.id,
@@ -549,7 +668,6 @@ class DirectoryService:
                 )
                 db_session.add(student)
                 db_session.flush()
-                grants[Role.STUDENT] = set()
                 record_audit(
                     db_session,
                     action="people.student.created",
@@ -559,11 +677,11 @@ class DirectoryService:
                     request_id=context.request_id,
                     ip_address=context.ip_address,
                 )
-            elif payload.relationship is PersonRelationship.EXTERNAL:
+            if PersonRelationship.EXTERNAL in kinds:
                 assert payload.external is not None
                 external = ExternalPerson(
                     person_id=person.id,
-                    organisation=payload.external.organisation,
+                    organisation=payload.external.organisation.strip(),
                     notes=payload.external.notes,
                     status=payload.external.status.value,
                 )
@@ -578,24 +696,34 @@ class DirectoryService:
                     request_id=context.request_id,
                     ip_address=context.ip_address,
                 )
-            if payload.relationship is not PersonRelationship.EXTERNAL:
-                if not grants:
-                    raise _validation(
-                        "access_roles",
-                        "At least one access workspace or responsibility is required.",
-                    )
+            if kinds - {PersonRelationship.EXTERNAL}:
                 try:
-                    provision_person_account(
+                    account, created = provision_person_account(
                         db_session,
                         person=person,
                         settings=self.settings,
-                        grants=grants,
+                        grants=dict(requested_grants),
                         actor_user_id=actor.user_id,
                         request_id=context.request_id,
                         preferred_login_id=payload.login_id,
                     )
                 except ValueError as exc:
                     raise _conflict(str(exc)) from exc
+                if created:
+                    record_audit(
+                        db_session,
+                        action="user.created",
+                        entity_type="user",
+                        entity_id=account.id,
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                        ip_address=context.ip_address,
+                        after={
+                            "login_id": account.login_id,
+                            "person_id": account.person_id,
+                            "status": account.status,
+                        },
+                    )
             person_id = person.id
         return self.get_person(actor, person_id)
 
@@ -614,7 +742,8 @@ class DirectoryService:
                 raise _not_found()
             if person.account is not None:
                 roles = identity_repository.roles_for_user(db_session, person.account.id)
-                if not can_manage_user(actor.roles, roles):
+                retained = identity_repository.stored_roles_for_user(db_session, person.account.id)
+                if not can_manage_user(actor.roles, roles | retained):
                     raise _forbidden("You cannot change this person's account identity.")
             if person.version != payload.version:
                 raise _stale()
@@ -657,6 +786,604 @@ class DirectoryService:
             )
         return self.get_person(actor, person_id)
 
+    @staticmethod
+    def _profile_record(
+        person: Person, kind: PersonRelationship
+    ) -> Staff | Teacher | Student | ExternalPerson | None:
+        if kind is PersonRelationship.STAFF:
+            return person.staff
+        if kind is PersonRelationship.TEACHER:
+            return person.teacher
+        if kind is PersonRelationship.STUDENT:
+            return person.student
+        if kind is PersonRelationship.EXTERNAL:
+            return person.external_person
+        return None
+
+    @staticmethod
+    def _profile_name(kind: PersonRelationship) -> str:
+        return {
+            PersonRelationship.STAFF: "staff",
+            PersonRelationship.TEACHER: "teacher",
+            PersonRelationship.STUDENT: "student",
+            PersonRelationship.EXTERNAL: "external",
+        }[kind]
+
+    def _active_internal_profiles(self, person: Person) -> int:
+        count = 0
+        if person.staff is not None and person.staff.status == RecordStatus.ACTIVE.value:
+            count += 1
+        if person.teacher is not None and person.teacher.status == RecordStatus.ACTIVE.value:
+            count += 1
+        if person.student is not None and person.student.status == RecordStatus.ACTIVE.value:
+            count += 1
+        return count
+
+    def add_profile(
+        self,
+        actor: Actor,
+        *,
+        person_id: str,
+        payload: ProfileAddRequest,
+        context: RequestContext,
+    ) -> DirectoryPersonRead:
+        self._require(actor, Permission.PEOPLE_WRITE)
+        if payload.kind is not PersonRelationship.EXTERNAL:
+            self._require(actor, Permission.USERS_MANAGE)
+        with self.database.write_session() as db_session:
+            person = db_session.scalar(self._base_statement().where(Person.id == person_id))
+            if person is None:
+                raise _not_found()
+            if person.account is not None:
+                self._validate_access_manager(
+                    actor,
+                    db_session,
+                    person.account,
+                    detail="You cannot manage this account.",
+                )
+            if self._profile_record(person, payload.kind) is not None:
+                raise _conflict(
+                    f"This person already has a {self._profile_name(payload.kind)} profile."
+                )
+            if payload.kind is not PersonRelationship.EXTERNAL:
+                requested_status = {
+                    PersonRelationship.STAFF: (
+                        payload.staff.status if payload.staff else RecordStatus.ACTIVE
+                    ),
+                    PersonRelationship.TEACHER: (
+                        payload.teacher.status if payload.teacher else RecordStatus.DISABLED
+                    ),
+                    PersonRelationship.STUDENT: (
+                        payload.student.status if payload.student else RecordStatus.DISABLED
+                    ),
+                }[payload.kind]
+                if (
+                    requested_status is not RecordStatus.ACTIVE
+                    and self._active_internal_profiles(person) == 0
+                ):
+                    raise _validation(
+                        "profiles",
+                        "At least one internal profile must remain active.",
+                    )
+            if payload.kind is PersonRelationship.EXTERNAL:
+                if payload.external is not None and (
+                    payload.external.status is not RecordStatus.ACTIVE
+                ):
+                    raise _validation(
+                        "external.status",
+                        "External profiles are always active and cannot be disabled.",
+                    )
+                if person.account is not None or any(
+                    value is not None for value in (person.staff, person.teacher, person.student)
+                ):
+                    raise _conflict("An External profile cannot be added to an internal person.")
+                assert payload.external is not None
+                external = ExternalPerson(
+                    person_id=person.id,
+                    organisation=payload.external.organisation.strip(),
+                    notes=payload.external.notes,
+                    status=payload.external.status.value,
+                )
+                db_session.add(external)
+                db_session.flush()
+                action = "people.external_person.created"
+                entity_id = external.id
+            else:
+                if person.external_person is not None:
+                    raise _conflict(
+                        "An External-only person cannot be converted to an internal profile; "
+                        "create a new internal person instead."
+                    )
+                profile: Staff | Teacher | Student
+                if payload.kind is PersonRelationship.STAFF:
+                    staff_input = payload.staff or StaffProfileInput()
+                    profile = Staff(
+                        person_id=person.id,
+                        position=(staff_input.position or "").strip() or None,
+                        organisational_unit=(staff_input.organisational_unit or "").strip() or None,
+                        employee_id=(staff_input.employee_id or "").strip() or None,
+                        status=staff_input.status.value,
+                    )
+                    action = "people.staff.created"
+                elif payload.kind is PersonRelationship.TEACHER:
+                    assert payload.teacher is not None
+                    area_ids = self._validate_areas(db_session, payload.teacher.area_ids)
+                    degree_ids = self._validate_degrees(db_session, payload.teacher.degree_ids)
+                    profile = Teacher(
+                        person_id=person.id,
+                        department=(payload.teacher.department or "").strip() or None,
+                        employee_id=(payload.teacher.employee_id or "").strip() or None,
+                        full_time=payload.teacher.full_time,
+                        status=payload.teacher.status.value,
+                    )
+                    db_session.add(profile)
+                    db_session.flush()
+                    people_repository.set_teacher_areas(
+                        db_session, teacher_id=profile.id, area_ids=area_ids
+                    )
+                    people_repository.set_teacher_degrees(
+                        db_session, teacher_id=profile.id, degree_ids=degree_ids
+                    )
+                    action = "people.teacher.created"
+                else:
+                    assert payload.student is not None
+                    degree = reference_repository.get_degree(db_session, payload.student.degree_id)
+                    if degree is None or degree.status != RecordStatus.ACTIVE.value:
+                        raise _validation("degree_id", "Select an active degree.")
+                    registrar = (payload.student.registrar_user_id or "").strip() or None
+                    if registrar and people_repository.get_student_by_registrar_user_id(
+                        db_session, registrar
+                    ):
+                        raise _conflict("A student with this registrar user ID already exists.")
+                    profile = Student(
+                        person_id=person.id,
+                        registrar_user_id=registrar,
+                        degree_id=payload.student.degree_id,
+                        status=payload.student.status.value,
+                    )
+                    action = "people.student.created"
+                if payload.kind in {
+                    PersonRelationship.STAFF,
+                    PersonRelationship.STUDENT,
+                }:
+                    db_session.add(profile)
+                    db_session.flush()
+                entity_id = profile.id
+                if person.account is None:
+                    try:
+                        account, created = provision_person_account(
+                            db_session,
+                            person=person,
+                            settings=self.settings,
+                            grants={},
+                            actor_user_id=actor.user_id,
+                            request_id=context.request_id,
+                        )
+                    except ValueError as exc:
+                        raise _conflict(str(exc)) from exc
+                    if created:
+                        record_audit(
+                            db_session,
+                            action="user.created",
+                            entity_type="user",
+                            entity_id=account.id,
+                            actor_user_id=actor.user_id,
+                            request_id=context.request_id,
+                            ip_address=context.ip_address,
+                            after={
+                                "login_id": account.login_id,
+                                "person_id": account.person_id,
+                                "status": account.status,
+                            },
+                        )
+            record_audit(
+                db_session,
+                action=action,
+                entity_type=payload.kind.value.lower(),
+                entity_id=entity_id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+            )
+        return self.get_person(actor, person_id)
+
+    def update_staff_profile(
+        self,
+        actor: Actor,
+        *,
+        person_id: str,
+        payload: StaffProfileUpdate,
+        context: RequestContext,
+    ) -> DirectoryPersonRead:
+        self._require(actor, Permission.USERS_MANAGE)
+        with self.database.write_session() as db_session:
+            person = db_session.scalar(self._base_statement().where(Person.id == person_id))
+            if person is None or person.staff is None:
+                raise _not_found()
+            if person.account is not None:
+                self._validate_access_manager(
+                    actor,
+                    db_session,
+                    person.account,
+                    detail="You cannot manage this account.",
+                )
+            staff = person.staff
+            if staff.version != payload.version:
+                raise _stale()
+            before = {
+                "position": staff.position,
+                "organisational_unit": staff.organisational_unit,
+                "employee_id": staff.employee_id,
+            }
+            if "position" in payload.model_fields_set:
+                staff.position = (payload.position or "").strip() or None
+            if "organisational_unit" in payload.model_fields_set:
+                staff.organisational_unit = (payload.organisational_unit or "").strip() or None
+            if "employee_id" in payload.model_fields_set:
+                staff.employee_id = (payload.employee_id or "").strip() or None
+            staff.updated_at = utc_now()
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="people.staff.updated",
+                entity_type="staff",
+                entity_id=staff.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after={
+                    "position": staff.position,
+                    "organisational_unit": staff.organisational_unit,
+                    "employee_id": staff.employee_id,
+                },
+            )
+        return self.get_person(actor, person_id)
+
+    def disable_profile(
+        self,
+        actor: Actor,
+        *,
+        person_id: str,
+        kind: PersonRelationship,
+        payload: ProfileStatusRequest,
+        context: RequestContext,
+    ) -> DirectoryPersonRead:
+        self._require(actor, Permission.USERS_MANAGE)
+        with self.database.write_session() as db_session:
+            person = db_session.scalar(self._base_statement().where(Person.id == person_id))
+            if person is None:
+                raise _not_found()
+            if person.account is not None:
+                self._validate_access_manager(
+                    actor,
+                    db_session,
+                    person.account,
+                    detail="You cannot manage this account.",
+                )
+            profile = self._profile_record(person, kind)
+            if profile is None:
+                raise _not_found()
+            if kind is PersonRelationship.EXTERNAL:
+                raise _conflict("External profiles are always active and cannot be disabled.")
+            if profile.version != payload.version:
+                raise _stale()
+            if profile.status == RecordStatus.DISABLED.value:
+                return self.get_person(actor, person_id)
+            if (
+                kind is PersonRelationship.STAFF
+                and person.account is not None
+                and person.account.status == UserStatus.ACTIVE.value
+                and Role.SUPERUSER
+                in identity_repository.stored_roles_for_user(db_session, person.account.id)
+                and identity_repository.active_superuser_count(
+                    db_session, exclude_user_id=person.account.id
+                )
+                == 0
+            ):
+                raise ProblemException(
+                    status_code=409,
+                    code=ErrorCode.LAST_SUPERUSER,
+                    detail="The last active superuser's Staff profile cannot be disabled.",
+                )
+            if self._active_internal_profiles(person) <= 1:
+                raise _conflict(
+                    "The last enabled internal profile cannot be disabled; "
+                    "disable the account instead."
+                )
+            before = {"status": profile.status}
+            profile.status = RecordStatus.DISABLED.value
+            profile.updated_at = utc_now()
+            removed_role_grants: dict[Role, frozenset[str]] = {}
+            mfa_cleared = False
+            if person.account is not None:
+                identity_repository.revoke_user_sessions(db_session, user_id=person.account.id)
+                removed_role_grants = identity_repository.delete_roles_for_profile(
+                    db_session,
+                    user_id=person.account.id,
+                    profile_type=kind.value,
+                )
+                db_session.flush()
+                mfa_cleared = clear_mfa_if_ineligible(db_session, person.account)
+                person.account.updated_at = utc_now()
+            db_session.flush()
+            record_audit(
+                db_session,
+                action=f"people.{self._profile_name(kind)}.disabled",
+                entity_type=self._profile_name(kind),
+                entity_id=profile.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after={
+                    "status": profile.status,
+                    "removed_role_grants": _grants_json(removed_role_grants),
+                    "mfa_cleared": mfa_cleared,
+                },
+            )
+        return self.get_person(actor, person_id)
+
+    def enable_profile(
+        self,
+        actor: Actor,
+        *,
+        person_id: str,
+        kind: PersonRelationship,
+        payload: ProfileStatusRequest,
+        context: RequestContext,
+    ) -> DirectoryPersonRead:
+        self._require(actor, Permission.USERS_MANAGE)
+        with self.database.write_session() as db_session:
+            person = db_session.scalar(self._base_statement().where(Person.id == person_id))
+            if person is None:
+                raise _not_found()
+            if person.account is not None:
+                self._validate_access_manager(
+                    actor,
+                    db_session,
+                    person.account,
+                    detail="You cannot manage this account.",
+                )
+            profile = self._profile_record(person, kind)
+            if profile is None:
+                raise _not_found()
+            if profile.version != payload.version:
+                raise _stale()
+            if profile.status == RecordStatus.ACTIVE.value:
+                return self.get_person(actor, person_id)
+            discarded_role_grants: dict[Role, frozenset[str]] = {}
+            if person.account is not None and kind is not PersonRelationship.EXTERNAL:
+                # Legacy rows, if any, are removed rather than restored. A
+                # disabled profile never brings optional responsibilities back.
+                discarded_role_grants = identity_repository.delete_roles_for_profile(
+                    db_session,
+                    user_id=person.account.id,
+                    profile_type=kind.value,
+                )
+                if discarded_role_grants:
+                    person.account.updated_at = utc_now()
+            before = {"status": profile.status}
+            profile.status = RecordStatus.ACTIVE.value
+            profile.updated_at = utc_now()
+            db_session.flush()
+            if kind is not PersonRelationship.EXTERNAL and person.account is None:
+                try:
+                    account, created = provision_person_account(
+                        db_session,
+                        person=person,
+                        settings=self.settings,
+                        grants={},
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                    )
+                except ValueError as exc:
+                    raise _conflict(str(exc)) from exc
+                if created:
+                    record_audit(
+                        db_session,
+                        action="user.created",
+                        entity_type="user",
+                        entity_id=account.id,
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                        ip_address=context.ip_address,
+                        after={
+                            "login_id": account.login_id,
+                            "person_id": account.person_id,
+                            "status": account.status,
+                        },
+                    )
+            record_audit(
+                db_session,
+                action=f"people.{self._profile_name(kind)}.enabled",
+                entity_type=self._profile_name(kind),
+                entity_id=profile.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after={
+                    "status": profile.status,
+                    "discarded_role_grants": _grants_json(discarded_role_grants),
+                },
+            )
+        return self.get_person(actor, person_id)
+
+    def replace_roles(
+        self,
+        actor: Actor,
+        *,
+        person_id: str,
+        payload: PersonRoleReplaceRequest,
+        context: RequestContext,
+    ) -> DirectoryPersonRead:
+        self._require(actor, Permission.ROLES_MANAGE)
+        with self.database.write_session() as db_session:
+            person = db_session.scalar(self._base_statement().where(Person.id == person_id))
+            if person is None or person.account is None:
+                raise _not_found()
+            self._validate_access_manager(
+                actor,
+                db_session,
+                person.account,
+                detail="You cannot manage this account.",
+            )
+            if person.account.version != payload.version:
+                raise _stale()
+            grants = _normalize_grants(payload.grants)
+            kinds = {
+                kind
+                for kind, profile in (
+                    (PersonRelationship.STAFF, person.staff),
+                    (PersonRelationship.TEACHER, person.teacher),
+                    (PersonRelationship.STUDENT, person.student),
+                )
+                if profile is not None
+            }
+            active_kinds = {
+                kind
+                for kind, profile in (
+                    (PersonRelationship.STAFF, person.staff),
+                    (PersonRelationship.TEACHER, person.teacher),
+                    (PersonRelationship.STUDENT, person.student),
+                )
+                if profile is not None and profile.status == RecordStatus.ACTIVE.value
+            }
+            self._validate_grants(
+                db_session,
+                actor=actor,
+                grants=grants,
+                profile_kinds=kinds,
+                active_kinds=active_kinds,
+            )
+            current_roles = identity_repository.roles_for_user(db_session, person.account.id)
+            current_scopes = identity_repository.scopes_for_user(db_session, person.account.id)
+            if (
+                person.account.status == UserStatus.ACTIVE.value
+                and Role.SUPERUSER in current_roles
+                and Role.SUPERUSER not in grants
+                and identity_repository.active_superuser_count(
+                    db_session, exclude_user_id=person.account.id
+                )
+                == 0
+            ):
+                raise _conflict("The last active superuser must keep the superuser role.")
+            identity_repository.set_roles(
+                db_session,
+                user_id=person.account.id,
+                grants=grants,
+                actor_user_id=actor.user_id,
+            )
+            after_roles = identity_repository.roles_for_user(db_session, person.account.id)
+            after_scopes = identity_repository.scopes_for_user(db_session, person.account.id)
+            if mfa_required_for_roles(
+                after_roles,
+                account_mfa_required=person.account.mfa_required,
+            ):
+                person.account.mfa_required = True
+            if not mfa_eligible_for_roles(after_roles):
+                person.account.mfa_required = False
+                if person.account.mfa_enabled:
+                    person.account.mfa_enabled = False
+                    person.account.mfa_secret_encrypted = None
+                    person.account.mfa_confirmed_at = None
+                    identity_repository.revoke_user_sessions(db_session, user_id=person.account.id)
+            elif person.account.mfa_enabled and not person.account.mfa_required:
+                person.account.mfa_required = True
+            elif (
+                mfa_required_for_roles(
+                    after_roles,
+                    account_mfa_required=person.account.mfa_required,
+                )
+                and not person.account.mfa_enabled
+            ):
+                identity_repository.revoke_user_sessions(db_session, user_id=person.account.id)
+            person.account.updated_at = utc_now()
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="user.roles_replaced",
+                entity_type="user",
+                entity_id=person.account.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before={
+                    "roles": sorted(role.value for role in current_roles),
+                    "scopes": {
+                        role.value: sorted(scopes) for role, scopes in current_scopes.items()
+                    },
+                },
+                after={
+                    "roles": sorted(role.value for role in after_roles),
+                    "scopes": {role.value: sorted(scopes) for role, scopes in after_scopes.items()},
+                },
+            )
+        return self.get_person(actor, person_id)
+
+    def set_mfa_requirement(
+        self,
+        actor: Actor,
+        *,
+        person_id: str,
+        payload: MfaRequirementRequest,
+        context: RequestContext,
+    ) -> DirectoryPersonRead:
+        self._require(actor, Permission.MFA_POLICY_MANAGE)
+        with self.database.write_session() as db_session:
+            person = db_session.scalar(self._base_statement().where(Person.id == person_id))
+            if person is None or person.account is None:
+                raise _not_found()
+            user = person.account
+            if user.version != payload.version:
+                raise _stale()
+            roles = identity_repository.roles_for_user(db_session, user.id)
+            if not mfa_eligible_for_roles(roles):
+                raise _validation(
+                    "mfa",
+                    "MFA is not available for student-only or accountless people.",
+                )
+            if not payload.required and roles & MFA_MANDATORY_ROLES:
+                raise _conflict("MFA is mandatory for superusers and clerk administrators.")
+            before = {
+                "mfa_required": user.mfa_required,
+                "mfa_enabled": user.mfa_enabled,
+            }
+            if payload.required:
+                user.mfa_required = True
+                if not user.mfa_enabled:
+                    identity_repository.revoke_user_sessions(
+                        db_session,
+                        user_id=user.id,
+                    )
+            else:
+                user.mfa_required = False
+                user.mfa_enabled = False
+                user.mfa_secret_encrypted = None
+                user.mfa_confirmed_at = None
+                identity_repository.revoke_user_sessions(
+                    db_session,
+                    user_id=user.id,
+                )
+            user.updated_at = utc_now()
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="user.mfa_requirement_changed",
+                entity_type="user",
+                entity_id=user.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after={
+                    "mfa_required": user.mfa_required,
+                    "mfa_enabled": user.mfa_enabled,
+                },
+            )
+        return self.get_person(actor, person_id)
+
     def _target(self, db_session: Session, person_id: str) -> tuple[Person, User]:
         person = db_session.scalar(self._base_statement().where(Person.id == person_id))
         if person is None:
@@ -670,10 +1397,13 @@ class DirectoryService:
         actor: Actor,
         db_session: Session,
         user: User,
+        *,
+        detail: str = "You cannot manage access for this account.",
     ) -> None:
         roles = identity_repository.roles_for_user(db_session, user.id)
-        if not can_manage_user(actor.roles, roles):
-            raise _forbidden("You cannot manage access for this account.")
+        retained = identity_repository.stored_roles_for_user(db_session, user.id)
+        if not can_manage_user(actor.roles, roles | retained):
+            raise _forbidden(detail)
 
     def disable_access(
         self,
@@ -689,6 +1419,19 @@ class DirectoryService:
             self._validate_access_manager(actor, db_session, user)
             if user.version != payload.version:
                 raise _stale()
+            roles = identity_repository.roles_for_user(db_session, user.id)
+            retained = identity_repository.stored_roles_for_user(db_session, user.id)
+            if (
+                user.status == UserStatus.ACTIVE.value
+                and Role.SUPERUSER in (roles | retained)
+                and identity_repository.active_superuser_count(db_session, exclude_user_id=user.id)
+                == 0
+            ):
+                raise ProblemException(
+                    status_code=409,
+                    code=ErrorCode.LAST_SUPERUSER,
+                    detail="The last active superuser cannot be disabled.",
+                )
             user.status = UserStatus.DISABLED.value
             user.disabled_reason = payload.reason.value
             user.disabled_at = utc_now()
@@ -721,22 +1464,31 @@ class DirectoryService:
             self._validate_access_manager(actor, db_session, user)
             if user.version != payload.version:
                 raise _stale()
-            user.status = UserStatus.PENDING_ACTIVATION.value
-            user.password_hash = None
-            user.password_updated_at = None
-            user.must_change_password = False
+            if self._active_internal_profiles(person) == 0:
+                raise _conflict("The account has no active internal profile.")
             user.disabled_reason = None
             user.disabled_at = None
             user.access_expires_at = None
             user.updated_at = utc_now()
             identity_repository.revoke_user_sessions(db_session, user_id=user.id)
-            issue_password_reset_token(
-                db_session,
-                settings=self.settings,
-                user=user,
-                request_id=context.request_id,
-                first_login=True,
-            )
+            if payload.mode == "PRESERVE_PASSWORD":
+                if not user.password_hash:
+                    raise _conflict(
+                        "This account has no password to preserve; use first-login mode."
+                    )
+                user.status = UserStatus.ACTIVE.value
+            else:
+                user.status = UserStatus.PENDING_FIRST_LOGIN.value
+                user.password_hash = None
+                user.password_updated_at = None
+                user.must_change_password = False
+                issue_password_reset_token(
+                    db_session,
+                    settings=self.settings,
+                    user=user,
+                    request_id=context.request_id,
+                    first_login=True,
+                )
             db_session.flush()
             record_audit(
                 db_session,
@@ -746,6 +1498,7 @@ class DirectoryService:
                 actor_user_id=actor.user_id,
                 request_id=context.request_id,
                 ip_address=context.ip_address,
+                after={"mode": payload.mode},
             )
         return self.get_person(actor, person_id)
 
@@ -768,7 +1521,7 @@ class DirectoryService:
                 user=user,
                 request_id=context.request_id,
                 first_login=(
-                    user.status == UserStatus.PENDING_ACTIVATION.value or not user.password_hash
+                    user.status == UserStatus.PENDING_FIRST_LOGIN.value or not user.password_hash
                 ),
             )
             record_audit(

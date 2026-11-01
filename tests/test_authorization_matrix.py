@@ -11,11 +11,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
-from backend.modules.identity.models import RoleAssignment, User, UserSession, UserStatus
-from backend.modules.identity.passwords import hash_password
+from backend.modules.identity.models import User, UserSession
 from backend.modules.identity.roles import Role
-from backend.modules.people.models import Person
 from backend.platform.db import Database
+from tests.support import complete_mfa
+from tests.support import create_account as create_profile_account
 
 PASSWORD = "Matrix-Horse-Battery-2026!Aa"
 ADMIN_ROLES = {Role.SUPERUSER, Role.CLERK_ADMIN}
@@ -23,35 +23,31 @@ FOUNDATION_ROLES = {Role.SUPERUSER, Role.CLERK_ADMIN, Role.CLERK_PLAIN}
 
 
 def create_account(database: Database, role: Role) -> str:
-    mfa_enabled = role is Role.SUPERUSER
     email = f"matrix-{role.value.lower()}@example.com"
-    with database.write_session() as session:
-        person = Person(
-            first_name="Matrix",
-            last_name=role.value.title(),
-            email=email,
-        )
-        session.add(person)
-        session.flush()
-        user = User(
-            person_id=person.id,
-            login_id=f"matrix-{role.value.lower()}",
-            status=UserStatus.ACTIVE.value,
-            password_hash=hash_password(PASSWORD),
-            mfa_enabled=mfa_enabled,
-        )
-        session.add(user)
-        session.flush()
-        session.add(RoleAssignment(user_id=user.id, role=role.value))
-        return user.id
+    user_id = create_profile_account(
+        database,
+        email=email,
+        password=PASSWORD,
+        roles=(role,),
+    )
+    if role is Role.SUPERUSER:
+        with database.write_session() as session:
+            user = session.get(User, user_id)
+            assert user is not None
+            user.mfa_enabled = True
+    return user_id
 
 
-def login(client: TestClient, email: str) -> None:
+def login(client: TestClient, email: str) -> dict[str, object]:
     response = client.post(
         "/api/v1/auth/login",
         json={"login_id": email.split("@", 1)[0], "password": PASSWORD},
     )
     assert response.status_code == 200, response.text
+    state = response.json()
+    if state.get("next_step") == "MFA_SETUP":
+        complete_mfa(client)
+    return state
 
 
 def csrf(client: TestClient) -> dict[str, str]:

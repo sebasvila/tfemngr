@@ -13,15 +13,20 @@ from sqlalchemy.orm import Session
 
 from backend.modules.identity.models import (
     AuthToken,
-    MfaPolicy,
     RoleAssignment,
     RoleAssignmentScope,
     User,
     UserSession,
     UserStatus,
 )
-from backend.modules.identity.roles import Role
-from backend.modules.people.models import Person
+from backend.modules.identity.roles import (
+    OPTIONAL_ROLES,
+    PROFILE_BASELINE_ROLES,
+    ROLE_PROFILE_TYPE,
+    Role,
+)
+from backend.modules.people.models import Person, Staff, Student, Teacher
+from backend.shared.domain import ProfileKind, RecordStatus
 from backend.shared.time import utc_now
 
 
@@ -41,10 +46,6 @@ def get_user(session: Session, user_id: str) -> User | None:
     return session.get(User, user_id)
 
 
-def get_mfa_policy(session: Session) -> MfaPolicy | None:
-    return session.get(MfaPolicy, "CLERKS")
-
-
 def get_user_by_login_id(session: Session, login_id: str) -> User | None:
     return session.scalar(select(User).where(User.login_id == normalize_login_id(login_id)))
 
@@ -57,68 +58,192 @@ def get_user_by_email(session: Session, email: str) -> User | None:
     )
 
 
+def profile_statuses_for_users(
+    session: Session, user_ids: list[str]
+) -> dict[str, dict[ProfileKind, str]]:
+    """Return all profiles and their status for the requested accounts."""
+
+    if not user_ids:
+        return {}
+    rows = session.execute(
+        select(
+            User.id,
+            Staff.status,
+            Teacher.status,
+            Student.status,
+        )
+        .select_from(User)
+        .outerjoin(Staff, Staff.person_id == User.person_id)
+        .outerjoin(Teacher, Teacher.person_id == User.person_id)
+        .outerjoin(Student, Student.person_id == User.person_id)
+        .where(User.id.in_(user_ids))
+    ).all()
+    grouped: dict[str, dict[ProfileKind, str]] = defaultdict(dict)
+    for user_id, staff_status, teacher_status, student_status in rows:
+        if staff_status is not None:
+            grouped[user_id][ProfileKind.STAFF] = staff_status
+        if teacher_status is not None:
+            grouped[user_id][ProfileKind.TEACHER] = teacher_status
+        if student_status is not None:
+            grouped[user_id][ProfileKind.STUDENT] = student_status
+    return grouped
+
+
+def active_profile_kinds(
+    profiles: Mapping[ProfileKind, str],
+) -> set[ProfileKind]:
+    return {kind for kind, status in profiles.items() if status == RecordStatus.ACTIVE.value}
+
+
+def has_active_internal_profile(session: Session, user_id: str) -> bool:
+    statuses = profile_statuses_for_users(session, [user_id]).get(user_id, {})
+    return any(
+        status == RecordStatus.ACTIVE.value
+        for kind, status in statuses.items()
+        if kind in {ProfileKind.STAFF, ProfileKind.TEACHER, ProfileKind.STUDENT}
+    )
+
+
 def roles_for_user(session: Session, user_id: str) -> set[Role]:
+    """Return effective roles for an account."""
+
+    return roles_for_users(session, [user_id]).get(user_id, set())
+
+
+def roles_for_users(session: Session, user_ids: list[str]) -> dict[str, set[Role]]:
+    """Return effective roles: active profile baselines plus active optional roles."""
+
+    grouped: dict[str, set[Role]] = defaultdict(set)
+    if not user_ids:
+        return grouped
+    profiles = profile_statuses_for_users(session, user_ids)
+    for user_id, statuses in profiles.items():
+        for kind in active_profile_kinds(statuses):
+            baseline = PROFILE_BASELINE_ROLES.get(kind.value)
+            if baseline is not None:
+                grouped[user_id].add(baseline)
+    rows = session.execute(
+        select(
+            RoleAssignment.user_id,
+            RoleAssignment.role,
+            RoleAssignment.profile_type,
+        ).where(RoleAssignment.user_id.in_(user_ids))
+    ).all()
+    for user_id, role_value, profile_type in rows:
+        role = Role(role_value)
+        try:
+            kind = ProfileKind(profile_type)
+        except ValueError:
+            continue
+        if role not in OPTIONAL_ROLES:
+            continue
+        statuses = profiles.get(user_id, {})
+        if statuses.get(kind) != RecordStatus.ACTIVE.value:
+            continue
+        if ROLE_PROFILE_TYPE.get(role) != kind.value:
+            continue
+        grouped[user_id].add(role)
+    return grouped
+
+
+def stored_roles_for_user(session: Session, user_id: str) -> set[Role]:
+    """Return stored optional role assignments."""
+
     values = session.scalars(
         select(RoleAssignment.role).where(RoleAssignment.user_id == user_id)
     ).all()
     return {Role(value) for value in values}
 
 
-def roles_for_users(session: Session, user_ids: list[str]) -> dict[str, set[Role]]:
-    grouped: dict[str, set[Role]] = defaultdict(set)
-    if not user_ids:
-        return grouped
-    rows = session.execute(
-        select(RoleAssignment.user_id, RoleAssignment.role).where(
-            RoleAssignment.user_id.in_(user_ids)
-        )
-    ).all()
-    for user_id, role in rows:
-        grouped[user_id].add(Role(role))
-    return grouped
-
-
 def user_ids_with_roles(session: Session, roles: set[Role] | frozenset[Role]) -> list[str]:
     if not roles:
         return []
-    return list(
-        session.scalars(
-            select(RoleAssignment.user_id)
-            .where(RoleAssignment.role.in_([role.value for role in roles]))
-            .distinct()
-        ).all()
-    )
+    # Baseline roles are not stored, so candidate discovery must include every
+    # account and filter by the effective projection.
+    candidate_ids = list(session.scalars(select(User.id)).all())
+    effective = roles_for_users(session, candidate_ids)
+    return [user_id for user_id in candidate_ids if effective.get(user_id, set()) & roles]
+
+
+def _role_profile_type(role: Role) -> str:
+    profile_type = ROLE_PROFILE_TYPE.get(role)
+    if profile_type is None:
+        raise ValueError(f"{role.value} is an effective baseline role and cannot be stored")
+    return profile_type
 
 
 def scopes_for_user(session: Session, user_id: str) -> dict[Role, frozenset[str]]:
-    scopes: dict[Role, set[str]] = defaultdict(set)
-    rows = session.execute(
-        select(RoleAssignment.role, RoleAssignmentScope.degree_id)
-        .join(RoleAssignmentScope, RoleAssignmentScope.assignment_id == RoleAssignment.id)
-        .where(RoleAssignment.user_id == user_id)
-    ).all()
-    for role, degree_id in rows:
-        scopes[Role(role)].add(degree_id)
-    return {role: frozenset(values) for role, values in scopes.items()}
+    return scopes_for_users(session, [user_id]).get(user_id, {})
 
 
 def scopes_for_users(
     session: Session, user_ids: list[str]
 ) -> dict[str, dict[Role, frozenset[str]]]:
+    """Return effective degree scopes for optional roles."""
+
     grouped: dict[str, dict[Role, set[str]]] = defaultdict(lambda: defaultdict(set))
     if not user_ids:
         return {}
+    profiles = profile_statuses_for_users(session, user_ids)
     rows = session.execute(
-        select(RoleAssignment.user_id, RoleAssignment.role, RoleAssignmentScope.degree_id)
+        select(
+            RoleAssignment.user_id,
+            RoleAssignment.role,
+            RoleAssignment.profile_type,
+            RoleAssignmentScope.degree_id,
+        )
         .join(RoleAssignmentScope, RoleAssignmentScope.assignment_id == RoleAssignment.id)
         .where(RoleAssignment.user_id.in_(user_ids))
     ).all()
-    for user_id, role, degree_id in rows:
-        grouped[user_id][Role(role)].add(degree_id)
+    for user_id, role_value, profile_type, degree_id in rows:
+        role = Role(role_value)
+        if role not in OPTIONAL_ROLES:
+            continue
+        try:
+            kind = ProfileKind(profile_type)
+        except ValueError:
+            continue
+        if profiles.get(user_id, {}).get(kind) != RecordStatus.ACTIVE.value:
+            continue
+        if ROLE_PROFILE_TYPE.get(role) != kind.value:
+            continue
+        grouped[user_id][role].add(degree_id)
     return {
         user_id: {role: frozenset(values) for role, values in role_map.items()}
         for user_id, role_map in grouped.items()
     }
+
+
+def delete_roles_for_profile(
+    session: Session,
+    *,
+    user_id: str,
+    profile_type: str,
+) -> dict[Role, frozenset[str]]:
+    """Delete all optional role assignments attached to one profile.
+
+    Returns the removed role grants for the audit event. Disabling a profile is
+    intentionally destructive for optional responsibilities: the roles are not
+    retained for restoration when the profile is re-enabled.
+    """
+
+    assignments = list(
+        session.scalars(
+            select(RoleAssignment).where(
+                RoleAssignment.user_id == user_id,
+                RoleAssignment.profile_type == profile_type,
+            )
+        ).all()
+    )
+    removed: dict[Role, set[str]] = defaultdict(set)
+    for assignment in assignments:
+        role = Role(assignment.role)
+        scopes = removed[role]
+        for scope in assignment.scopes:
+            scopes.add(scope.degree_id)
+        session.delete(assignment)
+    session.flush()
+    return {role: frozenset(scopes) for role, scopes in removed.items()}
 
 
 def set_roles(
@@ -137,6 +262,7 @@ def set_roles(
     for role in sorted(grants):
         assignment = RoleAssignment(
             user_id=user_id,
+            profile_type=_role_profile_type(role),
             role=role.value,
             granted_by_id=actor_user_id,
         )
@@ -155,15 +281,36 @@ def active_superuser_count(session: Session, *, exclude_user_id: str | None = No
     statement = (
         select(func.count(func.distinct(User.id)))
         .select_from(User)
+        .join(Staff, Staff.person_id == User.person_id)
         .join(RoleAssignment, RoleAssignment.user_id == User.id)
         .where(
             User.status == UserStatus.ACTIVE.value,
+            Staff.status == RecordStatus.ACTIVE.value,
             RoleAssignment.role == Role.SUPERUSER.value,
+            RoleAssignment.profile_type == ProfileKind.STAFF.value,
         )
     )
     if exclude_user_id is not None:
         statement = statement.where(User.id != exclude_user_id)
     return int(session.scalar(statement) or 0)
+
+
+def active_superuser_ids(session: Session) -> set[str]:
+    """Return the users that currently count as active superusers."""
+
+    statement = (
+        select(User.id)
+        .select_from(User)
+        .join(Staff, Staff.person_id == User.person_id)
+        .join(RoleAssignment, RoleAssignment.user_id == User.id)
+        .where(
+            User.status == UserStatus.ACTIVE.value,
+            Staff.status == RecordStatus.ACTIVE.value,
+            RoleAssignment.role == Role.SUPERUSER.value,
+            RoleAssignment.profile_type == ProfileKind.STAFF.value,
+        )
+    )
+    return set(session.scalars(statement).all())
 
 
 def has_active_superuser(session: Session) -> bool:

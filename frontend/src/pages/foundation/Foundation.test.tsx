@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -166,12 +166,17 @@ describe("Foundation administration screens", () => {
     expect(await screen.findByText("Academic year 2026-2027")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Degrees" }));
-    fireEvent.change(await screen.findByLabelText("Code"), { target: { value: "MENG" } });
-    fireEvent.change(screen.getByLabelText("Name"), {
+    expect(await screen.findByTitle("Degree in Computer Engineering")).toHaveTextContent("GINF");
+    expect(screen.queryByText("Degree in Computer Engineering")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Code")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    const createDialog = await screen.findByRole("dialog", { name: "Create Degree" });
+    fireEvent.change(within(createDialog).getByLabelText("Code"), { target: { value: "MENG" } });
+    fireEvent.change(within(createDialog).getByLabelText("Name"), {
       target: { value: "Master of Engineering" },
     });
-    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "MASTER" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.change(within(createDialog).getByLabelText("Level"), { target: { value: "MASTER" } });
+    fireEvent.click(within(createDialog).getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
       expect(createdBody).toEqual({
@@ -222,15 +227,19 @@ describe("Foundation administration screens", () => {
     renderPath("/admin/people");
 
     expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
-    fireEvent.change(screen.getAllByLabelText("Relationship")[0], {
-      target: { value: "EXTERNAL" },
-    });
-    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Elena" } });
-    fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Bosch" } });
-    fireEvent.change(screen.getByLabelText("Email address"), {
+    fireEvent.click(screen.getByRole("button", { name: "Add person" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Identity" }));
+    fireEvent.change(within(dialog).getByLabelText("First name"), { target: { value: "Elena" } });
+    fireEvent.change(within(dialog).getByLabelText("Surname"), { target: { value: "Bosch" } });
+    fireEvent.change(within(dialog).getByLabelText("Email address"), {
       target: { value: "advisor@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Organisation"), {
+    fireEvent.click(within(dialog).getByRole("tab", { name: "Profile" }));
+    fireEvent.change(within(dialog).getByLabelText("Relationship"), {
+      target: { value: "EXTERNAL" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Organisation"), {
       target: { value: "External Labs" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Create person" }));

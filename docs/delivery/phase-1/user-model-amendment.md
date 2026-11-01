@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This implementation amendment for the model recorded in [user-model.orig.md](../../product/source/user-model.orig.md) was approved and implemented on migrations `0011_user_profiles` and `0012_external_profile_active`.
+<mark class="revision">New document.</mark> <mark class="revision">MFA update 2026-11-01: migration `0013_mfa_account_requirement` supersedes the global clerk-cohort policy and adds the account-level MFA requirement described in section 7.5.</mark> <mark class="revision">Role-retention update 2026-11-01: migration `0014_discard_disabled_profile_roles` supersedes the retained-role model described below. Disabling a profile now permanently deletes its optional roles and scopes; re-enabling restores only the baseline role, and optional roles must be assigned again. The retained-role sections remain historical evidence.</mark> This implementation amendment for the model recorded in [user-model.orig.md](../../product/source/user-model.orig.md) was approved and implemented on migrations `0011_user_profiles` and `0012_external_profile_active`.
 
 </div>
 
@@ -8,7 +8,7 @@
 
 **Status:** Approved; implemented  
 **Source model:** [user-model.orig.md](../../product/source/user-model.orig.md)  
-**Implementation schema head:** `0012_external_profile_active`  
+**Implementation schema head:** <mark class="revision">`0013_mfa_account_requirement`; the later role-cleanup migration is `0014_discard_disabled_profile_roles`.</mark>
 
 **Related documents:** [Architecture](../../architecture.md), [User management model](../../product/history/user-management-model.md), [Security baseline](../../guides/security-baseline.md), [API conventions](../../guides/api-conventions.md), [Database conventions](../../guides/database-conventions.md)
 
@@ -355,16 +355,19 @@ Keep the existing permission matrix semantics but make them profile-aware:
 
 ### 7.5 MFA
 
-Compute `mfa_required` from effective roles:
+<mark class="revision">The global clerk-cohort policy is superseded by the per-account policy in `0013_mfa_account_requirement`.</mark>
 
-- `SUPERUSER` always forced;
-- Staff baseline (`CLERK_PLAIN`) and `CLERK_ADMIN` trigger the clerk policy;
-- Teacher with `VICEDEAN` or `DEGREE_COORDINATOR` triggers the clerk policy;
-- plain `TEACHER`, `STUDENT`, and External do not;
+Compute MFA eligibility from effective roles and profiles:
+
+- <mark class="revision">`SUPERUSER` and `CLERK_ADMIN` are always required;</mark>
+- <mark class="revision">Staff without `CLERK_ADMIN` and Teacher accounts, including `VICEDEAN` and `DEGREE_COORDINATOR`, are optional and default to not required;</mark>
+- <mark class="revision">a superuser controls the requirement per account;</mark>
+- <mark class="revision">student-only accounts are outside MFA and show no MFA reference in their account UI;</mark>
+- <mark class="revision">Staff/Teacher+Student accounts follow the Staff/Teacher rule;</mark>
 - disabled profiles contribute no roles;
 - disabled accounts cannot complete MFA or first login.
 
-A Staff+Teacher account follows the clerk policy if any effective role is in the clerk cohort.
+<mark class="revision">An account that becomes student-only loses MFA; an existing enrolment on an optional account is preserved when eligibility remains.</mark>
 
 ### 7.6 Profile and role commands
 
@@ -600,3 +603,5 @@ Approved and implemented:
 - fresh Compose foundation E2E and delivery/restore smoke pass at `0012_external_profile_active`.
 
 The TFE-domain student expiry hook remains connected to the existing `access_expires_at` worker path; the TFE closure date itself is still a later-phase integration point.
+
+<mark class="revision">Current role policy update: `0014_discard_disabled_profile_roles` removes retained optional roles from disabled profiles. The retained-role behavior described in sections 6.4, 7, 10, and 12 is historical and no longer active.</mark>

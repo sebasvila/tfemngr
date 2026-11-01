@@ -1,17 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
-import { nextStepPath, useAuth } from "../auth/session";
+import { nextStepPath, safeNextPath, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { LocalizedError } from "../errors";
-
-function safeNextPath(value: string | null): string {
-  if (value && value.startsWith("/") && !value.startsWith("//")) {
-    return value;
-  }
-  return "/";
-}
 
 export function LoginPage() {
   const { session, login } = useAuth();
@@ -25,12 +18,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   if (session) {
-    return (
-      <Navigate
-        to={nextStepPath(session.next_step) === "/" ? next : nextStepPath(session.next_step)}
-        replace
-      />
-    );
+    return <Navigate to={nextStepPath(session.next_step, next)} replace />;
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -39,9 +27,7 @@ export function LoginPage() {
     setError(null);
     try {
       const state = await login(loginId, password);
-      navigate(nextStepPath(state.next_step) === "/" ? next : nextStepPath(state.next_step), {
-        replace: true,
-      });
+      navigate(nextStepPath(state.next_step, next), { replace: true });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("login.failed")));
     } finally {

@@ -6,7 +6,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> Added the focused right-side drawer pattern and the directory layout proposal artifact. The drawer is for occasional create/edit tasks; it does not replace the persistent rail.
+<mark class="revision">Revision:</mark> Added the focused right-side drawer pattern, the directory layout proposal artifact, and the rule that inapplicable actions are not offered. The drawer is for occasional create/edit tasks; it does not replace the persistent rail.
 
 </div>
 
@@ -151,8 +151,12 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 ### Data tables and records
 
-- Desktop: hairline rows, compact 13 px body, uppercase 10–11 px headers, sticky header where the dataset is long.
+- Desktop: hairline rows, compact 13 px body, uppercase 11 px headers, sticky header where the dataset is long.
+- <mark class="revision">Table type roles: 14 px primary cell, 13 px body, 12 px metadata/chips/controls, 11 px column headers. Use only weights 400, 600, and 700.</mark>
+- <mark class="revision">Table density: 10 px vertical / 12 px horizontal cell padding, 22 px chips and statuses, 32 px row actions, 40 px filter and page controls.</mark>
 - Row actions stay in the final column; destructive actions require confirmation.
+- <mark class="revision">Action emphasis: blue fill belongs to the page-level primary action. Row actions use neutral secondary or quiet treatments; destructive actions stay in the overflow menu.</mark>
+- <mark class="revision">When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.</mark>
 - Mobile: replace the table with labelled record cards. Every card shows the primary identifier, status, and the two or three fields needed to decide the next action.
 - Never hide the only path to an action inside a hover-only element.
 
@@ -163,6 +167,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Required fields are explicit; optional fields say “optional”.
 - Long forms use a clear primary action area; do not rely on a button buried below an unbounded list.
 - Validation errors use the shared localized problem renderer; no raw server detail.
+- <mark class="revision">Do not render controls for actions that the current state or permissions make impossible. Show the current state and a short reason instead; keep backend validation as the final guard.</mark>
 
 ### Drawers
 
@@ -175,7 +180,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 ### Status and metadata
 
-- Status is a small badge with text and a subtle background; include a dot only as a secondary cue.
+- <mark class="revision">Status is a small badge with text, a subtle tinted background, and a fine border. Do not add decorative status dots.</mark>
 - Role scopes use short text chips, for example `Coordinadora · GINF · MINF`.
 - Technical identifiers use mono and secondary colour.
 - Never render the optimistic-concurrency `version` in user-facing tables or forms. It is an implementation detail: keep it in React state and API payloads, and surface conflicts through the localized stale-version message.
@@ -231,6 +236,7 @@ Open the visual reference:
 - [Student, mobile](../design/frontend-style-reference.html?screen=student&viewport=mobile)
 - [People, mobile cards](../design/frontend-style-reference.html?screen=people&viewport=mobile)
 - [Directory layout proposal](../design/directory-layout-proposal.html)
+- [Directory edit proposal](../design/directory-edit-proposal.html)
 - [Login](../design/frontend-style-reference.html?screen=login&viewport=mobile)
 
 The artifact is a visual prototype, not a production page specification. It demonstrates the shell, palette, type, table-to-card behaviour, role rail, and mobile form rules.

@@ -125,25 +125,73 @@ def create_and_assign(
         204,
         f"activate {email}",
     )
-    user = check(
-        admin.get(f"{API}/api/v1/admin/users/{created['user']['id']}"),
-        200,
-        f"read account {email}",
-    ).json()
-    check(
-        admin.put(
-            f"{API}/api/v1/admin/users/{created['user']['id']}/roles",
-            headers=csrf(admin),
-            json={
-                "grants": [{"role": role, "degree_ids": []}],
-                "version": user["version"],
-            },
-        ),
-        200,
-        f"assign {role} to {email}",
-    )
+    if role == "TEACHER":
+        check(
+            admin.post(
+                f"{API}/api/v1/teachers",
+                headers=csrf(admin),
+                json={
+                    "first_name": name.split(" ", 1)[0],
+                    "last_name": name.split(" ", 1)[1] if " " in name else "User",
+                    "email": email,
+                },
+            ),
+            201,
+            f"add teacher profile for {email}",
+        )
+        directory = check(
+            admin.get(f"{API}/api/v1/admin/people", params={"search": email}),
+            200,
+            f"read profile-backed teacher {email}",
+        ).json()
+        person = next(item for item in directory["items"] if item["email"] == email)
+        staff_profile = next(
+            profile for profile in person["profiles"] if profile["kind"] == "STAFF"
+        )
+        check(
+            admin.post(
+                f"{API}/api/v1/admin/people/{person['id']}/profiles/STAFF/disable",
+                headers=csrf(admin),
+                json={"version": staff_profile["version"]},
+            ),
+            200,
+            f"remove Staff workspace from teacher {email}",
+        )
+    else:
+        user = check(
+            admin.get(f"{API}/api/v1/admin/users/{created['user']['id']}"),
+            200,
+            f"read account {email}",
+        ).json()
+        check(
+            admin.put(
+                f"{API}/api/v1/admin/users/{created['user']['id']}/roles",
+                headers=csrf(admin),
+                json={
+                    "grants": [{"role": role, "degree_ids": []}],
+                    "version": user["version"],
+                },
+            ),
+            200,
+            f"assign {role} to {email}",
+        )
     session = requests.Session()
     state = login(session, email, password)
+    if state["next_step"] == "MFA_SETUP":
+        setup = check(
+            session.post(f"{API}/api/v1/auth/mfa/setup", headers=csrf(session)),
+            200,
+            f"start MFA setup for {email}",
+        ).json()
+        state = check(
+            session.post(
+                f"{API}/api/v1/auth/mfa/enable",
+                headers=csrf(session),
+                json={"code": pyotp.TOTP(setup["secret"]).now()},
+            ),
+            200,
+            f"enable MFA for {email}",
+        ).json()
     assert state["next_step"] is None, state
     return session
 
@@ -222,7 +270,9 @@ database.dispose()
 
 def main() -> None:
     readiness = check(requests.get(f"{API}/health/ready"), 200, "readiness").json()
-    assert readiness["checks"]["schema_revision"] == "0010_teacher_role_name", readiness
+    assert readiness["checks"]["schema_revision"] == "0014_discard_disabled_profile_roles", (
+        readiness
+    )
 
     admin = requests.Session()
     state = login(admin, ADMIN_EMAIL, ADMIN_INITIAL)

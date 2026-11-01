@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { ApiRequestError, api, isApiProblem } from "../api/client";
 import type { components } from "../api/schema";
 import {
-  canReadFoundation,
-  hasAdminRole,
   isSuperuser,
   primaryRole,
   useAuth,
   type Role,
+  type UserRead,
 } from "../auth/session";
 import { useI18n } from "../i18n";
 import { ProblemAlert } from "../components/ProblemAlert";
@@ -40,7 +40,35 @@ const ROLE_DESCRIPTION: Record<Role, TranslationKey> = {
   STUDENT: "roleHome.STUDENT.description",
 };
 
-const PLACEHOLDER_ROLES: Role[] = ["VICEDEAN", "DEGREE_COORDINATOR", "TEACHER", "STUDENT"];
+type Workspace = "STAFF" | "TEACHER" | "STUDENT";
+
+const WORKSPACE_ROLE: Record<Workspace, Role> = {
+  STAFF: "CLERK_PLAIN",
+  TEACHER: "TEACHER",
+  STUDENT: "STUDENT",
+};
+
+function workspaceForRole(role: Role): Workspace {
+  if (role === "STUDENT") return "STUDENT";
+  if (role === "TEACHER" || role === "VICEDEAN" || role === "DEGREE_COORDINATOR") {
+    return "TEACHER";
+  }
+  return "STAFF";
+}
+
+function workspacesForUser(user: UserRead): Workspace[] {
+  const workspaces: Workspace[] = [];
+  if (user.roles.some((role) => ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"].includes(role))) {
+    workspaces.push("STAFF");
+  }
+  if (user.roles.some((role) => ["VICEDEAN", "DEGREE_COORDINATOR", "TEACHER"].includes(role))) {
+    workspaces.push("TEACHER");
+  }
+  if (user.roles.includes("STUDENT")) {
+    workspaces.push("STUDENT");
+  }
+  return workspaces;
+}
 
 async function fetchReadiness(): Promise<Readiness> {
   const { data, error, response } = await api.GET("/health/ready");
@@ -74,55 +102,6 @@ function ErrorSummary({ error, onRetry }: { error: Error; onRetry: () => void })
   );
 }
 
-function RoleWorkspace() {
-  const { session } = useAuth();
-  const { t } = useI18n();
-  if (!session) {
-    return null;
-  }
-  const role = primaryRole(session.user);
-  if (!role) {
-    return null;
-  }
-  const foundation = canReadFoundation(session.user);
-  const admin = hasAdminRole(session.user);
-  const placeholder = PLACEHOLDER_ROLES.includes(role);
-
-  return (
-    <section className="panel panel-wide" aria-labelledby="role-heading">
-      <div className="panel-heading">
-        <h2 id="role-heading">{t("home.workspaceActions")}</h2>
-      </div>
-      <div className="link-row">
-        {foundation ? (
-          <>
-            <Link className="button button-secondary" to="/admin/reference">
-              {t("nav.reference")}
-            </Link>
-            <Link className="button button-secondary" to="/admin/people">
-              {t("nav.people")}
-            </Link>
-          </>
-        ) : null}
-        {admin ? (
-          <>
-            <Link className="button button-secondary" to="/admin/outbox">
-              {t("nav.outbox")}
-            </Link>
-            <Link className="button button-secondary" to="/admin/users">
-              {t("nav.accounts")}
-            </Link>
-          </>
-        ) : null}
-        <Link className="button" to="/account/password">
-          {t("home.accountSecurity")}
-        </Link>
-      </div>
-      {placeholder ? <p className="empty-state">{t("roleHome.phase0Empty")}</p> : null}
-    </section>
-  );
-}
-
 export function HomePage() {
   const { session } = useAuth();
   const { t, locale } = useI18n();
@@ -138,7 +117,18 @@ export function HomePage() {
     enabled: showStatus,
   });
 
-  const role = session ? primaryRole(session.user) : null;
+  const workspaces = session ? workspacesForUser(session.user) : [];
+  const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
+  const primary = session ? primaryRole(session.user) : null;
+  const activeWorkspace =
+    selectedWorkspace && workspaces.includes(selectedWorkspace)
+      ? selectedWorkspace
+      : primary
+        ? workspaceForRole(primary)
+        : null;
+  const role = selectedWorkspace
+    ? WORKSPACE_ROLE[selectedWorkspace]
+    : primary;
   const title = role ? t(ROLE_TITLE[role]) : t("home.publicTitle");
   const lede = role ? t(ROLE_DESCRIPTION[role]) : t("home.publicLede");
 
@@ -148,6 +138,22 @@ export function HomePage() {
         <header className="home-heading">
           <p className="eyebrow">{t("home.roleEyebrow")}</p>
           <h1>{title}</h1>
+          {workspaces.length > 1 ? (
+            <div className="workspace-switcher" role="tablist" aria-label={t("home.workspaces")}>
+              {workspaces.map((workspace) => (
+                <button
+                  key={workspace}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeWorkspace === workspace}
+                  className={`button button-small ${activeWorkspace === workspace ? "" : "button-secondary"}`}
+                  onClick={() => setSelectedWorkspace(workspace)}
+                >
+                  {t(ROLE_TITLE[WORKSPACE_ROLE[workspace]])}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </header>
       ) : (
         <section className="hero">
@@ -161,8 +167,6 @@ export function HomePage() {
           </div>
         </section>
       )}
-
-      <RoleWorkspace />
 
       {showStatus ? (
         <section className="status-grid" aria-label={t("home.runtimeStatus")}>

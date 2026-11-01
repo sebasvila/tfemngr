@@ -1,162 +1,204 @@
-import { type FormEvent, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
-import { useAuth } from "../auth/session";
-import { ProblemAlert } from "../components/ProblemAlert";
+import { enabledProfiles, useAuth, type UserRead } from "../auth/session";
 import { useI18n } from "../i18n";
-import { LocalizedError } from "../errors";
+import { formatSchoolDateTime } from "../i18n/format";
+import { PROFILE_LABEL_KEYS, ROLE_LABEL_KEYS } from "../i18n/roles";
+import type { TranslationKey } from "../i18n/resources";
 
-type SetupMaterial = {
-  secret: string;
-  uri: string;
+const STATUS_KEYS: Record<UserRead["status"], TranslationKey> = {
+  PENDING_FIRST_LOGIN: "userStatus.PENDING_FIRST_LOGIN",
+  ACTIVE: "userStatus.ACTIVE",
+  DISABLED: "userStatus.DISABLED",
 };
 
 export function AccountMfaPage() {
-  const { session, setSession } = useAuth();
-  const { t } = useI18n();
-  const [material, setMaterial] = useState<SetupMaterial | null>(null);
-  const [code, setCode] = useState("");
-  const [error, setError] = useState<Error | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { session } = useAuth();
+  const { t, locale } = useI18n();
 
   if (!session) {
     return null;
   }
-  if (session.next_step === "MFA_VERIFY") {
-    return <Navigate to="/mfa" replace />;
-  }
 
   const superuser = session.user.roles.includes("SUPERUSER");
-
-  async function startSetup() {
-    setBusy(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      const { data, error: problem, response } = await api.POST("/api/v1/auth/mfa/setup");
-      if (!data) {
-        throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
-      }
-      setMaterial({ secret: data.secret, uri: data.otpauth_uri });
-    } catch (caught) {
-      setError(caught instanceof Error ? caught : new LocalizedError(t("mfa.setupFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function enableMfa(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const { data, error: problem, response } = await api.POST("/api/v1/auth/mfa/enable", {
-        body: { code },
-      });
-      if (!data) {
-        throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
-      }
-      setSession(data);
-      setMaterial(null);
-      setCode("");
-      setSuccess(t("mfa.enabledSuccess"));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught : new LocalizedError(t("mfa.verifyFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const profiles = enabledProfiles(session.user);
+  const mfaEligible = profiles.includes("STAFF") || profiles.includes("TEACHER");
+  const showMfaCard =
+    mfaEligible && (session.user.mfa_required || session.user.mfa_enabled);
+  const accountStatusTone =
+    session.user.status === "ACTIVE"
+      ? "status-badge-ok"
+      : session.user.status === "DISABLED"
+        ? "status-badge-error"
+        : "status-badge-pending";
+  const mfaStatusLabel = session.user.mfa_enabled
+    ? t("mfa.protected")
+    : session.user.mfa_required
+      ? t("security.mfaRequired")
+      : t("security.mfaNotUsed");
+  const mfaStatusTone = session.user.mfa_enabled
+    ? "status-badge-ok"
+    : session.user.mfa_required
+      ? "status-badge-pending"
+      : "status-badge-neutral";
 
   return (
     <section className="page-stack">
-      <div className="content-grid">
-        <article className="panel">
-          {error ? <ProblemAlert error={error} /> : null}
-          {success ? (
-            <p className="form-success" role="status">
-              {success}
-            </p>
+      <article className="panel account-summary" aria-labelledby="account-summary-heading">
+        <div className="account-summary-head">
+          <span className="account-summary-avatar" aria-hidden="true">
+            {session.user.display_name.slice(0, 2).toUpperCase()}
+          </span>
+          <div className="account-summary-identity">
+            <p className="panel-kicker">{t("security.accountKicker")}</p>
+            <h2 id="account-summary-heading">{session.user.display_name}</h2>
+            <p>{session.user.email}</p>
+          </div>
+          <span className={`status-badge ${accountStatusTone}`}>
+            {t(STATUS_KEYS[session.user.status])}
+          </span>
+        </div>
+        <dl className="account-summary-grid">
+          <div>
+            <dt>{t("security.loginId")}</dt>
+            <dd><code>{session.user.login_id}</code></dd>
+          </div>
+          <div>
+            <dt>{t("security.profiles")}</dt>
+            <dd>
+              {profiles.length > 0 ? (
+                <span className="role-tags">
+                  {profiles.map((profile) => (
+                    <span className="role-tag" key={profile}>
+                      {t(PROFILE_LABEL_KEYS[profile])}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                t("security.noProfiles")
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("security.roles")}</dt>
+            <dd>
+              {session.user.roles.length > 0 ? (
+                <span className="role-tags">
+                  {session.user.roles.map((role) => (
+                    <span className="role-tag" key={role}>
+                      {t(ROLE_LABEL_KEYS[role])}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                t("security.noRoles")
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("security.locale")}</dt>
+            <dd>{t(`language.${session.user.locale}` as TranslationKey)}</dd>
+          </div>
+          {mfaEligible ? (
+            <div>
+              <dt>{t("security.mfa")}</dt>
+              <dd>{mfaStatusLabel}</dd>
+            </div>
           ) : null}
+          {session.user.id_card_number ? (
+            <div>
+              <dt>{t("security.idCard")}</dt>
+              <dd>{session.user.id_card_number}</dd>
+            </div>
+          ) : null}
+          {session.user.registrar_user_id ? (
+            <div>
+              <dt>{t("security.registrar")}</dt>
+              <dd>{session.user.registrar_user_id}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>{t("security.lastSignIn")}</dt>
+            <dd>
+              {session.user.last_login_at
+                ? formatSchoolDateTime(session.user.last_login_at, locale)
+                : t("adminUsers.never")}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("security.createdAt")}</dt>
+            <dd>{formatSchoolDateTime(session.user.created_at, locale)}</dd>
+          </div>
+          {session.user.access_expires_at ? (
+            <div>
+              <dt>{t("security.accessExpiresAt")}</dt>
+              <dd>{formatSchoolDateTime(session.user.access_expires_at, locale)}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </article>
 
-          {session.user.mfa_enabled ? (
-            <>
-              <div className="panel-heading">
-                <div>
-                  <p className="panel-kicker">{t("mfa.statusEyebrow")}</p>
-                  <h2>{t("mfa.enabledTitle")}</h2>
-                </div>
-                <span className="status-badge status-badge-ok">{t("mfa.protected")}</span>
-              </div>
-              <p>{superuser ? t("mfa.superuserCannotDisable") : t("mfa.managedByAdmin")}</p>
-            </>
-          ) : material ? (
-            <form className="form-stack" onSubmit={enableMfa}>
-              <p className="panel-kicker">{t("mfa.step2")}</p>
-              <h2>{t("mfa.confirmTitle")}</h2>
-              <p>{t("mfa.confirmBody")}</p>
-              <dl className="facts">
-                <div>
-                  <dt>{t("mfa.secret")}</dt>
-                  <dd>
-                    <code>{material.secret}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t("mfa.uri")}</dt>
-                  <dd>
-                    <code className="break-code">{material.uri}</code>
-                  </dd>
-                </div>
-              </dl>
-              <label>
-                <span>{t("mfa.code")}</span>
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9 ]{6,12}"
-                  required
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                />
-              </label>
-              <button className="button" type="submit" disabled={busy}>
-                {busy ? t("common.verifying") : t("mfa.enable")}
-              </button>
-            </form>
-          ) : session.user.mfa_required ? (
-            <>
-              <p className="panel-kicker">{t("mfa.step1")}</p>
-              <h2>{t("mfa.startTitle")}</h2>
-              <p>{t("mfa.requiredByPolicy")}</p>
-              <p>{t("mfa.startBody")}</p>
-              <button className="button" type="button" onClick={() => void startSetup()} disabled={busy}>
-                {busy ? t("common.starting") : t("mfa.start")}
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="panel-kicker">{t("mfa.statusEyebrow")}</p>
-              <h2>{t("mfa.notRequiredTitle")}</h2>
-              <p>{t("mfa.notRequiredBody")}</p>
-            </>
-          )}
+      <div className={`security-actions${showMfaCard ? "" : " is-single"}`}>
+        <article className="panel security-card password-card">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("security.signInKicker")}</p>
+              <h2>{t("security.passwordTitle")}</h2>
+            </div>
+            {session.user.must_change_password ? (
+              <span className="status-badge status-badge-pending">
+                {t("security.passwordChangeStatus")}
+              </span>
+            ) : null}
+          </div>
+          <p className="security-card-copy">
+            {session.user.must_change_password
+              ? t("security.passwordChangeRequired")
+              : t("security.passwordBody")}
+          </p>
+          <div className="security-card-action">
+            <Link className="button button-secondary" to="/account/password">
+              {t("mfa.changePassword")}
+            </Link>
+          </div>
         </article>
 
-        <aside className="panel panel-note">
-          <p className="panel-kicker">{t("mfa.recoveryEyebrow")}</p>
-          <h2>{t("mfa.recoveryTitle")}</h2>
-          <p>{t("mfa.recoveryBody")}</p>
-          {session.next_step ? (
-            <p className="form-success">
-              {t("mfa.requiredNow")} <Link to="/mfa">{t("mfa.finishLink")}</Link>.
-            </p>
-          ) : null}
-          <Link className="button button-secondary" to="/account/password">
-            {t("mfa.changePassword")}
-          </Link>
-        </aside>
+        {showMfaCard ? (
+          <article className="panel security-card mfa-card">
+            <div className="panel-heading">
+              <div>
+                <p className="panel-kicker">{t("security.signInKicker")}</p>
+                <h2>{t("mfa.title")}</h2>
+              </div>
+              <span className={`status-badge ${mfaStatusTone}`}>
+                {mfaStatusLabel}
+              </span>
+            </div>
+
+            {session.user.mfa_enabled ? (
+              <>
+                <p className="security-card-copy">
+                  {superuser
+                    ? t("mfa.superuserCannotDisable")
+                    : t("mfa.managedByAdmin")}
+                </p>
+                <div className="security-recovery-note">
+                  <strong>{t("mfa.recoveryTitle")}</strong>
+                  <p>{t("mfa.recoveryBody")}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="security-card-copy">{t("mfa.requiredByPolicy")}</p>
+                <div className="security-card-action">
+                  <Link className="button button-secondary" to="/mfa/setup">
+                    {t("mfaSetup.nav")}
+                  </Link>
+                </div>
+              </>
+            )}
+          </article>
+        ) : null}
       </div>
     </section>
   );

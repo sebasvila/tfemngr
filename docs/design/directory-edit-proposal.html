@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Directory edit proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select, textarea { font: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 880px; margin-bottom: 18px; font-size: clamp(38px, 5.6vw, 70px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
+      h4 { margin-bottom: 4px; font-size: 17px; line-height: 1.15; }
+      p { color: var(--muted); }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-dark); }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 62px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .55fr); gap: 44px; align-items: end; padding-bottom: 49px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 710px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 0 0 50px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 17px 18px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+      .section { padding: 46px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 23px; }
+      .section-head p { max-width: 570px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+      .finding { padding: 19px 20px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .finding h3 { font-size: 19px; }
+      .finding p { margin-bottom: 0; font-size: 13px; line-height: 1.65; }
+
+      .preview-card { overflow: hidden; margin-top: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .preview-head strong { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .preview-head span { color: var(--muted); font-size: 10px; }
+      .preview-body { padding: 18px; background: #e5dfd3; overflow: auto; }
+
+      .mock-table { min-width: 720px; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+      .mock-table table { width: 100%; border-collapse: collapse; font-size: 10px; }
+      .mock-table th, .mock-table td { padding: 9px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .mock-table th { border-top: 0; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .mock-table tr:hover td { background: #faf6ec; }
+      .mock-name { display: block; color: var(--ink); font-size: 11px; font-weight: 800; }
+      .mock-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+      .chip { display: inline-flex; padding: 3px 5px; border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: 8px; font-weight: 750; white-space: nowrap; }
+      .chip.baseline { border: 1px solid var(--line); background: transparent; }
+      .chip.scope { background: var(--accent-soft); color: var(--accent-dark); }
+      .status { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 3px 5px; border-radius: 3px; font-size: 8px; font-weight: 800; white-space: nowrap; }
+      .status::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+      .status.ok { background: var(--ok-soft); color: var(--ok); }
+      .status.pending { background: var(--amber-soft); color: var(--amber); }
+      .status.neutral { background: var(--surface-2); color: var(--muted); }
+      .button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 7px 11px; border: 1px solid transparent; border-radius: 4px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 750; text-decoration: none; }
+      .button:hover { background: var(--accent-dark); color: #fff; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.secondary:hover { background: var(--surface); color: var(--ink); }
+      .button.small { min-height: 27px; padding: 4px 7px; font-size: 9px; }
+      .button.danger { border-color: #d8aeb5; background: transparent; color: var(--danger); }
+      .button.danger:hover { background: var(--danger-soft); }
+      .button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+      .row-actions { display: flex; align-items: flex-start; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+      .more { display: inline-grid; place-items: center; width: 26px; height: 27px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--muted); font-weight: 800; letter-spacing: .08em; }
+      .more:hover { background: var(--surface-2); color: var(--ink); }
+
+      /* Current edit surface, drawn as a crowded popup over the table. */
+      .current-layer { position: relative; min-height: 455px; padding: 26px 30px; }
+      .current-popup { position: relative; z-index: 2; width: min(860px, 100%); margin: 0 auto; padding: 18px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); box-shadow: var(--shadow); }
+      .current-popup-head { display: flex; justify-content: space-between; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+      .current-popup-head h3 { margin: 0; font-size: 25px; }
+      .current-popup-head p { margin: 3px 0 0; font-size: 10px; }
+      .current-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+      .current-section { display: grid; gap: 7px; padding: 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
+      .current-section h4 { margin: 0; font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .current-section .line { height: 7px; border-radius: 3px; background: #e8e1d4; }
+      .current-section .line.short { width: 58%; }
+      .current-section .line.tiny { width: 35%; }
+      .current-section .button { justify-self: start; margin-top: 2px; }
+      .current-warning { grid-column: 1 / -1; padding: 10px 11px; border-left: 2px solid var(--clay); background: #fffaf2; color: var(--ink-3); font-size: 10px; line-height: 1.55; }
+      .current-table-behind { position: absolute; inset: 16px 18px auto; opacity: .3; filter: blur(.3px); }
+
+      /* Proposed drawer */
+      .proposed-stage { position: relative; min-height: 630px; padding: 18px; background: #e5dfd3; overflow: hidden; }
+      .proposed-stage .mock-table { min-height: 550px; }
+      .proposed-helper { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 10px; color: var(--muted); font-size: 10px; }
+      .proposed-helper strong { color: var(--ink); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .drawer-layer { position: absolute; inset: 0; z-index: 4; display: flex; justify-content: flex-end; background: rgb(19 37 44 / 39%); }
+      .drawer-layer[hidden] { display: none; }
+      .drawer { display: flex; flex-direction: column; width: min(500px, 100%); height: 100%; border-left: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow); animation: drawer-in 160ms ease-out; }
+      .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 20px 22px 15px; border-bottom: 1px solid var(--line); }
+      .drawer-head h3 { margin: 0 0 4px; font-size: 28px; }
+      .drawer-head p { margin: 0; font-size: 10px; line-height: 1.5; }
+      .close-button { display: inline-grid; place-items: center; flex: none; width: 31px; height: 31px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; }
+      .close-button:hover { background: var(--surface-2); color: var(--ink); }
+      .drawer-tabs { display: flex; gap: 16px; padding: 0 22px; border-bottom: 1px solid var(--line); }
+      .drawer-tab { position: relative; padding: 11px 0 9px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 10px; font-weight: 750; }
+      .drawer-tab:hover { color: var(--ink); }
+      .drawer-tab.is-active { border-color: var(--corporate); color: var(--ink); }
+      .drawer-tab .dirty { display: inline-block; width: 5px; height: 5px; margin-left: 5px; border-radius: 50%; background: var(--clay); vertical-align: middle; }
+      .drawer-body { flex: 1; overflow-y: auto; padding: 18px 22px 22px; }
+      .tab-panel { display: none; }
+      .tab-panel.is-active { display: block; }
+      .panel-section { display: grid; gap: 10px; }
+      .panel-section + .panel-section { margin-top: 22px; padding-top: 17px; border-top: 1px solid var(--line); }
+      .panel-section h4 { margin: 0; color: var(--clay); font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      .field { display: grid; gap: 4px; color: var(--ink); font-size: 9px; font-weight: 750; }
+      .field input, .field select { min-height: 33px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 11px; }
+      .field small { color: var(--muted); font-size: 9px; font-weight: 500; line-height: 1.45; }
+      .profile-card { padding: 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .profile-card + .profile-card { margin-top: 7px; }
+      .profile-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .profile-card-head strong { color: var(--ink); font-size: 11px; }
+      .readonly { padding: 10px 11px; border-left: 2px solid var(--line-strong); background: var(--surface-2); color: var(--muted); font-size: 10px; line-height: 1.55; }
+      .check-list { display: grid; gap: 6px; }
+      .check-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0; border-top: 1px solid var(--line); font-size: 10px; }
+      .check-row:first-child { border-top: 0; }
+      .check-row input { margin-top: 2px; }
+      .check-row small { display: block; color: var(--muted); font-size: 9px; line-height: 1.45; }
+      .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 22px; border-top: 1px solid var(--line); background: var(--surface-2); }
+      .save-state { color: var(--muted); font-size: 9px; }
+      .save-state.changed { color: var(--clay); font-weight: 750; }
+      .drawer-foot .actions { display: flex; gap: 7px; }
+      .drawer-foot .button { min-height: 34px; font-size: 10px; }
+      .drawer-foot .button[disabled] { opacity: .5; cursor: not-allowed; }
+      .toast { position: absolute; right: 22px; bottom: 80px; z-index: 8; padding: 9px 12px; border: 1px solid #b9d8c3; border-radius: 4px; background: var(--ok-soft); color: var(--ok); font-size: 10px; font-weight: 700; box-shadow: var(--soft-shadow); }
+      .toast[hidden] { display: none; }
+
+      .access-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .access-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .access-card h3 { font-size: 20px; }
+      .access-card p { font-size: 13px; line-height: 1.65; }
+      .menu-demo { position: relative; display: grid; gap: 2px; width: 172px; margin-top: 14px; padding: 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .menu-demo button { justify-content: flex-start; width: 100%; text-align: left; }
+      .reason-dialog { margin-top: 16px; padding: 13px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface-2); }
+      .reason-dialog h4 { font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      .reason-dialog label { display: grid; gap: 5px; margin-top: 10px; color: var(--ink); font-size: 10px; font-weight: 700; }
+      .reason-dialog select { min-height: 33px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 10px; }
+      .reason-dialog .button { margin-top: 10px; }
+      .principle-list { margin: 12px 0 0; padding: 0; list-style: none; }
+      .principle-list li { position: relative; margin-top: 8px; padding-left: 16px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+      .principle-list li::before { content: ""; position: absolute; top: .6em; left: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--clay); }
+
+      .save-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12px; }
+      .save-table th, .save-table td { padding: 10px 12px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .save-table th { border-top: 0; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .save-table td { color: var(--muted); }
+      .save-table td:first-child { color: var(--ink); font-weight: 750; }
+      .footer-note { margin-top: 30px; padding-top: 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+      @keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+      @media (max-width: 980px) {
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics, .findings, .access-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+      }
+      @media (max-width: 680px) {
+        .shell { width: min(100% - 26px, 620px); }
+        main { padding-top: 38px; }
+        .metrics, .findings, .access-grid { grid-template-columns: 1fr; }
+        .preview-body, .proposed-stage { padding: 9px; }
+        .mock-table { min-width: 700px; }
+        .current-layer { padding: 12px; }
+        .current-sections { grid-template-columns: 1fr; }
+        .current-warning { grid-column: auto; }
+        .drawer { width: 100%; }
+        .drawer-body { padding: 16px 14px 20px; }
+        .drawer-head { padding: 18px 14px 14px; }
+        .drawer-tabs { padding: 0 14px; overflow-x: auto; white-space: nowrap; }
+        .drawer-foot { padding: 12px 14px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .drawer { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>OficinaTFE<small>UPC Manresa</small></span>
+        </div>
+        <span class="proposal-pill"><i></i> Edit proposal · not production</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Directory edit study · 31 Oct 2026</p>
+            <h1>One drawer. One save. One place for access.</h1>
+            <p class="lede">
+              The current edit surface behaves like several mini-forms stacked over the table.
+              It competes visually with the directory and asks the administrator to manage save
+              points and sign-in actions in two places. The proposal turns editing into one
+              focused person drawer with a single save action, and moves account lifecycle
+              actions to one explicit row menu.
+            </p>
+            <span class="decision">Recommended: unified person drawer + separate access actions</span>
+          </div>
+          <aside class="hero-note">
+            <strong>The key distinction</strong>
+            <p>
+              Editing a Person is one intent. Editing account sign-in access is another. Keeping
+              them in the same edit surface creates duplicate controls, missing context, and
+              fragile save semantics.
+            </p>
+          </aside>
+        </section>
+
+        <section class="metrics" aria-label="Current edit surface">
+          <div class="metric"><span>Edit surface</span><strong>stacked</strong><small>identity, profile, roles, and access sections</small></div>
+          <div class="metric"><span>Save controls</span><strong>several</strong><small>each section has its own action</small></div>
+          <div class="metric"><span>Sign-in actions</span><strong>2</strong><small>row menu and edit surface</small></div>
+          <div class="metric"><span>Disable reason</span><strong>missing</strong><small>row action sends without asking</small></div>
+        </section>
+
+        <section class="section" aria-labelledby="problems-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">01 · What is confusing</p>
+              <h2 id="problems-title">The edit surface has more controls than decisions.</h2>
+            </div>
+            <p>
+              The table is the context, but the edit surface visually takes over without becoming
+              a separate task surface. The result is neither a compact row editor nor a clear
+              person editor.
+            </p>
+          </div>
+          <div class="findings">
+            <article class="finding">
+              <h3>It competes with the table</h3>
+              <p>
+                The edit panel sits over the same visual plane as the table, with similar card
+                borders and density. It reads as another table layer rather than a focused task.
+              </p>
+            </article>
+            <article class="finding">
+              <h3>Multiple saves fragment intent</h3>
+              <p>
+                Identity, profile details, responsibilities, and profile status each have their
+                own action. Administrators must remember which part they changed and which save
+                button applies to it.
+              </p>
+            </article>
+            <article class="finding">
+              <h3>Access has two entrances</h3>
+              <p>
+                Disable sign-in is reachable from the row menu and from the edit surface. The row
+                path does not ask for the required reason, so the same action behaves differently
+                depending on where it starts.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="before-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">02 · Current edit surface</p>
+              <h2 id="before-title">A stack of mini-forms over the table.</h2>
+            </div>
+            <p>
+              This schematic mirrors the current information architecture: several bordered
+              sections, several save buttons, and access actions embedded in the edit surface.
+            </p>
+          </div>
+
+          <div class="preview-card">
+            <div class="preview-head"><strong>Today · schematic</strong><span>Popup over the table</span></div>
+            <div class="preview-body">
+              <div class="current-layer">
+                <div class="current-table-behind">
+                  <div class="mock-table">
+                    <table>
+                      <thead><tr><th>Person</th><th>Profiles &amp; access</th><th>Responsibilities</th><th>Last sign-in</th><th></th></tr></thead>
+                      <tbody>
+                        <tr><td><span class="mock-name">Ana Puig</span><span class="mock-sub">ana.puig@example.com</span></td><td><span class="chip">Teacher</span><span class="status pending">First login pending</span></td><td><span class="chip baseline">Teacher</span></td><td>—</td><td></td></tr>
+                        <tr><td><span class="mock-name">Laura Vidal</span><span class="mock-sub">laura.vidal@example.com</span></td><td><span class="chip">Student</span><span class="status ok">Active</span></td><td><span class="chip baseline">Student</span></td><td>28 Oct 2026</td><td></td></tr>
+                        <tr><td><span class="mock-name">System Administrator</span><span class="mock-sub">admin@example.com</span></td><td><span class="chip">Staff</span><span class="status ok">Active</span></td><td><span class="chip">Superuser</span></td><td>30 Oct 2026</td><td></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <article class="current-popup">
+                  <div class="current-popup-head">
+                    <div><h3>Edit Ana Puig</h3><p>Identity, profiles, responsibilities, and access</p></div>
+                    <button class="close-button" type="button" aria-label="Close">×</button>
+                  </div>
+                  <div class="current-sections">
+                    <section class="current-section"><h4>Identity</h4><div class="line"></div><div class="line short"></div><div class="line"></div><button class="button small" type="button">Save identity</button></section>
+                    <section class="current-section"><h4>Teacher profile</h4><div class="line"></div><div class="line short"></div><div class="line tiny"></div><button class="button small" type="button">Save relationship</button></section>
+                    <section class="current-section"><h4>Add another profile</h4><div class="line short"></div><div class="line"></div><button class="button small" type="button">Add profile</button></section>
+                    <section class="current-section"><h4>Responsibilities</h4><div class="line"></div><div class="line short"></div><button class="button small" type="button">Save responsibilities</button></section>
+                    <section class="current-section"><h4>Profile status</h4><div class="line short"></div><div class="line tiny"></div><button class="button small" type="button">Disable profile</button></section>
+                    <section class="current-section"><h4>Access actions</h4><div class="line short"></div><button class="button small danger" type="button">Disable sign-in</button></section>
+                    <div class="current-warning"><strong>Review:</strong> the row menu also offers Disable sign-in, but without the reason field shown here. The same action has two behaviours.</div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="after-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">03 · Proposed edit surface</p>
+              <h2 id="after-title">A single person drawer with one save.</h2>
+            </div>
+            <p>
+              Reuse the Add person drawer. It becomes a dedicated edit surface with Identity,
+              Profiles, and Responsibilities tabs; only the footer saves. Account lifecycle
+              actions leave the drawer.
+            </p>
+          </div>
+
+          <div class="preview-card">
+            <div class="preview-head"><strong>Proposal · interactive</strong><span>Click “Edit” on Ana Puig</span></div>
+            <div class="preview-body">
+              <div class="proposed-stage" id="proposedStage">
+                <div class="proposed-helper"><strong>People &amp; access</strong><span>One row per person</span></div>
+                <div class="mock-table">
+                  <table>
+                    <thead><tr><th>Person</th><th>Profiles &amp; access</th><th>Responsibilities</th><th>Last sign-in</th><th></th></tr></thead>
+                    <tbody>
+                      <tr>
+                        <td><span class="mock-name">Ana Puig</span><span class="mock-sub">ana.puig@example.com</span></td>
+                        <td><span class="chip">Teacher</span><span class="status pending">First login pending</span></td>
+                        <td><span class="chip baseline">Teacher · baseline</span></td>
+                        <td>—</td>
+                        <td class="row-actions"><button class="button small secondary" type="button" id="openEdit">Edit</button><button class="more" type="button" aria-label="More actions for Ana Puig">···</button></td>
+                      </tr>
+                      <tr>
+                        <td><span class="mock-name">Laura Vidal</span><span class="mock-sub">laura.vidal@example.com</span></td>
+                        <td><span class="chip">Student</span><span class="status ok">Active</span></td>
+                        <td><span class="chip baseline">Student · baseline</span><span class="chip scope">GINF</span></td>
+                        <td>28 Oct 2026</td>
+                        <td class="row-actions"><button class="button small secondary" type="button">Edit</button><button class="more" type="button" aria-label="More actions for Laura Vidal">···</button></td>
+                      </tr>
+                      <tr>
+                        <td><span class="mock-name">System Administrator</span><span class="mock-sub">admin@example.com</span></td>
+                        <td><span class="chip">Staff</span><span class="status ok">Active</span></td>
+                        <td><span class="chip baseline">Clerk · baseline</span><span class="chip scope">Superuser</span></td>
+                        <td>30 Oct 2026</td>
+                        <td class="row-actions"><button class="button small secondary" type="button">Edit</button><button class="more" type="button" aria-label="More actions for System Administrator">···</button></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="drawer-layer" id="editLayer" hidden>
+                  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+                    <div class="drawer-head">
+                      <div><p class="eyebrow" style="margin-bottom:6px">Person</p><h3 id="editTitle">Edit Ana Puig</h3><p>Changes are reviewed together. Use the row menu for sign-in access.</p></div>
+                      <button class="close-button" type="button" id="closeEdit" aria-label="Close">×</button>
+                    </div>
+                    <div class="drawer-tabs" role="tablist" aria-label="Edit person sections">
+                      <button class="drawer-tab is-active" type="button" role="tab" aria-selected="true" data-edit-tab="identity">Identity<span class="dirty" hidden></span></button>
+                      <button class="drawer-tab" type="button" role="tab" aria-selected="false" data-edit-tab="profiles">Profiles<span class="dirty" hidden></span></button>
+                      <button class="drawer-tab" type="button" role="tab" aria-selected="false" data-edit-tab="responsibilities">Responsibilities<span class="dirty" hidden></span></button>
+                    </div>
+                    <div class="drawer-body">
+                      <section class="tab-panel is-active" data-edit-panel="identity">
+                        <div class="panel-section">
+                          <h4>Person identity</h4>
+                          <div class="form-grid">
+                            <label class="field">First name<input value="Ana" data-dirty-input /></label>
+                            <label class="field">Surname<input value="Puig" data-dirty-input /></label>
+                            <label class="field full">Email address<input type="email" value="ana.puig@example.com" data-dirty-input /><small>One identity for every profile and account.</small></label>
+                            <label class="field">ID-card number<input placeholder="Optional" data-dirty-input /></label>
+                          </div>
+                        </div>
+                        <div class="panel-section">
+                          <h4>Account</h4>
+                          <div class="readonly">First login pending · ana.puig<br />Account lifecycle actions are managed from the row menu, not here.</div>
+                        </div>
+                      </section>
+                      <section class="tab-panel" data-edit-panel="profiles">
+                        <div class="panel-section">
+                          <h4>Teacher profile</h4>
+                          <div class="profile-card">
+                            <div class="profile-card-head"><strong>Teacher</strong><span class="status ok">Active</span></div>
+                            <div class="form-grid" style="margin-top:10px">
+                              <label class="field">Department<input value="Computer Science" data-dirty-input /></label>
+                              <label class="field">Employee ID<input placeholder="Optional" data-dirty-input /></label>
+                              <label class="field"><span><input type="checkbox" checked /> Full-time</span></label>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="panel-section">
+                          <h4>Add a profile</h4>
+                          <p style="margin:0;font-size:11px">Staff, Student, and External profiles are available where valid. External remains exclusive and accountless.</p>
+                        </div>
+                      </section>
+                      <section class="tab-panel" data-edit-panel="responsibilities">
+                        <div class="panel-section">
+                          <h4>Responsibilities</h4>
+                          <div class="readonly">Teacher baseline is supplied by the profile and is not a checkbox.</div>
+                          <div class="check-list">
+                            <label class="check-row"><input type="checkbox" data-dirty-input /><span><strong>Vice-dean</strong><small>Teacher responsibility; school-wide.</small></span></label>
+                            <label class="check-row"><input type="checkbox" data-dirty-input /><span><strong>Degree coordinator</strong><small>Requires active degree scopes.</small></span></label>
+                          </div>
+                        </div>
+                        <div class="panel-section">
+                          <h4>Profile status</h4>
+                          <div class="readonly">Profile status changes are reviewed here; sign-in disablement is in the row menu.</div>
+                        </div>
+                      </section>
+                    </div>
+                    <div class="drawer-foot">
+                      <span class="save-state" id="saveState">No unsaved changes</span>
+                      <div class="actions">
+                        <button class="button secondary" type="button" id="cancelEdit">Cancel</button>
+                        <button class="button" type="button" id="saveEdit" disabled>Save changes</button>
+                      </div>
+                    </div>
+                  </aside>
+                </div>
+                <div class="toast" id="savedToast" hidden>Changes saved</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="access-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">04 · Sign-in access</p>
+              <h2 id="access-title">One access action, with one reason.</h2>
+            </div>
+            <p>
+              Keep row-level account actions convenient, but make them a separate, explicit
+              surface. Remove every sign-in control from the edit drawer.
+            </p>
+          </div>
+          <div class="access-grid">
+            <article class="access-card">
+              <h3>Row menu</h3>
+              <p>Edit remains the primary row action. Account lifecycle actions live under More, where their side effects are expected.</p>
+              <div class="menu-demo">
+                <button class="button small secondary" type="button">Send first-login email</button>
+                <button class="button small danger" type="button">Disable sign-in…</button>
+                <button class="button small secondary" type="button">Reset MFA</button>
+                <button class="button small secondary" type="button">Temporary password</button>
+              </div>
+            </article>
+            <article class="access-card">
+              <h3>Disable sign-in</h3>
+              <p>Choosing Disable sign-in opens a small confirmation dialog. The reason is mandatory and reviewed before the account changes.</p>
+              <div class="reason-dialog">
+                <h4>Disable sign-in for Ana Puig</h4>
+                <p style="margin:4px 0 0;font-size:10px">This removes access without deleting the person, profiles, or history.</p>
+                <label>Reason
+                  <select>
+                    <option>Administrative</option>
+                    <option>TFE ended</option>
+                    <option>Left university</option>
+                    <option>Leave</option>
+                    <option>Security</option>
+                  </select>
+                </label>
+                <button class="button danger" type="button">Disable sign-in</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="save-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">05 · Save behavior</p>
+              <h2 id="save-title">One button, changed slices only.</h2>
+            </div>
+            <p>
+              The footer save is the only save. The frontend compares the draft with the original
+              record and dispatches only the changed resources.
+            </p>
+          </div>
+          <table class="save-table">
+            <thead><tr><th>Draft slice</th><th>Detected change</th><th>Existing command</th></tr></thead>
+            <tbody>
+              <tr><td>Identity</td><td>Name, email, ID card</td><td>Patch person</td></tr>
+              <tr><td>Profiles</td><td>Fields, added profile, profile status</td><td>Patch/create profile</td></tr>
+              <tr><td>Responsibilities</td><td>Optional roles and scopes</td><td>Replace profile-scoped roles</td></tr>
+            </tbody>
+          </table>
+          <ul class="principle-list">
+            <li>The button is disabled until a slice is dirty; the footer names how many slices changed.</li>
+            <li>One result is shown at the drawer footer. If a request fails, the drawer stays open and the affected tab is marked.</li>
+            <li>No account lifecycle action is dispatched from this button; those actions remain in the row menu and its confirmation dialog.</li>
+            <li>If atomic multi-resource save is required later, add one aggregate backend command; the UI contract stays one button.</li>
+          </ul>
+          <p class="footer-note">Artifact only. No production component, route, or API has been changed. This proposal is intended for review before implementation.</p>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const layer = document.getElementById("editLayer");
+      const open = document.getElementById("openEdit");
+      const close = document.getElementById("closeEdit");
+      const cancel = document.getElementById("cancelEdit");
+      const save = document.getElementById("saveEdit");
+      const saveState = document.getElementById("saveState");
+      const toast = document.getElementById("savedToast");
+      const tabs = Array.from(document.querySelectorAll("[data-edit-tab]"));
+      const panels = Array.from(document.querySelectorAll("[data-edit-panel]"));
+      const dirtyInputs = Array.from(document.querySelectorAll("[data-dirty-input]"));
+      let dirty = false;
+
+      function setDirty(value) {
+        dirty = value;
+        save.disabled = !dirty;
+        saveState.textContent = dirty ? "Unsaved changes" : "No unsaved changes";
+        saveState.classList.toggle("changed", dirty);
+        document.querySelectorAll("[data-edit-tab] .dirty").forEach((dot) => { dot.hidden = !dirty; });
+      }
+
+      function setTab(name) {
+        tabs.forEach((tab) => {
+          const active = tab.dataset.editTab === name;
+          tab.classList.toggle("is-active", active);
+          tab.setAttribute("aria-selected", String(active));
+        });
+        panels.forEach((panel) => {
+          panel.classList.toggle("is-active", panel.dataset.editPanel === name);
+        });
+      }
+
+      function openDrawer() {
+        layer.hidden = false;
+        setTab("identity");
+        close.focus();
+      }
+
+      function closeDrawer() {
+        layer.hidden = true;
+        open.focus();
+      }
+
+      open.addEventListener("click", openDrawer);
+      close.addEventListener("click", closeDrawer);
+      cancel.addEventListener("click", closeDrawer);
+      layer.addEventListener("click", (event) => {
+        if (event.target === layer) closeDrawer();
+      });
+      tabs.forEach((tab) => tab.addEventListener("click", () => setTab(tab.dataset.editTab)));
+      dirtyInputs.forEach((input) => input.addEventListener("input", () => setDirty(true)));
+      save.addEventListener("click", () => {
+        setDirty(false);
+        layer.hidden = true;
+        toast.hidden = false;
+        window.setTimeout(() => { toast.hidden = true; }, 2200);
+        open.focus();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !layer.hidden) closeDrawer();
+      });
+      if (window.location.hash === "#edit") openDrawer();
+    </script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-import type { Role } from "../auth/session";
+import type { ProfileKind, Role } from "../auth/session";
 import type { TranslationKey } from "./resources";
 
 export const ROLE_LABEL_KEYS: Record<Role, TranslationKey> = {
@@ -19,4 +19,12 @@ export const ROLE_DESCRIPTION_KEYS: Record<Role, TranslationKey> = {
   TEACHER: "role.TEACHER.description",
   DEGREE_COORDINATOR: "role.DEGREE_COORDINATOR.description",
   STUDENT: "role.STUDENT.description",
+};
+
+
+export const PROFILE_LABEL_KEYS: Record<ProfileKind, TranslationKey> = {
+  STAFF: "directory.relationship.STAFF",
+  TEACHER: "directory.relationship.TEACHER",
+  STUDENT: "directory.relationship.STUDENT",
+  EXTERNAL: "directory.relationship.EXTERNAL",
 };

@@ -19,9 +19,14 @@ from backend.modules.directory.schemas import (
     AccountAccessState,
     DirectoryPersonList,
     DirectoryPersonRead,
+    MfaRequirementRequest,
     PersonCreateRequest,
     PersonRelationship,
+    PersonRoleReplaceRequest,
     PersonUpdateRequest,
+    ProfileAddRequest,
+    ProfileStatusRequest,
+    StaffProfileUpdate,
     TemporaryPasswordResponse,
 )
 from backend.modules.directory.service import DirectoryService
@@ -100,6 +105,131 @@ def update_person(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> DirectoryPersonRead:
     return service.update_person(
+        actor,
+        person_id=person_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.post(
+    "/{person_id}/profiles",
+    response_model=DirectoryPersonRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add a profile to a person",
+)
+def add_profile(
+    person_id: str,
+    payload: ProfileAddRequest,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.PEOPLE_WRITE))],
+    service: Annotated[DirectoryService, Depends(get_directory_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DirectoryPersonRead:
+    return service.add_profile(
+        actor,
+        person_id=person_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.patch(
+    "/{person_id}/profiles/STAFF",
+    response_model=DirectoryPersonRead,
+    summary="Update the Staff profile",
+)
+def update_staff_profile(
+    person_id: str,
+    payload: StaffProfileUpdate,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.USERS_MANAGE))],
+    service: Annotated[DirectoryService, Depends(get_directory_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DirectoryPersonRead:
+    return service.update_staff_profile(
+        actor,
+        person_id=person_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.post(
+    "/{person_id}/profiles/{kind}/disable",
+    response_model=DirectoryPersonRead,
+    summary="Disable one profile without disabling the account",
+)
+def disable_profile(
+    person_id: str,
+    kind: PersonRelationship,
+    payload: ProfileStatusRequest,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.USERS_MANAGE))],
+    service: Annotated[DirectoryService, Depends(get_directory_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DirectoryPersonRead:
+    return service.disable_profile(
+        actor,
+        person_id=person_id,
+        kind=kind,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.post(
+    "/{person_id}/profiles/{kind}/enable",
+    response_model=DirectoryPersonRead,
+    summary="Re-enable a profile",
+)
+def enable_profile(
+    person_id: str,
+    kind: PersonRelationship,
+    payload: ProfileStatusRequest,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.USERS_MANAGE))],
+    service: Annotated[DirectoryService, Depends(get_directory_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DirectoryPersonRead:
+    return service.enable_profile(
+        actor,
+        person_id=person_id,
+        kind=kind,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.put(
+    "/{person_id}/mfa-requirement",
+    response_model=DirectoryPersonRead,
+    summary="Require or stop requiring MFA for an account",
+)
+def set_mfa_requirement(
+    person_id: str,
+    payload: MfaRequirementRequest,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.MFA_POLICY_MANAGE))],
+    service: Annotated[DirectoryService, Depends(get_directory_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DirectoryPersonRead:
+    return service.set_mfa_requirement(
+        actor,
+        person_id=person_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.put(
+    "/{person_id}/roles",
+    response_model=DirectoryPersonRead,
+    summary="Replace profile-scoped optional responsibilities",
+)
+def replace_roles(
+    person_id: str,
+    payload: PersonRoleReplaceRequest,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.ROLES_MANAGE))],
+    service: Annotated[DirectoryService, Depends(get_directory_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DirectoryPersonRead:
+    return service.replace_roles(
         actor,
         person_id=person_id,
         payload=payload,

@@ -186,18 +186,11 @@ External only:
 - VICEDEAN is global and has no degree scopes.
 - SUPERUSER and CLERK_ADMIN are global.
 - A new role assignment cannot be created unless the corresponding
-  profile is ACTIVE. Existing role assignments are retained when a
-  profile is disabled but are excluded from effective
-  access. Re-enabling a profile requires reviewing retained roles.
-- Disabling a Teacher profile excludes TEACHER, VICEDEAN, and
-  DEGREE_COORDINATOR from effective access.
-- Disabling a Staff profile excludes CLERK_PLAIN, CLERK_ADMIN, and
-  SUPERUSER.
-- Disabling a Student profile excludes STUDENT.
-- A new role assignment cannot be created unless the corresponding
-  profile is ACTIVE. Existing role assignments are retained when the
-  profile is disabled but are excluded from effective
-  access. Re-enabling a profile requires reviewing its retained roles.
+  profile is ACTIVE. <mark class="revision">Disabling a profile permanently deletes its optional role assignments and degree scopes. Re-enabling the profile restores only its computed baseline role; optional responsibilities must be assigned again.</mark>
+- <mark class="revision">Disabling a Teacher profile removes TEACHER and permanently deletes VICEDEAN or DEGREE_COORDINATOR.</mark>
+- <mark class="revision">Disabling a Staff profile removes CLERK_PLAIN and permanently deletes CLERK_ADMIN or SUPERUSER.</mark>
+- <mark class="revision">Disabling a Student profile removes STUDENT.</mark>
+
 - SUPERUSER automatically includes all CLERK_ADMIN capabilities. 
 - CLERK_ADMIN includes the plain clerk baseline.
 
@@ -251,8 +244,8 @@ combines the corresponding baseline roles.
 - SUPERUSER and CLERK_ADMIN cannot exist without a Staff profile;
 - VICEDEAN and DEGREE_COORDINATOR cannot exist without a Teacher profile;
 - disabling a profile removes its roles from effective access;
-- Re-enabling a profile requires reviewing retained roles before they
-  become effective again.
+- <mark class="revision">disabling a profile permanently deletes its optional role assignments and scopes;
+- re-enabling a profile restores only the baseline role, not optional roles.</mark>
 - a Staff+Teacher Person may have one staff role and one teacher role;
 - role validation happens in the domain service, not only the API.
 
@@ -321,23 +314,117 @@ combines the corresponding baseline roles.
 
 ##  MFA policy
 
-- Superuser: always forced.
-- Staff profile: included in the clerk MFA policy, including plain
-  clerks and clerk administrators.
-- Teacher profile with VICEDEAN or DEGREE_COORDINATOR: included in the
-  clerk MFA policy.
-- Plain teacher: never MFA.
-- Student: never MFA.
-- External: no account.
+MFA is an account-level security requirement for eligible accounts. It
+is not selected per profile, and each Person has at most one MFA state
+through their account.
 
-- If any profile is in the clerk cohort, the account follows the clerk
-  MFA policy.
-- A Staff+Teacher Person follows the clerk policy if any profile is in
-  the clerk cohort.
-- A Teacher profile with VICEDEAN or DEGREE_COORDINATOR follows the
-  clerk policy.
-- A plain Teacher, Student, and any disabled profile do not trigger MFA.
-- A disabled account cannot complete MFA or first login.
-- Superuser remains mandatory regardless of profile set.
+Student-only accounts are outside MFA entirely. They have no MFA
+status, card, requirement, setup action, recovery note, or other MFA
+reference in their account pages.
 
+### Requirement by account type
 
+| Account type | MFA policy |
+|---|---|
+| Superuser | Always required. It cannot be disabled. |
+| Clerk administrator | Always required. It cannot be disabled. |
+| Staff without `CLERK_ADMIN` | Not required by default. A superuser may require it for an individual account. |
+| Teacher, including `VICEDEAN` and `DEGREE_COORDINATOR` | Not required by default. A superuser may require it for an individual account. |
+| Student-only | Outside MFA. No MFA state or action is shown. |
+| Staff or Teacher with a Student profile | The Staff/Teacher rule applies. The Student profile does not exempt the account from MFA. |
+| External | No account, therefore no MFA. |
+
+Any active Staff or Teacher profile makes an account eligible for MFA.
+A Student profile suppresses MFA only when the account has no active
+Staff or Teacher profile.
+
+`CLERK_ADMIN` is a deliberate exception to the optional Staff policy
+because it can manage accounts, roles, reference data, and the outbox.
+
+### Student-only accounts
+
+For a student-only account:
+
+- the Security page does not show an MFA card;
+- the account summary does not show an MFA field;
+- the directory does not offer an MFA requirement control;
+- no setup, enable, disable, recovery, or reset-MFA action is shown;
+- the backend rejects MFA setup and enrolment.
+
+The internal account state may record that MFA is not enabled, but that
+state is not exposed to the account holder. Student-only accounts must
+not display “MFA not required” or “MFA not used”, because those messages
+unnecessarily introduce MFA into the account.
+
+### Required, enrolled, and not required
+
+These states apply only to eligible Staff and Teacher accounts:
+
+- **Required**: the account must use MFA to sign in.
+- **Enrolled**: a TOTP secret is configured for the account.
+- **Not required**: the account may sign in without MFA and cannot
+  self-enrol.
+
+The superuser controls the requirement. Ordinary users cannot enable or
+disable MFA themselves. They only complete initial enrolment when the
+account requires it.
+
+When a superuser enables the requirement for an eligible account:
+
+- existing sessions are revoked;
+- the account must complete TOTP setup at the next sign-in;
+- no application access is allowed until enrolment is complete.
+
+When a superuser disables the requirement for an eligible account:
+
+- existing sessions are revoked;
+- any stored TOTP secret and enrolment state are removed;
+- the account returns to password-only authentication.
+
+Resetting MFA removes the current enrolment and revokes sessions, but
+does not change the requirement. If the account still requires MFA, the
+user must enrol again at the next sign-in. MFA reset remains
+superuser-only; a user cannot reset an existing MFA secret themselves.
+
+A disabled account cannot complete MFA, first login, or any
+authentication step.
+
+### Administration
+
+- Only a superuser may change another account’s MFA requirement.
+- A superuser cannot disable MFA for their own account or for another
+  superuser.
+- A superuser cannot disable MFA for a Clerk administrator.
+- The MFA requirement control is available only for accounts with an
+  active Staff or Teacher profile.
+- Student-only accounts expose no MFA control or MFA status.
+- Directory account actions are the administrative location for
+  changing the requirement. The account holder’s Security page shows
+  the resulting state only for eligible accounts.
+- Every change records an audit event with actor, target account,
+  before/after requirement, and request context.
+
+### Profile and role changes
+
+- If an account becomes student-only, MFA is cleared, all MFA
+  references are removed from its account UI, and the account becomes
+  password-only.
+- If a Clerk administrator loses that role but keeps another Staff or
+  Teacher profile, the account remains eligible for MFA. Existing
+  enrolment is not silently removed; a superuser decides whether to
+  keep it.
+- If an account gains a Staff or Teacher profile, it becomes eligible
+  for the per-account MFA requirement and the MFA UI becomes available.
+- If an account loses all active Staff and Teacher profiles, the MFA
+  requirement no longer applies and the MFA UI is removed.
+
+### Relationship to previous policy
+
+This replaces the global clerk-cohort MFA policy. There is no
+`clerks_required` audience policy and no role-cohort MFA calculation.
+Eligibility is derived from active Staff/Teacher profiles; the
+requirement is controlled per account by a superuser.
+
+Student-only accounts remain completely outside the MFA experience:
+the system must not advertise an MFA feature that the account cannot
+use.

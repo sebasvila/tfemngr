@@ -13,8 +13,9 @@ from backend.modules.identity.passwords import hash_password, validate_password
 from backend.modules.identity.roles import Role
 from backend.modules.identity.schemas import UserRead
 from backend.modules.identity.service import RequestContext, user_read
-from backend.modules.people.models import Person
+from backend.modules.people.models import Person, Staff
 from backend.platform.db import Database
+from backend.shared.domain import RecordStatus
 from backend.shared.time import utc_now
 
 
@@ -81,6 +82,13 @@ def bootstrap_superuser(
         )
         db_session.add(person)
         db_session.flush()
+        db_session.add(
+            Staff(
+                person_id=person.id,
+                status=RecordStatus.ACTIVE.value,
+            )
+        )
+        db_session.flush()
         user = User(
             person_id=person.id,
             login_id=normalized_login,
@@ -88,12 +96,14 @@ def bootstrap_superuser(
             password_hash=password_hash,
             password_updated_at=now,
             must_change_password=True,
+            mfa_required=True,
         )
         db_session.add(user)
         db_session.flush()
         db_session.add(
             RoleAssignment(
                 user_id=user.id,
+                profile_type="STAFF",
                 role=Role.SUPERUSER.value,
                 granted_by_id=user.id,
             )
@@ -116,4 +126,9 @@ def bootstrap_superuser(
                 "roles": [Role.SUPERUSER.value],
             },
         )
-        return user_read(user, {Role.SUPERUSER}, {}, mfa_required=True)
+        return user_read(
+            user,
+            {Role.CLERK_PLAIN, Role.SUPERUSER},
+            {},
+            mfa_required=True,
+        )

@@ -11,7 +11,11 @@ from enum import StrEnum
 
 
 class Role(StrEnum):
-    """Roles available to the application."""
+    """Roles available to the application.
+
+    ``TEACHER``, ``CLERK_PLAIN`` and ``STUDENT`` are effective baseline roles
+    derived from profiles. They are never stored as role assignments.
+    """
 
     SUPERUSER = "SUPERUSER"
     CLERK_ADMIN = "CLERK_ADMIN"
@@ -20,6 +24,35 @@ class Role(StrEnum):
     TEACHER = "TEACHER"
     DEGREE_COORDINATOR = "DEGREE_COORDINATOR"
     STUDENT = "STUDENT"
+
+
+OPTIONAL_ROLES = frozenset(
+    {
+        Role.SUPERUSER,
+        Role.CLERK_ADMIN,
+        Role.VICEDEAN,
+        Role.DEGREE_COORDINATOR,
+    }
+)
+
+PROFILE_BASELINE_ROLES = {
+    "STAFF": Role.CLERK_PLAIN,
+    "TEACHER": Role.TEACHER,
+    "STUDENT": Role.STUDENT,
+}
+
+ROLE_PROFILE_TYPE = {
+    Role.SUPERUSER: "STAFF",
+    Role.CLERK_ADMIN: "STAFF",
+    Role.VICEDEAN: "TEACHER",
+    Role.DEGREE_COORDINATOR: "TEACHER",
+}
+
+
+def is_optional_role(role: Role) -> bool:
+    """Return whether a role may be stored as an explicit assignment."""
+
+    return role in OPTIONAL_ROLES
 
 
 class Permission(StrEnum):
@@ -93,46 +126,47 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
 }
 
 _GRANTABLE_BY: dict[Role, frozenset[Role]] = {
-    Role.SUPERUSER: frozenset(Role),
+    Role.SUPERUSER: OPTIONAL_ROLES,
     Role.CLERK_ADMIN: frozenset(
         {
-            Role.CLERK_PLAIN,
             Role.VICEDEAN,
-            Role.TEACHER,
             Role.DEGREE_COORDINATOR,
-            Role.STUDENT,
         }
     ),
 }
 
 _SENSITIVE_ROLES = frozenset({Role.SUPERUSER, Role.CLERK_ADMIN})
 
-MFA_CLERK_ROLES = frozenset(
+MFA_MANDATORY_ROLES = frozenset({Role.SUPERUSER, Role.CLERK_ADMIN})
+MFA_OPTIONAL_ROLES = frozenset(
     {
-        Role.CLERK_ADMIN,
         Role.CLERK_PLAIN,
         Role.VICEDEAN,
+        Role.TEACHER,
         Role.DEGREE_COORDINATOR,
     }
 )
+MFA_ELIGIBLE_ROLES = MFA_MANDATORY_ROLES | MFA_OPTIONAL_ROLES
 
 
-def uses_mfa_roles(roles: set[Role] | frozenset[Role]) -> bool:
-    """Return whether the role set belongs to the MFA-governed clerk cohort."""
+def mfa_eligible_for_roles(roles: set[Role] | frozenset[Role]) -> bool:
+    """Return whether an account with these roles can use MFA."""
 
-    return Role.SUPERUSER in roles or bool(roles & MFA_CLERK_ROLES)
+    return bool(roles & MFA_ELIGIBLE_ROLES)
 
 
 def mfa_required_for_roles(
     roles: set[Role] | frozenset[Role],
     *,
-    clerks_required: bool,
+    account_mfa_required: bool,
 ) -> bool:
-    """Return whether MFA is required for this role set."""
+    """Return whether MFA is required for this role set and account."""
 
-    if Role.SUPERUSER in roles:
+    if roles & MFA_MANDATORY_ROLES:
         return True
-    return bool(roles & MFA_CLERK_ROLES) and clerks_required
+    if not roles & MFA_OPTIONAL_ROLES:
+        return False
+    return account_mfa_required
 
 
 def permissions_for_roles(roles: set[Role] | frozenset[Role]) -> frozenset[Permission]:

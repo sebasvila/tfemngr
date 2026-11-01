@@ -21,7 +21,14 @@ from backend.main import create_app
 from backend.modules.admin.models import FoundationSetting
 from backend.modules.admin.repository import SettingRepository
 from backend.modules.identity.models import RoleAssignment, User
-from backend.modules.people.models import ExternalPerson, Student, Teacher, TeacherArea
+from backend.modules.people.models import (
+    ExternalPerson,
+    Person,
+    Staff,
+    Student,
+    Teacher,
+    TeacherArea,
+)
 from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, KnowledgeArea, Term
 from backend.platform.db import Database
 from backend.platform.schema import (
@@ -180,16 +187,12 @@ def test_seed_reference_and_people_data_is_idempotent(database: Database) -> Non
         seed_accounts = {user.login_id: user for user in session.scalars(select(User)).all()}
         assert {"ana.puig", "jordi.serra", "laura.vidal", "marc.roca"} <= set(seed_accounts)
         assert all(seed_accounts[login].password_hash is None for login in seed_accounts)
-        seed_roles = {
-            row.login_id: row.role
-            for row in session.execute(
-                select(User.login_id, RoleAssignment.role).join(
-                    RoleAssignment, RoleAssignment.user_id == User.id
-                )
-            ).all()
-        }
-        assert seed_roles["ana.puig"] == "TEACHER"
-        assert seed_roles["laura.vidal"] == "STUDENT"
+        assert session.scalar(
+            select(Teacher).where(Teacher.person_id == seed_accounts["ana.puig"].person_id)
+        )
+        assert session.scalar(
+            select(Student).where(Student.person_id == seed_accounts["laura.vidal"].person_id)
+        )
         assert session.scalar(select(AcademicYear).where(AcademicYear.code == "2026-2027"))
         assert session.scalar(select(Term).where(Term.code == "T2"))
         assert session.scalar(select(DefenceCall).where(DefenceCall.code == "T2-ORD"))
@@ -214,8 +217,9 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
                 column["name"] for column in inspect(connection).get_columns("outbox_event")
             }
         assert status.is_current
-        assert status.current_revision == "0010_teacher_role_name"
+        assert status.current_revision == "0014_discard_disabled_profile_roles"
         assert "locale" in user_columns
+        assert "mfa_required" in user_columns
         assert "request_id" in outbox_columns
         assert "admin_setting" in tables
         assert "auth_user" in tables
@@ -231,9 +235,110 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "teacher" in tables
         assert "student" in tables
         assert "external_person" in tables
+        assert "staff" in tables
         assert "outbox_event" in tables
         assert "email_delivery" in tables
         assert "alembic_version" in tables
+        assert "auth_mfa_policy" not in tables
+    finally:
+        database.dispose()
+
+
+def test_0014_discards_roles_on_disabled_profiles(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "0013_mfa_account_requirement")
+
+    database = Database(database_url)
+    try:
+        with database.write_session() as session:
+            person = Person(
+                first_name="Migration",
+                last_name="Roles",
+                email="migration.roles@example.com",
+            )
+            session.add(person)
+            session.flush()
+            session.add(Staff(person_id=person.id, status="DISABLED"))
+            session.add(Teacher(person_id=person.id, full_time=True, status="ACTIVE"))
+            user = User(
+                person_id=person.id,
+                login_id="migration.roles",
+                status="ACTIVE",
+            )
+            session.add(user)
+            session.flush()
+            session.add(
+                RoleAssignment(
+                    user_id=user.id,
+                    profile_type="STAFF",
+                    role="SUPERUSER",
+                )
+            )
+            session.add(
+                RoleAssignment(
+                    user_id=user.id,
+                    profile_type="TEACHER",
+                    role="VICEDEAN",
+                )
+            )
+
+            degree = Degree(
+                code="MIGRATION-MFA",
+                name="Migration MFA degree",
+                level="UNDERGRADUATE",
+                status="ACTIVE",
+            )
+            session.add(degree)
+            session.flush()
+            student_person = Person(
+                first_name="Student",
+                last_name="MFA",
+                email="migration.student.mfa@example.com",
+            )
+            session.add(student_person)
+            session.flush()
+            session.add(
+                Student(
+                    person_id=student_person.id,
+                    degree_id=degree.id,
+                    status="ACTIVE",
+                )
+            )
+            student_user = User(
+                person_id=student_person.id,
+                login_id="migration.student.mfa",
+                status="ACTIVE",
+                mfa_enabled=True,
+                mfa_required=True,
+                mfa_secret_encrypted="placeholder",
+            )
+            session.add(student_user)
+            session.flush()
+    finally:
+        database.dispose()
+
+    command.upgrade(config, "head")
+
+    database = Database(database_url)
+    try:
+        with database.read_session() as session:
+            user = session.scalar(select(User).where(User.login_id == "migration.roles"))
+            assert user is not None
+            roles = set(
+                session.scalars(
+                    select(RoleAssignment.role).where(RoleAssignment.user_id == user.id)
+                ).all()
+            )
+            assert roles == {"VICEDEAN"}
+
+            student_user = session.scalar(
+                select(User).where(User.login_id == "migration.student.mfa")
+            )
+            assert student_user is not None
+            assert student_user.mfa_enabled is False
+            assert student_user.mfa_required is False
+            assert student_user.mfa_secret_encrypted is None
     finally:
         database.dispose()
 
@@ -275,6 +380,45 @@ def test_app_refuses_to_start_without_migration(database_url: str) -> None:
 
     with pytest.raises(SchemaMismatchError, match="alembic upgrade head"), TestClient(app):
         pass
+
+
+def test_external_profile_migration_reactivates_archived_records(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "0011_user_profiles")
+
+    database = Database(database_url)
+    now = utc_now()
+    try:
+        with database.write_session() as session:
+            session.execute(
+                text(
+                    "INSERT INTO person "
+                    "(id, first_name, last_name, email, version, created_at, updated_at) "
+                    "VALUES ('person-external', 'Archived', 'External', "
+                    "'archived@example.com', 1, :now, :now)"
+                ),
+                {"now": now},
+            )
+            session.execute(
+                text(
+                    "INSERT INTO external_person "
+                    "(id, person_id, organisation, notes, status, version, created_at, updated_at) "
+                    "VALUES ('external-archived', 'person-external', 'External Labs', NULL, "
+                    "'DISABLED', 1, :now, :now)"
+                ),
+                {"now": now},
+            )
+
+        command.upgrade(config, "head")
+
+        with database.read_session() as session:
+            status = session.scalar(
+                text("SELECT status FROM external_person WHERE id = 'external-archived'")
+            )
+            assert status == "ACTIVE"
+    finally:
+        database.dispose()
 
 
 def test_identity_migration_backfills_people_and_login_ids(database_url: str) -> None:
@@ -373,7 +517,7 @@ def test_identity_migration_backfills_people_and_login_ids(database_url: str) ->
         database.dispose()
 
 
-def test_mfa_policy_migration_clears_teacher_and_student_mfa(database_url: str) -> None:
+def test_mfa_migration_moves_requirement_to_accounts(database_url: str) -> None:
     config = Config(str(ALEMBIC_INI))
     config.set_main_option("sqlalchemy.url", database_url)
     command.upgrade(config, "0007_person_identity_scopes")
@@ -428,23 +572,29 @@ def test_mfa_policy_migration_clears_teacher_and_student_mfa(database_url: str) 
 
         with database.read_session() as session:
             rows = {
-                row.login_id: (row.mfa_enabled, row.mfa_secret_encrypted)
+                row.login_id: (
+                    row.mfa_enabled,
+                    row.mfa_secret_encrypted,
+                    row.mfa_required,
+                )
                 for row in session.execute(
                     text(
-                        "SELECT login_id, mfa_enabled, mfa_secret_encrypted "
+                        "SELECT login_id, mfa_enabled, mfa_secret_encrypted, mfa_required "
                         "FROM auth_user ORDER BY login_id"
                     )
                 ).all()
             }
-            assert rows["teacher-policy"] == (0, None)
-            assert rows["student-policy"] == (0, None)
-            assert rows["clerk-policy"] == (1, "ciphertext")
-            policy = session.execute(
-                text("SELECT audience, required, version FROM auth_mfa_policy")
-            ).one()
-            assert tuple(policy) == ("CLERKS", 0, 1)
+            assert rows["teacher-policy"] == (0, None, 0)
+            assert rows["student-policy"] == (0, None, 0)
+            assert rows["clerk-policy"] == (1, "ciphertext", 1)
+            assert not session.scalar(
+                text(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'auth_mfa_policy'"
+                )
+            )
             roles = set(session.execute(text("SELECT role FROM auth_role_assignment")).scalars())
-            assert "TEACHER" in roles
+            assert "TEACHER" not in roles
             assert "PLAIN" not in roles
+            assert session.scalar(text("SELECT 1 FROM teacher WHERE person_id = 'person-teacher'"))
     finally:
         database.dispose()

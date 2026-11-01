@@ -48,7 +48,7 @@ class Person(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
     id_card_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
@@ -63,6 +63,12 @@ class Person(Base):
         "User",
         back_populates="person",
         uselist=False,
+    )
+    staff: Mapped[Staff | None] = relationship(
+        "Staff",
+        back_populates="person",
+        uselist=False,
+        lazy="joined",
     )
     student: Mapped[Student | None] = relationship(
         "Student",
@@ -91,6 +97,49 @@ class Person(Base):
         return f"Person(id={self.id!r}, email={self.email!r})"
 
 
+class Staff(Base):
+    """An administrative-staff profile linked to one person."""
+
+    __tablename__ = "staff"
+    __table_args__ = (
+        UniqueConstraint("person_id", name="uq_staff_person_id"),
+        UniqueConstraint("employee_id", name="uq_staff_employee_id"),
+        CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_staff_status"),
+        CheckConstraint("version >= 1", name="ck_staff_version"),
+        Index("ix_staff_person_id", "person_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    person_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    position: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    organisational_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    employee_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=RecordStatus.ACTIVE.value,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    person: Mapped[Person] = relationship("Person", back_populates="staff", lazy="joined")
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return f"Staff(person_id={self.person_id!r}, status={self.status!r})"
+
+
 class Student(Base):
     """A student profile linked to one degree and one person."""
 
@@ -110,7 +159,7 @@ class Student(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    registrar_user_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    registrar_user_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     degree_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("degree.id", ondelete="RESTRICT"),
@@ -148,6 +197,7 @@ class Teacher(Base):
     __tablename__ = "teacher"
     __table_args__ = (
         UniqueConstraint("person_id", name="uq_teacher_person_id"),
+        UniqueConstraint("employee_id", name="uq_teacher_employee_id"),
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_teacher_status"),
         CheckConstraint("version >= 1", name="ck_teacher_version"),
         Index("ix_teacher_full_time", "full_time"),
@@ -160,6 +210,8 @@ class Teacher(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
+    department: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    employee_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     full_time: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     status: Mapped[str] = mapped_column(
         String(16),
@@ -233,7 +285,7 @@ class ExternalPerson(Base):
     __tablename__ = "external_person"
     __table_args__ = (
         UniqueConstraint("person_id", name="uq_external_person_person_id"),
-        CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_external_person_status"),
+        CheckConstraint("status = 'ACTIVE'", name="ck_external_person_status"),
         CheckConstraint("version >= 1", name="ck_external_person_version"),
         Index("ix_external_person_person_id", "person_id"),
     )
@@ -244,7 +296,7 @@ class ExternalPerson(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    organisation: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    organisation: Mapped[str] = mapped_column(String(200), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text(), nullable=True)
     status: Mapped[str] = mapped_column(
         String(16),

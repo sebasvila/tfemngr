@@ -272,10 +272,7 @@ export function ReferenceDataPage() {
       {
         header: t("reference.degree.column"),
         render: (item) => (
-          <>
-            <strong>{item.code}</strong>
-            <span className="cell-subtitle">{item.name}</span>
-          </>
+          <strong title={item.name}>{item.code}</strong>
         ),
       },
       {
@@ -333,10 +330,7 @@ export function ReferenceDataPage() {
       {
         header: t("reference.area.column"),
         render: (item) => (
-          <>
-            <strong>{item.code}</strong>
-            <span className="cell-subtitle">{item.name}</span>
-          </>
+          <strong title={item.name}>{item.code}</strong>
         ),
       },
       {

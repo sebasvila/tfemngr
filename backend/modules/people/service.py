@@ -12,7 +12,7 @@ from backend.modules.audit.service import record_audit
 from backend.modules.identity import repository as identity_repository
 from backend.modules.identity.provisioning import provision_person_account
 from backend.modules.identity.roles import Permission, Role
-from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.identity.service import Actor, RequestContext, clear_mfa_if_ineligible
 from backend.modules.people import repository
 from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
 from backend.modules.people.schemas import (
@@ -107,6 +107,24 @@ def _unique_ids(values: list[str]) -> list[str]:
     return sorted(set(values))
 
 
+def _grants_json(grants: dict[Role, frozenset[str]]) -> list[dict[str, object]]:
+    return [
+        {"role": role.value, "degree_ids": sorted(scopes)}
+        for role, scopes in sorted(grants.items(), key=lambda item: item[0].value)
+    ]
+
+
+def _active_internal_profile_count(person: Person) -> int:
+    count = 0
+    if person.staff is not None and person.staff.status == RecordStatus.ACTIVE.value:
+        count += 1
+    if person.teacher is not None and person.teacher.status == RecordStatus.ACTIVE.value:
+        count += 1
+    if person.student is not None and person.student.status == RecordStatus.ACTIVE.value:
+        count += 1
+    return count
+
+
 def _person_fields(person: Person) -> dict[str, Any]:
     return {
         "person_id": person.id,
@@ -131,6 +149,8 @@ def _teacher_read(
         id=value.id,
         **_person_fields(value.person),
         user_id=_account_id(value.person),
+        department=value.department,
+        employee_id=value.employee_id,
         full_time=value.full_time,
         area_ids=area_ids,
         degree_ids=degree_ids,
@@ -177,6 +197,8 @@ def _teacher_snapshot(
     return {
         **_person_fields(value.person),
         "user_id": _account_id(value.person),
+        "department": value.department,
+        "employee_id": value.employee_id,
         "full_time": value.full_time,
         "area_ids": sorted(area_ids),
         "degree_ids": sorted(degree_ids),
@@ -315,6 +337,15 @@ def _ensure_profile_free(
     *,
     profile: str,
 ) -> None:
+    if profile in {"student", "teacher"} and person.external_person is not None:
+        raise _conflict(
+            "An External-only person cannot receive an internal profile; "
+            "create a new internal person instead."
+        )
+    if profile == "external" and any(
+        value is not None for value in (person.staff, person.teacher, person.student)
+    ):
+        raise _conflict("An External profile cannot be added to an internal person.")
     if profile == "student" and person.student is not None:
         raise _conflict("This person already has a student profile.")
     if profile == "teacher" and person.teacher is not None:
@@ -410,8 +441,18 @@ class PeopleService:
                     id_card_number=payload.id_card_number,
                 )
                 _ensure_profile_free(person, profile="teacher")
+                if (
+                    payload.status is RecordStatus.DISABLED
+                    and _active_internal_profile_count(person) == 0
+                ):
+                    raise _validation(
+                        "status",
+                        "At least one internal profile must remain active.",
+                    )
                 row = Teacher(
                     person_id=person.id,
+                    department=_clean_optional(payload.department),
+                    employee_id=_clean_optional(payload.employee_id),
                     full_time=payload.full_time,
                     status=_status_value(payload.status),
                 )
@@ -424,16 +465,31 @@ class PeopleService:
                     degree_ids=degree_ids,
                 )
                 try:
-                    provision_person_account(
+                    account, created = provision_person_account(
                         db_session,
                         person=person,
                         settings=self.settings,
-                        grants={Role.TEACHER: set()},
+                        grants={},
                         actor_user_id=actor.user_id,
                         request_id=context.request_id,
                     )
                 except ValueError as exc:
                     raise _conflict(str(exc)) from exc
+                if created:
+                    record_audit(
+                        db_session,
+                        action="user.created",
+                        entity_type="user",
+                        entity_id=account.id,
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                        ip_address=context.ip_address,
+                        after={
+                            "login_id": account.login_id,
+                            "person_id": account.person_id,
+                            "status": account.status,
+                        },
+                    )
                 db_session.flush()
                 record_audit(
                     db_session,
@@ -515,10 +571,39 @@ class PeopleService:
                     person.email = email
                 if "id_card_number" in changes:
                     person.id_card_number = _clean_optional(changes["id_card_number"])
+                if "department" in changes:
+                    row.department = _clean_optional(changes["department"])
+                if "employee_id" in changes:
+                    row.employee_id = _clean_optional(changes["employee_id"])
                 if "full_time" in changes:
                     row.full_time = bool(changes["full_time"])
+                removed_role_grants: dict[Role, frozenset[str]] = {}
+                mfa_cleared = False
                 if "status" in changes:
-                    row.status = _status_value(changes["status"])
+                    new_status = _status_value(changes["status"])
+                    if (
+                        new_status == RecordStatus.DISABLED.value
+                        and row.status == RecordStatus.ACTIVE.value
+                        and _active_internal_profile_count(person) <= 1
+                    ):
+                        raise _conflict(
+                            "The last enabled internal profile cannot be disabled; "
+                            "disable the account instead."
+                        )
+                    if new_status != row.status:
+                        row.status = new_status
+                        if row.person.account is not None:
+                            identity_repository.revoke_user_sessions(
+                                db_session, user_id=row.person.account.id
+                            )
+                            removed_role_grants = identity_repository.delete_roles_for_profile(
+                                db_session,
+                                user_id=row.person.account.id,
+                                profile_type="TEACHER",
+                            )
+                            db_session.flush()
+                            mfa_cleared = clear_mfa_if_ineligible(db_session, row.person.account)
+                            row.person.account.updated_at = utc_now()
                 if "area_ids" in changes:
                     repository.set_teacher_areas(
                         db_session,
@@ -543,11 +628,15 @@ class PeopleService:
                     request_id=context.request_id,
                     ip_address=context.ip_address,
                     before=before,
-                    after=_teacher_snapshot(
-                        row,
-                        area_ids=area_ids,
-                        degree_ids=degree_ids,
-                    ),
+                    after={
+                        **_teacher_snapshot(
+                            row,
+                            area_ids=area_ids,
+                            degree_ids=degree_ids,
+                        ),
+                        "removed_role_grants": _grants_json(removed_role_grants),
+                        "mfa_cleared": mfa_cleared,
+                    },
                 )
                 return _teacher_read(row, area_ids=area_ids, degree_ids=degree_ids)
         except IntegrityError as exc:
@@ -601,8 +690,12 @@ class PeopleService:
         try:
             with self.database.write_session() as db_session:
                 _validate_degree(db_session, payload.degree_id)
-                registrar = _clean_identifier(payload.registrar_user_id, "registrar_user_id")
-                if repository.get_student_by_registrar_user_id(db_session, registrar):
+                registrar = (
+                    _clean_identifier(payload.registrar_user_id, "registrar_user_id")
+                    if payload.registrar_user_id
+                    else None
+                )
+                if registrar and repository.get_student_by_registrar_user_id(db_session, registrar):
                     raise _conflict("A student with this registrar user ID already exists.")
                 person = _resolve_person(
                     db_session,
@@ -613,6 +706,14 @@ class PeopleService:
                     id_card_number=payload.id_card_number,
                 )
                 _ensure_profile_free(person, profile="student")
+                if (
+                    payload.status is RecordStatus.DISABLED
+                    and _active_internal_profile_count(person) == 0
+                ):
+                    raise _validation(
+                        "status",
+                        "At least one internal profile must remain active.",
+                    )
                 row = Student(
                     person_id=person.id,
                     registrar_user_id=registrar,
@@ -622,16 +723,31 @@ class PeopleService:
                 db_session.add(row)
                 db_session.flush()
                 try:
-                    provision_person_account(
+                    account, created = provision_person_account(
                         db_session,
                         person=person,
                         settings=self.settings,
-                        grants={Role.STUDENT: set()},
+                        grants={},
                         actor_user_id=actor.user_id,
                         request_id=context.request_id,
                     )
                 except ValueError as exc:
                     raise _conflict(str(exc)) from exc
+                if created:
+                    record_audit(
+                        db_session,
+                        action="user.created",
+                        entity_type="user",
+                        entity_id=account.id,
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                        ip_address=context.ip_address,
+                        after={
+                            "login_id": account.login_id,
+                            "person_id": account.person_id,
+                            "status": account.status,
+                        },
+                    )
                 record_audit(
                     db_session,
                     action="people.student.created",
@@ -667,7 +783,6 @@ class PeopleService:
                     "first_name",
                     "last_name",
                     "email",
-                    "registrar_user_id",
                     "degree_id",
                     "status",
                 ):
@@ -677,14 +792,18 @@ class PeopleService:
                 if "email" in changes:
                     _ensure_email_available(db_session, email=email, person_id=person.id)
                 registrar = (
-                    _clean_identifier(
-                        str(changes["registrar_user_id"]),
-                        "registrar_user_id",
+                    (
+                        _clean_identifier(
+                            str(changes["registrar_user_id"]),
+                            "registrar_user_id",
+                        )
+                        if changes["registrar_user_id"]
+                        else None
                     )
                     if "registrar_user_id" in changes
                     else row.registrar_user_id
                 )
-                if "registrar_user_id" in changes:
+                if registrar and "registrar_user_id" in changes:
                     existing = repository.get_student_by_registrar_user_id(db_session, registrar)
                     if existing is not None and existing.id != row.id:
                         raise _conflict("A student with this registrar user ID already exists.")
@@ -717,7 +836,23 @@ class PeopleService:
                 row.registrar_user_id = registrar
                 row.degree_id = degree_id
                 if "status" in changes:
-                    row.status = _status_value(changes["status"])
+                    new_status = _status_value(changes["status"])
+                    if (
+                        new_status == RecordStatus.DISABLED.value
+                        and row.status == RecordStatus.ACTIVE.value
+                        and _active_internal_profile_count(person) <= 1
+                    ):
+                        raise _conflict(
+                            "The last enabled internal profile cannot be disabled; "
+                            "disable the account instead."
+                        )
+                    row.status = new_status
+                    if row.person.account is not None:
+                        identity_repository.revoke_user_sessions(
+                            db_session, user_id=row.person.account.id
+                        )
+                        clear_mfa_if_ineligible(db_session, row.person.account)
+                        row.person.account.updated_at = utc_now()
                 person.updated_at = utc_now()
                 row.updated_at = utc_now()
                 db_session.flush()
@@ -778,37 +913,29 @@ class PeopleService:
         context: RequestContext,
     ) -> ExternalPersonRead:
         self._require(actor, Permission.PEOPLE_WRITE)
+        if payload.status is not RecordStatus.ACTIVE:
+            raise _validation(
+                "status",
+                "External profiles are always active and cannot be disabled.",
+            )
         try:
             with self.database.write_session() as db_session:
-                email = _email(str(payload.email)) if payload.email else None
-                if email:
-                    _ensure_email_available(db_session, email=email)
-                person = (
-                    _resolve_person(
-                        db_session,
-                        user_id=None,
-                        first_name=payload.first_name,
-                        last_name=payload.last_name,
-                        email=email,
-                        id_card_number=payload.id_card_number,
-                    )
-                    if email
-                    else Person(
-                        first_name=_clean_text(payload.first_name, "first_name"),
-                        last_name=_clean_text(payload.last_name, "last_name"),
-                        email=None,
-                        id_card_number=_clean_optional(payload.id_card_number),
-                    )
+                email = _email(str(payload.email))
+                _ensure_email_available(db_session, email=email)
+                person = _resolve_person(
+                    db_session,
+                    user_id=None,
+                    first_name=payload.first_name,
+                    last_name=payload.last_name,
+                    email=email,
+                    id_card_number=payload.id_card_number,
                 )
-                if email is None:
-                    db_session.add(person)
-                    db_session.flush()
                 if person.account is not None:
                     raise _conflict("An external person cannot be linked to an account.")
                 _ensure_profile_free(person, profile="external")
                 row = ExternalPerson(
                     person_id=person.id,
-                    organisation=_clean_optional(payload.organisation),
+                    organisation=_clean_identifier(payload.organisation, "organisation"),
                     notes=_clean_optional(payload.notes),
                     status=_status_value(payload.status),
                 )
@@ -845,15 +972,14 @@ class PeopleService:
                     raise _not_found("The external person does not exist.")
                 if row.version != version:
                     raise _stale()
-                for field in ("first_name", "last_name", "status"):
+                for field in ("first_name", "last_name", "email", "organisation", "status"):
                     _require_change(changes, field)
                 person = row.person
                 if permission_is_external_with_account(person):  # pragma: no cover - defensive
                     raise _conflict("An external person cannot be linked to an account.")
                 if "email" in changes:
-                    email = _email(str(changes["email"])) if changes["email"] else None
-                    if email:
-                        _ensure_email_available(db_session, email=email, person_id=person.id)
+                    email = _email(str(changes["email"]))
+                    _ensure_email_available(db_session, email=email, person_id=person.id)
                     person.email = email
                 before = _external_person_snapshot(row)
                 if "first_name" in changes:
@@ -863,11 +989,17 @@ class PeopleService:
                 if "id_card_number" in changes:
                     person.id_card_number = _clean_optional(changes["id_card_number"])
                 if "organisation" in changes:
-                    row.organisation = _clean_optional(changes["organisation"])
+                    row.organisation = _clean_identifier(changes["organisation"], "organisation")
                 if "notes" in changes:
                     row.notes = _clean_optional(changes["notes"])
                 if "status" in changes:
-                    row.status = _status_value(changes["status"])
+                    new_status = _status_value(changes["status"])
+                    if new_status != RecordStatus.ACTIVE.value:
+                        raise _validation(
+                            "status",
+                            "External profiles are always active and cannot be disabled.",
+                        )
+                    row.status = new_status
                 person.updated_at = utc_now()
                 row.updated_at = utc_now()
                 db_session.flush()

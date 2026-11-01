@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { api, ApiRequestError, isApiProblem } from "../api/client";
-import { nextStepPath, useAuth, type SessionState } from "../auth/session";
+import { nextStepPath, safeNextPath, useAuth, type SessionState } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { LocalizedError } from "../errors";
@@ -11,6 +11,8 @@ export function AccountPasswordPage() {
   const { session, setSession } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -22,8 +24,11 @@ export function AccountPasswordPage() {
     return null;
   }
   if (session.next_step === "MFA_VERIFY") {
-    return <Navigate to="/mfa" replace />;
+    return <Navigate to={nextStepPath("MFA_VERIFY", next)} replace />;
   }
+
+  const showMfaAfterChange =
+    session.user.mfa_required || session.next_step === "MFA_SETUP";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,6 +38,7 @@ export function AccountPasswordPage() {
       setError(new LocalizedError(t("password.mismatch")));
       return;
     }
+    const wasRequired = session?.user.must_change_password ?? false;
     setBusy(true);
     try {
       const { data, error: problem, response } = await api.POST(
@@ -56,8 +62,10 @@ export function AccountPasswordPage() {
       setNewPassword("");
       setConfirmation("");
       setSuccess(true);
-      if (updated.next_step && updated.next_step !== "MFA_VERIFY") {
-        navigate(nextStepPath(updated.next_step));
+      if (updated.next_step) {
+        navigate(nextStepPath(updated.next_step, next));
+      } else if (wasRequired) {
+        navigate(next, { replace: true });
       }
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("password.failed")));
@@ -70,6 +78,22 @@ export function AccountPasswordPage() {
     <section className="page-stack">
       <div className="content-grid">
         <article className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("password.eyebrow")}</p>
+              <h2>{t("security.passwordTitle")}</h2>
+            </div>
+            {session.user.must_change_password ? (
+              <span className="status-badge status-badge-pending">
+                {t("security.passwordChangeStatus")}
+              </span>
+            ) : null}
+          </div>
+          <p className="panel-note-copy">
+            {session.user.must_change_password
+              ? t("password.ledeRequired")
+              : t("password.ledeOptional")}
+          </p>
           <form className="form-stack" onSubmit={onSubmit}>
             {error ? <ProblemAlert error={error} /> : null}
             {success ? (
@@ -122,11 +146,13 @@ export function AccountPasswordPage() {
             <li>{t("password.policyCommon")}</li>
             <li>{t("password.policyDifferent")}</li>
           </ul>
-          <p>
-            {t("password.afterChange")}{" "}
-            <Link to="/account/mfa">{t("password.afterChangeLink")}</Link>{" "}
-            {t("password.afterChangeSuffix")}
-          </p>
+          {showMfaAfterChange ? (
+            <p>
+              {t("password.afterChange")}{" "}
+              <Link to={nextStepPath("MFA_SETUP", next)}>{t("password.afterChangeLink")}</Link>{" "}
+              {t("password.afterChangeSuffix")}
+            </p>
+          ) : null}
         </aside>
       </div>
     </section>

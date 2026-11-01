@@ -101,17 +101,6 @@ class MfaSetupResponse(BaseModel):
     otpauth_uri: str
 
 
-class MfaPolicyRead(BaseModel):
-    clerks_required: bool
-    version: int
-    updated_at: datetime
-
-
-class MfaPolicyUpdate(BaseModel):
-    clerks_required: bool
-    version: int = Field(ge=1)
-
-
 class RoleOption(BaseModel):
     value: Role
     label: str

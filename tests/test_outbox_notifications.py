@@ -20,8 +20,6 @@ from sqlalchemy.exc import DatabaseError
 from backend.config import Settings
 from backend.modules.audit.models import AuditEvent
 from backend.modules.audit.service import record_audit
-from backend.modules.identity.models import RoleAssignment, User, UserStatus
-from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.roles import Permission, Role, permissions_for_roles
 from backend.modules.notifications.contracts import EmailLocale
 from backend.modules.notifications.dispatcher import OutboxDispatcher
@@ -37,7 +35,6 @@ from backend.modules.notifications.templates import (
     TEST_TEMPLATE_VERSION,
     render_template,
 )
-from backend.modules.people.models import Person
 from backend.modules.reference.models import Degree
 from backend.platform.db import Database
 from backend.platform.mail import (
@@ -50,6 +47,8 @@ from backend.platform.mail import (
 )
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import utc_now
+from tests.support import complete_mfa
+from tests.support import create_account as create_profile_account
 from worker.main import Worker
 
 CLERK_PASSWORD = "Clerk-Horse-Battery-21"
@@ -64,25 +63,12 @@ def create_account(
     password: str,
     roles: tuple[Role, ...],
 ) -> str:
-    with database.write_session() as session:
-        person = Person(
-            first_name=email.split("@")[0],
-            last_name="User",
-            email=email,
-        )
-        session.add(person)
-        session.flush()
-        user = User(
-            person_id=person.id,
-            login_id=email.split("@")[0],
-            status=UserStatus.ACTIVE.value,
-            password_hash=hash_password(password),
-        )
-        session.add(user)
-        session.flush()
-        for role in roles:
-            session.add(RoleAssignment(user_id=user.id, role=role.value))
-        return user.id
+    return create_profile_account(
+        database,
+        email=email,
+        password=password,
+        roles=roles,
+    )
 
 
 def login(client: TestClient, email: str, password: str) -> None:
@@ -91,6 +77,8 @@ def login(client: TestClient, email: str, password: str) -> None:
         json={"login_id": email.split("@", 1)[0], "password": password},
     )
     assert response.status_code == 200, response.text
+    if response.json().get("next_step") == "MFA_SETUP":
+        complete_mfa(client)
 
 
 def csrf(client: TestClient) -> dict[str, str]:

@@ -34,6 +34,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> optional role assignments are now discarded when a profile is disabled; the retained-role response and confirmation fields are removed.
+
+</div>
+
 # API conventions
 
 **Status:** <mark class="revision">Active for Phase 0 from WP1; identity conventions added in WP3; reference-data and people conventions added in WP4; outbox and email operations added in WP5; account locale preferences added in WP6; delivery and observability conventions added in WP7</mark>  
@@ -103,7 +109,7 @@ Validation errors use `VALIDATION_ERROR` and populate `errors` with `field` and 
 | <mark class="revision">`CSRF_INVALID`</mark> | <mark class="revision">403</mark> | <mark class="revision">Missing or mismatched session-bound CSRF token.</mark> |
 | <mark class="revision">`MFA_REQUIRED`</mark> | <mark class="revision">403</mark> | <mark class="revision">The session is authenticated but the required TOTP step is incomplete.</mark> |
 | <mark class="revision">`MFA_INVALID`</mark> | <mark class="revision">401</mark> | <mark class="revision">The TOTP code is invalid, expired, or the attempt limit was exceeded.</mark> |
-| <mark class="revision">`MFA_NOT_REQUIRED`</mark> | <mark class="revision">403</mark> | <mark class="revision">MFA setup is not available for this account because it is outside the active clerk policy.</mark> |
+| <mark class="revision">`MFA_NOT_REQUIRED`</mark> | <mark class="revision">403</mark> | <mark class="revision">MFA setup is not available because the account is not required to use MFA; student-only accounts are always outside MFA.</mark> |
 | <mark class="revision">`PASSWORD_CHANGE_REQUIRED`</mark> | <mark class="revision">403</mark> | <mark class="revision">The account must replace a temporary password before continuing.</mark> |
 | <mark class="revision">`PASSWORD_POLICY`</mark> | <mark class="revision">422</mark> | <mark class="revision">The proposed password violates policy; `errors` lists the reasons.</mark> |
 | <mark class="revision">`INVALID_TOKEN`</mark> | <mark class="revision">400</mark> | <mark class="revision">An activation or reset token is unknown, expired, or already used.</mark> |
@@ -134,9 +140,9 @@ Unhandled exceptions never return stack traces or implementation details. The ge
 - <mark class="revision">`POST /api/v1/auth/password-reset/request` accepts a corporate user ID or corporate email and always returns a generic `204`. For an existing, non-disabled account it sends a one-time first-login/reset link through the outbox. The link is consumed by `POST /api/v1/auth/reset-password`; only token digests are stored. Reuse and expired tokens return `400 INVALID_TOKEN`.</mark>
 - <mark class="revision">Every `UserRead` projection includes `login_id`, `person_id`, first name, surname, derived display name, email, optional ID-card number, optional student registrar user ID, `role_grants`, `locale`, `mfa_enabled`, `mfa_required`, `disabled_reason`, `disabled_at`, `access_expires_at`, and both account/person versions. Email is for first-login/reset/notifications; it is not accepted as the login ID.</mark>
 - <mark class="revision">`PATCH /api/v1/auth/preferences` with `{"locale":"ca"}` or `{"locale":"en"}` persists the account preference, returns the refreshed `SessionState`, requires the CSRF token, and audits the change as `user.locale_changed`. A limited session may update its locale.</mark>
-- <mark class="revision">Superusers must enrol and verify TOTP before administration. A superuser-controlled global policy requires MFA for the clerk cohort (`CLERK_ADMIN`, `CLERK_PLAIN`, `VICEDEAN`, `DEGREE_COORDINATOR`); teachers and students never use MFA. TOTP secrets are encrypted with a key derived from `TFEM_SECRET_KEY`.</mark>
-- <mark class="revision">`GET /api/v1/admin/mfa-policy` and `PUT /api/v1/admin/mfa-policy` are superuser-only. `POST /api/v1/admin/users/{id}/reset-mfa` is also superuser-only. The policy version is optimistic; a stale update returns `409 STALE_VERSION`.</mark>
-- <mark class="revision">`GET /api/v1/admin/people` is the person-centric directory. It returns one row per person with relationships, account state, and responsibilities when the actor has `USERS_READ`. `POST /api/v1/admin/people` creates the person, relationship, account, automatic workspace, and first-login email in one transaction. `POST .../{id}/access/disable`, `.../enable`, `.../first-login`, and `.../temporary-password` control the account lifecycle. `temporary-password` is superuser-only; clerks cannot re-enable accounts unless they hold `USERS_MANAGE`.</mark>
+- <mark class="revision">Superusers and clerk administrators must enrol and verify TOTP before administration. Staff and Teacher accounts use a superuser-controlled per-account requirement; student-only accounts are outside MFA. TOTP secrets are encrypted with a key derived from `TFEM_SECRET_KEY`.</mark>
+- <mark class="revision">`PUT /api/v1/admin/people/{person_id}/mfa-requirement` is superuser-only and changes the per-account requirement for eligible Staff/Teacher accounts. `POST /api/v1/admin/users/{id}/reset-mfa` is also superuser-only and clears enrolment without changing the requirement. Both use optimistic account versions; a stale update returns `409 STALE_VERSION`. Student-only and mandatory-role accounts cannot be toggled.</mark>
+- <mark class="revision">`GET /api/v1/admin/people` is the person-centric directory. It returns one row per person with relationships, account state, and responsibilities when the actor has `USERS_READ`. `POST /api/v1/admin/people` creates the person, relationship, account, automatic workspace, and first-login email in one transaction. `POST .../{id}/access/disable`, `.../enable`, `.../first-login`, and `.../temporary-password` control the account lifecycle. `temporary-password` is superuser-only; clerks cannot re-enable accounts unless they hold `USERS_MANAGE`. Disabling a Staff or Teacher profile permanently deletes that profile’s optional role assignments and scopes; enabling it restores only the baseline role. `stored_role_grants` and `confirm_retained_roles` no longer exist.</mark>
 
 </div>
 

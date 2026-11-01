@@ -11,35 +11,15 @@ from pydantic import SecretStr
 
 from backend.config import Settings
 from backend.main import create_app
-from backend.modules.identity.models import RoleAssignment, User, UserStatus
-from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.roles import Role
-from backend.modules.people.models import Person
 from backend.platform.db import Database
+from tests.support import complete_mfa, create_account
 
 PASSWORD = "Security-Horse-Battery-2026!Aa"
 
 
 def create_user(database: Database, *, email: str, roles: tuple[Role, ...] = ()) -> str:
-    with database.write_session() as session:
-        person = Person(
-            first_name="Security",
-            last_name="User",
-            email=email,
-        )
-        session.add(person)
-        session.flush()
-        user = User(
-            person_id=person.id,
-            login_id=email.split("@")[0],
-            status=UserStatus.ACTIVE.value,
-            password_hash=hash_password(PASSWORD),
-        )
-        session.add(user)
-        session.flush()
-        for role in roles:
-            session.add(RoleAssignment(user_id=user.id, role=role.value))
-        return user.id
+    return create_account(database, email=email, password=PASSWORD, roles=roles)
 
 
 def login(client: TestClient, email: str) -> None:
@@ -47,6 +27,8 @@ def login(client: TestClient, email: str) -> None:
         "/api/v1/auth/login", json={"login_id": email.split("@", 1)[0], "password": PASSWORD}
     )
     assert response.status_code == 200, response.text
+    if response.json().get("next_step") == "MFA_SETUP":
+        complete_mfa(client)
 
 
 def test_cors_allow_list_allows_configured_origin_and_rejects_other_origins(

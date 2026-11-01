@@ -15,7 +15,6 @@ from backend.modules.admin.repository import SettingRepository
 from backend.modules.audit import models as audit_models  # noqa: F401
 from backend.modules.identity import models as identity_models  # noqa: F401
 from backend.modules.identity.provisioning import provision_person_account
-from backend.modules.identity.roles import Role
 from backend.modules.people.models import (
     ExternalPerson,
     Person,
@@ -323,7 +322,7 @@ def _seed_people(session: Session) -> tuple[int, int]:
             session,
             person=person,
             settings=settings,
-            grants={Role.TEACHER: set()},
+            grants={},
             actor_user_id=None,
             request_id=None,
             send_email=False,
@@ -359,7 +358,7 @@ def _seed_people(session: Session) -> tuple[int, int]:
             session,
             person=person,
             settings=settings,
-            grants={Role.STUDENT: set()},
+            grants={},
             actor_user_id=None,
             request_id=None,
             send_email=False,

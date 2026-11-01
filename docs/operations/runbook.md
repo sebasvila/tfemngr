@@ -4,6 +4,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> added the single-superuser MFA break-glass incident procedure.
+
+</div>
+
 # TFEMngr operations runbook
 
 **Scope:** Phase 0 container delivery, monitoring, backup, restore, updates, rollback, and secret rotation.  
@@ -260,6 +266,14 @@ Alembic migrations are forward-only in production. If the new release changed th
 
 ## 7. Secret rotation
 
+<div class="revision">
+
+### Single-superuser MFA loss
+
+If the only active superuser loses the authenticator device and no other superuser can perform the normal administrative reset, use the dedicated [MFA break-glass recovery runbook](mfa-recovery-break-glass.md). The command is host-only, refuses when another active superuser exists, and records an audit event. Do not use raw database edits, bootstrap, or secret-key rotation as a substitute.
+
+</div>
+
 ### SMTP / Google credentials
 
 1. Create the new credential in the school secret store.
@@ -287,6 +301,7 @@ Rotating the key invalidates existing session cookies? Sessions are opaque and s
 | Signal | Action |
 |---|---|
 | Readiness `503` | Check `docker compose logs api migrate`; verify database volume and schema head. |
+| <mark class="revision">Sole superuser cannot complete MFA</mark> | <mark class="revision">Confirm that no other active superuser exists, obtain incident approval, create a backup, then use the [MFA break-glass recovery runbook](mfa-recovery-break-glass.md).</mark> |
 | Worker heartbeat stale | Check worker logs, SMTP configuration, and outbox backlog; restart worker if the process is wedged. |
 | Backup heartbeat stale | Check backup logs and free space in `backup-data`; run `make backup` manually. |
 | Outbox backlog or oldest age rising | Check worker health, SMTP credentials, Mailpit/Google reachability, and dead letters in `/admin/outbox`. |

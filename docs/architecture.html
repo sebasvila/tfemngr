@@ -2012,7 +2012,7 @@ deploy/
 <li>Staff accounts are created and managed through the application's administration interface. Each staff account also has a <code>Person</code> record. The first deployment starts with a single <strong>superuser</strong> who bootstraps the system; subsequent superusers, clerk accounts, and role assignments are audited. At least one active superuser must always remain; deactivating the last one is rejected. Until a second privileged account exists, four-eyes corrections remain unavailable rather than being silently downgraded.</li>
 <li><mark class="revision">Teacher contextual roles—advisor, co-advisor, tutor, committee president, and committee vocal—are relationships on the thesis, supervisor, and committee records, not entries in the authentication role catalogue. Adding them to <code>Role</code> would confuse account authorization with per-thesis responsibility.</mark></li>
 <li>Sessions are server-side in SQLite and can be revoked. The browser receives an HttpOnly, Secure, SameSite session cookie; CSRF protection is required for cookie-authenticated mutations.</li>
-<li>Authentication endpoints are rate-limited and temporarily locked after repeated failures. <mark class="revision">TOTP is mandatory for superusers. A single superuser-controlled policy applies MFA to the clerk cohort (clerks, vice-deans, and degree coordinators); teachers and students never use MFA.</mark></li>
+<li>Authentication endpoints are rate-limited and temporarily locked after repeated failures. <mark class="revision">TOTP is mandatory for superusers and clerk administrators. Staff and Teacher accounts use a superuser-controlled per-account requirement; student-only accounts are entirely outside MFA. If profile changes remove the last eligible Staff or Teacher role, MFA state is cleared.</mark></li>
 <li><mark class="revision">Administration is person-centric. Every non-external person receives an enabled account with no password; the account owns the corporate login ID, roles, MFA state, and disabled/access-expiry metadata. External persons remain accountless. The <code>/admin/people</code> directory joins the canonical person, teacher/student/external relationship, account state, and responsibilities; it never requires administrators to manually link an account to a profile.</mark></li>
 <li><mark class="revision">First login and forgotten passwords use the same self-service flow: a generic request sends a one-time set/reset link to the corporate email. There is no invitation object. A superuser may set a temporary password as an audited delivery fallback. Disabling an account revokes sessions; re-enabling it clears the password and starts a fresh first-login flow. Student accounts carry an access-expiry date for the TFE closure rule.</mark></li>
 <li>A future corporate OIDC integration is an adapter, not a redesign. It links an existing person to an external subject after verified-email or administrator confirmation, and maps directory groups to the same role assignments.</li>
@@ -2151,10 +2151,10 @@ deploy/
 <ul>
 <li><code>CLERK_PLAIN</code>, <code>TEACHER</code>, and <code>STUDENT</code> are computed baseline roles from active profiles, not stored assignments.</li>
 <li>The database stores only optional profile-scoped roles: <code>SUPERUSER</code> and <code>CLERK_ADMIN</code> on Staff, <code>VICEDEAN</code> and <code>DEGREE_COORDINATOR</code> on Teacher.</li>
-<li>Disabling a profile removes its workspace and optional roles from effective access while retaining the role rows for history and review. The last enabled internal profile cannot be disabled; the account is disabled instead.</li>
+<li><mark class="revision">Disabling a profile permanently deletes its optional role assignments and degree scopes. Re-enabling the profile restores only its computed baseline role; optional responsibilities must be assigned again.</mark> The last enabled internal profile cannot be disabled; the account is disabled instead.</li>
 <li>The account state is <code>PENDING_FIRST_LOGIN</code>, <code>ACTIVE</code>, or <code>DISABLED</code>. Re-enabling an account can preserve its password or start a new first-login flow; it never re-enables disabled profiles.</li>
 <li>The directory groups one row per Person, shows all profile badges and statuses, and exposes only optional roles as editable responsibilities. The workspace switcher represents all active internal profiles.</li>
-<li>Migration <code>0011_user_profiles</code> adds the Staff table, profile status and optional role typing, the account-state rename, and the backfill from the earlier role-based model. Migration <code>0012_external_profile_active</code> keeps External profiles permanently active.</li>
+<li><mark class="revision">Migration <code>0011_user_profiles</code> adds the Staff table, profile status and optional role typing, the account-state rename, and the backfill from the earlier role-based model. Migration <code>0012_external_profile_active</code> keeps External profiles permanently active. Migration <code>0013_mfa_account_requirement</code> moves MFA from the global clerk cohort to a per-account requirement, keeps superusers, clerk administrators, and existing enrolments protected, and removes the obsolete <code>auth_mfa_policy</code> table. Migration <code>0014_discard_disabled_profile_roles</code> removes optional role assignments and scopes attached to disabled profiles and clears MFA for accounts left without an active Staff or Teacher profile.</mark></li>
 </ul>
 </div>
 
@@ -2361,7 +2361,7 @@ deploy/
 <li>TLS everywhere; HSTS, content security policy, and standard security headers at the reverse proxy.</li>
 <li>CORS restricted to the SPA origin; no wildcard origins.</li>
 <li>Session cookies: HttpOnly, Secure, SameSite; server-side revocation; CSRF tokens for mutations.</li>
-<li>Passwords: Argon2id, per-user salt, policy checks, rate-limited login, temporary lockout, single-use activation and reset tokens; <mark class="revision">TOTP MFA is mandatory for superusers and controlled by a global superuser policy for the clerk cohort; teachers and students never use MFA.</mark></li>
+<li>Passwords: Argon2id, per-user salt, policy checks, rate-limited login, temporary lockout, single-use activation and reset tokens; <mark class="revision">TOTP MFA is mandatory for superusers and clerk administrators, controlled per account for Staff and Teacher profiles, and absent for student-only accounts.</mark></li>
 <li>Rate limiting on authentication, uploads, public directory, and public KPI endpoints.</li>
 <li>Input validation at the edge and in the domain; ORM parameters only, no dynamic SQL.</li>
 <li>File validation, checksum verification, durable write ordering, mandatory-PDF enforcement, and optional antivirus scanning; no executable content served inline. Public downloads are served only through the public projection and a final confidentiality check.</li>
@@ -2609,7 +2609,7 @@ deploy/
 <tr class="even">
 <td>Local account compromise or weak lifecycle</td>
 <td>Unauthorized access to sensitive records.</td>
-<td>Argon2id, rate limiting, lockout, <mark class="revision">mandatory superuser MFA, global clerk-cohort MFA policy</mark>, audited provisioning, revocation, future OIDC adapter.</td>
+<td>Argon2id, rate limiting, lockout, <mark class="revision">mandatory superuser and clerk-administrator MFA, per-account MFA requirement for staff and teachers, audited provisioning, revocation, future OIDC adapter</mark>.</td>
 </tr>
 <tr class="odd">
 <td>Superuser misuse or accidental bypass</td>

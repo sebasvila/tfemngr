@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Security page proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select, textarea { font: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 900px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 72px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
+      h4 { margin-bottom: 4px; font-size: 17px; line-height: 1.15; }
+      p { color: var(--muted); }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-dark); }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+
+      main { padding: 62px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .55fr); gap: 44px; align-items: end; padding-bottom: 52px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 740px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 0 0 52px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 17px 18px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+      .section { padding: 46px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
+      .section-head p { max-width: 600px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .findings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+      .finding { min-height: 205px; padding: 17px 17px 16px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .finding-index { color: var(--clay); font-family: var(--mono); font-size: 10px; }
+      .finding h3 { margin: 17px 0 8px; font-size: 18px; }
+      .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
+      .finding-fix { display: block; margin-top: 14px; color: var(--ink-3); font-size: 11px; font-weight: 700; line-height: 1.45; }
+
+      .policy-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 14px; }
+      .policy-card { padding: 20px 21px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .policy-card h3 { font-size: 20px; }
+      .policy-card .rule { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+      .policy-card .rule strong { color: var(--ink); }
+      .policy-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+      .policy-table th { padding: 8px 9px; border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+      .policy-table td { padding: 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .policy-table tr:last-child td { border-bottom: 0; }
+      .policy-table strong { color: var(--ink); }
+      .policy-table code { font-family: var(--mono); font-size: 10px; color: var(--accent-dark); }
+
+      .preview-shell { margin-top: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .preview-toolbar h3 { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .preview-toolbar p { margin: 3px 0 0; font-size: 12px; }
+      .state-tabs { display: inline-flex; flex-wrap: wrap; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .state-tabs button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
+      .state-tabs button.is-active { background: var(--ink); color: var(--surface); }
+      .preview-body { padding: 18px; background: var(--paper); overflow: auto; }
+      .app-frame { display: grid; grid-template-columns: 178px minmax(0, 1fr); min-width: 720px; overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 7px; background: var(--paper); box-shadow: var(--soft-shadow); }
+      .mini-rail { display: flex; min-height: 520px; flex-direction: column; padding: 17px 11px 13px; background: var(--ink); color: var(--surface); }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 24px; color: var(--surface); font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 26px; height: 26px; object-fit: contain; }
+      .mini-rail small { display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav span { min-height: 30px; padding: 7px 8px; border-radius: 4px; color: #c7d3d2; font-size: 10px; font-weight: 600; }
+      .mini-nav span.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .mini-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid rgb(255 253 248 / 12%); color: #c7d3d2; font-size: 9px; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; padding: 0 20px; border-top: 2px solid var(--corporate); border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%); color: var(--muted); font-size: 10px; }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-page { padding: 23px 22px 25px; }
+      .mini-page-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 17px; }
+      .mini-page-title h3 { margin: 0; font-size: 29px; }
+      .mini-kicker { margin: 0 0 4px; color: var(--clay); font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .mini-page-title p { margin: 5px 0 0; max-width: 370px; font-size: 11px; line-height: 1.5; }
+      .mini-card { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .account-card { margin-bottom: 12px; padding: 17px 19px; }
+      .account-head { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+      .account-avatar { display: grid; place-items: center; flex: none; width: 35px; height: 35px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 10px; font-weight: 800; }
+      .account-head h4 { margin: 0; font-family: var(--sans); font-size: 14px; font-weight: 700; letter-spacing: 0; }
+      .account-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+      .account-head .status-badge { margin-left: auto; }
+      .account-meta { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 14px; padding-top: 13px; }
+      .meta-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .meta-value { color: var(--ink); font-size: 12px; font-weight: 600; }
+      .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .chip { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink-3); font-size: 11px; font-weight: 600; }
+      .chip.optional { border-color: #8bb8d8; background: var(--accent-soft); color: var(--accent-dark); }
+      .status-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; font-size: 11px; font-weight: 600; line-height: 1.15; white-space: nowrap; }
+      .status-ok { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
+      .status-pending { border-color: #dcc78e; background: var(--amber-soft); color: var(--amber); }
+      .status-neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+      .security-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .security-card { display: flex; min-height: 184px; flex-direction: column; padding: 17px 19px; }
+      .security-card h4 { margin: 2px 0 6px; font-size: 22px; }
+      .security-card > p { margin-bottom: 11px; font-size: 12px; line-height: 1.6; }
+      .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .card-head .status-badge { flex: none; }
+      .card-action { margin-top: auto; padding-top: 10px; }
+      .card-action .button { min-height: 32px; padding: 0 12px; font-size: 12px; }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 4px; background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; }
+      .button:hover { background: var(--accent-dark); color: #fff; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.secondary:hover { background: var(--surface-2); color: var(--ink); }
+      .recovery-note { margin-top: 11px; padding: 10px 11px; border-left: 2px solid var(--line-strong); background: var(--surface-2); }
+      .recovery-note strong { display: block; color: var(--ink-3); font-size: 11px; }
+      .recovery-note p { margin: 2px 0 0; font-size: 11px; line-height: 1.5; }
+      .mini-notice { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .mini-notice strong { color: var(--ink-3); }
+      .state-required, .state-protected { display: none; }
+      .preview[data-state="required"] .state-required, .preview[data-state="protected"] .state-protected { display: block; }
+      .preview[data-state="teacher"] .mfa-card { display: none; }
+      .preview[data-state="teacher"] .security-grid { grid-template-columns: minmax(0, 1fr); }
+      .preview[data-state="teacher"] .password-card { min-height: 0; }
+      .preview[data-state="teacher"] .mini-notice { display: block; }
+      .preview:not([data-state="teacher"]) .mini-notice { display: none; }
+
+      .preview-caption { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+      .preview-caption span { display: inline-flex; align-items: center; gap: 5px; }
+      .preview-caption strong { color: var(--ink-3); }
+
+      .current-pattern { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+      .current-card { padding: 17px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+      .current-card .panel-kicker { margin-bottom: 5px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .current-card h4 { margin: 0 0 6px; font-size: 20px; }
+      .current-card p { margin: 0; font-size: 12px; line-height: 1.55; }
+      .current-card .current-link { display: inline-flex; margin-top: 12px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 11px; font-weight: 600; }
+      .current-card .annotation { display: block; margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--clay); font-size: 10px; font-weight: 650; line-height: 1.45; }
+
+      .implementation { display: grid; grid-template-columns: .9fr 1.1fr; gap: 14px; }
+      .code-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--ink); }
+      .code-card h3 { color: var(--surface); font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .code-card p { color: #b5c3c2; font-size: 12px; }
+      .code-card pre { overflow: auto; margin: 12px 0 0; padding: 13px; border: 1px solid rgb(255 253 248 / 14%); border-radius: 4px; background: rgb(255 253 248 / 6%); color: #e3ecea; font-family: var(--mono); font-size: 10px; line-height: 1.6; }
+      .checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .checks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
+      .checks strong { color: var(--ink); }
+      .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+      @media (max-width: 1100px) {
+        .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .policy-grid, .implementation { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 28px, 720px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .findings, .current-pattern { grid-template-columns: 1fr; }
+        .finding { min-height: 0; }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .preview-body { padding: 10px; }
+        .account-meta { grid-template-columns: 1fr 1fr; }
+        .security-grid { grid-template-columns: 1fr; }
+        .mini-page { padding: 17px 14px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>
+            OficinaTFE
+            <small>UPC Manresa</small>
+          </span>
+        </div>
+        <span class="proposal-pill"><i></i> Design proposal · new artifact</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Security page · information architecture</p>
+            <h1>Security should explain the account, not every possible recovery path.</h1>
+            <p class="lede">
+              The current page mixes account information, MFA status, device recovery,
+              and password changes into the same two-card grid. The result is an MFA
+              recovery card shown to people who never use MFA, and a password action
+              buried under a title and body about lost devices.
+            </p>
+            <span class="decision">Proposal for review · no production code changed</span>
+          </div>
+          <aside class="hero-note">
+            <strong>Proposed outcome</strong>
+            <p>
+              Password is always its own card. MFA exists only when it is required or
+              already active. Recovery is contextual note inside the MFA card, never a
+              separate card. The page title becomes “Account security”.
+            </p>
+          </aside>
+        </section>
+
+        <div class="metrics" aria-label="Proposal summary">
+          <div class="metric"><span>Account states</span><strong>3</strong><small>no MFA · setup required · protected</small></div>
+          <div class="metric"><span>Always-present actions</span><strong>1</strong><small>change password</small></div>
+          <div class="metric"><span>MFA cards</span><strong>0 / 1</strong><small>hidden when not applicable</small></div>
+          <div class="metric"><span>Page title</span><strong>Security</strong><small>not “multi-factor authentication”</small></div>
+        </div>
+
+        <section class="section" aria-labelledby="findings-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">01 / FINDINGS</span>
+              <h2 id="findings-title">What is wrong today</h2>
+            </div>
+            <p>
+              The issues are in content hierarchy and conditional rendering, not in the
+              underlying security model. The current page is doing too many jobs at once.
+            </p>
+          </div>
+          <div class="findings">
+            <article class="finding">
+              <span class="finding-index">01</span>
+              <h3>Recovery for a feature they do not use</h3>
+              <p>
+                Teachers, students, and accounts without MFA see “Lost a device?” even
+                though MFA is not required and never enrolled. There is nothing to recover.
+              </p>
+              <span class="finding-fix">Hide the MFA card unless required or enabled.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">02</span>
+              <h3>The title does not match the action</h3>
+              <p>
+                The recovery card explains device loss and MFA reset, then offers
+                “Change password.” The button does not belong to the card's subject.
+              </p>
+              <span class="finding-fix">Make password its own card with its own action.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">03</span>
+              <h3>The page is titled MFA</h3>
+              <p>
+                The top bar says “Multi-factor authentication” while the page also
+                contains account details and password access. The page is account security.
+              </p>
+              <span class="finding-fix">Rename the page and label.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">04</span>
+              <h3>Mixed panel grammar</h3>
+              <p>
+                A large facts table is followed by a standard card and a beige recovery
+                card. The layout does not share the directory panel/status/chip rhythm.
+              </p>
+              <span class="finding-fix">Use the shared panel, status, and chip primitives.</span>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="policy-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">02 / PROPOSED POLICY</span>
+              <h2 id="policy-title">State-driven cards</h2>
+            </div>
+            <p>
+              Security actions should be derived from the account state, not rendered
+              uniformly and explained away afterward.
+            </p>
+          </div>
+
+          <div class="policy-grid">
+            <article class="policy-card">
+              <h3>When each card appears</h3>
+              <table class="policy-table">
+                <thead><tr><th>Account state</th><th>Password card</th><th>MFA card</th></tr></thead>
+                <tbody>
+                  <tr><td>No MFA required</td><td>Always shown</td><td><strong>Hidden</strong></td></tr>
+                  <tr><td>MFA required, not enrolled</td><td>Always shown</td><td>Required · start setup</td></tr>
+                  <tr><td>MFA enabled</td><td>Always shown</td><td>Protected · recovery note</td></tr>
+                </tbody>
+              </table>
+              <p class="rule">
+                <strong>Rule:</strong> do not render a card whose only content is an
+                inapplicable recovery path. “Lost a device?” is a note inside the enabled
+                MFA card, not a standalone card for everyone.
+              </p>
+            </article>
+
+            <article class="policy-card">
+              <h3>Copy belongs to the action</h3>
+              <table class="policy-table">
+                <thead><tr><th>Surface</th><th>Title</th><th>Action</th></tr></thead>
+                <tbody>
+                  <tr><td>Always</td><td>Password</td><td>Change password</td></tr>
+                  <tr><td>MFA required</td><td>Multi-factor authentication</td><td>Start MFA setup</td></tr>
+                  <tr><td>MFA active</td><td>Multi-factor authentication</td><td>No action; contact administration if a device is lost</td></tr>
+                </tbody>
+              </table>
+              <p class="rule">
+                <strong>Rule:</strong> the password page’s requirements card keeps its
+                policy copy, but only mentions MFA setup when that step actually applies
+                to the signed-in account.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="preview-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">03 / PREVIEW</span>
+              <h2 id="preview-title">One page, three truthful states</h2>
+            </div>
+            <p>
+              Use the tabs to inspect the proposed page for a teacher, a clerk who must
+              enrol, and an account with MFA already protected.
+            </p>
+          </div>
+
+          <div class="current-pattern">
+            <article class="current-card">
+              <p class="panel-kicker">Current · example</p>
+              <h4>MFA is not required</h4>
+              <p>Teachers and students never use MFA. Clerks only use it when policy activates it.</p>
+            </article>
+            <article class="current-card">
+              <p class="panel-kicker">Current · recovery</p>
+              <h4>Lost a device?</h4>
+              <p>A superuser can reset MFA for an account. The next sign-in asks for a new authenticator.</p>
+              <span class="current-link">Change password</span>
+              <span class="annotation">This card appears for every profile, including accounts that never enrolled in MFA. Its action belongs to the password card.</span>
+            </article>
+          </div>
+
+          <div class="preview-shell preview" id="securityPreview" data-state="teacher">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Account security</h3>
+                <p>Security page · proposed state model</p>
+              </div>
+              <div class="state-tabs" role="group" aria-label="Preview account state">
+                <button type="button" class="is-active" data-state-button="teacher" aria-pressed="true">Teacher · no MFA</button>
+                <button type="button" data-state-button="required" aria-pressed="false">Clerk · setup required</button>
+                <button type="button" data-state-button="protected" aria-pressed="false">Superuser · protected</button>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail" aria-label="Preview navigation">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="UPC" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Home</span>
+                    <span>Security</span>
+                  </nav>
+                  <div class="mini-bottom">E2E User · Sign out</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar"><span>OficinaTFE / <strong>Account security</strong></span><span>CA · E2</span></div>
+                  <div class="mini-page">
+                    <div class="mini-page-title">
+                      <div>
+                        <p class="mini-kicker">Account</p>
+                        <h3>Account security</h3>
+                        <p>Your identity, sign-in methods, and account protections.</p>
+                      </div>
+                    </div>
+
+                    <article class="mini-card account-card">
+                      <div class="account-head">
+                        <span class="account-avatar" id="previewInitials">ET</span>
+                        <div>
+                          <h4 id="previewName">E2E Teacher</h4>
+                          <p id="previewEmail">teacher.e2e@example.com</p>
+                        </div>
+                        <span class="status-badge status-ok" id="previewAccountStatus">Active</span>
+                      </div>
+                      <div class="account-meta">
+                        <div><span class="meta-label">Profiles</span><div class="chips" id="previewProfiles"><span class="chip">Teacher</span></div></div>
+                        <div><span class="meta-label">Roles</span><div class="chips" id="previewRoles"><span class="chip">Degree coordinator</span></div></div>
+                        <div><span class="meta-label">Last sign-in</span><span class="meta-value" id="previewLastSignIn">31 Oct 2026</span></div>
+                        <div><span class="meta-label">MFA</span><span class="meta-value" id="previewMfaSummary">Not used</span></div>
+                      </div>
+                    </article>
+
+                    <div class="security-grid" id="securityGrid">
+                      <article class="mini-card security-card password-card">
+                        <div class="card-head">
+                          <div>
+                            <p class="mini-kicker">Sign-in</p>
+                            <h4>Password</h4>
+                          </div>
+                        </div>
+                        <p>Change your password when needed. Other sessions are revoked after a successful change.</p>
+                        <div class="card-action"><a class="button secondary" href="#password">Change password</a></div>
+                      </article>
+
+                      <article class="mini-card security-card mfa-card">
+                        <div class="card-head">
+                          <div>
+                            <p class="mini-kicker">Sign-in</p>
+                            <h4>Multi-factor authentication</h4>
+                          </div>
+                          <span class="status-badge status-pending" id="previewMfaBadge">Required</span>
+                        </div>
+                        <div class="state-required">
+                          <p>MFA is required for your account. Add the secret to an authenticator application, then confirm a six-digit code.</p>
+                          <div class="card-action"><a class="button secondary" href="#mfa">Start MFA setup</a></div>
+                        </div>
+                        <div class="state-protected">
+                          <p>MFA is active and managed by administration. It can be reset by a superuser if you lose access.</p>
+                          <div class="recovery-note">
+                            <strong>Lost a device?</strong>
+                            <p>Ask a superuser to reset MFA. The next sign-in asks you to enrol a new authenticator.</p>
+                          </div>
+                        </div>
+                      </article>
+                    </div>
+                    <div class="mini-notice"><strong>MFA is not used for this account.</strong> The card is omitted rather than showing an irrelevant recovery action.</div>
+                  </div>
+                </div>
+              </div>
+              <div class="preview-caption">
+                <span><strong>Password</strong> is always present and always owns its action.</span>
+                <span><strong>MFA</strong> appears only when required or enabled.</span>
+                <span><strong>Recovery</strong> is contextual to an active MFA enrolment.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="implementation-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">04 / IMPLEMENTATION</span>
+              <h2 id="implementation-title">What changes in the page</h2>
+            </div>
+            <p>
+              The backend contract remains unchanged. This is a conditional rendering,
+              copy, and layout revision.
+            </p>
+          </div>
+          <div class="implementation">
+            <article class="code-card">
+              <h3>Conditional rules</h3>
+              <p>Keep the same session fields; decide what to render from them.</p>
+              <pre>showMfaCard =
+  user.mfa_required || user.mfa_enabled
+
+showMfaSetup =
+  user.mfa_required && !user.mfa_enabled
+
+showRecoveryNote =
+  user.mfa_enabled
+
+showPasswordCard = true</pre>
+            </article>
+            <article class="policy-card">
+              <h3>Acceptance checks</h3>
+              <ul class="checks">
+                <li><span><strong>No MFA for no-MFA profiles.</strong> Teachers and students see only account information and the Password card.</span></li>
+                <li><span><strong>No dead actions.</strong> “Lost a device?” appears only when MFA is enabled; it never contains a password button.</span></li>
+                <li><span><strong>Password owns its action.</strong> The Password card links to Change password and nothing else.</span></li>
+                <li><span><strong>Page title is accurate.</strong> The top bar says Account security, not Multi-factor authentication.</span></li>
+                <li><span><strong>Shared primitives.</strong> Cards, status badges, chips, and actions use the same panel grammar as the directory.</span></li>
+              </ul>
+            </article>
+          </div>
+          <p class="footer-note">
+            Artifact only. No production page, route, API, or translation has been changed.
+            The current page’s account information remains available; this proposal only
+            changes its presentation and the security-action cards.
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const preview = document.getElementById("securityPreview");
+      const stateButtons = Array.from(document.querySelectorAll("[data-state-button]"));
+      const stateData = {
+        teacher: {
+          name: "E2E Teacher",
+          initials: "ET",
+          email: "teacher.e2e@example.com",
+          profiles: ["Teacher"],
+          roles: ["Degree coordinator"],
+          lastSignIn: "31 Oct 2026",
+          mfaSummary: "Not used",
+          mfaBadge: "Required",
+        },
+        required: {
+          name: "E2E Clerk",
+          initials: "EC",
+          email: "clerk.e2e@example.com",
+          profiles: ["Staff"],
+          roles: ["Clerk administrator"],
+          lastSignIn: "31 Oct 2026",
+          mfaSummary: "Required",
+          mfaBadge: "Required",
+        },
+        protected: {
+          name: "System Administrator",
+          initials: "SA",
+          email: "admin@example.com",
+          profiles: ["Staff"],
+          roles: ["Superuser"],
+          lastSignIn: "31 Oct 2026",
+          mfaSummary: "Protected",
+          mfaBadge: "Protected",
+        },
+      };
+
+      function chips(values) {
+        return values.map((value, index) => `<span class="chip${index === 1 ? " optional" : ""}">${value}</span>`).join("");
+      }
+
+      function setState(state) {
+        const data = stateData[state];
+        preview.dataset.state = state;
+        stateButtons.forEach((button) => {
+          const active = button.dataset.stateButton === state;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        document.getElementById("previewName").textContent = data.name;
+        document.getElementById("previewInitials").textContent = data.initials;
+        document.getElementById("previewEmail").textContent = data.email;
+        document.getElementById("previewLastSignIn").textContent = data.lastSignIn;
+        document.getElementById("previewMfaSummary").textContent = data.mfaSummary;
+        document.getElementById("previewProfiles").innerHTML = chips(data.profiles);
+        document.getElementById("previewRoles").innerHTML = chips(data.roles);
+        const badge = document.getElementById("previewMfaBadge");
+        badge.textContent = data.mfaBadge;
+        badge.className = `status-badge ${state === "protected" ? "status-ok" : "status-pending"}`;
+        document.getElementById("previewMfaSummary").className = "meta-value";
+      }
+
+      stateButtons.forEach((button) => {
+        button.addEventListener("click", () => setState(button.dataset.stateButton));
+      });
+    </script>
+  </body>
+</html>

@@ -113,7 +113,8 @@ function isInputNamed(name: string) {
 
 function isButtonNamed(name: string) {
   return (element: Element | null) =>
-    element instanceof HTMLButtonElement && element.textContent?.trim() === name;
+    element instanceof HTMLButtonElement &&
+    element.textContent?.trim().replace(/^\+\s*/, "") === name;
 }
 
 describe("WP6 role shell, locale switching, keyboard, and accessibility", () => {
@@ -426,12 +427,15 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
     await tabTo(user, isButtonNamed("Degrees"));
     await user.keyboard("{Enter}");
+    await tabTo(user, isButtonNamed("Create"));
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Create Degree" })).toBeInTheDocument();
     await tabTo(user, isInputNamed("code"));
     await user.keyboard("KBD");
     await user.tab();
     expect(document.activeElement).toBe(screen.getByLabelText("Name"));
     await user.keyboard("Keyboard degree");
-    await tabTo(user, isButtonNamed("Save changes"));
+    await tabTo(user, isButtonNamed("Create"));
     await user.keyboard("{Enter}");
 
     await waitFor(() => {

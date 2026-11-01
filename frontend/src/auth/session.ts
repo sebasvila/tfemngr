@@ -6,20 +6,41 @@ export type SessionState = components["schemas"]["SessionState"];
 export type NextStep = components["schemas"]["NextStep"];
 export type UserRead = components["schemas"]["UserRead"];
 export type Role = components["schemas"]["Role"];
+export type ProfileKind = components["schemas"]["PersonRelationship"];
 
 export const sessionQueryKey = ["auth", "session"] as const;
 
-export function nextStepPath(nextStep: NextStep | null | undefined): string {
-  switch (nextStep) {
-    case "CHANGE_PASSWORD":
-      return "/account/password";
-    case "MFA_SETUP":
-      return "/account/mfa";
-    case "MFA_VERIFY":
-      return "/mfa";
-    default:
-      return "/";
+export function safeNextPath(value: string | null | undefined): string {
+  if (value && value.startsWith("/") && !value.startsWith("//")) {
+    return value;
   }
+  return "/";
+}
+
+export function nextStepPath(
+  nextStep: NextStep | null | undefined,
+  nextPath: string | null | undefined = "/",
+): string {
+  const destination = (() => {
+    switch (nextStep) {
+      case "CHANGE_PASSWORD":
+        return "/account/password";
+      case "MFA_SETUP":
+        return "/mfa/setup";
+      case "MFA_VERIFY":
+        return "/mfa";
+      default:
+        return "/";
+    }
+  })();
+  const returnTo = safeNextPath(nextPath);
+  if (destination === "/") {
+    return returnTo;
+  }
+  if (returnTo === "/") {
+    return destination;
+  }
+  return `${destination}?next=${encodeURIComponent(returnTo)}`;
 }
 
 export function hasAdminRole(user: UserRead): boolean {
@@ -49,6 +70,20 @@ const ROLE_ORDER: Role[] = [
   "TEACHER",
   "STUDENT",
 ];
+
+export function enabledProfiles(user: UserRead): ProfileKind[] {
+  const profiles: ProfileKind[] = [];
+  if (user.roles.some((role) => ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"].includes(role))) {
+    profiles.push("STAFF");
+  }
+  if (user.roles.some((role) => ["VICEDEAN", "DEGREE_COORDINATOR", "TEACHER"].includes(role))) {
+    profiles.push("TEACHER");
+  }
+  if (user.roles.includes("STUDENT")) {
+    profiles.push("STUDENT");
+  }
+  return profiles;
+}
 
 export function primaryRole(user: UserRead): Role | null {
   for (const role of ROLE_ORDER) {

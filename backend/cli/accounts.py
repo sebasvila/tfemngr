@@ -17,7 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from backend.config import settings
-from backend.modules.identity.models import RoleAssignment, User, UserStatus
+from backend.modules.identity import repository as identity_repository
+from backend.modules.identity.models import User, UserStatus
 from backend.modules.identity.passwords import verify_password
 from backend.modules.people.models import Person
 from backend.platform.db import Database
@@ -66,19 +67,21 @@ def _relationship(person: Person | None) -> str:
     if person is None:
         return "—"
     relationships: list[str] = []
+    if person.staff is not None:
+        relationships.append("Staff")
     if person.teacher is not None:
         relationships.append("Teacher")
     if person.student is not None:
         relationships.append("Student")
     if person.external_person is not None:
         relationships.append("External")
-    return ", ".join(relationships) if relationships else "Staff"
+    return ", ".join(relationships) if relationships else "—"
 
 
 def _status(user: User) -> str:
     if user.status == UserStatus.DISABLED.value:
         return "disabled"
-    if user.status == UserStatus.PENDING_ACTIVATION.value or not user.password_hash:
+    if user.status == UserStatus.PENDING_FIRST_LOGIN.value or not user.password_hash:
         return "first-login"
     if user.must_change_password:
         return "password-change"
@@ -98,11 +101,7 @@ def load_rows(database: Database) -> list[AccountRow]:
                 select(User).options(selectinload(User.person)).order_by(User.login_id)
             ).all()
         )
-        roles_by_user: dict[str, list[str]] = {}
-        for user_id, role in session.execute(
-            select(RoleAssignment.user_id, RoleAssignment.role).order_by(RoleAssignment.role)
-        ).all():
-            roles_by_user.setdefault(user_id, []).append(role)
+        role_map = identity_repository.roles_for_users(session, [user.id for user in users])
         return [
             AccountRow(
                 login_id=user.login_id,
@@ -110,7 +109,7 @@ def load_rows(database: Database) -> list[AccountRow]:
                 status=_status(user),
                 password=_password_display(user),
                 mfa_enabled=user.mfa_enabled,
-                roles=", ".join(roles_by_user.get(user.id, [])) or "—",
+                roles=", ".join(sorted(role.value for role in role_map.get(user.id, set()))) or "—",
                 relationship=_relationship(user.person),
                 last_login_at=_last_login(user.last_login_at),
                 disabled_reason=user.disabled_reason,

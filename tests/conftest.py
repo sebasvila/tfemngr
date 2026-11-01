@@ -6,6 +6,7 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 
+import pyotp
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -15,8 +16,13 @@ from pydantic import SecretStr
 
 from backend.config import Settings
 from backend.main import create_app
+from backend.modules.identity.bootstrap import bootstrap_superuser
 from backend.platform.db import Database
 from backend.platform.schema import ALEMBIC_INI
+
+SUPERUSER_EMAIL = "admin@example.com"
+SUPERUSER_PASSWORD = "Initial-Horse-Battery-9"
+SUPERUSER_NEW_PASSWORD = "Second-Horse-Battery-10"
 
 os.environ.setdefault("TFEM_ENVIRONMENT", "test")
 os.environ.setdefault("TFEM_SECRET_KEY", "test-only-secret")
@@ -70,3 +76,55 @@ def app(app_settings: Settings) -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
+
+
+def _login(client: TestClient, email: str, password: str) -> None:
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"login_id": email.split("@", 1)[0], "password": password},
+    )
+    assert response.status_code == 200, response.text
+
+
+def _csrf_headers(client: TestClient) -> dict[str, str]:
+    return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
+
+
+@pytest.fixture
+def superuser_client(
+    app: FastAPI,
+    database: Database,
+    app_settings: Settings,
+) -> Iterator[tuple[TestClient, dict[str, str], str]]:
+    parts = ["Administrator"]
+    bootstrap_superuser(
+        database,
+        app_settings,
+        login_id="admin",
+        email=SUPERUSER_EMAIL,
+        first_name=parts[0],
+        last_name=parts[1] if len(parts) > 1 else "Unknown",
+        password=SUPERUSER_PASSWORD,
+    )
+    with TestClient(app) as client:
+        _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = _csrf_headers(client)
+        response = client.post(
+            "/api/v1/auth/change-password",
+            json={
+                "current_password": SUPERUSER_PASSWORD,
+                "new_password": SUPERUSER_NEW_PASSWORD,
+            },
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        response = client.post("/api/v1/auth/mfa/setup", headers=headers)
+        assert response.status_code == 200, response.text
+        secret = str(response.json()["secret"])
+        response = client.post(
+            "/api/v1/auth/mfa/enable",
+            json={"code": pyotp.TOTP(secret).now()},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        yield client, _csrf_headers(client), secret

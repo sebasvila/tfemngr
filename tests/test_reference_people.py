@@ -11,11 +11,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from backend.modules.audit.models import AuditEvent
-from backend.modules.identity.models import RoleAssignment, User, UserStatus
-from backend.modules.identity.passwords import hash_password
+from backend.modules.identity.models import User, UserStatus
 from backend.modules.identity.roles import Role
-from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
+from backend.modules.people.models import ExternalPerson, Person, Staff, Student, Teacher
 from backend.platform.db import Database
+from tests.support import complete_mfa
+from tests.support import create_account as create_profile_account
 
 CLERK_PASSWORD = "Clerk-Horse-Battery-11"
 TEACHER_PASSWORD = "Plain-Horse-Battery-12"
@@ -29,27 +30,13 @@ def create_account(
     roles: tuple[Role, ...],
     status: UserStatus = UserStatus.ACTIVE,
 ) -> str:
-    with database.write_session() as session:
-        person = session.scalar(select(Person).where(Person.email == email))
-        if person is None:
-            person = Person(
-                first_name=email.split("@")[0],
-                last_name="User",
-                email=email,
-            )
-            session.add(person)
-            session.flush()
-        user = User(
-            person_id=person.id,
-            login_id=email.split("@")[0],
-            status=status.value,
-            password_hash=hash_password(password) if status is UserStatus.ACTIVE else None,
-        )
-        session.add(user)
-        session.flush()
-        for role in roles:
-            session.add(RoleAssignment(user_id=user.id, role=role.value))
-        return user.id
+    return create_profile_account(
+        database,
+        email=email,
+        password=password,
+        roles=roles,
+        status=status,
+    )
 
 
 def login(client: TestClient, email: str, password: str) -> None:
@@ -58,6 +45,8 @@ def login(client: TestClient, email: str, password: str) -> None:
         json={"login_id": email.split("@", 1)[0], "password": password},
     )
     assert response.status_code == 200, response.text
+    if response.json().get("next_step") == "MFA_SETUP":
+        complete_mfa(client)
 
 
 def csrf(client: TestClient) -> dict[str, str]:
@@ -442,6 +431,11 @@ def test_people_crud_account_link_validation_and_audit(
         headers=csrf(clerk_client),
     )
     assert rejected_area.status_code == 422
+
+    with database.write_session() as session:
+        ada = session.scalar(select(Person).where(Person.email == "ada@example.com"))
+        assert ada is not None
+        session.add(Staff(person_id=ada.id, status="ACTIVE"))
 
     updated_teacher = clerk_client.patch(
         f"/api/v1/teachers/{teacher['id']}",

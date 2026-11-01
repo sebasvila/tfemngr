@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Directory table style proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --surface-3: #f1eadc;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+
+        /* Proposed table tokens */
+        --type-table-primary: 14px;
+        --type-table-body: 13px;
+        --type-table-meta: 12px;
+        --type-table-header: 11px;
+        --type-table-chip: 12px;
+        --type-table-control: 12px;
+        --weight-body: 400;
+        --weight-label: 600;
+        --weight-strong: 700;
+        --control-sm: 32px;
+        --control-md: 40px;
+        --pad-control-sm: 12px;
+        --pad-control-md: 16px;
+        --pad-chip: 8px;
+        --row-hover: #f8f2e5;
+        --row-focus: #f1e5d1;
+        --row-cell-pad-y: 10px;
+        --table-chip-height: 22px;
+        --chip-surface: #fffdf8;
+        --chip-line: #c9c0ae;
+      }
+
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select, textarea { font: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 900px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 72px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
+      h4 { margin-bottom: 4px; font-size: 17px; line-height: 1.15; }
+      p { color: var(--muted); }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-dark); }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+
+      main { padding: 62px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .55fr); gap: 44px; align-items: end; padding-bottom: 52px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 710px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 0 0 52px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 17px 18px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+      .section { padding: 46px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
+      .section-head p { max-width: 560px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .findings { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+      .finding { display: flex; min-height: 220px; flex-direction: column; padding: 17px 16px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .finding .finding-index { color: var(--clay); font-family: var(--mono); font-size: 10px; }
+      .finding h3 { margin: 17px 0 8px; font-size: 18px; }
+      .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
+      .finding .finding-fix { margin-top: auto; padding-top: 13px; color: var(--ink-3); font-size: 11px; font-weight: 700; line-height: 1.45; }
+
+      .policy-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 14px; }
+      .policy-card { padding: 20px 21px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .policy-card h3 { font-size: 20px; }
+      .policy-card > p:last-child { margin-bottom: 0; }
+      .policy-card .rule { margin: 13px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+      .policy-card .rule strong { color: var(--ink); }
+
+      .token-table, .policy-table { width: 100%; border-collapse: collapse; font-size: var(--type-table-body); }
+      .token-table th, .policy-table th { padding: 8px 9px; border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+      .token-table td, .policy-table td { padding: 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .token-table tr:last-child td, .policy-table tr:last-child td { border-bottom: 0; }
+      .token-table code, .policy-table code { color: var(--accent-dark); font-family: var(--mono); font-size: 11px; }
+      .token-table small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+      .type-specimen { display: flex; align-items: baseline; gap: 10px; }
+      .type-specimen .sample { color: var(--ink); }
+      .type-specimen .sample.primary { font-size: var(--type-table-primary); font-weight: var(--weight-strong); }
+      .type-specimen .sample.body { font-size: var(--type-table-body); }
+      .type-specimen .sample.meta { color: var(--muted); font-size: var(--type-table-meta); }
+      .type-specimen .sample.header { color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .08em; text-transform: uppercase; }
+      .type-specimen .sample.chip { font-size: var(--type-table-chip); font-weight: var(--weight-label); }
+
+      .preview-shell { margin-top: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .preview-toolbar h3 { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .preview-toolbar p { margin: 3px 0 0; font-size: 12px; }
+      .toolbar-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+      .segmented { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .segmented button, .demo-toolbar button { min-height: var(--control-sm); padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-size: var(--type-table-control); font-weight: var(--weight-label); }
+      .segmented button.is-active { background: var(--ink); color: var(--surface); }
+      .demo-toolbar { display: inline-flex; align-items: center; gap: 6px; }
+      .demo-toolbar button { border: 1px solid var(--line); background: var(--surface); }
+      .demo-toolbar button:hover { background: var(--surface-2); color: var(--ink); }
+      .preview-body { overflow: auto; padding: 17px; }
+      .table-caption { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 10px; }
+      .table-caption strong { color: var(--ink); font-size: 14px; }
+      .table-caption span { color: var(--muted); font-size: 12px; }
+      .filter-row { display: grid; grid-template-columns: minmax(180px, 1fr) 155px 155px auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+      .filter-row label { display: grid; gap: 5px; color: var(--ink); font-size: 11px; font-weight: 700; }
+      .filter-row input, .filter-row select { min-height: var(--control-md); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-body); }
+      .filter-row button { min-height: var(--control-md); padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 4px; background: transparent; color: var(--ink); font-size: var(--type-table-control); font-weight: var(--weight-label); }
+      .filter-row button:hover { background: var(--surface-2); }
+      .demo-table { width: 100%; border-collapse: collapse; font-size: var(--type-table-body); line-height: 1.4; }
+      .demo-table th { padding: 10px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+      .demo-table td { padding: var(--row-cell-pad-y) 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+      .demo-table tbody tr:first-child td { border-top: 1px solid var(--line); }
+      .demo-table tbody tr:hover td { background: var(--row-hover); }
+      .demo-table tbody tr:focus-within td, .demo-table tbody tr.is-focus td { background: var(--row-focus); }
+      .demo-table tbody tr:focus-within td:first-child, .demo-table tbody tr.is-focus td:first-child { box-shadow: inset 3px 0 0 var(--clay); }
+      .person-name { display: block; color: var(--ink); font-size: var(--type-table-primary); font-weight: var(--weight-strong); line-height: 1.25; }
+      .person-email, .person-login { display: block; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-body); line-height: 1.4; }
+      .person-login { margin-top: 1px; font-family: var(--mono); font-size: 11px; }
+      .cell-stack { display: grid; gap: 4px; justify-items: start; }
+      .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .demo-chip { display: inline-flex; align-items: center; min-height: var(--table-chip-height); padding: 0 var(--pad-chip); border: 1px solid var(--chip-line); border-radius: 4px; background: var(--chip-surface); color: var(--ink-3); font-size: var(--type-table-chip); font-weight: var(--weight-label); line-height: 1.15; white-space: nowrap; }
+      .demo-chip-baseline { border-color: var(--line-strong); background: var(--surface); }
+      .demo-chip-optional { border-color: #8bb8d8; background: var(--accent-soft); color: var(--accent-dark); }
+      .demo-status { display: inline-flex; align-items: center; min-height: var(--table-chip-height); padding: 0 var(--pad-chip); border: 1px solid transparent; border-radius: 4px; font-size: var(--type-table-chip); font-weight: var(--weight-label); line-height: 1.15; white-space: nowrap; }
+      .demo-status-ok { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
+      .demo-status-pending { border-color: #dcc78e; background: var(--amber-soft); color: var(--amber); }
+      .demo-status-disabled { border-color: #d9aab1; background: var(--danger-soft); color: var(--danger); }
+      .demo-status-neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+      .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+      .row-btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-sm); padding: 0 var(--pad-control-sm); border: 1px solid var(--line-strong); border-radius: 4px; background: transparent; color: var(--ink); font-size: var(--type-table-control); font-weight: var(--weight-label); white-space: nowrap; }
+      .row-btn:hover { background: var(--surface-2); }
+      .row-more { width: var(--control-sm); padding: 0; border-color: transparent; color: var(--muted); font-weight: 700; letter-spacing: .08em; }
+      .row-more:hover { border-color: var(--line); background: var(--surface); color: var(--ink); }
+      .row-date { color: var(--muted); font-size: var(--type-table-body); }
+      .demo-note { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .demo-note span { display: inline-flex; align-items: center; gap: 5px; }
+      .demo-note strong { color: var(--ink-3); }
+
+      /* Current-state variant inside the preview. */
+      .preview.is-current .demo-table { font-size: 12px; }
+      .preview.is-current .demo-table th { padding: 9px 8px; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+      .preview.is-current .demo-table td { padding: 10px 8px; }
+      .preview.is-current .person-name { font-size: 12px; font-weight: 750; }
+      .preview.is-current .person-email, .preview.is-current .person-login { font-size: 10px; }
+      .preview.is-current .person-login { font-size: 9px; }
+      .preview.is-current .demo-chip { min-height: 18px; padding: 2px 4px; border-color: var(--line); background: var(--surface-2); font-size: 9px; font-weight: 750; }
+      .preview.is-current .demo-chip-baseline { border-color: var(--line); background: transparent; }
+      .preview.is-current .demo-status { min-height: 18px; padding: 3px 6px; border: 0; font-size: 9px; font-weight: 800; letter-spacing: .025em; }
+      .preview.is-current .demo-status::before { content: ""; width: 5px; height: 5px; margin-right: 4px; border-radius: 50%; background: currentColor; }
+      .preview.is-current .row-btn { min-height: 28px; padding: 4px 7px; border-color: var(--line); font-size: 10px; font-weight: 750; }
+      .preview.is-current .row-more { width: 28px; padding: 0; }
+      .preview.is-current .row-date { font-size: 11px; }
+
+      .implementation { display: grid; grid-template-columns: .9fr 1.1fr; gap: 14px; }
+      .code-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--ink); }
+      .code-card h3 { color: var(--surface); font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .code-card p { color: #b5c3c2; font-size: 12px; }
+      .code-card pre { overflow: auto; margin: 12px 0 0; padding: 13px; border: 1px solid rgb(255 253 248 / 14%); border-radius: 4px; background: rgb(255 253 248 / 6%); color: #e3ecea; font-family: var(--mono); font-size: 10px; line-height: 1.6; }
+      .checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .checks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
+      .checks strong { color: var(--ink); }
+      .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+      @media (max-width: 1100px) {
+        .findings { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .finding:nth-child(n + 4) { min-height: 180px; }
+        .policy-grid, .implementation { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 28px, 720px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .findings { grid-template-columns: 1fr; }
+        .finding { min-height: 0; }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .preview-body { padding: 12px; }
+        .filter-row { grid-template-columns: 1fr 1fr; }
+        .filter-row label:first-child { grid-column: 1 / -1; }
+        .demo-table { min-width: 720px; }
+        .table-caption { align-items: flex-start; flex-direction: column; gap: 3px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>
+            OficinaTFE
+            <small>UPC Manresa</small>
+          </span>
+        </div>
+        <span class="proposal-pill"><i></i> Design proposal · new artifact</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Directory table · visual system</p>
+            <h1>A calmer, more legible directory table.</h1>
+            <p class="lede">
+              The table is the main working surface of the directory. It should read as one
+              controlled system — not a collection of chips, badges, buttons, and browser
+              defaults at slightly different sizes. This proposal defines the type, spacing,
+              status, action, and focus rules that make the table feel intentional.
+            </p>
+            <span class="decision">Proposal for review · no production code changed</span>
+          </div>
+          <aside class="hero-note">
+            <strong>What this fixes</strong>
+            <p>
+              Five visible inconsistencies: a mixed type scale, irregular control paddings,
+              decorative status dots, competing blue action emphasis, and low-contrast
+              responsibility chips when a row is focused.
+            </p>
+          </aside>
+        </section>
+
+        <div class="metrics" aria-label="Proposal summary">
+          <div class="metric"><span>Type roles</span><strong>5</strong><small>one table scale, 13 px minimum</small></div>
+          <div class="metric"><span>Control heights</span><strong>32 / 40</strong><small>row / page rhythm</small></div>
+          <div class="metric"><span>Blue fills</span><strong>1</strong><small>page primary action only</small></div>
+          <div class="metric"><span>Focus treatment</span><strong>Row + chip</strong><small>independent contrast layers</small></div>
+        </div>
+
+        <section class="section" aria-labelledby="audit-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">01 / CURRENT STATE</span>
+              <h2 id="audit-title">What is inconsistent today</h2>
+            </div>
+            <p>
+              The problems are not individual mistakes. They come from styling each
+              element locally instead of assigning it a role in a shared table grammar.
+            </p>
+          </div>
+          <div class="findings">
+            <article class="finding">
+              <span class="finding-index">01</span>
+              <h3>Several type scales</h3>
+              <p>
+                Headers, names, metadata, status text, chips, and actions move between
+                approximately 9, 10, 11, 12, and 13 px, with 750 and 800 weights added.
+                The eye has to re-learn the hierarchy in every cell.
+              </p>
+              <span class="finding-fix">Fix: one five-role table scale.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">02</span>
+              <h3>Uneven internal padding</h3>
+              <p>
+                Buttons use 5 × 9 px, badges 4 × 7 px, chips 3 × 5 px, and selects
+                8 × 10 px. Similar-looking objects have different optical weight and
+                hit-area rhythm.
+              </p>
+              <span class="finding-fix">Fix: paired 32 / 40 px control heights.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">03</span>
+              <h3>Decorative status dot</h3>
+              <p>
+                The dot looks like an online presence indicator, but it does not encode
+                a separate state. It competes with the status text and adds visual noise
+                without meaning.
+              </p>
+              <span class="finding-fix">Fix: text + tint + border; no dot.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">04</span>
+              <h3>Competing action emphasis</h3>
+              <p>
+                The page-level Add person action is blue, but row actions and adjacent
+                controls have inconsistent fills and borders. There is no clear rule for
+                what deserves the strongest emphasis.
+              </p>
+              <span class="finding-fix">Fix: one action hierarchy per surface.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">05</span>
+              <h3>Focus washes out chips</h3>
+              <p>
+                When a row is hovered or receives keyboard focus through its actions,
+                the row wash and transparent responsibility chips become nearly the
+                same value. The labels stop separating from the row.
+              </p>
+              <span class="finding-fix">Fix: opaque chips + a stronger row focus layer.</span>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="policy-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">02 / DESIGN POLICY</span>
+              <h2 id="policy-title">One table grammar</h2>
+            </div>
+            <p>
+              Every table element gets a role. If a new element does not fit one of these
+              roles, it should not invent a new size or padding.
+            </p>
+          </div>
+
+          <div class="policy-grid">
+            <article class="policy-card">
+              <h3>Type roles</h3>
+              <p>
+                The table uses the UI sans only. The serif remains for page-level titles;
+                mono remains for technical identifiers. Five roles are enough.
+              </p>
+              <table class="token-table">
+                <thead>
+                  <tr><th>Role</th><th>Specimen</th><th>Size / weight</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Primary cell</strong><small>Person name</small></td>
+                    <td><span class="type-specimen"><span class="sample primary">Elena Bosch</span></span></td>
+                    <td><code>14 / 700</code><small>line-height 1.25</small></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Body</strong><small>Dates, cell values</small></td>
+                    <td><span class="type-specimen"><span class="sample body">31 Oct 2026</span></span></td>
+                    <td><code>13 / 400</code><small>line-height 1.4</small></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Metadata</strong><small>Email, login, reason</small></td>
+                    <td><span class="type-specimen"><span class="sample meta">elena@example.com</span></span></td>
+                    <td><code>12 / 400</code><small>muted colour</small></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Chip / status</strong><small>Profiles, roles, state</small></td>
+                    <td><span class="type-specimen"><span class="sample chip">Teacher</span><span class="sample chip">Active</span></span></td>
+                    <td><code>12 / 600</code><small>line-height 1.15</small></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Column header</strong><small>Table headings</small></td>
+                    <td><span class="type-specimen"><span class="sample header">Responsibilities</span></span></td>
+                    <td><code>11 / 700</code><small>tracking .08em; uppercase</small></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="rule"><strong>Rule:</strong> no table text below 12 px; 11 px is reserved for uppercase column headers and labels. Do not introduce 750 or 800 weights inside the table.</p>
+            </article>
+
+            <article class="policy-card">
+              <h3>Control rhythm</h3>
+              <p>
+                Heights and horizontal padding move in pairs. Small row controls are
+                shorter than page controls, but share the same radius and font role.
+              </p>
+              <table class="token-table">
+                <thead>
+                  <tr><th>Control</th><th>Height</th><th>Horizontal padding</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Row action</td><td><code>32</code></td><td><code>12</code></td></tr>
+                  <tr><td>Status / chip</td><td><code>22</code></td><td><code>8</code></td></tr>
+                  <tr><td>Filter field / page button</td><td><code>40</code></td><td><code>16</code></td></tr>
+                  <tr><td>Table cell</td><td><code>—</code></td><td><code>10 / 12</code></td></tr>
+                </tbody>
+              </table>
+              <p class="rule"><strong>Rule:</strong> chips, status badges, and row buttons all use a 4 px radius. No pill shapes in the table. Mobile row actions grow to 44 px; desktop stays compact.</p>
+            </article>
+          </div>
+
+          <div class="policy-grid" style="margin-top: 14px">
+            <article class="policy-card">
+              <h3>Status and responsibility labels</h3>
+              <div class="chips" aria-label="Status examples">
+                <span class="demo-status demo-status-ok">Active</span>
+                <span class="demo-status demo-status-pending">First login pending</span>
+                <span class="demo-status demo-status-disabled">Disabled</span>
+              </div>
+              <p style="margin-top: 13px; margin-bottom: 10px">
+                Status is text plus a tinted surface and a fine border. The decorative
+                dot is removed because it does not encode a second state.
+              </p>
+              <div class="chips" aria-label="Responsibility examples">
+                <span class="demo-chip demo-chip-baseline">Clerk</span>
+                <span class="demo-chip demo-chip-baseline">Teacher</span>
+                <span class="demo-chip demo-chip-optional">Degree coordinator · GINF</span>
+              </div>
+              <p class="rule">
+                <strong>Responsibility rule:</strong> baseline roles use an opaque
+                outline chip; optional roles use an opaque blue-tinted chip. Chips never
+                rely on the row wash for contrast. Scopes are appended as plain text on
+                the same chip.
+              </p>
+            </article>
+
+            <article class="policy-card">
+              <h3>Action hierarchy</h3>
+              <table class="policy-table">
+                <thead><tr><th>Level</th><th>Use</th><th>Treatment</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Primary</strong></td><td>Add person</td><td>Solid blue, one per page header</td></tr>
+                  <tr><td><strong>Secondary</strong></td><td>Apply filters, Edit</td><td>Surface / transparent with hairline</td></tr>
+                  <tr><td><strong>Quiet</strong></td><td>Row overflow</td><td>Icon button, transparent until hover</td></tr>
+                  <tr><td><strong>Destructive</strong></td><td>Disable sign-in, remove role</td><td>Danger text in menu, never blue fill</td></tr>
+                </tbody>
+              </table>
+              <p class="rule"><strong>Rule:</strong> blue fill is a page-level signal. It does not repeat inside table rows. Row actions remain neutral so the person data — not the chrome — is the visual focus.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="preview-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">03 / PREVIEW</span>
+              <h2 id="preview-title">Try the table</h2>
+            </div>
+            <p>
+              Switch between the current treatment and the proposed one. The focus button
+              pins a row state so the responsibility-chip contrast can be inspected.
+            </p>
+          </div>
+
+          <div class="preview-shell preview" id="preview">
+            <div class="preview-toolbar">
+              <div>
+                <h3>People &amp; access</h3>
+                <p>Directory table · sample data</p>
+              </div>
+              <div class="toolbar-controls">
+                <div class="segmented" role="group" aria-label="Preview style">
+                  <button type="button" class="is-active" data-preview-mode="proposed" aria-pressed="true">Proposed</button>
+                  <button type="button" data-preview-mode="current" aria-pressed="false">Current</button>
+                </div>
+                <div class="demo-toolbar">
+                  <button type="button" id="focusRow" aria-pressed="false">Show row focus</button>
+                </div>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="table-caption">
+                <strong>People (4)</strong>
+                <span>Desktop table · 13 px body / 11 px headers · 10 px cell rhythm</span>
+              </div>
+              <div class="filter-row" aria-label="Directory filters">
+                <label>Search<input type="search" placeholder="Name, email, login or registrar" /></label>
+                <label>Relationship<select><option>All relationships</option><option>Teacher</option><option>Student</option><option>Staff</option><option>External</option></select></label>
+                <label>Access<select><option>All access states</option><option>Active</option><option>Disabled</option><option>No account</option></select></label>
+                <button type="button">Apply</button>
+              </div>
+              <table class="demo-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Person</th>
+                    <th scope="col">Profiles &amp; access</th>
+                    <th scope="col">Responsibilities</th>
+                    <th scope="col">Last sign-in</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="person-name">Elena Bosch</span><span class="person-email">elena@example.com</span></td>
+                    <td><div class="cell-stack"><div class="chips"><span class="demo-chip">External</span></div><span class="demo-status demo-status-neutral">No account</span></div></td>
+                    <td><div class="chips"><span class="demo-chip demo-chip-baseline">No responsibilities</span></div></td>
+                    <td><span class="row-date">Never</span></td>
+                    <td><div class="row-actions"><button class="row-btn" type="button">Edit</button><button class="row-more row-btn" type="button" aria-label="More actions for Elena Bosch">···</button></div></td>
+                  </tr>
+                  <tr id="focusTarget">
+                    <td><span class="person-name">E2E Teacher</span><span class="person-email">teacher.e2e@example.com</span><span class="person-login">teacher.e2e</span></td>
+                    <td><div class="cell-stack"><div class="chips"><span class="demo-chip">Teacher</span></div><span class="demo-status demo-status-ok">Active</span></div></td>
+                    <td><div class="chips"><span class="demo-chip demo-chip-baseline">Teacher</span><span class="demo-chip demo-chip-optional">Degree coordinator · GINF</span></div></td>
+                    <td><span class="row-date">29 Oct 2026</span></td>
+                    <td><div class="row-actions"><button class="row-btn" type="button">Edit</button><button class="row-more row-btn" type="button" aria-label="More actions for E2E Teacher">···</button></div></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person-name">Multi Profile</span><span class="person-email">multi.profile2@example.com</span><span class="person-login">multi.profile2</span></td>
+                    <td><div class="cell-stack"><div class="chips"><span class="demo-chip">Staff</span><span class="demo-chip">Teacher</span></div><span class="demo-status demo-status-ok">Active</span></div></td>
+                    <td><div class="chips"><span class="demo-chip demo-chip-baseline">Clerk</span><span class="demo-chip demo-chip-baseline">Teacher</span></div></td>
+                    <td><span class="row-date">30 Oct 2026</span></td>
+                    <td><div class="row-actions"><button class="row-btn" type="button">Edit</button><button class="row-more row-btn" type="button" aria-label="More actions for Multi Profile">···</button></div></td>
+                  </tr>
+                  <tr>
+                    <td><span class="person-name">E2E Student</span><span class="person-email">student.e2e@example.com</span><span class="person-login">student.e2e</span></td>
+                    <td><div class="cell-stack"><div class="chips"><span class="demo-chip">Student</span></div><span class="demo-status demo-status-disabled">Disabled</span></div></td>
+                    <td><div class="chips"><span class="demo-chip demo-chip-baseline">Student</span></div></td>
+                    <td><span class="row-date">Never</span></td>
+                    <td><div class="row-actions"><button class="row-btn" type="button">Edit</button><button class="row-more row-btn" type="button" aria-label="More actions for E2E Student">···</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="demo-note">
+                <span><strong>Profile labels</strong> identify only active profiles.</span>
+                <span><strong>Baseline</strong> chips are neutral; <strong>optional</strong> chips are tinted.</span>
+                <span><strong>Focus</strong> uses the row wash plus an inset clay rule.</span>
+                <span><strong>Density</strong> comes from 10 px cell rhythm, not smaller text.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="implementation-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">04 / IMPLEMENTATION</span>
+              <h2 id="implementation-title">What changes in the stylesheet</h2>
+            </div>
+            <p>
+              These are token and class-level changes. Page layout and table information
+              architecture stay as they are.
+            </p>
+          </div>
+          <div class="implementation">
+            <article class="code-card">
+              <h3>Table tokens</h3>
+              <p>Add a small set of tokens to the shared stylesheet instead of per-cell font sizes.</p>
+              <pre>:root {
+  --type-table-primary: 14px;
+  --type-table-body: 13px;
+  --type-table-meta: 12px;
+  --type-table-header: 11px;
+  --type-chip: 12px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --row-hover: #f8f2e5;
+  --row-focus: #f1e5d1;
+  --row-cell-pad-y: 10px;
+  --table-chip-height: 22px;
+}</pre>
+            </article>
+            <article class="policy-card">
+              <h3>Acceptance checks</h3>
+              <ul class="checks">
+                <li><span><strong>One type role per element.</strong> Table body never drops below 13 px; headers stay at 11 px.</span></li>
+                <li><span><strong>One control rhythm.</strong> Row buttons, chips, and statuses share the 4 px radius and the 32 / 22 px height pair.</span></li>
+                <li><span><strong>Comfortable density.</strong> Table cells use 10 px vertical / 12 px horizontal padding and 22 px table chips; row height comes from content, not compressed text.</span></li>
+                <li><span><strong>No status dot.</strong> The status badge is a text label with a tinted surface and fine border.</span></li>
+                <li><span><strong>No blue row actions.</strong> Blue is reserved for page-level primary actions; rows use neutral and quiet treatments.</span></li>
+                <li><span><strong>Chips survive focus.</strong> Responsibility and profile chips use opaque surfaces and remain legible against the focus wash.</span></li>
+                <li><span><strong>Keyboard focus remains visible.</strong> The row receives a focus wash and a 3 px inset clay rule; action buttons keep the standard focus ring.</span></li>
+              </ul>
+            </article>
+          </div>
+          <p class="footer-note">
+            Artifact only. This proposal has not changed production code. It should be
+            reviewed together with the shared frontend style guide before implementation.
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const preview = document.getElementById("preview");
+      const modeButtons = Array.from(document.querySelectorAll("[data-preview-mode]"));
+      const focusButton = document.getElementById("focusRow");
+      const focusTarget = document.getElementById("focusTarget");
+
+      function setMode(mode) {
+        const isCurrent = mode === "current";
+        preview.classList.toggle("is-current", isCurrent);
+        if (isCurrent) setFocus(false);
+        modeButtons.forEach((button) => {
+          const active = button.dataset.previewMode === mode;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      function setFocus(value) {
+        focusTarget.classList.toggle("is-focus", value);
+        focusButton.setAttribute("aria-pressed", String(value));
+        focusButton.textContent = value ? "Clear row focus" : "Show row focus";
+      }
+
+      modeButtons.forEach((button) => {
+        button.addEventListener("click", () => setMode(button.dataset.previewMode));
+      });
+      focusButton.addEventListener("click", () => {
+        setFocus(focusButton.getAttribute("aria-pressed") !== "true");
+      });
+    </script>
+  </body>
+</html>

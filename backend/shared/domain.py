@@ -12,6 +12,15 @@ class RecordStatus(StrEnum):
     DISABLED = "DISABLED"
 
 
+class ProfileKind(StrEnum):
+    """The four institutional profiles a Person may hold."""
+
+    STAFF = "STAFF"
+    TEACHER = "TEACHER"
+    STUDENT = "STUDENT"
+    EXTERNAL = "EXTERNAL"
+
+
 class DegreeLevel(StrEnum):
     """Supported study-programme levels."""
 

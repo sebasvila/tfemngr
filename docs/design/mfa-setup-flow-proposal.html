@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Forced MFA setup flow design record</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select, textarea { font: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 920px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 72px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
+      h4 { margin-bottom: 4px; font-size: 17px; line-height: 1.15; }
+      p { color: var(--muted); }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-dark); }
+      code { font-family: var(--mono); }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+
+      main { padding: 62px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .55fr); gap: 44px; align-items: end; padding-bottom: 52px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 760px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 0 0 52px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 17px 18px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+      .section { padding: 46px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
+      .section-head p { max-width: 620px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+
+      .flow-map { display: flex; align-items: stretch; gap: 0; overflow: auto; padding: 11px 0 15px; }
+      .flow-node { min-width: 155px; padding: 14px 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .flow-node + .flow-node { margin-left: 31px; position: relative; }
+      .flow-node + .flow-node::before { content: "→"; position: absolute; left: -24px; top: 50%; color: var(--line-strong); font-size: 17px; transform: translateY(-50%); }
+      .flow-node .node-label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .flow-node strong { display: block; color: var(--ink); font-size: 12px; line-height: 1.35; }
+      .flow-node small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+      .flow-node.is-problem { border-color: #d8b4a8; background: #fff9f5; box-shadow: inset 3px 0 0 var(--clay); }
+      .flow-node.is-problem .node-label { color: var(--clay); }
+
+      .findings { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+      .finding { display: flex; min-height: 218px; flex-direction: column; padding: 17px 16px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .finding-index { color: var(--clay); font-family: var(--mono); font-size: 10px; }
+      .finding h3 { margin: 17px 0 8px; font-size: 18px; }
+      .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
+      .finding-fix { margin-top: auto; padding-top: 13px; color: var(--ink-3); font-size: 11px; font-weight: 700; line-height: 1.45; }
+
+      .evidence-table, .route-table, .copy-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; }
+      .evidence-table th, .route-table th, .copy-table th { padding: 8px 9px; border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+      .evidence-table td, .route-table td, .copy-table td { padding: 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .evidence-table tr:last-child td, .route-table tr:last-child td, .copy-table tr:last-child td { border-bottom: 0; }
+      .evidence-table code, .route-table code, .copy-table code { color: var(--accent-dark); font-size: 10px; }
+      .evidence-table strong, .route-table strong, .copy-table strong { color: var(--ink); }
+
+      .policy-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 14px; }
+      .policy-card { padding: 20px 21px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .policy-card h3 { font-size: 20px; }
+      .policy-card > p:last-child { margin-bottom: 0; }
+      .policy-card .rule { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+      .policy-card .rule strong { color: var(--ink); }
+
+      .step-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .step-card { position: relative; padding: 19px 18px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .step-card::before { content: counter(step); counter-increment: step; position: absolute; top: 17px; right: 17px; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--clay-soft); color: var(--clay); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+      .step-cards { counter-reset: step; }
+      .step-card h3 { max-width: 80%; font-size: 20px; }
+      .step-card p { margin-bottom: 0; font-size: 12px; line-height: 1.6; }
+      .step-card .step-meta { display: block; margin-bottom: 20px; color: var(--clay); font-family: var(--mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+
+      .preview-shell { margin-top: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .preview-toolbar h3 { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .preview-toolbar p { margin: 3px 0 0; font-size: 12px; }
+      .flow-tabs { display: inline-flex; flex-wrap: wrap; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .flow-tabs button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 650; }
+      .flow-tabs button.is-active { background: var(--ink); color: var(--surface); }
+      .preview-body { padding: 18px; background: var(--paper); }
+      .gate-frame { overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 7px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .gate-topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 51px; padding: 0 20px; border-top: 2px solid var(--corporate); border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 10px; }
+      .gate-brand { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 800; }
+      .gate-brand img { width: 26px; height: 26px; object-fit: contain; }
+      .gate-brand small { display: block; margin-top: 1px; color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .gate-topbar .gate-account { display: flex; align-items: center; gap: 12px; }
+      .gate-topbar .gate-account strong { color: var(--ink); }
+      .gate-body { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(0, 1fr); gap: 0; min-height: 410px; }
+      .gate-intro { padding: 32px 27px; border-right: 1px solid var(--line); background: var(--surface-2); }
+      .gate-intro .eyebrow { margin-bottom: 12px; font-size: 9px; }
+      .gate-intro h3 { margin-bottom: 10px; font-size: clamp(25px, 3vw, 35px); line-height: 1.03; }
+      .gate-intro p { margin-bottom: 0; font-size: 12px; line-height: 1.65; }
+      .gate-card { display: flex; flex-direction: column; padding: 32px 30px; }
+      .gate-card-heading { margin-bottom: 15px; }
+      .gate-card-heading .mini-kicker { margin: 0 0 6px; color: var(--clay); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .gate-card-heading h4 { margin: 0; font-family: var(--serif); font-size: clamp(25px, 3vw, 34px); line-height: 1.03; }
+      .gate-card-heading p { margin: 9px 0 0; font-size: 12px; line-height: 1.6; }
+      .gate-card > p { font-size: 12px; line-height: 1.65; }
+      .gate-card .button { min-height: 40px; padding: 0 15px; font-size: 12px; }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 4px; background: var(--accent); color: #fff; font: inherit; font-size: 12px; font-weight: 650; text-decoration: none; }
+      .button:hover { background: var(--accent-dark); color: #fff; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.secondary:hover { background: var(--surface-2); color: var(--ink); }
+      .button.ghost { min-height: 32px; padding: 0 4px; border-color: transparent; background: transparent; color: var(--accent); }
+      .button.ghost:hover { background: transparent; color: var(--accent-dark); text-decoration: underline; }
+      .gate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 22px; }
+      .gate-actions .button:first-child { margin-right: auto; }
+      .gate-actions .signout-link { color: var(--muted); font-size: 11px; }
+      .checklist { display: grid; gap: 8px; margin: 17px 0 0; padding: 0; list-style: none; }
+      .checklist li { position: relative; padding-left: 20px; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
+      .checklist li::before { content: ""; position: absolute; top: .5em; left: 0; width: 8px; height: 8px; border: 1px solid var(--accent); border-radius: 50%; background: var(--accent-soft); }
+      .stepper { display: grid; gap: 0; margin: 27px 0 0; padding: 0; list-style: none; }
+      .stepper li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 9px; align-items: start; padding: 0 0 21px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+      .stepper li::before { content: ""; position: absolute; top: 24px; bottom: 0; left: 11px; width: 1px; background: var(--line); }
+      .stepper li:last-child { padding-bottom: 0; }
+      .stepper li:last-child::before { display: none; }
+      .stepper li .step-dot { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 700; }
+      .stepper li strong { display: block; margin: 1px 0 2px; color: var(--ink-3); font-size: 11px; }
+      .stepper li.is-done .step-dot { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
+      .stepper li.is-done strong { color: var(--ok); }
+      .stepper li.is-current .step-dot { border-color: #d8b4a8; background: var(--clay-soft); color: var(--clay); }
+      .stepper li.is-current strong { color: var(--clay); }
+      .qr-row { display: grid; grid-template-columns: 142px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; padding: 15px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
+      .qr-box { display: grid; place-items: center; width: 142px; height: 142px; padding: 9px; border: 1px solid var(--line-strong); border-radius: 4px; background: #fff; }
+      .qr-box svg { display: block; width: 100%; height: 100%; }
+      .manual-key { min-width: 0; }
+      .manual-key .mini-kicker { margin: 0 0 6px; color: var(--clay); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .manual-key h5 { margin: 0 0 7px; font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: 0; }
+      .manual-key p { margin: 0; font-size: 11px; line-height: 1.55; }
+      .key-line { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 11px; }
+      .key-line code { padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 11px; letter-spacing: .06em; }
+      .copy-status { color: var(--ok); font-size: 10px; }
+      .security-note { margin-top: 16px; padding: 10px 11px; border-left: 2px solid var(--line-strong); background: var(--surface-2); color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .security-note strong { color: var(--ink-3); }
+      .code-field { display: grid; gap: 6px; max-width: 260px; margin-top: 19px; }
+      .code-field label { color: var(--ink-3); font-size: 11px; font-weight: 700; }
+      .code-field input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font-family: var(--mono); font-size: 18px; letter-spacing: .18em; }
+      .code-field small { color: var(--muted); font-size: 10px; line-height: 1.45; }
+      .form-error { margin-top: 12px; padding: 9px 10px; border: 1px solid #e1b8bd; border-radius: 4px; background: var(--danger-soft); color: var(--danger); font-size: 11px; line-height: 1.45; }
+      .done-mark { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 18px; border: 1px solid #b9d8c3; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: 22px; font-weight: 800; }
+      .done-copy { margin-top: 10px; padding: 12px 13px; border-left: 2px solid #b9d8c3; background: var(--ok-soft); color: var(--ink-3); font-size: 12px; line-height: 1.55; }
+      .preview-caption { display: flex; flex-wrap: wrap; gap: 9px 18px; margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+      .preview-caption span { display: inline-flex; align-items: center; gap: 5px; }
+      .preview-caption strong { color: var(--ink-3); }
+
+      .implementation { display: grid; grid-template-columns: .9fr 1.1fr; gap: 14px; }
+      .code-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--ink); }
+      .code-card h3 { color: var(--surface); font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .code-card p { color: #b5c3c2; font-size: 12px; }
+      .code-card pre { overflow: auto; margin: 12px 0 0; padding: 13px; border: 1px solid rgb(255 253 248 / 14%); border-radius: 4px; background: rgb(255 253 248 / 6%); color: #e3ecea; font-family: var(--mono); font-size: 10px; line-height: 1.6; }
+      .checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .checks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
+      .checks strong { color: var(--ink); }
+
+      .split-note { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+      .split-note article { padding: 15px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+      .split-note article h3 { margin-bottom: 5px; font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+      .split-note article p { margin: 0; font-size: 12px; line-height: 1.55; }
+
+      .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+      .footer-note a { color: var(--accent); }
+
+      @media (max-width: 1100px) {
+        .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .policy-grid, .implementation { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 820px) {
+        .step-cards { grid-template-columns: 1fr; }
+        .step-card { min-height: 0; }
+        .gate-body { grid-template-columns: 1fr; }
+        .gate-intro { border-right: 0; border-bottom: 1px solid var(--line); }
+        .gate-card { padding: 25px 22px; }
+      }
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 28px, 720px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .findings, .split-note { grid-template-columns: 1fr; }
+        .finding { min-height: 0; }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .preview-body { padding: 10px; }
+        .gate-topbar { align-items: flex-start; flex-wrap: wrap; padding: 13px 15px; }
+        .gate-topbar .gate-account { width: 100%; justify-content: space-between; }
+        .gate-intro { padding: 24px 20px; }
+        .gate-card { padding: 23px 19px; }
+        .qr-row { grid-template-columns: 1fr; }
+        .qr-box { width: 132px; height: 132px; }
+        .gate-actions .button:first-child { margin-right: 0; }
+        .gate-actions { align-items: flex-start; flex-direction: column; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>
+            OficinaTFE
+            <small>UPC Manresa</small>
+          </span>
+        </div>
+        <span class="proposal-pill"><i></i> Design record · implemented</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Authentication · forced MFA setup</p>
+            <h1>A required security step should feel like a path, not a settings page.</h1>
+            <p class="lede">
+              <strong>clerk.e2e</strong> signs in and the API reports <code>next_step = MFA_SETUP</code>.
+              The SPA sends the account to <code>/account/mfa</code>, the ordinary Account Security page.
+              MFA is one card among the account summary and password card: the user must find it,
+              start it, interpret a raw secret and provisioning URI, then guess when the flow is finished.
+            </p>
+            <span class="decision">Implemented 2026-11-01 · API contract unchanged</span>
+          </div>
+          <aside class="hero-note">
+            <strong>Proposed outcome</strong>
+            <p>
+              Required setup gets its own route and a three-step checkpoint:
+              <strong>Get ready → Connect → Confirm</strong>. Account Security remains the place
+              for identity, password and MFA status after the account is fully signed in.
+            </p>
+          </aside>
+        </section>
+
+        <div class="metrics" aria-label="Proposal summary">
+          <div class="metric"><span>Dedicated route</span><strong>1</strong><small><code>/mfa/setup</code></small></div>
+          <div class="metric"><span>Explicit steps</span><strong>3</strong><small>prepare · connect · confirm</small></div>
+          <div class="metric"><span>Backend endpoints</span><strong>0</strong><small>existing setup and enable calls are enough</small></div>
+          <div class="metric"><span>Surfaces separated</span><strong>2</strong><small>forced setup vs account security</small></div>
+        </div>
+
+        <section class="section" aria-labelledby="current-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">01 / CURRENT FLOW</span>
+              <h2 id="current-title">What the user experiences today</h2>
+            </div>
+            <p>
+              The security model is correct. The problem is that a blocking, one-time task
+              is presented as an ordinary account-management card.
+            </p>
+          </div>
+
+          <div class="flow-map" aria-label="Current forced MFA sign-in flow">
+            <div class="flow-node">
+              <span class="node-label">Sign in</span>
+              <strong>Password accepted</strong>
+              <small><code>next_step = MFA_SETUP</code></small>
+            </div>
+            <div class="flow-node is-problem">
+              <span class="node-label">Redirect</span>
+              <strong><code>/account/mfa</code></strong>
+              <small>Same route as Account Security</small>
+            </div>
+            <div class="flow-node is-problem">
+              <span class="node-label">Landing page</span>
+              <strong>Account Security</strong>
+              <small>Identity summary + password card + MFA card</small>
+            </div>
+            <div class="flow-node is-problem">
+              <span class="node-label">Setup</span>
+              <strong>Start MFA setup</strong>
+              <small>Button inside the MFA card</small>
+            </div>
+            <div class="flow-node is-problem">
+              <span class="node-label">Material</span>
+              <strong>Secret + provisioning URI</strong>
+              <small>Manual copy into an authenticator app</small>
+            </div>
+            <div class="flow-node is-problem">
+              <span class="node-label">Completion</span>
+              <strong>Success message on the same page</strong>
+              <small>No explicit hand-off or next action</small>
+            </div>
+          </div>
+
+          <table class="evidence-table">
+            <thead>
+              <tr><th>Current implementation</th><th>Observed behaviour</th><th>Effect on the user</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>frontend/src/auth/session.ts</code></td>
+                <td><code>MFA_SETUP</code> maps to <code>/account/mfa</code>, the Account Security route.</td>
+                <td>A blocking gate looks like an optional settings page.</td>
+              </tr>
+              <tr>
+                <td><code>frontend/src/components/Layout.tsx</code></td>
+                <td><code>/account/mfa</code> is labelled <strong>Account security</strong> in the top bar.</td>
+                <td>The page title does not state the required task.</td>
+              </tr>
+              <tr>
+                <td><code>frontend/src/pages/AccountMfaPage.tsx</code></td>
+                <td>Renders the account summary, password card and MFA card; setup starts only after a button click.</td>
+                <td>The required action competes with account information and password management.</td>
+              </tr>
+              <tr>
+                <td><code>frontend/src/i18n/resources.ts</code></td>
+                <td>Only <code>mfa.step2</code> exists; the start state has no visible step indicator.</td>
+                <td>The user does not know how many steps remain.</td>
+              </tr>
+              <tr>
+                <td><code>frontend/src/pages/AccountMfaPage.tsx</code></td>
+                <td>The setup material is shown as a secret and an <code>otpauth://</code> URI; success calls <code>setSession</code> but does not leave the page.</td>
+                <td>The page is developer-facing and leaves the user at a dead end.</td>
+              </tr>
+              <tr>
+                <td><code>frontend/src/components/Layout.tsx</code></td>
+                <td>For <code>MFA_SETUP</code>, both “Finish security setup” and “Security” point to the same Account Security page.</td>
+                <td>Two navigation labels compete for the same blocking task.</td>
+              </tr>
+              <tr>
+                <td><code>backend/api/v1/auth.py</code></td>
+                <td><code>POST /auth/mfa/setup</code> and <code>POST /auth/mfa/enable</code> already support the required flow.</td>
+                <td>No backend/API change is needed for the main proposal.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="split-note">
+            <article>
+              <h3>Why password change feels clearer</h3>
+              <p>
+                <code>nextStepPath("CHANGE_PASSWORD")</code> sends the account to a dedicated
+                <code>/account/password</code> page. That page is about one task; it does not
+                ask the user to find the right card among account metadata.
+              </p>
+            </article>
+            <article>
+              <h3>What MFA setup needs</h3>
+              <p>
+                Setup is more than one interaction: explain the requirement, expose one
+                authenticator secret, then verify a code. It needs the same dedicated
+                destination, plus explicit progress and a completion state.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="findings-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">02 / FINDINGS</span>
+              <h2 id="findings-title">Five reasons this feels confusing</h2>
+            </div>
+            <p>
+              These are information-architecture and interaction problems. They do not
+              require changing the MFA policy or the account model.
+            </p>
+          </div>
+          <div class="findings">
+            <article class="finding">
+              <span class="finding-index">01</span>
+              <h3>Wrong surface</h3>
+              <p>
+                A forced security gate is rendered inside the ordinary Account Security page,
+                next to a password card and personal account metadata.
+              </p>
+              <span class="finding-fix">Use a dedicated <code>/mfa/setup</code> route.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">02</span>
+              <h3>No sequence</h3>
+              <p>
+                The first decision is a vague “Start MFA setup” button. The only progress label
+                appears after setup has started, as “Step 2 of 2”.
+              </p>
+              <span class="finding-fix">Show a persistent three-step progress path from the first screen.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">03</span>
+              <h3>Developer-facing material</h3>
+              <p>
+                The page asks the user to copy a raw secret or an <code>otpauth://</code> URI.
+                Most authenticator apps expect a QR scan or a short setup key.
+              </p>
+              <span class="finding-fix">Show a QR code plus a copyable manual key.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">04</span>
+              <h3>No completion hand-off</h3>
+              <p>
+                After enabling, the success message stays on the security page. The user has to
+                infer that the gate is over and find the way back to the workspace.
+              </p>
+              <span class="finding-fix">Finish with an explicit confirmation and a primary “Continue” action.</span>
+            </article>
+            <article class="finding">
+              <span class="finding-index">05</span>
+              <h3>Stale policy copy</h3>
+              <p>
+                The current strings still refer to a “clerk cohort”, “the clerk policy”, and
+                “teachers and students never use MFA”, which no longer describes the per-account
+                MFA model.
+              </p>
+              <span class="finding-fix">Replace the copy with account-specific MFA wording.</span>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="proposal-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">03 / PROPOSED FLOW</span>
+              <h2 id="proposal-title">Separate forced setup from account security</h2>
+            </div>
+            <p>
+              The forced route owns the screen until MFA is active. The existing security page
+              remains the place to review the account after sign-in.
+            </p>
+          </div>
+
+          <div class="policy-grid">
+            <article class="policy-card">
+              <h3>Route responsibilities</h3>
+              <table class="route-table">
+                <thead><tr><th>Route</th><th>Purpose</th><th>Access</th></tr></thead>
+                <tbody>
+                  <tr><td><code>/account/password</code></td><td>Required or voluntary password change</td><td>Session</td></tr>
+                  <tr><td><strong><code>/mfa/setup</code></strong></td><td><strong>Forced MFA enrolment wizard</strong></td><td><code>next_step = MFA_SETUP</code></td></tr>
+                  <tr><td><code>/mfa</code></td><td>Verify an existing authenticator during sign-in</td><td><code>next_step = MFA_VERIFY</code></td></tr>
+                  <tr><td><code>/account/mfa</code></td><td>Account Security after the full session is available</td><td>Complete session</td></tr>
+                </tbody>
+              </table>
+              <p class="rule">
+                <strong>Rule:</strong> <code>/account/mfa</code> stops being the destination for
+                <code>MFA_SETUP</code>. It keeps the account summary, password card, protected MFA
+                status and recovery note, but it does not contain the forced setup flow.
+              </p>
+            </article>
+
+            <article class="policy-card">
+              <h3>State routing</h3>
+              <table class="route-table">
+                <thead><tr><th>Session value</th><th>Destination</th></tr></thead>
+                <tbody>
+                  <tr><td><code>must_change_password</code></td><td><code>/account/password</code></td></tr>
+                  <tr><td><code>MFA_SETUP</code></td><td><strong><code>/mfa/setup</code></strong></td></tr>
+                  <tr><td><code>MFA_VERIFY</code></td><td><code>/mfa</code></td></tr>
+                  <tr><td>No remaining step</td><td>Original destination or <code>/</code></td></tr>
+                </tbody>
+              </table>
+              <p class="rule">
+                <strong>Rule:</strong> each gate page redirects to the current required step.
+                A user who manually opens a later step is sent back to the step the session
+                actually permits.
+              </p>
+            </article>
+          </div>
+
+          <div class="step-cards" aria-label="Proposed MFA setup steps">
+            <article class="step-card">
+              <span class="step-meta">Step 1 · Get ready</span>
+              <h3>Explain the requirement before asking for setup material</h3>
+              <p>
+                The page says why MFA is required, what the user needs, and how long it takes.
+                The primary action generates the authenticator setup material.
+              </p>
+            </article>
+            <article class="step-card">
+              <span class="step-meta">Step 2 · Connect</span>
+              <h3>Scan the QR code or enter the manual key</h3>
+              <p>
+                The QR code is the main path. A copyable setup key is the accessible fallback.
+                The secret is shown only while this step is open.
+              </p>
+            </article>
+            <article class="step-card">
+              <span class="step-meta">Step 3 · Confirm</span>
+              <h3>Verify one code and finish with a clear hand-off</h3>
+              <p>
+                The six-digit field stays on the page if verification fails. Success clears the
+                setup material and shows a “Continue to OficinaTFE” action.
+              </p>
+            </article>
+          </div>
+
+          <div class="split-note">
+            <article>
+              <h3>Recommended shell</h3>
+              <p>
+                Use a focused security-checkpoint shell for the blocking step: brand, current
+                account, language and sign-out. Do not show workspace navigation while the
+                account cannot enter the workspace. The same shell can later wrap the
+                password-change gate without changing the security model.
+              </p>
+            </article>
+            <article>
+              <h3>Not doing</h3>
+              <p>
+                Do not auto-generate a secret when the page loads. The user should first
+                understand the requirement and choose to start. Do not put this flow in a
+                modal over Account Security.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="preview-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">04 / PREVIEW</span>
+              <h2 id="preview-title">The proposed checkpoint</h2>
+            </div>
+            <p>
+              Use the step tabs to inspect the sequence. The preview is deliberately focused:
+              no account summary, no password card, no workspace navigation.
+            </p>
+          </div>
+
+          <div class="preview-shell" id="mfaFlowPreview" data-step="prepare">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Security checkpoint</h3>
+                <p>Forced MFA setup · clerk.e2e · proposed states</p>
+              </div>
+              <div class="flow-tabs" role="tablist" aria-label="Preview setup steps">
+                <button type="button" class="is-active" data-step-button="prepare" aria-selected="true">1 · Get ready</button>
+                <button type="button" data-step-button="connect" aria-selected="false">2 · Connect</button>
+                <button type="button" data-step-button="verify" aria-selected="false">3 · Confirm</button>
+                <button type="button" data-step-button="done" aria-selected="false">Done</button>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="gate-frame">
+                <div class="gate-topbar">
+                  <div class="gate-brand">
+                    <img src="assets/upc-logo.svg" alt="UPC" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <div class="gate-account">
+                    <span>clerk.e2e</span>
+                    <strong>Security check</strong>
+                    <span>EN · Sign out</span>
+                  </div>
+                </div>
+                <div class="gate-body">
+                  <aside class="gate-intro">
+                    <p class="eyebrow">Account protection</p>
+                    <h3>One last step before your workspace.</h3>
+                    <p>
+                      Your account requires a second sign-in step. You will set it up once,
+                      then use a six-digit code when you sign in.
+                    </p>
+                    <ol class="stepper" aria-label="MFA setup progress">
+                      <li data-step-item="prepare" class="is-current"><span class="step-dot">1</span><span><strong>Get ready</strong><span>Check your authenticator app</span></span></li>
+                      <li data-step-item="connect"><span class="step-dot">2</span><span><strong>Connect</strong><span>Scan the QR code</span></span></li>
+                      <li data-step-item="verify"><span class="step-dot">3</span><span><strong>Confirm</strong><span>Enter one six-digit code</span></span></li>
+                    </ol>
+                  </aside>
+
+                  <div class="gate-card" aria-live="polite">
+                    <section data-panel="prepare">
+                      <div class="gate-card-heading">
+                        <p class="mini-kicker">Step 1 of 3</p>
+                        <h4>Set up multi-factor authentication</h4>
+                        <p>
+                          This account is required to use an authenticator app. It adds a
+                          second check after your password.
+                        </p>
+                      </div>
+                      <ul class="checklist">
+                        <li>An authenticator app on your phone or computer.</li>
+                        <li>About two minutes to scan and confirm one code.</li>
+                        <li>Your setup key if the camera cannot scan the QR code.</li>
+                      </ul>
+                      <div class="gate-actions">
+                        <button class="button" type="button" data-step-next="connect">Set up authenticator</button>
+                        <span class="signout-link">Sign out</span>
+                      </div>
+                    </section>
+
+                    <section data-panel="connect" hidden>
+                      <div class="gate-card-heading">
+                        <p class="mini-kicker">Step 2 of 3</p>
+                        <h4>Connect your authenticator app</h4>
+                        <p>Open the app, add an account, and scan this QR code.</p>
+                      </div>
+                      <div class="qr-row">
+                        <div class="qr-box">
+                          <svg id="qrPreview" viewBox="0 0 29 29" role="img" aria-label="QR code preview for authenticator setup">
+                            <title>QR code preview</title>
+                          </svg>
+                        </div>
+                        <div class="manual-key">
+                          <p class="mini-kicker">Can't scan?</p>
+                          <h5>Enter this setup key instead</h5>
+                          <p>Choose “Enter a setup key” in your app, then paste this value.</p>
+                          <div class="key-line">
+                            <code id="manualKey">JBSW Y3DP EHPK 3PXP</code>
+                            <button class="button ghost" type="button" data-copy-key>Copy key</button>
+                            <span class="copy-status" id="copyStatus" role="status"></span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="security-note">
+                        <strong>Keep this private.</strong> The setup key is shown only while you
+                        are on this step. If you reload the page, start again to generate a new key.
+                      </div>
+                      <div class="gate-actions">
+                        <button class="button" type="button" data-step-next="verify">I've added the account</button>
+                        <button class="button secondary" type="button" data-step-back="prepare">Back</button>
+                      </div>
+                    </section>
+
+                    <section data-panel="verify" hidden>
+                      <div class="gate-card-heading">
+                        <p class="mini-kicker">Step 3 of 3</p>
+                        <h4>Confirm the code</h4>
+                        <p>Enter the current six-digit code shown in your authenticator app.</p>
+                      </div>
+                      <div class="code-field">
+                        <label for="previewCode">Authenticator code</label>
+                        <input id="previewCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123 456" />
+                        <small>If the code is rejected, check that your device time is set automatically.</small>
+                      </div>
+                      <div class="form-error" id="previewError" hidden>
+                        That code did not work. Check the code and try again.
+                      </div>
+                      <div class="gate-actions">
+                        <button class="button" type="button" data-step-next="done">Verify and finish</button>
+                        <button class="button secondary" type="button" data-step-back="connect">Back to QR</button>
+                      </div>
+                    </section>
+
+                    <section data-panel="done" hidden>
+                      <div class="done-mark" aria-hidden="true">✓</div>
+                      <div class="gate-card-heading">
+                        <p class="mini-kicker">Complete</p>
+                        <h4>MFA is enabled</h4>
+                        <p>You will be asked for a six-digit code each time you sign in.</p>
+                      </div>
+                      <div class="done-copy">
+                        <strong>Your account is now protected.</strong> Keep the authenticator app
+                        available on the device you use to sign in.
+                      </div>
+                      <div class="gate-actions">
+                        <button class="button" type="button" data-preview-continue>Continue to OficinaTFE</button>
+                        <span class="copy-status" data-continue-status role="status"></span>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+              <div class="preview-caption">
+                <span><strong>Step 1</strong> explains the requirement.</span>
+                <span><strong>Step 2</strong> shows QR plus manual key.</span>
+                <span><strong>Step 3</strong> verifies and clears the material.</span>
+                <span><strong>Done</strong> is an explicit hand-off.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="implementation-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">05 / IMPLEMENTATION</span>
+              <h2 id="implementation-title">A frontend flow around the existing API</h2>
+            </div>
+            <p>
+              The backend already returns the pending secret and verifies the code. The main
+              change is route ownership and state transitions in the SPA.
+            </p>
+          </div>
+
+          <div class="implementation">
+            <article class="code-card">
+              <h3>Route and gate</h3>
+              <p>Route the required step before Account Security.</p>
+              <pre>case "MFA_SETUP":
+  return "/mfa/setup";
+
+case "MFA_VERIFY":
+  return "/mfa";
+
+// /account/mfa becomes a complete-session page.
+&lt;RequireSession&gt;
+  &lt;RequireCompleteSession&gt;
+    &lt;AccountMfaPage /&gt;
+  &lt;/RequireCompleteSession&gt;
+&lt;/RequireSession&gt;
+
+// The new page owns the forced sequence.
+&lt;Route path="mfa/setup" element={
+  &lt;RequireSession&gt;&lt;MfaSetupPage /&gt;&lt;/RequireSession&gt;
+} /&gt;</pre>
+            </article>
+
+            <article class="policy-card">
+              <h3>Page state</h3>
+              <table class="route-table">
+                <thead><tr><th>State</th><th>API action</th><th>Next</th></tr></thead>
+                <tbody>
+                  <tr><td><code>prepare</code></td><td>None</td><td>Start setup → <code>connect</code></td></tr>
+                  <tr><td><code>connect</code></td><td><code>POST /auth/mfa/setup</code></td><td>Confirm → <code>verify</code></td></tr>
+                  <tr><td><code>verify</code></td><td><code>POST /auth/mfa/enable</code></td><td>Success → <code>done</code></td></tr>
+                  <tr><td><code>done</code></td><td>None; session already refreshed</td><td>Continue to the workspace</td></tr>
+                </tbody>
+              </table>
+              <p class="rule">
+                <strong>Guard:</strong> if the session has <code>MFA_VERIFY</code>, redirect to
+                <code>/mfa</code>; if it has another step, redirect to that step; if no setup is
+                required, redirect to <code>/account/mfa</code> or <code>/</code>.
+              </p>
+            </article>
+          </div>
+
+          <div class="split-note">
+            <article>
+              <h3>QR implementation</h3>
+              <p>
+                Render a QR code in the browser from the existing <code>otpauth_uri</code>, and
+                keep the manual key as the accessible fallback. This adds no API contract
+                change. If a QR dependency is not acceptable, ship the manual-key path first;
+                the three-step flow still works.
+              </p>
+            </article>
+            <article>
+              <h3>Security and state</h3>
+              <p>
+                Keep the secret only in component memory. Do not put it in the URL,
+                <code>localStorage</code>, session storage or logs. Clear it on success and
+                on leaving the flow; a reload starts again at Step 1.
+              </p>
+            </article>
+          </div>
+
+          <p class="security-note">
+            <strong>Route cleanup:</strong> update the explicit MFA link in
+            <code>AccountPasswordPage</code>, add the new page label in <code>Layout</code>, and
+            remove the old setup form and setup state from <code>AccountMfaPage</code>. Do not
+            leave a second path into the forced setup flow.
+          </p>
+        </section>
+
+        <section class="section" aria-labelledby="copy-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">06 / COPY</span>
+              <h2 id="copy-title">Copy that matches the current MFA policy</h2>
+            </div>
+            <p>
+              The new page needs new Catalan and English keys. The current policy strings also
+              need correction after the move to per-account MFA.
+            </p>
+          </div>
+
+          <table class="copy-table">
+            <thead><tr><th>Surface</th><th>Current copy</th><th>Proposed copy</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Page title</td>
+                <td><strong>Account security</strong> (<code>/account/mfa</code>)</td>
+                <td><strong>Set up multi-factor authentication</strong> (new <code>/mfa/setup</code>)</td>
+              </tr>
+              <tr>
+                <td>Step 1</td>
+                <td><strong>Start MFA setup</strong></td>
+                <td><strong>Set up authenticator</strong></td>
+              </tr>
+              <tr>
+                <td>Step 2</td>
+                <td><strong>Confirm the authenticator</strong> · <strong>Secret</strong> · <strong>Provisioning URI</strong></td>
+                <td><strong>Connect your authenticator app</strong> · <strong>Scan this QR code</strong> · <strong>Can't scan? Enter this setup key</strong></td>
+              </tr>
+              <tr>
+                <td>Step 3</td>
+                <td><strong>Enable MFA</strong></td>
+                <td><strong>Confirm the code</strong> · <strong>Verify and finish</strong></td>
+              </tr>
+              <tr>
+                <td>Completion</td>
+                <td><strong>Multi-factor authentication is enabled.</strong> (success message remains)</td>
+                <td><strong>MFA is enabled</strong> · <strong>Continue to OficinaTFE</strong></td>
+              </tr>
+              <tr>
+                <td>Required policy</td>
+                <td><strong>MFA is required for clerk-cohort accounts.</strong></td>
+                <td><strong>Your account requires multi-factor authentication.</strong></td>
+              </tr>
+              <tr>
+                <td>Not-required copy</td>
+                <td><strong>Teachers and students never use MFA. Clerks, vice-deans, and degree coordinators use it only when a superuser activates the clerk policy.</strong></td>
+                <td><strong>MFA is optional for eligible Staff and Teacher accounts. A superuser controls the requirement.</strong></td>
+              </tr>
+              <tr>
+                <td>Mandatory-role copy</td>
+                <td><strong>Superusers must keep MFA enabled.</strong></td>
+                <td><strong>Superusers and clerk administrators must keep MFA enabled.</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="section" aria-labelledby="acceptance-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">07 / ACCEPTANCE</span>
+              <h2 id="acceptance-title">What the implementation must prove</h2>
+            </div>
+            <p>
+              These checks keep the forced flow separate from the ordinary security page and
+              protect the secret throughout the transition.
+            </p>
+          </div>
+
+          <div class="implementation">
+            <article class="policy-card">
+              <h3>Behaviour</h3>
+              <ul class="checks">
+                <li><span><strong>Required setup lands on <code>/mfa/setup</code>.</strong> Signing in as <code>clerk.e2e</code> shows Step 1, not the Account Security page.</span></li>
+                <li><span><strong>Account Security is not the gate.</strong> While <code>MFA_SETUP</code> is pending, <code>/account/mfa</code> redirects to the setup route.</span></li>
+                <li><span><strong>The sequence is visible.</strong> Steps 1–3 expose their current, completed and remaining states without relying on colour alone.</span></li>
+                <li><span><strong>The material is usable.</strong> Step 2 shows a QR code and a copyable setup key; the key is an accessible fallback.</span></li>
+                <li><span><strong>The success state is explicit.</strong> Step 3 verifies the code, clears the secret and offers a clear continuation.</span></li>
+                <li><span><strong><code>MFA_VERIFY</code> is unchanged.</strong> Existing enrolled accounts still go to <code>/mfa</code> for verification.</span></li>
+                <li><span><strong>No dead ends.</strong> Page guards send a user to the current required step and never leave a pending account on a setup screen it cannot complete.</span></li>
+              </ul>
+            </article>
+
+            <article class="policy-card">
+              <h3>Tests and edge cases</h3>
+              <ul class="checks">
+                <li><span>Loading <code>/mfa/setup</code> with <code>MFA_SETUP</code> renders Step 1; no account summary or password card appears.</span></li>
+                <li><span>Starting setup renders Step 2; an invalid code keeps the user on Step 3 with a localized error.</span></li>
+                <li><span>Successful enable refreshes the session, reaches Step 4 and removes the secret from component state.</span></li>
+                <li><span>Reloading during setup restarts at Step 1; the browser does not persist a secret.</span></li>
+                <li><span>An account without MFA never sees the setup route or an MFA reference; student-only accounts remain unchanged.</span></li>
+                <li><span>Keyboard focus moves to the new step heading; the QR has a text alternative; copy status is announced.</span></li>
+                <li><span>At 390 px the QR, key and actions remain readable without horizontal scrolling.</span></li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <p class="footer-note">
+          Implemented on 2026-11-01 as a frontend-only change. The backend contract remains
+          <code>POST /auth/mfa/setup</code> and <code>POST /auth/mfa/enable</code>. This design
+          record builds on the <a href="security-page-proposal.html">Account Security page
+          proposal</a>.
+        </p>
+      </main>
+    </div>
+
+    <script>
+      const preview = document.getElementById("mfaFlowPreview");
+      const stepButtons = Array.from(document.querySelectorAll("[data-step-button]"));
+      const panels = Array.from(document.querySelectorAll("[data-panel]"));
+      const stepItems = Array.from(document.querySelectorAll("[data-step-item]"));
+      const order = ["prepare", "connect", "verify", "done"];
+
+      function setStep(step) {
+        if (!preview || !order.includes(step)) return;
+        preview.dataset.step = step;
+        stepButtons.forEach((button) => {
+          const active = button.dataset.stepButton === step;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-selected", String(active));
+        });
+        panels.forEach((panel) => {
+          panel.hidden = panel.dataset.panel !== step;
+        });
+        stepItems.forEach((item) => {
+          const itemStep = item.dataset.stepItem;
+          const currentIndex = order.indexOf(step);
+          const itemIndex = order.indexOf(itemStep);
+          item.classList.toggle("is-current", itemStep === step);
+          item.classList.toggle("is-done", currentIndex > itemIndex && step !== "done");
+        });
+        if (step === "done") {
+          stepItems.forEach((item) => {
+            item.classList.remove("is-current");
+            item.classList.add("is-done");
+          });
+        }
+        const heading = document.querySelector(`[data-panel="${step}"] h4`);
+        if (heading) {
+          heading.setAttribute("tabindex", "-1");
+          heading.focus();
+        }
+      }
+
+      stepButtons.forEach((button) => {
+        button.addEventListener("click", () => setStep(button.dataset.stepButton));
+      });
+
+      document.querySelectorAll("[data-step-next]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (button.dataset.stepNext === "done") {
+            const input = document.getElementById("previewCode");
+            if (input && !input.value.trim()) {
+              document.getElementById("previewError")?.removeAttribute("hidden");
+              input.focus();
+              return;
+            }
+            document.getElementById("previewError")?.setAttribute("hidden", "");
+          }
+          setStep(button.dataset.stepNext);
+        });
+      });
+
+      document.querySelectorAll("[data-step-back]").forEach((button) => {
+        button.addEventListener("click", () => {
+          document.getElementById("previewError")?.setAttribute("hidden", "");
+          setStep(button.dataset.stepBack);
+        });
+      });
+
+      const copyButton = document.querySelector("[data-copy-key]");
+      copyButton?.addEventListener("click", async () => {
+        const key = document.getElementById("manualKey")?.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(key);
+          document.getElementById("copyStatus").textContent = "Copied";
+        } catch {
+          document.getElementById("copyStatus").textContent = "Select the key to copy";
+        }
+      });
+
+      document.querySelector("[data-preview-continue]")?.addEventListener("click", () => {
+        document.querySelector("[data-continue-status]").textContent =
+          "Preview only: production continues to the workspace.";
+      });
+
+      // Draw a deterministic, non-scannable QR preview for the artifact.
+      const qr = document.getElementById("qrPreview");
+      if (qr) {
+        const ns = "http://www.w3.org/2000/svg";
+        let seed = 37;
+        const random = () => {
+          seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+          return seed / 0x7fffffff;
+        };
+        const finder = (x, y) => (
+          (x >= 0 && x < 7 && y >= 0 && y < 7) ||
+          (x >= 22 && x < 29 && y >= 0 && y < 7) ||
+          (x >= 0 && x < 7 && y >= 22 && y < 29)
+        );
+        for (let y = 0; y < 29; y += 1) {
+          for (let x = 0; x < 29; x += 1) {
+            if (!finder(x, y) && random() < .47) {
+              const rect = document.createElementNS(ns, "rect");
+              rect.setAttribute("x", String(x));
+              rect.setAttribute("y", String(y));
+              rect.setAttribute("width", "1");
+              rect.setAttribute("height", "1");
+              rect.setAttribute("fill", "#13252c");
+              qr.appendChild(rect);
+            }
+          }
+        }
+        [[0, 0], [22, 0], [0, 22]].forEach(([x, y]) => {
+          const outer = document.createElementNS(ns, "rect");
+          outer.setAttribute("x", String(x));
+          outer.setAttribute("y", String(y));
+          outer.setAttribute("width", "7");
+          outer.setAttribute("height", "7");
+          outer.setAttribute("fill", "#13252c");
+          qr.appendChild(outer);
+          const inner = document.createElementNS(ns, "rect");
+          inner.setAttribute("x", String(x + 1));
+          inner.setAttribute("y", String(y + 1));
+          inner.setAttribute("width", "5");
+          inner.setAttribute("height", "5");
+          inner.setAttribute("fill", "#fffdf8");
+          qr.appendChild(inner);
+          const center = document.createElementNS(ns, "rect");
+          center.setAttribute("x", String(x + 2));
+          center.setAttribute("y", String(y + 2));
+          center.setAttribute("width", "3");
+          center.setAttribute("height", "3");
+          center.setAttribute("fill", "#13252c");
+          qr.appendChild(center);
+        });
+      }
+    </script>
+  </body>
+</html>

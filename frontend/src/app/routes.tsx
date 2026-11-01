@@ -14,6 +14,7 @@ import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
 import { ReferenceDataPage } from "../pages/foundation/ReferenceDataPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
+import { MfaSetupPage } from "../pages/MfaSetupPage";
 import { MfaVerifyPage } from "../pages/MfaVerifyPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { OutboxPage } from "../pages/OutboxPage";
@@ -40,6 +41,14 @@ export const routes: RouteObject[] = [
         ),
       },
       {
+        path: "mfa/setup",
+        element: (
+          <RequireSession>
+            <MfaSetupPage />
+          </RequireSession>
+        ),
+      },
+      {
         path: "account/password",
         element: (
           <RequireSession>
@@ -51,7 +60,9 @@ export const routes: RouteObject[] = [
         path: "account/mfa",
         element: (
           <RequireSession>
-            <AccountMfaPage />
+            <RequireCompleteSession>
+              <AccountMfaPage />
+            </RequireCompleteSession>
           </RequireSession>
         ),
       },

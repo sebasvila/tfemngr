@@ -21,7 +21,7 @@ from backend.modules.identity.models import (
     UserLocale,
     UserStatus,
 )
-from backend.modules.identity.roles import Role
+from backend.modules.identity.roles import ROLE_PROFILE_TYPE, Role
 from backend.modules.identity.tokens import new_token, token_digest
 from backend.modules.notifications.contracts import EmailLocale
 from backend.modules.notifications.templates import (
@@ -70,12 +70,16 @@ def ensure_roles(
 ) -> None:
     """Add missing roles without removing roles already held by the account."""
 
-    existing = repository.roles_for_user(session, user.id)
+    existing = repository.stored_roles_for_user(session, user.id)
     for role, scopes in grants.items():
         if role in existing:
             continue
+        profile_type = ROLE_PROFILE_TYPE.get(role)
+        if profile_type is None:
+            raise ValueError(f"{role.value} is an effective baseline role and cannot be stored")
         assignment = RoleAssignment(
             user_id=user.id,
+            profile_type=profile_type,
             role=role.value,
             granted_by_id=actor_user_id,
         )
@@ -190,7 +194,7 @@ def provision_person_account(
         person_id=person.id,
         login_id=login_id,
         locale=UserLocale.CA.value,
-        status=UserStatus.PENDING_ACTIVATION.value,
+        status=UserStatus.PENDING_FIRST_LOGIN.value,
         password_hash=None,
         must_change_password=False,
         mfa_enabled=False,
@@ -237,7 +241,7 @@ def account_state(user: User | None) -> str:
         return "NO_ACCOUNT"
     if user.status == UserStatus.DISABLED.value:
         return "DISABLED"
-    if user.status == UserStatus.PENDING_ACTIVATION.value or not user.password_hash:
+    if user.status == UserStatus.PENDING_FIRST_LOGIN.value or not user.password_hash:
         return "FIRST_LOGIN_PENDING"
     if user.must_change_password:
         return "PASSWORD_CHANGE_REQUIRED"

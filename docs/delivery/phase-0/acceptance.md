@@ -16,7 +16,7 @@
 
 <div class="revision">
 
-**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](../phase-1/identity-amendment.md). <mark class="revision">Migration `0012_external_profile_active` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with the profile-backed identity tests, foundation E2E passes with explicit Staff/Teacher profiles, and delivery/restore smoke passes at `0012_external_profile_active`.</mark> The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
+**Post-acceptance identity amendment (2026-10-27):** the accepted Phase 0 foundation has been advanced by the [Phase 1 identity amendment](../phase-1/identity-amendment.md). <mark class="revision">Migration `0014_discard_disabled_profile_roles` is now the current schema head. The Phase 0 scenarios were rechecked locally on fresh volumes: `make check` passes with the profile-backed identity tests, foundation E2E passes with explicit Staff/Teacher profiles, and delivery/restore smoke passes at `0014_discard_disabled_profile_roles`. The newer role-cleanup migration also removes optional roles and scopes from profiles that were already disabled.</mark> The historical evidence below records the original `0006_outbox_request_id` acceptance run; human signatures remain the governance item.
 
 </div>
 

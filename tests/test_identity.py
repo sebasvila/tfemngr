@@ -25,7 +25,6 @@ from backend.modules.identity.bootstrap import (
 )
 from backend.modules.identity.models import (
     AuthToken,
-    RoleAssignment,
     User,
     UserSession,
     UserStatus,
@@ -50,6 +49,7 @@ from backend.platform.crypto import decrypt_text
 from backend.platform.db import Database
 from backend.platform.rate_limit import SlidingWindowRateLimiter
 from backend.shared.time import utc_now
+from tests.support import create_account as create_profile_account
 
 SUPERUSER_EMAIL = "admin@example.com"
 SUPERUSER_PASSWORD = "Initial-Horse-Battery-9"
@@ -92,6 +92,22 @@ def login(client: TestClient, email: str, password: str) -> dict[str, object]:
     )
     assert response.status_code == 200, response.text
     return cast(dict[str, object], response.json())
+
+
+def login_with_mfa(client: TestClient, email: str, password: str) -> dict[str, object]:
+    state = login(client, email, password)
+    if state.get("next_step") == "MFA_SETUP":
+        setup = client.post("/api/v1/auth/mfa/setup", headers=csrf_headers(client))
+        assert setup.status_code == 200, setup.text
+        secret = str(setup.json()["secret"])
+        confirmed = client.post(
+            "/api/v1/auth/mfa/enable",
+            json={"code": pyotp.TOTP(secret).now()},
+            headers=csrf_headers(client),
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        return cast(dict[str, object], confirmed.json())
+    return state
 
 
 def activate_user(client: TestClient, token: str, password: str) -> None:
@@ -158,25 +174,12 @@ def create_active_user(
     password: str,
     roles: tuple[Role, ...] = (),
 ) -> str:
-    with database.write_session() as session:
-        person = Person(
-            first_name=email.split("@")[0],
-            last_name="User",
-            email=email.lower(),
-        )
-        session.add(person)
-        session.flush()
-        user = User(
-            person_id=person.id,
-            login_id=in_email(email),
-            status=UserStatus.ACTIVE.value,
-            password_hash=hash_password(password),
-        )
-        session.add(user)
-        session.flush()
-        for role in roles:
-            session.add(RoleAssignment(user_id=user.id, role=role.value))
-        return user.id
+    return create_profile_account(
+        database,
+        email=email,
+        password=password,
+        roles=roles,
+    )
 
 
 def test_bootstrap_creates_one_superuser_and_audit_entry(
@@ -192,7 +195,7 @@ def test_bootstrap_creates_one_superuser_and_audit_entry(
     )
 
     assert first.email == SUPERUSER_EMAIL
-    assert first.roles == [Role.SUPERUSER]
+    assert first.roles == [Role.CLERK_PLAIN, Role.SUPERUSER]
     assert first.must_change_password is True
     assert first.mfa_enabled is False
 
@@ -660,7 +663,7 @@ def test_role_permissions_and_last_superuser_guard(
 ) -> None:
     admin_client, admin_headers, _ = superuser_client
     me = admin_client.get("/api/v1/auth/session").json()["user"]
-    assert me["roles"] == ["SUPERUSER"]
+    assert me["roles"] == ["CLERK_PLAIN", "SUPERUSER"]
 
     disable_self = admin_client.patch(
         f"/api/v1/admin/users/{me['id']}",
@@ -700,7 +703,7 @@ def test_role_permissions_and_last_superuser_guard(
     clerk_app = create_app(app_settings)
     with TestClient(clerk_app) as clerk_client:
         activate_user(clerk_client, activation, CLERK_PASSWORD)
-        login(clerk_client, "clerk-admin@example.com", CLERK_PASSWORD)
+        login_with_mfa(clerk_client, "clerk-admin@example.com", CLERK_PASSWORD)
         clerk_headers = csrf_headers(clerk_client)
 
         assert clerk_client.get("/api/v1/admin/users").status_code == 200
@@ -717,6 +720,27 @@ def test_role_permissions_and_last_superuser_guard(
             headers=clerk_headers,
         )
         assert cannot_manage_superuser.status_code == 403
+
+        cannot_manage_superuser_roles = clerk_client.put(
+            f"/api/v1/admin/people/{me['person_id']}/roles",
+            json={"grants": [], "version": me["version"]},
+            headers=clerk_headers,
+        )
+        assert cannot_manage_superuser_roles.status_code == 403
+        assert cannot_manage_superuser_roles.json()["code"] == "NOT_AUTHORIZED"
+
+        superuser_person = clerk_client.get(f"/api/v1/admin/people/{me['person_id']}")
+        assert superuser_person.status_code == 200, superuser_person.text
+        staff_profile = next(
+            profile for profile in superuser_person.json()["profiles"] if profile["kind"] == "STAFF"
+        )
+        cannot_disable_superuser_profile = clerk_client.post(
+            f"/api/v1/admin/people/{me['person_id']}/profiles/STAFF/disable",
+            json={"version": staff_profile["version"]},
+            headers=clerk_headers,
+        )
+        assert cannot_disable_superuser_profile.status_code == 403
+        assert cannot_disable_superuser_profile.json()["code"] == "NOT_AUTHORIZED"
 
         ordinary = clerk_client.post(
             "/api/v1/admin/users",
@@ -758,7 +782,7 @@ def test_role_changes_write_audit_events(
     user_id = created.json()["user"]["id"]
     response = admin_client.put(
         f"/api/v1/admin/users/{user_id}/roles",
-        json={"grants": [{"role": "CLERK_PLAIN", "degree_ids": []}], "version": 1},
+        json={"grants": [{"role": "CLERK_ADMIN", "degree_ids": []}], "version": 1},
         headers=admin_headers,
     )
     assert response.status_code == 200
@@ -775,9 +799,10 @@ def test_role_changes_write_audit_events(
         assert event.entity_id == user_id
         assert event.actor_user_id is not None
         assert json.loads(event.after_json or "{}") == {
-            "roles": ["CLERK_PLAIN"],
+            "roles": ["CLERK_ADMIN", "CLERK_PLAIN"],
             "scopes": {},
             "mfa_enabled": False,
+            "mfa_required": True,
         }
 
 
@@ -920,6 +945,16 @@ def test_scoped_roles_validate_degree_assignments(
     )
     assert created.status_code == 201, created.text
     user_id = created.json()["user"]["id"]
+    teacher_profile = admin_client.post(
+        "/api/v1/teachers",
+        json={
+            "first_name": "Degree",
+            "last_name": "Coordinator",
+            "email": "coordinator@example.com",
+        },
+        headers=headers,
+    )
+    assert teacher_profile.status_code == 201, teacher_profile.text
 
     missing_scope = admin_client.put(
         f"/api/v1/admin/users/{user_id}/roles",
@@ -951,8 +986,12 @@ def test_scoped_roles_validate_degree_assignments(
     )
     assert assigned.status_code == 200, assigned.text
     body = assigned.json()
-    assert body["roles"] == ["DEGREE_COORDINATOR"]
-    assert body["role_grants"] == [{"role": "DEGREE_COORDINATOR", "degree_ids": [degree_id]}]
+    assert body["roles"] == ["CLERK_PLAIN", "DEGREE_COORDINATOR", "TEACHER"]
+    assert body["role_grants"] == [
+        {"role": "CLERK_PLAIN", "degree_ids": []},
+        {"role": "DEGREE_COORDINATOR", "degree_ids": [degree_id]},
+        {"role": "TEACHER", "degree_ids": []},
+    ]
 
     vice_dean = admin_client.put(
         f"/api/v1/admin/users/{user_id}/roles",
@@ -963,7 +1002,11 @@ def test_scoped_roles_validate_degree_assignments(
         headers=headers,
     )
     assert vice_dean.status_code == 200, vice_dean.text
-    assert vice_dean.json()["role_grants"] == [{"role": "VICEDEAN", "degree_ids": []}]
+    assert vice_dean.json()["role_grants"] == [
+        {"role": "CLERK_PLAIN", "degree_ids": []},
+        {"role": "TEACHER", "degree_ids": []},
+        {"role": "VICEDEAN", "degree_ids": []},
+    ]
 
 
 def test_api_reference_requires_authentication(app: FastAPI) -> None:
@@ -997,18 +1040,21 @@ def test_api_reference_is_superuser_only(
         assert clerk_client.get("/api/v1/system/info").status_code == 403
 
 
-def test_global_clerk_mfa_policy_controls_roles(
+def _person_account(client: TestClient, email: str) -> tuple[str, dict[str, object]]:
+    response = client.get("/api/v1/admin/people", params={"search": email})
+    assert response.status_code == 200, response.text
+    item = next(item for item in response.json()["items"] if item["email"] == email)
+    account = item["account"]
+    assert account is not None
+    return str(item["id"]), account
+
+
+def test_mfa_requirement_is_per_account(
     app: FastAPI,
     database: Database,
     superuser_client: tuple[TestClient, dict[str, str], str],
 ) -> None:
     admin_client, admin_headers, _ = superuser_client
-    policy = admin_client.get("/api/v1/admin/mfa-policy")
-    assert policy.status_code == 200
-    body = policy.json()
-    assert body["clerks_required"] is False
-    assert body["version"] == 1
-
     clerk_id = create_active_user(
         database,
         email="policy-clerk@example.com",
@@ -1039,7 +1085,14 @@ def test_global_clerk_mfa_policy_controls_roles(
         password=CLERK_PASSWORD,
         roles=(Role.TEACHER, Role.VICEDEAN),
     )
+    create_active_user(
+        database,
+        email="policy-clerk-admin@example.com",
+        password=CLERK_PASSWORD,
+        roles=(Role.CLERK_ADMIN,),
+    )
 
+    # Staff and Teacher accounts default to not requiring MFA.
     with TestClient(app) as clerk_client:
         assert login(clerk_client, "policy-clerk@example.com", CLERK_PASSWORD)["next_step"] is None
         denied = clerk_client.post("/api/v1/auth/mfa/setup", headers=csrf_headers(clerk_client))
@@ -1068,14 +1121,14 @@ def test_global_clerk_mfa_policy_controls_roles(
         assert denied.status_code == 403
         assert denied.json()["code"] == "MFA_NOT_REQUIRED"
 
-    enabled = admin_client.put(
-        "/api/v1/admin/mfa-policy",
-        json={"clerks_required": True, "version": body["version"]},
+    clerk_person_id, clerk_account = _person_account(admin_client, "policy-clerk@example.com")
+    required = admin_client.put(
+        f"/api/v1/admin/people/{clerk_person_id}/mfa-requirement",
+        json={"required": True, "version": clerk_account["version"]},
         headers=admin_headers,
     )
-    assert enabled.status_code == 200, enabled.text
-    assert enabled.json()["clerks_required"] is True
-    assert enabled.json()["version"] == 2
+    assert required.status_code == 200, required.text
+    assert required.json()["account"]["mfa_required"] is True
 
     with TestClient(app) as clerk_client:
         state = login(clerk_client, "policy-clerk@example.com", CLERK_PASSWORD)
@@ -1089,34 +1142,6 @@ def test_global_clerk_mfa_policy_controls_roles(
             headers=csrf_headers(clerk_client),
         )
         assert confirmed.status_code == 200, confirmed.text
-        assert confirmed.json()["next_step"] is None
-        assert (
-            clerk_client.post(
-                "/api/v1/auth/mfa/disable",
-                json={"current_password": CLERK_PASSWORD, "code": "123456"},
-                headers=csrf_headers(clerk_client),
-            ).status_code
-            == 404
-        )
-
-    with TestClient(app) as teacher_client:
-        state = login(teacher_client, "policy-teacher@example.com", CLERK_PASSWORD)
-        assert state["next_step"] is None
-        assert (
-            teacher_client.post(
-                "/api/v1/auth/mfa/setup",
-                headers=csrf_headers(teacher_client),
-            ).status_code
-            == 403
-        )
-
-    with TestClient(app) as coordinator_client:
-        state = login(coordinator_client, "policy-coordinator@example.com", CLERK_PASSWORD)
-        assert state["next_step"] == "MFA_SETUP"
-
-    with TestClient(app) as vicedean_client:
-        state = login(vicedean_client, "policy-vicedean@example.com", CLERK_PASSWORD)
-        assert state["next_step"] == "MFA_SETUP"
 
     reset = admin_client.post(
         f"/api/v1/admin/users/{clerk_id}/reset-mfa",
@@ -1124,6 +1149,7 @@ def test_global_clerk_mfa_policy_controls_roles(
     )
     assert reset.status_code == 200, reset.text
     assert reset.json()["mfa_enabled"] is False
+    assert reset.json()["mfa_required"] is True
 
     with TestClient(app) as clerk_client:
         assert (
@@ -1131,14 +1157,84 @@ def test_global_clerk_mfa_policy_controls_roles(
             == "MFA_SETUP"
         )
 
+    current = admin_client.get(
+        "/api/v1/admin/people", params={"search": "policy-clerk@example.com"}
+    )
+    current_item = next(
+        item for item in current.json()["items"] if item["email"] == "policy-clerk@example.com"
+    )
+    removed = admin_client.put(
+        f"/api/v1/admin/people/{clerk_person_id}/mfa-requirement",
+        json={"required": False, "version": current_item["account"]["version"]},
+        headers=admin_headers,
+    )
+    assert removed.status_code == 200, removed.text
+    assert removed.json()["account"]["mfa_required"] is False
 
-def test_clerk_admin_cannot_manage_mfa_policy(
+    with TestClient(app) as clerk_client:
+        assert login(clerk_client, "policy-clerk@example.com", CLERK_PASSWORD)["next_step"] is None
+
+    teacher_person_id, teacher_account = _person_account(admin_client, "policy-teacher@example.com")
+    required_teacher = admin_client.put(
+        f"/api/v1/admin/people/{teacher_person_id}/mfa-requirement",
+        json={"required": True, "version": teacher_account["version"]},
+        headers=admin_headers,
+    )
+    assert required_teacher.status_code == 200, required_teacher.text
+    with TestClient(app) as teacher_client:
+        assert (
+            login(teacher_client, "policy-teacher@example.com", CLERK_PASSWORD)["next_step"]
+            == "MFA_SETUP"
+        )
+
+    # Student-only accounts are outside MFA and cannot be toggled.
+    student_person_id, student_account = _person_account(admin_client, "policy-student@example.com")
+    student_attempt = admin_client.put(
+        f"/api/v1/admin/people/{student_person_id}/mfa-requirement",
+        json={"required": True, "version": student_account["version"]},
+        headers=admin_headers,
+    )
+    assert student_attempt.status_code == 422
+
+    # Clerk administrators are mandatory and cannot be disabled.
+    clerk_admin_person_id, clerk_admin_account = _person_account(
+        admin_client, "policy-clerk-admin@example.com"
+    )
+    clerk_admin_attempt = admin_client.put(
+        f"/api/v1/admin/people/{clerk_admin_person_id}/mfa-requirement",
+        json={"required": False, "version": clerk_admin_account["version"]},
+        headers=admin_headers,
+    )
+    assert clerk_admin_attempt.status_code == 409
+
+    # Coordinator and vice-dean roles are optional Teacher roles.
+    with TestClient(app) as coordinator_client:
+        assert (
+            login(
+                coordinator_client,
+                "policy-coordinator@example.com",
+                CLERK_PASSWORD,
+            )["next_step"]
+            is None
+        )
+    with TestClient(app) as vicedean_client:
+        assert (
+            login(
+                vicedean_client,
+                "policy-vicedean@example.com",
+                CLERK_PASSWORD,
+            )["next_step"]
+            is None
+        )
+
+
+def test_clerk_admin_cannot_manage_mfa_requirement(
     app: FastAPI,
     database: Database,
     superuser_client: tuple[TestClient, dict[str, str], str],
 ) -> None:
     admin_client, admin_headers, _ = superuser_client
-    target_id = create_active_user(
+    create_active_user(
         database,
         email="mfa-target@example.com",
         password=CLERK_PASSWORD,
@@ -1150,26 +1246,24 @@ def test_clerk_admin_cannot_manage_mfa_policy(
         password=CLERK_PASSWORD,
         roles=(Role.CLERK_ADMIN,),
     )
+    target_person_id, target_account = _person_account(admin_client, "mfa-target@example.com")
     with TestClient(app) as clerk_client:
-        login(clerk_client, "mfa-clerk-admin@example.com", CLERK_PASSWORD)
+        login_with_mfa(clerk_client, "mfa-clerk-admin@example.com", CLERK_PASSWORD)
         headers = csrf_headers(clerk_client)
-        assert clerk_client.get("/api/v1/admin/mfa-policy").status_code == 403
-        assert (
-            clerk_client.put(
-                "/api/v1/admin/mfa-policy",
-                json={"clerks_required": True, "version": 1},
-                headers=headers,
-            ).status_code
-            == 403
+        denied = clerk_client.put(
+            f"/api/v1/admin/people/{target_person_id}/mfa-requirement",
+            json={"required": True, "version": target_account["version"]},
+            headers=headers,
         )
+        assert denied.status_code == 403
         assert (
             clerk_client.post(
-                f"/api/v1/admin/users/{target_id}/reset-mfa",
+                f"/api/v1/admin/users/{target_person_id}/reset-mfa",
                 headers=headers,
             ).status_code
             == 403
         )
-    assert admin_client.get("/api/v1/admin/mfa-policy").status_code == 200
+    assert admin_client.get("/api/v1/admin/mfa-policy").status_code == 404
     assert admin_headers
 
 
@@ -1317,7 +1411,7 @@ def test_clerk_admin_can_re_enable_student_but_plain_clerk_cannot(
     )
 
     with TestClient(app) as clerk_admin_client:
-        login(clerk_admin_client, "directory.clerk.admin@example.com", CLERK_PASSWORD)
+        login_with_mfa(clerk_admin_client, "directory.clerk.admin@example.com", CLERK_PASSWORD)
         headers = csrf_headers(clerk_admin_client)
         disabled = clerk_admin_client.post(
             f"/api/v1/admin/people/{person_id}/access/disable",

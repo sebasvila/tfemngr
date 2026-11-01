@@ -19,11 +19,12 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/reset-password": "token.reset.title",
   "/forgot-password": "forgot.title",
   "/mfa": "mfaVerify.title",
+  "/mfa/setup": "mfaSetup.nav",
   "/admin/reference": "reference.title",
   "/admin/people": "directory.title",
   "/admin/outbox": "outbox.title",
   "/account/password": "password.title",
-  "/account/mfa": "mfa.title",
+  "/account/mfa": "security.title",
 };
 
 function CompactNavIcon({ name }: { name: "home" | "security" }) {
@@ -89,6 +90,7 @@ export function Layout() {
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
   const compact = Boolean(session && !foundationReader);
+  const securityGate = Boolean(session && location.pathname === "/mfa/setup");
   const pageLabel = PAGE_LABELS[location.pathname] ?? "nav.home";
   const accountLabel = session?.user.display_name ?? "";
 
@@ -144,6 +146,49 @@ export function Layout() {
       ) : null}
     </nav>
   );
+
+  if (session && securityGate) {
+    return (
+      <div className="security-shell">
+        <a className="skip-link" href="#main-content">
+          {t("nav.skip")}
+        </a>
+        <header className="security-shell-topbar">
+          <div className="security-shell-brand">
+            <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
+            <span>
+              <strong>{t("app.name")}</strong>
+              <small>{t("app.brandSubtitle")}</small>
+            </span>
+          </div>
+          <span className="security-shell-context">{t("mfaSetup.context")}</span>
+          <div className="security-shell-account">
+            <span className="security-shell-user">
+              <strong>{accountLabel}</strong>
+              <small>{session.user.login_id}</small>
+            </span>
+            <LocaleSwitcher />
+            <button
+              type="button"
+              className="security-shell-signout"
+              onClick={() => void signOut()}
+              disabled={signingOut}
+            >
+              {signingOut ? t("auth.signingOut") : t("auth.signOut")}
+            </button>
+          </div>
+        </header>
+        {error ? (
+          <p className="header-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <main id="main-content" className="security-shell-main">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
 
   if (!session) {
     return (

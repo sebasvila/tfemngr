@@ -17,9 +17,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from backend.modules.identity.roles import Role
+from backend.modules.identity.roles import OPTIONAL_ROLES
 from backend.modules.people.models import Person
 from backend.platform.db import Base
+from backend.shared.domain import ProfileKind
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import UTCDateTime, utc_now
 
@@ -27,7 +28,7 @@ from backend.shared.time import UTCDateTime, utc_now
 class UserStatus(StrEnum):
     """Account lifecycle states."""
 
-    PENDING_ACTIVATION = "PENDING_ACTIVATION"
+    PENDING_FIRST_LOGIN = "PENDING_FIRST_LOGIN"
     ACTIVE = "ACTIVE"
     DISABLED = "DISABLED"
 
@@ -47,7 +48,10 @@ class UserLocale(StrEnum):
 
 
 _STATUS_VALUES = ", ".join(f"'{value.value}'" for value in UserStatus)
-_ROLE_VALUES = ", ".join(f"'{value.value}'" for value in Role)
+_ROLE_VALUES = ", ".join(f"'{value.value}'" for value in OPTIONAL_ROLES)
+_PROFILE_TYPE_VALUES = ", ".join(
+    f"'{value.value}'" for value in (ProfileKind.STAFF, ProfileKind.TEACHER)
+)
 _PURPOSE_VALUES = ", ".join(f"'{value.value}'" for value in TokenPurpose)
 _LOCALE_VALUES = ", ".join(f"'{value.value}'" for value in UserLocale)
 
@@ -77,13 +81,14 @@ class User(Base):
     status: Mapped[str] = mapped_column(
         String(24),
         nullable=False,
-        default=UserStatus.PENDING_ACTIVATION.value,
+        default=UserStatus.PENDING_FIRST_LOGIN.value,
     )
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     password_updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     mfa_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    mfa_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     mfa_confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     disabled_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     disabled_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
@@ -175,8 +180,17 @@ class RoleAssignment(Base):
 
     __tablename__ = "auth_role_assignment"
     __table_args__ = (
-        UniqueConstraint("user_id", "role", name="uq_auth_role_assignment_user_role"),
+        UniqueConstraint(
+            "user_id",
+            "profile_type",
+            "role",
+            name="uq_auth_role_assignment_user_profile_role",
+        ),
         CheckConstraint(f"role IN ({_ROLE_VALUES})", name="ck_auth_role_assignment_role"),
+        CheckConstraint(
+            f"profile_type IN ({_PROFILE_TYPE_VALUES})",
+            name="ck_auth_role_assignment_profile_type",
+        ),
         Index("ix_auth_role_assignment_user_id", "user_id"),
     )
 
@@ -186,6 +200,7 @@ class RoleAssignment(Base):
         ForeignKey("auth_user.id", ondelete="CASCADE"),
         nullable=False,
     )
+    profile_type: Mapped[str] = mapped_column(String(16), nullable=False)
     role: Mapped[str] = mapped_column(String(32), nullable=False)
     granted_by_id: Mapped[str | None] = mapped_column(
         String(36),
@@ -201,7 +216,10 @@ class RoleAssignment(Base):
     )
 
     def __repr__(self) -> str:
-        return f"RoleAssignment(user_id={self.user_id!r}, role={self.role!r})"
+        return (
+            f"RoleAssignment(user_id={self.user_id!r}, "
+            f"profile_type={self.profile_type!r}, role={self.role!r})"
+        )
 
 
 class RoleAssignmentScope(Base):
@@ -232,36 +250,6 @@ class RoleAssignmentScope(Base):
             f"RoleAssignmentScope(assignment_id={self.assignment_id!r}, "
             f"degree_id={self.degree_id!r})"
         )
-
-
-class MfaPolicy(Base):
-    """Global MFA requirement for a role cohort."""
-
-    __tablename__ = "auth_mfa_policy"
-    __table_args__ = (
-        CheckConstraint("audience IN ('CLERKS')", name="ck_auth_mfa_policy_audience"),
-        CheckConstraint("version >= 1", name="ck_auth_mfa_policy_version"),
-    )
-
-    audience: Mapped[str] = mapped_column(String(32), primary_key=True)
-    required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
-    updated_by_id: Mapped[str | None] = mapped_column(
-        String(36),
-        ForeignKey("auth_user.id", ondelete="SET NULL"),
-        nullable=True,
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        UTCDateTime(),
-        nullable=False,
-        default=utc_now,
-        onupdate=utc_now,
-    )
-
-    __mapper_args__ = {"version_id_col": version}
-
-    def __repr__(self) -> str:
-        return f"MfaPolicy(audience={self.audience!r}, required={self.required!r})"
 
 
 class AuthToken(Base):

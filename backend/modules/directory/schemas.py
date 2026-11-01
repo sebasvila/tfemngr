@@ -41,7 +41,16 @@ class DisabledReason(StrEnum):
     ADMINISTRATIVE = "ADMINISTRATIVE"
 
 
+class StaffProfileInput(BaseModel):
+    position: str | None = Field(default=None, max_length=120)
+    organisational_unit: str | None = Field(default=None, max_length=160)
+    employee_id: str | None = Field(default=None, max_length=80)
+    status: RecordStatus = RecordStatus.ACTIVE
+
+
 class TeacherProfileInput(BaseModel):
+    department: str | None = Field(default=None, max_length=160)
+    employee_id: str | None = Field(default=None, max_length=80)
     full_time: bool = True
     area_ids: list[str] = Field(default_factory=list, max_length=50)
     degree_ids: list[str] = Field(default_factory=list, max_length=50)
@@ -49,13 +58,13 @@ class TeacherProfileInput(BaseModel):
 
 
 class StudentProfileInput(BaseModel):
-    registrar_user_id: str = Field(min_length=1, max_length=80)
+    registrar_user_id: str | None = Field(default=None, min_length=1, max_length=80)
     degree_id: str = Field(min_length=1, max_length=36)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class ExternalProfileInput(BaseModel):
-    organisation: str | None = Field(default=None, max_length=200)
+    organisation: str = Field(min_length=1, max_length=200)
     notes: str | None = Field(default=None, max_length=2000)
     status: RecordStatus = RecordStatus.ACTIVE
 
@@ -63,28 +72,44 @@ class ExternalProfileInput(BaseModel):
 class PersonCreateRequest(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=150)
-    email: EmailStr | None = None
+    email: EmailStr
     id_card_number: str | None = Field(default=None, max_length=40)
-    relationship: PersonRelationship
+    relationship: PersonRelationship | None = None
+    staff: StaffProfileInput | None = None
     teacher: TeacherProfileInput | None = None
     student: StudentProfileInput | None = None
     external: ExternalProfileInput | None = None
     access_roles: list[RoleGrant] = Field(default_factory=list, max_length=20)
     login_id: str | None = Field(default=None, min_length=1, max_length=120)
 
+    def requested_profile_kinds(self) -> list[PersonRelationship]:
+        values: list[PersonRelationship] = []
+        if self.staff is not None:
+            values.append(PersonRelationship.STAFF)
+        if self.teacher is not None:
+            values.append(PersonRelationship.TEACHER)
+        if self.student is not None:
+            values.append(PersonRelationship.STUDENT)
+        if self.external is not None:
+            values.append(PersonRelationship.EXTERNAL)
+        if self.relationship is not None and self.relationship not in values:
+            values.append(self.relationship)
+        return values
+
     @model_validator(mode="after")
     def _validate_profile_shape(self) -> PersonCreateRequest:
+        kinds = self.requested_profile_kinds()
+        if not kinds:
+            raise ValueError("at least one profile is required")
+        if PersonRelationship.EXTERNAL in kinds and len(kinds) > 1:
+            raise ValueError("an external profile cannot be combined with other profiles")
         if self.relationship is PersonRelationship.TEACHER and self.teacher is None:
             raise ValueError("a teacher profile is required")
         if self.relationship is PersonRelationship.STUDENT and self.student is None:
             raise ValueError("a student profile is required")
         if self.relationship is PersonRelationship.EXTERNAL and self.external is None:
             raise ValueError("an external profile is required")
-        if self.relationship is PersonRelationship.STAFF and not self.access_roles:
-            raise ValueError("staff accounts require at least one access responsibility")
-        if self.relationship is not PersonRelationship.EXTERNAL and self.email is None:
-            raise ValueError("a corporate email address is required for this relationship")
-        if self.relationship is PersonRelationship.EXTERNAL and (
+        if PersonRelationship.EXTERNAL in kinds and (
             self.access_roles or self.login_id is not None
         ):
             raise ValueError("external persons cannot have sign-in access")
@@ -112,10 +137,28 @@ class AccessDisableRequest(BaseModel):
 
 class AccessEnableRequest(BaseModel):
     version: int = Field(ge=1)
+    mode: str = Field(default="FIRST_LOGIN", pattern="^(FIRST_LOGIN|PRESERVE_PASSWORD)$")
+
+
+class DirectoryProfileRead(BaseModel):
+    kind: PersonRelationship
+    status: RecordStatus
+    version: int
+
+
+class DirectoryStaffRead(BaseModel):
+    id: str
+    position: str | None
+    organisational_unit: str | None
+    employee_id: str | None
+    status: RecordStatus
+    version: int
 
 
 class DirectoryTeacherRead(BaseModel):
     id: str
+    department: str | None
+    employee_id: str | None
     full_time: bool
     area_ids: list[str]
     degree_ids: list[str]
@@ -125,7 +168,7 @@ class DirectoryTeacherRead(BaseModel):
 
 class DirectoryStudentRead(BaseModel):
     id: str
-    registrar_user_id: str
+    registrar_user_id: str | None
     degree_id: str
     status: RecordStatus
     version: int
@@ -133,7 +176,7 @@ class DirectoryStudentRead(BaseModel):
 
 class DirectoryExternalRead(BaseModel):
     id: str
-    organisation: str | None
+    organisation: str
     notes: str | None
     status: RecordStatus
     version: int
@@ -151,6 +194,7 @@ class DirectoryAccountRead(BaseModel):
     disabled_at: datetime | None
     access_expires_at: datetime | None
     last_login_at: datetime | None
+    is_last_active_superuser: bool = False
     version: int
 
 
@@ -163,9 +207,12 @@ class DirectoryPersonRead(BaseModel):
     id_card_number: str | None
     version: int
     access_visible: bool
+    profiles: list[DirectoryProfileRead] = Field(default_factory=list)
+    staff: DirectoryStaffRead | None
     teacher: DirectoryTeacherRead | None
     student: DirectoryStudentRead | None
     external: DirectoryExternalRead | None
+    effective_roles: list[Role] = Field(default_factory=list)
     account: DirectoryAccountRead | None
 
 
@@ -179,3 +226,50 @@ class DirectoryPersonList(BaseModel):
 class TemporaryPasswordResponse(BaseModel):
     temporary_password: str
     must_change_password: bool = True
+
+
+class ProfileAddRequest(BaseModel):
+    kind: PersonRelationship
+    staff: StaffProfileInput | None = None
+    teacher: TeacherProfileInput | None = None
+    student: StudentProfileInput | None = None
+    external: ExternalProfileInput | None = None
+
+    @model_validator(mode="after")
+    def _validate_shape(self) -> ProfileAddRequest:
+        payloads = {
+            PersonRelationship.STAFF: self.staff,
+            PersonRelationship.TEACHER: self.teacher,
+            PersonRelationship.STUDENT: self.student,
+            PersonRelationship.EXTERNAL: self.external,
+        }
+        if self.kind is not PersonRelationship.STAFF and payloads[self.kind] is None:
+            raise ValueError(f"a {self.kind.value.lower()} profile is required")
+        return self
+
+
+class ProfileStatusRequest(BaseModel):
+    version: int = Field(ge=1)
+
+
+class MfaRequirementRequest(BaseModel):
+    required: bool
+    version: int = Field(ge=1)
+
+
+class StaffProfileUpdate(BaseModel):
+    position: str | None = Field(default=None, max_length=120)
+    organisational_unit: str | None = Field(default=None, max_length=160)
+    employee_id: str | None = Field(default=None, max_length=80)
+    version: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def _at_least_one_change(self) -> StaffProfileUpdate:
+        if not self.model_fields_set - {"version"}:
+            raise ValueError("provide at least one field to update")
+        return self
+
+
+class PersonRoleReplaceRequest(BaseModel):
+    grants: list[RoleGrant]
+    version: int = Field(ge=1)

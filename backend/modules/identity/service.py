@@ -34,20 +34,20 @@ from backend.modules.identity.passwords import (
 )
 from backend.modules.identity.provisioning import issue_password_reset_token
 from backend.modules.identity.roles import (
-    MFA_CLERK_ROLES,
+    OPTIONAL_ROLES,
     ROLE_DESCRIPTIONS,
     ROLE_LABELS,
+    ROLE_PROFILE_TYPE,
     Permission,
     Role,
     can_manage_user,
     grantable_roles,
     is_superuser,
+    mfa_eligible_for_roles,
     mfa_required_for_roles,
     permissions_for_roles,
-    uses_mfa_roles,
 )
 from backend.modules.identity.schemas import (
-    MfaPolicyRead,
     NextStep,
     RoleGrant,
     RoleList,
@@ -60,12 +60,13 @@ from backend.modules.identity.schemas import (
 )
 from backend.modules.identity.tokens import new_token, token_digest
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import Person
+from backend.modules.people.models import Person, Staff
 from backend.modules.reference import repository as reference_repository
 from backend.platform.crypto import decrypt_text, encrypt_text
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
 from backend.platform.rate_limit import SlidingWindowRateLimiter
+from backend.shared.domain import RecordStatus
 from backend.shared.time import as_utc, utc_now
 
 
@@ -159,6 +160,25 @@ def user_read(
         created_at=user.created_at,
         updated_at=user.updated_at,
     )
+
+
+def clear_mfa_if_ineligible(session: Session, user: User) -> bool:
+    """Remove MFA state when the account no longer has an eligible role.
+
+    Profile lifecycle changes can remove the last Staff or Teacher role from an
+    account. Student-only accounts are outside MFA, so their retained TOTP
+    material must not keep them in an MFA flow.
+    """
+
+    roles = repository.roles_for_user(session, user.id)
+    if mfa_eligible_for_roles(roles):
+        return False
+    changed = bool(user.mfa_enabled or user.mfa_required or user.mfa_secret_encrypted)
+    user.mfa_enabled = False
+    user.mfa_required = False
+    user.mfa_secret_encrypted = None
+    user.mfa_confirmed_at = None
+    return changed
 
 
 def next_step_for(actor: Actor) -> NextStep | None:
@@ -331,6 +351,9 @@ class AuthService:
                         "Retry-After": str(max(1, math.ceil((locked_until - now).total_seconds())))
                     },
                 )
+            elif not repository.has_active_internal_profile(db_session, user.id):
+                verify_dummy_password(password)
+                failure = _authentication_failed()
             elif not verify_password(password, user.password_hash):
                 user.failed_login_count += 1
                 if user.failed_login_count >= self.settings.login_max_failures:
@@ -343,10 +366,9 @@ class AuthService:
             else:
                 roles = repository.roles_for_user(db_session, user.id)
                 scopes = repository.scopes_for_user(db_session, user.id)
-                policy = repository.get_mfa_policy(db_session)
                 mfa_required = mfa_required_for_roles(
                     roles,
-                    clerks_required=bool(policy and policy.required),
+                    account_mfa_required=user.mfa_required,
                 )
                 if not user.mfa_enabled:
                     user.failed_login_count = 0
@@ -421,7 +443,11 @@ class AuthService:
                     )
                 else:
                     user = repository.get_user(db_session, user_session.user_id)
-                    if user is None or user.status != UserStatus.ACTIVE.value:
+                    if (
+                        user is None
+                        or user.status != UserStatus.ACTIVE.value
+                        or not repository.has_active_internal_profile(db_session, user.id)
+                    ):
                         user_session.revoked_at = now
                         failure = ProblemException(
                             status_code=401,
@@ -438,10 +464,9 @@ class AuthService:
                             user_session.last_seen_at = now
                         roles = repository.roles_for_user(db_session, user.id)
                         scopes = repository.scopes_for_user(db_session, user.id)
-                        policy = repository.get_mfa_policy(db_session)
                         mfa_required = mfa_required_for_roles(
                             roles,
-                            clerks_required=bool(policy and policy.required),
+                            account_mfa_required=user.mfa_required,
                         )
                         actor = Actor(
                             user=user,
@@ -595,7 +620,6 @@ class AuthService:
                 )
                 roles = repository.roles_for_user(db_session, user.id)
                 scopes = repository.scopes_for_user(db_session, user.id)
-                policy = repository.get_mfa_policy(db_session)
                 updated_actor = Actor(
                     user=user,
                     session=user_session,
@@ -604,7 +628,7 @@ class AuthService:
                     scopes=scopes,
                     mfa_required=mfa_required_for_roles(
                         roles,
-                        clerks_required=bool(policy and policy.required),
+                        account_mfa_required=user.mfa_required,
                     ),
                 )
         if failure is not None:
@@ -638,7 +662,7 @@ class AuthService:
                     code=ErrorCode.INVALID_TOKEN,
                     detail="The account token is invalid or has expired.",
                 )
-            if activate and user.status != UserStatus.PENDING_ACTIVATION.value:
+            if activate and user.status != UserStatus.PENDING_FIRST_LOGIN.value:
                 raise ProblemException(
                     status_code=400,
                     code=ErrorCode.INVALID_TOKEN,
@@ -646,7 +670,7 @@ class AuthService:
                 )
             if not activate and user.status not in {
                 UserStatus.ACTIVE.value,
-                UserStatus.PENDING_ACTIVATION.value,
+                UserStatus.PENDING_FIRST_LOGIN.value,
             }:
                 raise ProblemException(
                     status_code=400,
@@ -664,7 +688,7 @@ class AuthService:
             user.failed_login_count = 0
             user.locked_until = None
             user.updated_at = now
-            if activate or user.status == UserStatus.PENDING_ACTIVATION.value:
+            if activate or user.status == UserStatus.PENDING_FIRST_LOGIN.value:
                 user.status = UserStatus.ACTIVE.value
             token.used_at = now
             repository.revoke_user_sessions(db_session, user_id=user.id, now=now)
@@ -704,7 +728,7 @@ class AuthService:
                 user=user,
                 request_id=context.request_id,
                 first_login=(
-                    user.status == UserStatus.PENDING_ACTIVATION.value or not user.password_hash
+                    user.status == UserStatus.PENDING_FIRST_LOGIN.value or not user.password_hash
                 ),
             )
             record_audit(
@@ -751,10 +775,9 @@ class AuthService:
                     detail="The session is no longer valid. Sign in again.",
                 )
             roles = repository.roles_for_user(db_session, user.id)
-            policy = repository.get_mfa_policy(db_session)
             mfa_required = mfa_required_for_roles(
                 roles,
-                clerks_required=bool(policy and policy.required),
+                account_mfa_required=user.mfa_required,
             )
             self._require_mfa_enrollment(mfa_required)
             if user.mfa_enabled:
@@ -781,10 +804,9 @@ class AuthService:
                     detail="The session is no longer valid. Sign in again.",
                 )
             roles = repository.roles_for_user(db_session, user.id)
-            policy = repository.get_mfa_policy(db_session)
             mfa_required = mfa_required_for_roles(
                 roles,
-                clerks_required=bool(policy and policy.required),
+                account_mfa_required=user.mfa_required,
             )
             self._require_mfa_enrollment(mfa_required)
             if user.mfa_enabled:
@@ -854,7 +876,6 @@ class AuthService:
             elif user_session.mfa_verified:
                 roles = repository.roles_for_user(db_session, user.id)
                 scopes = repository.scopes_for_user(db_session, user.id)
-                policy = repository.get_mfa_policy(db_session)
                 result = Actor(
                     user=user,
                     session=user_session,
@@ -863,7 +884,7 @@ class AuthService:
                     scopes=scopes,
                     mfa_required=mfa_required_for_roles(
                         roles,
-                        clerks_required=bool(policy and policy.required),
+                        account_mfa_required=user.mfa_required,
                     ),
                 )
             else:
@@ -889,7 +910,6 @@ class AuthService:
                     )
                     roles = repository.roles_for_user(db_session, user.id)
                     scopes = repository.scopes_for_user(db_session, user.id)
-                    policy = repository.get_mfa_policy(db_session)
                     result = Actor(
                         user=user,
                         session=user_session,
@@ -898,7 +918,7 @@ class AuthService:
                         scopes=scopes,
                         mfa_required=mfa_required_for_roles(
                             roles,
-                            clerks_required=bool(policy and policy.required),
+                            account_mfa_required=user.mfa_required,
                         ),
                     )
                 else:
@@ -989,7 +1009,8 @@ class UserAdminService:
             raise _not_found()
         roles = repository.roles_for_user(db_session, user.id)
         scopes = repository.scopes_for_user(db_session, user.id)
-        if not can_manage_user(actor.roles, roles):
+        retained = repository.stored_roles_for_user(db_session, user.id)
+        if not can_manage_user(actor.roles, roles | retained):
             raise ProblemException(
                 status_code=403,
                 code=ErrorCode.NOT_AUTHORIZED,
@@ -1037,14 +1058,67 @@ class UserAdminService:
         db_session: Session,
         *,
         actor: Actor,
+        user: User,
         grants: dict[Role, set[str]],
     ) -> dict[Role, set[str]]:
+        invalid = set(grants) - OPTIONAL_ROLES
+        if invalid:
+            raise ProblemException(
+                status_code=403,
+                code=ErrorCode.ROLE_NOT_ASSIGNABLE,
+                detail=(
+                    "Baseline workspace roles are derived from profiles and cannot be assigned."
+                ),
+            )
         grantable = grantable_roles(actor.roles)
         if not set(grants) <= grantable:
             raise ProblemException(
                 status_code=403,
                 code=ErrorCode.ROLE_NOT_ASSIGNABLE,
                 detail="You cannot grant one or more of the selected roles.",
+            )
+        by_profile: dict[str, set[Role]] = {}
+        for role in grants:
+            by_profile.setdefault(ROLE_PROFILE_TYPE[role], set()).add(role)
+        if len(by_profile.get("STAFF", set())) > 1 or len(by_profile.get("TEACHER", set())) > 1:
+            raise ProblemException(
+                status_code=422,
+                code=ErrorCode.VALIDATION_ERROR,
+                detail="A profile may hold at most one optional responsibility.",
+                errors=[
+                    ProblemFieldError(
+                        field="grants",
+                        message="Choose at most one Staff and one Teacher responsibility.",
+                    )
+                ],
+            )
+        if "STAFF" in by_profile and (
+            user.person.staff is None or user.person.staff.status != RecordStatus.ACTIVE.value
+        ):
+            raise ProblemException(
+                status_code=422,
+                code=ErrorCode.VALIDATION_ERROR,
+                detail="A Staff responsibility requires an active Staff profile.",
+                errors=[
+                    ProblemFieldError(
+                        field="grants",
+                        message="Add or re-enable the Staff profile first.",
+                    )
+                ],
+            )
+        if "TEACHER" in by_profile and (
+            user.person.teacher is None or user.person.teacher.status != RecordStatus.ACTIVE.value
+        ):
+            raise ProblemException(
+                status_code=422,
+                code=ErrorCode.VALIDATION_ERROR,
+                detail="A Teacher responsibility requires an active Teacher profile.",
+                errors=[
+                    ProblemFieldError(
+                        field="grants",
+                        message="Add or re-enable the Teacher profile first.",
+                    )
+                ],
             )
         for role, degree_ids in grants.items():
             if role is Role.DEGREE_COORDINATOR:
@@ -1109,8 +1183,6 @@ class UserAdminService:
             user_ids = [user.id for user in users]
             role_map = repository.roles_for_users(db_session, user_ids)
             scopes_map = repository.scopes_for_users(db_session, user_ids)
-            policy = repository.get_mfa_policy(db_session)
-            clerks_required = bool(policy and policy.required)
             return UserList(
                 items=[
                     user_read(
@@ -1119,7 +1191,7 @@ class UserAdminService:
                         scopes_map.get(user.id, {}),
                         mfa_required=mfa_required_for_roles(
                             role_map.get(user.id, set()),
-                            clerks_required=clerks_required,
+                            account_mfa_required=user.mfa_required,
                         ),
                     )
                     for user in users
@@ -1137,14 +1209,13 @@ class UserAdminService:
                 raise _not_found()
             roles = repository.roles_for_user(db_session, user.id)
             scopes = repository.scopes_for_user(db_session, user.id)
-            policy = repository.get_mfa_policy(db_session)
             return user_read(
                 user,
                 roles,
                 scopes,
                 mfa_required=mfa_required_for_roles(
                     roles,
-                    clerks_required=bool(policy and policy.required),
+                    account_mfa_required=user.mfa_required,
                 ),
             )
 
@@ -1182,15 +1253,28 @@ class UserAdminService:
                 db_session.add(person)
                 db_session.flush()
             else:
+                if person.external_person is not None:
+                    raise _conflict(
+                        "An External-only person cannot receive an account; "
+                        "create a new internal person instead."
+                    )
                 person.first_name = clean_first
                 person.last_name = clean_last
                 if id_card_number:
                     person.id_card_number = id_card_number.strip()
                 person.updated_at = utc_now()
+            if person.staff is None:
+                db_session.add(
+                    Staff(
+                        person_id=person.id,
+                        status=RecordStatus.ACTIVE.value,
+                    )
+                )
+                db_session.flush()
             user = User(
                 person_id=person.id,
                 login_id=normalized_login,
-                status=UserStatus.PENDING_ACTIVATION.value,
+                status=UserStatus.PENDING_FIRST_LOGIN.value,
             )
             db_session.add(user)
             db_session.flush()
@@ -1218,8 +1302,18 @@ class UserAdminService:
                 actor=actor,
                 context=context,
             )
+            roles = repository.roles_for_user(db_session, user.id)
+            scopes = repository.scopes_for_user(db_session, user.id)
             return UserCreateResponse(
-                user=user_read(user, set(), {}, mfa_required=False),
+                user=user_read(
+                    user,
+                    roles,
+                    scopes,
+                    mfa_required=mfa_required_for_roles(
+                        roles,
+                        account_mfa_required=user.mfa_required,
+                    ),
+                ),
                 activation_token=token.token,
                 activation_expires_at=token.expires_at,
             )
@@ -1236,7 +1330,7 @@ class UserAdminService:
         with self.database.write_session() as db_session:
             user, _, _ = self._target(db_session, actor=actor, user_id=user_id)
             if purpose is TokenPurpose.ACTIVATION:
-                if user.status != UserStatus.PENDING_ACTIVATION.value:
+                if user.status != UserStatus.PENDING_FIRST_LOGIN.value:
                     raise _conflict("Activation tokens are only valid for pending accounts.")
             elif user.status != UserStatus.ACTIVE.value:
                 raise _conflict("Password-reset tokens are only valid for active accounts.")
@@ -1270,9 +1364,9 @@ class UserAdminService:
                     code=ErrorCode.STALE_VERSION,
                     detail="This account changed since it was loaded. Refresh and try again.",
                 )
-            if status is UserStatus.PENDING_ACTIVATION:
+            if status is UserStatus.PENDING_FIRST_LOGIN:
                 raise _conflict("Accounts cannot be moved back to pending activation.")
-            if status is UserStatus.ACTIVE and user.status == UserStatus.PENDING_ACTIVATION.value:
+            if status is UserStatus.ACTIVE and user.status == UserStatus.PENDING_FIRST_LOGIN.value:
                 raise _conflict("Activate the account with its activation token first.")
             if (
                 status is not None
@@ -1337,7 +1431,6 @@ class UserAdminService:
             person.updated_at = utc_now()
             user.updated_at = utc_now()
             db_session.flush()
-            policy = repository.get_mfa_policy(db_session)
             record_audit(
                 db_session,
                 action="user.updated",
@@ -1362,7 +1455,7 @@ class UserAdminService:
                 scopes,
                 mfa_required=mfa_required_for_roles(
                     roles,
-                    clerks_required=bool(policy and policy.required),
+                    account_mfa_required=user.mfa_required,
                 ),
             )
 
@@ -1386,7 +1479,12 @@ class UserAdminService:
                     code=ErrorCode.STALE_VERSION,
                     detail="This account changed since it was loaded. Refresh and try again.",
                 )
-            validated = self._validate_grants(db_session, actor=actor, grants=grants)
+            validated = self._validate_grants(
+                db_session,
+                actor=actor,
+                user=user,
+                grants=grants,
+            )
             if (
                 user.status == UserStatus.ACTIVE.value
                 and Role.SUPERUSER in current_roles
@@ -1398,12 +1496,11 @@ class UserAdminService:
                     code=ErrorCode.LAST_SUPERUSER,
                     detail="The last active superuser must keep the superuser role.",
                 )
-            policy = repository.get_mfa_policy(db_session)
-            clerks_required = bool(policy and policy.required)
             before = {
                 "roles": sorted(role.value for role in current_roles),
                 "scopes": {role.value: sorted(values) for role, values in current_scopes.items()},
                 "mfa_enabled": user.mfa_enabled,
+                "mfa_required": user.mfa_required,
             }
             repository.set_roles(
                 db_session,
@@ -1411,23 +1508,35 @@ class UserAdminService:
                 grants=validated,
                 actor_user_id=actor.user_id,
             )
-            if not uses_mfa_roles(set(validated)) and user.mfa_enabled:
-                # Teacher/student-only accounts never use MFA. Clear TOTP when
-                # a role change moves an account out of the MFA cohort.
-                user.mfa_enabled = False
-                user.mfa_secret_encrypted = None
-                user.mfa_confirmed_at = None
-                repository.revoke_user_sessions(db_session, user_id=user.id)
+            after_roles = repository.roles_for_user(db_session, user.id)
+            after_scopes = repository.scopes_for_user(db_session, user.id)
+            if mfa_required_for_roles(
+                after_roles,
+                account_mfa_required=user.mfa_required,
+            ):
+                user.mfa_required = True
+            if not mfa_eligible_for_roles(after_roles):
+                # Student-only accounts never use MFA. Clear TOTP when a role
+                # change moves an account out of the MFA-eligible set.
+                user.mfa_required = False
+                if user.mfa_enabled:
+                    user.mfa_enabled = False
+                    user.mfa_secret_encrypted = None
+                    user.mfa_confirmed_at = None
+                    repository.revoke_user_sessions(db_session, user_id=user.id)
+            elif user.mfa_enabled and not user.mfa_required:
+                # Preserve an existing enrolment when an account changes from a
+                # mandatory role to an optional Staff/Teacher role.
+                user.mfa_required = True
             elif (
-                mfa_required_for_roles(set(validated), clerks_required=clerks_required)
+                mfa_required_for_roles(after_roles, account_mfa_required=user.mfa_required)
                 and not user.mfa_enabled
             ):
-                # The account moved into the clerk cohort while enrollment is
-                # required; force a new sign-in into the setup flow.
+                # The account requires MFA but has not enrolled; force a new
+                # sign-in into the setup flow.
                 repository.revoke_user_sessions(db_session, user_id=user.id)
             user.updated_at = utc_now()
             db_session.flush()
-            after_scopes = repository.scopes_for_user(db_session, user.id)
             record_audit(
                 db_session,
                 action="user.roles_replaced",
@@ -1438,18 +1547,19 @@ class UserAdminService:
                 ip_address=context.ip_address,
                 before=before,
                 after={
-                    "roles": sorted(role.value for role in validated),
+                    "roles": sorted(role.value for role in after_roles),
                     "scopes": {role.value: sorted(values) for role, values in after_scopes.items()},
                     "mfa_enabled": user.mfa_enabled,
+                    "mfa_required": user.mfa_required,
                 },
             )
             return user_read(
                 user,
-                set(validated),
+                after_roles,
                 after_scopes,
                 mfa_required=mfa_required_for_roles(
-                    set(validated),
-                    clerks_required=clerks_required,
+                    after_roles,
+                    account_mfa_required=user.mfa_required,
                 ),
             )
 
@@ -1478,90 +1588,14 @@ class UserAdminService:
                 request_id=context.request_id,
                 ip_address=context.ip_address,
             )
-            policy = repository.get_mfa_policy(db_session)
             return user_read(
                 user,
                 roles,
                 scopes,
                 mfa_required=mfa_required_for_roles(
                     roles,
-                    clerks_required=bool(policy and policy.required),
+                    account_mfa_required=user.mfa_required,
                 ),
-            )
-
-    def get_mfa_policy(self, actor: Actor) -> MfaPolicyRead:
-        """Return the global clerk MFA requirement."""
-
-        _require_permission(actor, Permission.MFA_POLICY_MANAGE)
-        with self.database.read_session() as db_session:
-            policy = repository.get_mfa_policy(db_session)
-            if policy is None:  # pragma: no cover - migration guarantees the row
-                raise ProblemException(
-                    status_code=500,
-                    code=ErrorCode.INTERNAL_ERROR,
-                    detail="The MFA policy is not initialized.",
-                )
-            return MfaPolicyRead(
-                clerks_required=policy.required,
-                version=policy.version,
-                updated_at=policy.updated_at,
-            )
-
-    def update_mfa_policy(
-        self,
-        actor: Actor,
-        *,
-        clerks_required: bool,
-        version: int,
-        context: RequestContext,
-    ) -> MfaPolicyRead:
-        """Update the global clerk MFA requirement as a superuser."""
-
-        _require_permission(actor, Permission.MFA_POLICY_MANAGE)
-        with self.database.write_session() as db_session:
-            policy = repository.get_mfa_policy(db_session)
-            if policy is None:  # pragma: no cover - migration guarantees the row
-                raise ProblemException(
-                    status_code=500,
-                    code=ErrorCode.INTERNAL_ERROR,
-                    detail="The MFA policy is not initialized.",
-                )
-            if policy.version != version:
-                raise ProblemException(
-                    status_code=409,
-                    code=ErrorCode.STALE_VERSION,
-                    detail="The MFA policy changed since it was loaded. Refresh and try again.",
-                )
-            before = {"clerks_required": policy.required}
-            policy.required = clerks_required
-            policy.updated_by_id = actor.user_id
-            policy.updated_at = utc_now()
-            db_session.flush()
-            if clerks_required:
-                # Any clerk-cohort account that has not enrolled must sign in
-                # again and complete the now-required setup.
-                for user_id in repository.user_ids_with_roles(
-                    db_session,
-                    MFA_CLERK_ROLES,
-                ):
-                    user = repository.get_user(db_session, user_id)
-                    if user is not None and not user.mfa_enabled:
-                        repository.revoke_user_sessions(db_session, user_id=user.id)
-            record_audit(
-                db_session,
-                action="auth.mfa_policy_updated",
-                entity_type="mfa_policy",
-                entity_id=policy.audience,
-                actor_user_id=actor.user_id,
-                request_id=context.request_id,
-                ip_address=context.ip_address,
-                before=before,
-                after={"clerks_required": policy.required},
-            )
-            return MfaPolicyRead(
-                clerks_required=policy.required,
-                version=policy.version,
-                updated_at=policy.updated_at,
             )
 
     def role_options(self, actor: Actor) -> RoleList:
@@ -1578,6 +1612,6 @@ class UserAdminService:
                     grantable=role in grantable,
                     requires_scope=role is Role.DEGREE_COORDINATOR,
                 )
-                for role in Role
+                for role in sorted(OPTIONAL_ROLES, key=lambda value: value.value)
             ]
         )

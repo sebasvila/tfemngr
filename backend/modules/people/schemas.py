@@ -14,6 +14,8 @@ class TeacherCreate(BaseModel):
     last_name: str = Field(min_length=1, max_length=150)
     email: EmailStr
     id_card_number: str | None = Field(default=None, max_length=40)
+    department: str | None = Field(default=None, max_length=160)
+    employee_id: str | None = Field(default=None, max_length=80)
     full_time: bool = True
     area_ids: list[str] = Field(default_factory=list, max_length=50)
     degree_ids: list[str] = Field(default_factory=list, max_length=50)
@@ -26,6 +28,8 @@ class TeacherUpdate(BaseModel):
     last_name: str | None = Field(default=None, min_length=1, max_length=150)
     email: EmailStr | None = None
     id_card_number: str | None = Field(default=None, max_length=40)
+    department: str | None = Field(default=None, max_length=160)
+    employee_id: str | None = Field(default=None, max_length=80)
     full_time: bool | None = None
     area_ids: list[str] | None = Field(default=None, max_length=50)
     degree_ids: list[str] | None = Field(default=None, max_length=50)
@@ -48,6 +52,8 @@ class TeacherRead(BaseModel):
     last_name: str
     email: EmailStr
     id_card_number: str | None
+    department: str | None
+    employee_id: str | None
     full_time: bool
     area_ids: list[str]
     degree_ids: list[str]
@@ -69,7 +75,7 @@ class StudentCreate(BaseModel):
     last_name: str = Field(min_length=1, max_length=150)
     email: EmailStr
     id_card_number: str | None = Field(default=None, max_length=40)
-    registrar_user_id: str = Field(min_length=1, max_length=80)
+    registrar_user_id: str | None = Field(default=None, min_length=1, max_length=80)
     degree_id: str = Field(min_length=1, max_length=36)
     user_id: str | None = Field(default=None, max_length=36)
     status: RecordStatus = RecordStatus.ACTIVE
@@ -101,7 +107,7 @@ class StudentRead(BaseModel):
     last_name: str
     email: EmailStr
     id_card_number: str | None
-    registrar_user_id: str
+    registrar_user_id: str | None
     degree_id: str
     status: RecordStatus
     version: int
@@ -119,9 +125,9 @@ class StudentList(BaseModel):
 class ExternalPersonCreate(BaseModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=150)
-    email: EmailStr | None = None
+    email: EmailStr
     id_card_number: str | None = Field(default=None, max_length=40)
-    organisation: str | None = Field(default=None, max_length=200)
+    organisation: str = Field(min_length=1, max_length=200)
     notes: str | None = Field(default=None, max_length=2000)
     status: RecordStatus = RecordStatus.ACTIVE
 
@@ -148,9 +154,9 @@ class ExternalPersonRead(BaseModel):
     person_id: str
     first_name: str
     last_name: str
-    email: EmailStr | None
+    email: EmailStr
     id_card_number: str | None
-    organisation: str | None
+    organisation: str
     notes: str | None
     status: RecordStatus
     version: int

@@ -4,6 +4,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> the authorization section now links to the current authorization-model guide, includes the foundation-settings write permission, and records the host-only break-glass MFA recovery path and its residual risk.
+
+</div>
+
 # Security and quality baseline
 
 **Date:** 2026-10-26  
@@ -18,7 +24,7 @@ Protected assets:
 - Audit history and academic reference/people records.
 - Outbox payloads, delivery attempts, and backups.
 - The SQLite database, reserved file volume, backups, and TLS private key.
-- Administrative capabilities: bootstrap, role assignment, account disablement and re-enablement, <mark class="revision">superuser-only MFA reset, temporary-password fallback, and clerk MFA policy</mark>, reference/people mutation, and outbox resend.
+- Administrative capabilities: bootstrap, role assignment, account disablement and re-enablement, <mark class="revision">superuser-only in-app MFA reset, per-account MFA requirement changes, host-only break-glass MFA recovery, temporary-password fallback, and reference/people mutation, and outbox resend</mark>.
 
 Trust boundaries:
 
@@ -40,10 +46,10 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 | CSRF on cookie-authenticated mutation | Session-bound double-submit token required on every mutation; unsafe browser requests must also name an allowed `Origin`/`Referer` | Matrix and identity/reference/outbox tests; `test_cross_origin_unsafe_request_is_rejected`; `require_permission_mutation` |
 | Privilege escalation | <mark class="revision">Code-defined permission matrix and degree-scoped coordinator assignments; clerk admins cannot manage superusers or clerk admins; only superusers grant sensitive roles; global roles cannot carry degree scopes</mark> | `test_role_permissions_and_last_superuser_guard`, `test_authorization_matrix`, <mark class="revision">scope validation tests</mark> |
 | Orphaning the system | Last active superuser cannot be disabled or lose the role | `test_role_permissions_and_last_superuser_guard` |
-| Stolen MFA device | <mark class="revision">Only a superuser can reset clerk-cohort MFA and revoke sessions; the next login re-enters the required setup flow.</mark> | Identity tests and admin UI |
+| Stolen MFA device | <mark class="revision">A superuser can reset MFA and revoke sessions; the requirement is unchanged, so the next login re-enters setup when MFA is still required. If the only active superuser is locked out, a designated host operator may use the audited break-glass CLI described in the <a href="../operations/mfa-recovery-break-glass.md">MFA recovery runbook</a>.</mark> | Identity tests, admin UI, and break-glass recovery tests |
 | TOTP secret exposure | Fernet encryption with a key derived from `TFEM_SECRET_KEY`; no plaintext in responses | `test_mfa_secret_is_encrypted_at_rest`, projection security test |
 | Password guessing via MFA path | Password and TOTP failures share account failure state; five TOTP failures revoke the pending session | `test_mfa_verification_and_attempt_limit`, lockout tests |
-| <mark class="revision">MFA scope bypass</mark> | <mark class="revision">Clerk-cohort MFA is a superuser-controlled global policy; teachers/students are never prompted or allowed to enrol; self-enable and self-disable are rejected.</mark> | <mark class="revision">MFA policy and role-cohort tests</mark> |
+| <mark class="revision">MFA scope bypass</mark> | <mark class="revision">Superusers and clerk administrators are mandatory; staff and teachers use a superuser-controlled per-account requirement; student-only accounts are outside MFA and have no MFA UI; self-enable and self-disable are rejected.</mark> | <mark class="revision">MFA account-requirement and role/profile tests</mark> |
 | <mark class="revision">First-login link abuse</mark> | <mark class="revision">Generic reset response, rate limiting, one-time tokens stored as digests, short expiry, outbox delivery, and no reset for disabled accounts.</mark> | <mark class="revision">Directory and password-reset tests</mark> |
 | <mark class="revision">Dormant student access</mark> | <mark class="revision">TFE access expiry disables the account and revokes sessions; re-enablement clears the password and starts a fresh first-login flow.</mark> | <mark class="revision">`test_expired_student_access...` and directory access tests</mark> |
 | <mark class="revision">Clerk-admin account misuse</mark> | <mark class="revision">Clerk administrators can only manage non-sensitive accounts; plain clerks cannot manage accounts or re-enable students.</mark> | <mark class="revision">Directory permission tests</mark> |
@@ -65,6 +71,12 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 
 The code-defined role matrix is:
 
+<div class="revision">
+
+The [authorization model](authorization-model.md) is the current end-to-end reference for profile-derived baseline roles, effective-role resolution, the complete permission-to-data mapping, target-account safeguards, and implementation limitations.
+
+</div>
+
 <mark class="revision">`VICEDEAN` is school-wide. `DEGREE_COORDINATOR` grants require one or more active degree scopes; no other role accepts scopes. Student registrar user IDs are student-only, and ID-card numbers are optional, non-unique, and never used for authentication or authorization.</mark>
 
 | Permission | Superuser | Clerk admin | Clerk | Vice-dean | Teacher | Coordinator | Student |
@@ -79,6 +91,7 @@ The code-defined role matrix is:
 | `OUTBOX_READ` / `OUTBOX_MANAGE` | yes | yes | no | no | no | no | no |
 | `AUDIT_READ` | yes | yes | no | no | no | no | no |
 | `FOUNDATION_SETTINGS_READ` | yes | yes | yes | no | no | no | no |
+| <mark class="revision">`FOUNDATION_SETTINGS_WRITE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
 
 `test_authorization_matrix.py` exercises every role against:
 
@@ -172,6 +185,7 @@ CI gates now include:
 ## 8. Residual risks and follow-up
 
 - PostgreSQL portability remains a smoke-profile exercise, not a supported production database yet.
+- <mark class="revision">The host-only break-glass MFA recovery command is available to designated operators when the last active superuser loses an authenticator. It does not create a new boundary because container/database access is already privileged, but it lowers the friction of an MFA bypass; the controls and residual risks are documented in the MFA recovery runbook.</mark>
 - No WebAuthn, recovery codes, device/session management, or email delivery of activation/reset tokens in Phase 0.
 - Backups are local-volume artifacts until the operator copies them off-host; encryption and retention policy must be applied operationally.
 - <mark class="revision">API docs are protected by superuser authentication; deployment policy may still disable the routes entirely.</mark>

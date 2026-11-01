@@ -6,7 +6,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> added the current authorization-model guide, the forced MFA setup flow design record, the single-superuser break-glass recovery runbook, and the profile role-cleanup policy in migration `0014_discard_disabled_profile_roles`.
+<mark class="revision">Revision:</mark> added the current authorization-model guide, the forced MFA setup flow design record, the single-superuser break-glass recovery runbook, the profile role-cleanup policy in migration `0014_discard_disabled_profile_roles`, and the Phase 1 topics-and-theses plan.
 
 </div>
 
@@ -35,6 +35,7 @@ The phase records are kept for traceability. They describe decisions and evidenc
 
 - [Phase 0 plan](delivery/phase-0/plan.md)
 - [Phase 0 acceptance record](delivery/phase-0/acceptance.md)
+- <mark class="revision">[Phase 1 plan](delivery/phase-1/plan.md)</mark>
 - [Phase 1 handoff](delivery/phase-1/handoff.md)
 - [Phase 1 identity amendment](delivery/phase-1/identity-amendment.md)
 - [Phase 1 four-profile user-model amendment](delivery/phase-1/user-model-amendment.md)

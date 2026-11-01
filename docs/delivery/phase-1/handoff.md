@@ -91,7 +91,7 @@ See the [security baseline](../../guides/security-baseline.md) and the plan’s 
 1. Hold the Phase 0 handoff review using the [demo script](../../operations/demo-script.md), now including the identity amendment checks.
 2. Collect the pending independent-reviewer and owner signatures in the acceptance record; the remote CI workflow is already green.
 3. <mark class="revision">Review the implemented [Phase 1 identity amendment](identity-amendment.md) evidence and record the new schema head `0014_discard_disabled_profile_roles` in the handoff decision.</mark>
-4. <mark class="revision">Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries.</mark>
+4. <mark class="revision">Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries, following the [Phase 1 plan](plan.md).</mark>
 5. <mark class="revision">Extend the authorization matrix with domain permissions, including explicit cross-degree coordinator checks.</mark>
 6. <mark class="revision">Reuse the generated API client and bilingual resource catalogue for every new screen.</mark>
 7. <mark class="revision">Add notification templates to the existing outbox rather than bypassing it.</mark>

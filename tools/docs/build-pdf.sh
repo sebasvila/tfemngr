@@ -8,8 +8,12 @@
 #
 # The default output is build/pdf/<document>.pdf. Set PDF_OUT to override it.
 #
+# The first level-1 heading becomes the document title. A leading bold
+# metadata paragraph is rendered before the table of contents. The PDF uses
+# a compact serif body and sans-serif headings for screen/print readability.
+#
 # Requirements:
-#   - pandoc
+#   - pandoc 3.x with Lua filter support
 #   - chromium (or chromium-browser) for headless printing
 
 set -euo pipefail
@@ -17,6 +21,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 CSS="$SCRIPT_DIR/print.css"
+TEMPLATE="$SCRIPT_DIR/pdf-template.html"
+TITLE_FILTER="$SCRIPT_DIR/pdf-title.lua"
 
 usage() {
   cat <<'EOF'
@@ -53,6 +59,8 @@ esac
 
 [ -f "$DOC" ] || fail "Markdown file not found: $DOC"
 [ -f "$CSS" ] || fail "print stylesheet not found: $CSS"
+[ -f "$TEMPLATE" ] || fail "print template not found: $TEMPLATE"
+[ -f "$TITLE_FILTER" ] || fail "title filter not found: $TITLE_FILTER"
 
 command -v pandoc >/dev/null 2>&1 ||
   fail "pandoc is required; install it with: sudo apt install pandoc"
@@ -81,6 +89,10 @@ trap cleanup EXIT
 HTML="$TMPDIR_PDF/document.html"
 HEADER="$TMPDIR_PDF/header.html"
 TITLE="$(basename "$DOC" .md)"
+case "$DOC" in
+  "$ROOT_DIR"/*) DOC_REL="${DOC#"$ROOT_DIR"/}" ;;
+  *) DOC_REL="$DOC" ;;
+esac
 
 {
   echo '<style>'
@@ -95,7 +107,11 @@ pandoc "$DOC" \
   --toc \
   --toc-depth=3 \
   --wrap=none \
-  --metadata "pagetitle=$TITLE" \
+  --metadata "title=$TITLE" \
+  --metadata "source=$DOC_REL" \
+  --metadata "toc-title=Contents" \
+  --template="$TEMPLATE" \
+  --lua-filter="$TITLE_FILTER" \
   --include-in-header="$HEADER" \
   --output="$HTML"
 

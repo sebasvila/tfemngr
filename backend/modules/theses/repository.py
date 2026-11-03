@@ -1,0 +1,172 @@
+"""Persistence helpers for topic requests and theses."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from backend.modules.people.models import ExternalPerson, Student, Teacher
+from backend.modules.reference.models import Degree, KnowledgeArea
+from backend.modules.theses.models import (
+    Thesis,
+    ThesisAgreement,
+    ThesisDegree,
+    ThesisSupervisor,
+    TopicRequest,
+)
+from backend.modules.topics.models import ThesisTopic
+from backend.shared.domain import TopicRequestStatus
+
+
+def student_for_person(session: Session, person_id: str) -> Student | None:
+    return session.scalar(select(Student).where(Student.person_id == person_id))
+
+
+def get_topic(session: Session, topic_id: str) -> ThesisTopic | None:
+    return session.get(ThesisTopic, topic_id)
+
+
+def get_request(session: Session, request_id: str) -> TopicRequest | None:
+    return session.get(TopicRequest, request_id)
+
+
+def get_thesis(session: Session, thesis_id: str) -> Thesis | None:
+    return session.get(Thesis, thesis_id)
+
+
+def list_requests(
+    session: Session,
+    *,
+    topic_id: str | None,
+    topic_ids: list[str] | None = None,
+    student_id: str | None,
+    status: TopicRequestStatus | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[TopicRequest], int]:
+    conditions: list[Any] = []
+    if topic_id is not None:
+        conditions.append(TopicRequest.topic_id == topic_id)
+    if topic_ids is not None:
+        conditions.append(TopicRequest.topic_id.in_(topic_ids))
+    if student_id is not None:
+        conditions.append(TopicRequest.student_id == student_id)
+    if status is not None:
+        conditions.append(TopicRequest.status == status.value)
+    total = session.scalar(select(func.count()).select_from(TopicRequest).where(*conditions)) or 0
+    rows = list(
+        session.scalars(
+            select(TopicRequest)
+            .where(*conditions)
+            .order_by(TopicRequest.created_at.desc(), TopicRequest.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
+def thesis_degrees(session: Session, thesis_id: str) -> list[ThesisDegree]:
+    return list(
+        session.scalars(
+            select(ThesisDegree)
+            .where(ThesisDegree.thesis_id == thesis_id)
+            .order_by(ThesisDegree.kind, ThesisDegree.code)
+        ).all()
+    )
+
+
+def thesis_supervisors(session: Session, thesis_id: str) -> list[ThesisSupervisor]:
+    return list(
+        session.scalars(
+            select(ThesisSupervisor)
+            .where(ThesisSupervisor.thesis_id == thesis_id)
+            .order_by(ThesisSupervisor.role)
+        ).all()
+    )
+
+
+def pending_request_for_student(
+    session: Session,
+    student_id: str,
+) -> TopicRequest | None:
+    return session.scalar(
+        select(TopicRequest).where(
+            TopicRequest.student_id == student_id,
+            TopicRequest.status == TopicRequestStatus.PENDING.value,
+        )
+    )
+
+
+def pending_requests_for_topic(
+    session: Session,
+    topic_id: str,
+) -> list[TopicRequest]:
+    return list(
+        session.scalars(
+            select(TopicRequest).where(
+                TopicRequest.topic_id == topic_id,
+                TopicRequest.status == TopicRequestStatus.PENDING.value,
+            )
+        ).all()
+    )
+
+
+def thesis_for_topic(session: Session, topic_id: str) -> Thesis | None:
+    return session.scalar(select(Thesis).where(Thesis.source_topic_id == topic_id))
+
+
+def topic_ids_for_owner(session: Session, owner_teacher_id: str) -> list[str]:
+    from backend.modules.topics.models import ThesisTopic
+
+    return list(
+        session.scalars(
+            select(ThesisTopic.id).where(ThesisTopic.owner_teacher_id == owner_teacher_id)
+        ).all()
+    )
+
+
+def agreement_for_thesis(session: Session, thesis_id: str) -> ThesisAgreement | None:
+    return session.scalar(select(ThesisAgreement).where(ThesisAgreement.thesis_id == thesis_id))
+
+
+def degree_by_id(session: Session, degree_id: str) -> Degree | None:
+    return session.get(Degree, degree_id)
+
+
+def topic_degrees(session: Session, topic_id: str) -> list[Degree]:
+    from backend.modules.topics.repository import topic_degrees as _topic_degrees
+
+    return _topic_degrees(session, topic_id)
+
+
+def topic_external_advisor(session: Session, topic_id: str) -> ExternalPerson | None:
+    from backend.modules.topics.repository import external_advisor_for_topic
+
+    return external_advisor_for_topic(session, topic_id)
+
+
+def topic_coadvisor(
+    session: Session,
+    topic_id: str,
+) -> tuple[Teacher | ExternalPerson | None]:
+    from backend.modules.topics.repository import coadvisor_for_topic
+
+    _, person = coadvisor_for_topic(session, topic_id)
+    return (person,)
+
+
+def student_name(session: Session, student_id: str) -> str:
+    student = session.get(Student, student_id)
+    return student.person.display_name if student is not None else student_id
+
+
+def person_name_for_teacher(session: Session, teacher_id: str) -> str:
+    teacher = session.get(Teacher, teacher_id)
+    return teacher.person.display_name if teacher is not None else teacher_id
+
+
+def area_by_id(session: Session, area_id: str) -> KnowledgeArea | None:
+    return session.get(KnowledgeArea, area_id)

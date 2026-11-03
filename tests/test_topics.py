@@ -7,7 +7,7 @@ from typing import cast
 from fastapi.testclient import TestClient
 
 from backend.modules.identity.roles import Role
-from backend.modules.people.models import Teacher, TeacherDegree
+from backend.modules.people.models import Student, Teacher, TeacherDegree
 from backend.platform.db import Database
 from backend.shared.domain import RecordStatus
 from tests.support import create_account
@@ -142,3 +142,85 @@ def test_topic_lifecycle_and_confidentiality(
     with database.read_session() as session:
         teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
         assert teacher.status == RecordStatus.ACTIVE.value
+
+
+def test_student_request_acceptance_creates_draft_thesis(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    teacher_email = "request.teacher@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-Request-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+    student_email = "request.student@example.com"
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Request-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        student.degree_id = degree_id
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-Request-2026!Aa")
+        created = teacher_client.post(
+            "/api/v1/topics",
+            headers=csrf(teacher_client),
+            json={
+                "title": "Requestable topic",
+                "abstract": "A requestable topic.",
+                "modality": "A",
+                "main_area_id": area_id,
+                "degree_ids": [degree_id],
+            },
+        )
+        assert created.status_code == 201, created.text
+        topic_id = created.json()["id"]
+        opened = teacher_client.post(
+            f"/api/v1/topics/{topic_id}/open",
+            headers=csrf(teacher_client),
+        )
+        assert opened.status_code == 200, opened.text
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-Request-2026!Aa")
+        catalogue = student_client.get("/api/v1/topics")
+        assert catalogue.status_code == 200, catalogue.text
+        assert catalogue.json()["total"] == 1
+        requested = student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(student_client),
+        )
+        assert requested.status_code == 201, requested.text
+        request_id = requested.json()["id"]
+
+    with teacher_client:
+        inbox = teacher_client.get(
+            "/api/v1/topic-requests",
+            params={"topic_id": topic_id},
+        )
+        assert inbox.status_code == 200, inbox.text
+        assert inbox.json()["items"][0]["student_name"]
+        accepted = teacher_client.post(
+            f"/api/v1/topic-requests/{request_id}/accept",
+            headers=csrf(teacher_client),
+        )
+        assert accepted.status_code == 200, accepted.text
+        thesis = accepted.json()
+        assert thesis["status"] == "DRAFT"
+        assert thesis["source_topic_id"] == topic_id
+        assert thesis["credits"] == 12
+        assert thesis["supervisors"][0]["role"] == "ADVISOR"
+        assert thesis["agreement"]["student_accepted_at"] is None

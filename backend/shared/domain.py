@@ -68,6 +68,41 @@ class ConfidentialityStatus(StrEnum):
     WITHDRAWN = "WITHDRAWN"
 
 
+class TopicRequestStatus(StrEnum):
+    """Student topic-request lifecycle."""
+
+    PENDING = "PENDING"
+    ACCEPTED = "ACCEPTED"
+    REJECTED = "REJECTED"
+    CANCELLED = "CANCELLED"
+
+
+class ThesisStatus(StrEnum):
+    """Thesis lifecycle states."""
+
+    DRAFT = "DRAFT"
+    AGREED = "AGREED"
+    PENDING_REGISTRAR_INSCRIPTION = "PENDING_REGISTRAR_INSCRIPTION"
+    INSCRIBED = "INSCRIBED"
+    REGISTRAR_INSCRIPTION_REJECTED = "REGISTRAR_INSCRIPTION_REJECTED"
+    CANCELLED = "CANCELLED"
+
+
+class ThesisSupervisorRole(StrEnum):
+    """Supervisor relationship role."""
+
+    ADVISOR = "ADVISOR"
+    CO_ADVISOR = "CO_ADVISOR"
+    TUTOR = "TUTOR"
+
+
+class ThesisDegreeKind(StrEnum):
+    """Primary degree or one of its DDST base-degree snapshots."""
+
+    PRIMARY = "PRIMARY"
+    BASE = "BASE"
+
+
 class DefenceCallKind(StrEnum):
     """Defence call categories inside an academic term."""
 

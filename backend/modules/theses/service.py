@@ -1,0 +1,514 @@
+"""Application services for topic requests and thesis creation."""
+
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from backend.modules.audit.service import record_audit
+from backend.modules.identity.roles import Permission
+from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.people.models import ExternalPerson, Student, Teacher
+from backend.modules.reference import repository as reference_repository
+from backend.modules.reference.models import Degree
+from backend.modules.theses import repository
+from backend.modules.theses.models import (
+    Thesis,
+    ThesisAgreement,
+    ThesisDegree,
+    ThesisSupervisor,
+    TopicRequest,
+)
+from backend.modules.theses.schemas import (
+    ThesisAgreementRead,
+    ThesisDegreeRead,
+    ThesisRead,
+    ThesisSupervisorRead,
+    TopicRequestList,
+    TopicRequestRead,
+)
+from backend.modules.topics import repository as topics_repository
+from backend.modules.topics.models import ThesisTopic
+from backend.platform.db import Database
+from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
+from backend.shared.domain import (
+    DegreeKind,
+    RecordStatus,
+    ThesisDegreeKind,
+    ThesisModality,
+    ThesisStatus,
+    ThesisSupervisorRole,
+    ThesisTopicStatus,
+    TopicRequestStatus,
+)
+from backend.shared.time import utc_now
+
+
+def _forbidden(detail: str) -> ProblemException:
+    return ProblemException(
+        status_code=403,
+        code=ErrorCode.NOT_AUTHORIZED,
+        detail=detail,
+    )
+
+
+def _not_found(detail: str) -> ProblemException:
+    return ProblemException(status_code=404, code=ErrorCode.NOT_FOUND, detail=detail)
+
+
+def _conflict(detail: str) -> ProblemException:
+    return ProblemException(status_code=409, code=ErrorCode.CONFLICT, detail=detail)
+
+
+def _validation(field: str, message: str) -> ProblemException:
+    return ProblemException(
+        status_code=422,
+        code=ErrorCode.VALIDATION_ERROR,
+        detail=message,
+        errors=[ProblemFieldError(field=field, message=message)],
+    )
+
+
+def _degree_credits(session: Session, degree: Degree) -> int:
+    if degree.kind == DegreeKind.SINGLE.value:
+        if degree.tfe_credits is None:
+            raise _validation("degree_id", "The thesis degree needs TFE credits.")
+        return degree.tfe_credits
+    bases = reference_repository.base_degrees_for_double_degree(session, degree.id)
+    if len(bases) != 2 or any(base.tfe_credits is None for base in bases):
+        raise _validation("degree_id", "The double degree needs two configured base degrees.")
+    return sum(base.tfe_credits or 0 for base in bases)
+
+
+class ThesisService:
+    """Student requests, owner decisions, and thesis snapshots."""
+
+    def __init__(self, database: Database) -> None:
+        self.database = database
+
+    def _require(self, actor: Actor, permission: Permission) -> None:
+        if permission not in actor.permissions:
+            raise _forbidden("You do not have permission to perform this action.")
+
+    def _student(self, session: Session, actor: Actor) -> Student:
+        student = repository.student_for_person(session, actor.user.person_id)
+        if student is None or student.status != RecordStatus.ACTIVE.value:
+            raise _forbidden("An active Student profile is required.")
+        return student
+
+    def _active_teacher(self, session: Session, actor: Actor) -> Teacher:
+        teacher = session.scalar(select(Teacher).where(Teacher.person_id == actor.user.person_id))
+        if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
+            raise _forbidden("An active Teacher profile is required.")
+        return teacher
+
+    def _request_read(self, session: Session, request: TopicRequest) -> TopicRequestRead:
+        topic = topics_repository.get_topic(session, request.topic_id)
+        degree = repository.degree_by_id(session, request.degree_id)
+        thesis = repository.thesis_for_topic(session, request.topic_id)
+        return TopicRequestRead(
+            id=request.id,
+            topic_id=request.topic_id,
+            topic_title=topic.title if topic is not None else request.topic_id,
+            student_id=request.student_id,
+            student_name=repository.student_name(session, request.student_id),
+            degree_id=request.degree_id,
+            degree_code=degree.code if degree is not None else request.degree_id,
+            status=TopicRequestStatus(request.status),
+            thesis_id=thesis.id if thesis is not None else None,
+            version=request.version,
+            created_at=request.created_at,
+            updated_at=request.updated_at,
+        )
+
+    def _thesis_read(self, session: Session, thesis: Thesis) -> ThesisRead:
+        supervisors: list[ThesisSupervisorRead] = []
+        for link in repository.thesis_supervisors(session, thesis.id):
+            if link.teacher_id is not None:
+                teacher = session.get(Teacher, link.teacher_id)
+                display_name = (
+                    teacher.person.display_name if teacher is not None else link.teacher_id
+                )
+                organisation = None
+                email = teacher.person.email if teacher is not None else None
+            else:
+                external = session.get(ExternalPerson, link.external_person_id)
+                display_name = (
+                    external.person.display_name
+                    if external is not None
+                    else (link.external_person_id or "")
+                )
+                organisation = external.organisation if external is not None else None
+                email = external.person.email if external is not None else None
+            supervisors.append(
+                ThesisSupervisorRead(
+                    role=ThesisSupervisorRole(link.role),
+                    teacher_id=link.teacher_id,
+                    external_person_id=link.external_person_id,
+                    display_name=display_name or "",
+                    organisation=organisation,
+                    email=email,
+                )
+            )
+        agreement = repository.agreement_for_thesis(session, thesis.id)
+        return ThesisRead(
+            id=thesis.id,
+            student_id=thesis.student_id,
+            student_name=repository.student_name(session, thesis.student_id),
+            source_topic_id=thesis.source_topic_id,
+            degree_id=thesis.degree_id,
+            status=ThesisStatus(thesis.status),
+            title=thesis.title,
+            abstract=thesis.abstract,
+            modality=ThesisModality(thesis.modality),
+            main_area_id=thesis.main_area_id,
+            secondary_area_id=thesis.secondary_area_id,
+            credits=thesis.credits,
+            degrees=[
+                ThesisDegreeRead(
+                    degree_id=row.degree_id,
+                    kind=ThesisDegreeKind(row.kind),
+                    code=row.code,
+                    name=row.name,
+                    level=row.level,
+                    tfe_credits=row.tfe_credits,
+                )
+                for row in repository.thesis_degrees(session, thesis.id)
+            ],
+            supervisors=supervisors,
+            agreement=(
+                ThesisAgreementRead(
+                    id=agreement.id,
+                    student_accepted_at=agreement.student_accepted_at,
+                    approver_accepted_at=agreement.approver_accepted_at,
+                    version=agreement.version,
+                )
+                if agreement is not None
+                else None
+            ),
+            version=thesis.version,
+            created_at=thesis.created_at,
+            updated_at=thesis.updated_at,
+        )
+
+    def create_request(
+        self,
+        actor: Actor,
+        *,
+        topic_id: str,
+        context: RequestContext,
+    ) -> TopicRequestRead:
+        self._require(actor, Permission.TOPIC_REQUEST)
+        try:
+            with self.database.write_session() as session:
+                student = self._student(session, actor)
+                topic = topics_repository.get_topic(session, topic_id)
+                if topic is None:
+                    raise _not_found("The topic does not exist.")
+                if topic.status != ThesisTopicStatus.OPEN.value:
+                    raise _conflict("Only open topics accept requests.")
+                if student.degree_id not in topics_repository.topic_degree_ids(session, topic.id):
+                    raise _validation(
+                        "topic_id",
+                        "This topic is not offered to your degree.",
+                    )
+                if repository.pending_request_for_student(session, student.id) is not None:
+                    raise _conflict("You already have an active topic request.")
+                request = TopicRequest(
+                    topic_id=topic.id,
+                    student_id=student.id,
+                    degree_id=student.degree_id,
+                )
+                session.add(request)
+                topic.last_interest_at = utc_now()
+                session.flush()
+                record_audit(
+                    session,
+                    action="topics.request.created",
+                    entity_type="topic_request",
+                    entity_id=request.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after={"topic_id": topic.id, "degree_id": student.degree_id},
+                )
+                return self._request_read(session, request)
+        except IntegrityError as exc:
+            raise _conflict("An active request already exists for this student.") from exc
+
+    def list_requests(
+        self,
+        actor: Actor,
+        *,
+        topic_id: str | None,
+        status: TopicRequestStatus | None,
+        limit: int,
+        offset: int,
+    ) -> TopicRequestList:
+        self._require(actor, Permission.TOPIC_READ)
+        with self.database.read_session() as session:
+            elevated = any(
+                role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
+            )
+            topic_ids: list[str] | None = None
+            student_id: str | None = None
+            if not actor.is_superuser and not elevated:
+                teacher = session.scalar(
+                    select(Teacher).where(Teacher.person_id == actor.user.person_id)
+                )
+                if teacher is not None:
+                    if topic_id is not None:
+                        topic = topics_repository.get_topic(session, topic_id)
+                        if topic is None:
+                            raise _not_found("The topic does not exist.")
+                        if topic.owner_teacher_id != teacher.id:
+                            raise _forbidden("Only the topic owner can see these requests.")
+                        topic_ids = [topic_id]
+                    else:
+                        topic_ids = repository.topic_ids_for_owner(session, teacher.id)
+                elif any(role.value == "STUDENT" for role in actor.roles):
+                    student = self._student(session, actor)
+                    student_id = student.id
+                else:
+                    raise _forbidden("An active Teacher or Student profile is required.")
+            rows, total = repository.list_requests(
+                session,
+                topic_id=topic_id,
+                topic_ids=topic_ids,
+                student_id=student_id,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return TopicRequestList(
+                items=[self._request_read(session, row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def accept_request(
+        self,
+        actor: Actor,
+        *,
+        request_id: str,
+        context: RequestContext,
+    ) -> ThesisRead:
+        self._require(actor, Permission.TOPIC_DECIDE)
+        try:
+            with self.database.write_session() as session:
+                request = repository.get_request(session, request_id)
+                if request is None:
+                    raise _not_found("The topic request does not exist.")
+                teacher = self._active_teacher(session, actor)
+                topic = topics_repository.get_topic(session, request.topic_id)
+                if topic is None:
+                    raise _not_found("The topic does not exist.")
+                if topic.owner_teacher_id != teacher.id:
+                    raise _forbidden("Only the topic owner can accept requests.")
+                if topic.status != ThesisTopicStatus.OPEN.value:
+                    raise _conflict("The topic is not open.")
+                if request.status != TopicRequestStatus.PENDING.value:
+                    raise _conflict("This request is no longer pending.")
+                student = session.get(Student, request.student_id)
+                if student is None or student.status != RecordStatus.ACTIVE.value:
+                    raise _validation("student_id", "The student is not active.")
+                degree = repository.degree_by_id(session, request.degree_id)
+                if degree is None or degree.status != RecordStatus.ACTIVE.value:
+                    raise _validation("degree_id", "The requested degree is not active.")
+                if request.degree_id != student.degree_id:
+                    raise _validation("degree_id", "The request degree does not match the student.")
+
+                thesis = self._create_thesis(
+                    session,
+                    topic=topic,
+                    request=request,
+                    student=student,
+                    degree=degree,
+                )
+                request.status = TopicRequestStatus.ACCEPTED.value
+                topic.status = ThesisTopicStatus.ASSIGNED.value
+                for other in repository.pending_requests_for_topic(session, topic.id):
+                    if other.id != request.id:
+                        other.status = TopicRequestStatus.CANCELLED.value
+                session.flush()
+                record_audit(
+                    session,
+                    action="topics.request.accepted",
+                    entity_type="topic_request",
+                    entity_id=request.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after={"thesis_id": thesis.id, "topic_id": topic.id},
+                )
+                return self._thesis_read(session, thesis)
+        except IntegrityError as exc:
+            raise _conflict("The request could not be accepted.") from exc
+
+    def _create_thesis(
+        self,
+        session: Session,
+        *,
+        topic: ThesisTopic,
+        request: TopicRequest,
+        student: Student,
+        degree: Degree,
+    ) -> Thesis:
+        credits = _degree_credits(session, degree)
+        thesis = Thesis(
+            student_id=student.id,
+            source_topic_id=topic.id,
+            degree_id=degree.id,
+            title=topic.title,
+            abstract=topic.abstract,
+            modality=topic.modality,
+            main_area_id=topic.main_area_id,
+            secondary_area_id=topic.secondary_area_id,
+            credits=credits,
+            status=ThesisStatus.DRAFT.value,
+        )
+        session.add(thesis)
+        session.flush()
+
+        session.add(
+            ThesisDegree(
+                thesis_id=thesis.id,
+                degree_id=degree.id,
+                kind=ThesisDegreeKind.PRIMARY.value,
+                code=degree.code,
+                name=degree.name,
+                level=degree.level,
+                tfe_credits=credits,
+            )
+        )
+        if degree.kind == DegreeKind.DOUBLE.value:
+            for base in reference_repository.base_degrees_for_double_degree(session, degree.id):
+                if base.tfe_credits is None:
+                    raise _validation("degree_id", "A base degree has no TFE credits.")
+                session.add(
+                    ThesisDegree(
+                        thesis_id=thesis.id,
+                        degree_id=base.id,
+                        kind=ThesisDegreeKind.BASE.value,
+                        code=base.code,
+                        name=base.name,
+                        level=base.level,
+                        tfe_credits=base.tfe_credits,
+                    )
+                )
+
+        owner = session.get(Teacher, topic.owner_teacher_id)
+        if owner is None:
+            raise _validation("topic_id", "The topic owner no longer exists.")
+        if topic.modality == ThesisModality.A.value:
+            session.add(
+                ThesisSupervisor(
+                    thesis_id=thesis.id,
+                    role=ThesisSupervisorRole.ADVISOR.value,
+                    teacher_id=owner.id,
+                )
+            )
+            coadvisor, _ = topics_repository.coadvisor_for_topic(session, topic.id)
+            if coadvisor is not None:
+                session.add(
+                    ThesisSupervisor(
+                        thesis_id=thesis.id,
+                        role=ThesisSupervisorRole.CO_ADVISOR.value,
+                        teacher_id=coadvisor.teacher_id,
+                        external_person_id=coadvisor.external_person_id,
+                    )
+                )
+        else:
+            session.add(
+                ThesisSupervisor(
+                    thesis_id=thesis.id,
+                    role=ThesisSupervisorRole.TUTOR.value,
+                    teacher_id=owner.id,
+                )
+            )
+            external = topics_repository.external_advisor_for_topic(session, topic.id)
+            if external is None:
+                raise _validation(
+                    "external_advisor_id",
+                    "A modality B thesis needs an external advisor.",
+                )
+            session.add(
+                ThesisSupervisor(
+                    thesis_id=thesis.id,
+                    role=ThesisSupervisorRole.ADVISOR.value,
+                    external_person_id=external.id,
+                )
+            )
+        session.add(
+            ThesisAgreement(
+                thesis_id=thesis.id,
+            )
+        )
+        return thesis
+
+    def reject_request(
+        self,
+        actor: Actor,
+        *,
+        request_id: str,
+        context: RequestContext,
+    ) -> TopicRequestRead:
+        self._require(actor, Permission.TOPIC_DECIDE)
+        with self.database.write_session() as session:
+            request = repository.get_request(session, request_id)
+            if request is None:
+                raise _not_found("The topic request does not exist.")
+            teacher = self._active_teacher(session, actor)
+            topic = topics_repository.get_topic(session, request.topic_id)
+            if topic is None:
+                raise _not_found("The topic does not exist.")
+            if topic.owner_teacher_id != teacher.id:
+                raise _forbidden("Only the topic owner can reject requests.")
+            if request.status != TopicRequestStatus.PENDING.value:
+                raise _conflict("This request is no longer pending.")
+            request.status = TopicRequestStatus.REJECTED.value
+            session.flush()
+            record_audit(
+                session,
+                action="topics.request.rejected",
+                entity_type="topic_request",
+                entity_id=request.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"status": request.status},
+            )
+            return self._request_read(session, request)
+
+    def get_thesis(self, actor: Actor, thesis_id: str) -> ThesisRead:
+        self._require(actor, Permission.THESIS_READ)
+        with self.database.read_session() as session:
+            thesis = repository.get_thesis(session, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            if not actor.is_superuser:
+                elevated = any(
+                    role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
+                )
+                if not elevated:
+                    teacher = session.scalar(
+                        select(Teacher).where(Teacher.person_id == actor.user.person_id)
+                    )
+                    student = repository.student_for_person(session, actor.user.person_id)
+                    if teacher is not None:
+                        supervisor = session.scalar(
+                            select(ThesisSupervisor).where(
+                                ThesisSupervisor.thesis_id == thesis.id,
+                                ThesisSupervisor.teacher_id == teacher.id,
+                            )
+                        )
+                        topic = topics_repository.get_topic(session, thesis.source_topic_id)
+                        if supervisor is None and (
+                            topic is None or topic.owner_teacher_id != teacher.id
+                        ):
+                            raise _forbidden("You cannot read this thesis.")
+                    elif student is None or thesis.student_id != student.id:
+                        raise _forbidden("You cannot read this thesis.")
+            return self._thesis_read(session, thesis)

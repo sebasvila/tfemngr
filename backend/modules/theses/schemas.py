@@ -1,0 +1,83 @@
+"""API schemas for topic requests and theses."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel
+
+from backend.shared.domain import (
+    ThesisDegreeKind,
+    ThesisModality,
+    ThesisStatus,
+    ThesisSupervisorRole,
+    TopicRequestStatus,
+)
+
+
+class TopicRequestRead(BaseModel):
+    id: str
+    topic_id: str
+    topic_title: str
+    student_id: str
+    student_name: str
+    degree_id: str
+    degree_code: str
+    status: TopicRequestStatus
+    thesis_id: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class TopicRequestList(BaseModel):
+    items: list[TopicRequestRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class ThesisDegreeRead(BaseModel):
+    degree_id: str
+    kind: ThesisDegreeKind
+    code: str
+    name: str
+    level: str
+    tfe_credits: int
+
+
+class ThesisSupervisorRead(BaseModel):
+    role: ThesisSupervisorRole
+    teacher_id: str | None
+    external_person_id: str | None
+    display_name: str
+    organisation: str | None
+    email: str | None
+
+
+class ThesisAgreementRead(BaseModel):
+    id: str
+    student_accepted_at: datetime | None
+    approver_accepted_at: datetime | None
+    version: int
+
+
+class ThesisRead(BaseModel):
+    id: str
+    student_id: str
+    student_name: str
+    source_topic_id: str
+    degree_id: str
+    status: ThesisStatus
+    title: str
+    abstract: str
+    modality: ThesisModality
+    main_area_id: str
+    secondary_area_id: str | None
+    credits: int
+    degrees: list[ThesisDegreeRead]
+    supervisors: list[ThesisSupervisorRead]
+    agreement: ThesisAgreementRead | None
+    version: int
+    created_at: datetime
+    updated_at: datetime

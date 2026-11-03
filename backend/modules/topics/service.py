@@ -568,17 +568,28 @@ class TopicService:
         self._require(actor, Permission.TOPIC_READ)
         with self.database.read_session() as session:
             owner_id = None
-            if not actor.is_superuser and not any(
+            degree_id = None
+            requested_status = status
+            elevated = any(
                 role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
-            ):
+            )
+            if not actor.is_superuser and not elevated:
                 teacher = repository.teacher_for_person(session, actor.user.person_id)
-                if teacher is None:
-                    raise _forbidden("An active Teacher profile is required.")
-                owner_id = teacher.id
+                if teacher is not None:
+                    owner_id = teacher.id
+                elif any(role.value == "STUDENT" for role in actor.roles):
+                    student = repository.student_for_person(session, actor.user.person_id)
+                    if student is None or student.status != RecordStatus.ACTIVE.value:
+                        raise _forbidden("An active Student profile is required.")
+                    degree_id = student.degree_id
+                    requested_status = ThesisTopicStatus.OPEN
+                else:
+                    raise _forbidden("An active Teacher or Student profile is required.")
             rows, total = repository.list_topics(
                 session,
                 owner_teacher_id=owner_id,
-                status=status,
+                status=requested_status,
+                degree_id=degree_id,
                 search=search,
                 limit=limit,
                 offset=offset,
@@ -595,16 +606,22 @@ class TopicService:
         with self.database.read_session() as session:
             topic = self._topic(session, topic_id, write=False, actor=actor)
             if not actor.is_superuser:
+                elevated = any(
+                    role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
+                )
                 teacher = repository.teacher_for_person(session, actor.user.person_id)
-                if (
-                    teacher is not None
-                    and topic.owner_teacher_id != teacher.id
-                    and not any(
-                        role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"}
-                        for role in actor.roles
-                    )
-                ):
-                    raise _forbidden("You cannot read this topic.")
+                if not elevated and teacher is not None:
+                    if topic.owner_teacher_id != teacher.id:
+                        raise _forbidden("You cannot read this topic.")
+                elif not elevated:
+                    student = repository.student_for_person(session, actor.user.person_id)
+                    if (
+                        student is None
+                        or student.status != RecordStatus.ACTIVE.value
+                        or topic.status != ThesisTopicStatus.OPEN.value
+                        or student.degree_id not in repository.topic_degree_ids(session, topic.id)
+                    ):
+                        raise _forbidden("You cannot read this topic.")
             return self._read(session, topic)
 
     def update_topic(

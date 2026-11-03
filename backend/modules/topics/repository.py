@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend.modules.people.models import ExternalPerson, Person, Teacher
+from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.topics.models import (
     ConfidentialityRequest,
@@ -21,6 +21,10 @@ from backend.shared.domain import ConfidentialityStatus, ThesisTopicStatus
 
 def teacher_for_person(session: Session, person_id: str) -> Teacher | None:
     return session.scalar(select(Teacher).where(Teacher.person_id == person_id))
+
+
+def student_for_person(session: Session, person_id: str) -> Student | None:
+    return session.scalar(select(Student).where(Student.person_id == person_id))
 
 
 def get_topic(session: Session, topic_id: str) -> ThesisTopic | None:
@@ -127,6 +131,7 @@ def list_topics(
     *,
     owner_teacher_id: str | None,
     status: ThesisTopicStatus | None,
+    degree_id: str | None = None,
     search: str | None,
     limit: int,
     offset: int,
@@ -134,6 +139,12 @@ def list_topics(
     conditions: list[Any] = []
     if owner_teacher_id is not None:
         conditions.append(ThesisTopic.owner_teacher_id == owner_teacher_id)
+    if degree_id is not None:
+        conditions.append(
+            ThesisTopic.id.in_(
+                select(ThesisTopicDegree.topic_id).where(ThesisTopicDegree.degree_id == degree_id)
+            )
+        )
     if status is not None:
         conditions.append(ThesisTopic.status == status.value)
     if search and search.strip():

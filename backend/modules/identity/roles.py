@@ -74,6 +74,8 @@ class Permission(StrEnum):
     TOPIC_READ = "TOPIC_READ"
     TOPIC_WRITE = "TOPIC_WRITE"
     TOPIC_DECIDE = "TOPIC_DECIDE"
+    TOPIC_REQUEST = "TOPIC_REQUEST"
+    THESIS_READ = "THESIS_READ"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -116,6 +118,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.OUTBOX_READ,
             Permission.OUTBOX_MANAGE,
             Permission.TOPIC_READ,
+            Permission.THESIS_READ,
         }
     ),
     Role.CLERK_PLAIN: frozenset(
@@ -124,11 +127,13 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.REFERENCE_READ,
             Permission.PEOPLE_READ,
             Permission.TOPIC_READ,
+            Permission.THESIS_READ,
         }
     ),
     Role.VICEDEAN: frozenset(
         {
             Permission.TOPIC_READ,
+            Permission.THESIS_READ,
             Permission.CONFIDENTIALITY_DECIDE,
         }
     ),
@@ -137,11 +142,19 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TOPIC_READ,
             Permission.TOPIC_WRITE,
             Permission.TOPIC_DECIDE,
+            Permission.TOPIC_REQUEST,
+            Permission.THESIS_READ,
             Permission.CONFIDENTIALITY_REQUEST,
         }
     ),
     Role.DEGREE_COORDINATOR: frozenset(),
-    Role.STUDENT: frozenset(),
+    Role.STUDENT: frozenset(
+        {
+            Permission.TOPIC_READ,
+            Permission.TOPIC_REQUEST,
+            Permission.THESIS_READ,
+        }
+    ),
 }
 
 _GRANTABLE_BY: dict[Role, frozenset[Role]] = {

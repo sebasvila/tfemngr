@@ -79,6 +79,7 @@ class ThesisRead(BaseModel):
     main_area_id: str
     secondary_area_id: str | None
     credits: int
+    registrar_reference: str | None
     degrees: list[ThesisDegreeRead]
     supervisors: list[ThesisSupervisorRead]
     agreement: ThesisAgreementRead | None

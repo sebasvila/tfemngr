@@ -12,6 +12,7 @@ from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree
+from backend.modules.registrar.service import create_inscription_task_in_transaction
 from backend.modules.theses import repository
 from backend.modules.theses.models import (
     Thesis,
@@ -165,6 +166,7 @@ class ThesisService:
             main_area_id=thesis.main_area_id,
             secondary_area_id=thesis.secondary_area_id,
             credits=thesis.credits,
+            registrar_reference=thesis.registrar_reference,
             degrees=[
                 ThesisDegreeRead(
                     degree_id=row.degree_id,
@@ -542,11 +544,20 @@ class ThesisService:
             else:
                 raise _forbidden("Only the student or approver can accept this agreement.")
 
+            registrar_task = None
             if (
                 agreement.student_accepted_at is not None
                 and agreement.approver_accepted_at is not None
             ):
                 thesis.status = ThesisStatus.AGREED.value
+                registrar_task = create_inscription_task_in_transaction(
+                    session,
+                    thesis,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                )
+                thesis.status = ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value
             session.flush()
             record_audit(
                 session,
@@ -561,6 +572,9 @@ class ThesisService:
                     "role": actor_role,
                     "thesis_version": thesis.version,
                     "thesis_status": thesis.status,
+                    "registrar_task_id": (
+                        registrar_task.id if registrar_task is not None else None
+                    ),
                 },
             )
             return self._thesis_read(session, thesis)

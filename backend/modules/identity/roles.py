@@ -77,6 +77,10 @@ class Permission(StrEnum):
     TOPIC_REQUEST = "TOPIC_REQUEST"
     THESIS_READ = "THESIS_READ"
     THESIS_ACCEPT = "THESIS_ACCEPT"
+    REGISTRAR_TASK_READ = "REGISTRAR_TASK_READ"
+    REGISTRAR_TASK_COMPLETE = "REGISTRAR_TASK_COMPLETE"
+    REGISTRAR_TASK_CORRECT = "REGISTRAR_TASK_CORRECT"
+    REGISTRAR_EVENT_APPLY = "REGISTRAR_EVENT_APPLY"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -120,6 +124,10 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.OUTBOX_MANAGE,
             Permission.TOPIC_READ,
             Permission.THESIS_READ,
+            Permission.REGISTRAR_TASK_READ,
+            Permission.REGISTRAR_TASK_COMPLETE,
+            Permission.REGISTRAR_TASK_CORRECT,
+            Permission.REGISTRAR_EVENT_APPLY,
         }
     ),
     Role.CLERK_PLAIN: frozenset(
@@ -129,6 +137,9 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.PEOPLE_READ,
             Permission.TOPIC_READ,
             Permission.THESIS_READ,
+            Permission.REGISTRAR_TASK_READ,
+            Permission.REGISTRAR_TASK_COMPLETE,
+            Permission.REGISTRAR_EVENT_APPLY,
         }
     ),
     Role.VICEDEAN: frozenset(

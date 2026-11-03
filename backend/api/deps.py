@@ -20,6 +20,7 @@ from backend.modules.identity.tokens import tokens_equal
 from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
+from backend.modules.registrar.service import RegistrarService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
@@ -73,6 +74,11 @@ def get_topic_service(request: Request) -> TopicService:
 
 def get_thesis_service(request: Request) -> ThesisService:
     service: ThesisService = request.app.state.thesis_service
+    return service
+
+
+def get_registrar_service(request: Request) -> RegistrarService:
+    service: RegistrarService = request.app.state.registrar_service
     return service
 
 

@@ -142,6 +142,7 @@ class Thesis(Base):
         nullable=True,
     )
     credits: Mapped[int] = mapped_column(Integer, nullable=False)
+    registrar_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
     status: Mapped[str] = mapped_column(
         String(32),
         nullable=False,

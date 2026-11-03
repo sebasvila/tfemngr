@@ -170,6 +170,7 @@ def test_student_request_acceptance_creates_draft_thesis(
     with database.write_session() as session:
         student = session.query(Student).filter(Student.person.has(email=student_email)).one()
         student.degree_id = degree_id
+        student.registrar_user_id = "REG-REQUEST-1"
 
     teacher_client = TestClient(admin.app)
     with teacher_client:
@@ -254,5 +255,73 @@ def test_student_request_acceptance_creates_draft_thesis(
             headers=csrf(teacher_client),
         )
         assert teacher_acceptance.status_code == 200, teacher_acceptance.text
-        assert teacher_acceptance.json()["status"] == "AGREED"
+        assert teacher_acceptance.json()["status"] == "PENDING_REGISTRAR_INSCRIPTION"
         assert teacher_acceptance.json()["agreement"]["approver_accepted_at"]
+
+    year = admin.post(
+        "/api/v1/academic-years",
+        headers=headers,
+        json={
+            "code": "2026-2027",
+            "name": "Academic year 2026-2027",
+            "starts_on": "2026-09-01",
+            "ends_on": "2027-08-31",
+        },
+    )
+    assert year.status_code == 201, year.text
+    year_id = year.json()["id"]
+    clerk_email = "request.clerk@example.com"
+    create_account(
+        database,
+        email=clerk_email,
+        password="Clerk-Request-2026!Aa",
+        roles=(Role.CLERK_PLAIN,),
+    )
+
+    clerk_client = TestClient(admin.app)
+    with clerk_client:
+        login(clerk_client, clerk_email, "Clerk-Request-2026!Aa")
+        tasks = clerk_client.get("/api/v1/registrar/tasks")
+        assert tasks.status_code == 200, tasks.text
+        assert tasks.json()["total"] == 1
+        task = tasks.json()["items"][0]
+        assert task["status"] == "PENDING"
+        assert task["student_registrar_user_id"] == "REG-REQUEST-1"
+        assert task["degree_codes"] == ["TOPIC-DEG"]
+        completed = clerk_client.post(
+            f"/api/v1/registrar/tasks/{task['id']}/complete",
+            headers=csrf(clerk_client),
+            json={
+                "outcome": "CONFIRMED",
+                "academic_year_id": year_id,
+                "external_reference": "REG-INSC-1",
+                "notes": "Confirmed in the registrar application.",
+                "version": task["version"],
+            },
+        )
+        assert completed.status_code == 200, completed.text
+        result = completed.json()
+        assert result["status"] == "COMPLETED"
+        assert result["thesis_status"] == "INSCRIBED"
+        assert result["external_reference"] == "REG-INSC-1"
+        assert result["events"][0]["status"] == "APPLIED"
+        duplicate = clerk_client.post(
+            f"/api/v1/registrar/tasks/{task['id']}/complete",
+            headers=csrf(clerk_client),
+            json={
+                "outcome": "CONFIRMED",
+                "academic_year_id": year_id,
+                "external_reference": "REG-INSC-1",
+                "notes": "Confirmed in the registrar application.",
+                "version": task["version"],
+            },
+        )
+        assert duplicate.status_code == 200, duplicate.text
+        assert len(duplicate.json()["events"]) == 1
+
+    with student_client:
+        login(student_client, student_email, "Student-Request-2026!Aa")
+        inscribed = student_client.get(f"/api/v1/theses/{thesis_id}")
+        assert inscribed.status_code == 200, inscribed.text
+        assert inscribed.json()["status"] == "INSCRIBED"
+        assert inscribed.json()["registrar_reference"] == "REG-INSC-1"

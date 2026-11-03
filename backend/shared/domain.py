@@ -103,6 +103,54 @@ class ThesisDegreeKind(StrEnum):
     BASE = "BASE"
 
 
+class RegistrarTaskType(StrEnum):
+    """Outbound work sent to the registrar console."""
+
+    THESIS_INSCRIPTION = "THESIS_INSCRIPTION"
+
+
+class RegistrarTaskStatus(StrEnum):
+    """Lifecycle of a registrar task."""
+
+    PENDING = "PENDING"
+    CLAIMED = "CLAIMED"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
+class RegistrarEventType(StrEnum):
+    """Inbound registrar facts reflected by a clerk."""
+
+    THESIS_INSCRIPTION_CONFIRMED = "THESIS_INSCRIPTION_CONFIRMED"
+    THESIS_INSCRIPTION_REJECTED = "THESIS_INSCRIPTION_REJECTED"
+
+
+class RegistrarEventStatus(StrEnum):
+    """Application status of a registrar event."""
+
+    RECEIVED = "RECEIVED"
+    APPLIED = "APPLIED"
+    REJECTED = "REJECTED"
+    RECONCILIATION = "RECONCILIATION"
+
+
+class RegistrarOutcome(StrEnum):
+    """Clerk-recorded result for an inscription task."""
+
+    CONFIRMED = "CONFIRMED"
+    REJECTED = "REJECTED"
+
+
+class RegistrarRejectionReason(StrEnum):
+    """Structured reasons for a registrar inscription rejection."""
+
+    STUDENT_NOT_ELIGIBLE = "STUDENT_NOT_ELIGIBLE"
+    THESIS_DATA_MISMATCH = "THESIS_DATA_MISMATCH"
+    ACADEMIC_YEAR_INVALID = "ACADEMIC_YEAR_INVALID"
+    OTHER = "OTHER"
+
+
 class DefenceCallKind(StrEnum):
     """Defence call categories inside an academic term."""
 

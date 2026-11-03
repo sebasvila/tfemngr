@@ -71,6 +71,11 @@ class Permission(StrEnum):
     OUTBOX_READ = "OUTBOX_READ"
     OUTBOX_MANAGE = "OUTBOX_MANAGE"
     MFA_POLICY_MANAGE = "MFA_POLICY_MANAGE"
+    TOPIC_READ = "TOPIC_READ"
+    TOPIC_WRITE = "TOPIC_WRITE"
+    TOPIC_DECIDE = "TOPIC_DECIDE"
+    CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
+    CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
 
 ROLE_LABELS: dict[Role, str] = {
@@ -110,6 +115,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.PEOPLE_WRITE,
             Permission.OUTBOX_READ,
             Permission.OUTBOX_MANAGE,
+            Permission.TOPIC_READ,
         }
     ),
     Role.CLERK_PLAIN: frozenset(
@@ -117,10 +123,23 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.FOUNDATION_SETTINGS_READ,
             Permission.REFERENCE_READ,
             Permission.PEOPLE_READ,
+            Permission.TOPIC_READ,
         }
     ),
-    Role.VICEDEAN: frozenset(),
-    Role.TEACHER: frozenset(),
+    Role.VICEDEAN: frozenset(
+        {
+            Permission.TOPIC_READ,
+            Permission.CONFIDENTIALITY_DECIDE,
+        }
+    ),
+    Role.TEACHER: frozenset(
+        {
+            Permission.TOPIC_READ,
+            Permission.TOPIC_WRITE,
+            Permission.TOPIC_DECIDE,
+            Permission.CONFIDENTIALITY_REQUEST,
+        }
+    ),
     Role.DEGREE_COORDINATOR: frozenset(),
     Role.STUDENT: frozenset(),
 }

@@ -1,0 +1,877 @@
+"""Application services for thesis topics and confidentiality."""
+
+from __future__ import annotations
+
+from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from backend.modules.audit.service import record_audit
+from backend.modules.identity.roles import Permission
+from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.people import repository as people_repository
+from backend.modules.people.models import Teacher
+from backend.modules.reference import repository as reference_repository
+from backend.modules.reference.models import Degree, KnowledgeArea
+from backend.modules.topics import repository
+from backend.modules.topics.models import (
+    ConfidentialityRequest,
+    ThesisTopic,
+    ThesisTopicCoadvisor,
+    ThesisTopicDegree,
+    ThesisTopicExternalAdvisor,
+)
+from backend.modules.topics.schemas import (
+    ConfidentialityDecision,
+    ConfidentialityList,
+    ConfidentialityRead,
+    ConfidentialityRequestCreate,
+    TopicAreaRead,
+    TopicCoadvisorRead,
+    TopicCreate,
+    TopicDegreeRead,
+    TopicExternalAdvisorRead,
+    TopicList,
+    TopicRead,
+    TopicUpdate,
+)
+from backend.platform.db import Database
+from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
+from backend.shared.domain import (
+    ConfidentialityReason,
+    ConfidentialityStatus,
+    DegreeKind,
+    DegreeLevel,
+    RecordStatus,
+    ThesisModality,
+    ThesisTopicStatus,
+)
+from backend.shared.time import utc_now
+
+_CONFIDENTIALITY_WINDOWS = {
+    ConfidentialityReason.NON_ANONYMIZABLE_PERSONAL_DATA: 24,
+    ConfidentialityReason.CONFIDENTIAL_INDUSTRY_CONTRACT: 24,
+    ConfidentialityReason.INVENTION_OR_PATENT: 6,
+}
+
+
+def _forbidden(detail: str) -> ProblemException:
+    return ProblemException(
+        status_code=403,
+        code=ErrorCode.NOT_AUTHORIZED,
+        detail=detail,
+    )
+
+
+def _not_found(detail: str) -> ProblemException:
+    return ProblemException(status_code=404, code=ErrorCode.NOT_FOUND, detail=detail)
+
+
+def _conflict(detail: str) -> ProblemException:
+    return ProblemException(status_code=409, code=ErrorCode.CONFLICT, detail=detail)
+
+
+def _stale() -> ProblemException:
+    return ProblemException(
+        status_code=409,
+        code=ErrorCode.STALE_VERSION,
+        detail="This record changed since it was loaded. Refresh and try again.",
+    )
+
+
+def _validation(field: str, message: str) -> ProblemException:
+    return ProblemException(
+        status_code=422,
+        code=ErrorCode.VALIDATION_ERROR,
+        detail=message,
+        errors=[ProblemFieldError(field=field, message=message)],
+    )
+
+
+def _clean(value: str, field: str, *, max_length: int) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise _validation(field, "This field is required.")
+    if len(cleaned) > max_length:
+        raise _validation(field, f"Use at most {max_length} characters.")
+    return cleaned
+
+
+def _area_read(value: KnowledgeArea) -> TopicAreaRead:
+    return TopicAreaRead(id=value.id, code=value.code, name=value.name)
+
+
+def _degree_credits(session: Session, degree: Degree) -> int | None:
+    if degree.kind != DegreeKind.DOUBLE.value:
+        return degree.tfe_credits
+    bases = reference_repository.base_degrees_for_double_degree(session, degree.id)
+    if len(bases) != 2 or any(base.tfe_credits is None for base in bases):
+        return None
+    return sum(base.tfe_credits or 0 for base in bases)
+
+
+def _confidentiality_read(value: ConfidentialityRequest) -> ConfidentialityRead:
+    return ConfidentialityRead(
+        id=value.id,
+        reason=ConfidentialityReason(value.reason),
+        justification=value.justification,
+        status=ConfidentialityStatus(value.status),
+        window_months=value.window_months,
+        decision_note=value.decision_note,
+        decided_at=value.decided_at,
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+class TopicService:
+    """Topic lifecycle, ownership, and confidentiality decisions."""
+
+    def __init__(self, database: Database) -> None:
+        self.database = database
+
+    def _require(self, actor: Actor, permission: Permission) -> None:
+        if permission not in actor.permissions:
+            raise _forbidden("You do not have permission to perform this action.")
+
+    def _teacher(self, session: Session, actor: Actor) -> Teacher:
+        teacher = repository.teacher_for_person(session, actor.user.person_id)
+        if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
+            raise _forbidden("An active Teacher profile is required.")
+        return teacher
+
+    def _topic(
+        self,
+        session: Session,
+        topic_id: str,
+        *,
+        write: bool,
+        actor: Actor,
+    ) -> ThesisTopic:
+        topic = repository.get_topic(session, topic_id)
+        if topic is None:
+            raise _not_found("The topic does not exist.")
+        if write and not actor.is_superuser:
+            teacher = repository.teacher_for_person(session, actor.user.person_id)
+            if teacher is None or topic.owner_teacher_id != teacher.id:
+                raise _forbidden("Only the topic owner may change this topic.")
+        return topic
+
+    def _read(self, session: Session, topic: ThesisTopic) -> TopicRead:
+        owner = session.get(Teacher, topic.owner_teacher_id)
+        owner_name = owner.person.display_name if owner is not None else topic.owner_teacher_id
+        main_area = repository.area_by_id(session, topic.main_area_id)
+        secondary = (
+            repository.area_by_id(session, topic.secondary_area_id)
+            if topic.secondary_area_id is not None
+            else None
+        )
+        if main_area is None:
+            raise _conflict("The topic main area no longer exists.")
+        coadvisor_row, coadvisor_person = repository.coadvisor_for_topic(session, topic.id)
+        coadvisor = None
+        if coadvisor_row is not None and coadvisor_person is not None:
+            if isinstance(coadvisor_person, Teacher):
+                display_name = coadvisor_person.person.display_name
+                organisation = None
+                teacher_id = coadvisor_person.id
+                external_id = None
+            else:
+                display_name = coadvisor_person.person.display_name
+                organisation = coadvisor_person.organisation
+                teacher_id = None
+                external_id = coadvisor_person.id
+            coadvisor = TopicCoadvisorRead(
+                teacher_id=teacher_id,
+                external_person_id=external_id,
+                display_name=display_name,
+                organisation=organisation,
+            )
+        external = repository.external_advisor_for_topic(session, topic.id)
+        external_read = None
+        if external is not None:
+            external_read = TopicExternalAdvisorRead(
+                external_person_id=external.id,
+                display_name=external.person.display_name,
+                organisation=external.organisation,
+                email=external.person.email,
+            )
+        confidentiality = repository.confidentiality_for_topic(session, topic.id)
+        return TopicRead(
+            id=topic.id,
+            owner_teacher_id=topic.owner_teacher_id,
+            owner_name=owner_name,
+            title=topic.title,
+            abstract=topic.abstract,
+            modality=ThesisModality(topic.modality),
+            status=ThesisTopicStatus(topic.status),
+            main_area=_area_read(main_area),
+            secondary_area=_area_read(secondary) if secondary is not None else None,
+            degrees=[
+                TopicDegreeRead(
+                    id=degree.id,
+                    code=degree.code,
+                    name=degree.name,
+                    level=DegreeLevel(degree.level),
+                    kind=DegreeKind(degree.kind),
+                    tfe_credits=_degree_credits(session, degree),
+                )
+                for degree in repository.topic_degrees(session, topic.id)
+            ],
+            coadvisor=coadvisor,
+            external_advisor=external_read,
+            confidentiality=(
+                _confidentiality_read(confidentiality) if confidentiality is not None else None
+            ),
+            last_interest_at=topic.last_interest_at,
+            version=topic.version,
+            created_at=topic.created_at,
+            updated_at=topic.updated_at,
+        )
+
+    def _validate_degrees(
+        self,
+        session: Session,
+        *,
+        teacher: Teacher,
+        degree_ids: list[str],
+    ) -> list[Degree]:
+        unique_ids = list(dict.fromkeys(degree_ids))
+        if not unique_ids:
+            raise _validation("degree_ids", "Select at least one degree.")
+        degrees: list[Degree] = []
+        for degree_id in unique_ids:
+            degree = reference_repository.get_degree(session, degree_id)
+            if degree is None:
+                raise _validation("degree_ids", "One or more degrees do not exist.")
+            if degree.status != RecordStatus.ACTIVE.value:
+                raise _validation("degree_ids", "Select active degrees only.")
+            degrees.append(degree)
+
+        double_degrees = [degree for degree in degrees if degree.kind == DegreeKind.DOUBLE.value]
+        teacher_degree_ids = set(
+            people_repository.degree_ids_for_teachers(session, [teacher.id]).get(teacher.id, [])
+        )
+        if double_degrees:
+            if len(degrees) != 1:
+                raise _validation(
+                    "degree_ids",
+                    "A double-degree topic must be offered to exactly one double degree.",
+                )
+            bases = reference_repository.base_degrees_for_double_degree(
+                session, double_degrees[0].id
+            )
+            if len(bases) != 2 or any(
+                base.status != RecordStatus.ACTIVE.value
+                or base.kind != DegreeKind.SINGLE.value
+                or base.tfe_credits is None
+                for base in bases
+            ):
+                raise _validation(
+                    "degree_ids",
+                    "The double degree must have two active, configured single base degrees.",
+                )
+            if not teacher_degree_ids.intersection({base.id for base in bases}):
+                raise _validation(
+                    "degree_ids",
+                    "The teacher must teach in at least one base degree.",
+                )
+            return degrees
+
+        for degree in degrees:
+            if degree.id not in teacher_degree_ids:
+                raise _validation(
+                    "degree_ids",
+                    f"The teacher does not teach degree {degree.code}.",
+                )
+            if degree.tfe_credits is None:
+                raise _validation(
+                    "degree_ids",
+                    f"Degree {degree.code} needs TFE credits before it can be offered.",
+                )
+        return degrees
+
+    def _validate_areas(
+        self,
+        session: Session,
+        *,
+        main_area_id: str,
+        secondary_area_id: str | None,
+    ) -> tuple[KnowledgeArea, KnowledgeArea | None]:
+        main = reference_repository.get_knowledge_area(session, main_area_id)
+        if main is None or main.status != RecordStatus.ACTIVE.value:
+            raise _validation("main_area_id", "Select an active main knowledge area.")
+        secondary = None
+        if secondary_area_id is not None:
+            secondary = reference_repository.get_knowledge_area(session, secondary_area_id)
+            if secondary is None or secondary.status != RecordStatus.ACTIVE.value:
+                raise _validation(
+                    "secondary_area_id",
+                    "Select an active secondary knowledge area.",
+                )
+            if secondary.id == main.id:
+                raise _validation("secondary_area_id", "Choose a different secondary area.")
+        return main, secondary
+
+    def _validate_coadvisor(
+        self,
+        session: Session,
+        *,
+        modality: ThesisModality,
+        owner: Teacher,
+        teacher_id: str | None,
+        external_person_id: str | None,
+        is_double_degree: bool,
+    ) -> None:
+        if modality is ThesisModality.B and (teacher_id or external_person_id):
+            raise _validation("coadvisor_teacher_id", "Modality B cannot have a co-advisor.")
+        if teacher_id and external_person_id:
+            raise _validation(
+                "coadvisor_teacher_id",
+                "Choose one internal or external co-advisor, not both.",
+            )
+        if teacher_id is not None:
+            teacher = session.get(Teacher, teacher_id)
+            if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
+                raise _validation("coadvisor_teacher_id", "Select an active teacher.")
+            if teacher.id == owner.id:
+                raise _validation("coadvisor_teacher_id", "The owner cannot be the co-advisor.")
+            if is_double_degree:
+                owner_degrees = set(
+                    people_repository.degree_ids_for_teachers(session, [owner.id]).get(owner.id, [])
+                )
+                coadvisor_degrees = set(
+                    people_repository.degree_ids_for_teachers(session, [teacher.id]).get(
+                        teacher.id, []
+                    )
+                )
+                if not owner_degrees.intersection(coadvisor_degrees):
+                    raise _validation(
+                        "coadvisor_teacher_id",
+                        "The co-advisor must teach in the double-degree teacher set.",
+                    )
+        if external_person_id is not None:
+            external = repository.external_person_by_id(session, external_person_id)
+            if external is None:
+                raise _validation(
+                    "coadvisor_external_person_id",
+                    "Select an existing external person.",
+                )
+
+    def _validate_external_advisor(
+        self,
+        session: Session,
+        *,
+        modality: ThesisModality,
+        external_person_id: str | None,
+    ) -> None:
+        if modality is ThesisModality.A and external_person_id is not None:
+            raise _validation(
+                "external_advisor_id",
+                "Modality A cannot have an external advisor.",
+            )
+        if external_person_id is not None:
+            external = repository.external_person_by_id(session, external_person_id)
+            if external is None:
+                raise _validation(
+                    "external_advisor_id",
+                    "Select an existing external person.",
+                )
+
+    def _validate_topic(
+        self,
+        session: Session,
+        *,
+        actor: Actor,
+        teacher: Teacher,
+        title: str,
+        abstract: str,
+        modality: ThesisModality,
+        main_area_id: str,
+        secondary_area_id: str | None,
+        degree_ids: list[str],
+        coadvisor_teacher_id: str | None,
+        coadvisor_external_person_id: str | None,
+        external_advisor_id: str | None,
+    ) -> tuple[list[Degree], KnowledgeArea, KnowledgeArea | None]:
+        del actor
+        _clean(title, "title", max_length=300)
+        _clean(abstract, "abstract", max_length=10000)
+        main, secondary = self._validate_areas(
+            session,
+            main_area_id=main_area_id,
+            secondary_area_id=secondary_area_id,
+        )
+        degrees = self._validate_degrees(
+            session,
+            teacher=teacher,
+            degree_ids=degree_ids,
+        )
+        is_double = any(degree.kind == DegreeKind.DOUBLE.value for degree in degrees)
+        self._validate_coadvisor(
+            session,
+            modality=modality,
+            owner=teacher,
+            teacher_id=coadvisor_teacher_id,
+            external_person_id=coadvisor_external_person_id,
+            is_double_degree=is_double,
+        )
+        self._validate_external_advisor(
+            session,
+            modality=modality,
+            external_person_id=external_advisor_id,
+        )
+        return degrees, main, secondary
+
+    def _replace_relations(
+        self,
+        session: Session,
+        *,
+        topic: ThesisTopic,
+        degree_ids: list[str],
+        coadvisor_teacher_id: str | None,
+        coadvisor_external_person_id: str | None,
+        external_advisor_id: str | None,
+    ) -> None:
+        session.execute(delete(ThesisTopicDegree).where(ThesisTopicDegree.topic_id == topic.id))
+        session.execute(
+            delete(ThesisTopicCoadvisor).where(ThesisTopicCoadvisor.topic_id == topic.id)
+        )
+        session.execute(
+            delete(ThesisTopicExternalAdvisor).where(
+                ThesisTopicExternalAdvisor.topic_id == topic.id
+            )
+        )
+        for degree_id in list(dict.fromkeys(degree_ids)):
+            session.add(ThesisTopicDegree(topic_id=topic.id, degree_id=degree_id))
+        if coadvisor_teacher_id is not None or coadvisor_external_person_id is not None:
+            session.add(
+                ThesisTopicCoadvisor(
+                    topic_id=topic.id,
+                    teacher_id=coadvisor_teacher_id,
+                    external_person_id=coadvisor_external_person_id,
+                )
+            )
+        if external_advisor_id is not None:
+            session.add(
+                ThesisTopicExternalAdvisor(
+                    topic_id=topic.id,
+                    external_person_id=external_advisor_id,
+                )
+            )
+
+    def _open_topic(self, session: Session, topic: ThesisTopic) -> None:
+        degrees = repository.topic_degrees(session, topic.id)
+        if not degrees:
+            raise _validation("degree_ids", "The topic has no offered degrees.")
+        for degree in degrees:
+            if degree.status != RecordStatus.ACTIVE.value:
+                raise _validation("degree_ids", "All offered degrees must be active.")
+            if degree.kind == DegreeKind.DOUBLE.value:
+                bases = reference_repository.base_degrees_for_double_degree(session, degree.id)
+                if len(bases) != 2 or any(
+                    base.status != RecordStatus.ACTIVE.value for base in bases
+                ):
+                    raise _validation(
+                        "degree_ids",
+                        "Both base degrees of a double degree must be active.",
+                    )
+        if topic.modality == ThesisModality.B.value:
+            external = repository.external_advisor_for_topic(session, topic.id)
+            if external is None:
+                raise _validation(
+                    "external_advisor_id",
+                    "A modality B topic needs an external advisor before opening.",
+                )
+        confidentiality = repository.confidentiality_for_topic(session, topic.id)
+        if (
+            confidentiality is not None
+            and confidentiality.status == ConfidentialityStatus.PENDING.value
+        ):
+            raise _validation(
+                "confidentiality",
+                "The confidentiality request is awaiting a vice-dean decision.",
+            )
+        topic.status = ThesisTopicStatus.OPEN.value
+        if topic.last_interest_at is None:
+            topic.last_interest_at = utc_now()
+
+    def create_topic(
+        self,
+        actor: Actor,
+        payload: TopicCreate,
+        context: RequestContext,
+    ) -> TopicRead:
+        self._require(actor, Permission.TOPIC_WRITE)
+        try:
+            with self.database.write_session() as session:
+                teacher = self._teacher(session, actor)
+                degrees, main, secondary = self._validate_topic(
+                    session,
+                    actor=actor,
+                    teacher=teacher,
+                    title=payload.title,
+                    abstract=payload.abstract,
+                    modality=payload.modality,
+                    main_area_id=payload.main_area_id,
+                    secondary_area_id=payload.secondary_area_id,
+                    degree_ids=payload.degree_ids,
+                    coadvisor_teacher_id=payload.coadvisor_teacher_id,
+                    coadvisor_external_person_id=payload.coadvisor_external_person_id,
+                    external_advisor_id=payload.external_advisor_id,
+                )
+                del main, secondary
+                topic = ThesisTopic(
+                    owner_teacher_id=teacher.id,
+                    title=_clean(payload.title, "title", max_length=300),
+                    abstract=_clean(payload.abstract, "abstract", max_length=10000),
+                    modality=payload.modality.value,
+                    main_area_id=payload.main_area_id,
+                    secondary_area_id=payload.secondary_area_id,
+                    status=ThesisTopicStatus.DRAFT.value,
+                )
+                session.add(topic)
+                session.flush()
+                self._replace_relations(
+                    session,
+                    topic=topic,
+                    degree_ids=[degree.id for degree in degrees],
+                    coadvisor_teacher_id=payload.coadvisor_teacher_id,
+                    coadvisor_external_person_id=payload.coadvisor_external_person_id,
+                    external_advisor_id=payload.external_advisor_id,
+                )
+                session.flush()
+                record_audit(
+                    session,
+                    action="topics.topic.created",
+                    entity_type="thesis_topic",
+                    entity_id=topic.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after={"title": topic.title, "modality": topic.modality},
+                )
+                return self._read(session, topic)
+        except IntegrityError as exc:
+            raise _conflict("The topic could not be created.") from exc
+
+    def list_topics(
+        self,
+        actor: Actor,
+        *,
+        search: str | None,
+        status: ThesisTopicStatus | None,
+        limit: int,
+        offset: int,
+    ) -> TopicList:
+        self._require(actor, Permission.TOPIC_READ)
+        with self.database.read_session() as session:
+            owner_id = None
+            if not actor.is_superuser and not any(
+                role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
+            ):
+                teacher = repository.teacher_for_person(session, actor.user.person_id)
+                if teacher is None:
+                    raise _forbidden("An active Teacher profile is required.")
+                owner_id = teacher.id
+            rows, total = repository.list_topics(
+                session,
+                owner_teacher_id=owner_id,
+                status=status,
+                search=search,
+                limit=limit,
+                offset=offset,
+            )
+            return TopicList(
+                items=[self._read(session, row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_topic(self, actor: Actor, topic_id: str) -> TopicRead:
+        self._require(actor, Permission.TOPIC_READ)
+        with self.database.read_session() as session:
+            topic = self._topic(session, topic_id, write=False, actor=actor)
+            if not actor.is_superuser:
+                teacher = repository.teacher_for_person(session, actor.user.person_id)
+                if (
+                    teacher is not None
+                    and topic.owner_teacher_id != teacher.id
+                    and not any(
+                        role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"}
+                        for role in actor.roles
+                    )
+                ):
+                    raise _forbidden("You cannot read this topic.")
+            return self._read(session, topic)
+
+    def update_topic(
+        self,
+        actor: Actor,
+        *,
+        topic_id: str,
+        payload: TopicUpdate,
+        context: RequestContext,
+    ) -> TopicRead:
+        self._require(actor, Permission.TOPIC_WRITE)
+        with self.database.write_session() as session:
+            topic = self._topic(session, topic_id, write=True, actor=actor)
+            if topic.version != payload.version:
+                raise _stale()
+            if topic.status != ThesisTopicStatus.DRAFT.value:
+                raise _conflict("Only DRAFT topics can be edited.")
+            teacher = self._teacher(session, actor)
+            changes = payload.model_dump(exclude_unset=True, exclude={"version"})
+            current_degrees = repository.topic_degree_ids(session, topic.id)
+            degree_ids = changes.get("degree_ids", current_degrees)
+            modality = ThesisModality(changes.get("modality", topic.modality))
+            title = changes.get("title", topic.title)
+            abstract = changes.get("abstract", topic.abstract)
+            main_area_id = changes.get("main_area_id", topic.main_area_id)
+            secondary_area_id = changes.get("secondary_area_id", topic.secondary_area_id)
+            coadvisor_row, _ = repository.coadvisor_for_topic(session, topic.id)
+            coadvisor_teacher_id = changes.get(
+                "coadvisor_teacher_id",
+                coadvisor_row.teacher_id if coadvisor_row is not None else None,
+            )
+            coadvisor_external_person_id = changes.get(
+                "coadvisor_external_person_id",
+                coadvisor_row.external_person_id if coadvisor_row is not None else None,
+            )
+            external = repository.external_advisor_for_topic(session, topic.id)
+            external_advisor_id = changes.get(
+                "external_advisor_id",
+                external.id if external is not None else None,
+            )
+            degrees, _, _ = self._validate_topic(
+                session,
+                actor=actor,
+                teacher=teacher,
+                title=title,
+                abstract=abstract,
+                modality=modality,
+                main_area_id=main_area_id,
+                secondary_area_id=secondary_area_id,
+                degree_ids=degree_ids,
+                coadvisor_teacher_id=coadvisor_teacher_id,
+                coadvisor_external_person_id=coadvisor_external_person_id,
+                external_advisor_id=external_advisor_id,
+            )
+            confidentiality = repository.confidentiality_for_topic(session, topic.id)
+            if confidentiality is not None:
+                confidentiality.status = ConfidentialityStatus.WITHDRAWN.value
+                confidentiality.decided_by_user_id = None
+                confidentiality.decided_at = None
+                confidentiality.decision_note = None
+            topic.title = _clean(title, "title", max_length=300)
+            topic.abstract = _clean(abstract, "abstract", max_length=10000)
+            topic.modality = modality.value
+            topic.main_area_id = main_area_id
+            topic.secondary_area_id = secondary_area_id
+            topic.status = ThesisTopicStatus.DRAFT.value
+            self._replace_relations(
+                session,
+                topic=topic,
+                degree_ids=[degree.id for degree in degrees],
+                coadvisor_teacher_id=coadvisor_teacher_id,
+                coadvisor_external_person_id=coadvisor_external_person_id,
+                external_advisor_id=external_advisor_id,
+            )
+            topic.updated_at = utc_now()
+            session.flush()
+            record_audit(
+                session,
+                action="topics.topic.updated",
+                entity_type="thesis_topic",
+                entity_id=topic.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"title": topic.title, "status": topic.status},
+            )
+            return self._read(session, topic)
+
+    def open_topic(
+        self,
+        actor: Actor,
+        *,
+        topic_id: str,
+        context: RequestContext,
+    ) -> TopicRead:
+        self._require(actor, Permission.TOPIC_WRITE)
+        with self.database.write_session() as session:
+            topic = self._topic(session, topic_id, write=True, actor=actor)
+            if topic.status == ThesisTopicStatus.OPEN.value:
+                return self._read(session, topic)
+            if topic.status != ThesisTopicStatus.DRAFT.value:
+                raise _conflict("Only a DRAFT topic can be opened.")
+            self._open_topic(session, topic)
+            session.flush()
+            record_audit(
+                session,
+                action="topics.topic.opened",
+                entity_type="thesis_topic",
+                entity_id=topic.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"status": topic.status},
+            )
+            return self._read(session, topic)
+
+    def disable_topic(
+        self,
+        actor: Actor,
+        *,
+        topic_id: str,
+        context: RequestContext,
+    ) -> TopicRead:
+        self._require(actor, Permission.TOPIC_WRITE)
+        with self.database.write_session() as session:
+            topic = self._topic(session, topic_id, write=True, actor=actor)
+            if topic.status == ThesisTopicStatus.ASSIGNED.value:
+                raise _conflict("An assigned topic cannot be disabled.")
+            topic.status = ThesisTopicStatus.DRAFT.value
+            confidentiality = repository.confidentiality_for_topic(session, topic.id)
+            if confidentiality is not None and confidentiality.status in {
+                ConfidentialityStatus.PENDING.value,
+                ConfidentialityStatus.APPROVED.value,
+            }:
+                confidentiality.status = ConfidentialityStatus.WITHDRAWN.value
+            topic.updated_at = utc_now()
+            session.flush()
+            record_audit(
+                session,
+                action="topics.topic.disabled",
+                entity_type="thesis_topic",
+                entity_id=topic.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"status": topic.status},
+            )
+            return self._read(session, topic)
+
+    def request_confidentiality(
+        self,
+        actor: Actor,
+        *,
+        topic_id: str,
+        payload: ConfidentialityRequestCreate,
+        context: RequestContext,
+    ) -> TopicRead:
+        self._require(actor, Permission.CONFIDENTIALITY_REQUEST)
+        with self.database.write_session() as session:
+            topic = self._topic(session, topic_id, write=True, actor=actor)
+            if topic.status != ThesisTopicStatus.DRAFT.value:
+                raise _conflict("Confidentiality can be requested only while the topic is DRAFT.")
+            request = repository.confidentiality_for_topic(session, topic.id)
+            if request is not None and request.status == ConfidentialityStatus.APPROVED.value:
+                raise _conflict("This topic already has an approved confidentiality decision.")
+            window_months = _CONFIDENTIALITY_WINDOWS[payload.reason]
+            if request is None:
+                request = ConfidentialityRequest(
+                    topic_id=topic.id,
+                    reason=payload.reason.value,
+                    justification=payload.justification.strip(),
+                    window_months=window_months,
+                    requested_by_user_id=actor.user_id,
+                )
+                session.add(request)
+            else:
+                request.reason = payload.reason.value
+                request.justification = payload.justification.strip()
+                request.window_months = window_months
+                request.status = ConfidentialityStatus.PENDING.value
+                request.requested_by_user_id = actor.user_id
+                request.decided_by_user_id = None
+                request.decided_at = None
+                request.decision_note = None
+            topic.status = ThesisTopicStatus.CONFIDENTIALITY_APPROVAL.value
+            topic.updated_at = utc_now()
+            session.flush()
+            record_audit(
+                session,
+                action="topics.confidentiality.requested",
+                entity_type="confidentiality_request",
+                entity_id=request.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"reason": request.reason, "status": request.status},
+            )
+            return self._read(session, topic)
+
+    def decide_confidentiality(
+        self,
+        actor: Actor,
+        *,
+        request_id: str,
+        payload: ConfidentialityDecision,
+        context: RequestContext,
+    ) -> TopicRead:
+        self._require(actor, Permission.CONFIDENTIALITY_DECIDE)
+        if payload.decision not in {
+            ConfidentialityStatus.APPROVED,
+            ConfidentialityStatus.REJECTED,
+        }:
+            raise _validation("decision", "Choose approved or rejected.")
+        with self.database.write_session() as session:
+            request = repository.get_confidentiality(session, request_id)
+            if request is None:
+                raise _not_found("The confidentiality request does not exist.")
+            if request.version != payload.version:
+                raise _stale()
+            if request.status != ConfidentialityStatus.PENDING.value:
+                raise _conflict("This confidentiality request is no longer pending.")
+            topic = repository.get_topic(session, request.topic_id)
+            if topic is None:
+                raise _not_found("The topic does not exist.")
+            if topic.status != ThesisTopicStatus.CONFIDENTIALITY_APPROVAL.value:
+                raise _conflict("The topic is not awaiting confidentiality approval.")
+            request.status = payload.decision.value
+            request.decided_by_user_id = actor.user_id
+            request.decided_at = utc_now()
+            request.decision_note = payload.note.strip() if payload.note else None
+            if payload.decision is ConfidentialityStatus.APPROVED:
+                self._open_topic(session, topic)
+            else:
+                topic.status = ThesisTopicStatus.DRAFT.value
+            topic.updated_at = utc_now()
+            session.flush()
+            record_audit(
+                session,
+                action="topics.confidentiality.decided",
+                entity_type="confidentiality_request",
+                entity_id=request.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"status": request.status, "topic_status": topic.status},
+            )
+            return self._read(session, topic)
+
+    def list_confidentiality(
+        self,
+        actor: Actor,
+        *,
+        status: ConfidentialityStatus | None,
+        limit: int,
+        offset: int,
+    ) -> ConfidentialityList:
+        self._require(actor, Permission.CONFIDENTIALITY_DECIDE)
+        with self.database.read_session() as session:
+            rows, total = repository.list_confidentiality_requests(
+                session,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return ConfidentialityList(
+                items=[_confidentiality_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )

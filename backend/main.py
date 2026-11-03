@@ -23,6 +23,7 @@ from backend.modules.identity.service import AuthService, UserAdminService
 from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
+from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
 from backend.platform.errors import install_exception_handlers
 from backend.platform.logging import RequestIdMiddleware, configure_logging
@@ -86,6 +87,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     application.state.directory_service = DirectoryService(database, active_settings)
     application.state.reference_service = ReferenceDataService(database)
     application.state.people_service = PeopleService(database, active_settings)
+    application.state.topic_service = TopicService(database)
     application.state.outbox_service = OutboxService(
         database,
         max_attempts=active_settings.outbox_max_attempts,

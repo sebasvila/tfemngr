@@ -220,7 +220,7 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
                 column["name"] for column in inspect(connection).get_columns("degree")
             }
         assert status.is_current
-        assert status.current_revision == "0015_degree_double_degree"
+        assert status.current_revision == "0016_topics"
         assert "locale" in user_columns
         assert "mfa_required" in user_columns
         assert "request_id" in outbox_columns
@@ -236,6 +236,9 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "term" in tables
         assert "degree" in tables
         assert "double_degree_base" in tables
+        assert "thesis_topic" in tables
+        assert "thesis_topic_degree" in tables
+        assert "confidentiality_request" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables
         assert "teacher" in tables

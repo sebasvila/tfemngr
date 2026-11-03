@@ -11,6 +11,7 @@ from backend.api.v1.outbox import router as outbox_router
 from backend.api.v1.people import router as people_router
 from backend.api.v1.reference import router as reference_router
 from backend.api.v1.system import router as system_router
+from backend.api.v1.topics import router as topics_router
 from backend.platform.errors import COMMON_ERROR_RESPONSES
 
 api_router = APIRouter(prefix="/api/v1", responses=COMMON_ERROR_RESPONSES)
@@ -20,4 +21,5 @@ api_router.include_router(directory_router)
 api_router.include_router(outbox_router)
 api_router.include_router(reference_router)
 api_router.include_router(people_router)
+api_router.include_router(topics_router)
 api_router.include_router(system_router)

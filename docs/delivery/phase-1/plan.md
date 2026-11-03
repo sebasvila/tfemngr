@@ -82,10 +82,10 @@ The shared double-degree honors pool and coordinator policy are recorded here, b
 | P1.0 Policy record | Record the settled decisions above; no Phase 1 policy decisions remain open. |
 | P1.1 Degree schema | Migration `0015_degree_double_degree`: `Degree.kind`, `Degree.tfe_credits`, and `DoubleDegreeBase` with same-level and immutability constraints. Backfill credits for existing single degrees. |
 | P1.2 Degree administration | Reference-data UI/API for single and double degrees, base links, immutable credits, and coordinator degree scopes including double degrees. |
-| P1.3 Topic lifecycle | Migration `0016_topics_theses`: topic creation/editing, offered-degree validation, confidentiality request/decision before `OPEN`, open, disable, and re-enable. |
-| P1.4 Requests and assignment | Student catalogue, one active request per student, owner accept/reject, topic assignment, and thesis creation in `DRAFT`. |
+| P1.3 Topic lifecycle | Migration `0016_topics`: topic creation/editing, offered-degree validation, confidentiality request/decision before `OPEN`, open, disable, and re-enable. |
+| P1.4 Requests and assignment | Migration `0017_requests_theses`: student catalogue, one active request per student, owner accept/reject, topic assignment, and thesis creation in `DRAFT`. |
 | P1.5 Thesis agreement | Snapshot source topic, degree/base-degree/credit data, supervisors, and agreement acceptance; both authenticated acceptances move the thesis to `AGREED`. |
-| P1.6 Registrar inscription | Migration `0017_registrar_inscription`: registrar task/event records, clerk console, idempotent confirmation, and `PENDING_REGISTRAR_INSCRIPTION` handling. |
+| P1.6 Registrar inscription | Migration `0018_registrar_inscription`: registrar task/event records, clerk console, idempotent confirmation, and `PENDING_REGISTRAR_INSCRIPTION` handling. |
 | P1.7 Disable and inactivity | Degree/base-degree cascade, topic reset rules, cancellation/voiding of requests and non-inscribed theses, UI warnings, no automatic re-enable, the 2-term inactivity worker, and the superuser-only global setting page. |
 | P1.8 UI and notifications | Teacher, student, vice-dean, clerk, co-advisor, coordinator, and administration screens, including modality B external-advisor selection and topic-inactivity settings; outbox templates and events. |
 | P1.9 Quality and documentation | Authorization/matrix tests, state-machine tests, migration tests, registrar idempotency tests, frontend tests, E2E, OpenAPI/client, architecture and guides. |

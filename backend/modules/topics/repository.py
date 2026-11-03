@@ -1,0 +1,170 @@
+"""Persistence helpers for thesis topics."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from backend.modules.people.models import ExternalPerson, Person, Teacher
+from backend.modules.reference.models import Degree, KnowledgeArea
+from backend.modules.topics.models import (
+    ConfidentialityRequest,
+    ThesisTopic,
+    ThesisTopicCoadvisor,
+    ThesisTopicDegree,
+    ThesisTopicExternalAdvisor,
+)
+from backend.shared.domain import ConfidentialityStatus, ThesisTopicStatus
+
+
+def teacher_for_person(session: Session, person_id: str) -> Teacher | None:
+    return session.scalar(select(Teacher).where(Teacher.person_id == person_id))
+
+
+def get_topic(session: Session, topic_id: str) -> ThesisTopic | None:
+    return session.get(ThesisTopic, topic_id)
+
+
+def topic_degrees(session: Session, topic_id: str) -> list[Degree]:
+    return list(
+        session.scalars(
+            select(Degree)
+            .join(ThesisTopicDegree, ThesisTopicDegree.degree_id == Degree.id)
+            .where(ThesisTopicDegree.topic_id == topic_id)
+            .order_by(Degree.code)
+        ).all()
+    )
+
+
+def topic_degree_ids(session: Session, topic_id: str) -> list[str]:
+    return list(
+        session.scalars(
+            select(ThesisTopicDegree.degree_id).where(ThesisTopicDegree.topic_id == topic_id)
+        ).all()
+    )
+
+
+def coadvisor_for_topic(
+    session: Session,
+    topic_id: str,
+) -> tuple[ThesisTopicCoadvisor | None, Teacher | ExternalPerson | None]:
+    row = session.scalar(
+        select(ThesisTopicCoadvisor).where(ThesisTopicCoadvisor.topic_id == topic_id)
+    )
+    if row is None:
+        return None, None
+    person = (
+        session.get(Teacher, row.teacher_id)
+        if row.teacher_id is not None
+        else session.get(ExternalPerson, row.external_person_id)
+    )
+    return row, person
+
+
+def external_advisor_for_topic(
+    session: Session,
+    topic_id: str,
+) -> ExternalPerson | None:
+    return session.scalar(
+        select(ExternalPerson)
+        .join(
+            ThesisTopicExternalAdvisor,
+            ThesisTopicExternalAdvisor.external_person_id == ExternalPerson.id,
+        )
+        .where(ThesisTopicExternalAdvisor.topic_id == topic_id)
+    )
+
+
+def confidentiality_for_topic(
+    session: Session,
+    topic_id: str,
+) -> ConfidentialityRequest | None:
+    return session.scalar(
+        select(ConfidentialityRequest).where(ConfidentialityRequest.topic_id == topic_id)
+    )
+
+
+def get_confidentiality(
+    session: Session,
+    request_id: str,
+) -> ConfidentialityRequest | None:
+    return session.get(ConfidentialityRequest, request_id)
+
+
+def list_confidentiality_requests(
+    session: Session,
+    *,
+    status: ConfidentialityStatus | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[ConfidentialityRequest], int]:
+    conditions: list[Any] = []
+    if status is not None:
+        conditions.append(ConfidentialityRequest.status == status.value)
+    total = (
+        session.scalar(select(func.count()).select_from(ConfidentialityRequest).where(*conditions))
+        or 0
+    )
+    rows = list(
+        session.scalars(
+            select(ConfidentialityRequest)
+            .where(*conditions)
+            .order_by(
+                ConfidentialityRequest.created_at,
+                ConfidentialityRequest.id,
+            )
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
+def list_topics(
+    session: Session,
+    *,
+    owner_teacher_id: str | None,
+    status: ThesisTopicStatus | None,
+    search: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[ThesisTopic], int]:
+    conditions: list[Any] = []
+    if owner_teacher_id is not None:
+        conditions.append(ThesisTopic.owner_teacher_id == owner_teacher_id)
+    if status is not None:
+        conditions.append(ThesisTopic.status == status.value)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        conditions.append(
+            or_(
+                ThesisTopic.title.ilike(pattern),
+                ThesisTopic.abstract.ilike(pattern),
+            )
+        )
+    total = session.scalar(select(func.count()).select_from(ThesisTopic).where(*conditions)) or 0
+    rows = list(
+        session.scalars(
+            select(ThesisTopic)
+            .where(*conditions)
+            .order_by(ThesisTopic.updated_at.desc(), ThesisTopic.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
+def area_by_id(session: Session, area_id: str) -> KnowledgeArea | None:
+    return session.get(KnowledgeArea, area_id)
+
+
+def external_person_by_id(session: Session, person_id: str) -> ExternalPerson | None:
+    return session.get(ExternalPerson, person_id)
+
+
+def person_name(session: Session, person_id: str) -> str | None:
+    person = session.get(Person, person_id)
+    return person.display_name if person is not None else None

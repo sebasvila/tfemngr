@@ -1,0 +1,134 @@
+"""API schemas for thesis topics and confidentiality."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel, Field, model_validator
+
+from backend.shared.domain import (
+    ConfidentialityReason,
+    ConfidentialityStatus,
+    DegreeKind,
+    DegreeLevel,
+    ThesisModality,
+    ThesisTopicStatus,
+)
+
+
+class TopicDegreeRead(BaseModel):
+    id: str
+    code: str
+    name: str
+    level: DegreeLevel
+    kind: DegreeKind
+    tfe_credits: int | None
+
+
+class TopicAreaRead(BaseModel):
+    id: str
+    code: str
+    name: str
+
+
+class TopicCoadvisorRead(BaseModel):
+    teacher_id: str | None
+    external_person_id: str | None
+    display_name: str
+    organisation: str | None
+
+
+class TopicExternalAdvisorRead(BaseModel):
+    external_person_id: str
+    display_name: str
+    organisation: str
+    email: str
+
+
+class ConfidentialityRead(BaseModel):
+    id: str
+    reason: ConfidentialityReason
+    justification: str
+    status: ConfidentialityStatus
+    window_months: int
+    decision_note: str | None
+    decided_at: datetime | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class TopicCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    abstract: str = Field(min_length=1, max_length=10000)
+    modality: ThesisModality
+    main_area_id: str = Field(min_length=1, max_length=36)
+    secondary_area_id: str | None = Field(default=None, max_length=36)
+    degree_ids: list[str] = Field(min_length=1, max_length=50)
+    coadvisor_teacher_id: str | None = Field(default=None, max_length=36)
+    coadvisor_external_person_id: str | None = Field(default=None, max_length=36)
+    external_advisor_id: str | None = Field(default=None, max_length=36)
+
+
+class TopicUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    abstract: str | None = Field(default=None, min_length=1, max_length=10000)
+    modality: ThesisModality | None = None
+    main_area_id: str | None = Field(default=None, min_length=1, max_length=36)
+    secondary_area_id: str | None = Field(default=None, max_length=36)
+    degree_ids: list[str] | None = Field(default=None, min_length=1, max_length=50)
+    coadvisor_teacher_id: str | None = Field(default=None, max_length=36)
+    coadvisor_external_person_id: str | None = Field(default=None, max_length=36)
+    external_advisor_id: str | None = Field(default=None, max_length=36)
+    version: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def _at_least_one_change(self) -> TopicUpdate:
+        if not self.model_fields_set - {"version"}:
+            raise ValueError("provide at least one field to update")
+        return self
+
+
+class TopicRead(BaseModel):
+    id: str
+    owner_teacher_id: str
+    owner_name: str
+    title: str
+    abstract: str
+    modality: ThesisModality
+    status: ThesisTopicStatus
+    main_area: TopicAreaRead
+    secondary_area: TopicAreaRead | None
+    degrees: list[TopicDegreeRead]
+    coadvisor: TopicCoadvisorRead | None
+    external_advisor: TopicExternalAdvisorRead | None
+    confidentiality: ConfidentialityRead | None
+    last_interest_at: datetime | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class TopicList(BaseModel):
+    items: list[TopicRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class ConfidentialityRequestCreate(BaseModel):
+    reason: ConfidentialityReason
+    justification: str = Field(min_length=10, max_length=10000)
+
+
+class ConfidentialityDecision(BaseModel):
+    decision: ConfidentialityStatus
+    note: str | None = Field(default=None, max_length=2000)
+    version: int = Field(ge=1)
+
+
+class ConfidentialityList(BaseModel):
+    items: list[ConfidentialityRead]
+    total: int
+    limit: int
+    offset: int

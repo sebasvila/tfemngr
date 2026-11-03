@@ -20,6 +20,7 @@ from backend.modules.identity.tokens import tokens_equal
 from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
+from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException
 
@@ -61,6 +62,11 @@ def get_people_service(request: Request) -> PeopleService:
 
 def get_outbox_service(request: Request) -> OutboxService:
     service: OutboxService = request.app.state.outbox_service
+    return service
+
+
+def get_topic_service(request: Request) -> TopicService:
+    service: TopicService = request.app.state.topic_service
     return service
 
 

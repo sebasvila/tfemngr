@@ -27,7 +27,7 @@ def test_readiness_reports_database_and_schema(client: TestClient) -> None:
         "version": "0.1.0",
         "checks": {
             "database": "ok",
-            "schema_revision": "0015_degree_double_degree",
+            "schema_revision": "0016_topics",
         },
     }
 

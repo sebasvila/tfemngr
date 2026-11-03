@@ -35,6 +35,39 @@ class DegreeKind(StrEnum):
     DOUBLE = "DOUBLE"
 
 
+class ThesisModality(StrEnum):
+    """Thesis delivery modality."""
+
+    A = "A"
+    B = "B"
+
+
+class ThesisTopicStatus(StrEnum):
+    """Topic lifecycle states."""
+
+    DRAFT = "DRAFT"
+    CONFIDENTIALITY_APPROVAL = "CONFIDENTIALITY_APPROVAL"
+    OPEN = "OPEN"
+    ASSIGNED = "ASSIGNED"
+
+
+class ConfidentialityReason(StrEnum):
+    """Closed confidentiality reason set and its fixed window."""
+
+    NON_ANONYMIZABLE_PERSONAL_DATA = "NON_ANONYMIZABLE_PERSONAL_DATA"
+    CONFIDENTIAL_INDUSTRY_CONTRACT = "CONFIDENTIAL_INDUSTRY_CONTRACT"
+    INVENTION_OR_PATENT = "INVENTION_OR_PATENT"
+
+
+class ConfidentialityStatus(StrEnum):
+    """Confidentiality request decision states."""
+
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    WITHDRAWN = "WITHDRAWN"
+
+
 class DefenceCallKind(StrEnum):
     """Defence call categories inside an academic term."""
 

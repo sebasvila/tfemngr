@@ -24,6 +24,7 @@ def _degree(session: Session) -> Degree:
         code="TEST-DEG",
         name="Test degree",
         level=DegreeLevel.UNDERGRADUATE,
+        tfe_credits=12,
         status=RecordStatus.ACTIVE.value,
     )
     session.add(degree)

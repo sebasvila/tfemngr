@@ -1581,4 +1581,6 @@ class DirectoryService:
             degree = reference_repository.get_degree(db_session, degree_id)
             if degree is None or degree.status != RecordStatus.ACTIVE.value:
                 raise _validation("degree_ids", "Select active degrees only.")
+            if degree.kind != "SINGLE":
+                raise _validation("degree_ids", "Select single degrees only.")
         return unique

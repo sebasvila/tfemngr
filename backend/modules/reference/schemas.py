@@ -6,7 +6,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, model_validator
 
-from backend.shared.domain import DefenceCallKind, DegreeLevel, RecordStatus
+from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
 
 CODE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
 
@@ -113,6 +113,9 @@ class DegreeCreate(BaseModel):
     code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
     name: str = Field(min_length=1, max_length=200)
     level: DegreeLevel
+    kind: DegreeKind = DegreeKind.SINGLE
+    tfe_credits: int | None = Field(default=None, ge=1, le=999)
+    base_degree_ids: list[str] = Field(default_factory=list, max_length=2)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
@@ -120,6 +123,7 @@ class DegreeUpdate(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
     name: str | None = Field(default=None, min_length=1, max_length=200)
     level: DegreeLevel | None = None
+    tfe_credits: int | None = Field(default=None, ge=1, le=999)
     status: RecordStatus | None = None
     version: int = Field(ge=1)
 
@@ -130,11 +134,22 @@ class DegreeUpdate(BaseModel):
         return self
 
 
+class DegreeBaseRead(BaseModel):
+    id: str
+    code: str
+    name: str
+    level: DegreeLevel
+    tfe_credits: int | None
+
+
 class DegreeRead(BaseModel):
     id: str
     code: str
     name: str
     level: DegreeLevel
+    kind: DegreeKind
+    tfe_credits: int | None
+    base_degrees: list[DegreeBaseRead]
     status: RecordStatus
     version: int
     created_at: datetime

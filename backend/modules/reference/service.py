@@ -6,12 +6,20 @@ from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.reference import repository
-from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, KnowledgeArea, Term
+from backend.modules.reference.models import (
+    AcademicYear,
+    DefenceCall,
+    Degree,
+    DoubleDegreeBase,
+    KnowledgeArea,
+    Term,
+)
 from backend.modules.reference.schemas import (
     AcademicYearCreate,
     AcademicYearList,
@@ -19,6 +27,7 @@ from backend.modules.reference.schemas import (
     DefenceCallCreate,
     DefenceCallList,
     DefenceCallRead,
+    DegreeBaseRead,
     DegreeCreate,
     DegreeList,
     DegreeRead,
@@ -31,7 +40,7 @@ from backend.modules.reference.schemas import (
 )
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
-from backend.shared.domain import DefenceCallKind, DegreeLevel, RecordStatus
+from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
 from backend.shared.time import as_utc, utc_now
 
 
@@ -135,17 +144,88 @@ def _term_read(value: Term) -> TermRead:
     )
 
 
-def _degree_read(value: Degree) -> DegreeRead:
+def _degree_read(session: Session, value: Degree) -> DegreeRead:
+    kind = DegreeKind(value.kind)
+    base_rows = (
+        repository.base_degrees_for_double_degree(session, value.id)
+        if kind is DegreeKind.DOUBLE
+        else []
+    )
+    if kind is DegreeKind.DOUBLE:
+        if any(row.tfe_credits is None for row in base_rows):
+            computed_credits = None
+        else:
+            computed_credits = sum(row.tfe_credits or 0 for row in base_rows)
+    else:
+        computed_credits = value.tfe_credits
     return DegreeRead(
         id=value.id,
         code=value.code,
         name=value.name,
         level=DegreeLevel(value.level),
+        kind=kind,
+        tfe_credits=computed_credits,
+        base_degrees=[
+            DegreeBaseRead(
+                id=row.id,
+                code=row.code,
+                name=row.name,
+                level=DegreeLevel(row.level),
+                tfe_credits=row.tfe_credits,
+            )
+            for row in base_rows
+        ],
         status=RecordStatus(value.status),
         version=value.version,
         created_at=value.created_at,
         updated_at=value.updated_at,
     )
+
+
+def _validate_degree_create(
+    session: Session,
+    payload: DegreeCreate,
+) -> tuple[DegreeKind, int | None, list[Degree]]:
+    kind = payload.kind
+    base_ids = payload.base_degree_ids
+
+    if kind is DegreeKind.SINGLE:
+        if payload.base_degree_ids:
+            raise _validation("base_degree_ids", "Single degrees cannot have base degrees.")
+        if payload.tfe_credits is None:
+            raise _validation("tfe_credits", "TFE credits are required for a single degree.")
+        return kind, payload.tfe_credits, []
+
+    if payload.tfe_credits is not None:
+        raise _validation(
+            "tfe_credits",
+            "Double-degree credits are computed from the base degrees.",
+        )
+    if len(base_ids) != 2 or len(set(base_ids)) != 2:
+        raise _validation(
+            "base_degree_ids",
+            "A double degree requires exactly two distinct base degrees.",
+        )
+
+    bases: list[Degree] = []
+    for base_id in base_ids:
+        base = repository.get_degree(session, base_id)
+        if base is None:
+            raise _validation("base_degree_ids", "One or more base degrees do not exist.")
+        if base.status != RecordStatus.ACTIVE.value:
+            raise _validation("base_degree_ids", "Base degrees must be active.")
+        if base.kind != DegreeKind.SINGLE.value:
+            raise _validation("base_degree_ids", "Base degrees must be single degrees.")
+        if base.level != payload.level.value:
+            raise _validation("level", "The double-degree level must match its base degrees.")
+        if base.tfe_credits is None:
+            raise _validation(
+                "base_degree_ids",
+                "Base degrees must have TFE credits before they can form a double degree.",
+            )
+        bases.append(base)
+
+    return kind, None, bases
 
 
 def _knowledge_area_read(value: KnowledgeArea) -> KnowledgeAreaRead:
@@ -210,6 +290,8 @@ def _degree_snapshot(value: Degree) -> dict[str, Any]:
         "code": value.code,
         "name": value.name,
         "level": value.level,
+        "kind": value.kind,
+        "tfe_credits": value.tfe_credits,
         "status": value.status,
         "version": value.version,
     }
@@ -707,7 +789,7 @@ class ReferenceDataService:
                 offset=offset,
             )
             return DegreeList(
-                items=[_degree_read(row) for row in rows],
+                items=[_degree_read(db_session, row) for row in rows],
                 total=total,
                 limit=limit,
                 offset=offset,
@@ -719,7 +801,7 @@ class ReferenceDataService:
             row = repository.get_degree(db_session, degree_id)
             if row is None:
                 raise _not_found("The degree does not exist.")
-            return _degree_read(row)
+            return _degree_read(db_session, row)
 
     def create_degree(
         self,
@@ -734,13 +816,25 @@ class ReferenceDataService:
             with self.database.write_session() as db_session:
                 if repository.get_degree_by_code(db_session, code) is not None:
                     raise _conflict("A degree with this code already exists.")
+                kind, tfe_credits, base_degrees = _validate_degree_create(db_session, payload)
                 row = Degree(
                     code=code,
                     name=name,
                     level=payload.level.value,
+                    kind=kind.value,
+                    tfe_credits=tfe_credits,
                     status=_status_value(payload.status),
                 )
                 db_session.add(row)
+                db_session.flush()
+                for position, base in enumerate(base_degrees, start=1):
+                    db_session.add(
+                        DoubleDegreeBase(
+                            double_degree_id=row.id,
+                            base_degree_id=base.id,
+                            position=position,
+                        )
+                    )
                 db_session.flush()
                 record_audit(
                     db_session,
@@ -752,7 +846,7 @@ class ReferenceDataService:
                     ip_address=context.ip_address,
                     after=_degree_snapshot(row),
                 )
-                return _degree_read(row)
+                return _degree_read(db_session, row)
         except IntegrityError as exc:
             raise _conflict("A degree with this code already exists.") from exc
 
@@ -773,8 +867,19 @@ class ReferenceDataService:
                     raise _not_found("The degree does not exist.")
                 if row.version != version:
                     raise _stale()
-                for field in ("code", "name", "level", "status"):
+                for field in ("code", "name", "level", "status", "tfe_credits"):
                     _require_change(changes, field)
+                if row.kind == DegreeKind.DOUBLE.value:
+                    if "level" in changes:
+                        raise _validation(
+                            "level",
+                            "A double-degree level is derived from its base degrees.",
+                        )
+                    if "tfe_credits" in changes:
+                        raise _validation(
+                            "tfe_credits",
+                            "Double-degree credits are computed from the base degrees.",
+                        )
                 if "code" in changes:
                     code = _clean_code(changes["code"])
                     existing = repository.get_degree_by_code(db_session, code)
@@ -787,9 +892,22 @@ class ReferenceDataService:
                 if "name" in changes:
                     row.name = _clean_text(changes["name"])
                 if "level" in changes:
+                    if repository.is_base_degree(db_session, row.id):
+                        raise _validation(
+                            "level",
+                            "The level of a base degree cannot change while it forms "
+                            "a double degree.",
+                        )
                     row.level = changes["level"].value
                 if "status" in changes:
                     row.status = _status_value(changes["status"])
+                if "tfe_credits" in changes:
+                    next_credits = changes["tfe_credits"]
+                    if next_credits is None:
+                        raise _validation("tfe_credits", "TFE credits cannot be cleared.")
+                    if row.tfe_credits is not None and next_credits != row.tfe_credits:
+                        raise _validation("tfe_credits", "TFE credits are immutable.")
+                    row.tfe_credits = next_credits
                 row.updated_at = utc_now()
                 db_session.flush()
                 record_audit(
@@ -803,7 +921,7 @@ class ReferenceDataService:
                     before=before,
                     after=_degree_snapshot(row),
                 )
-                return _degree_read(row)
+                return _degree_read(db_session, row)
         except IntegrityError as exc:
             raise _conflict("A degree with this code already exists.") from exc
 

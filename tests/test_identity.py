@@ -927,7 +927,7 @@ def test_scoped_roles_validate_degree_assignments(
     admin_client, headers, _ = superuser_client
     degree = admin_client.post(
         "/api/v1/degrees",
-        json={"code": "SCOPE", "name": "Scoped degree", "level": "MASTER"},
+        json={"code": "SCOPE", "name": "Scoped degree", "level": "MASTER", "tfe_credits": 12},
         headers=headers,
     )
     assert degree.status_code == 201, degree.text
@@ -1375,7 +1375,12 @@ def test_clerk_admin_can_re_enable_student_but_plain_clerk_cannot(
     degree = admin_client.post(
         "/api/v1/degrees",
         headers=admin_headers,
-        json={"code": "DIR-GEI", "name": "Directory degree", "level": "UNDERGRADUATE"},
+        json={
+            "code": "DIR-GEI",
+            "name": "Directory degree",
+            "level": "UNDERGRADUATE",
+            "tfe_credits": 12,
+        },
     )
     assert degree.status_code == 201, degree.text
     created = admin_client.post(

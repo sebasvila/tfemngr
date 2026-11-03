@@ -407,6 +407,9 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
           code: "KBD",
           name: "Keyboard degree",
           level: "UNDERGRADUATE",
+          kind: "SINGLE",
+          tfe_credits: 12,
+          base_degrees: [],
           status: "ACTIVE",
           version: 1,
           created_at: "2026-10-26T16:00:00Z",
@@ -435,6 +438,8 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     await user.tab();
     expect(document.activeElement).toBe(screen.getByLabelText("Name"));
     await user.keyboard("Keyboard degree");
+    await tabTo(user, isInputNamed("tfe_credits"));
+    await user.keyboard("12");
     await tabTo(user, isButtonNamed("Create"));
     await user.keyboard("{Enter}");
 
@@ -442,7 +447,9 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       expect(degreeBody).toEqual({
         code: "KBD",
         name: "Keyboard degree",
+        kind: "SINGLE",
         level: "UNDERGRADUATE",
+        tfe_credits: 12,
       });
     });
   });

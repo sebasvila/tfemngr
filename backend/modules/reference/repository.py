@@ -11,6 +11,7 @@ from backend.modules.reference.models import (
     AcademicYear,
     DefenceCall,
     Degree,
+    DoubleDegreeBase,
     KnowledgeArea,
     Term,
 )
@@ -122,6 +123,29 @@ def get_degree(session: Session, degree_id: str) -> Degree | None:
 
 def get_degree_by_code(session: Session, code: str) -> Degree | None:
     return session.scalar(select(Degree).where(Degree.code == code))
+
+
+def is_base_degree(session: Session, degree_id: str) -> bool:
+    return (
+        session.scalar(
+            select(DoubleDegreeBase.id).where(DoubleDegreeBase.base_degree_id == degree_id).limit(1)
+        )
+        is not None
+    )
+
+
+def base_degrees_for_double_degree(
+    session: Session,
+    double_degree_id: str,
+) -> list[Degree]:
+    return list(
+        session.scalars(
+            select(Degree)
+            .join(DoubleDegreeBase, DoubleDegreeBase.base_degree_id == Degree.id)
+            .where(DoubleDegreeBase.double_degree_id == double_degree_id)
+            .order_by(DoubleDegreeBase.position)
+        ).all()
+    )
 
 
 def list_degrees(

@@ -247,6 +247,8 @@ def _validate_degrees(db_session: Session, degree_ids: list[str]) -> list[str]:
             raise _validation("degree_ids", "One or more degrees do not exist.")
         if degree.status != RecordStatus.ACTIVE.value:
             raise _validation("degree_ids", f"Degree {degree.code} is disabled.")
+        if degree.kind != "SINGLE":
+            raise _validation("degree_ids", "Select single degrees only.")
     return unique
 
 

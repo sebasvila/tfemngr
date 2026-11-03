@@ -77,6 +77,9 @@ const degree = {
   code: "GINF",
   name: "Degree in Computer Engineering",
   level: "UNDERGRADUATE",
+  kind: "SINGLE",
+  tfe_credits: 12,
+  base_degrees: [],
   status: "ACTIVE",
   version: 1,
   created_at: "2026-10-25T19:00:00Z",
@@ -100,6 +103,7 @@ const createdDegree = {
   code: "MENG",
   name: "Master of Engineering",
   level: "MASTER",
+  tfe_credits: 15,
 };
 
 function renderPath(path: string) {
@@ -167,7 +171,7 @@ describe("Foundation administration screens", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Degrees" }));
     expect(await screen.findByTitle("Degree in Computer Engineering")).toHaveTextContent("GINF");
-    expect(screen.queryByText("Degree in Computer Engineering")).not.toBeInTheDocument();
+    expect(screen.getByText("Degree in Computer Engineering")).toBeInTheDocument();
     expect(screen.queryByLabelText("Code")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     const createDialog = await screen.findByRole("dialog", { name: "Create Degree" });
@@ -176,13 +180,16 @@ describe("Foundation administration screens", () => {
       target: { value: "Master of Engineering" },
     });
     fireEvent.change(within(createDialog).getByLabelText("Level"), { target: { value: "MASTER" } });
+    fireEvent.change(within(createDialog).getByLabelText("TFE credits"), { target: { value: "15" } });
     fireEvent.click(within(createDialog).getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
       expect(createdBody).toEqual({
         code: "MENG",
         name: "Master of Engineering",
+        kind: "SINGLE",
         level: "MASTER",
+        tfe_credits: 15,
       });
     });
     expect(await screen.findByText("Created: Degree")).toBeInTheDocument();

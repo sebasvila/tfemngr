@@ -581,6 +581,22 @@ export const english = {
   "reference.degree.master": "Master",
   "reference.degree.column": "Degree",
   "reference.degree.levelColumn": "Level",
+  "reference.degree.kind": "Type",
+  "reference.degree.kindColumn": "Type",
+  "reference.degree.single": "Single degree",
+  "reference.degree.double": "Double degree",
+  "reference.degree.kindHelp":
+    "A double degree merges two existing single degrees of the same level.",
+  "reference.degree.levelHelp":
+    "For a double degree, the level must match both base degrees.",
+  "reference.degree.tfeCredits": "TFE credits",
+  "reference.degree.creditsHelp":
+    "Immutable for a single degree. A double degree computes the sum of its base degrees.",
+  "reference.degree.creditsColumn": "TFE credits",
+  "reference.degree.baseDegrees": "Base degrees",
+  "reference.degree.baseDegreesHelp":
+    "Choose exactly two active single degrees of the same level.",
+  "reference.degree.baseDegreesColumn": "Base degrees",
   "reference.area.title": "Knowledge areas",
   "reference.area.singular": "Knowledge area",
   "reference.area.description": "Areas used by teachers and, later, by topic classification.",
@@ -1437,6 +1453,22 @@ export const catalan: Record<TranslationKey, string> = {
   "reference.degree.master": "Màster",
   "reference.degree.column": "Titulació",
   "reference.degree.levelColumn": "Nivell",
+  "reference.degree.kind": "Tipus",
+  "reference.degree.kindColumn": "Tipus",
+  "reference.degree.single": "Titulació simple",
+  "reference.degree.double": "Doble grau",
+  "reference.degree.kindHelp":
+    "Un doble grau fusiona dues titulacions simples existents del mateix nivell.",
+  "reference.degree.levelHelp":
+    "En un doble grau, el nivell ha de coincidir amb les dues titulacions base.",
+  "reference.degree.tfeCredits": "Crèdits TFE",
+  "reference.degree.creditsHelp":
+    "Són immutables en una titulació simple. Un doble grau calcula la suma de les titulacions base.",
+  "reference.degree.creditsColumn": "Crèdits TFE",
+  "reference.degree.baseDegrees": "Titulacions base",
+  "reference.degree.baseDegreesHelp":
+    "Trieu exactament dues titulacions simples actives del mateix nivell.",
+  "reference.degree.baseDegreesColumn": "Titulacions base",
   "reference.area.title": "Àrees de coneixement",
   "reference.area.singular": "Àrea de coneixement",
   "reference.area.description":

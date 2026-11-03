@@ -131,10 +131,16 @@ def create_degree(
     *,
     code: str = "GINF",
     level: str = "UNDERGRADUATE",
+    tfe_credits: int = 12,
 ) -> dict[str, object]:
     response = client.post(
         "/api/v1/degrees",
-        json={"code": code, "name": f"Degree {code}", "level": level},
+        json={
+            "code": code,
+            "name": f"Degree {code}",
+            "level": level,
+            "tfe_credits": tfe_credits,
+        },
         headers=csrf(client),
     )
     assert response.status_code == 201, response.text
@@ -323,6 +329,86 @@ def test_reference_data_crud_validation_disable_and_audit(clerk_client: TestClie
         "reference.academic_year.updated",
     ):
         assert action in actions
+
+
+def test_double_degree_creation_credits_and_immutability(
+    clerk_client: TestClient,
+) -> None:
+    first = create_degree(clerk_client, code="GINF", tfe_credits=12)
+    second = create_degree(clerk_client, code="GADE", tfe_credits=18)
+
+    response = clerk_client.post(
+        "/api/v1/degrees",
+        json={
+            "code": "DGINF",
+            "name": "Double degree GINF and GADE",
+            "level": "UNDERGRADUATE",
+            "kind": "DOUBLE",
+            "base_degree_ids": [first["id"], second["id"]],
+        },
+        headers=csrf(clerk_client),
+    )
+    assert response.status_code == 201, response.text
+    double = cast(dict[str, object], response.json())
+    assert double["kind"] == "DOUBLE"
+    assert double["tfe_credits"] == 30
+    assert [item["id"] for item in double["base_degrees"]] == [
+        first["id"],
+        second["id"],
+    ]
+
+    invalid = clerk_client.post(
+        "/api/v1/degrees",
+        json={
+            "code": "BADD",
+            "name": "Invalid double degree",
+            "level": "UNDERGRADUATE",
+            "kind": "DOUBLE",
+            "base_degree_ids": [first["id"]],
+        },
+        headers=csrf(clerk_client),
+    )
+    assert invalid.status_code == 422
+
+    master = create_degree(
+        clerk_client,
+        code="MINF",
+        level="MASTER",
+        tfe_credits=15,
+    )
+    mixed_level = clerk_client.post(
+        "/api/v1/degrees",
+        json={
+            "code": "MIXED",
+            "name": "Mixed-level double degree",
+            "level": "UNDERGRADUATE",
+            "kind": "DOUBLE",
+            "base_degree_ids": [first["id"], master["id"]],
+        },
+        headers=csrf(clerk_client),
+    )
+    assert mixed_level.status_code == 422
+
+    credit_change = clerk_client.patch(
+        f"/api/v1/degrees/{first['id']}",
+        json={"tfe_credits": 15, "version": first["version"]},
+        headers=csrf(clerk_client),
+    )
+    assert credit_change.status_code == 422
+
+    level_change = clerk_client.patch(
+        f"/api/v1/degrees/{first['id']}",
+        json={"level": "MASTER", "version": first["version"]},
+        headers=csrf(clerk_client),
+    )
+    assert level_change.status_code == 422
+
+    double_credit_change = clerk_client.patch(
+        f"/api/v1/degrees/{double['id']}",
+        json={"tfe_credits": 35, "version": double["version"]},
+        headers=csrf(clerk_client),
+    )
+    assert double_credit_change.status_code == 422
 
 
 def test_people_crud_account_link_validation_and_audit(
@@ -520,7 +606,7 @@ def test_reference_and_people_permissions(
         assert clerk_client.get("/api/v1/teachers").status_code == 200
         denied = clerk_client.post(
             "/api/v1/degrees",
-            json={"code": "NOPE", "name": "No permission", "level": "MASTER"},
+            json={"code": "NOPE", "name": "No permission", "level": "MASTER", "tfe_credits": 12},
             headers=csrf(clerk_client),
         )
         assert denied.status_code == 403

@@ -1332,16 +1332,40 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** DegreeCreate */
-        DegreeCreate: {
+        /** DegreeBaseRead */
+        DegreeBaseRead: {
             /** Code */
             code: string;
+            /** Id */
+            id: string;
+            level: components["schemas"]["DegreeLevel"];
+            /** Name */
+            name: string;
+            /** Tfe Credits */
+            tfe_credits: number | null;
+        };
+        /** DegreeCreate */
+        DegreeCreate: {
+            /** Base Degree Ids */
+            base_degree_ids?: string[];
+            /** Code */
+            code: string;
+            /** @default SINGLE */
+            kind: components["schemas"]["DegreeKind"];
             level: components["schemas"]["DegreeLevel"];
             /** Name */
             name: string;
             /** @default ACTIVE */
             status: components["schemas"]["RecordStatus"];
+            /** Tfe Credits */
+            tfe_credits?: number | null;
         };
+        /**
+         * DegreeKind
+         * @description Single-degree or first-class double-degree program.
+         * @enum {string}
+         */
+        DegreeKind: "SINGLE" | "DOUBLE";
         /**
          * DegreeLevel
          * @description Supported study-programme levels.
@@ -1361,6 +1385,8 @@ export interface components {
         };
         /** DegreeRead */
         DegreeRead: {
+            /** Base Degrees */
+            base_degrees: components["schemas"]["DegreeBaseRead"][];
             /** Code */
             code: string;
             /**
@@ -1370,10 +1396,13 @@ export interface components {
             created_at: string;
             /** Id */
             id: string;
+            kind: components["schemas"]["DegreeKind"];
             level: components["schemas"]["DegreeLevel"];
             /** Name */
             name: string;
             status: components["schemas"]["RecordStatus"];
+            /** Tfe Credits */
+            tfe_credits: number | null;
             /**
              * Updated At
              * Format: date-time
@@ -1390,6 +1419,8 @@ export interface components {
             /** Name */
             name?: string | null;
             status?: components["schemas"]["RecordStatus"] | null;
+            /** Tfe Credits */
+            tfe_credits?: number | null;
             /** Version */
             version: number;
         };

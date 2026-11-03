@@ -538,14 +538,65 @@
         "title": "DefenceCallUpdate",
         "type": "object"
       },
+      "DegreeBaseRead": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/DegreeLevel"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tfe_credits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tfe Credits"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "level",
+          "tfe_credits"
+        ],
+        "title": "DegreeBaseRead",
+        "type": "object"
+      },
       "DegreeCreate": {
         "properties": {
+          "base_degree_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Base Degree Ids",
+            "type": "array"
+          },
           "code": {
             "maxLength": 32,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$",
             "title": "Code",
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DegreeKind",
+            "default": "SINGLE"
           },
           "level": {
             "$ref": "#/components/schemas/DegreeLevel"
@@ -559,6 +610,19 @@
           "status": {
             "$ref": "#/components/schemas/RecordStatus",
             "default": "ACTIVE"
+          },
+          "tfe_credits": {
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tfe Credits"
           }
         },
         "required": [
@@ -568,6 +632,15 @@
         ],
         "title": "DegreeCreate",
         "type": "object"
+      },
+      "DegreeKind": {
+        "description": "Single-degree or first-class double-degree program.",
+        "enum": [
+          "SINGLE",
+          "DOUBLE"
+        ],
+        "title": "DegreeKind",
+        "type": "string"
       },
       "DegreeLevel": {
         "description": "Supported study-programme levels.",
@@ -611,6 +684,13 @@
       },
       "DegreeRead": {
         "properties": {
+          "base_degrees": {
+            "items": {
+              "$ref": "#/components/schemas/DegreeBaseRead"
+            },
+            "title": "Base Degrees",
+            "type": "array"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -624,6 +704,9 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/DegreeKind"
+          },
           "level": {
             "$ref": "#/components/schemas/DegreeLevel"
           },
@@ -633,6 +716,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/RecordStatus"
+          },
+          "tfe_credits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tfe Credits"
           },
           "updated_at": {
             "format": "date-time",
@@ -649,6 +743,9 @@
           "code",
           "name",
           "level",
+          "kind",
+          "tfe_credits",
+          "base_degrees",
           "status",
           "version",
           "created_at",
@@ -705,6 +802,19 @@
                 "type": "null"
               }
             ]
+          },
+          "tfe_credits": {
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tfe Credits"
           },
           "version": {
             "minimum": 1.0,

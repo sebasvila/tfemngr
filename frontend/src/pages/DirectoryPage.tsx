@@ -298,6 +298,7 @@ export function DirectoryPage() {
   if (!session || !actor) return null;
 
   const degrees = degreesQuery.data?.items ?? [];
+  const singleDegrees = degrees.filter((degree) => degree.kind === "SINGLE");
   const areas = areasQuery.data?.items ?? [];
   const roleOptions = (rolesQuery.data?.roles ?? []).filter((option) => option.grantable);
   const roleLabel = new Map(
@@ -1491,7 +1492,7 @@ export function DirectoryPage() {
                         <fieldset className="checkbox-panel field-span">
                           <legend>{t("people.teacher.degrees")}</legend>
                           <div className="checkbox-grid">
-                            {degrees.map((degree) => (
+                            {singleDegrees.map((degree) => (
                               <label className="checkbox-row" key={degree.id}>
                                 <input
                                   type="checkbox"
@@ -1729,7 +1730,7 @@ export function DirectoryPage() {
                           {areas.map((area) => <label className="checkbox-row" key={area.id}><input type="checkbox" checked={editAreaIds.includes(area.id)} onChange={(event) => setEditAreaIds((current) => event.target.checked ? [...current, area.id] : current.filter((id) => id !== area.id))} /><span title={area.name}>{area.code}</span></label>)}
                         </div></fieldset>
                         <fieldset className="checkbox-panel"><legend>{t("people.teacher.degrees")}</legend><div className="checkbox-grid">
-                          {degrees.map((degree) => <label className="checkbox-row" key={degree.id}><input type="checkbox" checked={editDegreeIds.includes(degree.id)} onChange={(event) => setEditDegreeIds((current) => event.target.checked ? [...current, degree.id] : current.filter((id) => id !== degree.id))} /><span title={degree.name}>{degree.code}</span></label>)}
+                          {singleDegrees.map((degree) => <label className="checkbox-row" key={degree.id}><input type="checkbox" checked={editDegreeIds.includes(degree.id)} onChange={(event) => setEditDegreeIds((current) => event.target.checked ? [...current, degree.id] : current.filter((id) => id !== degree.id))} /><span title={degree.name}>{degree.code}</span></label>)}
                         </div></fieldset>
                         {profileStatusField("TEACHER")}
                       </fieldset>

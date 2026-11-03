@@ -6,7 +6,7 @@ import { canManageFoundation, useAuth } from "../../auth/session";
 import { useI18n } from "../../i18n";
 import { formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
 import { CrudPanel, type ResourceConfig } from "./CrudPanel";
-import { asString, type FormValues } from "./form";
+import { asArray, asString, type FormValues } from "./form";
 import { fetchResourceList } from "./api";
 import { toDateTimeInput } from "./format";
 
@@ -44,8 +44,13 @@ export function ReferenceDataPage() {
     queryKey: ["reference", "terms", "options"],
     queryFn: () => fetchResourceList<Term>("/api/v1/terms", { limit: 100, offset: 0 }),
   });
+  const degreesQuery = useQuery({
+    queryKey: ["reference", "degrees", "options"],
+    queryFn: () => fetchResourceList<Degree>("/api/v1/degrees", { limit: 100, offset: 0 }),
+  });
   const years = yearsQuery.data?.items ?? [];
   const terms = termsQuery.data?.items ?? [];
+  const allDegrees = degreesQuery.data?.items ?? [];
   const yearCodes = new Map(years.map((year) => [year.id, year.code]));
 
   const yearOptions = years.map((year) => ({
@@ -60,6 +65,12 @@ export function ReferenceDataPage() {
     { value: "ACTIVE", label: t("common.statusActive") },
     { value: "DISABLED", label: t("common.statusDisabled") },
   ];
+  const singleDegreeOptions = allDegrees
+    .filter((degree) => degree.kind === "SINGLE" && degree.status === "ACTIVE")
+    .map((degree) => ({
+      value: degree.id,
+      label: `${degree.code} — ${degree.name}`,
+    }));
 
   const yearConfig: ResourceConfig<AcademicYear> = {
     key: "reference-academic-years",
@@ -251,6 +262,19 @@ export function ReferenceDataPage() {
       },
       { name: "name", label: t("reference.degree.name"), type: "text", required: true },
       {
+        name: "kind",
+        label: t("reference.degree.kind"),
+        type: "select",
+        required: true,
+        create: true,
+        edit: false,
+        options: [
+          { value: "SINGLE", label: t("reference.degree.single") },
+          { value: "DOUBLE", label: t("reference.degree.double") },
+        ],
+        help: t("reference.degree.kindHelp"),
+      },
+      {
         name: "level",
         label: t("reference.degree.level"),
         type: "select",
@@ -259,6 +283,28 @@ export function ReferenceDataPage() {
           { value: "UNDERGRADUATE", label: t("reference.degree.undergraduate") },
           { value: "MASTER", label: t("reference.degree.master") },
         ],
+        help: t("reference.degree.levelHelp"),
+      },
+      {
+        name: "tfe_credits",
+        label: t("reference.degree.tfeCredits"),
+        type: "number",
+        min: 1,
+        required: true,
+        visible: (values) => asString(values, "kind") === "SINGLE",
+        disabled: (values, mode) => mode === "edit" && values.tfe_credits_locked === true,
+        help: t("reference.degree.creditsHelp"),
+      },
+      {
+        name: "base_degree_ids",
+        label: t("reference.degree.baseDegrees"),
+        type: "checkboxes",
+        options: singleDegreeOptions,
+        create: true,
+        edit: false,
+        visible: (values, mode) =>
+          mode === "create" && asString(values, "kind") === "DOUBLE",
+        help: t("reference.degree.baseDegreesHelp"),
       },
       {
         name: "status",
@@ -272,28 +318,73 @@ export function ReferenceDataPage() {
       {
         header: t("reference.degree.column"),
         render: (item) => (
-          <strong title={item.name}>{item.code}</strong>
+          <>
+            <strong title={item.name}>{item.code}</strong>
+            <span className="cell-subtitle">{item.name}</span>
+          </>
         ),
       },
       {
-        header: t("reference.degree.levelColumn"),
+        header: t("reference.degree.kindColumn"),
         render: (item) =>
-          item.level === "MASTER"
-            ? t("reference.degree.master")
-            : t("reference.degree.undergraduate"),
+          item.kind === "DOUBLE"
+            ? t("reference.degree.double")
+            : t("reference.degree.single"),
+      },
+      {
+        header: t("reference.degree.creditsColumn"),
+        render: (item) =>
+          item.tfe_credits === null ? "—" : String(item.tfe_credits),
+      },
+      {
+        header: t("reference.degree.baseDegreesColumn"),
+        render: (item) =>
+          item.kind === "DOUBLE"
+            ? item.base_degrees.map((base) => base.code).join(" + ")
+            : "—",
       },
     ],
-    initialValues: { code: "", name: "", level: "UNDERGRADUATE" },
+    initialValues: {
+      code: "",
+      name: "",
+      kind: "SINGLE",
+      level: "UNDERGRADUATE",
+      tfe_credits: "",
+      tfe_credits_locked: false,
+      base_degree_ids: [],
+    },
     toForm: (item) => ({
       code: item.code,
       name: item.name,
+      kind: item.kind,
       level: item.level,
+      tfe_credits: item.tfe_credits === null ? "" : String(item.tfe_credits),
+      tfe_credits_locked: item.kind === "SINGLE" && item.tfe_credits !== null,
+      base_degree_ids: item.base_degrees.map((base) => base.id),
       status: item.status,
     }),
-    toPayload: (values, mode) => ({
-      ...textPayload(values, ["code", "name", "level"]),
-      ...statusPayload(values, mode),
-    }),
+    toPayload: (values, mode) => {
+      const kind = asString(values, "kind");
+      const basePayload: Record<string, unknown> = {
+        ...textPayload(values, ["code", "name"]),
+        ...statusPayload(values, mode),
+      };
+      if (kind === "SINGLE") {
+        basePayload.level = asString(values, "level");
+        const credits = asString(values, "tfe_credits");
+        if (credits) {
+          basePayload.tfe_credits = Number(credits);
+        }
+      } else if (mode === "create") {
+        basePayload.kind = "DOUBLE";
+        basePayload.level = asString(values, "level");
+        basePayload.base_degree_ids = asArray(values, "base_degree_ids");
+      }
+      if (mode === "create") {
+        basePayload.kind = kind;
+      }
+      return basePayload;
+    },
     onSaved: refreshOptions,
   };
 

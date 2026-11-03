@@ -42,6 +42,8 @@ export type FieldConfig = {
   create?: boolean;
   edit?: boolean;
   rows?: number;
+  visible?: (values: FormValues, mode: "create" | "edit") => boolean;
+  disabled?: boolean | ((values: FormValues, mode: "create" | "edit") => boolean);
 };
 
 export type ColumnConfig<T> = {
@@ -232,9 +234,18 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
     setSearch(searchInput.trim());
   }
 
-  const visibleFields = config.fields.filter((field) =>
-    editing ? field.edit !== false : field.create !== false,
+  const mode: "create" | "edit" = editing ? "edit" : "create";
+  const visibleFields = config.fields.filter(
+    (field) =>
+      (mode === "edit" ? field.edit !== false : field.create !== false) &&
+      (field.visible?.(values, mode) ?? true),
   );
+
+  function fieldDisabled(field: FieldConfig): boolean {
+    return typeof field.disabled === "function"
+      ? field.disabled(values, mode)
+      : Boolean(field.disabled);
+  }
 
   return (
     <div className="admin-grid admin-grid-single">
@@ -416,7 +427,9 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                           <input
                             type="checkbox"
                             name={field.name}
+                            aria-label={field.label}
                             checked={asBoolean(values, field.name)}
+                            disabled={fieldDisabled(field)}
                             onChange={(event) => setField(field.name, event.target.checked)}
                           />
                           <span>{field.label}</span>
@@ -437,6 +450,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                                     type="checkbox"
                                     name={field.name}
                                     checked={asArray(values, field.name).includes(option.value)}
+                                    disabled={fieldDisabled(field)}
                                     onChange={(event) => {
                                       const current = asArray(values, field.name);
                                       setField(
@@ -463,8 +477,10 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                           <span>{field.label}</span>
                           <select
                             name={field.name}
+                            aria-label={field.label}
                             required={field.required}
                             value={selected}
+                            disabled={fieldDisabled(field)}
                             onChange={(event) => setField(field.name, event.target.value)}
                           >
                             <option value="">
@@ -486,9 +502,11 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                           <span>{field.label}</span>
                           <textarea
                             name={field.name}
+                            aria-label={field.label}
                             required={field.required}
                             rows={field.rows ?? 3}
                             placeholder={field.placeholder}
+                            disabled={fieldDisabled(field)}
                             value={asString(values, field.name)}
                             onChange={(event) => setField(field.name, event.target.value)}
                           />
@@ -502,9 +520,11 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                         <input
                           type={field.type}
                           name={field.name}
+                          aria-label={field.label}
                           required={field.required}
                           min={field.min}
                           placeholder={field.placeholder}
+                          disabled={fieldDisabled(field)}
                           value={asString(values, field.name)}
                           onChange={(event) => setField(field.name, event.target.value)}
                         />

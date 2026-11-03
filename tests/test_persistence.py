@@ -216,11 +216,16 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             outbox_columns = {
                 column["name"] for column in inspect(connection).get_columns("outbox_event")
             }
+            degree_columns = {
+                column["name"] for column in inspect(connection).get_columns("degree")
+            }
         assert status.is_current
-        assert status.current_revision == "0014_discard_disabled_profile_roles"
+        assert status.current_revision == "0015_degree_double_degree"
         assert "locale" in user_columns
         assert "mfa_required" in user_columns
         assert "request_id" in outbox_columns
+        assert "kind" in degree_columns
+        assert "tfe_credits" in degree_columns
         assert "admin_setting" in tables
         assert "auth_user" in tables
         assert "auth_session" in tables
@@ -230,6 +235,7 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "academic_year" in tables
         assert "term" in tables
         assert "degree" in tables
+        assert "double_degree_base" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables
         assert "teacher" in tables
@@ -240,6 +246,38 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "email_delivery" in tables
         assert "alembic_version" in tables
         assert "auth_mfa_policy" not in tables
+    finally:
+        database.dispose()
+
+
+def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "0014_discard_disabled_profile_roles")
+
+    database = Database(database_url)
+    now = utc_now()
+    try:
+        with database.write_session() as session:
+            session.execute(
+                text(
+                    "INSERT INTO degree "
+                    "(id, code, name, level, status, version, created_at, updated_at) "
+                    "VALUES ('degree-1', 'GINF', 'Computer Engineering', "
+                    "'UNDERGRADUATE', 'ACTIVE', 1, :now, :now)"
+                ),
+                {"now": now},
+            )
+
+        command.upgrade(config, "head")
+
+        with database.read_session() as session:
+            row = session.execute(
+                text("SELECT kind, tfe_credits FROM degree WHERE id = 'degree-1'")
+            ).one()
+            assert row.kind == "SINGLE"
+            assert row.tfe_credits is None
+            assert session.scalar(text("SELECT count(*) FROM double_degree_base")) == 0
     finally:
         database.dispose()
 
@@ -283,14 +321,16 @@ def test_0014_discards_roles_on_disabled_profiles(database_url: str) -> None:
                 )
             )
 
-            degree = Degree(
-                code="MIGRATION-MFA",
-                name="Migration MFA degree",
-                level="UNDERGRADUATE",
-                status="ACTIVE",
+            degree_id = new_uuid7_str()
+            session.execute(
+                text(
+                    "INSERT INTO degree "
+                    "(id, code, name, level, status, version, created_at, updated_at) "
+                    "VALUES (:id, 'MIGRATION-MFA', 'Migration MFA degree', "
+                    "'UNDERGRADUATE', 'ACTIVE', 1, :now, :now)"
+                ),
+                {"id": degree_id, "now": utc_now()},
             )
-            session.add(degree)
-            session.flush()
             student_person = Person(
                 first_name="Student",
                 last_name="MFA",
@@ -301,7 +341,7 @@ def test_0014_discards_roles_on_disabled_profiles(database_url: str) -> None:
             session.add(
                 Student(
                     person_id=student_person.id,
-                    degree_id=degree.id,
+                    degree_id=degree_id,
                     status="ACTIVE",
                 )
             )

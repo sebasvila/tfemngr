@@ -28,6 +28,13 @@ class DegreeLevel(StrEnum):
     MASTER = "MASTER"
 
 
+class DegreeKind(StrEnum):
+    """Single-degree or first-class double-degree program."""
+
+    SINGLE = "SINGLE"
+    DOUBLE = "DOUBLE"
+
+
 class DefenceCallKind(StrEnum):
     """Defence call categories inside an academic term."""
 

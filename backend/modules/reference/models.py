@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.platform.db import Base
-from backend.shared.domain import DefenceCallKind, DegreeLevel, RecordStatus
+from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import UTCDateTime, utc_now
 
@@ -29,6 +29,7 @@ def _values(enum_type: type[StrEnum]) -> str:
 
 _STATUS_VALUES = _values(RecordStatus)
 _LEVEL_VALUES = _values(DegreeLevel)
+_DEGREE_KIND_VALUES = _values(DegreeKind)
 _CALL_KIND_VALUES = _values(DefenceCallKind)
 
 
@@ -129,6 +130,11 @@ class Degree(Base):
     __table_args__ = (
         UniqueConstraint("code", name="uq_degree_code"),
         CheckConstraint(f"level IN ({_LEVEL_VALUES})", name="ck_degree_level"),
+        CheckConstraint(f"kind IN ({_DEGREE_KIND_VALUES})", name="ck_degree_kind"),
+        CheckConstraint(
+            "tfe_credits IS NULL OR tfe_credits > 0",
+            name="ck_degree_tfe_credits",
+        ),
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_degree_status"),
         CheckConstraint("version >= 1", name="ck_degree_version"),
         Index("ix_degree_level", "level"),
@@ -138,6 +144,12 @@ class Degree(Base):
     code: Mapped[str] = mapped_column(String(32), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     level: Mapped[str] = mapped_column(String(24), nullable=False)
+    kind: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=DegreeKind.SINGLE.value,
+    )
+    tfe_credits: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
@@ -155,7 +167,47 @@ class Degree(Base):
     __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self) -> str:
-        return f"Degree(code={self.code!r}, level={self.level!r})"
+        return (
+            f"Degree(code={self.code!r}, level={self.level!r}, "
+            f"kind={self.kind!r}, tfe_credits={self.tfe_credits!r})"
+        )
+
+
+class DoubleDegreeBase(Base):
+    """An immutable base-degree link for a first-class double degree."""
+
+    __tablename__ = "double_degree_base"
+    __table_args__ = (
+        UniqueConstraint(
+            "double_degree_id",
+            "base_degree_id",
+            name="uq_double_degree_base_pair",
+        ),
+        UniqueConstraint(
+            "double_degree_id",
+            "position",
+            name="uq_double_degree_base_position",
+        ),
+        CheckConstraint("position IN (1, 2)", name="ck_double_degree_base_position"),
+        CheckConstraint(
+            "double_degree_id <> base_degree_id",
+            name="ck_double_degree_base_distinct",
+        ),
+        Index("ix_double_degree_base_base_degree_id", "base_degree_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    double_degree_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("degree.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    base_degree_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("degree.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
 class KnowledgeArea(Base):

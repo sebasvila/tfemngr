@@ -243,6 +243,24 @@ class ThesisAgreement(Base):
     )
     student_accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     approver_accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    student_accepted_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    approver_accepted_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    student_accepted_thesis_version: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+    approver_accepted_thesis_version: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(

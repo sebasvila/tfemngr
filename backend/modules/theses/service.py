@@ -182,6 +182,10 @@ class ThesisService:
                     id=agreement.id,
                     student_accepted_at=agreement.student_accepted_at,
                     approver_accepted_at=agreement.approver_accepted_at,
+                    student_accepted_by_user_id=agreement.student_accepted_by_user_id,
+                    approver_accepted_by_user_id=agreement.approver_accepted_by_user_id,
+                    student_accepted_thesis_version=agreement.student_accepted_thesis_version,
+                    approver_accepted_thesis_version=agreement.approver_accepted_thesis_version,
                     version=agreement.version,
                 )
                 if agreement is not None
@@ -481,6 +485,150 @@ class ThesisService:
                 after={"status": request.status},
             )
             return self._request_read(session, request)
+
+    def accept_agreement(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+        context: RequestContext,
+    ) -> ThesisRead:
+        self._require(actor, Permission.THESIS_ACCEPT)
+        with self.database.write_session() as session:
+            thesis = repository.get_thesis(session, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            if thesis.status != ThesisStatus.DRAFT.value:
+                raise _conflict("Only a DRAFT thesis can be accepted.")
+            agreement = repository.agreement_for_thesis(session, thesis.id)
+            if agreement is None:
+                raise _conflict("The thesis has no agreement record.")
+
+            student = repository.student_for_person(session, actor.user.person_id)
+            teacher = session.scalar(
+                select(Teacher).where(Teacher.person_id == actor.user.person_id)
+            )
+            now = utc_now()
+            if student is not None and thesis.student_id == student.id:
+                if student.status != RecordStatus.ACTIVE.value:
+                    raise _forbidden("The student profile is not active.")
+                if agreement.student_accepted_at is not None:
+                    raise _conflict("The student has already accepted this agreement.")
+                agreement.student_accepted_at = now
+                agreement.student_accepted_by_user_id = actor.user_id
+                agreement.student_accepted_thesis_version = thesis.version
+                actor_role = "student"
+            elif teacher is not None and teacher.status == RecordStatus.ACTIVE.value:
+                supervisor = session.scalar(
+                    select(ThesisSupervisor).where(
+                        ThesisSupervisor.thesis_id == thesis.id,
+                        ThesisSupervisor.teacher_id == teacher.id,
+                        ThesisSupervisor.role.in_(
+                            [
+                                ThesisSupervisorRole.ADVISOR.value,
+                                ThesisSupervisorRole.TUTOR.value,
+                            ]
+                        ),
+                    )
+                )
+                if supervisor is None:
+                    raise _forbidden("Only the advisor or tutor can accept this agreement.")
+                if agreement.approver_accepted_at is not None:
+                    raise _conflict("The approver has already accepted this agreement.")
+                agreement.approver_accepted_at = now
+                agreement.approver_accepted_by_user_id = actor.user_id
+                agreement.approver_accepted_thesis_version = thesis.version
+                actor_role = supervisor.role.lower()
+            else:
+                raise _forbidden("Only the student or approver can accept this agreement.")
+
+            if (
+                agreement.student_accepted_at is not None
+                and agreement.approver_accepted_at is not None
+            ):
+                thesis.status = ThesisStatus.AGREED.value
+            session.flush()
+            record_audit(
+                session,
+                action="theses.agreement.accepted",
+                entity_type="thesis_agreement",
+                entity_id=agreement.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "thesis_id": thesis.id,
+                    "role": actor_role,
+                    "thesis_version": thesis.version,
+                    "thesis_status": thesis.status,
+                },
+            )
+            return self._thesis_read(session, thesis)
+
+    def withdraw_agreement(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+        context: RequestContext,
+    ) -> ThesisRead:
+        self._require(actor, Permission.THESIS_ACCEPT)
+        with self.database.write_session() as session:
+            thesis = repository.get_thesis(session, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            if thesis.status != ThesisStatus.DRAFT.value:
+                raise _conflict("Only a DRAFT thesis agreement can be withdrawn.")
+            agreement = repository.agreement_for_thesis(session, thesis.id)
+            if agreement is None:
+                raise _conflict("The thesis has no agreement record.")
+
+            student = repository.student_for_person(session, actor.user.person_id)
+            teacher = session.scalar(
+                select(Teacher).where(Teacher.person_id == actor.user.person_id)
+            )
+            if student is not None and thesis.student_id == student.id:
+                if agreement.student_accepted_at is None:
+                    raise _conflict("The student has not accepted this agreement.")
+                agreement.student_accepted_at = None
+                agreement.student_accepted_by_user_id = None
+                agreement.student_accepted_thesis_version = None
+                actor_role = "student"
+            elif teacher is not None and teacher.status == RecordStatus.ACTIVE.value:
+                supervisor = session.scalar(
+                    select(ThesisSupervisor).where(
+                        ThesisSupervisor.thesis_id == thesis.id,
+                        ThesisSupervisor.teacher_id == teacher.id,
+                        ThesisSupervisor.role.in_(
+                            [
+                                ThesisSupervisorRole.ADVISOR.value,
+                                ThesisSupervisorRole.TUTOR.value,
+                            ]
+                        ),
+                    )
+                )
+                if supervisor is None:
+                    raise _forbidden("Only the advisor or tutor can withdraw acceptance.")
+                if agreement.approver_accepted_at is None:
+                    raise _conflict("The approver has not accepted this agreement.")
+                agreement.approver_accepted_at = None
+                agreement.approver_accepted_by_user_id = None
+                agreement.approver_accepted_thesis_version = None
+                actor_role = supervisor.role.lower()
+            else:
+                raise _forbidden("Only the student or approver can withdraw acceptance.")
+            session.flush()
+            record_audit(
+                session,
+                action="theses.agreement.withdrawn",
+                entity_type="thesis_agreement",
+                entity_id=agreement.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"thesis_id": thesis.id, "role": actor_role},
+            )
+            return self._thesis_read(session, thesis)
 
     def get_thesis(self, actor: Actor, thesis_id: str) -> ThesisRead:
         self._require(actor, Permission.THESIS_READ)

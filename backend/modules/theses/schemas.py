@@ -59,6 +59,10 @@ class ThesisAgreementRead(BaseModel):
     id: str
     student_accepted_at: datetime | None
     approver_accepted_at: datetime | None
+    student_accepted_by_user_id: str | None
+    approver_accepted_by_user_id: str | None
+    student_accepted_thesis_version: int | None
+    approver_accepted_thesis_version: int | None
     version: int
 
 

@@ -76,6 +76,7 @@ class Permission(StrEnum):
     TOPIC_DECIDE = "TOPIC_DECIDE"
     TOPIC_REQUEST = "TOPIC_REQUEST"
     THESIS_READ = "THESIS_READ"
+    THESIS_ACCEPT = "THESIS_ACCEPT"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -144,6 +145,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TOPIC_DECIDE,
             Permission.TOPIC_REQUEST,
             Permission.THESIS_READ,
+            Permission.THESIS_ACCEPT,
             Permission.CONFIDENTIALITY_REQUEST,
         }
     ),
@@ -153,6 +155,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TOPIC_READ,
             Permission.TOPIC_REQUEST,
             Permission.THESIS_READ,
+            Permission.THESIS_ACCEPT,
         }
     ),
 }

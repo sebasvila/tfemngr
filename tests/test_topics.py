@@ -224,3 +224,35 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert thesis["credits"] == 12
         assert thesis["supervisors"][0]["role"] == "ADVISOR"
         assert thesis["agreement"]["student_accepted_at"] is None
+        thesis_id = thesis["id"]
+
+    with student_client:
+        login(student_client, student_email, "Student-Request-2026!Aa")
+        student_acceptance = student_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/accept",
+            headers=csrf(student_client),
+        )
+        assert student_acceptance.status_code == 200, student_acceptance.text
+        assert student_acceptance.json()["status"] == "DRAFT"
+        assert student_acceptance.json()["agreement"]["student_accepted_at"]
+        assert student_acceptance.json()["agreement"]["student_accepted_thesis_version"] == 1
+        withdrawn = student_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/withdraw",
+            headers=csrf(student_client),
+        )
+        assert withdrawn.status_code == 200, withdrawn.text
+        assert withdrawn.json()["agreement"]["student_accepted_at"] is None
+        reaccepted = student_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/accept",
+            headers=csrf(student_client),
+        )
+        assert reaccepted.status_code == 200, reaccepted.text
+
+    with teacher_client:
+        teacher_acceptance = teacher_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/accept",
+            headers=csrf(teacher_client),
+        )
+        assert teacher_acceptance.status_code == 200, teacher_acceptance.text
+        assert teacher_acceptance.json()["status"] == "AGREED"
+        assert teacher_acceptance.json()["agreement"]["approver_accepted_at"]

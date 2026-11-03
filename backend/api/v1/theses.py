@@ -106,3 +106,37 @@ def get_thesis(
     service: Annotated[ThesisService, Depends(get_thesis_service)],
 ) -> ThesisRead:
     return service.get_thesis(actor, thesis_id)
+
+
+@router.post(
+    "/theses/{thesis_id}/agreement/accept",
+    response_model=ThesisRead,
+    summary="Accept a thesis agreement",
+)
+def accept_agreement(
+    thesis_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.THESIS_ACCEPT)),
+    ],
+    service: Annotated[ThesisService, Depends(get_thesis_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> ThesisRead:
+    return service.accept_agreement(actor, thesis_id=thesis_id, context=context)
+
+
+@router.post(
+    "/theses/{thesis_id}/agreement/withdraw",
+    response_model=ThesisRead,
+    summary="Withdraw a thesis agreement acceptance",
+)
+def withdraw_agreement(
+    thesis_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.THESIS_ACCEPT)),
+    ],
+    service: Annotated[ThesisService, Depends(get_thesis_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> ThesisRead:
+    return service.withdraw_agreement(actor, thesis_id=thesis_id, context=context)

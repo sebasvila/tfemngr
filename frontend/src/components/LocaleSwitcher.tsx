@@ -1,12 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import { useI18n } from "../i18n";
 import type { Locale } from "../i18n/resources";
 
 export function LocaleSwitcher() {
   const { locale, setLocale, t } = useI18n();
+  const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setError(null);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!error) {
+      return;
+    }
+    const timer = window.setTimeout(() => setError(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
 
   async function onChange(next: Locale) {
     setBusy(true);
@@ -14,15 +28,14 @@ export function LocaleSwitcher() {
     try {
       await setLocale(next);
     } catch {
-      setError(t("problem.INTERNAL_ERROR"));
+      setError(t("language.changeFailed"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <label className="locale-switcher">
-      <span className="visually-hidden">{t("language.label")}</span>
+    <div className="locale-switcher">
       <select
         aria-label={t("language.label")}
         value={locale}
@@ -34,9 +47,17 @@ export function LocaleSwitcher() {
       </select>
       {error ? (
         <span className="locale-error" role="alert">
-          {error}
+          <span>{error}</span>
+          <button
+            type="button"
+            className="locale-error-dismiss"
+            aria-label={t("common.close")}
+            onClick={() => setError(null)}
+          >
+            ×
+          </button>
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }

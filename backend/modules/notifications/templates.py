@@ -217,8 +217,11 @@ THESIS_AGREED_TEMPLATE = _workflow_template(
     key="thesis-agreed",
     ca_subject="OficinaTFE — acord complet: {title}",
     en_subject="OficinaTFE — agreement complete: {title}",
-    ca_body="Les dues parts han acceptat el treball «{title}». S'ha creat la tasca de registre.",
-    en_body="Both parties accepted “{title}”. The registrar task has been created.",
+    ca_body=(
+        "Les dues parts han acceptat el treball «{title}». "
+        "La inscripció queda pendent de confirmació."
+    ),
+    en_body="Both parties accepted “{title}”. The inscription is awaiting confirmation.",
 )
 REGISTRAR_CONFIRMED_TEMPLATE = _workflow_template(
     key="registrar-inscription-confirmed",

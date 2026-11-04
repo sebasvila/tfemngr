@@ -310,6 +310,61 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(document.documentElement.lang).toBe("ca");
   });
 
+  it("shows an actionable language error and clears it on retry", async () => {
+    let failPreference = true;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") {
+        return jsonResponse(sessionFor("SUPERUSER", "en"));
+      }
+      if (path === "/api/v1/auth/preferences") {
+        if (failPreference) {
+          return jsonResponse(
+            {
+              type: "urn:tfemngr:problem:internal-error",
+              title: "Internal Server Error",
+              status: 500,
+              detail: "Unexpected language preference failure.",
+              instance: "/api/v1/auth/preferences",
+              code: "INTERNAL_ERROR",
+              trace_id: "trace-language-1",
+              errors: [],
+            },
+            500,
+          );
+        }
+        return jsonResponse(sessionFor("SUPERUSER", "ca"));
+      }
+      if (
+        path === "/api/v1/topic-requests" ||
+        path === "/api/v1/topics" ||
+        path === "/api/v1/confidentiality-requests" ||
+        path === "/api/v1/registrar/tasks"
+      ) {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPath("/");
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "ca" } });
+    expect(
+      await screen.findByText("We could not change the language. Try again."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/unexpected error/i)).not.toBeInTheDocument();
+
+    failPreference = false;
+    fireEvent.change(screen.getByLabelText("Language"), { target: { value: "ca" } });
+    expect(await screen.findByRole("heading", { name: "Inici" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("We could not change the language. Try again."),
+    ).not.toBeInTheDocument();
+  });
+
   it("persists an anonymous locale change without calling the API", async () => {
     const fetchMock = installShellFetch(null);
     vi.stubGlobal("fetch", fetchMock);

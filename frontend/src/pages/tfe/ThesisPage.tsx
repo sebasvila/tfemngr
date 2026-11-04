@@ -107,6 +107,14 @@ export function ThesisPage() {
     return <p className="empty-state">{t("tfe.thesis.notFound")}</p>;
   }
   const noteKey = THESIS_NOTES[thesis.status];
+  const approver = thesis.supervisors.find(
+    (supervisor) => supervisor.role === "ADVISOR" || supervisor.role === "TUTOR",
+  );
+  const approverAcceptance = t(
+    approver?.role === "TUTOR"
+      ? "tfe.thesis.tutorAcceptance"
+      : "tfe.thesis.advisorAcceptance",
+  );
 
   return (
     <div className="page-stack">
@@ -198,7 +206,7 @@ export function ThesisPage() {
             </dd>
           </div>
           <div>
-            <dt>{t("tfe.thesis.approverAcceptance")}</dt>
+            <dt>{approverAcceptance}</dt>
             <dd>
               {thesis.agreement?.approver_accepted_at
                 ? formatSchoolDateTime(thesis.agreement.approver_accepted_at, locale)

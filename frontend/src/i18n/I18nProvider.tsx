@@ -11,6 +11,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const { session, setSession } = useAuth();
   const [locale, setLocaleState] = useState<Locale>(storedLocale);
   const localeRef = useRef(locale);
+  const localeRequestRef = useRef(0);
 
   useEffect(() => {
     localeRef.current = locale;
@@ -21,6 +22,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const serverLocale = session?.user.locale;
   useEffect(() => {
     if (serverLocale && serverLocale !== localeRef.current) {
+      localeRef.current = serverLocale;
       setLocaleState(serverLocale);
     }
   }, [serverLocale]);
@@ -31,6 +33,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         return;
       }
       const previous = localeRef.current;
+      const requestId = ++localeRequestRef.current;
+      localeRef.current = next;
       setLocaleState(next);
       if (!session) {
         return;
@@ -38,7 +42,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       const { data, error, response } = await api.PATCH("/api/v1/auth/preferences", {
         body: { locale: next },
       });
+      if (requestId !== localeRequestRef.current) {
+        return;
+      }
       if (!data) {
+        localeRef.current = previous;
         setLocaleState(previous);
         throw new ApiRequestError(
           response.status,

@@ -281,8 +281,53 @@ describe("thesis agreement screen", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Both parties must accept before the thesis can be registered."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Advisor acceptance")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
     expect(await screen.findByText("Acceptance recorded.")).toBeInTheDocument();
+  });
+
+  it("labels acceptance for the tutor in modality B", async () => {
+    const tutorThesis = {
+      ...thesis,
+      modality: "B",
+      supervisors: [
+        {
+          role: "TUTOR",
+          teacher_id: "teacher-1",
+          external_person_id: null,
+          display_name: "Terry Teacher",
+          organisation: null,
+          email: "teacher@example.com",
+        },
+        {
+          role: "ADVISOR",
+          teacher_id: null,
+          external_person_id: "external-1",
+          display_name: "Elena Bosch",
+          organisation: "Andorra Telecom",
+          email: "elena@example.com",
+        },
+      ],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse(tutorThesis);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
+    expect(screen.getByText("Tutor acceptance")).toBeInTheDocument();
+    expect(screen.queryByText("Advisor acceptance")).not.toBeInTheDocument();
   });
 
   it("does not offer acceptance while the registrar is pending", async () => {

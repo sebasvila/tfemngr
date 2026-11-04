@@ -149,6 +149,16 @@ def test_topic_lifecycle_and_confidentiality(
     with database.read_session() as session:
         teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
         assert teacher.status == RecordStatus.ACTIVE.value
+        events = [
+            (
+                str(json.loads(event.payload_json)["template_key"]),
+                str(json.loads(event.payload_json)["recipient"]),
+            )
+            for event in session.scalars(select(OutboxEvent)).all()
+        ]
+    assert ("confidentiality-requested", vice_email) in events
+    assert ("confidentiality-approved", teacher_email) in events
+    assert "confidentiality-decided" not in {template for template, _ in events}
 
 
 def test_student_request_acceptance_creates_draft_thesis(
@@ -254,6 +264,21 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert thesis["agreement"]["student_accepted_at"] is None
         thesis_id = thesis["id"]
 
+    with teacher_client:
+        teacher_first = teacher_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/accept",
+            headers=csrf(teacher_client),
+        )
+        assert teacher_first.status_code == 200, teacher_first.text
+        assert teacher_first.json()["status"] == "DRAFT"
+        assert teacher_first.json()["agreement"]["approver_accepted_at"]
+        teacher_withdrawn = teacher_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/withdraw",
+            headers=csrf(teacher_client),
+        )
+        assert teacher_withdrawn.status_code == 200, teacher_withdrawn.text
+        assert teacher_withdrawn.json()["agreement"]["approver_accepted_at"] is None
+
     with student_client:
         login(student_client, student_email, "Student-Request-2026!Aa")
         student_acceptance = student_client.post(
@@ -354,18 +379,115 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert inscribed.json()["registrar_reference"] == "REG-INSC-1"
 
     with database.read_session() as session:
-        templates = {
-            str(json.loads(event.payload_json)["template_key"])
+        events = [
+            (
+                str(json.loads(event.payload_json)["template_key"]),
+                str(json.loads(event.payload_json)["recipient"]),
+            )
             for event in session.scalars(select(OutboxEvent)).all()
-        }
+        ]
+    templates = {template for template, _ in events}
     assert {
-        "topic-opened",
         "topic-request-received",
         "topic-request-accepted",
-        "agreement-ready",
+        "agreement-advisor-accepted",
+        "agreement-advisor-withdrawn",
+        "agreement-student-accepted",
+        "agreement-student-withdrawn",
         "thesis-agreed",
         "registrar-inscription-confirmed",
     }.issubset(templates)
+    assert "topic-opened" not in templates
+    assert "agreement-ready" not in templates
+    assert ("topic-request-received", teacher_email) in events
+    assert ("topic-request-accepted", student_email) in events
+    assert ("agreement-advisor-accepted", student_email) in events
+    assert ("agreement-advisor-withdrawn", student_email) in events
+    assert ("agreement-student-accepted", teacher_email) in events
+    assert ("agreement-student-withdrawn", teacher_email) in events
+    assert ("thesis-agreed", student_email) in events
+    assert ("thesis-agreed", teacher_email) not in events
+    assert ("registrar-inscription-confirmed", student_email) in events
+    assert ("registrar-inscription-confirmed", teacher_email) in events
+
+
+def test_topic_disable_notifies_pending_student_but_not_teacher(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    teacher_email = "disable.teacher@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-Disable-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+    student_email = "disable.student@example.com"
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Disable-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        student.degree_id = degree_id
+        student.registrar_user_id = "REG-DISABLE-1"
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-Disable-2026!Aa")
+        created = teacher_client.post(
+            "/api/v1/topics",
+            headers=csrf(teacher_client),
+            json={
+                "title": "Disable topic",
+                "abstract": "A topic that will be disabled.",
+                "modality": "A",
+                "main_area_id": area_id,
+                "degree_ids": [degree_id],
+            },
+        )
+        assert created.status_code == 201, created.text
+        topic_id = created.json()["id"]
+        opened = teacher_client.post(
+            f"/api/v1/topics/{topic_id}/open",
+            headers=csrf(teacher_client),
+        )
+        assert opened.status_code == 200, opened.text
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-Disable-2026!Aa")
+        requested = student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(student_client),
+        )
+        assert requested.status_code == 201, requested.text
+
+    with teacher_client:
+        disabled = teacher_client.post(
+            f"/api/v1/topics/{topic_id}/disable",
+            headers=csrf(teacher_client),
+        )
+        assert disabled.status_code == 200, disabled.text
+        assert disabled.json()["status"] == "DRAFT"
+
+    with database.read_session() as session:
+        events = [
+            (
+                str(json.loads(event.payload_json)["template_key"]),
+                str(json.loads(event.payload_json)["recipient"]),
+            )
+            for event in session.scalars(select(OutboxEvent)).all()
+        ]
+    assert ("topic-request-cancelled", student_email) in events
+    assert ("topic-returned-to-draft", teacher_email) not in events
 
 
 def test_coadvisor_has_read_only_topic_access(

@@ -48,3 +48,11 @@ revision without reading a separate changelog.
 - API and worker share one runtime image. Keep the worker as a command override, not a separate image build.
 - Documentation-only changes skip code jobs but not the secret scan.
 - Do not wait interactively for the integration lane after every push; act on notifications. Do not merge or deploy with a red `main`.
+
+## Workflow notifications
+
+- Follow `docs/guides/notification-policy.md`.
+- Never email the person who performed a workflow action; confirm it in the UI instead.
+- Notify the other affected person or the role queue that has a pending action.
+- Consolidate multiple messages to one recipient per state change.
+- Security/account emails are the explicit exception and always reach the account owner.

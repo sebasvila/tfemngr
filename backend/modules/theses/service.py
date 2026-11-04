@@ -10,7 +10,12 @@ from backend.modules.audit.service import record_audit
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.notifications.templates import (
-    AGREEMENT_READY_TEMPLATE,
+    AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE,
+    AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE,
+    AGREEMENT_STUDENT_ACCEPTED_TEMPLATE,
+    AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE,
+    AGREEMENT_TUTOR_ACCEPTED_TEMPLATE,
+    AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE,
     THESIS_AGREED_TEMPLATE,
     TOPIC_REQUEST_ACCEPTED_TEMPLATE,
     TOPIC_REQUEST_RECEIVED_TEMPLATE,
@@ -81,6 +86,22 @@ def _validation(field: str, message: str) -> ProblemException:
         detail=message,
         errors=[ProblemFieldError(field=field, message=message)],
     )
+
+
+def _approver_teacher_id(session: Session, thesis_id: str) -> str | None:
+    link = session.scalar(
+        select(ThesisSupervisor).where(
+            ThesisSupervisor.thesis_id == thesis_id,
+            ThesisSupervisor.role.in_(
+                [
+                    ThesisSupervisorRole.ADVISOR.value,
+                    ThesisSupervisorRole.TUTOR.value,
+                ]
+            ),
+            ThesisSupervisor.teacher_id.is_not(None),
+        )
+    )
+    return link.teacher_id if link is not None else None
 
 
 def _degree_credits(session: Session, degree: Degree) -> int:
@@ -271,6 +292,7 @@ class ThesisService:
                     aggregate_type="topic_request",
                     aggregate_id=request.id,
                     request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
                 )
                 return self._request_read(session, request)
         except IntegrityError as exc:
@@ -412,26 +434,7 @@ class ThesisService:
                     aggregate_type="topic_request",
                     aggregate_id=request.id,
                     request_id=context.request_id,
-                )
-                notify_student(
-                    session,
-                    student_id=student.id,
-                    template=AGREEMENT_READY_TEMPLATE,
-                    variables={"title": thesis.title},
-                    dedupe_key=f"agreement-ready:{thesis.id}:student",
-                    aggregate_type="thesis",
-                    aggregate_id=thesis.id,
-                    request_id=context.request_id,
-                )
-                notify_teacher(
-                    session,
-                    teacher_id=topic.owner_teacher_id,
-                    template=AGREEMENT_READY_TEMPLATE,
-                    variables={"title": thesis.title},
-                    dedupe_key=f"agreement-ready:{thesis.id}:approver",
-                    aggregate_type="thesis",
-                    aggregate_id=thesis.id,
-                    request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
                 )
                 return self._thesis_read(session, thesis)
         except IntegrityError as exc:
@@ -579,6 +582,7 @@ class ThesisService:
                 aggregate_type="topic_request",
                 aggregate_id=request.id,
                 request_id=context.request_id,
+                exclude_person_id=actor.user.person_id,
             )
             return self._request_read(session, request)
 
@@ -638,6 +642,7 @@ class ThesisService:
             else:
                 raise _forbidden("Only the student or approver can accept this agreement.")
 
+            approver_teacher_id = _approver_teacher_id(session, thesis.id)
             registrar_task = None
             if (
                 agreement.student_accepted_at is not None
@@ -652,8 +657,20 @@ class ThesisService:
                     ip_address=context.ip_address,
                 )
                 thesis.status = ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value
-                topic = topics_repository.get_topic(session, thesis.source_topic_id)
-                if topic is not None:
+                if actor_role == "student":
+                    if approver_teacher_id is not None:
+                        notify_teacher(
+                            session,
+                            teacher_id=approver_teacher_id,
+                            template=THESIS_AGREED_TEMPLATE,
+                            variables={"title": thesis.title},
+                            dedupe_key=f"thesis-agreed:{thesis.id}:approver",
+                            aggregate_type="thesis",
+                            aggregate_id=thesis.id,
+                            request_id=context.request_id,
+                            exclude_person_id=actor.user.person_id,
+                        )
+                else:
                     notify_student(
                         session,
                         student_id=thesis.student_id,
@@ -663,17 +680,42 @@ class ThesisService:
                         aggregate_type="thesis",
                         aggregate_id=thesis.id,
                         request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
                     )
+            elif actor_role == "student":
+                if approver_teacher_id is not None:
                     notify_teacher(
                         session,
-                        teacher_id=topic.owner_teacher_id,
-                        template=THESIS_AGREED_TEMPLATE,
+                        teacher_id=approver_teacher_id,
+                        template=AGREEMENT_STUDENT_ACCEPTED_TEMPLATE,
                         variables={"title": thesis.title},
-                        dedupe_key=f"thesis-agreed:{thesis.id}:approver",
+                        dedupe_key=(
+                            f"agreement-student-accepted:{agreement.id}:{now.isoformat()}:approver"
+                        ),
                         aggregate_type="thesis",
                         aggregate_id=thesis.id,
                         request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
                     )
+            else:
+                template = (
+                    AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE
+                    if actor_role == "advisor"
+                    else AGREEMENT_TUTOR_ACCEPTED_TEMPLATE
+                )
+                notify_student(
+                    session,
+                    student_id=thesis.student_id,
+                    template=template,
+                    variables={"title": thesis.title},
+                    dedupe_key=(
+                        f"agreement-{actor_role}-accepted:{agreement.id}:{now.isoformat()}:student"
+                    ),
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
+                )
             session.flush()
             record_audit(
                 session,
@@ -747,6 +789,45 @@ class ThesisService:
                 actor_role = supervisor.role.lower()
             else:
                 raise _forbidden("Only the student or approver can withdraw acceptance.")
+
+            approver_teacher_id = _approver_teacher_id(session, thesis.id)
+            withdrawn_at = utc_now()
+            if actor_role == "student":
+                if approver_teacher_id is not None:
+                    notify_teacher(
+                        session,
+                        teacher_id=approver_teacher_id,
+                        template=AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE,
+                        variables={"title": thesis.title},
+                        dedupe_key=(
+                            f"agreement-student-withdrawn:{agreement.id}:"
+                            f"{withdrawn_at.isoformat()}:approver"
+                        ),
+                        aggregate_type="thesis",
+                        aggregate_id=thesis.id,
+                        request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
+                    )
+            else:
+                template = (
+                    AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE
+                    if actor_role == "advisor"
+                    else AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE
+                )
+                notify_student(
+                    session,
+                    student_id=thesis.student_id,
+                    template=template,
+                    variables={"title": thesis.title},
+                    dedupe_key=(
+                        f"agreement-{actor_role}-withdrawn:{agreement.id}:"
+                        f"{withdrawn_at.isoformat()}:student"
+                    ),
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
+                )
             session.flush()
             record_audit(
                 session,

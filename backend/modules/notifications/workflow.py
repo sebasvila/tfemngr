@@ -19,6 +19,7 @@ from backend.modules.people.models import ExternalPerson, Person, Student, Teach
 
 @dataclass(frozen=True)
 class Recipient:
+    person_id: str
     email: str
     locale: EmailLocale
 
@@ -37,7 +38,20 @@ def recipient_for_person(session: Session, person_id: str) -> Recipient | None:
     person = session.get(Person, person_id)
     if person is None or not person.email:
         return None
-    return Recipient(email=person.email, locale=_locale_for_person(person))
+    return Recipient(
+        person_id=person.id,
+        email=person.email,
+        locale=_locale_for_person(person),
+    )
+
+
+def person_id_for_user(session: Session, user_id: str | None) -> str | None:
+    """Resolve the canonical person behind an authenticated user, when present."""
+
+    if not user_id:
+        return None
+    user = session.get(User, user_id)
+    return user.person_id if user is not None else None
 
 
 def recipient_for_teacher(session: Session, teacher_id: str) -> Recipient | None:
@@ -78,7 +92,13 @@ def vice_dean_recipients(session: Session) -> list[Recipient]:
     for user in users:
         person = session.get(Person, user.person_id)
         if person is not None and person.email:
-            recipients.append(Recipient(person.email, _locale_for_person(person)))
+            recipients.append(
+                Recipient(
+                    person_id=person.id,
+                    email=person.email,
+                    locale=_locale_for_person(person),
+                )
+            )
     return recipients
 
 
@@ -92,11 +112,18 @@ def notify(
     aggregate_type: str,
     aggregate_id: str,
     request_id: str | None,
+    exclude_person_id: str | None = None,
     max_attempts: int = 6,
 ) -> OutboxEvent | None:
-    """Write an email intent in the caller's transaction."""
+    """Write an email intent in the caller's transaction.
+
+    Workflow notifications never go to the person who performed the action.
+    Security/account notifications do not use this helper and are unaffected.
+    """
 
     if recipient is None:
+        return None
+    if exclude_person_id is not None and recipient.person_id == exclude_person_id:
         return None
     event, _ = enqueue_email_in_transaction(
         session,
@@ -127,6 +154,7 @@ def notify_teacher(
     aggregate_type: str,
     aggregate_id: str,
     request_id: str | None,
+    exclude_person_id: str | None = None,
 ) -> OutboxEvent | None:
     return notify(
         session,
@@ -137,6 +165,7 @@ def notify_teacher(
         aggregate_type=aggregate_type,
         aggregate_id=aggregate_id,
         request_id=request_id,
+        exclude_person_id=exclude_person_id,
     )
 
 
@@ -150,6 +179,7 @@ def notify_student(
     aggregate_type: str,
     aggregate_id: str,
     request_id: str | None,
+    exclude_person_id: str | None = None,
 ) -> OutboxEvent | None:
     return notify(
         session,
@@ -160,4 +190,5 @@ def notify_student(
         aggregate_type=aggregate_type,
         aggregate_id=aggregate_id,
         request_id=request_id,
+        exclude_person_id=exclude_person_id,
     )

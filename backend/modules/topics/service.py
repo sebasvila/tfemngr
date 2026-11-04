@@ -10,11 +10,10 @@ from backend.modules.audit.service import record_audit
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.notifications.templates import (
-    CONFIDENTIALITY_DECIDED_TEMPLATE,
+    CONFIDENTIALITY_APPROVED_TEMPLATE,
+    CONFIDENTIALITY_REJECTED_TEMPLATE,
     CONFIDENTIALITY_REQUESTED_TEMPLATE,
     EXTERNAL_ADVISOR_ADDED_TEMPLATE,
-    TOPIC_OPENED_TEMPLATE,
-    TOPIC_RETURNED_TEMPLATE,
 )
 from backend.modules.notifications.workflow import (
     notify,
@@ -581,6 +580,7 @@ class TopicService:
                         aggregate_type="thesis_topic",
                         aggregate_id=topic.id,
                         request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
                     )
                 record_audit(
                     session,
@@ -837,6 +837,7 @@ class TopicService:
                     aggregate_type="thesis_topic",
                     aggregate_id=topic.id,
                     request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
                 )
             topic.updated_at = utc_now()
             session.flush()
@@ -878,21 +879,6 @@ class TopicService:
                 ip_address=context.ip_address,
                 after={"status": topic.status},
             )
-            opened_at = (
-                topic.last_interest_at.isoformat()
-                if topic.last_interest_at is not None
-                else str(topic.version)
-            )
-            notify_teacher(
-                session,
-                teacher_id=topic.owner_teacher_id,
-                template=TOPIC_OPENED_TEMPLATE,
-                variables={"title": topic.title},
-                dedupe_key=f"topic-opened:{topic.id}:{opened_at}",
-                aggregate_type="thesis_topic",
-                aggregate_id=topic.id,
-                request_id=context.request_id,
-            )
             return self._read(session, topic)
 
     def disable_topic(
@@ -933,16 +919,6 @@ class TopicService:
                 request_id=context.request_id,
                 ip_address=context.ip_address,
                 after={"status": topic.status},
-            )
-            notify_teacher(
-                session,
-                teacher_id=topic.owner_teacher_id,
-                template=TOPIC_RETURNED_TEMPLATE,
-                variables={"title": topic.title},
-                dedupe_key=f"topic-returned:{topic.id}:{topic.version}",
-                aggregate_type="thesis_topic",
-                aggregate_id=topic.id,
-                request_id=context.request_id,
             )
             return self._read(session, topic)
 
@@ -1004,6 +980,7 @@ class TopicService:
                     aggregate_type="confidentiality_request",
                     aggregate_id=request.id,
                     request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
                 )
             return self._read(session, topic)
 
@@ -1054,15 +1031,21 @@ class TopicService:
                 ip_address=context.ip_address,
                 after={"status": request.status, "topic_status": topic.status},
             )
+            decision_template = (
+                CONFIDENTIALITY_APPROVED_TEMPLATE
+                if payload.decision is ConfidentialityStatus.APPROVED
+                else CONFIDENTIALITY_REJECTED_TEMPLATE
+            )
             notify_teacher(
                 session,
                 teacher_id=topic.owner_teacher_id,
-                template=CONFIDENTIALITY_DECIDED_TEMPLATE,
-                variables={"title": topic.title, "status": request.status},
+                template=decision_template,
+                variables={"title": topic.title},
                 dedupe_key=f"confidentiality-decided:{request.id}:{request.status}",
                 aggregate_type="confidentiality_request",
                 aggregate_id=request.id,
                 request_id=context.request_id,
+                exclude_person_id=actor.user.person_id,
             )
             return self._read(session, topic)
 

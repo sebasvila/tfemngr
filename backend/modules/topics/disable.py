@@ -11,7 +11,11 @@ from backend.modules.notifications.templates import (
     THESIS_CANCELLED_TEMPLATE,
     TOPIC_RETURNED_TEMPLATE,
 )
-from backend.modules.notifications.workflow import notify_student, notify_teacher
+from backend.modules.notifications.workflow import (
+    notify_student,
+    notify_teacher,
+    person_id_for_user,
+)
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.theses.models import Thesis, TopicRequest
 from backend.modules.topics.models import (
@@ -51,6 +55,7 @@ def _cancel_pending_requests(
             ),
         ]
     requests = session.scalars(select(TopicRequest).where(*conditions)).all()
+    exclude_person_id = person_id_for_user(session, actor_user_id)
     for request in requests:
         request.status = TopicRequestStatus.CANCELLED.value
         request.updated_at = utc_now()
@@ -76,6 +81,7 @@ def _cancel_pending_requests(
                 aggregate_type="topic_request",
                 aggregate_id=request.id,
                 request_id=request_id,
+                exclude_person_id=exclude_person_id,
             )
     return len(requests)
 
@@ -97,6 +103,8 @@ def cancel_pending_requests_for_topic(
             TopicRequest.status == TopicRequestStatus.PENDING.value,
         )
     ).all()
+    topic = session.get(ThesisTopic, topic_id)
+    exclude_person_id = person_id_for_user(session, actor_user_id)
     for request in requests:
         request.status = TopicRequestStatus.CANCELLED.value
         request.updated_at = utc_now()
@@ -111,6 +119,18 @@ def cancel_pending_requests_for_topic(
             before={"status": TopicRequestStatus.PENDING.value},
             after={"status": request.status, "reason": reason},
         )
+        if topic is not None:
+            notify_student(
+                session,
+                student_id=request.student_id,
+                template=REQUEST_CANCELLED_TEMPLATE,
+                variables={"title": topic.title},
+                dedupe_key=f"request-cancelled:{request.id}",
+                aggregate_type="topic_request",
+                aggregate_id=request.id,
+                request_id=request_id,
+                exclude_person_id=exclude_person_id,
+            )
     return len(requests)
 
 
@@ -216,6 +236,7 @@ def apply_degree_disable(
     )
 
     topics_to_draft = set(affected_topic_ids)
+    exclude_person_id = person_id_for_user(session, actor_user_id)
     canceled_theses = 0
     canceled_tasks = 0
     canceled_requests = 0
@@ -248,6 +269,7 @@ def apply_degree_disable(
                 aggregate_type="thesis",
                 aggregate_id=thesis.id,
                 request_id=request_id,
+                exclude_person_id=exclude_person_id,
             )
             if source_topic is not None:
                 notify_teacher(
@@ -259,6 +281,7 @@ def apply_degree_disable(
                     aggregate_type="thesis",
                     aggregate_id=thesis.id,
                     request_id=request_id,
+                    exclude_person_id=exclude_person_id,
                 )
             canceled_theses += 1
         topics_to_draft.add(thesis.source_topic_id)
@@ -305,6 +328,7 @@ def apply_degree_disable(
                 aggregate_type="thesis_topic",
                 aggregate_id=topic.id,
                 request_id=request_id,
+                exclude_person_id=exclude_person_id,
             )
         confidentiality = session.scalar(
             select(ConfidentialityRequest).where(ConfidentialityRequest.topic_id == topic.id)

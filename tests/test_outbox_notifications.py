@@ -31,10 +31,12 @@ from backend.modules.notifications.models import (
 )
 from backend.modules.notifications.service import enqueue_email_in_transaction
 from backend.modules.notifications.templates import (
+    TEST_MESSAGE_TEMPLATE,
     TEST_TEMPLATE_KEY,
     TEST_TEMPLATE_VERSION,
     render_template,
 )
+from backend.modules.notifications.workflow import Recipient, notify
 from backend.modules.reference.models import Degree
 from backend.platform.db import Database
 from backend.platform.mail import (
@@ -157,6 +159,39 @@ def wait_for_sent(port: MemoryEmailPort, timeout: float = 4.0) -> bool:
             return True
         time.sleep(0.02)
     return False
+
+
+def test_workflow_notification_never_targets_the_actor(database: Database) -> None:
+    dedupe_key = f"self-notification:{new_uuid7_str()}"
+    recipient = Recipient(
+        person_id="actor-person",
+        email=RECIPIENT,
+        locale=EmailLocale.CA,
+    )
+
+    with database.write_session() as session:
+        event = notify(
+            session,
+            recipient=recipient,
+            template=TEST_MESSAGE_TEMPLATE,
+            variables={},
+            dedupe_key=dedupe_key,
+            aggregate_type="test",
+            aggregate_id="test-self-notification",
+            request_id=None,
+            exclude_person_id="actor-person",
+        )
+        assert event is None
+
+    with database.read_session() as session:
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(OutboxEvent)
+                .where(OutboxEvent.dedupe_key == dedupe_key)
+            )
+            == 0
+        )
 
 
 def test_enqueue_rolls_back_with_state_and_audit(database: Database) -> None:

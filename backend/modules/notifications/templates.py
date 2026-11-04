@@ -157,6 +157,8 @@ def _workflow_template(
     )
 
 
+# Legacy templates remain registered so outbox rows created before the
+# actor-silent policy can still render. No new trigger may use them.
 TOPIC_OPENED_TEMPLATE = _workflow_template(
     key="topic-opened",
     ca_subject="OficinaTFE — tema obert: {title}",
@@ -164,6 +166,14 @@ TOPIC_OPENED_TEMPLATE = _workflow_template(
     ca_body="S'ha obert el tema «{title}».",
     en_body="The topic “{title}” has been opened.",
 )
+AGREEMENT_READY_TEMPLATE = _workflow_template(
+    key="agreement-ready",
+    ca_subject="OficinaTFE — acord pendent: {title}",
+    en_subject="OficinaTFE — agreement pending: {title}",
+    ca_body="El treball «{title}» ja té les dades per a l'acceptació.",
+    en_body="The thesis “{title}” is ready for acceptance.",
+)
+
 TOPIC_RETURNED_TEMPLATE = _workflow_template(
     key="topic-returned-to-draft",
     ca_subject="OficinaTFE — tema retornat a esborrany: {title}",
@@ -185,6 +195,20 @@ CONFIDENTIALITY_DECIDED_TEMPLATE = _workflow_template(
     ca_body="La confidencialitat del tema «{title}» s'ha decidit: {status}.",
     en_body="The confidentiality request for “{title}” was decided: {status}.",
 )
+CONFIDENTIALITY_APPROVED_TEMPLATE = _workflow_template(
+    key="confidentiality-approved",
+    ca_subject="OficinaTFE — confidencialitat aprovada: {title}",
+    en_subject="OficinaTFE — confidentiality approved: {title}",
+    ca_body="S'ha aprovat la confidencialitat del tema «{title}».",
+    en_body="Confidentiality was approved for the topic “{title}”.",
+)
+CONFIDENTIALITY_REJECTED_TEMPLATE = _workflow_template(
+    key="confidentiality-rejected",
+    ca_subject="OficinaTFE — confidencialitat rebutjada: {title}",
+    en_subject="OficinaTFE — confidentiality rejected: {title}",
+    ca_body="S'ha rebutjat la confidencialitat del tema «{title}».",
+    en_body="Confidentiality was rejected for the topic “{title}”.",
+)
 TOPIC_REQUEST_RECEIVED_TEMPLATE = _workflow_template(
     key="topic-request-received",
     ca_subject="OficinaTFE — nova sol·licitud de tema: {title}",
@@ -196,8 +220,14 @@ TOPIC_REQUEST_ACCEPTED_TEMPLATE = _workflow_template(
     key="topic-request-accepted",
     ca_subject="OficinaTFE — sol·licitud acceptada: {title}",
     en_subject="OficinaTFE — request accepted: {title}",
-    ca_body="La sol·licitud del tema «{title}» ha estat acceptada.",
-    en_body="Your request for “{title}” was accepted.",
+    ca_body=(
+        "La sol·licitud del tema «{title}» ha estat acceptada. "
+        "S'ha creat el treball en esborrany; ja podeu acceptar l'acord."
+    ),
+    en_body=(
+        "Your request for “{title}” was accepted. "
+        "The draft thesis is ready; you can now accept the agreement."
+    ),
 )
 TOPIC_REQUEST_REJECTED_TEMPLATE = _workflow_template(
     key="topic-request-rejected",
@@ -206,12 +236,71 @@ TOPIC_REQUEST_REJECTED_TEMPLATE = _workflow_template(
     ca_body="La sol·licitud del tema «{title}» ha estat rebutjada.",
     en_body="Your request for “{title}” was rejected.",
 )
-AGREEMENT_READY_TEMPLATE = _workflow_template(
-    key="agreement-ready",
+AGREEMENT_STUDENT_ACCEPTED_TEMPLATE = _workflow_template(
+    key="agreement-student-accepted",
     ca_subject="OficinaTFE — acord pendent: {title}",
     en_subject="OficinaTFE — agreement pending: {title}",
-    ca_body="El treball «{title}» ja té les dades per a l'acceptació.",
-    en_body="The thesis “{title}” is ready for acceptance.",
+    ca_body=(
+        "L'estudiant ha acceptat l'acord del treball «{title}». Pendent de la vostra acceptació."
+    ),
+    en_body=("The student accepted the agreement for “{title}”. Your acceptance is pending."),
+)
+AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE = _workflow_template(
+    key="agreement-advisor-accepted",
+    ca_subject="OficinaTFE — acord pendent: {title}",
+    en_subject="OficinaTFE — agreement pending: {title}",
+    ca_body=(
+        "El director ha acceptat l'acord del treball «{title}». Pendent de la vostra acceptació."
+    ),
+    en_body=("The advisor accepted the agreement for “{title}”. Your acceptance is pending."),
+)
+AGREEMENT_TUTOR_ACCEPTED_TEMPLATE = _workflow_template(
+    key="agreement-tutor-accepted",
+    ca_subject="OficinaTFE — acord pendent: {title}",
+    en_subject="OficinaTFE — agreement pending: {title}",
+    ca_body=(
+        "El tutor ha acceptat l'acord del treball «{title}». Pendent de la vostra acceptació."
+    ),
+    en_body=("The tutor accepted the agreement for “{title}”. Your acceptance is pending."),
+)
+AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE = _workflow_template(
+    key="agreement-student-withdrawn",
+    ca_subject="OficinaTFE — acceptació retirada: {title}",
+    en_subject="OficinaTFE — acceptance withdrawn: {title}",
+    ca_body=(
+        "L'estudiant ha retirat l'acceptació de l'acord del treball «{title}». "
+        "La seva acceptació torna a estar pendent."
+    ),
+    en_body=(
+        "The student withdrew the agreement acceptance for “{title}”. "
+        "Their acceptance is pending again."
+    ),
+)
+AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE = _workflow_template(
+    key="agreement-advisor-withdrawn",
+    ca_subject="OficinaTFE — acceptació retirada: {title}",
+    en_subject="OficinaTFE — acceptance withdrawn: {title}",
+    ca_body=(
+        "El director ha retirat l'acceptació de l'acord del treball «{title}». "
+        "La seva acceptació torna a estar pendent."
+    ),
+    en_body=(
+        "The advisor withdrew the agreement acceptance for “{title}”. "
+        "Their acceptance is pending again."
+    ),
+)
+AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE = _workflow_template(
+    key="agreement-tutor-withdrawn",
+    ca_subject="OficinaTFE — acceptació retirada: {title}",
+    en_subject="OficinaTFE — acceptance withdrawn: {title}",
+    ca_body=(
+        "El tutor ha retirat l'acceptació de l'acord del treball «{title}». "
+        "La seva acceptació torna a estar pendent."
+    ),
+    en_body=(
+        "The tutor withdrew the agreement acceptance for “{title}”. "
+        "Their acceptance is pending again."
+    ),
 )
 THESIS_AGREED_TEMPLATE = _workflow_template(
     key="thesis-agreed",
@@ -234,8 +323,14 @@ REGISTRAR_REJECTED_TEMPLATE = _workflow_template(
     key="registrar-inscription-rejected",
     ca_subject="OficinaTFE — inscripció rebutjada: {title}",
     en_subject="OficinaTFE — inscription rejected: {title}",
-    ca_body="El registre ha rebutjat la inscripció del treball «{title}». Motiu: {reason}.",
-    en_body="The registrar rejected the inscription of “{title}”. Reason: {reason}.",
+    ca_body=(
+        "El registre ha rebutjat la inscripció del treball «{title}». "
+        "Consulteu la tasca de registre per veure'n el motiu."
+    ),
+    en_body=(
+        "The registrar rejected the inscription of “{title}”. "
+        "Check the registrar task for the reason."
+    ),
 )
 THESIS_CANCELLED_TEMPLATE = _workflow_template(
     key="thesis-cancelled",
@@ -260,14 +355,19 @@ EXTERNAL_ADVISOR_ADDED_TEMPLATE = _workflow_template(
 )
 
 _WORKFLOW_TEMPLATES = (
-    TOPIC_OPENED_TEMPLATE,
     TOPIC_RETURNED_TEMPLATE,
     CONFIDENTIALITY_REQUESTED_TEMPLATE,
-    CONFIDENTIALITY_DECIDED_TEMPLATE,
+    CONFIDENTIALITY_APPROVED_TEMPLATE,
+    CONFIDENTIALITY_REJECTED_TEMPLATE,
     TOPIC_REQUEST_RECEIVED_TEMPLATE,
     TOPIC_REQUEST_ACCEPTED_TEMPLATE,
     TOPIC_REQUEST_REJECTED_TEMPLATE,
-    AGREEMENT_READY_TEMPLATE,
+    AGREEMENT_STUDENT_ACCEPTED_TEMPLATE,
+    AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE,
+    AGREEMENT_TUTOR_ACCEPTED_TEMPLATE,
+    AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE,
+    AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE,
+    AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE,
     THESIS_AGREED_TEMPLATE,
     REGISTRAR_CONFIRMED_TEMPLATE,
     REGISTRAR_REJECTED_TEMPLATE,
@@ -275,5 +375,10 @@ _WORKFLOW_TEMPLATES = (
     REQUEST_CANCELLED_TEMPLATE,
     EXTERNAL_ADVISOR_ADDED_TEMPLATE,
 )
-for _template in _WORKFLOW_TEMPLATES:
+_LEGACY_WORKFLOW_TEMPLATES = (
+    TOPIC_OPENED_TEMPLATE,
+    AGREEMENT_READY_TEMPLATE,
+    CONFIDENTIALITY_DECIDED_TEMPLATE,
+)
+for _template in (*_WORKFLOW_TEMPLATES, *_LEGACY_WORKFLOW_TEMPLATES):
     _TEMPLATES[(_template.key, _template.version)] = _template

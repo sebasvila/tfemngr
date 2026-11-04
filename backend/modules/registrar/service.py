@@ -390,6 +390,7 @@ class RegistrarService:
                     aggregate_type="thesis",
                     aggregate_id=thesis.id,
                     request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
                 )
                 if topic is not None:
                     notify_teacher(
@@ -401,29 +402,31 @@ class RegistrarService:
                         aggregate_type="thesis",
                         aggregate_id=thesis.id,
                         request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
                     )
             else:
-                reason = task.rejection_reason or "OTHER"
                 notify_student(
                     session,
                     student_id=thesis.student_id,
                     template=REGISTRAR_REJECTED_TEMPLATE,
-                    variables={"title": thesis.title, "reason": reason},
+                    variables={"title": thesis.title},
                     dedupe_key=f"registrar-rejected:{task.id}:student",
                     aggregate_type="thesis",
                     aggregate_id=thesis.id,
                     request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
                 )
                 if topic is not None:
                     notify_teacher(
                         session,
                         teacher_id=topic.owner_teacher_id,
                         template=REGISTRAR_REJECTED_TEMPLATE,
-                        variables={"title": thesis.title, "reason": reason},
+                        variables={"title": thesis.title},
                         dedupe_key=f"registrar-rejected:{task.id}:approver",
                         aggregate_type="thesis",
                         aggregate_id=thesis.id,
                         request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
                     )
             return _task_detail(session, task)
 

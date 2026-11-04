@@ -169,6 +169,9 @@ describe("TFE workspace screens", () => {
           offset: 0,
         });
       }
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse(thesis);
+      }
       return jsonResponse({}, 404);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -180,10 +183,62 @@ describe("TFE workspace screens", () => {
       "/theses/thesis-1",
     );
     expect(
-      screen.getByText(
+      await screen.findByText(
         "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("does not describe an inscribed thesis as a draft awaiting acceptance", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-1",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "ACCEPTED",
+              thesis_id: "thesis-1",
+              version: 2,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse({ ...thesis, status: "INSCRIBED" });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByText(
+        "Your thesis is already inscribed. Open it to view the details.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
+      ),
+    ).not.toBeInTheDocument();
   });
 });
 

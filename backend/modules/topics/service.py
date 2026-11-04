@@ -10,15 +10,19 @@ from backend.modules.audit.service import record_audit
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.notifications.templates import (
+    CO_ADVISOR_ASSIGNED_TEMPLATE,
+    CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
     CONFIDENTIALITY_APPROVED_TEMPLATE,
     CONFIDENTIALITY_REJECTED_TEMPLATE,
     CONFIDENTIALITY_REQUESTED_TEMPLATE,
     EXTERNAL_ADVISOR_ADDED_TEMPLATE,
 )
 from backend.modules.notifications.workflow import (
+    Recipient,
     notify,
     notify_teacher,
     recipient_for_external,
+    recipient_for_teacher,
     vice_dean_recipients,
 )
 from backend.modules.people import repository as people_repository
@@ -123,6 +127,62 @@ def _degree_credits(session: Session, degree: Degree) -> int | None:
     if len(bases) != 2 or any(base.tfe_credits is None for base in bases):
         return None
     return sum(base.tfe_credits or 0 for base in bases)
+
+
+def _coadvisor_recipient(session: Session, topic_id: str) -> Recipient | None:
+    coadvisor, _ = repository.coadvisor_for_topic(session, topic_id)
+    if coadvisor is None:
+        return None
+    if coadvisor.teacher_id is not None:
+        return recipient_for_teacher(session, coadvisor.teacher_id)
+    if coadvisor.external_person_id is not None:
+        return recipient_for_external(session, coadvisor.external_person_id)
+    return None
+
+
+def _notify_coadvisor_assigned(
+    session: Session,
+    *,
+    topic: ThesisTopic,
+    request_id: str | None,
+    actor_person_id: str,
+) -> None:
+    recipient = _coadvisor_recipient(session, topic.id)
+    notify(
+        session,
+        recipient=recipient,
+        template=CO_ADVISOR_ASSIGNED_TEMPLATE,
+        variables={"title": topic.title},
+        dedupe_key=(
+            f"coadvisor-assigned:{topic.id}:{topic.version}:"
+            f"{recipient.person_id if recipient is not None else 'none'}"
+        ),
+        aggregate_type="thesis_topic",
+        aggregate_id=topic.id,
+        request_id=request_id,
+        exclude_person_id=actor_person_id,
+    )
+
+
+def _notify_coadvisor_opened(
+    session: Session,
+    *,
+    topic: ThesisTopic,
+    request_id: str | None,
+    actor_person_id: str,
+) -> None:
+    recipient = _coadvisor_recipient(session, topic.id)
+    notify(
+        session,
+        recipient=recipient,
+        template=CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
+        variables={"title": topic.title},
+        dedupe_key=f"coadvisor-topic-opened:{topic.id}:{topic.version}",
+        aggregate_type="thesis_topic",
+        aggregate_id=topic.id,
+        request_id=request_id,
+        exclude_person_id=actor_person_id,
+    )
 
 
 def _confidentiality_read(
@@ -569,6 +629,12 @@ class TopicService:
                     external_advisor_id=payload.external_advisor_id,
                 )
                 session.flush()
+                _notify_coadvisor_assigned(
+                    session,
+                    topic=topic,
+                    request_id=context.request_id,
+                    actor_person_id=actor.user.person_id,
+                )
                 if payload.external_advisor_id:
                     recipient = recipient_for_external(session, payload.external_advisor_id)
                     notify(
@@ -787,6 +853,11 @@ class TopicService:
                 "coadvisor_external_person_id",
                 coadvisor_row.external_person_id if coadvisor_row is not None else None,
             )
+            coadvisor_changed = coadvisor_teacher_id != (
+                coadvisor_row.teacher_id if coadvisor_row is not None else None
+            ) or coadvisor_external_person_id != (
+                coadvisor_row.external_person_id if coadvisor_row is not None else None
+            )
             external = repository.external_advisor_for_topic(session, topic.id)
             external_advisor_id = changes.get(
                 "external_advisor_id",
@@ -841,6 +912,13 @@ class TopicService:
                 )
             topic.updated_at = utc_now()
             session.flush()
+            if coadvisor_changed:
+                _notify_coadvisor_assigned(
+                    session,
+                    topic=topic,
+                    request_id=context.request_id,
+                    actor_person_id=actor.user.person_id,
+                )
             record_audit(
                 session,
                 action="topics.topic.updated",
@@ -869,6 +947,12 @@ class TopicService:
                 raise _conflict("Only a DRAFT topic can be opened.")
             self._open_topic(session, topic)
             session.flush()
+            _notify_coadvisor_opened(
+                session,
+                topic=topic,
+                request_id=context.request_id,
+                actor_person_id=actor.user.person_id,
+            )
             record_audit(
                 session,
                 action="topics.topic.opened",
@@ -1021,6 +1105,13 @@ class TopicService:
                 topic.status = ThesisTopicStatus.DRAFT.value
             topic.updated_at = utc_now()
             session.flush()
+            if payload.decision is ConfidentialityStatus.APPROVED:
+                _notify_coadvisor_opened(
+                    session,
+                    topic=topic,
+                    request_id=context.request_id,
+                    actor_person_id=actor.user.person_id,
+                )
             record_audit(
                 session,
                 action="topics.confidentiality.decided",

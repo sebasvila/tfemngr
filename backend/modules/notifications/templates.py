@@ -353,6 +353,20 @@ EXTERNAL_ADVISOR_ADDED_TEMPLATE = _workflow_template(
     ca_body="Us han nomenat director extern del tema «{title}».",
     en_body="You were assigned as an external advisor for “{title}”.",
 )
+CO_ADVISOR_ASSIGNED_TEMPLATE = _workflow_template(
+    key="coadvisor-assigned",
+    ca_subject="OficinaTFE — codirecció: {title}",
+    en_subject="OficinaTFE — co-advisor: {title}",
+    ca_body="Us han assignat com a codirector del tema «{title}».",
+    en_body="You were assigned as a co-advisor for the topic “{title}”.",
+)
+CO_ADVISOR_TOPIC_OPENED_TEMPLATE = _workflow_template(
+    key="coadvisor-topic-opened",
+    ca_subject="OficinaTFE — tema obert: {title}",
+    en_subject="OficinaTFE — topic opened: {title}",
+    ca_body="S'ha obert el tema «{title}», en què participeu com a codirector.",
+    en_body="The topic “{title}” where you are a co-advisor has been opened.",
+)
 
 _WORKFLOW_TEMPLATES = (
     TOPIC_RETURNED_TEMPLATE,
@@ -374,6 +388,8 @@ _WORKFLOW_TEMPLATES = (
     THESIS_CANCELLED_TEMPLATE,
     REQUEST_CANCELLED_TEMPLATE,
     EXTERNAL_ADVISOR_ADDED_TEMPLATE,
+    CO_ADVISOR_ASSIGNED_TEMPLATE,
+    CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
 )
 _LEGACY_WORKFLOW_TEMPLATES = (
     TOPIC_OPENED_TEMPLATE,

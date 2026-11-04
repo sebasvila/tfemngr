@@ -86,6 +86,15 @@ const degree = {
   updated_at: "2026-10-25T19:00:00Z",
 };
 
+const masterDegree = {
+  ...degree,
+  id: "degree-master",
+  code: "MENG",
+  name: "Master of Engineering",
+  level: "MASTER",
+  tfe_credits: 15,
+};
+
 const area = {
   id: "area-1",
   code: "CS",
@@ -193,6 +202,39 @@ describe("Foundation administration screens", () => {
       });
     });
     expect(await screen.findByText("Created: Degree")).toBeInTheDocument();
+  });
+
+  it("offers only same-level single degrees as double-degree base degrees", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/academic-years") return jsonResponse(list([year]));
+      if (path === "/api/v1/terms") return jsonResponse(list([term]));
+      if (path === "/api/v1/degrees" && request.method === "GET") {
+        return jsonResponse(list([degree, masterDegree]));
+      }
+      if (path === "/api/v1/knowledge-areas") return jsonResponse(list([area]));
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPath("/admin/reference");
+    fireEvent.click(await screen.findByRole("button", { name: "Degrees" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+    const createDialog = await screen.findByRole("dialog", { name: "Create Degree" });
+
+    fireEvent.change(within(createDialog).getByLabelText("Type"), {
+      target: { value: "DOUBLE" },
+    });
+    expect(within(createDialog).getByRole("checkbox", { name: /GINF/ })).toBeInTheDocument();
+    expect(within(createDialog).queryByRole("checkbox", { name: /MENG/ })).not.toBeInTheDocument();
+
+    fireEvent.change(within(createDialog).getByLabelText("Level"), {
+      target: { value: "MASTER" },
+    });
+    expect(within(createDialog).queryByRole("checkbox", { name: /GINF/ })).not.toBeInTheDocument();
+    expect(within(createDialog).getByRole("checkbox", { name: /MENG/ })).toBeInTheDocument();
   });
 
   it("creates an external person without an account from the directory", async () => {

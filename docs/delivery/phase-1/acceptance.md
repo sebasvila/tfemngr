@@ -32,7 +32,7 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 | Check | Result |
 |---|---|
 | Backend suite | <mark class="revision">122</mark> tests passing |
-| Frontend suite | <mark class="revision">57</mark> tests passing |
+| Frontend suite | <mark class="revision">59</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |
@@ -40,7 +40,7 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 | Architecture | Source and generated HTML pass the architecture freshness check |
 | Domain flows | Single-degree and DDST API flows reach registrar confirmation; topic, agreement, registrar, disable, and inactivity paths covered |
 | Authorization | Phase 1 role matrix and object-level teacher/student/co-advisor/vice-dean/clerk tests |
-| Notifications | Outbox events asserted for topic, request, agreement, and registrar transitions |
+| Notifications | Outbox events asserted for topic, co-advisor, request, agreement, and registrar transitions |
 | Registrar idempotency | Duplicate confirmation/rejection, rejection, correction, and access tests |
 
 Run the local gate with:

@@ -950,7 +950,7 @@ Email is an official channel and must not be lost. It follows the same outbox pa
 
 Notification triggers include:
 
-- <mark class="revision">Topic state changes that affect another person: returns after inactivity or a degree disable, and request cancellation. Opening a topic or returning it from the owner's own action does not email the actor.</mark>
+- <mark class="revision">Topic state changes that affect another person: co-advisor assignment, topic opening, returns after inactivity or a degree disable, and request cancellation. Opening a topic does not email the owner, but it notifies an assigned co-advisor; returning a topic from the owner's own action does not email the actor.</mark>
 - <mark class="revision">Topic request received, accepted, rejected, or cancelled after degree disablement.</mark>
 - <mark class="revision">Confidentiality requested and decided.</mark>
 - <mark class="revision">The counterpart's pending agreement acceptance, agreement completion, acceptance withdrawal, and the registrar's confirmation or rejection.</mark>

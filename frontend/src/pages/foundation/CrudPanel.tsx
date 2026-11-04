@@ -38,12 +38,18 @@ export type FieldConfig = {
   min?: number;
   placeholder?: string;
   help?: string;
-  options?: FieldOption[];
+  options?:
+    | FieldOption[]
+    | ((values: FormValues, mode: "create" | "edit") => FieldOption[]);
   create?: boolean;
   edit?: boolean;
   rows?: number;
   visible?: (values: FormValues, mode: "create" | "edit") => boolean;
   disabled?: boolean | ((values: FormValues, mode: "create" | "edit") => boolean);
+  onChange?: (
+    value: FormValue,
+    values: FormValues,
+  ) => Record<string, FormValue> | void;
 };
 
 export type ColumnConfig<T> = {
@@ -111,7 +117,13 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
   };
 
   function setField(name: string, value: FormValue) {
-    setValues((current) => ({ ...current, [name]: value }));
+    setValues((current) => {
+      const next = { ...current, [name]: value };
+      const patch = config.fields
+        .find((field) => field.name === name)
+        ?.onChange?.(value, next);
+      return patch ? { ...next, ...patch } : next;
+    });
   }
 
   async function refresh() {
@@ -235,6 +247,13 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
   }
 
   const mode: "create" | "edit" = editing ? "edit" : "create";
+
+  function optionsFor(field: FieldConfig): FieldOption[] {
+    return typeof field.options === "function"
+      ? field.options(values, mode)
+      : field.options ?? [];
+  }
+
   const visibleFields = config.fields.filter(
     (field) =>
       (mode === "edit" ? field.edit !== false : field.create !== false) &&
@@ -437,14 +456,15 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                       );
                     }
                     if (field.type === "checkboxes") {
+                      const options = optionsFor(field);
                       return (
                         <fieldset className="checkbox-panel field-span" key={field.name}>
                           <legend>{field.label}</legend>
-                          {(field.options ?? []).length === 0 ? (
+                          {options.length === 0 ? (
                             <p className="muted">{t("crud.noOptions")}</p>
                           ) : (
                             <div className="checkbox-grid">
-                              {(field.options ?? []).map((option) => (
+                              {options.map((option) => (
                                 <label className="checkbox-row" key={option.value}>
                                   <input
                                     type="checkbox"
@@ -472,6 +492,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                     }
                     if (field.type === "select") {
                       const selected = asString(values, field.name);
+                      const options = optionsFor(field);
                       return (
                         <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
                           <span>{field.label}</span>
@@ -486,7 +507,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                             <option value="">
                               {field.required ? t("common.select") : t("common.none")}
                             </option>
-                            {(field.options ?? []).map((option) => (
+                            {options.map((option) => (
                               <option value={option.value} key={option.value}>
                                 {option.label}
                               </option>

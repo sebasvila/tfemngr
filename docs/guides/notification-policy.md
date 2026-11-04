@@ -38,7 +38,8 @@ The audit trail always records the actor. Notification suppression does not hide
 
 | Event | Actor | Recipients | Rule |
 |---|---|---|---|
-| Topic opened | Teacher | None | Self-confirmation; no email |
+| Topic created or updated with a co-advisor | Teacher | New co-advisor | Notify the appointed internal or external co-advisor; actor gets no email |
+| Topic opened | Teacher or vice-dean | Co-advisor | Notify the co-advisor; the actor gets no self-confirmation email |
 | Topic returned to draft by teacher | Teacher | None | Self-confirmation; no email |
 | Topic returned by inactivity or degree disable | System/clerk | Owner teacher | Notify, excluding the actor |
 | Confidentiality requested | Teacher | Vice-deans | Exclude the actor if they are also a vice-dean |
@@ -93,5 +94,6 @@ At minimum, tests must prove that:
 - the other affected party does;
 - system actions still notify the affected people;
 - role-queue notifications exclude the actor;
+- co-advisor assignment and topic-opening notifications reach the co-advisor;
 - consolidation does not send two emails for the same state change;
 - withdrawal and re-acceptance generate the appropriate counterpart notifications.

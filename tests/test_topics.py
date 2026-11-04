@@ -554,6 +554,19 @@ def test_coadvisor_has_read_only_topic_access(
         )
         assert forbidden.status_code == 403
 
+    with database.read_session() as session:
+        events = [
+            (
+                str(json.loads(event.payload_json)["template_key"]),
+                str(json.loads(event.payload_json)["recipient"]),
+            )
+            for event in session.scalars(select(OutboxEvent)).all()
+        ]
+    assert ("coadvisor-assigned", coadvisor_email) in events
+    assert ("coadvisor-topic-opened", coadvisor_email) in events
+    assert ("coadvisor-assigned", owner_email) not in events
+    assert ("coadvisor-topic-opened", owner_email) not in events
+
 
 def test_double_degree_flow_reaches_registrar_inscription(
     superuser_client: tuple[TestClient, dict[str, str], str],

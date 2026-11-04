@@ -976,8 +976,11 @@ export const english = {
   "tfe.form.secondaryArea": "Secondary area (optional)",
   "tfe.form.degrees": "Offered degrees",
   "tfe.form.degreesHint": "A DDST topic is offered to exactly one double degree.",
-  "tfe.form.coadvisorTeacher": "Internal co-advisor (optional)",
-  "tfe.form.coadvisorExternal": "External co-advisor (optional)",
+  "tfe.form.coadvisor": "Co-advisor (optional)",
+  "tfe.form.coadvisorInternalGroup": "Internal teacher",
+  "tfe.form.coadvisorExternalGroup": "External person",
+  "tfe.form.coadvisorHint":
+    "Choose at most one: an internal teacher or an external person.",
   "tfe.form.externalAdvisor": "External advisor",
   "tfe.form.externalAdvisorHint": "The external advisor is required for modality B and does not have an account.",
   "tfe.form.create": "Create topic",
@@ -1024,6 +1027,10 @@ export const english = {
   "tfe.student.openThesis": "Open thesis",
   "tfe.student.thesisReady":
     "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
+  "tfe.student.thesisAssigned":
+    "You have an assigned thesis. Open it to view its current status.",
+  "tfe.student.thesisInscribed":
+    "Your thesis is already inscribed. Open it to view the details.",
   "tfe.requests.kicker": "Topic requests",
   "tfe.requests.teacherTitle": "Request inbox",
   "tfe.requests.teacherLede": "Accept or reject requests for the topics you own.",
@@ -2103,8 +2110,11 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.form.secondaryArea": "Àrea secundària (opcional)",
   "tfe.form.degrees": "Titulacions ofertes",
   "tfe.form.degreesHint": "Un tema DDST s'ofereix exactament a un doble grau.",
-  "tfe.form.coadvisorTeacher": "Codirector intern (opcional)",
-  "tfe.form.coadvisorExternal": "Codirector extern (opcional)",
+  "tfe.form.coadvisor": "Codirector (opcional)",
+  "tfe.form.coadvisorInternalGroup": "Professor intern",
+  "tfe.form.coadvisorExternalGroup": "Persona externa",
+  "tfe.form.coadvisorHint":
+    "Trieu com a màxim un codirector: un professor intern o una persona externa.",
   "tfe.form.externalAdvisor": "Director extern",
   "tfe.form.externalAdvisorHint": "El director extern és obligatori per a la modalitat B i no té compte.",
   "tfe.form.create": "Crear tema",
@@ -2151,6 +2161,10 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.student.openThesis": "Obrir treball",
   "tfe.student.thesisReady":
     "S'ha creat un treball en esborrany a partir del tema assignat. Reviseu i accepteu l'acord.",
+  "tfe.student.thesisAssigned":
+    "Teniu un treball assignat. Obriu-lo per consultar-ne l'estat actual.",
+  "tfe.student.thesisInscribed":
+    "El vostre treball ja està inscrit. Obriu-lo per consultar-ne els detalls.",
   "tfe.requests.kicker": "Sol·licituds de tema",
   "tfe.requests.teacherTitle": "Safata de sol·licituds",
   "tfe.requests.teacherLede": "Accepteu o rebutgeu les sol·licituds dels temes que poseïu.",

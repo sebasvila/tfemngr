@@ -70,6 +70,7 @@ export function ReferenceDataPage() {
     .map((degree) => ({
       value: degree.id,
       label: `${degree.code} — ${degree.name}`,
+      level: degree.level,
     }));
 
   const yearConfig: ResourceConfig<AcademicYear> = {
@@ -284,6 +285,10 @@ export function ReferenceDataPage() {
           { value: "MASTER", label: t("reference.degree.master") },
         ],
         help: t("reference.degree.levelHelp"),
+        onChange: (_value, values) =>
+          asString(values, "kind") === "DOUBLE"
+            ? { base_degree_ids: [] }
+            : undefined,
       },
       {
         name: "tfe_credits",
@@ -299,7 +304,10 @@ export function ReferenceDataPage() {
         name: "base_degree_ids",
         label: t("reference.degree.baseDegrees"),
         type: "checkboxes",
-        options: singleDegreeOptions,
+        options: (values) => {
+          const level = asString(values, "level");
+          return singleDegreeOptions.filter((option) => option.level === level);
+        },
         create: true,
         edit: false,
         visible: (values, mode) =>

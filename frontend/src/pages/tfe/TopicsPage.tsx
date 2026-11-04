@@ -12,11 +12,13 @@ import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
+import type { TranslationKey } from "../../i18n/resources";
 import { ResourceTable } from "../foundation/shared";
 
 type Topic = components["schemas"]["TopicRead"];
 type TopicFormOptions = components["schemas"]["TopicFormOptions"];
 type TopicRequest = components["schemas"]["TopicRequestRead"];
+type Thesis = components["schemas"]["ThesisRead"];
 type ConfidentialityReason = components["schemas"]["ConfidentialityReason"];
 type ThesisModality = components["schemas"]["ThesisModality"];
 
@@ -232,42 +234,47 @@ function TopicFormDrawer({
               <p className="field-help">{t("tfe.form.degreesHint")}</p>
             </fieldset>
             {values.modality === "A" ? (
-              <div className="form-grid">
-                <label>
-                  <span>{t("tfe.form.coadvisorTeacher")}</span>
-                  <select
-                    value={values.coadvisor_teacher_id}
-                    onChange={(event) => {
-                      setField("coadvisor_teacher_id", event.target.value);
-                      if (event.target.value) setField("coadvisor_external_person_id", "");
-                    }}
-                  >
-                    <option value="">{t("common.none")}</option>
-                    {options.coadvisor_teachers.map((teacher) => (
-                      <option key={teacher.id} value={teacher.id}>
-                        {teacher.display_name} — {teacher.email}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>{t("tfe.form.coadvisorExternal")}</span>
-                  <select
-                    value={values.coadvisor_external_person_id}
-                    onChange={(event) => {
-                      setField("coadvisor_external_person_id", event.target.value);
-                      if (event.target.value) setField("coadvisor_teacher_id", "");
-                    }}
-                  >
-                    <option value="">{t("common.none")}</option>
-                    {options.external_persons.map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.display_name} — {person.organisation}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+              <label>
+                <span>{t("tfe.form.coadvisor")}</span>
+                <select
+                  value={
+                    values.coadvisor_teacher_id
+                      ? `teacher:${values.coadvisor_teacher_id}`
+                      : values.coadvisor_external_person_id
+                        ? `external:${values.coadvisor_external_person_id}`
+                        : ""
+                  }
+                  onChange={(event) => {
+                    const [kind, id = ""] = event.target.value.split(":", 2);
+                    setValues((current) => ({
+                      ...current,
+                      coadvisor_teacher_id: kind === "teacher" ? id : "",
+                      coadvisor_external_person_id: kind === "external" ? id : "",
+                    }));
+                  }}
+                >
+                  <option value="">{t("common.none")}</option>
+                  {options.coadvisor_teachers.length > 0 ? (
+                    <optgroup label={t("tfe.form.coadvisorInternalGroup")}>
+                      {options.coadvisor_teachers.map((teacher) => (
+                        <option key={teacher.id} value={`teacher:${teacher.id}`}>
+                          {teacher.display_name} — {teacher.email}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {options.external_persons.length > 0 ? (
+                    <optgroup label={t("tfe.form.coadvisorExternalGroup")}>
+                      {options.external_persons.map((person) => (
+                        <option key={person.id} value={`external:${person.id}`}>
+                          {person.display_name} — {person.organisation}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </select>
+                <small className="field-help">{t("tfe.form.coadvisorHint")}</small>
+              </label>
             ) : (
               <label>
                 <span>{t("tfe.form.externalAdvisor")}</span>
@@ -628,6 +635,24 @@ function StudentTopics() {
   const assigned = requests.find(
     (request) => request.status === "ACCEPTED" && request.thesis_id !== null,
   );
+  const assignedThesisId = assigned?.thesis_id ?? "";
+  const assignedThesisQuery = useQuery({
+    queryKey: ["tfe", "thesis", assignedThesisId],
+    enabled: Boolean(assignedThesisId),
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/v1/theses/{thesis_id}", {
+          params: { path: { thesis_id: assignedThesisId } },
+        }),
+      ),
+  });
+  const assignedThesis: Thesis | undefined = assignedThesisQuery.data;
+  const assignedNoticeKey: TranslationKey =
+    assignedThesis?.status === "DRAFT"
+      ? "tfe.student.thesisReady"
+      : assignedThesis?.status === "INSCRIBED"
+        ? "tfe.student.thesisInscribed"
+        : "tfe.student.thesisAssigned";
   const requestedTopics = new Set(requests.map((request) => request.topic_id));
 
   async function requestTopic(topic: Topic) {
@@ -669,7 +694,7 @@ function StudentTopics() {
         {pending ? <p className="panel-note">{t("tfe.student.pendingRequest")}</p> : null}
         {assigned?.thesis_id ? (
           <p className="panel-note">
-            {t("tfe.student.thesisReady")}{" "}
+            {t(assignedNoticeKey)}{" "}
             <Link to={`/theses/${assigned.thesis_id}`}>{t("tfe.student.openThesis")}</Link>
           </p>
         ) : null}

@@ -386,7 +386,12 @@ def main() -> None:
         clerk.post(
             f"{API}/api/v1/degrees",
             headers=csrf(clerk),
-            json={"code": "E2E-MASTER", "name": "E2E master", "level": "MASTER"},
+            json={
+                "code": "E2E-MASTER",
+                "name": "E2E master",
+                "level": "MASTER",
+                "tfe_credits": 12,
+            },
         ),
         201,
         "create master degree",
@@ -399,6 +404,7 @@ def main() -> None:
                 "code": "E2E-UNDERGRAD",
                 "name": "E2E undergraduate",
                 "level": "UNDERGRADUATE",
+                "tfe_credits": 6,
             },
         ),
         201,

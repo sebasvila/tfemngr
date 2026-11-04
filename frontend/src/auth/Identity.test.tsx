@@ -180,6 +180,14 @@ describe("Identity screens", () => {
             next_step: null,
           });
         }
+        if (
+          pathname === "/api/v1/topic-requests" ||
+          pathname === "/api/v1/topics" ||
+          pathname === "/api/v1/confidentiality-requests" ||
+          pathname === "/api/v1/registrar/tasks"
+        ) {
+          return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+        }
         return jsonResponse({}, 404);
       }),
     );
@@ -232,7 +240,7 @@ describe("Identity screens", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Continue to OficinaTFE" }));
     expect(
-      await screen.findByRole("heading", { name: "Clerk administration" }),
+      await screen.findByRole("heading", { name: "Home" }),
     ).toBeInTheDocument();
   });
 

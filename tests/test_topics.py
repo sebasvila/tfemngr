@@ -213,14 +213,34 @@ def test_student_request_acceptance_creates_draft_thesis(
         )
         assert requested.status_code == 201, requested.text
         request_id = requested.json()["id"]
+        own_requests = student_client.get(
+            "/api/v1/topic-requests",
+            params={"workspace": "STUDENT"},
+        )
+        assert own_requests.status_code == 200, own_requests.text
+        assert own_requests.json()["total"] == 1
+        assert (
+            student_client.get(
+                "/api/v1/topic-requests",
+                params={"workspace": "TEACHER"},
+            ).status_code
+            == 403
+        )
 
     with teacher_client:
         inbox = teacher_client.get(
             "/api/v1/topic-requests",
-            params={"topic_id": topic_id},
+            params={"topic_id": topic_id, "workspace": "TEACHER"},
         )
         assert inbox.status_code == 200, inbox.text
         assert inbox.json()["items"][0]["student_name"]
+        assert (
+            teacher_client.get(
+                "/api/v1/topic-requests",
+                params={"workspace": "STUDENT"},
+            ).status_code
+            == 403
+        )
         accepted = teacher_client.post(
             f"/api/v1/topic-requests/{request_id}/accept",
             headers=csrf(teacher_client),

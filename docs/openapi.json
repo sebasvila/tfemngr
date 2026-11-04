@@ -3616,6 +3616,15 @@
         "title": "RegistrarTaskType",
         "type": "string"
       },
+      "RequestListWorkspace": {
+        "description": "Profile context used to scope a topic-request list.",
+        "enum": [
+          "STUDENT",
+          "TEACHER"
+        ],
+        "title": "RequestListWorkspace",
+        "type": "string"
+      },
       "ResetPasswordRequest": {
         "properties": {
           "new_password": {
@@ -88189,6 +88198,22 @@
                 }
               ],
               "title": "Topic Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RequestListWorkspace"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
             }
           },
           {

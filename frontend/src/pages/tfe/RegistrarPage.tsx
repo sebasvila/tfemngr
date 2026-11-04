@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
@@ -192,7 +193,11 @@ export function RegistrarPage() {
   const { session } = useAuth();
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<RegistrarTaskStatus | "">("PENDING");
+  const [searchParams] = useSearchParams();
+  const requestedStatus = searchParams.get("status");
+  const initialStatus: RegistrarTaskStatus | "" =
+    requestedStatus === "FAILED" ? "FAILED" : "PENDING";
+  const [statusFilter, setStatusFilter] = useState<RegistrarTaskStatus | "">(initialStatus);
   const [selected, setSelected] = useState<RegistrarTask | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);

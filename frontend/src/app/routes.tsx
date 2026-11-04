@@ -25,6 +25,7 @@ import { ConfidentialityPage } from "../pages/tfe/ConfidentialityPage";
 import { RegistrarPage } from "../pages/tfe/RegistrarPage";
 import { RequestsPage } from "../pages/tfe/RequestsPage";
 import { SettingsPage } from "../pages/tfe/SettingsPage";
+import { SystemPage } from "../pages/SystemPage";
 import { ThesisPage } from "../pages/tfe/ThesisPage";
 import { TopicsPage } from "../pages/tfe/TopicsPage";
 
@@ -140,6 +141,18 @@ export const routes: RouteObject[] = [
             <RequireCompleteSession>
               <RequireRoles roles={["SUPERUSER", "CLERK_ADMIN"]}>
                 <SettingsPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "admin/system",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["SUPERUSER"]}>
+                <SystemPage />
               </RequireRoles>
             </RequireCompleteSession>
           </RequireSession>

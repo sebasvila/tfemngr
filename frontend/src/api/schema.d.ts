@@ -2701,6 +2701,12 @@ export interface components {
          * @enum {string}
          */
         RegistrarTaskType: "THESIS_INSCRIPTION";
+        /**
+         * RequestListWorkspace
+         * @description Profile context used to scope a topic-request list.
+         * @enum {string}
+         */
+        RequestListWorkspace: "STUDENT" | "TEACHER";
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
             /** New Password */
@@ -41311,6 +41317,7 @@ export interface operations {
         parameters: {
             query?: {
                 topic_id?: string | null;
+                workspace?: components["schemas"]["RequestListWorkspace"] | null;
                 status?: components["schemas"]["TopicRequestStatus"] | null;
                 limit?: number;
                 offset?: number;

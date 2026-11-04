@@ -27,6 +27,7 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/admin/people": "directory.title",
   "/admin/outbox": "outbox.title",
   "/admin/settings": "nav.settings",
+  "/admin/system": "system.title",
   "/topics": "nav.topics",
   "/requests": "nav.requests",
   "/confidentiality": "nav.confidentiality",
@@ -396,7 +397,7 @@ export function Layout() {
             <div className="breadcrumb">
               <span>{t("app.name")}</span>
               <i aria-hidden="true">/</i>
-              {location.pathname === "/" || location.pathname === "/mfa" ? (
+              {location.pathname === "/mfa" ? (
                 <strong>{t(pageLabel)}</strong>
               ) : (
                 <h1 className="topbar-title">{t(pageLabel)}</h1>

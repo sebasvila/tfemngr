@@ -33,6 +33,7 @@ from backend.modules.theses.models import (
     TopicRequest,
 )
 from backend.modules.theses.schemas import (
+    RequestListWorkspace,
     ThesisAgreementRead,
     ThesisDegreeRead,
     ThesisRead,
@@ -280,6 +281,7 @@ class ThesisService:
         actor: Actor,
         *,
         topic_id: str | None,
+        workspace: RequestListWorkspace | None,
         status: TopicRequestStatus | None,
         limit: int,
         offset: int,
@@ -291,7 +293,27 @@ class ThesisService:
             )
             topic_ids: list[str] | None = None
             student_id: str | None = None
-            if not actor.is_superuser and not elevated:
+            if workspace is RequestListWorkspace.STUDENT:
+                if not any(role.value == "STUDENT" for role in actor.roles):
+                    raise _forbidden("The Student workspace is not available for this account.")
+                student = self._student(session, actor)
+                student_id = student.id
+            elif workspace is RequestListWorkspace.TEACHER:
+                teacher = session.scalar(
+                    select(Teacher).where(Teacher.person_id == actor.user.person_id)
+                )
+                if teacher is None:
+                    raise _forbidden("The Teacher workspace is not available for this account.")
+                if topic_id is not None:
+                    topic = topics_repository.get_topic(session, topic_id)
+                    if topic is None:
+                        raise _not_found("The topic does not exist.")
+                    if topic.owner_teacher_id != teacher.id:
+                        raise _forbidden("Only the topic owner can see these requests.")
+                    topic_ids = [topic_id]
+                else:
+                    topic_ids = repository.topic_ids_for_owner(session, teacher.id)
+            elif not actor.is_superuser and not elevated:
                 teacher = session.scalar(
                     select(Teacher).where(Teacher.person_id == actor.user.person_id)
                 )

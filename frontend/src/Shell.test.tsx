@@ -88,6 +88,14 @@ function installShellFetch(session: unknown | null) {
     if (path === "/api/v1/system/info") {
       return jsonResponse(systemInfo);
     }
+    if (
+      path === "/api/v1/topic-requests" ||
+      path === "/api/v1/topics" ||
+      path === "/api/v1/confidentiality-requests" ||
+      path === "/api/v1/registrar/tasks"
+    ) {
+      return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+    }
     return jsonResponse({}, 404);
   });
 }
@@ -130,28 +138,20 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it.each([
-    ["STUDENT", "Student workspace", []],
-    ["TEACHER", "Teacher workspace", []],
-    ["VICEDEAN", "Vice-dean workspace", []],
-    ["DEGREE_COORDINATOR", "Degree coordinator workspace", []],
-    ["CLERK_PLAIN", "Clerk workspace", ["Directory", "Reference data"]],
-    [
-      "CLERK_ADMIN",
-      "Clerk administration",
-      ["Directory", "Reference data", "Outbox"],
-    ],
-    [
-      "SUPERUSER",
-      "System administration",
-      ["Directory", "Reference data", "Outbox"],
-    ],
+    ["STUDENT", []],
+    ["TEACHER", []],
+    ["VICEDEAN", []],
+    ["DEGREE_COORDINATOR", []],
+    ["CLERK_PLAIN", ["Directory", "Reference data"]],
+    ["CLERK_ADMIN", ["Directory", "Reference data", "Outbox"]],
+    ["SUPERUSER", ["Directory", "Reference data", "Outbox"]],
   ] as const)(
     "renders the %s home and navigation",
-    async (role, heading, allowedLinks) => {
+    async (role, allowedLinks) => {
       vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
       renderPath("/");
 
-      expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
       const nav = screen.getByRole("navigation", { name: "Primary" });
       const allAdminLinks = ["Directory", "Reference data", "Outbox"];
       for (const name of allAdminLinks) {
@@ -171,10 +171,19 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     },
   );
 
-  it("shows runtime status only when the signed-in user is a superuser", async () => {
+  it("keeps runtime status off the home page and exposes it to superusers", async () => {
     vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER")));
-    renderPath("/");
+    const home = renderPath("/");
 
+    expect(await screen.findByRole("link", { name: "View status" })).toHaveAttribute(
+      "href",
+      "/admin/system",
+    );
+    expect(screen.queryByText("Operational")).not.toBeInTheDocument();
+    home.unmount();
+
+    renderPath("/admin/system");
+    expect(await screen.findByRole("heading", { name: "System status" })).toBeInTheDocument();
     expect(await screen.findByText("Operational")).toBeInTheDocument();
     expect(await screen.findByText("Connected")).toBeInTheDocument();
     expect(screen.getByText("0006_outbox_request_id")).toBeInTheDocument();
@@ -258,7 +267,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     renderPath("/");
 
     expect(
-      await screen.findByRole("heading", { name: "Administració del sistema" }),
+      await screen.findByRole("heading", { name: "Inici" }),
     ).toBeInTheDocument();
     expect(window.localStorage.getItem("tfemngr.locale")).toBe("ca");
     expect(document.documentElement.lang).toBe("ca");
@@ -287,12 +296,12 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     vi.stubGlobal("fetch", fetchMock);
 
     renderPath("/");
-    expect(await screen.findByRole("heading", { name: "System administration" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Language"), { target: { value: "ca" } });
 
     expect(
-      await screen.findByRole("heading", { name: "Administració del sistema" }),
+      await screen.findByRole("heading", { name: "Inici" }),
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Principal" });
     expect(within(nav).getByRole("link", { name: "Dades de referència" })).toBeInTheDocument();

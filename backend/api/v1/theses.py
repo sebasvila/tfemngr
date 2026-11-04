@@ -15,7 +15,12 @@ from backend.api.deps import (
 )
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
-from backend.modules.theses.schemas import ThesisRead, TopicRequestList, TopicRequestRead
+from backend.modules.theses.schemas import (
+    RequestListWorkspace,
+    ThesisRead,
+    TopicRequestList,
+    TopicRequestRead,
+)
 from backend.modules.theses.service import ThesisService
 from backend.shared.domain import TopicRequestStatus
 
@@ -49,6 +54,7 @@ def list_topic_requests(
     actor: Annotated[Actor, Depends(require_permission(Permission.TOPIC_READ))],
     service: Annotated[ThesisService, Depends(get_thesis_service)],
     topic_id: Annotated[str | None, Query(max_length=36)] = None,
+    workspace: Annotated[RequestListWorkspace | None, Query()] = None,
     request_status: Annotated[
         TopicRequestStatus | None,
         Query(alias="status"),
@@ -59,6 +65,7 @@ def list_topic_requests(
     return service.list_requests(
         actor,
         topic_id=topic_id,
+        workspace=workspace,
         status=request_status,
         limit=limit,
         offset=offset,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel
 
@@ -13,6 +14,13 @@ from backend.shared.domain import (
     ThesisSupervisorRole,
     TopicRequestStatus,
 )
+
+
+class RequestListWorkspace(StrEnum):
+    """Profile context used to scope a topic-request list."""
+
+    STUDENT = "STUDENT"
+    TEACHER = "TEACHER"
 
 
 class TopicRequestRead(BaseModel):

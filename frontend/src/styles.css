@@ -1860,3 +1860,57 @@ code { font-family: var(--mono); }
 .mfa-status-protected { color: var(--ok); }
 .mfa-status-pending { color: var(--pending); }
 .mfa-status-not-required { color: var(--muted); }
+
+/* Action-first home ------------------------------------------------------ */
+
+.home-page { max-width: 900px; }
+.home-intro { margin-bottom: 22px; }
+.home-greeting { margin: 0; color: var(--ink); font-family: var(--serif); font-size: clamp(1.8rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+.home-intro-line { margin: 6px 0 0; color: var(--muted); font-size: .82rem; }
+.home-section + .home-section, .home-state-card + .home-section, .home-section + .home-state-card, .home-state-card + .home-state-card, .home-system-card, .home-summary-grid + .home-section { margin-top: 22px; }
+.home-section-line { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.home-section-line h2 { margin: 0; font-family: var(--sans); font-size: .61rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.home-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--clay-soft); color: var(--clay); font-size: .58rem; font-weight: 800; }
+.home-quiet-link { margin-left: auto; font-size: .7rem; font-weight: 650; }
+.home-task-list { display: grid; gap: 8px; }
+.home-task-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; padding: 16px 17px; border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: 5px; background: var(--surface); box-shadow: var(--soft-shadow); }
+.home-task-card-primary { border-left-color: var(--clay); }
+.home-task-kicker { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .57rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.home-scope-chip { padding: 2px 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: .54rem; letter-spacing: .06em; }
+.home-task-card h3 { margin: 5px 0 4px; font-size: 1.42rem; }
+.home-task-card p { max-width: 600px; margin: 0; font-size: .75rem; line-height: 1.55; }
+.home-task-side { display: grid; justify-items: end; gap: 8px; min-width: 145px; }
+.home-task-side .status-badge { white-space: nowrap; }
+.home-overflow { margin: 9px 0 0; color: var(--muted); font-size: .7rem; }
+.home-overflow a { font-weight: 650; }
+.home-state-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 15px; align-items: start; padding: 22px; border-left: 3px solid var(--line-strong); }
+.home-state-card-ok { border-left-color: var(--ok); }
+.home-state-card-pending { border-left-color: var(--amber); }
+.home-state-card-neutral { border-left-color: var(--accent); }
+.home-state-icon { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); }
+.home-state-card-ok .home-state-icon { background: var(--ok-soft); color: var(--ok); }
+.home-state-card-pending .home-state-icon { background: var(--amber-soft); color: var(--amber); }
+.home-state-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.home-state-copy h2 { margin: 0 0 5px; font-size: 1.5rem; }
+.home-state-copy p { max-width: 560px; margin: 0; font-size: .78rem; line-height: 1.6; }
+.home-state-card > .button { align-self: center; }
+.home-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--line); }
+.home-summary-grid > div { padding: 12px 13px; background: var(--surface); }
+.home-summary-grid span { display: block; color: var(--muted); font-size: .54rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.home-summary-grid strong { display: block; margin-top: 4px; color: var(--ink); font-size: .78rem; font-weight: 700; }
+.home-system-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 16px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
+.home-system-card h2 { margin: 0 0 3px; font-family: var(--sans); font-size: .61rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.home-system-card p { margin: 0; font-size: .7rem; }
+.page-intro { max-width: 760px; margin: 0 0 4px; font-size: .84rem; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .home-task-card { grid-template-columns: 1fr; gap: 12px; }
+  .home-task-side { justify-items: stretch; min-width: 0; }
+  .home-task-side .status-badge { justify-self: start; }
+  .home-task-side .button { min-height: 44px; }
+  .home-state-card { grid-template-columns: auto minmax(0, 1fr); }
+  .home-state-card > .button { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+  .home-summary-grid { grid-template-columns: 1fr; }
+  .home-system-card { align-items: stretch; flex-direction: column; }
+  .home-system-card .button { min-height: 44px; }
+}

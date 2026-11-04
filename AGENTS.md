@@ -39,3 +39,12 @@ revision without reading a separate changelog.
 5. Do not rebuild `docs/architecture.pdf` unless the user asks for it.
 6. Never edit `docs/architecture.html` or `docs/architecture.pdf` by hand;
    they are generated.
+
+## CI and verification policy
+
+- Follow `docs/guides/ci-policy.md`.
+- Keep the fast lane quick and required: backend/frontend lint, types, tests, OpenAPI/client drift, and builds.
+- Treat the container/Compose smoke lane as the asynchronous integration lane. Do not rebuild images inside it; reuse cached CI images with `--no-build`.
+- API and worker share one runtime image. Keep the worker as a command override, not a separate image build.
+- Documentation-only changes skip code jobs but not the secret scan.
+- Do not wait interactively for the integration lane after every push; act on notifications. Do not merge or deploy with a red `main`.

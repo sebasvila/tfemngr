@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1.7
+# Legacy standalone worker image. Compose and CI run the worker from the API image.
 
 FROM python:3.13-slim@sha256:d98cc29d3266e535dd9da1099688d9cb3ca4753813571e071763d17725460962 AS builder
 

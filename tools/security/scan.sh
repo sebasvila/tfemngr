@@ -12,7 +12,7 @@ echo "== Python dependency audit =="
 echo "== npm dependency audit =="
 npm --prefix frontend audit --audit-level=high
 
-for service in api worker web; do
+for service in api web; do
     image="tfemngr-${service}:local"
     echo "== Trivy HIGH/CRITICAL (fixable gate): ${image} =="
     docker run --rm \

@@ -1,0 +1,77 @@
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This guide records the CI and verification policy adopted on 2026-11-04. It applies to future workflow changes and local verification habits.
+
+</div>
+
+# CI and verification policy
+
+## 1. Goal
+
+Keep the feedback loop short without weakening the checks that protect `main`.
+
+The policy separates:
+
+- a **fast lane** that gives immediate feedback on every code change;
+- an **integration lane** that runs the expensive container and end-to-end checks asynchronously;
+- a **secret scan** that always runs, including documentation-only changes.
+
+## 2. Pipeline lanes
+
+### Fast lane
+
+Runs on every code push and pull request:
+
+- backend lint, type formatting, type check, tests, OpenAPI drift, dependency audit;
+- frontend generated-client drift, lint, type check, tests, production build, dependency audit.
+
+Target: finish in about three minutes. The backend and frontend jobs run in parallel.
+
+### Integration lane
+
+The `Containers` job runs on:
+
+- pull requests;
+- pushes to `main`;
+- manual `workflow_dispatch`.
+
+It does not run on ordinary feature-branch pushes. It builds the runtime images once, scans them, generates SBOMs, and runs the Compose smoke flow.
+
+Target: finish in about four to five minutes after the fast lane.
+
+### Secret scan
+
+The dedicated Secret scan workflow runs on every push and pull request, including documentation-only changes. Documentation can contain credentials, so it is not skipped by the path filter.
+
+## 3. Workflow invariants
+
+Future CI changes must preserve these rules:
+
+1. **Do not rebuild images inside the Compose smoke job.** Build them once in CI and start Compose with `--no-build` and `TFEM_IMAGE_TAG=ci`.
+2. **Keep one runtime image for API and worker.** The worker runs the same code and dependencies as the API; Compose supplies its command. Do not reintroduce a separately built worker image without a measured reason.
+3. **Use Docker layer caching.** API and web builds use GitHub Actions cache with separate scopes.
+4. **Cancel superseded runs.** The workflow uses a per-ref `concurrency` group with `cancel-in-progress: true`.
+5. **Skip code jobs for documentation-only changes.** `docs/**` and Markdown-only changes still run the secret scan.
+6. **Do not block interactive work on the integration lane.** Wait for the fast lane when immediate feedback matters. Let the integration lane report asynchronously and act on failures through notifications.
+7. **Do not merge or deploy against a red `main`.** Asynchronous observation does not mean ignoring the result.
+8. **Keep security gates intact.** Do not remove image scans, SBOM generation, or the Compose smoke test to save time; make them cheaper instead.
+
+## 4. Local verification
+
+- Run `make check` before pushing code. It is still the full local gate for lint, type check, tests, generated contracts, and the production frontend build.
+- Do not run the Compose stack before every push. Use `make up` when the running environment needs the change.
+- Use `gh run watch --exit-status` only when a result is needed immediately. Otherwise rely on GitHub notifications for the integration lane.
+- If a fast-lane check fails, fix it before starting unrelated work. If only the integration lane fails, keep the fast lane result and address the container failure separately.
+
+## 5. Branch protection
+
+If branch protection or a ruleset is enabled:
+
+- require the fast-lane checks for code pull requests;
+- require the secret scan for documentation-only pull requests;
+- do not mark a path-skipped workflow as required without a gate job, because a check that never runs can leave the pull request blocked;
+- run the integration lane once in the merge queue or before merge, not after every work-in-progress push.
+
+## 6. When the policy must change
+
+A change to this policy needs evidence: measured duration, a concrete failure mode, or a new security requirement. Do not add a new pipeline stage without saying which existing stage it replaces or why it must run in addition.

@@ -30,13 +30,6 @@ x-api-build: &api-build
     APP_VERSION: "0.1.0"
     APP_REVISION: ${TFEM_IMAGE_TAG:-local}
 
-x-worker-build: &worker-build
-  context: ..
-  dockerfile: worker/Dockerfile
-  args:
-    APP_VERSION: "0.1.0"
-    APP_REVISION: ${TFEM_IMAGE_TAG:-local}
-
 x-web-build: &web-build
   context: ..
   dockerfile: frontend/Dockerfile
@@ -97,8 +90,8 @@ services:
 
   worker:
     <<: *service-security
-    image: tfemngr-worker:${TFEM_IMAGE_TAG:-local}
-    build: *worker-build
+    image: tfemngr-api:${TFEM_IMAGE_TAG:-local}
+    build: *api-build
     environment: *app-environment
     volumes:
       - app-data:/data
@@ -109,6 +102,7 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    command: ["python", "-m", "worker.main"]
     healthcheck:
       test:
         [

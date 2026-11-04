@@ -151,15 +151,15 @@ Result: **no lock errors or failed reads** in the local and CI test configuratio
 - `pip-audit --skip-editable`: no known Python vulnerabilities.
 - `npm audit`: 0 vulnerabilities.
 - Gitleaks: no leaks after allowlisting only synthetic test passwords and documentation placeholders in `.gitleaks.toml`.
-- Trivy fixable HIGH/CRITICAL gate: 0 on API, worker, and web.
-- SBOMs: CycloneDX 1.7 generated for API, worker, and web by `tools/security/scan.sh`; CI uploads them as the `tfemngr-sboms` artifact.
+- <mark class="revision">Trivy fixable HIGH/CRITICAL gate: 0 on the shared API runtime and web images.</mark>
+- <mark class="revision">SBOMs: CycloneDX 1.7 generated for the shared API runtime (API, worker, migrate, and backup) and web images by `tools/security/scan.sh`; CI uploads them as the `tfemngr-sboms` artifact.</mark>
 - Compose smoke: dependency-free stack startup, non-root users, internal API, TLS/headers, CORS, metrics, backup/restore, and E2E foundation flow.
 
 ### Accepted findings
 
 | Finding | Severity | Decision and rationale | Owner / review |
 |---|---|---|---|
-| Debian 13.7 base utilities report 44 HIGH, 0 CRITICAL, unfixed findings in API/worker images (`util-linux`/`libblkid`/`mount`, `ncurses`, `perl-base`, `libsystemd`, `libacl1`) | High, unfixed | Accepted for the Phase 0 foundation. Trivy reports no fix available in the pinned Debian slim base; the affected utilities are not part of the application request path. The CI gate blocks fixable HIGH/CRITICAL findings and will flag these when Debian publishes fixes. | Phase 0 maintainers; review at every base-image refresh and WP9 handover |
+| <mark class="revision">Debian 13.7 base utilities report 44 HIGH, 0 CRITICAL, unfixed findings in the shared API runtime image</mark> (`util-linux`/`libblkid`/`mount`, `ncurses`, `perl-base`, `libsystemd`, `libacl1`) | High, unfixed | Accepted for the Phase 0 foundation. Trivy reports no fix available in the pinned Debian slim base; the affected utilities are not part of the application request path. The CI gate blocks fixable HIGH/CRITICAL findings and will flag these when Debian publishes fixes. | Phase 0 maintainers; review at every base-image refresh and WP9 handover |
 | In-process login rate limiter | Medium | Accepted for the documented single-API-process topology. Per-account lockout still protects an account; a shared limiter is required before horizontally scaling the API. | Phase 0 maintainers; revisit before multi-process deployment |
 | Development TLS certificate | Low | Self-signed and generated locally; production must mount a real certificate. | Operations; verify at production handover |
 | Mailpit image uses a development `latest` tag | Low | Mailpit is excluded from production by Compose profile and by application configuration. | Phase 0 maintainers; pin a digest before any non-development use |
@@ -192,6 +192,8 @@ CI gates now include:
 - Trivy fixable HIGH/CRITICAL image gates;
 - CycloneDX SBOM artifact generation;
 - <mark class="revision">Compose config, TLS/header/CORS/health checks, non-root checks, live metrics/heartbeats, verified backup/restore, and the foundation E2E smoke.</mark>
+
+<mark class="revision">CI runs two lanes: fast backend/frontend checks on every code push, and the container integration lane on pull requests, `main`, and manual runs. Documentation-only changes run the secret scan but skip code jobs. The image is built once, cached, scanned, and reused by Compose with `--no-build`; see the [CI policy](ci-policy.md).</mark>
 
 ## 8. Residual risks and follow-up
 

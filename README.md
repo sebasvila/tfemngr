@@ -145,6 +145,7 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [API conventions](docs/guides/api-conventions.md): versioning, request IDs, RFC 9457 problem details, error codes, OpenAPI artifacts, and client generation.
 - [Operations runbook](docs/operations/runbook.md): container delivery, TLS, health, metrics, backup/restore, updates, rollback, and secret rotation.
 - [Security baseline](docs/guides/security-baseline.md): threat review, authorization matrix, control tests, scan results, accepted findings, and SQLite baseline.
+- [CI policy](docs/guides/ci-policy.md): fast-lane and integration-lane rules, image reuse, caching, documentation-only skips, and local verification expectations.
 - [Phase 0 acceptance](docs/delivery/phase-0/acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
 - [Reviewer demo script](docs/operations/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/delivery/phase-1/handoff.md): stable contracts, deferred scope, and recommended next steps.

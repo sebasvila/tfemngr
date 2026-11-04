@@ -345,8 +345,8 @@ cases, rules allow certain confidential status. Confidentiality status
 requires specific approval by the vice-dean.
 
 Confidentiality is consigned in the thesis topic. A thesis topic
-marked for confidentiality is not considered inscribed until approved
-by vice-dean. 
+marked for confidentiality must be approved by vice-dean before it is
+visible to students.
 
 Confidentiality condition is not permanent. Confidentiality window
 depends on confidentiality reason.

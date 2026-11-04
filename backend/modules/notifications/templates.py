@@ -252,7 +252,7 @@ EXTERNAL_ADVISOR_ADDED_TEMPLATE = _workflow_template(
     key="external-advisor-added",
     ca_subject="OficinaTFE — assessor extern: {title}",
     en_subject="OficinaTFE — external advisor: {title}",
-    ca_body="Heu estat assignat com a assessor extern del tema «{title}».",
+    ca_body="Us han nomenat assessor extern del tema «{title}».",
     en_body="You were assigned as external advisor for “{title}”.",
 )
 

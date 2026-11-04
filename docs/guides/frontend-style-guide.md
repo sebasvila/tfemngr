@@ -16,6 +16,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> Added the home action landing proposal to the reference artifacts for page-specific discussion.
+
+</div>
+
 # OficinaTFE frontend style guide
 
 **Status:** Applied to the current frontend shell, tokens, login, responsive navigation, and shared table/form primitives. Page-specific refinements remain open.
@@ -264,6 +270,7 @@ Open the visual reference:
 - [People, mobile cards](../design/frontend-style-reference.html?screen=people&viewport=mobile)
 - [Directory layout proposal](../design/directory-layout-proposal.html)
 - [Directory edit proposal](../design/directory-edit-proposal.html)
+- <mark class="revision">[Home action landing proposal](../design/home-action-landing-proposal.html)</mark>
 - [Login](../design/frontend-style-reference.html?screen=login&viewport=mobile)
 
 The artifact is a visual prototype, not a production page specification. It demonstrates the shell, palette, type, table-to-card behaviour, role rail, and mobile form rules.

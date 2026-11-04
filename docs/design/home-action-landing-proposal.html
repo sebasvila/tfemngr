@@ -1,0 +1,1308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Home action landing proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 940px; margin-bottom: 22px; font-size: clamp(44px, 6.6vw, 82px); line-height: .97; }
+      h2 { margin-bottom: 12px; font-size: clamp(29px, 3.2vw, 42px); line-height: 1.04; }
+      h3 { margin-bottom: 6px; font-size: 21px; line-height: 1.12; }
+      p { color: var(--muted); }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-dark); }
+
+      .revision-legend {
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--line);
+        background: rgb(255 253 248 / 58%);
+        color: var(--ink-3);
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .revision-legend mark {
+        padding: 1px 4px;
+        background: var(--clay-soft);
+        color: var(--ink);
+        font-weight: 750;
+      }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 24px 0 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; flex: none; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small {
+        display: block;
+        margin-top: 1px;
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+      }
+      .proposal-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 11px;
+        border: 1px solid var(--line-strong);
+        border-radius: 4px;
+        background: rgb(255 253 248 / 58%);
+        color: var(--ink-3);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+
+      main { padding: 62px 0 96px; }
+      .cover {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, .52fr);
+        gap: 48px;
+        align-items: end;
+        padding-bottom: 54px;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 16px;
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 730px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .cover-note {
+        padding: 21px 23px;
+        border-left: 2px solid var(--clay);
+        background: rgb(255 253 248 / 56%);
+      }
+      .cover-note strong {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--ink);
+        font-size: 11px;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+      .cover-note p { margin-bottom: 0; font-size: 13px; line-height: 1.65; }
+      .decision {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 16px;
+        color: var(--ink-3);
+        font-size: 12px;
+        font-weight: 750;
+      }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        overflow: hidden;
+        margin: 0 0 54px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--line);
+      }
+      .metric { padding: 17px 18px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 26px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+      .section { padding: 48px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
+      .section-head p { max-width: 620px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; white-space: nowrap; }
+
+      .anatomy { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+      .anatomy-card {
+        padding: 20px 20px 19px;
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--ink);
+        border-radius: 6px;
+        background: rgb(255 253 248 / 72%);
+      }
+      .anatomy-card:nth-child(1) { border-top-color: var(--clay); }
+      .anatomy-card:nth-child(2) { border-top-color: var(--accent); }
+      .anatomy-card span { display: block; margin-bottom: 20px; color: var(--clay); font-family: var(--mono); font-size: 11px; }
+      .anatomy-card h3 { font-size: 20px; }
+      .anatomy-card p { margin-bottom: 0; font-size: 13px; line-height: 1.65; }
+
+      .preview-wrap { padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #e5dfd3; }
+      .preview-toolbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .scenario-tabs, .viewport-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: rgb(255 253 248 / 82%);
+      }
+      .scenario-tabs button, .viewport-tabs button {
+        padding: 7px 10px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .scenario-tabs button[aria-selected="true"], .viewport-tabs button[aria-selected="true"] {
+        background: var(--ink);
+        color: var(--surface);
+      }
+      .preview-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      .preview-stage {
+        padding: 26px;
+        border: 1px solid rgb(19 37 44 / 8%);
+        border-radius: 7px;
+        background: #d8d1c2;
+        overflow: auto;
+      }
+      .preview-stage[data-viewport="mobile"] { padding: 18px; }
+
+      /* Application preview shell */
+      .app-frame {
+        display: grid;
+        grid-template-columns: 212px minmax(0, 1fr);
+        width: 100%;
+        min-width: 940px;
+        min-height: 610px;
+        overflow: hidden;
+        margin: 0 auto;
+        border: 1px solid rgb(19 37 44 / 16%);
+        border-radius: 9px;
+        background: var(--paper);
+        box-shadow: var(--shadow);
+        transition: width .22s ease, border-radius .22s ease;
+      }
+      .app-frame[data-role="student"] { grid-template-columns: 76px minmax(0, 1fr); }
+      .app-sidebar {
+        display: flex;
+        flex-direction: column;
+        min-height: 610px;
+        padding: 20px 13px 14px;
+        background: var(--ink);
+        color: #f7f2e8;
+      }
+      .rail-student { display: none; width: 76px; padding: 16px 9px 14px; align-items: center; }
+      .rail-admin { display: flex; }
+      .app-frame[data-role="student"] .rail-admin { display: none; }
+      .app-frame[data-role="student"] .rail-student { display: flex; }
+      .rail-logo {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin-bottom: 20px;
+      }
+      .rail-logo .upc-logo { width: 31px; height: 31px; }
+      .rail-icons { display: grid; gap: 5px; width: 100%; }
+      .rail-icon {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        min-height: 42px;
+        border-radius: 5px;
+        color: #cbd5d4;
+        text-decoration: none;
+      }
+      .rail-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      .rail-icon:hover { background: rgb(255 253 248 / 8%); color: var(--surface); }
+      .rail-icon.is-active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #75c2ea; }
+      .rail-avatar {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        margin-top: auto;
+        border-radius: 50%;
+        background: #e3d8c4;
+        color: var(--ink);
+        font-size: 10px;
+        font-weight: 800;
+      }
+
+      .app-brand { display: flex; align-items: center; gap: 10px; padding: 0 7px 23px; }
+      .app-brand .upc-logo { width: 31px; height: 31px; }
+      .app-brand strong { display: block; font-size: 12px; letter-spacing: -.02em; }
+      .app-brand small { display: block; margin-top: 2px; color: #aebec0; font-size: 9px; letter-spacing: .04em; }
+      .app-nav { display: grid; gap: 2px; }
+      .app-nav a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        padding: 7px 8px;
+        border-radius: 4px;
+        color: #cbd5d4;
+        font-size: 11px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .app-nav a:hover { background: rgb(255 253 248 / 8%); color: var(--surface); }
+      .app-nav a.is-active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #75c2ea; }
+      .app-nav a[hidden] { display: none; }
+      .nav-label {
+        margin: 18px 8px 5px;
+        color: #8ea2a1;
+        font-size: 8px;
+        font-weight: 800;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+      }
+      .nav-group[hidden] { display: none; }
+      .sidebar-bottom { margin-top: auto; padding: 14px 7px 0; border-top: 1px solid rgb(255 253 248 / 12%); }
+      .sidebar-bottom a {
+        display: block;
+        margin-bottom: 11px;
+        color: #cbd5d4;
+        font-size: 10px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .sidebar-bottom a:hover { color: var(--surface); }
+      .sidebar-user { display: flex; align-items: center; gap: 8px; color: #d8e2df; font-size: 10px; }
+      .avatar { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #e3d8c4; color: var(--ink); font-size: 9px; font-weight: 800; }
+
+      .app-main { min-width: 0; background: var(--paper); }
+      .app-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 52px;
+        padding: 0 22px;
+        border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line);
+        background: rgb(255 253 248 / 42%);
+      }
+      .topbar-leading { display: flex; align-items: center; gap: 10px; }
+      .mobile-menu, .mobile-brand { display: none; }
+      .breadcrumb { color: var(--muted); font-size: 10px; }
+      .breadcrumb strong { color: var(--ink); font-weight: 750; }
+      .topbar-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 10px; }
+      .role-chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 23px;
+        padding: 0 7px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--surface);
+        color: var(--ink-3);
+        font-size: 9px;
+        font-weight: 750;
+      }
+      .topbar-avatar {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+        font-size: 8px;
+        font-weight: 800;
+      }
+      .account-name { color: var(--ink-3); font-weight: 700; }
+      .screen-wrap { padding: 27px 26px 28px; }
+      .scene { display: none; width: min(100%, 810px); }
+      .scene.is-active { display: block; }
+
+      .home-intro { margin-bottom: 24px; }
+      .greeting { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 31px; font-weight: 600; letter-spacing: -.04em; line-height: 1.04; }
+      .intro-line { margin: 7px 0 0; font-size: 11px; line-height: 1.55; }
+      .home-section + .home-section { margin-top: 24px; }
+      .section-line { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+      .section-line h2, .section-line h3 { margin: 0; font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .count-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--clay-soft); color: var(--clay); font-size: 9px; font-weight: 800; }
+      .section-line .quiet-link { margin-left: auto; font-size: 9px; font-weight: 700; }
+
+      .action-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 20px;
+        align-items: start;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--clay);
+        border-radius: 5px;
+        background: var(--surface);
+        box-shadow: var(--soft-shadow);
+      }
+      .action-kicker { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+      .action-kicker i { width: 3px; height: 3px; border-radius: 50%; background: var(--line-strong); }
+      .action-card h3 { margin: 6px 0 5px; font-size: 25px; }
+      .action-card p { max-width: 520px; margin-bottom: 0; font-size: 11px; line-height: 1.6; }
+      .action-side { display: grid; justify-items: end; gap: 8px; min-width: 144px; }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        min-height: 22px;
+        padding: 0 7px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        font-size: 8px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .status.pending { border-color: #dcc78e; background: var(--amber-soft); color: var(--amber); }
+      .status.ok { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
+      .status.neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        padding: 7px 11px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 750;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .button:hover { background: var(--accent-dark); color: #fff; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.secondary:hover { background: var(--surface-2); color: var(--ink); }
+      .button.quiet { border: 0; background: transparent; color: var(--accent); padding: 0; min-height: 24px; }
+      .button.quiet:hover { background: transparent; color: var(--accent-dark); }
+
+      .progress { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 9px; }
+      .progress li { display: inline-flex; align-items: center; gap: 5px; }
+      .progress li + li::before { content: "›"; color: var(--line-strong); }
+      .progress .done { color: var(--ok); }
+      .progress .current { color: var(--clay); font-weight: 750; }
+      .after-note { margin: 12px 0 0 3px; font-size: 10px; line-height: 1.55; }
+
+      .summary-card {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--line);
+      }
+      .summary-card div { padding: 12px 13px; background: var(--surface); }
+      .summary-card span { display: block; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+      .summary-card strong { display: block; margin-top: 4px; color: var(--ink); font-size: 11px; font-weight: 700; }
+
+      .empty-card {
+        padding: 29px 26px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--surface);
+        box-shadow: var(--soft-shadow);
+      }
+      .empty-card .empty-icon {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        margin-bottom: 15px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+      }
+      .empty-card .empty-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .empty-card > .status { margin-bottom: 11px; }
+      .empty-card h3 { margin-bottom: 7px; font-size: 27px; }
+      .empty-card p { max-width: 520px; margin-bottom: 15px; font-size: 11px; line-height: 1.6; }
+      .quiet-footer { margin: 18px 0 0; color: var(--muted); font-size: 10px; }
+
+      .task-list { display: grid; gap: 8px; }
+      .task-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 15px;
+        align-items: center;
+        padding: 13px 14px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--surface);
+      }
+      .task-row h4 { margin: 0; font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: 0; }
+      .task-row p { margin: 3px 0 0; font-size: 9px; }
+      .task-row .row-action { display: flex; align-items: center; gap: 8px; }
+      .task-row .row-action .status { white-space: nowrap; }
+
+      .system-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 18px;
+        align-items: center;
+        padding: 15px 16px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--surface-2);
+      }
+      .system-card h4 { margin: 0 0 4px; font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .system-card p { margin: 0; font-size: 9px; }
+      .system-card code { font-family: var(--mono); font-size: 9px; }
+      .system-card .status { justify-self: start; }
+
+      .preview-caption { display: flex; justify-content: space-between; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 10px; }
+
+      .annotation-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 13px; }
+      .annotation {
+        padding: 13px 14px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: rgb(255 253 248 / 76%);
+      }
+      .annotation span { display: block; margin-bottom: 7px; color: var(--clay); font-family: var(--mono); font-size: 9px; }
+      .annotation strong { display: block; margin-bottom: 4px; color: var(--ink); font-size: 11px; }
+      .annotation p { margin: 0; font-size: 10px; line-height: 1.55; }
+
+      .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+      .role-table { width: 100%; min-width: 680px; border-collapse: collapse; background: var(--surface); font-size: 12px; }
+      .role-table th, .role-table td { padding: 12px 13px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .role-table th { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .role-table td:first-child { color: var(--ink); font-weight: 750; white-space: nowrap; }
+      .role-table td { color: var(--ink-3); }
+      .role-table tr:first-child td { border-top: 0; }
+
+      .decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .decision-card { padding: 18px 19px; border: 1px solid var(--line); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .decision-card h3 { margin-bottom: 7px; font-size: 19px; }
+      .decision-card p { margin-bottom: 0; font-size: 12px; line-height: 1.65; }
+      .decision-card strong { color: var(--ink); }
+      .decision-card .tag { display: inline-flex; margin-bottom: 10px; padding: 3px 6px; border-radius: 3px; background: var(--accent-soft); color: var(--accent-dark); font-size: 8px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+
+      .build-note {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, .4fr);
+        gap: 25px;
+        padding: 22px 24px;
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--accent);
+        border-radius: 6px;
+        background: var(--surface);
+      }
+      .build-note h3 { font-size: 23px; }
+      .build-note p { margin-bottom: 0; font-size: 12px; line-height: 1.65; }
+      .build-note ul { margin: 0; padding: 0 0 0 17px; color: var(--muted); font-size: 12px; line-height: 1.65; }
+
+      .doc-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 22px 0 0;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      @media (max-width: 980px) {
+        .cover { grid-template-columns: 1fr; gap: 26px; }
+        .anatomy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .annotation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .build-note { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 28px, 1240px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 10px; }
+        .anatomy, .decision-grid { grid-template-columns: 1fr; }
+        .preview-wrap { padding: 12px; }
+        .preview-stage { padding: 12px; }
+        .annotation-grid { grid-template-columns: 1fr; }
+        .role-table { font-size: 11px; }
+        .doc-footer { flex-direction: column; }
+      }
+
+      /* Mobile app preview. */
+      .preview-stage[data-viewport="mobile"] .app-frame {
+        width: 390px;
+        min-width: 390px;
+        min-height: 700px;
+        grid-template-columns: 1fr;
+        border-radius: 18px;
+      }
+      .preview-stage[data-viewport="mobile"] .app-sidebar { display: none !important; }
+      .preview-stage[data-viewport="mobile"] .app-topbar { padding: 0 16px; }
+      .preview-stage[data-viewport="mobile"] .breadcrumb { display: none; }
+      .preview-stage[data-viewport="mobile"] .mobile-menu {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: transparent;
+        color: var(--ink);
+        font-size: 15px;
+      }
+      .preview-stage[data-viewport="mobile"] .mobile-brand {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--ink);
+        font-size: 10px;
+        font-weight: 800;
+        text-decoration: none;
+      }
+      .preview-stage[data-viewport="mobile"] .mobile-brand .upc-logo { width: 24px; height: 24px; }
+      .preview-stage[data-viewport="mobile"] .topbar-meta .account-name,
+      .preview-stage[data-viewport="mobile"] .topbar-meta .role-chip { display: none; }
+      .preview-stage[data-viewport="mobile"] .screen-wrap { padding: 22px 17px 25px; }
+      .preview-stage[data-viewport="mobile"] .greeting { font-size: 27px; }
+      .preview-stage[data-viewport="mobile"] .action-card { grid-template-columns: 1fr; gap: 14px; }
+      .preview-stage[data-viewport="mobile"] .action-side { justify-items: stretch; min-width: 0; }
+      .preview-stage[data-viewport="mobile"] .action-side .button { min-height: 44px; }
+      .preview-stage[data-viewport="mobile"] .action-side .status { justify-self: start; }
+      .preview-stage[data-viewport="mobile"] .summary-card { grid-template-columns: 1fr; }
+      .preview-stage[data-viewport="mobile"] .task-row { grid-template-columns: 1fr; gap: 9px; }
+      .preview-stage[data-viewport="mobile"] .task-row .row-action { justify-content: space-between; }
+      .preview-stage[data-viewport="mobile"] .task-row .row-action .button { min-height: 44px; }
+      .preview-stage[data-viewport="mobile"] .system-card { grid-template-columns: 1fr; }
+    </style>
+  </head>
+  <body>
+    <div class="revision-legend">
+      <mark class="revision">New document.</mark>
+      This proposal explores the information architecture of the post-login home. It is a static discussion artifact, not a production page. The preview UI is shown in Catalan; production copy would be localised.
+    </div>
+
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <div>
+            OficinaTFE
+            <small>UPC Manresa</small>
+          </div>
+        </div>
+        <div class="proposal-pill"><i></i> Home proposal · v1</div>
+      </header>
+
+      <main>
+        <section class="cover">
+          <div>
+            <p class="eyebrow">Information architecture · Home</p>
+            <h1>Start from the next action, not the org chart.</h1>
+            <p class="lede">
+              The home page should remain the first stop after sign-in, but stop being a role description.
+              It should answer one question: <strong>what needs my attention now?</strong>
+              Context, shortcuts and system health come only after that.
+            </p>
+          </div>
+          <aside class="cover-note">
+            <strong>Proposal in one line</strong>
+            <p>
+              Keep the existing shell and navigation. Replace the current role intro and runtime cards with a
+              small, role-aware action inbox, followed by the current TFE context.
+            </p>
+            <div class="decision">No new navigation pattern</div>
+          </aside>
+        </section>
+
+        <section class="metrics" aria-label="Proposal summary">
+          <div class="metric">
+            <span>Primary unit</span>
+            <strong>1 action</strong>
+            <small>per card, with one clear next step</small>
+          </div>
+          <div class="metric">
+            <span>Page layers</span>
+            <strong>3 + 1</strong>
+            <small>action, context, next step, system</small>
+          </div>
+          <div class="metric">
+            <span>Role states</span>
+            <strong>8</strong>
+            <small>including empty and waiting states</small>
+          </div>
+          <div class="metric">
+            <span>Operational dashboards</span>
+            <strong>0</strong>
+            <small>no KPI wall on the home page</small>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="anatomy-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">01 · Anatomy</p>
+              <h2 id="anatomy-title">Three layers, in this order</h2>
+              <p>
+                The page should not repeat navigation. Each layer has a different job. If a role has no pending
+                action, the first layer becomes an honest empty state rather than disappearing.
+              </p>
+            </div>
+            <span class="section-number">Home / layout</span>
+          </div>
+          <div class="anatomy">
+            <article class="anatomy-card">
+              <span>01</span>
+              <h3>Action</h3>
+              <p>What requires the user's decision or confirmation now. One primary action per card.</p>
+            </article>
+            <article class="anatomy-card">
+              <span>02</span>
+              <h3>Context</h3>
+              <p>The minimum state of the current thesis or request needed to understand the action.</p>
+            </article>
+            <article class="anatomy-card">
+              <span>03</span>
+              <h3>Next step</h3>
+              <p>What the user can do when nothing is pending. This is the only place for a quiet shortcut.</p>
+            </article>
+            <article class="anatomy-card">
+              <span>04</span>
+              <h3>System</h3>
+              <p>Runtime health and versions remain secondary, behind a link, for superusers only.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="preview-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">02 · Interactive preview</p>
+              <h2 id="preview-title">One home, eight honest states</h2>
+              <p>
+                Switch roles and viewport to test the hierarchy. The content changes; the page anatomy does not.
+                The shell is shown schematically; role-specific navigation stays as it is in the application.
+              </p>
+            </div>
+            <span class="section-number">Preview / desktop + mobile</span>
+          </div>
+
+          <div class="preview-wrap">
+            <div class="preview-toolbar">
+              <div class="scenario-tabs" role="tablist" aria-label="Preview role and state">
+                <button type="button" role="tab" aria-selected="true" data-scenario-button="student-pending">Estudiant · acord</button>
+                <button type="button" role="tab" aria-selected="false" data-scenario-button="student-waiting">Estudiant · en espera</button>
+                <button type="button" role="tab" aria-selected="false" data-scenario-button="student-new">Estudiant · sense TFE</button>
+                <button type="button" role="tab" aria-selected="false" data-scenario-button="student-clear">Estudiant · al dia</button>
+                <button type="button" role="tab" aria-selected="false" data-scenario-button="teacher">Professorat</button>
+                <button type="button" role="tab" aria-selected="false" data-scenario-button="vice">Vicerectorat</button>
+                <button type="button" role="tab" aria-selected="false" data-scenario-button="registrar">Secretaria</button>
+                <button type="button" role="tab" aria-selected="false" data-scenario-button="admin">Administració</button>
+              </div>
+              <div class="viewport-tabs" role="group" aria-label="Preview viewport">
+                <button type="button" aria-selected="true" data-viewport-button="desktop">Escriptori</button>
+                <button type="button" aria-selected="false" data-viewport-button="mobile">Mòbil</button>
+              </div>
+            </div>
+
+            <div class="preview-label">
+              <span id="previewName">Estudiant · acord pendent</span>
+              <span>Inici / <span id="viewportSize">1440 PX</span></span>
+            </div>
+
+            <div class="preview-stage" id="previewStage" data-viewport="desktop">
+              <div class="app-frame" id="appFrame" lang="ca" data-role="student" data-scenario="student-pending">
+                <aside class="app-sidebar rail-student" aria-label="Navegació de l'estudiant">
+                  <a class="rail-logo" href="#" aria-label="OficinaTFE">
+                    <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+                  </a>
+                  <nav class="rail-icons" aria-label="Navegació principal">
+                    <a class="rail-icon is-active" href="#" aria-label="Inici" title="Inici">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+                    </a>
+                    <a class="rail-icon" href="#" aria-label="TFE" title="TFE">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 4v16"/></svg>
+                    </a>
+                    <a class="rail-icon" href="#" aria-label="Les meves sol·licituds" title="Les meves sol·licituds">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg>
+                    </a>
+                    <a class="rail-icon" href="#" aria-label="Seguretat" title="Seguretat">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.3 2.8 8.2 7 10 4.2-1.8 7-5.7 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </a>
+                  </nav>
+                  <div class="rail-avatar js-avatar">MR</div>
+                </aside>
+
+                <aside class="app-sidebar rail-admin" aria-label="Navegació principal">
+                  <div class="app-brand">
+                    <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+                    <div>
+                      <strong>OficinaTFE</strong>
+                      <small>UPC Manresa</small>
+                    </div>
+                  </div>
+                  <nav class="app-nav" aria-label="Navegació principal">
+                    <a class="is-active" href="#" data-nav-id="home">Inici</a>
+                    <div class="nav-group" data-nav-group="tfe">
+                      <p class="nav-label">Oficina TFE</p>
+                      <a href="#" data-nav-id="topics">Temes</a>
+                      <a href="#" data-nav-id="requests">Sol·licituds</a>
+                    </div>
+                    <div class="nav-group" data-nav-group="work">
+                      <p class="nav-label">Secretaria</p>
+                      <a href="#" data-nav-id="confidentiality">Confidencialitat</a>
+                      <a href="#" data-nav-id="registrar">Registre</a>
+                    </div>
+                    <div class="nav-group" data-nav-group="admin">
+                      <p class="nav-label">Administració</p>
+                      <a href="#" data-nav-id="people">Persones</a>
+                      <a href="#" data-nav-id="reference">Referència</a>
+                      <a href="#" data-nav-id="outbox">Correu</a>
+                      <a href="#" data-nav-id="settings">Configuració</a>
+                    </div>
+                  </nav>
+                  <div class="sidebar-bottom">
+                    <a href="#">Seguretat</a>
+                    <div class="sidebar-user">
+                      <span class="avatar js-avatar">JS</span>
+                      <span class="js-account-name">Jordi Serra</span>
+                    </div>
+                  </div>
+                </aside>
+
+                <div class="app-main">
+                  <header class="app-topbar">
+                    <div class="topbar-leading">
+                      <button class="mobile-menu" type="button" aria-label="Obrir la navegació">☰</button>
+                      <a class="mobile-brand" href="#">
+                        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+                        <span>OficinaTFE</span>
+                      </a>
+                      <div class="breadcrumb">OficinaTFE <span aria-hidden="true">/</span> <strong>Inici</strong></div>
+                    </div>
+                    <div class="topbar-meta">
+                      <span class="account-name js-account-name">Marc Roca</span>
+                      <span class="role-chip" id="roleLabel">Estudiant</span>
+                      <span class="topbar-avatar js-avatar">MR</span>
+                    </div>
+                  </header>
+
+                  <div class="screen-wrap">
+                    <section class="scene is-active" data-scene="student-pending" aria-labelledby="student-pending-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="student-pending-greeting">Bon dia, Marc</p>
+                        <p class="intro-line">Teniu una acció pendent al vostre TFE.</p>
+                      </div>
+
+                      <section class="home-section" aria-labelledby="student-pending-actions">
+                        <div class="section-line">
+                          <h2 id="student-pending-actions">Pendent de la vostra acció</h2>
+                          <span class="count-badge">1</span>
+                        </div>
+                        <article class="action-card">
+                          <div>
+                            <div class="action-kicker"><span>Acord del treball</span><i aria-hidden="true"></i><span>MINF</span></div>
+                            <h3>Proves en IA</h3>
+                            <p>El director ja ha acceptat l'acord. Cal la vostra acceptació per enviar la inscripció a secretaria.</p>
+                            <ol class="progress" aria-label="Estat del treball">
+                              <li class="done">Sol·licitud acceptada</li>
+                              <li class="current">Acord pendent</li>
+                              <li>Inscripció</li>
+                            </ol>
+                          </div>
+                          <div class="action-side">
+                            <span class="status pending">Pendent de la vostra acceptació</span>
+                            <button class="button" type="button">Revisar i acceptar</button>
+                          </div>
+                        </article>
+                        <p class="after-note">Quan accepteu, la Secretaria rebrà la tasca d'inscripció. No cal cap altre pas.</p>
+                      </section>
+
+                      <section class="home-section" aria-labelledby="student-pending-context">
+                        <div class="section-line"><h2 id="student-pending-context">El meu TFE</h2></div>
+                        <div class="summary-card">
+                          <div><span>Modalitat</span><strong>A-Universitat</strong></div>
+                          <div><span>Titulació</span><strong>MINF</strong></div>
+                          <div><span>Direcció</span><strong>Jordi Serra</strong></div>
+                        </div>
+                      </section>
+                    </section>
+
+                    <section class="scene" data-scene="student-waiting" aria-labelledby="student-waiting-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="student-waiting-greeting">Bon dia, Marc</p>
+                        <p class="intro-line">No teniu cap acció pendent.</p>
+                      </div>
+                      <section class="empty-card" aria-labelledby="student-waiting-title">
+                        <span class="status pending">En espera de l'aprovador</span>
+                        <h3 id="student-waiting-title">Acord acceptat</h3>
+                        <p>Heu acceptat l'acord. El director encara ha de confirmar-lo abans que la Secretaria rebi la inscripció.</p>
+                        <button class="button secondary" type="button">Veure el treball</button>
+                      </section>
+                      <p class="quiet-footer">No heu de fer cap acció. Us avisarem quan l'acord estigui complet.</p>
+                    </section>
+
+                    <section class="scene" data-scene="student-new" aria-labelledby="student-new-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="student-new-greeting">Bon dia, Marc</p>
+                        <p class="intro-line">Encara no teniu cap TFE assignat.</p>
+                      </div>
+                      <section class="empty-card" aria-labelledby="student-new-title">
+                        <div class="empty-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 4v16"/></svg>
+                        </div>
+                        <h3 id="student-new-title">Trobeu el vostre tema</h3>
+                        <p>Consulteu els temes oberts per a la vostra titulació i envieu una sol·licitud al titular. Quan us assignin un tema, el treball apareixerà aquí.</p>
+                        <button class="button" type="button">Explorar temes oberts</button>
+                      </section>
+                      <p class="quiet-footer">No teniu cap altra acció pendent.</p>
+                    </section>
+
+                    <section class="scene" data-scene="student-clear" aria-labelledby="student-clear-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="student-clear-greeting">Bon dia, Marc</p>
+                        <p class="intro-line">No teniu cap acció pendent.</p>
+                      </div>
+                      <section class="empty-card" aria-labelledby="student-clear-title">
+                        <div class="empty-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+                        </div>
+                        <h3 id="student-clear-title">Tot al dia</h3>
+                        <p>La inscripció del treball «Proves en IA» està confirmada. La Secretaria no espera cap acció de la vostra part.</p>
+                        <button class="button secondary" type="button">Veure el treball</button>
+                      </section>
+                      <p class="quiet-footer">Si necessiteu canviar alguna dada, contacteu amb la Secretaria.</p>
+                    </section>
+
+                    <section class="scene" data-scene="teacher" aria-labelledby="teacher-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="teacher-greeting">Bon dia, Jordi</p>
+                        <p class="intro-line">Teniu dues accions pendents relacionades amb els vostres temes.</p>
+                      </div>
+                      <section class="home-section" aria-labelledby="teacher-actions">
+                        <div class="section-line"><h2 id="teacher-actions">Pendent de la vostra acció</h2><span class="count-badge">2</span></div>
+                        <div class="task-list">
+                          <article class="task-row">
+                            <div>
+                              <h4>Sol·licitud de tema</h4>
+                              <p>Sistemes tolerants a fallades · Laia Ferrer · MINF · fa 2 h</p>
+                            </div>
+                            <div class="row-action">
+                              <span class="status pending">Pendent de decisió</span>
+                              <button class="button" type="button">Revisar sol·licitud</button>
+                            </div>
+                          </article>
+                          <article class="task-row">
+                            <div>
+                              <h4>Acord del treball</h4>
+                              <p>Proves en IA · Marc Roca · MINF</p>
+                            </div>
+                            <div class="row-action">
+                              <span class="status pending">Pendent de la vostra acceptació</span>
+                              <button class="button secondary" type="button">Revisar acord</button>
+                            </div>
+                          </article>
+                        </div>
+                      </section>
+                      <section class="home-section" aria-labelledby="teacher-context">
+                        <div class="section-line"><h2 id="teacher-context">Els vostres temes</h2></div>
+                        <div class="summary-card">
+                          <div><span>Oberts</span><strong>3 temes</strong></div>
+                          <div><span>Esborranys</span><strong>2 temes</strong></div>
+                          <div><span>Assignats</span><strong>1 tema</strong></div>
+                        </div>
+                        <p class="quiet-footer"><a href="#">Gestionar els meus temes</a> · Les tasques de revisió no apareixen aquí.</p>
+                      </section>
+                    </section>
+
+                    <section class="scene" data-scene="vice" aria-labelledby="vice-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="vice-greeting">Bon dia, Anna</p>
+                        <p class="intro-line">Teniu una sol·licitud de confidencialitat pendent.</p>
+                      </div>
+                      <section class="home-section" aria-labelledby="vice-actions">
+                        <div class="section-line"><h2 id="vice-actions">Pendent de la vostra acció</h2><span class="count-badge">1</span></div>
+                        <article class="action-card">
+                          <div>
+                            <div class="action-kicker"><span>Confidencialitat</span><i aria-hidden="true"></i><span>MINF</span></div>
+                            <h3>Un treball delicat per a la Indústria</h3>
+                            <p>Jordi Serra ha sol·licitat confidencialitat per al tema. Cal una decisió abans de publicar-lo.</p>
+                          </div>
+                          <div class="action-side">
+                            <span class="status pending">Pendent de decisió</span>
+                            <button class="button" type="button">Revisar sol·licitud</button>
+                          </div>
+                        </article>
+                      </section>
+                      <p class="quiet-footer">No hi ha cap altra acció pendent a la vostra cua.</p>
+                    </section>
+
+                    <section class="scene" data-scene="registrar" aria-labelledby="registrar-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="registrar-greeting">Bon dia, Clara</p>
+                        <p class="intro-line">Hi ha 3 inscripcions pendents de resultat.</p>
+                      </div>
+                      <section class="home-section" aria-labelledby="registrar-actions">
+                        <div class="section-line"><h2 id="registrar-actions">Pendent de la vostra acció</h2><span class="count-badge">3</span></div>
+                        <div class="task-list">
+                          <article class="task-row">
+                            <div>
+                              <h4>Proves en IA</h4>
+                              <p>Marc Roca · MINF · acord complet</p>
+                            </div>
+                            <div class="row-action">
+                              <span class="status pending">Pendent de confirmació</span>
+                              <button class="button" type="button">Registrar resultat</button>
+                            </div>
+                          </article>
+                          <article class="task-row">
+                            <div>
+                              <h4>Un treball mode B</h4>
+                              <p>Laura Vidal · GINF · acord complet</p>
+                            </div>
+                            <div class="row-action">
+                              <span class="status pending">Pendent de confirmació</span>
+                              <button class="button secondary" type="button">Registrar resultat</button>
+                            </div>
+                          </article>
+                        </div>
+                        <p class="quiet-footer">+ 1 tasca més a la cua de registre.</p>
+                      </section>
+                    </section>
+
+                    <section class="scene" data-scene="admin" aria-labelledby="admin-greeting">
+                      <div class="home-intro">
+                        <p class="greeting" id="admin-greeting">Bon dia</p>
+                        <p class="intro-line">No hi ha cap tasca de TFE pendent.</p>
+                      </div>
+                      <section class="empty-card" aria-labelledby="admin-clear-title">
+                        <div class="empty-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+                        </div>
+                        <h3 id="admin-clear-title">Tot al dia</h3>
+                        <p>No hi ha sol·licituds, inscripcions ni incidències que necessitin la vostra intervenció.</p>
+                      </section>
+                      <section class="home-section" aria-labelledby="admin-system">
+                        <div class="section-line"><h2 id="admin-system">Sistema</h2></div>
+                        <div class="system-card">
+                          <div>
+                            <h4>Servei operatiu</h4>
+                            <p>API i base de dades correctes · <code>0019_registrar_inscription</code></p>
+                          </div>
+                          <div class="row-action">
+                            <span class="status ok">Operatiu</span>
+                            <button class="button quiet" type="button">Veure estat</button>
+                          </div>
+                        </div>
+                      </section>
+                    </section>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-caption">
+              <span>Static prototype · controls switch role and viewport only.</span>
+              <span>8 states · desktop and mobile</span>
+            </div>
+
+            <div class="annotation-grid" aria-label="What to look at">
+              <article class="annotation">
+                <span>01</span>
+                <strong>Action first</strong>
+                <p>The pending task is visible without scrolling. Greeting is context, not a hero.</p>
+              </article>
+              <article class="annotation">
+                <span>02</span>
+                <strong>One primary action</strong>
+                <p>Each card has one clear button. Secondary routes are quiet and conditional.</p>
+              </article>
+              <article class="annotation">
+                <span>03</span>
+                <strong>Honest empty state</strong>
+                <p>No pending action becomes a useful next step, not a row of decorative metrics.</p>
+              </article>
+              <article class="annotation">
+                <span>04</span>
+                <strong>System is secondary</strong>
+                <p>Health and schema revision are a small superuser-only footer, not the home page headline.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="roles-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">03 · Role map</p>
+              <h2 id="roles-title">The same question for every role</h2>
+              <p>
+                Home does not need a separate dashboard per role. It needs a different answer to the same
+                question: what is the next state-changing action?
+              </p>
+            </div>
+            <span class="section-number">Home / content</span>
+          </div>
+          <div class="table-scroll">
+          <table class="role-table">
+            <thead>
+              <tr>
+                <th scope="col">Role</th>
+                <th scope="col">Action shown</th>
+                <th scope="col">Context shown</th>
+                <th scope="col">When nothing is pending</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Student</td>
+                <td>Accept agreement, review request decision, complete registration follow-up.</td>
+                <td>Current thesis title, status, degree, modality, supervision.</td>
+                <td>“Tot al dia” plus a link to the inscribed thesis or open topics.</td>
+              </tr>
+              <tr>
+                <td>Teacher</td>
+                <td>Decide requests, accept the agreement, request confidentiality.</td>
+                <td>Owned topics, draft/open/assigned counts, recent requests.</td>
+                <td>“No actions pending” plus a quiet link to manage topics.</td>
+              </tr>
+              <tr>
+                <td>Vice-dean</td>
+                <td>Decide confidentiality requests.</td>
+                <td>Topic, owner, reason and current confidentiality state.</td>
+                <td>“No confidentiality decisions pending.”</td>
+              </tr>
+              <tr>
+                <td>Registrar</td>
+                <td>Record inscription outcomes and corrections.</td>
+                <td>Task count, thesis, student, degree, agreement complete.</td>
+                <td>“No registration tasks pending.”</td>
+              </tr>
+              <tr>
+                <td>Administration</td>
+                <td>Only real incidents or approval work.</td>
+                <td>Nothing routine; operational status is secondary.</td>
+                <td>“Tot al dia” plus a small system status link for superusers.</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="decisions-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">04 · Details to decide</p>
+              <h2 id="decisions-title">Questions for the review</h2>
+              <p>These are the details worth settling before implementation.</p>
+            </div>
+            <span class="section-number">Open / discussion</span>
+          </div>
+          <div class="decision-grid">
+            <article class="decision-card">
+              <span class="tag">Volume</span>
+              <h3>How many actions?</h3>
+              <p><strong>Proposal:</strong> show up to three actionable items, then a count and a link to the full queue. Do not turn the home page into a second inbox for long lists.</p>
+            </article>
+            <article class="decision-card">
+              <span class="tag">Multi-role</span>
+              <h3>Combine or switch?</h3>
+              <p><strong>Proposal:</strong> combine tasks across workspaces with a role label, ordered by urgency. Keep the workspace switcher only when it changes the context of the page, not to hide pending work.</p>
+            </article>
+            <article class="decision-card">
+              <span class="tag">Waiting</span>
+              <h3>Are waiting states actions?</h3>
+              <p><strong>Proposal:</strong> no. “Waiting for the approver” is context, not a task. Only states that require the signed-in user to act belong in the first layer.</p>
+            </article>
+            <article class="decision-card">
+              <span class="tag">Teacher</span>
+              <h3>Do drafts appear?</h3>
+              <p><strong>Proposal:</strong> only when the teacher must do something, such as open a ready topic or fix a returned one. A private draft with no deadline is not a home-page action.</p>
+            </article>
+            <article class="decision-card">
+              <span class="tag">Admin</span>
+              <h3>Where does runtime status live?</h3>
+              <p><strong>Proposal:</strong> move the readiness and version cards to an administration/system page. At most, leave a quiet “Sistema operatiu” link for superusers on home.</p>
+            </article>
+            <article class="decision-card">
+              <span class="tag">History</span>
+              <h3>Show recent activity?</h3>
+              <p><strong>Proposal:</strong> omit it in Phase 1. Completed work can be reached through the thesis or request; a recent-activity feed would compete with the next action.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="build-title">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">05 · Implementation note</p>
+              <h2 id="build-title">A small change, not a new subsystem</h2>
+            </div>
+            <span class="section-number">Build / Phase 1</span>
+          </div>
+          <div class="build-note">
+            <div>
+              <h3>Start with the role switch, not a new aggregate.</h3>
+              <p>
+                The first implementation can derive the home summary from the existing role-filtered list
+                endpoints. If the page starts making too many requests, introduce a small authenticated
+                summary endpoint later. Do not add analytics, activity feeds, or a second notification system
+                for this page.
+              </p>
+            </div>
+            <ul>
+              <li>Update the stale role descriptions and remove the Phase 0 copy.</li>
+              <li>Remove the runtime cards from the general home; keep a superuser-only system link.</li>
+              <li>Add the action and empty states role by role.</li>
+              <li>Cover pending, waiting and no-action states in frontend tests.</li>
+              <li>Verify at 390 px and 1440 px with the shared shell.</li>
+            </ul>
+          </div>
+        </section>
+
+        <footer class="doc-footer">
+          <span>OficinaTFE · Home action landing proposal</span>
+          <span>Static discussion artifact · 2026-11-04</span>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      const scenarios = {
+        "student-pending": { role: "student", label: "Estudiant", name: "Marc Roca", initials: "MR", title: "Estudiant · acord pendent", nav: [] },
+        "student-waiting": { role: "student", label: "Estudiant", name: "Marc Roca", initials: "MR", title: "Estudiant · en espera", nav: [] },
+        "student-new": { role: "student", label: "Estudiant", name: "Marc Roca", initials: "MR", title: "Estudiant · sense TFE", nav: [] },
+        "student-clear": { role: "student", label: "Estudiant", name: "Marc Roca", initials: "MR", title: "Estudiant · al dia", nav: [] },
+        "teacher": { role: "staff", label: "Professorat", name: "Jordi Serra", initials: "JS", title: "Professorat · accions pendents", nav: ["home", "topics", "requests"] },
+        "vice": { role: "staff", label: "Vicerectorat", name: "Anna Puig", initials: "AP", title: "Vicerectorat · confidencialitat", nav: ["home", "topics", "requests", "confidentiality"] },
+        "registrar": { role: "staff", label: "Secretaria", name: "Clara Soler", initials: "CS", title: "Secretaria · inscripcions", nav: ["home", "topics", "requests", "registrar"] },
+        "admin": { role: "staff", label: "Administració", name: "Sistema", initials: "SA", title: "Administració · cap acció pendent", nav: ["home", "topics", "requests", "confidentiality", "registrar", "people", "reference", "outbox", "settings"] }
+      };
+
+      const frame = document.getElementById("appFrame");
+      const stage = document.getElementById("previewStage");
+      const roleLabel = document.getElementById("roleLabel");
+      const previewName = document.getElementById("previewName");
+      const viewportSize = document.getElementById("viewportSize");
+      const scenarioButtons = Array.from(document.querySelectorAll("[data-scenario-button]"));
+      const viewportButtons = Array.from(document.querySelectorAll("[data-viewport-button]"));
+
+      function renderScenario(name) {
+        const config = scenarios[name];
+        frame.dataset.role = config.role;
+        frame.dataset.scenario = name;
+        roleLabel.textContent = config.label;
+        previewName.textContent = config.title;
+
+        document.querySelectorAll(".scene").forEach((scene) => {
+          scene.classList.toggle("is-active", scene.dataset.scene === name);
+        });
+
+        document.querySelectorAll("[data-nav-id]").forEach((item) => {
+          item.hidden = !config.nav.includes(item.dataset.navId);
+        });
+        document.querySelectorAll("[data-nav-group]").forEach((group) => {
+          group.hidden = !group.querySelector("[data-nav-id]:not([hidden])");
+        });
+
+        document.querySelectorAll(".js-avatar").forEach((avatar) => {
+          avatar.textContent = config.initials;
+        });
+        document.querySelectorAll(".js-account-name").forEach((account) => {
+          account.textContent = config.name;
+        });
+
+        scenarioButtons.forEach((button) => {
+          button.setAttribute("aria-selected", String(button.dataset.scenarioButton === name));
+        });
+      }
+
+      scenarioButtons.forEach((button) => {
+        button.addEventListener("click", () => renderScenario(button.dataset.scenarioButton));
+      });
+
+      viewportButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          stage.dataset.viewport = button.dataset.viewportButton;
+          viewportSize.textContent =
+            button.dataset.viewportButton === "mobile" ? "390 PX" : "1440 PX";
+          viewportButtons.forEach((candidate) => {
+            candidate.setAttribute("aria-selected", String(candidate === button));
+          });
+        });
+      });
+
+      renderScenario("student-pending");
+    </script>
+  </body>
+</html>

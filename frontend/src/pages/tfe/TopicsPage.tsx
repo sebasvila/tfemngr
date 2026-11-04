@@ -625,6 +625,9 @@ function StudentTopics() {
   const topics = topicsQuery.data?.items ?? [];
   const requests: TopicRequest[] = requestsQuery.data?.items ?? [];
   const pending = requests.find((request) => request.status === "PENDING");
+  const assigned = requests.find(
+    (request) => request.status === "ACCEPTED" && request.thesis_id !== null,
+  );
   const requestedTopics = new Set(requests.map((request) => request.topic_id));
 
   async function requestTopic(topic: Topic) {
@@ -664,6 +667,12 @@ function StudentTopics() {
         ) : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         {pending ? <p className="panel-note">{t("tfe.student.pendingRequest")}</p> : null}
+        {assigned?.thesis_id ? (
+          <p className="panel-note">
+            {t("tfe.student.thesisReady")}{" "}
+            <Link to={`/theses/${assigned.thesis_id}`}>{t("tfe.student.openThesis")}</Link>
+          </p>
+        ) : null}
         {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {!topicsQuery.isPending && topics.length === 0 ? (
           <p className="empty-state">{t("tfe.student.empty")}</p>

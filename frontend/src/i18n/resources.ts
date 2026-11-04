@@ -966,6 +966,8 @@ export const english = {
   "tfe.student.requestFailed": "We could not send the topic request. Refresh the list and try again.",
   "tfe.student.requestsTitle": "My requests",
   "tfe.student.openThesis": "Open thesis",
+  "tfe.student.thesisReady":
+    "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
   "tfe.requests.kicker": "Topic requests",
   "tfe.requests.teacherTitle": "Request inbox",
   "tfe.requests.teacherLede": "Accept or reject requests for the topics you own.",
@@ -2034,6 +2036,8 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.student.requestFailed": "No s'ha pogut enviar la sol·licitud. Actualitzeu la llista i torneu-ho a provar.",
   "tfe.student.requestsTitle": "Les meves sol·licituds",
   "tfe.student.openThesis": "Obrir treball",
+  "tfe.student.thesisReady":
+    "S'ha creat un treball en esborrany a partir del tema assignat. Reviseu i accepteu l'acord.",
   "tfe.requests.kicker": "Sol·licituds de tema",
   "tfe.requests.teacherTitle": "Safata de sol·licituds",
   "tfe.requests.teacherLede": "Accepteu o rebutgeu les sol·licituds dels temes que poseïu.",

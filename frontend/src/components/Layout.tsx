@@ -138,6 +138,7 @@ export function Layout() {
     session?.user.roles.some((role) => role === "TEACHER" || role === "STUDENT"),
   );
   const teacherWorkspace = Boolean(session?.user.roles.includes("TEACHER"));
+  const requestsLabel = teacherWorkspace ? t("nav.requests") : t("tfe.student.requestsTitle");
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
   const compact = Boolean(session && !foundationReader);
@@ -165,14 +166,11 @@ export function Layout() {
             {compact ? <CompactNavIcon name="topics" /> : null}
             <span>{t("nav.topics")}</span>
           </NavLink>
+          <NavLink to="/requests" className={navLink} title={compact ? requestsLabel : undefined}>
+            {compact ? <CompactNavIcon name="requests" /> : null}
+            <span>{requestsLabel}</span>
+          </NavLink>
         </>
-      ) : null}
-
-      {fullSession && teacherWorkspace ? (
-        <NavLink to="/requests" className={navLink} title={compact ? t("nav.requests") : undefined}>
-          {compact ? <CompactNavIcon name="requests" /> : null}
-          <span>{t("nav.requests")}</span>
-        </NavLink>
       ) : null}
 
       {fullSession && viceDean ? (

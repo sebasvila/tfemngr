@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,9 +128,62 @@ describe("TFE workspace screens", () => {
 
     expect(await screen.findByRole("heading", { name: "Open topics" })).toBeInTheDocument();
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    const primaryNav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(primaryNav).getByRole("link", { name: "My requests" })).toHaveAttribute(
+      "href",
+      "/requests",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Request topic" }));
     await waitFor(() => expect(requested).toBe(true));
     expect(await screen.findByText("Request sent to the topic owner.")).toBeInTheDocument();
+  });
+
+  it("links the assigned thesis from the student workspace", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-1",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "ACCEPTED",
+              thesis_id: "thesis-1",
+              version: 2,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("link", { name: "Open thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-1",
+    );
+    expect(
+      screen.getByText(
+        "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
+      ),
+    ).toBeInTheDocument();
   });
 });
 

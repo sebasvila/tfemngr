@@ -228,6 +228,59 @@ describe("TFE workspace screens", () => {
     expect(within(dialog).getByText("second point").tagName).toBe("LI");
   });
 
+  it("labels topic supervisors by academic role", async () => {
+    const advisorTopic = {
+      ...topic,
+      id: "topic-a",
+      title: "Advisor topic",
+      coadvisor: {
+        teacher_id: "teacher-2",
+        external_person_id: null,
+        display_name: "Co Teacher",
+        organisation: null,
+      },
+    };
+    const tutorTopic = {
+      ...topic,
+      id: "topic-b",
+      title: "Tutor topic",
+      modality: "B",
+      coadvisor: null,
+      external_advisor: {
+        external_person_id: "external-1",
+        display_name: "Elena Bosch",
+        organisation: "ACME",
+        email: "elena@example.com",
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({
+          items: [advisorTopic, tutorTopic],
+          total: 2,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByText("Advisor: Terry Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Co-advisor: Co Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Tutor: Terry Teacher")).toBeInTheDocument();
+    expect(screen.getByText("External advisor: Elena Bosch")).toBeInTheDocument();
+    expect(screen.queryByText(/Owner:/)).not.toBeInTheDocument();
+  });
+
   it("keeps single and double degree offerings mutually exclusive", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);

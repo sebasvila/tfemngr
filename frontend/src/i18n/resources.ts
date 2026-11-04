@@ -954,7 +954,6 @@ export const english = {
   "tfe.column.confidentiality": "Confidentiality",
   "tfe.modality.A": "A-University",
   "tfe.modality.B": "B-Collaborating entity",
-  "tfe.topic.owner": "Owner: {{name}}",
   "tfe.topic.lastInterest": "Last interest: {{date}}",
   "tfe.topic.noConfidentiality": "Not confidential",
   "tfe.topic.assigned": "Assigned to a thesis",
@@ -1074,6 +1073,7 @@ export const english = {
   "tfe.supervisor.ADVISOR": "Advisor",
   "tfe.supervisor.CO_ADVISOR": "Co-advisor",
   "tfe.supervisor.TUTOR": "Tutor",
+  "tfe.supervisor.EXTERNAL_ADVISOR": "External advisor",
 
   "tfe.registrar.kicker": "Registrar's Office",
   "tfe.registrar.title": "Inscription tasks",
@@ -2090,7 +2090,6 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.column.confidentiality": "Confidencialitat",
   "tfe.modality.A": "A-Universitat",
   "tfe.modality.B": "B-Entitat col·laboradora",
-  "tfe.topic.owner": "Titular: {{name}}",
   "tfe.topic.lastInterest": "Darrer interès: {{date}}",
   "tfe.topic.noConfidentiality": "No confidencial",
   "tfe.topic.assigned": "Assignat a un treball",
@@ -2210,6 +2209,7 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.supervisor.ADVISOR": "Director",
   "tfe.supervisor.CO_ADVISOR": "Codirector",
   "tfe.supervisor.TUTOR": "Tutor",
+  "tfe.supervisor.EXTERNAL_ADVISOR": "Director extern",
 
   "tfe.registrar.kicker": "Secretaria acadèmica",
   "tfe.registrar.title": "Tasques d'inscripció",

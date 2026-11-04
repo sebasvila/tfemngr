@@ -421,6 +421,38 @@ function ConfidentialityDrawer({
   );
 }
 
+function TopicSupervisors({ topic }: { topic: Topic }) {
+  const { t } = useI18n();
+  const lines =
+    topic.modality === "B"
+      ? [
+          { label: t("tfe.supervisor.TUTOR"), name: topic.owner_name },
+          ...(topic.external_advisor
+            ? [
+                {
+                  label: t("tfe.supervisor.EXTERNAL_ADVISOR"),
+                  name: topic.external_advisor.display_name,
+                },
+              ]
+            : []),
+        ]
+      : [
+          { label: t("tfe.supervisor.ADVISOR"), name: topic.owner_name },
+          ...(topic.coadvisor
+            ? [{ label: t("tfe.supervisor.CO_ADVISOR"), name: topic.coadvisor.display_name }]
+            : []),
+        ];
+  return (
+    <>
+      {lines.map((line) => (
+        <span className="cell-subtitle" key={line.label}>
+          {line.label}: {line.name}
+        </span>
+      ))}
+    </>
+  );
+}
+
 function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void }) {
   const { t } = useI18n();
   useDrawerDismiss(onClose);
@@ -442,7 +474,7 @@ function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void 
           <div>
             <p className="panel-kicker">{t("tfe.abstract.kicker")}</p>
             <h2 id="topic-abstract-title">{topic.title}</h2>
-            <p>{t("tfe.topic.owner", { name: topic.owner_name })}</p>
+            <TopicSupervisors topic={topic} />
           </div>
           <button
             className="drawer-close"
@@ -564,9 +596,7 @@ function TeacherTopics() {
                 <tr key={topic.id}>
                   <td data-label={t("tfe.column.topic")}>
                     <strong>{topic.title}</strong>
-                    <span className="cell-subtitle">
-                      {t("tfe.topic.owner", { name: topic.owner_name })}
-                    </span>
+                    <TopicSupervisors topic={topic} />
                     {!isOwner ? (
                       <span className="cell-subtitle">{t("tfe.teacher.readOnly")}</span>
                     ) : null}
@@ -781,9 +811,7 @@ function StudentTopics() {
                 <tr key={topic.id}>
                   <td data-label={t("tfe.column.topic")}>
                     <strong>{topic.title}</strong>
-                    <span className="cell-subtitle">
-                      {t("tfe.topic.owner", { name: topic.owner_name })}
-                    </span>
+                    <TopicSupervisors topic={topic} />
                     <button
                       className="abstract-preview"
                       type="button"

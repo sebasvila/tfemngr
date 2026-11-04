@@ -1305,7 +1305,7 @@ code { font-family: var(--mono); }
   backdrop-filter: blur(12px);
 }
 .topbar-leading { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.breadcrumb { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.breadcrumb { display: flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .breadcrumb i { font-style: normal; color: var(--line-strong); }
 .breadcrumb strong { color: var(--ink); font-weight: 700; }
 .topbar-title { margin: 0; font-family: var(--serif); font-size: 1.05rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.1; }

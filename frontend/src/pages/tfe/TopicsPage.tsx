@@ -6,6 +6,8 @@ import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { MarkdownText } from "../../components/MarkdownText";
+import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useDrawerDismiss } from "../../components/useDrawerDismiss";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -185,7 +187,14 @@ function TopicFormDrawer({
                 onChange={(event) => setField("abstract", event.target.value)}
                 required
               />
+              <small className="field-help">{t("tfe.form.abstractHint")}</small>
             </label>
+            {values.abstract.trim() ? (
+              <div className="abstract-form-preview">
+                <p className="drawer-section-title">{t("tfe.form.abstractPreview")}</p>
+                <MarkdownText source={values.abstract} />
+              </div>
+            ) : null}
             <div className="form-grid">
               <label>
                 <span>{t("tfe.form.modality")}</span>
@@ -412,6 +421,46 @@ function ConfidentialityDrawer({
   );
 }
 
+function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void }) {
+  const { t } = useI18n();
+  useDrawerDismiss(onClose);
+  return (
+    <div className="drawer-layer">
+      <button
+        className="drawer-scrim"
+        type="button"
+        aria-label={t("common.cancel")}
+        onClick={onClose}
+      />
+      <section
+        className="drawer drawer-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="topic-abstract-title"
+      >
+        <header className="drawer-head">
+          <div>
+            <p className="panel-kicker">{t("tfe.abstract.kicker")}</p>
+            <h2 id="topic-abstract-title">{topic.title}</h2>
+            <p>{t("tfe.topic.owner", { name: topic.owner_name })}</p>
+          </div>
+          <button
+            className="drawer-close"
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close")}
+          >
+            ×
+          </button>
+        </header>
+        <div className="drawer-body">
+          <MarkdownText source={topic.abstract} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function TeacherTopics() {
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
@@ -622,6 +671,7 @@ function StudentTopics() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [abstractTopic, setAbstractTopic] = useState<Topic | null>(null);
 
   const requestsQuery = useQuery({
     queryKey: ["tfe", "student-requests"],
@@ -734,7 +784,15 @@ function StudentTopics() {
                     <span className="cell-subtitle">
                       {t("tfe.topic.owner", { name: topic.owner_name })}
                     </span>
-                    <span className="cell-subtitle">{topic.abstract}</span>
+                    <button
+                      className="abstract-preview"
+                      type="button"
+                      aria-label={t("tfe.abstract.openNamed", { title: topic.title })}
+                      title={t("tfe.abstract.open")}
+                      onClick={() => setAbstractTopic(topic)}
+                    >
+                      {markdownExcerpt(topic.abstract)}
+                    </button>
                   </td>
                   <td data-label={t("tfe.column.modality")}>{t(`tfe.modality.${topic.modality}` as never)}</td>
                   <td data-label={t("tfe.column.degrees")}>
@@ -774,6 +832,9 @@ function StudentTopics() {
           </ResourceTable>
         ) : null}
       </section>
+      {abstractTopic ? (
+        <AbstractDrawer topic={abstractTopic} onClose={() => setAbstractTopic(null)} />
+      ) : null}
     </div>
   );
 }

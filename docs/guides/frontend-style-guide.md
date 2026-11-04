@@ -181,6 +181,19 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - <mark class="revision">Validation errors use the shared localized problem renderer. Do not render raw server detail, domain status names, or internal field identifiers as the primary message.</mark>
 - <mark class="revision">Do not render controls for actions that the current state or permissions make impossible. Show the current state and a short reason instead; keep backend validation as the final guard.</mark>
 
+<div class="revision">
+
+### Markdown content
+
+- Topic abstracts use a restricted Markdown subset: paragraphs, line breaks, bold, italic, lists, links, and inline code.
+- Raw HTML, images, headings, tables, and embedded content are not rendered.
+- Render through the shared `MarkdownText` component. Do not use `dangerouslySetInnerHTML` or add an HTML sanitizer bypass.
+- Links open in a new tab with `noopener noreferrer`.
+- In tables, show a short plain-text excerpt rather than a block of rendered Markdown. Clamp it to three lines and open the full rendered abstract in a drawer on click.
+- Forms that edit Markdown show a short format hint and a live rendered preview.
+
+</div>
+
 ### Drawers
 
 - Use a right-side drawer for an occasional create or edit task that would otherwise consume permanent page width.

@@ -187,6 +187,47 @@ describe("TFE workspace screens", () => {
     expect(await screen.findByText("Request sent to the topic owner.")).toBeInTheDocument();
   });
 
+  it("opens the full rendered abstract from the catalogue", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              ...topic,
+              abstract: "A **formatted** abstract.\n\n- first point\n- second point",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    const trigger = await screen.findByRole("button", {
+      name: "Open full abstract for Reliable systems",
+    });
+    expect(trigger).toHaveTextContent(
+      "A formatted abstract. first point second point",
+    );
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole("dialog", { name: "Reliable systems" });
+    expect(within(dialog).getByText("formatted").tagName).toBe("STRONG");
+    expect(within(dialog).getByText("first point").tagName).toBe("LI");
+    expect(within(dialog).getByText("second point").tagName).toBe("LI");
+  });
+
   it("keeps single and double degree offerings mutually exclusive", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
@@ -208,6 +249,10 @@ describe("TFE workspace screens", () => {
     await waitFor(() => expect(newTopic).toBeEnabled());
     fireEvent.click(newTopic);
     const dialog = await screen.findByRole("dialog", { name: "Create topic" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /Abstract/ }), {
+      target: { value: "**Important** abstract" },
+    });
+    expect(within(dialog).getByText("Important").tagName).toBe("STRONG");
     const single = within(dialog).getByRole("checkbox", {
       name: /GINFComputer engineering/,
     });

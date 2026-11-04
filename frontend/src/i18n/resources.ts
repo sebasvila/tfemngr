@@ -1017,20 +1017,15 @@ export const english = {
   "tfe.student.title": "Open topics",
   "tfe.student.lede": "Topics are filtered to your enrolled degree. A double-degree student sees only DDST topics.",
   "tfe.student.empty": "No open topics are available for your degree.",
-  "tfe.student.pendingRequest": "You already have an active request. Wait for the topic owner’s decision.",
   "tfe.student.request": "Request topic",
   "tfe.student.requesting": "Requesting…",
   "tfe.student.alreadyRequested": "Already requested",
   "tfe.student.requestSent": "Request sent to the topic owner.",
   "tfe.student.requestFailed": "We could not send the topic request. Refresh the list and try again.",
+  "tfe.student.loadFailed":
+    "We could not load your thesis requests. Refresh the page and try again.",
   "tfe.student.requestsTitle": "My requests",
   "tfe.student.openThesis": "Open thesis",
-  "tfe.student.thesisReady":
-    "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
-  "tfe.student.thesisAssigned":
-    "You have an assigned thesis. Open it to view its current status.",
-  "tfe.student.thesisInscribed":
-    "Your thesis is already inscribed. Open it to view the details.",
   "tfe.requests.kicker": "Topic requests",
   "tfe.requests.teacherTitle": "Request inbox",
   "tfe.requests.teacherLede": "Accept or reject requests for the topics you own.",
@@ -2151,20 +2146,15 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.student.title": "Temes oberts",
   "tfe.student.lede": "Els temes es filtren per la vostra titulació. L'estudiantat de doble grau només veu temes DDST.",
   "tfe.student.empty": "No hi ha temes oberts per a la vostra titulació.",
-  "tfe.student.pendingRequest": "Ja teniu una sol·licitud activa. Espereu la decisió del titular del tema.",
   "tfe.student.request": "Sol·licitar tema",
   "tfe.student.requesting": "Enviant…",
   "tfe.student.alreadyRequested": "Ja sol·licitat",
   "tfe.student.requestSent": "Sol·licitud enviada al titular del tema.",
   "tfe.student.requestFailed": "No s'ha pogut enviar la sol·licitud. Actualitzeu la llista i torneu-ho a provar.",
+  "tfe.student.loadFailed":
+    "No s'han pogut carregar les vostres sol·licituds. Actualitzeu la pàgina i torneu-ho a provar.",
   "tfe.student.requestsTitle": "Les meves sol·licituds",
   "tfe.student.openThesis": "Obrir treball",
-  "tfe.student.thesisReady":
-    "S'ha creat un treball en esborrany a partir del tema assignat. Reviseu i accepteu l'acord.",
-  "tfe.student.thesisAssigned":
-    "Teniu un treball assignat. Obriu-lo per consultar-ne l'estat actual.",
-  "tfe.student.thesisInscribed":
-    "El vostre treball ja està inscrit. Obriu-lo per consultar-ne els detalls.",
   "tfe.requests.kicker": "Sol·licituds de tema",
   "tfe.requests.teacherTitle": "Safata de sol·licituds",
   "tfe.requests.teacherLede": "Accepteu o rebutgeu les sol·licituds dels temes que poseïu.",

@@ -260,8 +260,11 @@ class ThesisService:
                         "topic_id",
                         "This topic is not offered to your degree.",
                     )
-                if repository.pending_request_for_student(session, student.id) is not None:
-                    raise _conflict("You already have an active topic request.")
+                active_request = repository.active_request_for_student(session, student.id)
+                if active_request is not None:
+                    raise _conflict(
+                        "You already have an active topic request or an assigned thesis."
+                    )
                 request = TopicRequest(
                     topic_id=topic.id,
                     student_id=student.id,

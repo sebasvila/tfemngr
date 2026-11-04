@@ -17,7 +17,7 @@ Phase 1 covers the implemented topics-and-theses workflow:
 
 - first-class single and double degrees, immutable base links, and computed double-degree credits;
 - topic lifecycle with offered-degree validation, optional co-advisor, modality B external advisor, and confidentiality approval before opening;
-- student catalogue filtered by enrolled degree, one pending request per student, and owner accept/reject;
+- student catalogue filtered by enrolled degree, one active request per student, assigned-thesis request blocking, and owner accept/reject;
 - draft thesis creation with immutable source-topic, degree/base/credit, content, and supervisor snapshots;
 - separate authenticated student and approver agreement acceptance;
 - registrar tasks, structured outcomes, idempotent confirmation, rejection, correction, and reconciliation handling;
@@ -31,8 +31,8 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 
 | Check | Result |
 |---|---|
-| Backend suite | <mark class="revision">122</mark> tests passing |
-| Frontend suite | <mark class="revision">59</mark> tests passing |
+| Backend suite | <mark class="revision">123</mark> tests passing |
+| Frontend suite | <mark class="revision">60</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |

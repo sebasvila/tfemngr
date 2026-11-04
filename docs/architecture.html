@@ -1555,7 +1555,7 @@ deploy/
 <li>Before opening, the owner may request confidentiality. The vice-dean reviews one of the three fixed reasons and the written justification. Approval is required before <code>OPEN</code>; rejection or withdrawal returns the topic to <code>DRAFT</code>. A substantive edit invalidates the approval.</li>
 <li>A modality B topic must already reference an active <code>ExternalPerson</code> advisor selected from the directory. The tutor owns the topic, is the approver, and remains the university-side supervisor; the external advisor has no account and no approval rights.</li>
 <li>The owner opens the topic. <code>OPEN</code> requires every offered degree and every base of an offered double degree to be active. Students see only open topics for their enrolled degree; a double-degree student sees only DDST topics for that double degree. A double-degree topic is never visible to either base.</li>
-<li>A student creates one <code>PENDING</code> <strong>topic request</strong> for an offered degree of an open topic. The catalogue filters by the student's active degree, one pending request per student is enforced, and a student/topic pair cannot be requested twice.</li>
+<li>A student creates one <code>PENDING</code> <strong>topic request</strong> for an offered degree of an open topic. The catalogue filters by the student's active degree. A student may hold only one active request (pending or accepted), a student/topic pair cannot be requested twice, and a student with an assigned thesis cannot request another topic.</li>
 <li>The topic owner accepts or rejects a pending request. Acceptance atomically:
 <ul>
 <li>marks the request accepted, cancels other pending requests for the topic, and sets the topic <code>ASSIGNED</code>;</li>
@@ -2137,7 +2137,7 @@ deploy/
 <tr class="odd">
 <td><code>STUDENT</code></td>
 <td>Student</td>
-<td><mark class="revision">Open topics for the enrolled degree, one pending request, thesis acceptance/status, later submission, result, and public information.</mark></td>
+<td><mark class="revision">Open topics for the enrolled degree, one active request, thesis acceptance/status, later submission, result, and public information.</mark></td>
 </tr>
 <tr class="even">
 <td>External</td>

@@ -138,7 +138,7 @@ describe("TFE workspace screens", () => {
     expect(await screen.findByText("Request sent to the topic owner.")).toBeInTheDocument();
   });
 
-  it("links the assigned thesis from the student workspace", async () => {
+  it("redirects an assigned student from open topics to the thesis", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
@@ -178,18 +178,14 @@ describe("TFE workspace screens", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
     render(<App router={router} />);
 
-    expect(await screen.findByRole("link", { name: "Open thesis" })).toHaveAttribute(
-      "href",
-      "/theses/thesis-1",
-    );
     expect(
-      await screen.findByText(
-        "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
-      ),
+      await screen.findByRole("heading", { name: "Reliable systems" }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Open topics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
 
-  it("does not describe an inscribed thesis as a draft awaiting acceptance", async () => {
+  it("redirects an inscribed student from open topics to the inscribed thesis", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
@@ -230,15 +226,49 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByText(
-        "Your thesis is already inscribed. Open it to view the details.",
-      ),
+      await screen.findByText("The Registrar's Office confirmed the inscription."),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText(
-        "A draft thesis has been created from your assigned topic. Review and accept the agreement.",
-      ),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Open topics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
+  });
+
+  it("redirects a student with a pending request from open topics to their requests", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-pending",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "PENDING",
+              thesis_id: null,
+              version: 1,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Open topics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
 });
 

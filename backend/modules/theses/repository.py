@@ -88,15 +88,20 @@ def thesis_supervisors(session: Session, thesis_id: str) -> list[ThesisSuperviso
     )
 
 
-def pending_request_for_student(
+def active_request_for_student(
     session: Session,
     student_id: str,
 ) -> TopicRequest | None:
     return session.scalar(
-        select(TopicRequest).where(
+        select(TopicRequest)
+        .where(
             TopicRequest.student_id == student_id,
-            TopicRequest.status == TopicRequestStatus.PENDING.value,
+            TopicRequest.status.in_(
+                [TopicRequestStatus.PENDING.value, TopicRequestStatus.ACCEPTED.value]
+            ),
         )
+        .order_by(TopicRequest.created_at.desc(), TopicRequest.id)
+        .limit(1)
     )
 
 

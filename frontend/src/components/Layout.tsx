@@ -1,6 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import { api } from "../api/client";
+import { unwrap } from "../api/request";
 import {
   canReadFoundation,
   canReadSettings,
@@ -139,6 +142,7 @@ export function Layout() {
     session?.user.roles.some((role) => role === "TEACHER" || role === "STUDENT"),
   );
   const teacherWorkspace = Boolean(session?.user.roles.includes("TEACHER"));
+  const studentWorkspace = Boolean(session?.user.roles.includes("STUDENT"));
   const requestsLabel = teacherWorkspace ? t("nav.requests") : t("tfe.student.requestsTitle");
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
@@ -148,6 +152,21 @@ export function Layout() {
     ? "nav.thesis"
     : PAGE_LABELS[location.pathname] ?? "nav.home";
   const accountLabel = session?.user.display_name ?? "";
+  const studentRequestsQuery = useQuery({
+    queryKey: ["tfe", "student-requests"],
+    enabled: Boolean(fullSession && studentWorkspace && !teacherWorkspace),
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/v1/topic-requests", {
+          params: { query: { workspace: "STUDENT", limit: 100, offset: 0 } },
+        }),
+      ),
+  });
+  const studentHasActiveRequest =
+    studentRequestsQuery.data?.items.some(
+      (request) => request.status === "PENDING" || request.status === "ACCEPTED",
+    ) ?? false;
+  const showTopicsNav = teacherWorkspace || !studentHasActiveRequest;
 
   const navLink = ({ isActive }: { isActive: boolean }) =>
     `nav-link${isActive ? " is-active" : ""}`;
@@ -163,10 +182,12 @@ export function Layout() {
       {fullSession && topicWorkspace ? (
         <>
           {!compact ? <p className="nav-group-label">{t("nav.tfeGroup")}</p> : null}
-          <NavLink to="/topics" className={navLink} title={compact ? t("nav.topics") : undefined}>
-            {compact ? <CompactNavIcon name="topics" /> : null}
-            <span>{t("nav.topics")}</span>
-          </NavLink>
+          {showTopicsNav ? (
+            <NavLink to="/topics" className={navLink} title={compact ? t("nav.topics") : undefined}>
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.topics")}</span>
+            </NavLink>
+          ) : null}
           <NavLink to="/requests" className={navLink} title={compact ? requestsLabel : undefined}>
             {compact ? <CompactNavIcon name="requests" /> : null}
             <span>{requestsLabel}</span>

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
@@ -12,13 +12,11 @@ import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
-import type { TranslationKey } from "../../i18n/resources";
 import { ResourceTable } from "../foundation/shared";
 
 type Topic = components["schemas"]["TopicRead"];
 type TopicFormOptions = components["schemas"]["TopicFormOptions"];
 type TopicRequest = components["schemas"]["TopicRequestRead"];
-type Thesis = components["schemas"]["ThesisRead"];
 type ConfidentialityReason = components["schemas"]["ConfidentialityReason"];
 type ThesisModality = components["schemas"]["ThesisModality"];
 
@@ -611,8 +609,22 @@ function StudentTopics() {
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const requestsQuery = useQuery({
+    queryKey: ["tfe", "student-requests"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/v1/topic-requests", {
+          params: { query: { workspace: "STUDENT", limit: 100, offset: 0 } },
+        }),
+      ),
+  });
+  const requests: TopicRequest[] = requestsQuery.data?.items ?? [];
+  const activeRequest = requests.find(
+    (request) => request.status === "PENDING" || request.status === "ACCEPTED",
+  );
   const topicsQuery = useQuery({
     queryKey: ["tfe", "student-topics"],
+    enabled: requestsQuery.isSuccess && !activeRequest,
     queryFn: async () =>
       unwrap(
         await api.GET("/api/v1/topics", {
@@ -620,39 +632,7 @@ function StudentTopics() {
         }),
       ),
   });
-  const requestsQuery = useQuery({
-    queryKey: ["tfe", "student-requests"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      ),
-  });
   const topics = topicsQuery.data?.items ?? [];
-  const requests: TopicRequest[] = requestsQuery.data?.items ?? [];
-  const pending = requests.find((request) => request.status === "PENDING");
-  const assigned = requests.find(
-    (request) => request.status === "ACCEPTED" && request.thesis_id !== null,
-  );
-  const assignedThesisId = assigned?.thesis_id ?? "";
-  const assignedThesisQuery = useQuery({
-    queryKey: ["tfe", "thesis", assignedThesisId],
-    enabled: Boolean(assignedThesisId),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/theses/{thesis_id}", {
-          params: { path: { thesis_id: assignedThesisId } },
-        }),
-      ),
-  });
-  const assignedThesis: Thesis | undefined = assignedThesisQuery.data;
-  const assignedNoticeKey: TranslationKey =
-    assignedThesis?.status === "DRAFT"
-      ? "tfe.student.thesisReady"
-      : assignedThesis?.status === "INSCRIBED"
-        ? "tfe.student.thesisInscribed"
-        : "tfe.student.thesisAssigned";
   const requestedTopics = new Set(requests.map((request) => request.topic_id));
 
   async function requestTopic(topic: Topic) {
@@ -674,6 +654,32 @@ function StudentTopics() {
     }
   }
 
+  if (requestsQuery.isPending) {
+    return (
+      <div className="page-stack">
+        <p className="loading-line">{t("common.loading")}</p>
+      </div>
+    );
+  }
+  if (requestsQuery.isError) {
+    return (
+      <div className="page-stack">
+        <ProblemAlert
+          error={requestsQuery.error}
+          message={t("tfe.student.loadFailed")}
+        />
+      </div>
+    );
+  }
+  if (activeRequest) {
+    return (
+      <Navigate
+        to={activeRequest.thesis_id ? `/theses/${activeRequest.thesis_id}` : "/requests"}
+        replace
+      />
+    );
+  }
+
   return (
     <div className="page-stack">
       <section className="panel">
@@ -691,13 +697,6 @@ function StudentTopics() {
           <ProblemAlert error={error} message={t("tfe.student.requestFailed")} />
         ) : null}
         {notice ? <p className="form-success">{notice}</p> : null}
-        {pending ? <p className="panel-note">{t("tfe.student.pendingRequest")}</p> : null}
-        {assigned?.thesis_id ? (
-          <p className="panel-note">
-            {t(assignedNoticeKey)}{" "}
-            <Link to={`/theses/${assigned.thesis_id}`}>{t("tfe.student.openThesis")}</Link>
-          </p>
-        ) : null}
         {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {!topicsQuery.isPending && topics.length === 0 ? (
           <p className="empty-state">{t("tfe.student.empty")}</p>
@@ -745,7 +744,7 @@ function StudentTopics() {
                     <button
                       className="button button-small"
                       type="button"
-                      disabled={Boolean(pending) || alreadyRequested || busyId === topic.id}
+                      disabled={alreadyRequested || busyId === topic.id}
                       onClick={() => void requestTopic(topic)}
                     >
                       {busyId === topic.id

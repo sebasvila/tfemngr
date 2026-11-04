@@ -568,6 +568,84 @@ def test_coadvisor_has_read_only_topic_access(
     assert ("coadvisor-topic-opened", owner_email) not in events
 
 
+def test_student_with_assigned_thesis_cannot_request_another_topic(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    teacher_email = "assigned.teacher@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-Assigned-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+    student_email = "assigned.student@example.com"
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Assigned-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        student.degree_id = degree_id
+        student.registrar_user_id = "REG-ASSIGNED-1"
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-Assigned-2026!Aa")
+        topic_ids: list[str] = []
+        for title in ("First assigned topic", "Second open topic"):
+            created = teacher_client.post(
+                "/api/v1/topics",
+                headers=csrf(teacher_client),
+                json={
+                    "title": title,
+                    "abstract": f"{title} abstract.",
+                    "modality": "A",
+                    "main_area_id": area_id,
+                    "degree_ids": [degree_id],
+                },
+            )
+            assert created.status_code == 201, created.text
+            topic_id = created.json()["id"]
+            topic_ids.append(topic_id)
+            opened = teacher_client.post(
+                f"/api/v1/topics/{topic_id}/open",
+                headers=csrf(teacher_client),
+            )
+            assert opened.status_code == 200, opened.text
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-Assigned-2026!Aa")
+        first = student_client.post(
+            f"/api/v1/topics/{topic_ids[0]}/requests",
+            headers=csrf(student_client),
+        )
+        assert first.status_code == 201, first.text
+        request_id = first.json()["id"]
+
+    with teacher_client:
+        accepted = teacher_client.post(
+            f"/api/v1/topic-requests/{request_id}/accept",
+            headers=csrf(teacher_client),
+        )
+        assert accepted.status_code == 200, accepted.text
+
+    with student_client:
+        second = student_client.post(
+            f"/api/v1/topics/{topic_ids[1]}/requests",
+            headers=csrf(student_client),
+        )
+        assert second.status_code == 409, second.text
+
+
 def test_double_degree_flow_reaches_registrar_inscription(
     superuser_client: tuple[TestClient, dict[str, str], str],
     database: Database,

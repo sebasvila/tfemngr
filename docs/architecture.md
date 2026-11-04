@@ -648,7 +648,7 @@ with the weights summing to 100%. Numeric scores are two-decimal values; final n
 2. Before opening, the owner may request confidentiality. The vice-dean reviews one of the three fixed reasons and the written justification. Approval is required before `OPEN`; rejection or withdrawal returns the topic to `DRAFT`. A substantive edit invalidates the approval.
 3. A modality B topic must already reference an active `ExternalPerson` advisor selected from the directory. The tutor owns the topic, is the approver, and remains the university-side supervisor; the external advisor has no account and no approval rights.
 4. The owner opens the topic. `OPEN` requires every offered degree and every base of an offered double degree to be active. Students see only open topics for their enrolled degree; a double-degree student sees only DDST topics for that double degree. A double-degree topic is never visible to either base.
-5. A student creates one `PENDING` **topic request** for an offered degree of an open topic. The catalogue filters by the student's active degree, one pending request per student is enforced, and a student/topic pair cannot be requested twice.
+5. A student creates one `PENDING` **topic request** for an offered degree of an open topic. The catalogue filters by the student's active degree. A student may hold only one active request (pending or accepted), a student/topic pair cannot be requested twice, and a student with an assigned thesis cannot request another topic.
 6. The topic owner accepts or rejects a pending request. Acceptance atomically:
    - marks the request accepted, cancels other pending requests for the topic, and sets the topic `ASSIGNED`;
    - creates the **Thesis** in `DRAFT` with an immutable source-topic reference;
@@ -1064,7 +1064,7 @@ The role model is deliberately small:
 | `VICEDEAN` | Teacher, school-wide assignment | Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school. |
 | `TEACHER` | Teacher | <mark class="revision">Own topics and co-advised read-only topics, request decisions, agreement acceptance, advisees/tutees, committee work, evaluations, service statistics.</mark> |
 | `DEGREE_COORDINATOR` | Teacher, degree-scoped assignment | Honors decisions and degree-level oversight for the assigned degree(s). |
-| `STUDENT` | Student | <mark class="revision">Open topics for the enrolled degree, one pending request, thesis acceptance/status, later submission, result, and public information.</mark> |
+| `STUDENT` | Student | <mark class="revision">Open topics for the enrolled degree, one active request, thesis acceptance/status, later submission, result, and public information.</mark> |
 | External | External person | No login; optional configured email notifications only. |
 
 - Authorization uses an `ActorContext` with these roles, degree-scoped coordinator assignments, and relationship checks. `DEGREE_COORDINATOR` grants carry one or more degree scopes; `SUPERUSER`, clerk roles, `VICEDEAN`, `TEACHER`, and `STUDENT` are global. A coordinator role without at least one degree scope is invalid.

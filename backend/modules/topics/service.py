@@ -2,15 +2,28 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.notifications.templates import (
+    CONFIDENTIALITY_DECIDED_TEMPLATE,
+    CONFIDENTIALITY_REQUESTED_TEMPLATE,
+    EXTERNAL_ADVISOR_ADDED_TEMPLATE,
+    TOPIC_OPENED_TEMPLATE,
+    TOPIC_RETURNED_TEMPLATE,
+)
+from backend.modules.notifications.workflow import (
+    notify,
+    notify_teacher,
+    recipient_for_external,
+    vice_dean_recipients,
+)
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import Teacher
+from backend.modules.people.models import ExternalPerson, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.topics import repository
@@ -27,11 +40,13 @@ from backend.modules.topics.schemas import (
     ConfidentialityList,
     ConfidentialityRead,
     ConfidentialityRequestCreate,
+    TopicAdvisorOption,
     TopicAreaRead,
     TopicCoadvisorRead,
     TopicCreate,
     TopicDegreeRead,
     TopicExternalAdvisorRead,
+    TopicFormOptions,
     TopicList,
     TopicRead,
     TopicUpdate,
@@ -111,9 +126,17 @@ def _degree_credits(session: Session, degree: Degree) -> int | None:
     return sum(base.tfe_credits or 0 for base in bases)
 
 
-def _confidentiality_read(value: ConfidentialityRequest) -> ConfidentialityRead:
+def _confidentiality_read(
+    session: Session,
+    value: ConfidentialityRequest,
+) -> ConfidentialityRead:
+    topic = repository.get_topic(session, value.topic_id)
+    owner = session.get(Teacher, topic.owner_teacher_id) if topic is not None else None
     return ConfidentialityRead(
         id=value.id,
+        topic_id=value.topic_id,
+        topic_title=topic.title if topic is not None else "",
+        owner_name=owner.person.display_name if owner is not None else "",
         reason=ConfidentialityReason(value.reason),
         justification=value.justification,
         status=ConfidentialityStatus(value.status),
@@ -223,7 +246,9 @@ class TopicService:
             coadvisor=coadvisor,
             external_advisor=external_read,
             confidentiality=(
-                _confidentiality_read(confidentiality) if confidentiality is not None else None
+                _confidentiality_read(session, confidentiality)
+                if confidentiality is not None
+                else None
             ),
             last_interest_at=topic.last_interest_at,
             version=topic.version,
@@ -542,6 +567,18 @@ class TopicService:
                     external_advisor_id=payload.external_advisor_id,
                 )
                 session.flush()
+                if payload.external_advisor_id:
+                    recipient = recipient_for_external(session, payload.external_advisor_id)
+                    notify(
+                        session,
+                        recipient=recipient,
+                        template=EXTERNAL_ADVISOR_ADDED_TEMPLATE,
+                        variables={"title": topic.title},
+                        dedupe_key=f"external-advisor-added:{topic.id}:{payload.external_advisor_id}",
+                        aggregate_type="thesis_topic",
+                        aggregate_id=topic.id,
+                        request_id=context.request_id,
+                    )
                 record_audit(
                     session,
                     action="topics.topic.created",
@@ -567,7 +604,7 @@ class TopicService:
     ) -> TopicList:
         self._require(actor, Permission.TOPIC_READ)
         with self.database.read_session() as session:
-            owner_id = None
+            teacher_id = None
             degree_id = None
             requested_status = status
             elevated = any(
@@ -576,7 +613,7 @@ class TopicService:
             if not actor.is_superuser and not elevated:
                 teacher = repository.teacher_for_person(session, actor.user.person_id)
                 if teacher is not None:
-                    owner_id = teacher.id
+                    teacher_id = teacher.id
                 elif any(role.value == "STUDENT" for role in actor.roles):
                     student = repository.student_for_person(session, actor.user.person_id)
                     if student is None or student.status != RecordStatus.ACTIVE.value:
@@ -590,7 +627,7 @@ class TopicService:
                     raise _forbidden("An active Teacher or Student profile is required.")
             rows, total = repository.list_topics(
                 session,
-                owner_teacher_id=owner_id,
+                teacher_id=teacher_id,
                 status=requested_status,
                 degree_id=degree_id,
                 search=search,
@@ -604,6 +641,90 @@ class TopicService:
                 offset=offset,
             )
 
+    def form_options(self, actor: Actor) -> TopicFormOptions:
+        self._require(actor, Permission.TOPIC_WRITE)
+        with self.database.read_session() as session:
+            teacher = self._teacher(session, actor)
+            teacher_degree_ids = set(
+                people_repository.degree_ids_for_teachers(session, [teacher.id]).get(teacher.id, [])
+            )
+            all_degrees = list(
+                session.scalars(
+                    select(Degree)
+                    .where(Degree.status == RecordStatus.ACTIVE.value)
+                    .order_by(Degree.name, Degree.code)
+                ).all()
+            )
+            allowed_degrees: list[Degree] = []
+            for degree in all_degrees:
+                if degree.kind == DegreeKind.SINGLE.value:
+                    if degree.id in teacher_degree_ids:
+                        allowed_degrees.append(degree)
+                else:
+                    bases = reference_repository.base_degrees_for_double_degree(session, degree.id)
+                    if any(base.id in teacher_degree_ids for base in bases):
+                        allowed_degrees.append(degree)
+            areas = list(
+                session.scalars(
+                    select(KnowledgeArea)
+                    .where(KnowledgeArea.status == RecordStatus.ACTIVE.value)
+                    .order_by(KnowledgeArea.name, KnowledgeArea.code)
+                ).all()
+            )
+            teachers = list(
+                session.scalars(
+                    select(Teacher)
+                    .where(Teacher.status == RecordStatus.ACTIVE.value)
+                    .order_by(Teacher.id)
+                ).all()
+            )
+            teacher_degrees = people_repository.degree_ids_for_teachers(
+                session, [teacher.id for teacher in teachers]
+            )
+            externals = list(
+                session.scalars(
+                    select(ExternalPerson)
+                    .where(ExternalPerson.status == RecordStatus.ACTIVE.value)
+                    .order_by(ExternalPerson.organisation, ExternalPerson.id)
+                ).all()
+            )
+            return TopicFormOptions(
+                current_teacher_id=teacher.id,
+                degrees=[
+                    TopicDegreeRead(
+                        id=degree.id,
+                        code=degree.code,
+                        name=degree.name,
+                        level=DegreeLevel(degree.level),
+                        kind=DegreeKind(degree.kind),
+                        tfe_credits=_degree_credits(session, degree),
+                    )
+                    for degree in allowed_degrees
+                ],
+                areas=[TopicAreaRead(id=area.id, code=area.code, name=area.name) for area in areas],
+                coadvisor_teachers=[
+                    TopicAdvisorOption(
+                        id=value.id,
+                        display_name=value.person.display_name,
+                        email=value.person.email,
+                        organisation=None,
+                        degree_ids=teacher_degrees.get(value.id, []),
+                    )
+                    for value in teachers
+                    if value.id != teacher.id
+                ],
+                external_persons=[
+                    TopicAdvisorOption(
+                        id=value.id,
+                        display_name=value.person.display_name,
+                        email=value.person.email,
+                        organisation=value.organisation,
+                        degree_ids=[],
+                    )
+                    for value in externals
+                ],
+            )
+
     def get_topic(self, actor: Actor, topic_id: str) -> TopicRead:
         self._require(actor, Permission.TOPIC_READ)
         with self.database.read_session() as session:
@@ -614,7 +735,10 @@ class TopicService:
                 )
                 teacher = repository.teacher_for_person(session, actor.user.person_id)
                 if not elevated and teacher is not None:
-                    if topic.owner_teacher_id != teacher.id:
+                    coadvisor, _ = repository.coadvisor_for_topic(session, topic.id)
+                    if topic.owner_teacher_id != teacher.id and not (
+                        coadvisor is not None and coadvisor.teacher_id == teacher.id
+                    ):
                         raise _forbidden("You cannot read this topic.")
                 elif not elevated:
                     student = repository.student_for_person(session, actor.user.person_id)
@@ -699,6 +823,18 @@ class TopicService:
                 coadvisor_external_person_id=coadvisor_external_person_id,
                 external_advisor_id=external_advisor_id,
             )
+            if external_advisor_id:
+                recipient = recipient_for_external(session, external_advisor_id)
+                notify(
+                    session,
+                    recipient=recipient,
+                    template=EXTERNAL_ADVISOR_ADDED_TEMPLATE,
+                    variables={"title": topic.title},
+                    dedupe_key=f"external-advisor-added:{topic.id}:{external_advisor_id}",
+                    aggregate_type="thesis_topic",
+                    aggregate_id=topic.id,
+                    request_id=context.request_id,
+                )
             topic.updated_at = utc_now()
             session.flush()
             record_audit(
@@ -738,6 +874,21 @@ class TopicService:
                 request_id=context.request_id,
                 ip_address=context.ip_address,
                 after={"status": topic.status},
+            )
+            opened_at = (
+                topic.last_interest_at.isoformat()
+                if topic.last_interest_at is not None
+                else str(topic.version)
+            )
+            notify_teacher(
+                session,
+                teacher_id=topic.owner_teacher_id,
+                template=TOPIC_OPENED_TEMPLATE,
+                variables={"title": topic.title},
+                dedupe_key=f"topic-opened:{topic.id}:{opened_at}",
+                aggregate_type="thesis_topic",
+                aggregate_id=topic.id,
+                request_id=context.request_id,
             )
             return self._read(session, topic)
 
@@ -779,6 +930,16 @@ class TopicService:
                 request_id=context.request_id,
                 ip_address=context.ip_address,
                 after={"status": topic.status},
+            )
+            notify_teacher(
+                session,
+                teacher_id=topic.owner_teacher_id,
+                template=TOPIC_RETURNED_TEMPLATE,
+                variables={"title": topic.title},
+                dedupe_key=f"topic-returned:{topic.id}:{topic.version}",
+                aggregate_type="thesis_topic",
+                aggregate_id=topic.id,
+                request_id=context.request_id,
             )
             return self._read(session, topic)
 
@@ -830,6 +991,17 @@ class TopicService:
                 ip_address=context.ip_address,
                 after={"reason": request.reason, "status": request.status},
             )
+            for recipient in vice_dean_recipients(session):
+                notify(
+                    session,
+                    recipient=recipient,
+                    template=CONFIDENTIALITY_REQUESTED_TEMPLATE,
+                    variables={"title": topic.title},
+                    dedupe_key=f"confidentiality-requested:{request.id}:{recipient.email}",
+                    aggregate_type="confidentiality_request",
+                    aggregate_id=request.id,
+                    request_id=context.request_id,
+                )
             return self._read(session, topic)
 
     def decide_confidentiality(
@@ -879,6 +1051,16 @@ class TopicService:
                 ip_address=context.ip_address,
                 after={"status": request.status, "topic_status": topic.status},
             )
+            notify_teacher(
+                session,
+                teacher_id=topic.owner_teacher_id,
+                template=CONFIDENTIALITY_DECIDED_TEMPLATE,
+                variables={"title": topic.title, "status": request.status},
+                dedupe_key=f"confidentiality-decided:{request.id}:{request.status}",
+                aggregate_type="confidentiality_request",
+                aggregate_id=request.id,
+                request_id=context.request_id,
+            )
             return self._read(session, topic)
 
     def list_confidentiality(
@@ -898,7 +1080,7 @@ class TopicService:
                 offset=offset,
             )
             return ConfidentialityList(
-                items=[_confidentiality_read(row) for row in rows],
+                items=[_confidentiality_read(session, row) for row in rows],
                 total=total,
                 limit=limit,
                 offset=offset,

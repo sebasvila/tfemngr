@@ -47,6 +47,9 @@ class TopicExternalAdvisorRead(BaseModel):
 
 class ConfidentialityRead(BaseModel):
     id: str
+    topic_id: str
+    topic_title: str
+    owner_name: str
     reason: ConfidentialityReason
     justification: str
     status: ConfidentialityStatus
@@ -114,6 +117,22 @@ class TopicList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class TopicAdvisorOption(BaseModel):
+    id: str
+    display_name: str
+    email: str
+    organisation: str | None
+    degree_ids: list[str]
+
+
+class TopicFormOptions(BaseModel):
+    current_teacher_id: str
+    degrees: list[TopicDegreeRead]
+    areas: list[TopicAreaRead]
+    coadvisor_teachers: list[TopicAdvisorOption]
+    external_persons: list[TopicAdvisorOption]
 
 
 class ConfidentialityRequestCreate(BaseModel):

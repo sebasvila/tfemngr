@@ -136,3 +136,141 @@ PASSWORD_RESET_TEMPLATE = EmailTemplate(
 )
 
 _TEMPLATES[(PASSWORD_RESET_TEMPLATE.key, PASSWORD_RESET_TEMPLATE.version)] = PASSWORD_RESET_TEMPLATE
+
+
+def _workflow_template(
+    *,
+    key: str,
+    ca_subject: str,
+    en_subject: str,
+    ca_body: str,
+    en_body: str,
+) -> EmailTemplate:
+    return EmailTemplate(
+        key=key,
+        version=1,
+        subjects={EmailLocale.CA: ca_subject, EmailLocale.EN: en_subject},
+        bodies={
+            EmailLocale.CA: ca_body + "\n\nOficinaTFE",
+            EmailLocale.EN: en_body + "\n\nOficinaTFE",
+        },
+    )
+
+
+TOPIC_OPENED_TEMPLATE = _workflow_template(
+    key="topic-opened",
+    ca_subject="OficinaTFE — tema obert: {title}",
+    en_subject="OficinaTFE — topic opened: {title}",
+    ca_body="S'ha obert el tema «{title}».",
+    en_body="The topic “{title}” has been opened.",
+)
+TOPIC_RETURNED_TEMPLATE = _workflow_template(
+    key="topic-returned-to-draft",
+    ca_subject="OficinaTFE — tema retornat a esborrany: {title}",
+    en_subject="OficinaTFE — topic returned to draft: {title}",
+    ca_body="El tema «{title}» ha tornat a esborrany.",
+    en_body="The topic “{title}” has returned to draft.",
+)
+CONFIDENTIALITY_REQUESTED_TEMPLATE = _workflow_template(
+    key="confidentiality-requested",
+    ca_subject="OficinaTFE — sol·licitud de confidencialitat: {title}",
+    en_subject="OficinaTFE — confidentiality request: {title}",
+    ca_body="El professorat ha sol·licitat confidencialitat per al tema «{title}».",
+    en_body="A teacher requested confidentiality for the topic “{title}”.",
+)
+CONFIDENTIALITY_DECIDED_TEMPLATE = _workflow_template(
+    key="confidentiality-decided",
+    ca_subject="OficinaTFE — decisió de confidencialitat: {title}",
+    en_subject="OficinaTFE — confidentiality decision: {title}",
+    ca_body="La confidencialitat del tema «{title}» s'ha decidit: {status}.",
+    en_body="The confidentiality request for “{title}” was decided: {status}.",
+)
+TOPIC_REQUEST_RECEIVED_TEMPLATE = _workflow_template(
+    key="topic-request-received",
+    ca_subject="OficinaTFE — nova sol·licitud de tema: {title}",
+    en_subject="OficinaTFE — new topic request: {title}",
+    ca_body="{student} ha sol·licitat el tema «{title}».",
+    en_body="{student} requested the topic “{title}”.",
+)
+TOPIC_REQUEST_ACCEPTED_TEMPLATE = _workflow_template(
+    key="topic-request-accepted",
+    ca_subject="OficinaTFE — sol·licitud acceptada: {title}",
+    en_subject="OficinaTFE — request accepted: {title}",
+    ca_body="La sol·licitud del tema «{title}» ha estat acceptada.",
+    en_body="Your request for “{title}” was accepted.",
+)
+TOPIC_REQUEST_REJECTED_TEMPLATE = _workflow_template(
+    key="topic-request-rejected",
+    ca_subject="OficinaTFE — sol·licitud rebutjada: {title}",
+    en_subject="OficinaTFE — request rejected: {title}",
+    ca_body="La sol·licitud del tema «{title}» ha estat rebutjada.",
+    en_body="Your request for “{title}” was rejected.",
+)
+AGREEMENT_READY_TEMPLATE = _workflow_template(
+    key="agreement-ready",
+    ca_subject="OficinaTFE — acord pendent: {title}",
+    en_subject="OficinaTFE — agreement pending: {title}",
+    ca_body="El treball «{title}» ja té les dades per a l'acceptació.",
+    en_body="The thesis “{title}” is ready for acceptance.",
+)
+THESIS_AGREED_TEMPLATE = _workflow_template(
+    key="thesis-agreed",
+    ca_subject="OficinaTFE — acord complet: {title}",
+    en_subject="OficinaTFE — agreement complete: {title}",
+    ca_body="Les dues parts han acceptat el treball «{title}». S'ha creat la tasca de registre.",
+    en_body="Both parties accepted “{title}”. The registrar task has been created.",
+)
+REGISTRAR_CONFIRMED_TEMPLATE = _workflow_template(
+    key="registrar-inscription-confirmed",
+    ca_subject="OficinaTFE — inscripció confirmada: {title}",
+    en_subject="OficinaTFE — inscription confirmed: {title}",
+    ca_body="El registre ha confirmat la inscripció del treball «{title}».",
+    en_body="The registrar confirmed the inscription of “{title}”.",
+)
+REGISTRAR_REJECTED_TEMPLATE = _workflow_template(
+    key="registrar-inscription-rejected",
+    ca_subject="OficinaTFE — inscripció rebutjada: {title}",
+    en_subject="OficinaTFE — inscription rejected: {title}",
+    ca_body="El registre ha rebutjat la inscripció del treball «{title}». Motiu: {reason}.",
+    en_body="The registrar rejected the inscription of “{title}”. Reason: {reason}.",
+)
+THESIS_CANCELLED_TEMPLATE = _workflow_template(
+    key="thesis-cancelled",
+    ca_subject="OficinaTFE — treball cancel·lat: {title}",
+    en_subject="OficinaTFE — thesis cancelled: {title}",
+    ca_body="El treball «{title}» ha estat cancel·lat.",
+    en_body="The thesis “{title}” was cancelled.",
+)
+REQUEST_CANCELLED_TEMPLATE = _workflow_template(
+    key="topic-request-cancelled",
+    ca_subject="OficinaTFE — sol·licitud cancel·lada: {title}",
+    en_subject="OficinaTFE — request cancelled: {title}",
+    ca_body="La sol·licitud del tema «{title}» ha estat cancel·lada.",
+    en_body="Your request for “{title}” was cancelled.",
+)
+EXTERNAL_ADVISOR_ADDED_TEMPLATE = _workflow_template(
+    key="external-advisor-added",
+    ca_subject="OficinaTFE — assessor extern: {title}",
+    en_subject="OficinaTFE — external advisor: {title}",
+    ca_body="Heu estat assignat com a assessor extern del tema «{title}».",
+    en_body="You were assigned as external advisor for “{title}”.",
+)
+
+_WORKFLOW_TEMPLATES = (
+    TOPIC_OPENED_TEMPLATE,
+    TOPIC_RETURNED_TEMPLATE,
+    CONFIDENTIALITY_REQUESTED_TEMPLATE,
+    CONFIDENTIALITY_DECIDED_TEMPLATE,
+    TOPIC_REQUEST_RECEIVED_TEMPLATE,
+    TOPIC_REQUEST_ACCEPTED_TEMPLATE,
+    TOPIC_REQUEST_REJECTED_TEMPLATE,
+    AGREEMENT_READY_TEMPLATE,
+    THESIS_AGREED_TEMPLATE,
+    REGISTRAR_CONFIRMED_TEMPLATE,
+    REGISTRAR_REJECTED_TEMPLATE,
+    THESIS_CANCELLED_TEMPLATE,
+    REQUEST_CANCELLED_TEMPLATE,
+    EXTERNAL_ADVISOR_ADDED_TEMPLATE,
+)
+for _template in _WORKFLOW_TEMPLATES:
+    _TEMPLATES[(_template.key, _template.version)] = _template

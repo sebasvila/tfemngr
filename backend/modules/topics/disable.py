@@ -6,6 +6,12 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
+from backend.modules.notifications.templates import (
+    REQUEST_CANCELLED_TEMPLATE,
+    THESIS_CANCELLED_TEMPLATE,
+    TOPIC_RETURNED_TEMPLATE,
+)
+from backend.modules.notifications.workflow import notify_student, notify_teacher
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.theses.models import Thesis, TopicRequest
 from backend.modules.topics.models import (
@@ -59,6 +65,18 @@ def _cancel_pending_requests(
             before={"status": TopicRequestStatus.PENDING.value},
             after={"status": request.status, "topic_id": request.topic_id},
         )
+        topic = session.get(ThesisTopic, request.topic_id)
+        if topic is not None:
+            notify_student(
+                session,
+                student_id=request.student_id,
+                template=REQUEST_CANCELLED_TEMPLATE,
+                variables={"title": topic.title},
+                dedupe_key=f"request-cancelled:{request.id}",
+                aggregate_type="topic_request",
+                aggregate_id=request.id,
+                request_id=request_id,
+            )
     return len(requests)
 
 
@@ -219,6 +237,28 @@ def apply_degree_disable(
                 before={"status": before},
                 after={"status": thesis.status, "source_topic_id": thesis.source_topic_id},
             )
+            source_topic = session.get(ThesisTopic, thesis.source_topic_id)
+            notify_student(
+                session,
+                student_id=thesis.student_id,
+                template=THESIS_CANCELLED_TEMPLATE,
+                variables={"title": thesis.title},
+                dedupe_key=f"thesis-cancelled:{thesis.id}:student",
+                aggregate_type="thesis",
+                aggregate_id=thesis.id,
+                request_id=request_id,
+            )
+            if source_topic is not None:
+                notify_teacher(
+                    session,
+                    teacher_id=source_topic.owner_teacher_id,
+                    template=THESIS_CANCELLED_TEMPLATE,
+                    variables={"title": thesis.title},
+                    dedupe_key=f"thesis-cancelled:{thesis.id}:approver",
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=request_id,
+                )
             canceled_theses += 1
         topics_to_draft.add(thesis.source_topic_id)
         canceled_tasks += _cancel_pending_tasks(
@@ -247,6 +287,16 @@ def apply_degree_disable(
                 ip_address=ip_address,
                 before={"status": before},
                 after={"status": topic.status},
+            )
+            notify_teacher(
+                session,
+                teacher_id=topic.owner_teacher_id,
+                template=TOPIC_RETURNED_TEMPLATE,
+                variables={"title": topic.title},
+                dedupe_key=f"topic-degree-disabled:{topic.id}:{topic.version}",
+                aggregate_type="thesis_topic",
+                aggregate_id=topic.id,
+                request_id=request_id,
             )
         confidentiality = session.scalar(
             select(ConfidentialityRequest).where(ConfidentialityRequest.topic_id == topic.id)

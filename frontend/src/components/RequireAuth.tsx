@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 
-import { canReadFoundation, hasAdminRole, nextStepPath, useAuth } from "../auth/session";
+import {
+  canReadFoundation,
+  hasAdminRole,
+  nextStepPath,
+  useAuth,
+  type Role,
+} from "../auth/session";
 import { useI18n } from "../i18n";
 
 export function LoadingPanel() {
@@ -64,6 +70,23 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     return <LoadingPanel />;
   }
   if (!hasAdminRole(session.user)) {
+    return <ForbiddenPage />;
+  }
+  return children;
+}
+
+export function RequireRoles({
+  roles,
+  children,
+}: {
+  roles: Role[];
+  children: ReactNode;
+}) {
+  const { session } = useAuth();
+  if (!session) {
+    return <LoadingPanel />;
+  }
+  if (!roles.some((role) => session.user.roles.includes(role))) {
     return <ForbiddenPage />;
   }
   return children;

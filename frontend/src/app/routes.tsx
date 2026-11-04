@@ -4,6 +4,7 @@ import {
   RequireAdmin,
   RequireCompleteSession,
   RequireFoundationReader,
+  RequireRoles,
   RequireSession,
 } from "../components/RequireAuth";
 import { Layout } from "../components/Layout";
@@ -20,6 +21,12 @@ import { NotFoundPage } from "../pages/NotFoundPage";
 import { OutboxPage } from "../pages/OutboxPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { TokenPasswordPage } from "../pages/TokenPasswordPage";
+import { ConfidentialityPage } from "../pages/tfe/ConfidentialityPage";
+import { RegistrarPage } from "../pages/tfe/RegistrarPage";
+import { RequestsPage } from "../pages/tfe/RequestsPage";
+import { SettingsPage } from "../pages/tfe/SettingsPage";
+import { ThesisPage } from "../pages/tfe/ThesisPage";
+import { TopicsPage } from "../pages/tfe/TopicsPage";
 
 export const routes: RouteObject[] = [
   {
@@ -62,6 +69,78 @@ export const routes: RouteObject[] = [
           <RequireSession>
             <RequireCompleteSession>
               <AccountMfaPage />
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "topics",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["TEACHER", "STUDENT"]}>
+                <TopicsPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "requests",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["TEACHER", "STUDENT"]}>
+                <RequestsPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "theses/:thesisId",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["TEACHER", "STUDENT"]}>
+                <ThesisPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "confidentiality",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["VICEDEAN", "SUPERUSER"]}>
+                <ConfidentialityPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "registrar",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"]}>
+                <RegistrarPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "admin/settings",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["SUPERUSER", "CLERK_ADMIN"]}>
+                <SettingsPage />
+              </RequireRoles>
             </RequireCompleteSession>
           </RequireSession>
         ),

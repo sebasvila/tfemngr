@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from backend.modules.admin.repository import topic_inactivity_terms
 from backend.modules.audit.service import record_audit
+from backend.modules.notifications.templates import TOPIC_RETURNED_TEMPLATE
+from backend.modules.notifications.workflow import notify_teacher
 from backend.modules.reference.models import Term
 from backend.modules.theses.models import TopicRequest
 from backend.modules.topics.models import ThesisTopic
@@ -93,6 +95,16 @@ def expire_inactive_topics(
                     "threshold": threshold,
                     "last_interest_at": as_utc(topic.last_interest_at).isoformat(),
                 },
+            )
+            notify_teacher(
+                session,
+                teacher_id=topic.owner_teacher_id,
+                template=TOPIC_RETURNED_TEMPLATE,
+                variables={"title": topic.title},
+                dedupe_key=f"topic-inactivity:{topic.id}:{as_utc(topic.last_interest_at).isoformat()}",
+                aggregate_type="thesis_topic",
+                aggregate_id=topic.id,
+                request_id=None,
             )
             expired += 1
     return expired

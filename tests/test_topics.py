@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from typing import cast
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from backend.modules.identity.roles import Role
+from backend.modules.notifications.models import OutboxEvent
 from backend.modules.people.models import Student, Teacher, TeacherDegree
 from backend.platform.db import Database
 from backend.shared.domain import RecordStatus
@@ -73,6 +76,10 @@ def test_topic_lifecycle_and_confidentiality(
     teacher = TestClient(admin.app)
     with teacher:
         login(teacher, teacher_email, "Teacher-Topic-2026!Aa")
+        options = teacher.get("/api/v1/topics/form-options")
+        assert options.status_code == 200, options.text
+        assert options.json()["current_teacher_id"]
+        assert options.json()["degrees"][0]["code"] == "TOPIC-DEG"
         payload = {
             "title": "A topic",
             "abstract": "A topic abstract.",
@@ -325,3 +332,82 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert inscribed.status_code == 200, inscribed.text
         assert inscribed.json()["status"] == "INSCRIBED"
         assert inscribed.json()["registrar_reference"] == "REG-INSC-1"
+
+    with database.read_session() as session:
+        templates = {
+            str(json.loads(event.payload_json)["template_key"])
+            for event in session.scalars(select(OutboxEvent)).all()
+        }
+    assert {
+        "topic-opened",
+        "topic-request-received",
+        "topic-request-accepted",
+        "agreement-ready",
+        "thesis-agreed",
+        "registrar-inscription-confirmed",
+    }.issubset(templates)
+
+
+def test_coadvisor_has_read_only_topic_access(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    owner_email = "coadvisor.owner@example.com"
+    coadvisor_email = "coadvisor.viewer@example.com"
+    create_account(
+        database,
+        email=owner_email,
+        password="Teacher-Owner-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    create_account(
+        database,
+        email=coadvisor_email,
+        password="Teacher-Co-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        owner = session.query(Teacher).filter(Teacher.person.has(email=owner_email)).one()
+        coadvisor = session.query(Teacher).filter(Teacher.person.has(email=coadvisor_email)).one()
+        session.add(TeacherDegree(teacher_id=owner.id, degree_id=degree_id))
+        session.add(TeacherDegree(teacher_id=coadvisor.id, degree_id=degree_id))
+        coadvisor_id = coadvisor.id
+
+    owner_client = TestClient(admin.app)
+    with owner_client:
+        login(owner_client, owner_email, "Teacher-Owner-2026!Aa")
+        created = owner_client.post(
+            "/api/v1/topics",
+            headers=csrf(owner_client),
+            json={
+                "title": "Co-advisor topic",
+                "abstract": "A co-advisor topic.",
+                "modality": "A",
+                "main_area_id": area_id,
+                "degree_ids": [degree_id],
+                "coadvisor_teacher_id": coadvisor_id,
+            },
+        )
+        assert created.status_code == 201, created.text
+        topic_id = created.json()["id"]
+        opened = owner_client.post(
+            f"/api/v1/topics/{topic_id}/open",
+            headers=csrf(owner_client),
+        )
+        assert opened.status_code == 200, opened.text
+
+    coadvisor_client = TestClient(admin.app)
+    with coadvisor_client:
+        login(coadvisor_client, coadvisor_email, "Teacher-Co-2026!Aa")
+        listed = coadvisor_client.get("/api/v1/topics")
+        assert listed.status_code == 200, listed.text
+        assert listed.json()["total"] == 1
+        detail = coadvisor_client.get(f"/api/v1/topics/{topic_id}")
+        assert detail.status_code == 200, detail.text
+        forbidden = coadvisor_client.post(
+            f"/api/v1/topics/{topic_id}/disable",
+            headers=csrf(coadvisor_client),
+        )
+        assert forbidden.status_code == 403

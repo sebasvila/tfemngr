@@ -20,6 +20,7 @@ from backend.modules.topics.schemas import (
     ConfidentialityList,
     ConfidentialityRequestCreate,
     TopicCreate,
+    TopicFormOptions,
     TopicList,
     TopicRead,
     TopicUpdate,
@@ -61,6 +62,21 @@ def create_topic(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> TopicRead:
     return service.create_topic(actor, payload, context)
+
+
+@router.get(
+    "/topics/form-options",
+    response_model=TopicFormOptions,
+    summary="Read topic form options",
+)
+def topic_form_options(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TOPIC_WRITE)),
+    ],
+    service: Annotated[TopicService, Depends(get_topic_service)],
+) -> TopicFormOptions:
+    return service.form_options(actor)
 
 
 @router.get("/topics/{topic_id}", response_model=TopicRead, summary="Read a thesis topic")

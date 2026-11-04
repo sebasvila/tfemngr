@@ -129,7 +129,7 @@ def list_confidentiality_requests(
 def list_topics(
     session: Session,
     *,
-    owner_teacher_id: str | None,
+    teacher_id: str | None,
     status: ThesisTopicStatus | None,
     degree_id: str | None = None,
     search: str | None,
@@ -137,8 +137,17 @@ def list_topics(
     offset: int,
 ) -> tuple[list[ThesisTopic], int]:
     conditions: list[Any] = []
-    if owner_teacher_id is not None:
-        conditions.append(ThesisTopic.owner_teacher_id == owner_teacher_id)
+    if teacher_id is not None:
+        conditions.append(
+            or_(
+                ThesisTopic.owner_teacher_id == teacher_id,
+                ThesisTopic.id.in_(
+                    select(ThesisTopicCoadvisor.topic_id).where(
+                        ThesisTopicCoadvisor.teacher_id == teacher_id
+                    )
+                ),
+            )
+        )
     if degree_id is not None:
         conditions.append(
             ThesisTopic.id.in_(

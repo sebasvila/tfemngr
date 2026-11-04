@@ -61,6 +61,32 @@ export function canManageFoundation(user: UserRead): boolean {
   return hasAdminRole(user);
 }
 
+export function isStudent(user: UserRead): boolean {
+  return user.roles.includes("STUDENT");
+}
+
+export function isTeacher(user: UserRead): boolean {
+  return user.roles.some(
+    (role) => role === "TEACHER" || role === "VICEDEAN" || role === "DEGREE_COORDINATOR",
+  );
+}
+
+export function isViceDean(user: UserRead): boolean {
+  return user.roles.includes("VICEDEAN");
+}
+
+export function isClerk(user: UserRead): boolean {
+  return user.roles.some((role) => role === "CLERK_ADMIN" || role === "CLERK_PLAIN");
+}
+
+export function canReadSettings(user: UserRead): boolean {
+  return user.roles.some((role) => role === "SUPERUSER" || role === "CLERK_ADMIN");
+}
+
+export function canCorrectRegistrar(user: UserRead): boolean {
+  return user.roles.some((role) => role === "SUPERUSER" || role === "CLERK_ADMIN");
+}
+
 const ROLE_ORDER: Role[] = [
   "SUPERUSER",
   "CLERK_ADMIN",

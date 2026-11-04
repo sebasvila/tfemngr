@@ -3,8 +3,11 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import {
   canReadFoundation,
+  canReadSettings,
   hasAdminRole,
+  isClerk,
   isSuperuser,
+  isViceDean,
   nextStepPath,
   useAuth,
 } from "../auth/session";
@@ -23,11 +26,20 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/admin/reference": "reference.title",
   "/admin/people": "directory.title",
   "/admin/outbox": "outbox.title",
+  "/admin/settings": "nav.settings",
+  "/topics": "nav.topics",
+  "/requests": "nav.requests",
+  "/confidentiality": "nav.confidentiality",
+  "/registrar": "nav.registrar",
   "/account/password": "password.title",
   "/account/mfa": "security.title",
 };
 
-function CompactNavIcon({ name }: { name: "home" | "security" }) {
+function CompactNavIcon({
+  name,
+}: {
+  name: "home" | "security" | "topics" | "requests" | "registrar" | "settings";
+}) {
   if (name === "home") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -41,6 +53,38 @@ function CompactNavIcon({ name }: { name: "home" | "security" }) {
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3 5 6v5c0 4.3 2.8 8.2 7 10 4.2-1.8 7-5.7 7-10V6z" />
         <path d="m9 12 2 2 4-4" />
+      </svg>
+    );
+  }
+  if (name === "topics") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
+        <path d="M8 4v16" />
+      </svg>
+    );
+  }
+  if (name === "requests") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5h16v14H4z" />
+        <path d="m4 7 8 6 8-6" />
+      </svg>
+    );
+  }
+  if (name === "registrar") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 4h14v16H5z" />
+        <path d="m8 12 2.2 2.2L16 8.5" />
+      </svg>
+    );
+  }
+  if (name === "settings") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
       </svg>
     );
   }
@@ -87,11 +131,20 @@ export function Layout() {
   const admin = session ? hasAdminRole(session.user) : false;
   const superuser = session ? isSuperuser(session.user) : false;
   const foundationReader = session ? canReadFoundation(session.user) : false;
+  const viceDean = session ? isViceDean(session.user) : false;
+  const clerk = session ? isClerk(session.user) : false;
+  const settingsReader = session ? canReadSettings(session.user) : false;
+  const topicWorkspace = Boolean(
+    session?.user.roles.some((role) => role === "TEACHER" || role === "STUDENT"),
+  );
+  const teacherWorkspace = Boolean(session?.user.roles.includes("TEACHER"));
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
   const compact = Boolean(session && !foundationReader);
   const securityGate = Boolean(session && location.pathname === "/mfa/setup");
-  const pageLabel = PAGE_LABELS[location.pathname] ?? "nav.home";
+  const pageLabel = location.pathname.startsWith("/theses/")
+    ? "nav.thesis"
+    : PAGE_LABELS[location.pathname] ?? "nav.home";
   const accountLabel = session?.user.display_name ?? "";
 
   const navLink = ({ isActive }: { isActive: boolean }) =>
@@ -104,6 +157,37 @@ export function Layout() {
         {compact ? <CompactNavIcon name="home" /> : null}
         <span>{t("nav.home")}</span>
       </NavLink>
+
+      {fullSession && topicWorkspace ? (
+        <>
+          {!compact ? <p className="nav-group-label">{t("nav.tfeGroup")}</p> : null}
+          <NavLink to="/topics" className={navLink} title={compact ? t("nav.topics") : undefined}>
+            {compact ? <CompactNavIcon name="topics" /> : null}
+            <span>{t("nav.topics")}</span>
+          </NavLink>
+        </>
+      ) : null}
+
+      {fullSession && teacherWorkspace ? (
+        <NavLink to="/requests" className={navLink} title={compact ? t("nav.requests") : undefined}>
+          {compact ? <CompactNavIcon name="requests" /> : null}
+          <span>{t("nav.requests")}</span>
+        </NavLink>
+      ) : null}
+
+      {fullSession && viceDean ? (
+        <NavLink to="/confidentiality" className={navLink} title={compact ? t("nav.confidentiality") : undefined}>
+          {compact ? <CompactNavIcon name="topics" /> : null}
+          <span>{t("nav.confidentiality")}</span>
+        </NavLink>
+      ) : null}
+
+      {fullSession && (clerk || superuser) ? (
+        <NavLink to="/registrar" className={navLink} title={compact ? t("nav.registrar") : undefined}>
+          {compact ? <CompactNavIcon name="registrar" /> : null}
+          <span>{t("nav.registrar")}</span>
+        </NavLink>
+      ) : null}
 
       {session?.next_step ? (
         <NavLink to={stepPath} className={navLink}>
@@ -130,6 +214,13 @@ export function Layout() {
             <span>{t("nav.outbox")}</span>
           </NavLink>
         </>
+      ) : null}
+
+      {fullSession && settingsReader ? (
+        <NavLink to="/admin/settings" className={navLink} title={compact ? t("nav.settings") : undefined}>
+          {compact ? <CompactNavIcon name="settings" /> : null}
+          <span>{t("nav.settings")}</span>
+        </NavLink>
       ) : null}
 
       {session ? (

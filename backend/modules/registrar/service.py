@@ -8,6 +8,11 @@ from sqlalchemy.orm import Session
 from backend.modules.audit.service import record_audit
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.notifications.templates import (
+    REGISTRAR_CONFIRMED_TEMPLATE,
+    REGISTRAR_REJECTED_TEMPLATE,
+)
+from backend.modules.notifications.workflow import notify_student, notify_teacher
 from backend.modules.registrar import repository
 from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
 from backend.modules.registrar.schemas import (
@@ -18,6 +23,7 @@ from backend.modules.registrar.schemas import (
     RegistrarTaskRead,
 )
 from backend.modules.theses.models import Thesis
+from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
 from backend.shared.domain import (
@@ -371,6 +377,52 @@ class RegistrarService:
                     "academic_year_id": year.id,
                 },
             )
+            topic = session.get(ThesisTopic, thesis.source_topic_id)
+            if payload.outcome is RegistrarOutcome.CONFIRMED:
+                notify_student(
+                    session,
+                    student_id=thesis.student_id,
+                    template=REGISTRAR_CONFIRMED_TEMPLATE,
+                    variables={"title": thesis.title},
+                    dedupe_key=f"registrar-confirmed:{task.id}:student",
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=context.request_id,
+                )
+                if topic is not None:
+                    notify_teacher(
+                        session,
+                        teacher_id=topic.owner_teacher_id,
+                        template=REGISTRAR_CONFIRMED_TEMPLATE,
+                        variables={"title": thesis.title},
+                        dedupe_key=f"registrar-confirmed:{task.id}:approver",
+                        aggregate_type="thesis",
+                        aggregate_id=thesis.id,
+                        request_id=context.request_id,
+                    )
+            else:
+                reason = task.rejection_reason or "OTHER"
+                notify_student(
+                    session,
+                    student_id=thesis.student_id,
+                    template=REGISTRAR_REJECTED_TEMPLATE,
+                    variables={"title": thesis.title, "reason": reason},
+                    dedupe_key=f"registrar-rejected:{task.id}:student",
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=context.request_id,
+                )
+                if topic is not None:
+                    notify_teacher(
+                        session,
+                        teacher_id=topic.owner_teacher_id,
+                        template=REGISTRAR_REJECTED_TEMPLATE,
+                        variables={"title": thesis.title, "reason": reason},
+                        dedupe_key=f"registrar-rejected:{task.id}:approver",
+                        aggregate_type="thesis",
+                        aggregate_id=thesis.id,
+                        request_id=context.request_id,
+                    )
             return _task_detail(session, task)
 
     def reopen_task(

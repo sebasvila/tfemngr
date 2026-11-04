@@ -9,6 +9,17 @@ from sqlalchemy.orm import Session
 from backend.modules.audit.service import record_audit
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
+from backend.modules.notifications.templates import (
+    AGREEMENT_READY_TEMPLATE,
+    THESIS_AGREED_TEMPLATE,
+    TOPIC_REQUEST_ACCEPTED_TEMPLATE,
+    TOPIC_REQUEST_RECEIVED_TEMPLATE,
+    TOPIC_REQUEST_REJECTED_TEMPLATE,
+)
+from backend.modules.notifications.workflow import (
+    notify_student,
+    notify_teacher,
+)
 from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree
@@ -245,6 +256,19 @@ class ThesisService:
                     ip_address=context.ip_address,
                     after={"topic_id": topic.id, "degree_id": student.degree_id},
                 )
+                notify_teacher(
+                    session,
+                    teacher_id=topic.owner_teacher_id,
+                    template=TOPIC_REQUEST_RECEIVED_TEMPLATE,
+                    variables={
+                        "title": topic.title,
+                        "student": student.person.display_name,
+                    },
+                    dedupe_key=f"topic-request-received:{request.id}",
+                    aggregate_type="topic_request",
+                    aggregate_id=request.id,
+                    request_id=context.request_id,
+                )
                 return self._request_read(session, request)
         except IntegrityError as exc:
             raise _conflict("An active request already exists for this student.") from exc
@@ -354,6 +378,38 @@ class ThesisService:
                     request_id=context.request_id,
                     ip_address=context.ip_address,
                     after={"thesis_id": thesis.id, "topic_id": topic.id},
+                )
+                notify_student(
+                    session,
+                    student_id=student.id,
+                    template=TOPIC_REQUEST_ACCEPTED_TEMPLATE,
+                    variables={"title": topic.title},
+                    dedupe_key=f"topic-request-accepted:{request.id}",
+                    aggregate_type="topic_request",
+                    aggregate_id=request.id,
+                    request_id=context.request_id,
+                )
+                for recipient_student, recipient_teacher in (("student", "teacher"),):
+                    del recipient_student, recipient_teacher
+                notify_student(
+                    session,
+                    student_id=student.id,
+                    template=AGREEMENT_READY_TEMPLATE,
+                    variables={"title": thesis.title},
+                    dedupe_key=f"agreement-ready:{thesis.id}:student",
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=context.request_id,
+                )
+                notify_teacher(
+                    session,
+                    teacher_id=topic.owner_teacher_id,
+                    template=AGREEMENT_READY_TEMPLATE,
+                    variables={"title": thesis.title},
+                    dedupe_key=f"agreement-ready:{thesis.id}:approver",
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=context.request_id,
                 )
                 return self._thesis_read(session, thesis)
         except IntegrityError as exc:
@@ -492,6 +548,16 @@ class ThesisService:
                 ip_address=context.ip_address,
                 after={"status": request.status},
             )
+            notify_student(
+                session,
+                student_id=request.student_id,
+                template=TOPIC_REQUEST_REJECTED_TEMPLATE,
+                variables={"title": topic.title},
+                dedupe_key=f"topic-request-rejected:{request.id}",
+                aggregate_type="topic_request",
+                aggregate_id=request.id,
+                request_id=context.request_id,
+            )
             return self._request_read(session, request)
 
     def accept_agreement(
@@ -564,6 +630,28 @@ class ThesisService:
                     ip_address=context.ip_address,
                 )
                 thesis.status = ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value
+                topic = topics_repository.get_topic(session, thesis.source_topic_id)
+                if topic is not None:
+                    notify_student(
+                        session,
+                        student_id=thesis.student_id,
+                        template=THESIS_AGREED_TEMPLATE,
+                        variables={"title": thesis.title},
+                        dedupe_key=f"thesis-agreed:{thesis.id}:student",
+                        aggregate_type="thesis",
+                        aggregate_id=thesis.id,
+                        request_id=context.request_id,
+                    )
+                    notify_teacher(
+                        session,
+                        teacher_id=topic.owner_teacher_id,
+                        template=THESIS_AGREED_TEMPLATE,
+                        variables={"title": thesis.title},
+                        dedupe_key=f"thesis-agreed:{thesis.id}:approver",
+                        aggregate_type="thesis",
+                        aggregate_id=thesis.id,
+                        request_id=context.request_id,
+                    )
             session.flush()
             record_audit(
                 session,

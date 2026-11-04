@@ -411,3 +411,171 @@ def test_coadvisor_has_read_only_topic_access(
             headers=csrf(coadvisor_client),
         )
         assert forbidden.status_code == 403
+
+
+def test_double_degree_flow_reaches_registrar_inscription(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    base_one_id, area_id = _create_reference_data(admin, headers)
+    base_two = admin.post(
+        "/api/v1/degrees",
+        headers=headers,
+        json={
+            "code": "DD-BASE-2",
+            "name": "Double base two",
+            "level": "UNDERGRADUATE",
+            "tfe_credits": 12,
+        },
+    )
+    assert base_two.status_code == 201, base_two.text
+    double = admin.post(
+        "/api/v1/degrees",
+        headers=headers,
+        json={
+            "code": "DD-DOUBLE",
+            "name": "Double degree",
+            "level": "UNDERGRADUATE",
+            "kind": "DOUBLE",
+            "base_degree_ids": [base_one_id, base_two.json()["id"]],
+        },
+    )
+    assert double.status_code == 201, double.text
+    double_id = double.json()["id"]
+
+    teacher_email = "dd.teacher@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-DD-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    student_email = "dd.student@example.com"
+    create_account(
+        database,
+        email=student_email,
+        password="Student-DD-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=base_one_id))
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        student.degree_id = double_id
+        student.registrar_user_id = "REG-DD-1"
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-DD-2026!Aa")
+        options = teacher_client.get("/api/v1/topics/form-options")
+        assert options.status_code == 200, options.text
+        assert any(item["id"] == double_id for item in options.json()["degrees"])
+        created = teacher_client.post(
+            "/api/v1/topics",
+            headers=csrf(teacher_client),
+            json={
+                "title": "DDST topic",
+                "abstract": "A double-degree topic.",
+                "modality": "A",
+                "main_area_id": area_id,
+                "degree_ids": [double_id],
+            },
+        )
+        assert created.status_code == 201, created.text
+        topic_id = created.json()["id"]
+        opened = teacher_client.post(
+            f"/api/v1/topics/{topic_id}/open",
+            headers=csrf(teacher_client),
+        )
+        assert opened.status_code == 200, opened.text
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-DD-2026!Aa")
+        catalogue = student_client.get("/api/v1/topics")
+        assert catalogue.status_code == 200, catalogue.text
+        assert catalogue.json()["total"] == 1
+        requested = student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(student_client),
+        )
+        assert requested.status_code == 201, requested.text
+        request_id = requested.json()["id"]
+
+    with teacher_client:
+        accepted = teacher_client.post(
+            f"/api/v1/topic-requests/{request_id}/accept",
+            headers=csrf(teacher_client),
+        )
+        assert accepted.status_code == 200, accepted.text
+        thesis = accepted.json()
+        thesis_id = thesis["id"]
+        assert thesis["credits"] == 24
+        assert {degree["code"] for degree in thesis["degrees"]} == {
+            "TOPIC-DEG",
+            "DD-BASE-2",
+            "DD-DOUBLE",
+        }
+
+    with student_client:
+        login(student_client, student_email, "Student-DD-2026!Aa")
+        student_accept = student_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/accept",
+            headers=csrf(student_client),
+        )
+        assert student_accept.status_code == 200, student_accept.text
+        assert student_accept.json()["status"] == "DRAFT"
+
+    with teacher_client:
+        teacher_accept = teacher_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/accept",
+            headers=csrf(teacher_client),
+        )
+        assert teacher_accept.status_code == 200, teacher_accept.text
+        assert teacher_accept.json()["status"] == "PENDING_REGISTRAR_INSCRIPTION"
+
+    year = admin.post(
+        "/api/v1/academic-years",
+        headers=headers,
+        json={
+            "code": "DD-YEAR",
+            "name": "Double degree year",
+            "starts_on": "2026-09-01",
+            "ends_on": "2027-08-31",
+        },
+    )
+    assert year.status_code == 201, year.text
+    clerk_email = "dd.clerk@example.com"
+    create_account(
+        database,
+        email=clerk_email,
+        password="Clerk-DD-2026!Aa",
+        roles=(Role.CLERK_PLAIN,),
+    )
+    clerk_client = TestClient(admin.app)
+    with clerk_client:
+        login(clerk_client, clerk_email, "Clerk-DD-2026!Aa")
+        tasks = clerk_client.get("/api/v1/registrar/tasks")
+        assert tasks.status_code == 200, tasks.text
+        task = tasks.json()["items"][0]
+        completed = clerk_client.post(
+            f"/api/v1/registrar/tasks/{task['id']}/complete",
+            headers=csrf(clerk_client),
+            json={
+                "outcome": "CONFIRMED",
+                "academic_year_id": year.json()["id"],
+                "external_reference": "REG-DD-INSC-1",
+                "version": task["version"],
+            },
+        )
+        assert completed.status_code == 200, completed.text
+        assert completed.json()["thesis_status"] == "INSCRIBED"
+
+    with database.read_session() as session:
+        from backend.modules.theses.models import Thesis
+
+        thesis = session.get(Thesis, thesis_id)
+        assert thesis is not None
+        assert thesis.status == "INSCRIBED"
+        assert thesis.registrar_reference == "REG-DD-INSC-1"

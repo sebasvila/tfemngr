@@ -6,7 +6,7 @@
 
 # Phase 1 plan — Topics and theses
 
-**Status:** Proposed for approval<br />
+**Status:** <mark class="revision">Implemented through P1.9 at schema head `0019_registrar_inscription`</mark><br />
 **Baseline:** Schema head `0014_discard_disabled_profile_roles`; Phase 0 accepted<br />
 **Outcome:** A teacher can publish a topic, a student can request it, the owner can accept or reject the request, the thesis is agreed, and the registrar confirms inscription. Double-degree students complete a single DDST under the same flow.<br />
 **Delivery stage:** Phase 1 topics and theses, including a minimal registrar inscription console. Term enrolment, committees, scheduling, manuscripts, evaluation, honors, and full registrar exchange remain later work.
@@ -93,6 +93,8 @@ The shared double-degree honors pool and coordinator policy are recorded here, b
 </div>
 
 The migration numbers may be split differently during implementation. The important boundary is that the degree model is migrated before topics and theses that depend on it.
+
+<mark class="revision">All P1.0–P1.9 work packages are implemented. The current test evidence is recorded in the repository: `make check`, OpenAPI/client freshness, the fresh and populated migration tests, single-degree and DDST API flows, registrar idempotency/correction tests, authorization/object-ownership tests, frontend role-workspace tests, and the architecture HTML freshness check.</mark>
 
 ## 5. Data model
 

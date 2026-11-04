@@ -211,6 +211,30 @@ def test_registrar_rejection_and_access(
         assert session.get(RegistrarTask, task_id).status == RegistrarTaskStatus.FAILED.value
         assert session.get(RegistrarTask, reopened_task["id"]).status == "PENDING"
 
+    with database.write_session() as session:
+        thesis = session.get(Thesis, thesis_id)
+        assert thesis is not None
+        thesis.status = ThesisStatus.CANCELLED.value
+
+    reconciliation = admin.post(
+        f"/api/v1/registrar/tasks/{reopened_task['id']}/complete",
+        headers=headers,
+        json={
+            "outcome": "CONFIRMED",
+            "academic_year_id": year_id,
+            "external_reference": "REG-LATE-1",
+            "notes": "Late registrar confirmation after cancellation.",
+            "version": reopened_task["version"],
+        },
+    )
+    assert reconciliation.status_code == 200, reconciliation.text
+    assert reconciliation.json()["status"] == "CANCELLED"
+    assert reconciliation.json()["events"][0]["status"] == "RECONCILIATION"
+    with database.read_session() as session:
+        thesis = session.get(Thesis, thesis_id)
+        assert thesis is not None
+        assert thesis.status == ThesisStatus.CANCELLED.value
+
     teacher = TestClient(admin.app)
     with teacher:
         login(teacher, teacher_email, "Teacher-Registrar-2026!Aa")

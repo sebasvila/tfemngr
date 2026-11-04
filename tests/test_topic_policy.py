@@ -30,7 +30,7 @@ from backend.shared.domain import (
     ThesisTopicStatus,
     TopicRequestStatus,
 )
-from tests.support import create_account
+from tests.support import complete_mfa, create_account
 
 
 def test_topic_inactivity_setting_and_expiry(
@@ -133,6 +133,34 @@ def test_topic_inactivity_setting_and_expiry(
     assert expire_inactive_topics(database, now=now) == 1
     with database.read_session() as session:
         assert session.get(ThesisTopic, topic_id).status == ThesisTopicStatus.DRAFT.value
+
+    clerk_email = "inactive.clerk.admin@example.com"
+    create_account(
+        database,
+        email=clerk_email,
+        password="Clerk-Admin-Inactive-2026!Aa",
+        roles=(Role.CLERK_ADMIN,),
+    )
+    clerk = TestClient(admin.app)
+    with clerk:
+        login = clerk.post(
+            "/api/v1/auth/login",
+            json={
+                "login_id": clerk_email.split("@", 1)[0],
+                "password": "Clerk-Admin-Inactive-2026!Aa",
+            },
+        )
+        assert login.status_code == 200, login.text
+        if login.json().get("next_step") == "MFA_SETUP":
+            complete_mfa(clerk)
+        readable = clerk.get("/api/v1/admin/settings/topic-inactivity")
+        assert readable.status_code == 200, readable.text
+        denied = clerk.put(
+            "/api/v1/admin/settings/topic-inactivity",
+            headers={"X-CSRF-Token": clerk.cookies["tfemngr_csrf"]},
+            json={"terms": 4, "version": readable.json()["version"]},
+        )
+        assert denied.status_code == 403, denied.text
 
 
 def test_degree_disable_cancels_non_inscribed_work(

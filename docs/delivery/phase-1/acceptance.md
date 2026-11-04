@@ -1,0 +1,68 @@
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This Phase 1 acceptance record captures the technical evidence at schema head `0019_registrar_inscription`. There is no previous revision.
+
+</div>
+
+# Phase 1 acceptance record
+
+**Date:** 2026-11-04<br />
+**Status:** Technical acceptance evidence complete; formal owner sign-off remains the governance item.<br />
+**Plan:** [Phase 1 plan](plan.md)<br />
+**Architecture:** [Architecture](../../architecture.md) · [HTML](../../architecture.html)
+
+## 1. Scope accepted
+
+Phase 1 covers the implemented topics-and-theses workflow:
+
+- first-class single and double degrees, immutable base links, and computed double-degree credits;
+- topic lifecycle with offered-degree validation, optional co-advisor, modality B external advisor, and confidentiality approval before opening;
+- student catalogue filtered by enrolled degree, one pending request per student, and owner accept/reject;
+- draft thesis creation with immutable source-topic, degree/base/credit, content, and supervisor snapshots;
+- separate authenticated student and approver agreement acceptance;
+- registrar tasks, structured outcomes, idempotent confirmation, rejection, correction, and reconciliation handling;
+- degree/base-degree disable cascade and topic inactivity policy;
+- role-specific teacher, student, vice-dean, clerk, co-advisor, and administration screens;
+- transactional outbox notifications for the Phase 1 transitions.
+
+Enrolment, committees, scheduling, manuscripts, defence, results, honors, retention, and full registrar exchange remain later phases.
+
+## 2. Technical evidence
+
+| Check | Result |
+|---|---|
+| Backend suite | 120 tests passing |
+| Frontend suite | 44 tests passing |
+| Static checks | Ruff, mypy, ESLint, and TypeScript passing |
+| Build | Vite production build passing |
+| API contract | OpenAPI document and generated TypeScript client current |
+| Schema | Fresh migration reaches `0019_registrar_inscription`; populated `0014` upgrade reaches the same head |
+| Architecture | Source and generated HTML pass the architecture freshness check |
+| Domain flows | Single-degree and DDST API flows reach registrar confirmation; topic, agreement, registrar, disable, and inactivity paths covered |
+| Authorization | Phase 1 role matrix and object-level teacher/student/co-advisor/vice-dean/clerk tests |
+| Notifications | Outbox events asserted for topic, request, agreement, and registrar transitions |
+| Registrar idempotency | Duplicate confirmation/rejection, rejection, correction, and access tests |
+
+Run the local gate with:
+
+```bash
+make check
+tools/architecture-html/build.sh --check
+```
+
+## 3. Deferred items
+
+The following are explicitly outside this acceptance and do not block Phase 1:
+
+1. confidentiality expiry worker and public release;
+2. honors UI, quota configuration, and decisions;
+3. full registrar integration, CSV exchanges, term enrolment, eligibility, and grade transfer;
+4. file attachments and manuscript storage;
+5. detailed term/calendar policy beyond the inactivity counter.
+
+## 4. Handoff notes
+
+- Keep the generated HTML in `docs/architecture.html` synchronized with the Markdown source.
+- Rebuild `docs/architecture.pdf` only when requested.
+- The running Compose stack must be migrated and the web image rebuilt with `make up` after this head.
+- Preserve the Phase 0 audit and outbox guarantees for every later domain transition.

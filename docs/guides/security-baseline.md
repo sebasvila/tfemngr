@@ -12,9 +12,9 @@
 
 # Security and quality baseline
 
-**Date:** 2026-10-26  
-**Scope:** Phase 0 foundation, including identity, sessions, roles, administration, reference data, people, outbox, email, containers, and operational surfaces.  
-**Status:** Baseline accepted for Phase 0; revisit at WP9 handover and whenever a dependency or base image changes.
+**Date:** <mark class="revision">2026-11-04</mark>
+**Scope:** <mark class="revision">Phase 0 foundation and Phase 1 topics/theses, including identity, sessions, roles, topic and thesis object-level authorization, registrar operations, administration, reference data, people, outbox, email, containers, and operational surfaces.</mark>
+**Status:** <mark class="revision">Baseline accepted for Phase 0 and extended for Phase 1; revisit at each phase handover and whenever a dependency or base image changes.</mark>
 
 ## 1. Assets and trust boundaries
 
@@ -90,7 +90,18 @@ The [authorization model](authorization-model.md) is the current end-to-end refe
 | `PEOPLE_WRITE` | yes | yes | no | no | no | no | no |
 | `OUTBOX_READ` / `OUTBOX_MANAGE` | yes | yes | no | no | no | no | no |
 | `AUDIT_READ` | yes | yes | no | no | no | no | no |
-| `FOUNDATION_SETTINGS_READ` | yes | yes | yes | no | no | no | no |
+| `FOUNDATION_SETTINGS_READ` | yes | yes | <mark class="revision">no</mark> | no | no | no | no |
+| <mark class="revision">`TOPIC_READ`</mark> | yes | yes | yes | yes | yes | no | yes |
+| <mark class="revision">`TOPIC_WRITE`</mark> | yes | no | no | no | yes | no | no |
+| <mark class="revision">`TOPIC_DECIDE`</mark> | yes | no | no | no | yes | no | no |
+| <mark class="revision">`TOPIC_REQUEST`</mark> | yes | no | no | no | no | no | yes |
+| <mark class="revision">`THESIS_READ`</mark> | yes | yes | yes | yes | yes | no | yes |
+| <mark class="revision">`THESIS_ACCEPT`</mark> | yes | no | no | no | yes | no | yes |
+| <mark class="revision">`CONFIDENTIALITY_REQUEST`</mark> | yes | no | no | no | yes | no | no |
+| <mark class="revision">`CONFIDENTIALITY_DECIDE`</mark> | yes | no | no | yes | no | no | no |
+| <mark class="revision">`REGISTRAR_TASK_READ` / `REGISTRAR_TASK_COMPLETE`</mark> | yes | yes | yes | no | no | no | no |
+| <mark class="revision">`REGISTRAR_TASK_CORRECT`</mark> | yes | yes | no | no | no | no | no |
+| <mark class="revision">`REGISTRAR_EVENT_APPLY`</mark> | yes | yes | yes | no | no | no | no |
 | <mark class="revision">`FOUNDATION_SETTINGS_WRITE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
 
 `test_authorization_matrix.py` exercises every role against:
@@ -104,7 +115,7 @@ The [authorization model](authorization-model.md) is the current end-to-end refe
 - missing-CSRF mutation rejection;
 - anonymous rejection.
 
-It also verifies the superuser path after MFA completion, rather than relying only on the permission table.
+It also verifies the superuser path after MFA completion, rather than relying only on the permission table. <mark class="revision">Phase 1 object-level tests cover teacher ownership, co-advisor read-only access, student own-request visibility, vice-dean confidentiality queue access, clerk registrar access, approver acceptance, and superuser operational access.</mark>
 
 ## 4. Security control results
 

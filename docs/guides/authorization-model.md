@@ -1,14 +1,14 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This guide records the authorization model implemented at schema head `0014_discard_disabled_profile_roles`. It has no previous revision.
+<mark class="revision">New document.</mark> This guide records the authorization model implemented at schema head `0019_registrar_inscription`. It was originally introduced at head `0014`; the Phase 1 amendment adds topic, request, thesis, confidentiality, registrar, and topic-policy permissions.
 
 </div>
 
 # Authorization model
 
 **Status:** Current
-**Date:** 2026-11-01
-**Scope:** The implemented Phase 0 foundation: profiles, effective roles, permissions, account administration, reference data, people, outbox, and MFA gating.
+**Date:** 2026-11-04
+**Scope:** The implemented Phase 0 foundation plus Phase 1 topics and theses: profiles, effective roles, permissions, account administration, reference data, people, outbox, MFA gating, topic lifecycle, requests, thesis acceptance, registrar inscription, and topic-inactivity settings.
 **Source of truth:** `backend/modules/identity/roles.py` defines the permission matrix and grant ceilings. `backend/modules/identity/repository.py` resolves effective roles and scopes. API and service code enforce the checks.
 
 This document describes **current behaviour**, not the wider capabilities described by the product roadmap or the role descriptions shown in the UI.
@@ -64,7 +64,7 @@ A profile may hold at most one optional Staff role and at most one optional Teac
 
 <mark class="revision">Disabling a profile deletes its optional role assignments and degree scopes. Re-enabling the profile restores only its baseline role; optional responsibilities must be assigned again.</mark>
 
-`DEGREE_COORDINATOR` requires every scope to reference an active degree. All other roles reject degree scopes. Scope assignments are validated and projected to the session as `role_grants`; they are not yet used to filter data queries.
+`DEGREE_COORDINATOR` requires every scope to reference an active degree, including a double degree. All other roles reject degree scopes. Scope assignments are validated and projected to the session as `role_grants`; Phase 1 honors screens are deferred, so coordinator scopes do not yet grant data access.
 
 ### 2.3 Resolution
 
@@ -88,13 +88,13 @@ Examples:
 
 | Person has | Effective roles | Effective permission result |
 |---|---|---|
-| Active Staff | `CLERK_PLAIN` | Foundation read access |
-| Active Staff + `CLERK_ADMIN` | `CLERK_PLAIN`, `CLERK_ADMIN` | Clerk administration |
-| Active Teacher | `TEACHER` | No foundation/API permissions in this phase |
-| Active Teacher + `VICEDEAN` | `TEACHER`, `VICEDEAN` | No additional permission bits in this phase |
-| Active Teacher + `DEGREE_COORDINATOR` | `TEACHER`, `DEGREE_COORDINATOR` | No additional permission bits in this phase; degree scopes are stored but not enforced |
-| Active Student only | `STUDENT` | No foundation/API permissions and no MFA |
-| Active Staff + Student | `CLERK_PLAIN`, `STUDENT` | Foundation read access; Student adds no permission bits |
+| Active Staff only | `CLERK_PLAIN` | <mark class="revision">Foundation read, registrar normal tasks; no settings read</mark> |
+| Active Staff + `CLERK_ADMIN` | `CLERK_PLAIN`, `CLERK_ADMIN` | <mark class="revision">Foundation administration, registrar normal tasks and corrections, settings read</mark> |
+| Active Teacher | `TEACHER` | <mark class="revision">Own topic management, request decisions, thesis read/acceptance; no foundation access</mark> |
+| Active Teacher + `VICEDEAN` | `TEACHER`, `VICEDEAN` | <mark class="revision">Teacher permissions plus confidentiality decision and read access</mark> |
+| Active Teacher + `DEGREE_COORDINATOR` | `TEACHER`, `DEGREE_COORDINATOR` | <mark class="revision">Teacher permissions; honors actions deferred</mark> |
+| Active Student only | `STUDENT` | <mark class="revision">Topic catalogue/request, own thesis read/acceptance, no foundation access, no MFA</mark> |
+| Active Staff + Student | `CLERK_PLAIN`, `STUDENT` | <mark class="revision">Union of staff and student permissions</mark> |
 | External only | None | No account and no sign-in |
 
 ## 3. Permission matrix
@@ -106,7 +106,7 @@ The matrix below is exhaustive for the current `Permission` enum.
 | `USERS_READ` | yes | yes | no | no | no | no | no |
 | `USERS_MANAGE` | yes | yes | no | no | no | no | no |
 | `ROLES_MANAGE` | yes | yes | no | no | no | no | no |
-| `FOUNDATION_SETTINGS_READ` | yes | yes | yes | no | no | no | no |
+| `FOUNDATION_SETTINGS_READ` | yes | yes | <mark class="revision">no</mark> | no | no | no | no |
 | `FOUNDATION_SETTINGS_WRITE` | yes | no | no | no | no | no | no |
 | `AUDIT_READ` | yes | yes | no | no | no | no | no |
 | `REFERENCE_READ` | yes | yes | yes | no | no | no | no |
@@ -116,10 +116,22 @@ The matrix below is exhaustive for the current `Permission` enum.
 | `OUTBOX_READ` | yes | yes | no | no | no | no | no |
 | `OUTBOX_MANAGE` | yes | yes | no | no | no | no | no |
 | `MFA_POLICY_MANAGE` | yes | no | no | no | no | no | no |
+| <mark class="revision">`TOPIC_READ`</mark> | yes | yes | yes | yes | yes | no | yes |
+| <mark class="revision">`TOPIC_WRITE`</mark> | yes | no | no | no | yes | no | no |
+| <mark class="revision">`TOPIC_DECIDE`</mark> | yes | no | no | no | yes | no | no |
+| <mark class="revision">`TOPIC_REQUEST`</mark> | yes | no | no | no | no | no | yes |
+| <mark class="revision">`THESIS_READ`</mark> | yes | yes | yes | yes | yes | no | yes |
+| <mark class="revision">`THESIS_ACCEPT`</mark> | yes | no | no | no | yes | no | yes |
+| <mark class="revision">`CONFIDENTIALITY_REQUEST`</mark> | yes | no | no | no | yes | no | no |
+| <mark class="revision">`CONFIDENTIALITY_DECIDE`</mark> | yes | no | no | yes | no | no | no |
+| <mark class="revision">`REGISTRAR_TASK_READ`</mark> | yes | yes | yes | no | no | no | no |
+| <mark class="revision">`REGISTRAR_TASK_COMPLETE`</mark> | yes | yes | yes | no | no | no | no |
+| <mark class="revision">`REGISTRAR_TASK_CORRECT`</mark> | yes | yes | no | no | no | no | no |
+| <mark class="revision">`REGISTRAR_EVENT_APPLY`</mark> | yes | yes | yes | no | no | no | no |
 
-`SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`.
+`SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion but no correction or settings permissions.
 
-The Vice-dean, Teacher, Coordinator, and Student roles currently have empty permission sets. Their UI role descriptions describe intended product responsibilities, not permissions granted by the current API.
+The <mark class="revision">Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment itself adds no Phase 1 permission because honors is deferred.</mark>
 
 ## 4. Permission-to-data mapping
 
@@ -181,10 +193,31 @@ The legacy account endpoints remain available alongside the person-centric direc
 | `GET /api/v1/admin/outbox/events/{event_id}` | `OUTBOX_READ` |
 | `POST /api/v1/admin/outbox/test-email` | `OUTBOX_MANAGE` |
 | `POST /api/v1/admin/outbox/events/{event_id}/retry` | `OUTBOX_MANAGE` |
-| Foundation-settings read/write | Permissions exist in the matrix, but no current public API route uses them. |
+| <mark class="revision">`GET /api/v1/admin/settings` and `/admin/settings/topic-inactivity`</mark> | <mark class="revision">`FOUNDATION_SETTINGS_READ`; only `SUPERUSER`/`CLERK_ADMIN`</mark> |
+| <mark class="revision">`PUT /api/v1/admin/settings/topic-inactivity`</mark> | <mark class="revision">`FOUNDATION_SETTINGS_WRITE`; `SUPERUSER` only</mark> |
+| <mark class="revision">`GET /api/v1/registrar/tasks` and detail</mark> | <mark class="revision">`REGISTRAR_TASK_READ`; both clerk roles and superuser</mark> |
+| <mark class="revision">`POST /api/v1/registrar/tasks/{id}/complete`</mark> | <mark class="revision">`REGISTRAR_TASK_COMPLETE`; both clerk roles and superuser</mark> |
+| <mark class="revision">`POST /api/v1/registrar/tasks/{id}/reopen`</mark> | <mark class="revision">`REGISTRAR_TASK_CORRECT`; `CLERK_ADMIN` and superuser</mark> |
 | Audit read | The permission exists in the matrix, but no current public audit route uses it. Audit writes occur inside domain transactions. |
 | `GET /api/v1/system/info` | Fully authenticated superuser |
 | `/api/docs` and `/api/openapi.json` | Fully authenticated superuser |
+
+### 4.5 Phase 1 topic and thesis surfaces
+
+<mark class="revision">All Phase 1 mutations require a full session and CSRF. The route permission is only the first gate; domain services apply ownership and relationship checks.</mark>
+
+| Surface | Permission and object-level rule |
+|---|---|
+| `GET /api/v1/topics` | `TOPIC_READ`. Students see only open topics offered to their active degree; teachers see owned and co-advised topics; vice-dean/clerks read operationally; superuser all. |
+| `GET /api/v1/topics/form-options` | `TOPIC_WRITE`; requires an active Teacher profile and returns only degrees the teacher can offer. |
+| `POST/PATCH /api/v1/topics` | `TOPIC_WRITE`; only the owner may edit, and only while `DRAFT`. |
+| Open/disable/confidentiality request | `TOPIC_WRITE` or `CONFIDENTIALITY_REQUEST`; only the owner for open/disable. |
+| `GET /api/v1/topic-requests` | `TOPIC_READ`; students see their own requests, teachers only requests for owned topics, vice-dean/clerk operational read, superuser all. |
+| Accept/reject request | `TOPIC_DECIDE`; only the topic owner; acceptance transactionally creates the thesis. |
+| Thesis read/acceptance | `THESIS_READ`/`THESIS_ACCEPT`; student owner, advisor/tutor, operational readers, or superuser; co-advisors read only and cannot accept. |
+| Confidentiality queue/decision | `CONFIDENTIALITY_DECIDE`; vice-dean and superuser. |
+| Registrar console | `REGISTRAR_TASK_*`; both clerk roles complete normal tasks; only `CLERK_ADMIN` corrects a rejected process. |
+| Topic inactivity settings | `FOUNDATION_SETTINGS_READ` for superuser/clerk admin; `FOUNDATION_SETTINGS_WRITE` for superuser only. |
 
 ## 5. Account-management safeguards
 
@@ -255,10 +288,10 @@ If a profile change leaves no active Staff or Teacher role, the account becomes 
 The following are current implementation boundaries, not future policy:
 
 - **No row-level data scoping.** `PEOPLE_READ` and `REFERENCE_READ` expose the full corresponding dataset. There is no filtering by degree, department, organisational unit, owned thesis, or teaching assignment.
-- **Degree scopes are not enforced for data access.** `DEGREE_COORDINATOR` scopes are stored, validated, and projected, but no current endpoint uses them in a query or policy check. `VICEDEAN`, `TEACHER`, and `DEGREE_COORDINATOR` currently have no foundation permissions.
-- **Student and Teacher workspaces have no foundation API access in this phase.** They can authenticate and use self-service endpoints; the foundation/admin routes reject them with `403`.
-- **Some permission flags have no current route.** `FOUNDATION_SETTINGS_READ`, `FOUNDATION_SETTINGS_WRITE`, and `AUDIT_READ` are part of the code-defined matrix but are not exposed by a current public API surface.
-- **No row-level authorization framework.** Permission checks and target-account checks are explicit in route dependencies and service commands. There is no generic policy engine or database row-security layer.
+- <mark class="revision">**Degree scopes are not enforced for Phase 1 topic data.** Coordinator scopes are stored and validated, but honors screens and scope-based data filtering are later work. Phase 1 object-level access instead follows topic ownership, co-advisorship, thesis supervision, and student ownership.</mark>
+- <mark class="revision">**Student and Teacher workspaces do not use foundation administration routes.** They authenticate and use the Phase 1 topic/thesis surfaces; foundation/admin routes still reject them with `403` unless another role grants access.</mark>
+- <mark class="revision">**Settings writes are superuser-only.** `CLERK_ADMIN` may read the topic-inactivity policy; `CLERK_PLAIN` may not. `AUDIT_READ` still has no public route.</mark>
+- **No row-level authorization framework.** <mark class="revision">Permission checks, target-account checks, and Phase 1 object relationships are explicit in route dependencies and service commands. There is no generic policy engine or database row-security layer.</mark>
 - **The SPA is not an authorization boundary.** Navigation and buttons mirror coarse role checks, but the API remains authoritative. Client-side hiding is a usability measure only.
 
 ## 8. Evidence and maintenance
@@ -268,7 +301,10 @@ The authorization model is exercised by:
 - `tests/test_authorization_matrix.py` — HTTP matrix across roles and foundation endpoints;
 - `tests/test_identity.py` — account administration, role grants, target guards, MFA, and last-superuser rules;
 - `tests/test_profile_model.py` — profile lifecycle, effective roles, discarded profile roles, and profile role constraints;
-- <mark class="revision">`tests/test_mfa_recovery.py` — host-only break-glass scope, MFA reset state, session revocation, and audit evidence.</mark>
+- <mark class="revision">`tests/test_mfa_recovery.py` — host-only break-glass scope, MFA reset state, session revocation, and audit evidence;</mark>
+- <mark class="revision">`tests/test_topics.py` — teacher/student/co-advisor object access, confidentiality, requests, agreement acceptance, registrar completion, and notification outbox;</mark>
+- <mark class="revision">`tests/test_topic_policy.py` — degree-disable cascade, inactivity setting, and worker expiry;</mark>
+- <mark class="revision">`tests/test_registrar.py` — registrar clerk access, idempotent rejection, correction, and authorization.</mark>
 
 When changing authorization:
 

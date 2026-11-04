@@ -36,6 +36,7 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - [Phase 0 plan](delivery/phase-0/plan.md)
 - [Phase 0 acceptance record](delivery/phase-0/acceptance.md)
 - <mark class="revision">[Phase 1 plan](delivery/phase-1/plan.md)</mark>
+- <mark class="revision">[Phase 1 acceptance record](delivery/phase-1/acceptance.md)</mark>
 - [Phase 1 handoff](delivery/phase-1/handoff.md)
 - [Phase 1 identity amendment](delivery/phase-1/identity-amendment.md)
 - [Phase 1 four-profile user-model amendment](delivery/phase-1/user-model-amendment.md)

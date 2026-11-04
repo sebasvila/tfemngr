@@ -42,7 +42,7 @@
 
 # API conventions
 
-**Status:** <mark class="revision">Active for Phase 0 from WP1; identity conventions added in WP3; reference-data and people conventions added in WP4; outbox and email operations added in WP5; account locale preferences added in WP6; delivery and observability conventions added in WP7</mark>  
+**Status:** <mark class="revision">Active for Phase 0 from WP1 and extended for Phase 1 topics/theses. Identity, reference-data, outbox, locale, delivery/observability, topic, request, thesis-agreement, registrar, and topic-policy conventions are implemented.</mark>
 **Source of truth:** the generated OpenAPI document at [`docs/openapi.json`](../openapi.json), produced from the FastAPI application.
 
 ## Versioning and routes
@@ -53,6 +53,8 @@
 - <mark class="revision">The API serves OpenAPI at `GET /api/openapi.json` and interactive documentation at `GET /api/docs` only to a fully authenticated superuser. Other accounts receive `403 NOT_AUTHORIZED`; unauthenticated requests receive `401 NOT_AUTHENTICATED`.</mark>
 - The OpenAPI document is generated, never hand-edited. `make openapi` regenerates both the document and the typed SPA client.
 - `make api-check` fails when either generated artifact differs from the application.
+
+<mark class="revision">Phase 1 adds the following authenticated families: `GET/POST/PATCH /topics`; `GET /topics/form-options`; topic open/disable/re-enable and confidentiality requests; `GET /topic-requests` and accept/reject; `GET /theses/{id}` and agreement accept/withdraw; `GET /confidentiality-requests` and decide; `GET /registrar/tasks`, task detail, complete, and reopen; and `GET/PUT /admin/settings/topic-inactivity`. List endpoints are paginated. Mutations use the session CSRF token; versioned aggregates carry `version` in the body and return `409 STALE_VERSION`. Registrar completion records its external reference and dedupe key transactionally; duplicate confirmations return the existing task/event state.</mark>
 
 ## Request IDs
 

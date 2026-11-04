@@ -133,3 +133,129 @@ describe("TFE workspace screens", () => {
     expect(await screen.findByText("Request sent to the topic owner.")).toBeInTheDocument();
   });
 });
+
+const thesis = {
+  id: "thesis-1",
+  student_id: "student-1",
+  student_name: "Ada Student",
+  source_topic_id: "topic-1",
+  degree_id: "degree-1",
+  status: "DRAFT",
+  title: "Reliable systems",
+  abstract: "A topic about reliable systems.",
+  modality: "A",
+  main_area_id: "area-1",
+  secondary_area_id: null,
+  credits: 12,
+  registrar_reference: null,
+  degrees: [
+    {
+      degree_id: "degree-1",
+      kind: "PRIMARY",
+      code: "GINF",
+      name: "Computer engineering",
+      level: "UNDERGRADUATE",
+      tfe_credits: 12,
+    },
+  ],
+  supervisors: [
+    {
+      role: "ADVISOR",
+      teacher_id: "teacher-1",
+      external_person_id: null,
+      display_name: "Terry Teacher",
+      organisation: null,
+      email: "teacher@example.com",
+    },
+  ],
+  agreement: {
+    id: "agreement-1",
+    student_accepted_at: null,
+    approver_accepted_at: null,
+    student_accepted_by_user_id: null,
+    approver_accepted_by_user_id: null,
+    student_accepted_thesis_version: null,
+    approver_accepted_thesis_version: null,
+    version: 1,
+  },
+  version: 1,
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T19:00:00Z",
+};
+
+describe("thesis agreement screen", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+  it("records the student acceptance", async () => {
+    let accepted = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse(
+          accepted
+            ? {
+                ...thesis,
+                agreement: {
+                  ...thesis.agreement,
+                  student_accepted_at: "2026-11-04T10:00:00Z",
+                  student_accepted_by_user_id: "user-student",
+                  student_accepted_thesis_version: 1,
+                },
+              }
+            : thesis,
+        );
+      }
+      if (path === "/api/v1/theses/thesis-1/agreement/accept") {
+        accepted = true;
+        return jsonResponse(thesis);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
+    expect(await screen.findByText("Acceptance recorded.")).toBeInTheDocument();
+  });
+
+  it("does not offer acceptance while the registrar is pending", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse({
+          ...thesis,
+          status: "PENDING_REGISTRAR_INSCRIPTION",
+          agreement: {
+            ...thesis.agreement,
+            student_accepted_at: "2026-11-04T10:00:00Z",
+            approver_accepted_at: "2026-11-04T10:05:00Z",
+          },
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByText("The agreement is complete and the registrar inscription is pending."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
+  });
+});

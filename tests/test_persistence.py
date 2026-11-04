@@ -288,6 +288,17 @@ def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
             assert row.kind == "SINGLE"
             assert row.tfe_credits is None
             assert session.scalar(text("SELECT count(*) FROM double_degree_base")) == 0
+            tables = set(inspect(session.connection()).get_table_names())
+            assert "thesis_topic" in tables
+            assert "topic_request" in tables
+            assert "thesis" in tables
+            assert "thesis_agreement" in tables
+            assert "registrar_task" in tables
+            assert "registrar_event" in tables
+            assert (
+                session.scalar(text("SELECT version_num FROM alembic_version"))
+                == "0019_registrar_inscription"
+            )
     finally:
         database.dispose()
 

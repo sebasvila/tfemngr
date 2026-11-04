@@ -39,7 +39,7 @@ curl -kfsS https://localhost:8443/health/ready
 docker compose -f deploy/compose.yaml --profile dev ps
 ```
 
-Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports <mark class="revision">`schema_revision: 0014_discard_disabled_profile_roles`</mark>.
+Expected: `api`, `worker`, `backup`, `web`, and `mailpit` are healthy; the readiness body reports <mark class="revision">`schema_revision: 0019_registrar_inscription`</mark>.
 
 Open:
 
@@ -186,7 +186,7 @@ docker run --rm -v tfemngr_file-data:/files tfemngr-api:local \
   cat /files/wp9-evidence.txt
 ```
 
-Expected after the recorded acceptance run: schema <mark class="revision">`0014_discard_disabled_profile_roles`</mark>, 2 years, 4 degrees, 5 areas, 4 teachers, 3 students, 2 external persons, at least 28 audit events, and `wp9-evidence` in the file volume.
+Expected after the recorded acceptance run: schema <mark class="revision">`0019_registrar_inscription`</mark>, 2 years, 4 degrees, 5 areas, 4 teachers, 3 students, 2 external persons, at least 28 audit events, and `wp9-evidence` in the file volume.
 
 Clean the host copy after the drill:
 
@@ -224,7 +224,7 @@ This deletes the development database, files, backups, and TLS material. It is i
 
 ## 9. Reviewer checklist
 
-- [ ] Clean `make up` reaches readiness and runs schema `<mark class="revision">0014_discard_disabled_profile_roles</mark>`.
+- [ ] Clean `make up` reaches readiness and runs schema `<mark class="revision">0019_registrar_inscription</mark>`.
 - [ ] Bootstrap enforces password change and MFA.
 - [ ] CSRF and cross-origin rejection return `403`.
 - [ ] Catalan/English switching and accessibility checks pass.
@@ -233,6 +233,12 @@ This deletes the development database, files, backups, and TLS material. It is i
 - [ ] Audit entries contain actor, request ID, entity, and before/after values.
 - [ ] Mailpit receives the test email and replay is deduplicated.
 - [ ] `make e2e-smoke` passes.
+- [ ] <mark class="revision">A double degree with two single bases can be created and is immutable.</mark>
+- [ ] <mark class="revision">A teacher can create a modality A or B topic; a pending confidentiality request blocks opening until the vice-dean decides.</mark>
+- [ ] <mark class="revision">A student sees only open topics for the enrolled degree and can submit one pending request.</mark>
+- [ ] <mark class="revision">Owner acceptance creates a draft thesis; both authenticated acceptances create the registrar task and move the thesis to `PENDING_REGISTRAR_INSCRIPTION`.</mark>
+- [ ] <mark class="revision">A clerk confirmation sets `INSCRIBED`; a rejection is visible; duplicate confirmation is idempotent.</mark>
+- [ ] <mark class="revision">A degree disable cancels non-inscribed work and preserves inscribed theses; the inactivity threshold is visible to the clerk admin and writable only by the superuser.</mark>
 - [ ] `make delivery-smoke` passes with live heartbeats.
 - [ ] The destructive restore drill preserves schema, data, audit, and the file marker.
 - [ ] The previous image tag can be selected and the current tag restored.

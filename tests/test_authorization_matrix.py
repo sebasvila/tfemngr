@@ -199,3 +199,57 @@ def test_anonymous_requests_are_rejected_for_protected_endpoints(client: TestCli
         response = client.get(endpoint)
         assert response.status_code == 401
         assert cast(dict[str, object], response.json())["code"] == "NOT_AUTHENTICATED"
+
+
+def test_phase_one_role_and_object_surface_authorization(
+    role_clients: dict[Role, TestClient],
+) -> None:
+    read_surfaces = {
+        "/api/v1/topics": {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+            Role.VICEDEAN,
+            Role.TEACHER,
+            Role.DEGREE_COORDINATOR,
+            Role.STUDENT,
+        },
+        "/api/v1/topic-requests": {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+            Role.VICEDEAN,
+            Role.TEACHER,
+            Role.DEGREE_COORDINATOR,
+            Role.STUDENT,
+        },
+        "/api/v1/confidentiality-requests": {Role.SUPERUSER, Role.VICEDEAN},
+        "/api/v1/registrar/tasks": {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        },
+        "/api/v1/admin/settings/topic-inactivity": {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+        },
+    }
+    for surface, allowed in read_surfaces.items():
+        for role, client in role_clients.items():
+            response = client.get(surface)
+            expected = 200 if role in allowed else 403
+            assert response.status_code == expected, (role, surface, response.text)
+
+    form_option_roles = {
+        Role.TEACHER,
+        Role.VICEDEAN,
+        Role.DEGREE_COORDINATOR,
+    }
+    for role, client in role_clients.items():
+        response = client.get("/api/v1/topics/form-options")
+        expected = 200 if role in form_option_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+    for role, client in role_clients.items():
+        response = client.get("/api/v1/theses/00000000-0000-0000-0000-000000000000")
+        assert response.status_code == 404, (role, response.text)

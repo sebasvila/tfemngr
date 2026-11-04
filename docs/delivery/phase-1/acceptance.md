@@ -32,7 +32,7 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 | Check | Result |
 |---|---|
 | Backend suite | <mark class="revision">123</mark> tests passing |
-| Frontend suite | <mark class="revision">60</mark> tests passing |
+| Frontend suite | <mark class="revision">62</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |

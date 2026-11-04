@@ -270,6 +270,67 @@ describe("TFE workspace screens", () => {
     expect(screen.queryByRole("heading", { name: "Open topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
+
+  it("keeps My requests after assignment but removes the unused Back to topics action", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-1",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "ACCEPTED",
+              thesis_id: "thesis-1",
+              version: 2,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Open thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-1",
+    );
+    expect(screen.queryByRole("link", { name: "Back to topics" })).not.toBeInTheDocument();
+  });
+
+  it("keeps Back to topics for a student who can still request", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByRole("link", { name: "Back to topics" }),
+    ).toHaveAttribute("href", "/topics");
+  });
 });
 
 const thesis = {

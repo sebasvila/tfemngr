@@ -37,6 +37,10 @@ export function RequestsPage() {
       ),
   });
   const requests = requestsQuery.data?.items ?? [];
+  const studentHasActiveRequest = requests.some(
+    (request) => request.status === "PENDING" || request.status === "ACCEPTED",
+  );
+  const canBrowseTopics = teacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
 
   async function decide(request: TopicRequest, decision: "accept" | "reject") {
     setBusyId(request.id);
@@ -71,9 +75,11 @@ export function RequestsPage() {
               {teacher ? t("tfe.requests.teacherLede") : t("tfe.requests.studentLede")}
             </p>
           </div>
-          <Link className="button button-secondary" to="/topics">
-            {t("tfe.requests.backToTopics")}
-          </Link>
+          {canBrowseTopics ? (
+            <Link className="button button-secondary" to="/topics">
+              {t("tfe.requests.backToTopics")}
+            </Link>
+          ) : null}
         </div>
         {error ? <ProblemAlert error={error} message={t("tfe.requests.actionFailed")} /> : null}
         {requestsQuery.isError ? <ProblemAlert error={requestsQuery.error} /> : null}

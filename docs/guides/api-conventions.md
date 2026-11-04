@@ -91,13 +91,15 @@ Fields:
 | `type` | Stable URI identifying the problem class. |
 | `title` | Short human-readable summary; safe to show in a generic error page. |
 | `status` | HTTP status code. |
-| `detail` | Human-readable explanation safe to expose to the caller. |
+| `detail` | <mark class="revision">Diagnostic explanation for logs and support. It may contain data-model language and must not be rendered as the SPA's primary user message.</mark> |
 | `instance` | Request path that produced the problem. |
 | `code` | Stable machine-readable code for clients and tests. |
 | `trace_id` | Request ID for logs and support. |
 | `errors` | Field-level issues; empty for non-validation problems. |
 
 Validation errors use `VALIDATION_ERROR` and populate `errors` with `field` and `message`. Fields include their location prefix, for example `query.count` or `body.email`.
+
+<mark class="revision">Error-copy boundary: the API owns stable `code`, `status`, `trace_id`, and precise diagnostic text. The UI owns the localized primary message, written from the user's intent and next action. `ProblemAlert` must not render `detail` directly; field `message` values are mapped to localized user guidance, with a generic fallback for unknown messages. Raw detail may appear only in an optional secondary technical disclosure. This is a permanent frontend policy documented in the [frontend style guide](frontend-style-guide.md#error-messages-and-technical-diagnostics).</mark>
 
 ### Error codes in Phase 0
 

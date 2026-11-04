@@ -10,6 +10,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> Added the permanent error-message policy: primary copy states the user's intent and next action, not API detail or data-model wording. Technical diagnostics are secondary and opt-in.
+
+</div>
+
 # OficinaTFE frontend style guide
 
 **Status:** Applied to the current frontend shell, tokens, login, responsive navigation, and shared table/form primitives. Page-specific refinements remain open.
@@ -166,7 +172,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Labels above fields, help text below, errors adjacent to the field and summarized at the top.
 - Required fields are explicit; optional fields say “optional”.
 - Long forms use a clear primary action area; do not rely on a button buried below an unbounded list.
-- Validation errors use the shared localized problem renderer; no raw server detail.
+- <mark class="revision">Validation errors use the shared localized problem renderer. Do not render raw server detail, domain status names, or internal field identifiers as the primary message.</mark>
 - <mark class="revision">Do not render controls for actions that the current state or permissions make impossible. Show the current state and a short reason instead; keep backend validation as the final guard.</mark>
 
 ### Drawers
@@ -187,6 +193,27 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - On `409 STALE_VERSION`, refetch the affected list and close the stale editor. Tell the user that unsaved changes were not applied, then let them reopen the current record. Do not ask the user to edit or compare a hidden version number.
 - A status column contains status only; do not append internal version numbers or unrelated metadata to the badge.
 
+### Error messages and technical diagnostics
+
+<mark class="revision">This is a permanent UI policy.</mark>
+
+1. **The primary message belongs to the UI, not the API.** It must say what the user was trying to do and what they can do next. The server `detail` is developer-facing diagnostic text and is never the primary message.
+2. **Never use raw data-model wording as user copy.** Values such as `DRAFT`, `PENDING_REGISTRAR_INSCRIPTION`, `ThesisTopic`, degree codes, record IDs, entity names, or internal field paths are not explanations. Translate them into the user's task language, or omit them.
+3. **Prefer action-specific copy.** When a page knows the operation, pass a localized `message` to `ProblemAlert`, for example “We could not save this topic. Check the selected degrees and try again.” The generic stable-code copy is the fallback, not the preferred message.
+4. **Field messages are also user copy.** Render the localized field label and an actionable sentence. Unknown server field messages fall back to “This value is not valid.” Do not echo the server sentence.
+5. **Technical or uncommon errors may expose diagnostics secondarily.** Keep the primary message generic and actionable. Show the stable problem code and trace ID. Raw detail may be placed in a separate, opt-in “technical details” disclosure only when it is safe and useful for support; redact secrets and never make it the headline. `ProblemAlert` exposes this through `showTechnicalDetails`.
+6. **Backend details remain diagnostic.** API authors may write precise domain-language details for logs and support, but clients must not display them directly.
+7. **Tests must prove the boundary.** At minimum, a component test must verify that a realistic server `detail` is absent from the rendered primary message and that the intent-specific localized copy is present.
+
+Examples:
+
+- Avoid: “A double-degree topic must be offered to exactly one double degree.”
+- Use: “Choose the double degree this topic is for.”
+- Avoid: “The thesis is not pending registrar inscription.”
+- Use: “This thesis is no longer waiting for registrar confirmation. Refresh to see its current state.”
+- Avoid: “Invalid transition.”
+- Use: “That action is not available at this stage. Refresh and try again.”
+
 ### Login
 
 - Desktop: split layout with a dark institutional panel and the form on a warm surface.
@@ -198,7 +225,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 - All user-facing strings go through the Catalan/English resources; no hardcoded copy.
 - Catalan is the default; English is the fallback and must remain complete.
-- Error messages use stable problem codes and localized field messages; never render raw API `detail` text.
+- <mark class="revision">Error messages follow the error-copy policy above: stable problem codes, intent-specific localized primary copy, localized field guidance, and diagnostics only in a secondary disclosure. Never render raw API `detail` text as the primary message.</mark>
 - Maintain minimum contrast for small text and controls.
 - Keep keyboard navigation, skip links, visible focus, reduced motion, and labelled controls.
 - Do not rely on colour alone for status or errors.

@@ -28,6 +28,7 @@ revision without reading a separate changelog.
 - Follow `docs/guides/frontend-style-guide.md` for all frontend visual and interaction work.
 - Use `docs/design/frontend-style-reference.html` as the visual reference; it is not a production page specification.
 - Page-specific information architecture and content can be discussed separately, but do not introduce one-off palettes, navigation patterns, or component styles without updating the guide.
+- Error copy must describe the user's intent and next action. Do not render API `detail`, data-model wording, internal identifiers, or raw field messages as the primary UI message. Use `ProblemAlert` with localized action-specific copy; keep diagnostics secondary and opt-in as defined in the style guide.
 
 ## Working with generated architecture files
 

@@ -61,7 +61,7 @@ export function SettingsPage() {
             <p className="panel-note-copy">{t("tfe.settings.lede")}</p>
           </div>
         </div>
-        {error ? <ProblemAlert error={error} /> : null}
+        {error ? <ProblemAlert error={error} message={t("tfe.settings.saveFailed")} /> : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         {settingQuery.isError ? <ProblemAlert error={settingQuery.error} /> : null}
         {settingQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}

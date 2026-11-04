@@ -120,7 +120,7 @@ export function ThesisPage() {
           <StatusBadge status={thesis.status} />
         </div>
         {noteKey ? <p className="panel-note">{t(noteKey as never)}</p> : null}
-        {error ? <ProblemAlert error={error} /> : null}
+        {error ? <ProblemAlert error={error} message={t("tfe.thesis.actionFailed")} /> : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         <dl className="facts">
           <div>

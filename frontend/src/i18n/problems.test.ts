@@ -38,7 +38,7 @@ describe("problem localisation", () => {
       "Contrasenya: Utilitzeu com a mínim 12 caràcters.",
     );
     expect(localizedFieldError(t, "degree_ids", "Degree GINF is disabled.")).toBe(
-      "Titulacions: La titulació GINF està desactivada.",
+      "Titulacions: La titulació seleccionada ja no està disponible. Trieu-ne una d'activa.",
     );
   });
 

@@ -61,7 +61,9 @@ function ConfidentialityDecisionDrawer({
           </button>
         </header>
         <div className="drawer-body form-stack">
-          {error ? <ProblemAlert error={error} /> : null}
+          {error ? (
+            <ProblemAlert error={error} message={t("tfe.confidentiality.decideFailed")} />
+          ) : null}
           <dl className="facts">
             <div>
               <dt>{t("tfe.confidentiality.owner")}</dt>

@@ -1446,6 +1446,9 @@ code { font-family: var(--mono); }
 .inline-error .trace { margin-bottom: 0; color: #81404a; font-size: .66rem; }
 .inline-error .button { margin-top: 4px; }
 .problem-errors { margin: 0 0 .55rem; padding-left: 1.05rem; font-size: .74rem; }
+.problem-technical { margin-top: 6px; color: var(--muted); font-size: .68rem; }
+.problem-technical summary { color: var(--ink-3, var(--ink)); cursor: pointer; font-weight: 700; }
+.problem-technical code { display: block; margin-top: 4px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--ink-3, var(--ink)); overflow-wrap: anywhere; white-space: pre-wrap; }
 .token-panel { border-color: #d7c18b; background: #fffdf5; }
 .token-value { display: block; margin: .5rem 0; padding: 10px; border: 1px dashed #cdb77e; border-radius: 4px; background: var(--surface); word-break: break-all; font-size: .7rem; }
 

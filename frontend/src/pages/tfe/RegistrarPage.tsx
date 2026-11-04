@@ -100,7 +100,9 @@ function RegistrarCompleteDrawer({
         </header>
         <form className="drawer-form" onSubmit={(event) => void submit(event)}>
           <div className="drawer-body form-stack">
-            {error ? <ProblemAlert error={error} /> : null}
+            {error ? (
+              <ProblemAlert error={error} message={t("tfe.registrar.completeFailed")} />
+            ) : null}
             <dl className="facts">
               <div>
                 <dt>{t("tfe.registrar.student")}</dt>
@@ -270,7 +272,7 @@ export function RegistrarPage() {
             </select>
           </label>
         </div>
-        {error ? <ProblemAlert error={error} /> : null}
+        {error ? <ProblemAlert error={error} message={t("tfe.actionFailed")} /> : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         {tasksQuery.isError ? <ProblemAlert error={tasksQuery.error} /> : null}
         {tasksQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}

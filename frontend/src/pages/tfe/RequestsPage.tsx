@@ -75,7 +75,7 @@ export function RequestsPage() {
             {t("tfe.requests.backToTopics")}
           </Link>
         </div>
-        {error ? <ProblemAlert error={error} /> : null}
+        {error ? <ProblemAlert error={error} message={t("tfe.requests.actionFailed")} /> : null}
         {requestsQuery.isError ? <ProblemAlert error={requestsQuery.error} /> : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         {requestsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}

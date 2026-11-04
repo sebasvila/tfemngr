@@ -155,7 +155,7 @@ function TopicFormDrawer({
         </header>
         <form className="drawer-form" onSubmit={(event) => void submit(event)}>
           <div className="drawer-body form-stack">
-            {error ? <ProblemAlert error={error} /> : null}
+            {error ? <ProblemAlert error={error} message={t("tfe.form.saveFailed")} /> : null}
             <label>
               <span>{t("tfe.form.title")}</span>
               <input
@@ -352,7 +352,12 @@ function ConfidentialityDrawer({
         </header>
         <form className="drawer-form" onSubmit={(event) => void submit(event)}>
           <div className="drawer-body form-stack">
-            {error ? <ProblemAlert error={error} /> : null}
+            {error ? (
+              <ProblemAlert
+                error={error}
+                message={t("tfe.confidentiality.failed")}
+              />
+            ) : null}
             <label>
               <span>{t("tfe.confidentiality.reason")}</span>
               <select value={reason} onChange={(event) => setReason(event.target.value as ConfidentialityReason)}>
@@ -459,7 +464,7 @@ function TeacherTopics() {
             </button>
           </div>
         </div>
-        {error ? <ProblemAlert error={error} /> : null}
+        {error ? <ProblemAlert error={error} message={t("tfe.actionFailed")} /> : null}
         {topicsQuery.isError ? <ProblemAlert error={topicsQuery.error} /> : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
@@ -654,7 +659,9 @@ function StudentTopics() {
             {t("tfe.student.requestsTitle")}
           </Link>
         </div>
-        {error ? <ProblemAlert error={error} /> : null}
+        {error ? (
+          <ProblemAlert error={error} message={t("tfe.student.requestFailed")} />
+        ) : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         {pending ? <p className="panel-note">{t("tfe.student.pendingRequest")}</p> : null}
         {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}

@@ -46,6 +46,55 @@ const session = {
   expires_at: "2026-10-26T08:00:00Z",
 };
 
+const teacherSession = {
+  ...session,
+  user: {
+    ...student,
+    id: "user-teacher",
+    person_id: "person-teacher",
+    login_id: "teacher",
+    first_name: "Terry",
+    last_name: "Teacher",
+    display_name: "Terry Teacher",
+    email: "teacher@example.com",
+    registrar_user_id: null,
+    roles: ["TEACHER"],
+  },
+};
+
+const topicFormOptions = {
+  current_teacher_id: "teacher-1",
+  degrees: [
+    {
+      id: "degree-1",
+      code: "GINF",
+      name: "Computer engineering",
+      level: "UNDERGRADUATE",
+      kind: "SINGLE",
+      tfe_credits: 12,
+    },
+    {
+      id: "degree-2",
+      code: "GINF2",
+      name: "Computer engineering (second)",
+      level: "UNDERGRADUATE",
+      kind: "SINGLE",
+      tfe_credits: 12,
+    },
+    {
+      id: "degree-double",
+      code: "DDST",
+      name: "Double degree in computer engineering",
+      level: "UNDERGRADUATE",
+      kind: "DOUBLE",
+      tfe_credits: 24,
+    },
+  ],
+  areas: [{ id: "area-1", code: "CS", name: "Computer Science" }],
+  coadvisor_teachers: [],
+  external_persons: [],
+};
+
 const topic = {
   id: "topic-1",
   owner_teacher_id: "teacher-1",
@@ -136,6 +185,51 @@ describe("TFE workspace screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Request topic" }));
     await waitFor(() => expect(requested).toBe(true));
     expect(await screen.findByText("Request sent to the topic owner.")).toBeInTheDocument();
+  });
+
+  it("keeps single and double degree offerings mutually exclusive", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topics/form-options" && request.method === "GET") {
+        return jsonResponse(topicFormOptions);
+      }
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    const newTopic = await screen.findByRole("button", { name: "New topic" });
+    await waitFor(() => expect(newTopic).toBeEnabled());
+    fireEvent.click(newTopic);
+    const dialog = await screen.findByRole("dialog", { name: "Create topic" });
+    const single = within(dialog).getByRole("checkbox", {
+      name: /GINFComputer engineering/,
+    });
+    const double = within(dialog).getByRole("checkbox", { name: /DDST/ });
+
+    fireEvent.click(double);
+    expect(double).toBeChecked();
+
+    fireEvent.click(single);
+    expect(single).toBeChecked();
+    expect(double).not.toBeChecked();
+
+    fireEvent.click(double);
+    expect(double).toBeChecked();
+    expect(single).not.toBeChecked();
+
+    const secondSingle = within(dialog).getByRole("checkbox", { name: /GINF2/ });
+    fireEvent.click(single);
+    fireEvent.click(secondSingle);
+    expect(single).toBeChecked();
+    expect(secondSingle).toBeChecked();
+    expect(double).not.toBeChecked();
   });
 
   it("redirects an assigned student from open topics to the thesis", async () => {

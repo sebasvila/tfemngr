@@ -975,7 +975,8 @@ export const english = {
   "tfe.form.mainArea": "Main knowledge area",
   "tfe.form.secondaryArea": "Secondary area (optional)",
   "tfe.form.degrees": "Offered degrees",
-  "tfe.form.degreesHint": "A DDST topic is offered to exactly one double degree.",
+  "tfe.form.degreesHint":
+    "Choose one or more single degrees, or exactly one double degree. A double-degree topic cannot also include single degrees.",
   "tfe.form.coadvisor": "Co-advisor (optional)",
   "tfe.form.coadvisorInternalGroup": "Internal teacher",
   "tfe.form.coadvisorExternalGroup": "External person",
@@ -2104,7 +2105,8 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.form.mainArea": "Àrea principal",
   "tfe.form.secondaryArea": "Àrea secundària (opcional)",
   "tfe.form.degrees": "Titulacions ofertes",
-  "tfe.form.degreesHint": "Un tema DDST s'ofereix exactament a un doble grau.",
+  "tfe.form.degreesHint":
+    "Trieu una o més titulacions simples, o exactament un doble grau. Un tema de doble grau no pot incloure també titulacions simples.",
   "tfe.form.coadvisor": "Codirector (opcional)",
   "tfe.form.coadvisorInternalGroup": "Professor intern",
   "tfe.form.coadvisorExternalGroup": "Persona externa",

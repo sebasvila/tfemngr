@@ -92,12 +92,26 @@ function TopicFormDrawer({
   }
 
   function toggleDegree(degreeId: string) {
-    setField(
-      "degree_ids",
-      values.degree_ids.includes(degreeId)
-        ? values.degree_ids.filter((value) => value !== degreeId)
-        : [...values.degree_ids, degreeId],
-    );
+    const selectedDegree = options.degrees.find((degree) => degree.id === degreeId);
+    if (selectedDegree?.kind === "DOUBLE") {
+      setValues((current) => ({
+        ...current,
+        degree_ids: current.degree_ids.includes(degreeId) ? [] : [degreeId],
+      }));
+      return;
+    }
+    setValues((current) => {
+      const singleDegreeIds = current.degree_ids.filter((id) => {
+        const degree = options.degrees.find((item) => item.id === id);
+        return degree?.kind === "SINGLE";
+      });
+      return {
+        ...current,
+        degree_ids: current.degree_ids.includes(degreeId)
+          ? singleDegreeIds.filter((id) => id !== degreeId)
+          : [...singleDegreeIds, degreeId],
+      };
+    });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

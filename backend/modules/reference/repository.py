@@ -134,6 +134,20 @@ def is_base_degree(session: Session, degree_id: str) -> bool:
     )
 
 
+def double_degrees_for_base_degree(
+    session: Session,
+    base_degree_id: str,
+) -> list[Degree]:
+    return list(
+        session.scalars(
+            select(Degree)
+            .join(DoubleDegreeBase, DoubleDegreeBase.double_degree_id == Degree.id)
+            .where(DoubleDegreeBase.base_degree_id == base_degree_id)
+            .order_by(Degree.code)
+        ).all()
+    )
+
+
 def base_degrees_for_double_degree(
     session: Session,
     double_degree_id: str,

@@ -18,6 +18,7 @@ from backend.config import Settings
 from backend.config import settings as base_settings
 from backend.modules.identity.access import disable_expired_accounts
 from backend.modules.notifications.dispatcher import DispatchSummary, OutboxDispatcher
+from backend.modules.topics.inactivity import expire_inactive_topics
 from backend.platform.db import Database
 from backend.platform.logging import configure_logging
 from backend.platform.mail import EmailPort, build_email_port
@@ -67,6 +68,12 @@ class Worker:
         disabled = disable_expired_accounts(self._database)
         if disabled:
             logger.info("expired account access disabled", extra={"count": disabled})
+        inactive_topics = expire_inactive_topics(self._database)
+        if inactive_topics:
+            logger.info(
+                "inactive topics returned to draft",
+                extra={"count": inactive_topics},
+            )
         return self._dispatcher.process_batch(on_progress=self._touch_heartbeat)
 
     def run(self) -> None:

@@ -1,0 +1,126 @@
+"""Foundation policy settings and their audited updates."""
+
+from __future__ import annotations
+
+from sqlalchemy.orm import Session
+
+from backend.modules.admin import repository
+from backend.modules.admin.models import FoundationSetting
+from backend.modules.admin.schemas import (
+    AdminSettingsRead,
+    TopicInactivitySettingRead,
+    TopicInactivitySettingUpdate,
+)
+from backend.modules.audit.service import record_audit
+from backend.modules.identity.roles import Permission
+from backend.modules.identity.service import Actor, RequestContext
+from backend.platform.db import Database
+from backend.platform.errors import ErrorCode, ProblemException
+from backend.shared.time import utc_now
+
+_SETTING_DESCRIPTION = (
+    "Consecutive academic terms without a request before an open topic returns to draft."
+)
+
+
+def _forbidden() -> ProblemException:
+    return ProblemException(
+        status_code=403,
+        code=ErrorCode.NOT_AUTHORIZED,
+        detail="You do not have permission to perform this action.",
+    )
+
+
+def _stale() -> ProblemException:
+    return ProblemException(
+        status_code=409,
+        code=ErrorCode.STALE_VERSION,
+        detail="This record changed since it was loaded. Refresh and try again.",
+    )
+
+
+def _read(setting: FoundationSetting | None) -> TopicInactivitySettingRead:
+    if setting is None:
+        return TopicInactivitySettingRead(
+            terms=repository.DEFAULT_TOPIC_INACTIVITY_TERMS,
+            version=1,
+            updated_at=None,
+        )
+    try:
+        terms = max(1, int(setting.value))
+    except (TypeError, ValueError):
+        terms = repository.DEFAULT_TOPIC_INACTIVITY_TERMS
+    return TopicInactivitySettingRead(
+        terms=terms,
+        version=setting.version,
+        updated_at=setting.updated_at,
+    )
+
+
+class AdminSettingsService:
+    """Read and update policy settings with explicit permissions."""
+
+    def __init__(self, database: Database) -> None:
+        self.database = database
+
+    def _require(self, actor: Actor, permission: Permission) -> None:
+        if permission not in actor.permissions:
+            raise _forbidden()
+
+    def _topic_inactivity(
+        self,
+        session: Session,
+    ) -> TopicInactivitySettingRead:
+        return _read(
+            repository.SettingRepository(session).get_by_key(repository.TOPIC_INACTIVITY_KEY)
+        )
+
+    def get_settings(self, actor: Actor) -> AdminSettingsRead:
+        self._require(actor, Permission.FOUNDATION_SETTINGS_READ)
+        with self.database.read_session() as session:
+            return AdminSettingsRead(topic_inactivity=self._topic_inactivity(session))
+
+    def get_topic_inactivity(self, actor: Actor) -> TopicInactivitySettingRead:
+        self._require(actor, Permission.FOUNDATION_SETTINGS_READ)
+        with self.database.read_session() as session:
+            return self._topic_inactivity(session)
+
+    def update_topic_inactivity(
+        self,
+        actor: Actor,
+        payload: TopicInactivitySettingUpdate,
+        context: RequestContext,
+    ) -> TopicInactivitySettingRead:
+        self._require(actor, Permission.FOUNDATION_SETTINGS_WRITE)
+        with self.database.write_session() as session:
+            repo = repository.SettingRepository(session)
+            setting = repo.get_by_key(repository.TOPIC_INACTIVITY_KEY)
+            if setting is None:
+                if payload.version != 1:
+                    raise _stale()
+                setting = repo.create(
+                    key=repository.TOPIC_INACTIVITY_KEY,
+                    value=str(payload.terms),
+                    description=_SETTING_DESCRIPTION,
+                )
+                before = None
+            else:
+                if setting.version != payload.version:
+                    raise _stale()
+                before = {"terms": setting.value, "version": setting.version}
+                setting.value = str(payload.terms)
+                setting.description = _SETTING_DESCRIPTION
+                setting.updated_at = utc_now()
+                session.flush()
+            record_audit(
+                session,
+                action="admin.setting.topic_inactivity.updated",
+                entity_type="admin_setting",
+                entity_id=setting.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after={"terms": payload.terms, "version": setting.version},
+            )
+            return _read(setting)

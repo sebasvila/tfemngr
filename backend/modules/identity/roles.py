@@ -132,7 +132,6 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     ),
     Role.CLERK_PLAIN: frozenset(
         {
-            Permission.FOUNDATION_SETTINGS_READ,
             Permission.REFERENCE_READ,
             Permission.PEOPLE_READ,
             Permission.TOPIC_READ,

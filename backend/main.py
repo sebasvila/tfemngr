@@ -18,6 +18,7 @@ from backend.api.metrics import router as metrics_router
 from backend.api.v1 import api_router
 from backend.config import Settings
 from backend.config import settings as base_settings
+from backend.modules.admin.service import AdminSettingsService
 from backend.modules.directory.service import DirectoryService
 from backend.modules.identity.service import AuthService, UserAdminService
 from backend.modules.notifications.service import OutboxService
@@ -88,6 +89,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     application.state.user_admin_service = UserAdminService(database, active_settings)
     application.state.directory_service = DirectoryService(database, active_settings)
     application.state.reference_service = ReferenceDataService(database)
+    application.state.admin_settings_service = AdminSettingsService(database)
     application.state.people_service = PeopleService(database, active_settings)
     application.state.topic_service = TopicService(database)
     application.state.thesis_service = ThesisService(database)

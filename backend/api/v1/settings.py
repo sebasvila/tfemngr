@@ -1,0 +1,72 @@
+"""Foundation policy settings endpoints."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from backend.api.deps import (
+    get_admin_settings_service,
+    get_request_context,
+    no_store,
+    require_permission,
+    require_permission_mutation,
+)
+from backend.modules.admin.schemas import (
+    AdminSettingsRead,
+    TopicInactivitySettingRead,
+    TopicInactivitySettingUpdate,
+)
+from backend.modules.admin.service import AdminSettingsService
+from backend.modules.identity.roles import Permission
+from backend.modules.identity.service import Actor, RequestContext
+
+router = APIRouter(
+    prefix="/admin/settings",
+    tags=["settings"],
+    dependencies=[Depends(no_store)],
+)
+
+
+@router.get("", response_model=AdminSettingsRead, summary="Read foundation settings")
+def get_settings(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.FOUNDATION_SETTINGS_READ)),
+    ],
+    service: Annotated[AdminSettingsService, Depends(get_admin_settings_service)],
+) -> AdminSettingsRead:
+    return service.get_settings(actor)
+
+
+@router.get(
+    "/topic-inactivity",
+    response_model=TopicInactivitySettingRead,
+    summary="Read the topic-inactivity threshold",
+)
+def get_topic_inactivity(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.FOUNDATION_SETTINGS_READ)),
+    ],
+    service: Annotated[AdminSettingsService, Depends(get_admin_settings_service)],
+) -> TopicInactivitySettingRead:
+    return service.get_topic_inactivity(actor)
+
+
+@router.put(
+    "/topic-inactivity",
+    response_model=TopicInactivitySettingRead,
+    summary="Update the topic-inactivity threshold",
+)
+def update_topic_inactivity(
+    payload: TopicInactivitySettingUpdate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.FOUNDATION_SETTINGS_WRITE)),
+    ],
+    service: Annotated[AdminSettingsService, Depends(get_admin_settings_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> TopicInactivitySettingRead:
+    return service.update_topic_inactivity(actor, payload, context)

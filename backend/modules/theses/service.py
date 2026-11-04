@@ -209,6 +209,12 @@ class ThesisService:
         try:
             with self.database.write_session() as session:
                 student = self._student(session, actor)
+                degree = repository.degree_by_id(session, student.degree_id)
+                if degree is None or degree.status != RecordStatus.ACTIVE.value:
+                    raise _validation(
+                        "degree_id",
+                        "The student's degree is not active.",
+                    )
                 topic = topics_repository.get_topic(session, topic_id)
                 if topic is None:
                     raise _not_found("The topic does not exist.")

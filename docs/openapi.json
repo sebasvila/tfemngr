@@ -274,6 +274,18 @@
         "title": "ActivateAccountRequest",
         "type": "object"
       },
+      "AdminSettingsRead": {
+        "properties": {
+          "topic_inactivity": {
+            "$ref": "#/components/schemas/TopicInactivitySettingRead"
+          }
+        },
+        "required": [
+          "topic_inactivity"
+        ],
+        "title": "AdminSettingsRead",
+        "type": "object"
+      },
       "ConfidentialityDecision": {
         "properties": {
           "decision": {
@@ -5709,6 +5721,58 @@
           "email"
         ],
         "title": "TopicExternalAdvisorRead",
+        "type": "object"
+      },
+      "TopicInactivitySettingRead": {
+        "properties": {
+          "terms": {
+            "title": "Terms",
+            "type": "integer"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "terms",
+          "version",
+          "updated_at"
+        ],
+        "title": "TopicInactivitySettingRead",
+        "type": "object"
+      },
+      "TopicInactivitySettingUpdate": {
+        "properties": {
+          "terms": {
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Terms",
+            "type": "integer"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "terms",
+          "version"
+        ],
+        "title": "TopicInactivitySettingUpdate",
         "type": "object"
       },
       "TopicList": {
@@ -28828,6 +28892,2861 @@
         "summary": "List roles available for assignment",
         "tags": [
           "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_admin_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSettingsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          }
+        },
+        "summary": "Read foundation settings",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/api/v1/admin/settings/topic-inactivity": {
+      "get": {
+        "operationId": "get_topic_inactivity_api_v1_admin_settings_topic_inactivity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicInactivitySettingRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          }
+        },
+        "summary": "Read the topic-inactivity threshold",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "update_topic_inactivity_api_v1_admin_settings_topic_inactivity_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicInactivitySettingUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicInactivitySettingRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          }
+        },
+        "summary": "Update the topic-inactivity threshold",
+        "tags": [
+          "settings"
         ]
       }
     },

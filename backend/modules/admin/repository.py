@@ -10,6 +10,9 @@ from sqlalchemy.orm import Session
 
 from backend.modules.admin.models import FoundationSetting
 
+TOPIC_INACTIVITY_KEY = "topic.inactivity_terms"
+DEFAULT_TOPIC_INACTIVITY_TERMS = 2
+
 
 @dataclass(frozen=True)
 class SettingUpsert:
@@ -71,3 +74,16 @@ class SettingRepository:
             if description is not None:
                 setting.description = description
         return SettingUpsert(setting=setting, created=False)
+
+
+def topic_inactivity_terms(session: Session) -> int:
+    """Return the configured inactivity threshold, defaulting to two terms."""
+
+    setting = SettingRepository(session).get_by_key(TOPIC_INACTIVITY_KEY)
+    if setting is None:
+        return DEFAULT_TOPIC_INACTIVITY_TERMS
+    try:
+        terms = int(setting.value)
+    except (TypeError, ValueError):
+        return DEFAULT_TOPIC_INACTIVITY_TERMS
+    return max(1, terms)

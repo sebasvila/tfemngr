@@ -14,6 +14,7 @@ from backend.modules.people.models import Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.topics import repository
+from backend.modules.topics.disable import cancel_pending_requests_for_topic
 from backend.modules.topics.models import (
     ConfidentialityRequest,
     ThesisTopic,
@@ -494,8 +495,7 @@ class TopicService:
                 "The confidentiality request is awaiting a vice-dean decision.",
             )
         topic.status = ThesisTopicStatus.OPEN.value
-        if topic.last_interest_at is None:
-            topic.last_interest_at = utc_now()
+        topic.last_interest_at = utc_now()
 
     def create_topic(
         self,
@@ -581,6 +581,9 @@ class TopicService:
                     student = repository.student_for_person(session, actor.user.person_id)
                     if student is None or student.status != RecordStatus.ACTIVE.value:
                         raise _forbidden("An active Student profile is required.")
+                    degree = reference_repository.get_degree(session, student.degree_id)
+                    if degree is None or degree.status != RecordStatus.ACTIVE.value:
+                        raise _forbidden("The student's degree is not active.")
                     degree_id = student.degree_id
                     requested_status = ThesisTopicStatus.OPEN
                 else:
@@ -757,6 +760,14 @@ class TopicService:
                 ConfidentialityStatus.APPROVED.value,
             }:
                 confidentiality.status = ConfidentialityStatus.WITHDRAWN.value
+            cancel_pending_requests_for_topic(
+                session,
+                topic_id=topic.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                reason="topic_disabled",
+            )
             topic.updated_at = utc_now()
             session.flush()
             record_audit(

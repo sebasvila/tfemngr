@@ -38,6 +38,7 @@ from backend.modules.reference.schemas import (
     TermList,
     TermRead,
 )
+from backend.modules.topics.disable import apply_degree_disable
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
 from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
@@ -899,8 +900,34 @@ class ReferenceDataService:
                             "a double degree.",
                         )
                     row.level = changes["level"].value
+                disabled_degree_ids: set[str] = set()
                 if "status" in changes:
-                    row.status = _status_value(changes["status"])
+                    next_status = _status_value(changes["status"])
+                    if (
+                        row.status == RecordStatus.ACTIVE.value
+                        and next_status == RecordStatus.DISABLED.value
+                    ):
+                        disabled_degree_ids.add(row.id)
+                        if row.kind == DegreeKind.SINGLE.value:
+                            for double_degree in repository.double_degrees_for_base_degree(
+                                db_session, row.id
+                            ):
+                                double_before = _degree_snapshot(double_degree)
+                                double_degree.status = RecordStatus.DISABLED.value
+                                double_degree.updated_at = utc_now()
+                                disabled_degree_ids.add(double_degree.id)
+                                record_audit(
+                                    db_session,
+                                    action="reference.degree.cascaded_disabled",
+                                    entity_type="degree",
+                                    entity_id=double_degree.id,
+                                    actor_user_id=actor.user_id,
+                                    request_id=context.request_id,
+                                    ip_address=context.ip_address,
+                                    before=double_before,
+                                    after=_degree_snapshot(double_degree),
+                                )
+                    row.status = next_status
                 if "tfe_credits" in changes:
                     next_credits = changes["tfe_credits"]
                     if next_credits is None:
@@ -910,6 +937,14 @@ class ReferenceDataService:
                     row.tfe_credits = next_credits
                 row.updated_at = utc_now()
                 db_session.flush()
+                if disabled_degree_ids:
+                    apply_degree_disable(
+                        db_session,
+                        degree_ids=disabled_degree_ids,
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                        ip_address=context.ip_address,
+                    )
                 record_audit(
                     db_session,
                     action="reference.degree.updated",

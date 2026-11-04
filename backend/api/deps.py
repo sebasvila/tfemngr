@@ -7,6 +7,7 @@ from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from backend.config import Settings
+from backend.modules.admin.service import AdminSettingsService
 from backend.modules.directory.service import DirectoryService
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.service import (
@@ -54,6 +55,11 @@ def get_directory_service(request: Request) -> DirectoryService:
 
 def get_reference_service(request: Request) -> ReferenceDataService:
     service: ReferenceDataService = request.app.state.reference_service
+    return service
+
+
+def get_admin_settings_service(request: Request) -> AdminSettingsService:
+    service: AdminSettingsService = request.app.state.admin_settings_service
     return service
 
 

@@ -6,14 +6,14 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> added the current authorization-model guide, the forced MFA setup flow design record, the single-superuser break-glass recovery runbook, the profile role-cleanup policy in migration `0014_discard_disabled_profile_roles`, and the Phase 1 topics-and-theses plan.
+<mark class="revision">Revision:</mark> added the current authorization-model guide, the forced MFA setup flow design record, the single-superuser break-glass recovery runbook, the profile role-cleanup policy in migration `0014_discard_disabled_profile_roles`, the Phase 1 topics-and-theses plan, and the academic-terminology glossary.
 
 </div>
 
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-11-01</mark>
+**Last organized:** <mark class="revision">2026-11-04</mark>
 
 ## 1. Start here
 
@@ -25,6 +25,7 @@
 | Security requirements and controls | [Security baseline](guides/security-baseline.md) |
 | <mark class="revision">Authorization, roles, and data access</mark> | <mark class="revision">[Authorization model](guides/authorization-model.md)</mark> |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
+| <mark class="revision">Academic names and workflow terminology</mark> | <mark class="revision">[Academic terminology](guides/academic-terminology.md)</mark> |
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | <mark class="revision">Single-superuser MFA recovery</mark> | <mark class="revision">[Break-glass recovery runbook](operations/mfa-recovery-break-glass.md)</mark> |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |

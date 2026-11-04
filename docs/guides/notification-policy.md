@@ -10,7 +10,7 @@
 
 > A workflow email is sent only to a person whose state changed or who now has an important next action. It is never sent to the person who performed the action, unless the message is a security/account notice.
 
-A person who clicks **Accept agreement**, **Open topic**, **Accept request**, **Reject request**, **Decide confidentiality**, or **Record registrar outcome** already receives the result in the interface. Sending that person an email that repeats their own action is noise.
+A person who clicks **Accept agreement**, **Open topic**, **Accept request**, **Reject request**, **Decide confidentiality**, or **Record inscription outcome** already receives the result in the interface. Sending that person an email that repeats their own action is noise.
 
 The audit trail always records the actor. Notification suppression does not hide the action or weaken authorization.
 
@@ -48,9 +48,9 @@ The audit trail always records the actor. Notification suppression does not hide
 | Request rejected | Teacher | Student | Exclude the actor |
 | Student accepts agreement, approver pending | Student | Advisor/tutor | “Student accepted; your acceptance is pending” |
 | Advisor or tutor accepts, student pending | Advisor/tutor | Student | Role-specific “director/tutor accepted; your acceptance is pending” |
-| Agreement complete | The second acceptor | The other party only | “Agreement complete; registration pending”; actor gets no email |
+| Agreement complete | The second acceptor | The other party only | “Agreement complete; inscription pending”; actor gets no email |
 | Agreement acceptance withdrawn | Student/advisor/tutor | The other party | Tell the other party that acceptance is pending again; actor gets no email |
-| Registrar confirms/rejects | Clerk | Student and topic owner | Exclude the actor if they are also one of them |
+| Registrar's Office confirms/rejects | Clerk | Student and topic owner | Exclude the actor if they are also one of them |
 | Thesis/request cancelled by degree disable | Clerk/system | Student and owner | Exclude the actor |
 | Pending request cancelled by topic disable | Teacher/system | Student | Exclude the actor |
 | External advisor assigned | Teacher | External advisor | Keep; the external advisor is not the actor |
@@ -63,7 +63,7 @@ Examples:
 
 - When a teacher accepts a request, the student receives one email covering request acceptance, thesis creation, and the pending agreement.
 - Do not send a separate “agreement ready” email when the acceptance email already contains the next action.
-- When the second acceptance completes the agreement, send only the completion/registration-pending message to the non-actor.
+- When the second acceptance completes the agreement, send only the completion/inscription-pending message to the non-actor.
 - When the first acceptance is recorded, send only the pending-acceptance message to the counterpart. Do not also send a generic state-change email.
 
 ## 6. Copy rules

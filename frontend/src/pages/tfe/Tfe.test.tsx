@@ -282,7 +282,7 @@ describe("thesis agreement screen", () => {
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
     expect(
-      screen.getByText("Both parties must accept before the thesis can be registered."),
+      screen.getByText("Both parties must accept before the thesis can be inscribed."),
     ).toBeInTheDocument();
     expect(screen.getByText("Advisor acceptance")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
@@ -330,7 +330,7 @@ describe("thesis agreement screen", () => {
     expect(screen.queryByText("Advisor acceptance")).not.toBeInTheDocument();
   });
 
-  it("does not offer acceptance while the registrar is pending", async () => {
+  it("does not offer acceptance while the Registrar's Office confirmation is pending", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
@@ -353,7 +353,9 @@ describe("thesis agreement screen", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByText("The agreement is complete and the registrar inscription is pending."),
+      await screen.findByText(
+        "The agreement is complete and the inscription is pending with the Registrar's Office.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
   });

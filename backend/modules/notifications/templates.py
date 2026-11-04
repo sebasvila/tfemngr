@@ -316,20 +316,20 @@ REGISTRAR_CONFIRMED_TEMPLATE = _workflow_template(
     key="registrar-inscription-confirmed",
     ca_subject="OficinaTFE — inscripció confirmada: {title}",
     en_subject="OficinaTFE — inscription confirmed: {title}",
-    ca_body="El registre ha confirmat la inscripció del treball «{title}».",
-    en_body="The registrar confirmed the inscription of “{title}”.",
+    ca_body="La Secretaria acadèmica ha confirmat la inscripció del treball «{title}».",
+    en_body="The Registrar's Office confirmed the inscription of “{title}”.",
 )
 REGISTRAR_REJECTED_TEMPLATE = _workflow_template(
     key="registrar-inscription-rejected",
     ca_subject="OficinaTFE — inscripció rebutjada: {title}",
     en_subject="OficinaTFE — inscription rejected: {title}",
     ca_body=(
-        "El registre ha rebutjat la inscripció del treball «{title}». "
-        "Consulteu la tasca de registre per veure'n el motiu."
+        "La Secretaria acadèmica ha rebutjat la inscripció del treball «{title}». "
+        "Consulteu la tasca d'inscripció per veure'n el motiu."
     ),
     en_body=(
-        "The registrar rejected the inscription of “{title}”. "
-        "Check the registrar task for the reason."
+        "The Registrar's Office rejected the inscription of “{title}”. "
+        "Check the inscription task for the reason."
     ),
 )
 THESIS_CANCELLED_TEMPLATE = _workflow_template(

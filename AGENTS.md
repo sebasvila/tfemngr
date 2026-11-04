@@ -56,3 +56,11 @@ revision without reading a separate changelog.
 - Notify the other affected person or the role queue that has a pending action.
 - Consolidate multiple messages to one recipient per state change.
 - Security/account emails are the explicit exception and always reach the account owner.
+
+## Academic terminology
+
+- Follow `docs/guides/academic-terminology.md`.
+- Use **Registrar's Office / Secretaria acadèmica** for the office and **Academic Administration / Gestió acadèmica** for the wider administrative domain.
+- Use **Academic Record / Expedient acadèmic** for records and **Academic Information System / Sistema d'Informació Acadèmica** for the supporting applications.
+- Do not use “registrar” or “registry” alone as the user-facing name of the office.
+- Keep `registrar` as an internal technical identifier.

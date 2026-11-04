@@ -250,10 +250,10 @@ REQUEST_CANCELLED_TEMPLATE = _workflow_template(
 )
 EXTERNAL_ADVISOR_ADDED_TEMPLATE = _workflow_template(
     key="external-advisor-added",
-    ca_subject="OficinaTFE — assessor extern: {title}",
-    en_subject="OficinaTFE — external advisor: {title}",
-    ca_body="Us han nomenat assessor extern del tema «{title}».",
-    en_body="You were assigned as external advisor for “{title}”.",
+    ca_subject="OficinaTFE — Director extern: {title}",
+    en_subject="OficinaTFE — External advisor: {title}",
+    ca_body="Us han nomenat director extern del tema «{title}».",
+    en_body="You were assigned as an external advisor for “{title}”.",
 )
 
 _WORKFLOW_TEMPLATES = (

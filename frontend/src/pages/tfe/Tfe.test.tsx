@@ -137,6 +137,7 @@ describe("TFE workspace screens", () => {
 const thesis = {
   id: "thesis-1",
   student_id: "student-1",
+  student_person_id: "person-student",
   student_name: "Ada Student",
   source_topic_id: "topic-1",
   degree_id: "degree-1",

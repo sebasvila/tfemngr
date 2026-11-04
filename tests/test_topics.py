@@ -430,6 +430,7 @@ def test_double_degree_flow_reaches_registrar_inscription(
         },
     )
     assert base_two.status_code == 201, base_two.text
+    base_two_id = base_two.json()["id"]
     double = admin.post(
         "/api/v1/degrees",
         headers=headers,
@@ -438,7 +439,7 @@ def test_double_degree_flow_reaches_registrar_inscription(
             "name": "Double degree",
             "level": "UNDERGRADUATE",
             "kind": "DOUBLE",
-            "base_degree_ids": [base_one_id, base_two.json()["id"]],
+            "base_degree_ids": [base_one_id, base_two_id],
         },
     )
     assert double.status_code == 201, double.text
@@ -451,6 +452,13 @@ def test_double_degree_flow_reaches_registrar_inscription(
         password="Teacher-DD-2026!Aa",
         roles=(Role.TEACHER,),
     )
+    coadvisor_email = "dd.coadvisor@example.com"
+    create_account(
+        database,
+        email=coadvisor_email,
+        password="Teacher-DD-Co-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
     student_email = "dd.student@example.com"
     create_account(
         database,
@@ -461,9 +469,12 @@ def test_double_degree_flow_reaches_registrar_inscription(
     with database.write_session() as session:
         teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
         session.add(TeacherDegree(teacher_id=teacher.id, degree_id=base_one_id))
+        coadvisor = session.query(Teacher).filter(Teacher.person.has(email=coadvisor_email)).one()
+        session.add(TeacherDegree(teacher_id=coadvisor.id, degree_id=base_two_id))
         student = session.query(Student).filter(Student.person.has(email=student_email)).one()
         student.degree_id = double_id
         student.registrar_user_id = "REG-DD-1"
+        coadvisor_id = coadvisor.id
 
     teacher_client = TestClient(admin.app)
     with teacher_client:
@@ -480,15 +491,29 @@ def test_double_degree_flow_reaches_registrar_inscription(
                 "modality": "A",
                 "main_area_id": area_id,
                 "degree_ids": [double_id],
+                "coadvisor_teacher_id": coadvisor_id,
             },
         )
         assert created.status_code == 201, created.text
         topic_id = created.json()["id"]
+        assert created.json()["coadvisor"]["teacher_id"] == coadvisor_id
         opened = teacher_client.post(
             f"/api/v1/topics/{topic_id}/open",
             headers=csrf(teacher_client),
         )
         assert opened.status_code == 200, opened.text
+
+    coadvisor_client = TestClient(admin.app)
+    with coadvisor_client:
+        login(coadvisor_client, coadvisor_email, "Teacher-DD-Co-2026!Aa")
+        coadvised = coadvisor_client.get("/api/v1/topics")
+        assert coadvised.status_code == 200, coadvised.text
+        assert coadvised.json()["total"] == 1
+        forbidden = coadvisor_client.post(
+            f"/api/v1/topics/{topic_id}/disable",
+            headers=csrf(coadvisor_client),
+        )
+        assert forbidden.status_code == 403
 
     student_client = TestClient(admin.app)
     with student_client:

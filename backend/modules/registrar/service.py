@@ -264,18 +264,18 @@ class RegistrarService:
 
             if task.status != RegistrarTaskStatus.PENDING.value:
                 if (
-                    task.status
-                    in {
-                        RegistrarTaskStatus.COMPLETED.value,
-                        RegistrarTaskStatus.FAILED.value,
-                    }
+                    task.status == RegistrarTaskStatus.COMPLETED.value
+                    and payload.outcome is RegistrarOutcome.CONFIRMED
                     and task.external_reference == payload.external_reference
                 ):
                     return _task_detail(session, task)
-                if task.status in {
-                    RegistrarTaskStatus.CANCELLED.value,
-                    RegistrarTaskStatus.FAILED.value,
-                }:
+                if (
+                    task.status == RegistrarTaskStatus.FAILED.value
+                    and payload.outcome is RegistrarOutcome.REJECTED
+                    and task.external_reference == payload.external_reference
+                ):
+                    return _task_detail(session, task)
+                if task.status == RegistrarTaskStatus.CANCELLED.value:
                     return self._record_reconciliation(
                         session,
                         actor,
@@ -283,6 +283,8 @@ class RegistrarService:
                         payload,
                         context,
                     )
+                if task.status == RegistrarTaskStatus.FAILED.value:
+                    raise _conflict("This registrar task was rejected; reopen a correction first.")
                 raise _conflict("This registrar task is no longer pending.")
 
             if task.version != payload.version:

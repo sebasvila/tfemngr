@@ -218,6 +218,7 @@ def apply_degree_disable(
     topics_to_draft = set(affected_topic_ids)
     canceled_theses = 0
     canceled_tasks = 0
+    canceled_requests = 0
     for thesis in theses:
         if thesis.status == ThesisStatus.INSCRIBED.value:
             topics_to_draft.discard(thesis.source_topic_id)
@@ -268,10 +269,17 @@ def apply_degree_disable(
             request_id=request_id,
             ip_address=ip_address,
         )
+        canceled_requests += _cancel_accepted_request(
+            session,
+            topic_id=thesis.source_topic_id,
+            actor_user_id=actor_user_id,
+            request_id=request_id,
+            ip_address=ip_address,
+        )
 
-    canceled_requests = 0
-    for topic in affected_topics:
-        if topic.id not in topics_to_draft:
+    for topic_id in topics_to_draft:
+        topic = session.get(ThesisTopic, topic_id)
+        if topic is None:
             continue
         before = topic.status
         if topic.status != ThesisTopicStatus.DRAFT.value:
@@ -307,14 +315,6 @@ def apply_degree_disable(
         }:
             confidentiality.status = ConfidentialityStatus.WITHDRAWN.value
             confidentiality.updated_at = now
-        canceled_requests += _cancel_accepted_request(
-            session,
-            topic_id=topic.id,
-            actor_user_id=actor_user_id,
-            request_id=request_id,
-            ip_address=ip_address,
-        )
-
     canceled_requests += _cancel_pending_requests(
         session,
         topic_ids=topics_to_draft,

@@ -7,6 +7,7 @@ import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { useDrawerDismiss } from "../../components/useDrawerDismiss";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -79,6 +80,7 @@ function TopicFormDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
+  useDrawerDismiss(onClose);
   const [values, setValues] = useState<TopicFormState>(() =>
     topic ? topicToForm(topic) : emptyTopicForm(options),
   );
@@ -309,6 +311,7 @@ function ConfidentialityDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
+  useDrawerDismiss(onClose);
   const [reason, setReason] = useState<ConfidentialityReason>("CONFIDENTIAL_INDUSTRY_CONTRACT");
   const [justification, setJustification] = useState("");
   const [busy, setBusy] = useState(false);

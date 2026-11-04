@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { useDrawerDismiss } from "../../components/useDrawerDismiss";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
@@ -22,6 +23,7 @@ function ConfidentialityDecisionDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t, locale } = useI18n();
+  useDrawerDismiss(onClose);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);

@@ -31,7 +31,6 @@ export function ThesisPage() {
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const roles = session?.user.roles ?? [];
-  const student = roles.includes("STUDENT");
   const teacher = roles.includes("TEACHER");
 
   const thesisQuery = useQuery({
@@ -51,6 +50,9 @@ export function ThesisPage() {
   });
   const thesis: Thesis | undefined = thesisQuery.data;
   const currentTeacherId = optionsQuery.data?.current_teacher_id;
+  const studentOwner = Boolean(
+    thesis && session && thesis.student_person_id === session.user.person_id,
+  );
   const isApprover = Boolean(
     thesis &&
       currentTeacherId &&
@@ -60,9 +62,13 @@ export function ThesisPage() {
           supervisor.teacher_id === currentTeacherId,
       ),
   );
-  const canAccept = Boolean(thesis && thesis.status === "DRAFT" && (student || isApprover));
+  const canAccept = Boolean(
+    thesis && thesis.status === "DRAFT" && (studentOwner || isApprover),
+  );
   const studentCanWithdraw = Boolean(
-    thesis?.agreement?.student_accepted_at && student && thesis.status === "DRAFT",
+    thesis?.agreement?.student_accepted_at &&
+      studentOwner &&
+      thesis.status === "DRAFT",
   );
   const approverCanWithdraw = Boolean(
     thesis?.agreement?.approver_accepted_at && isApprover && thesis.status === "DRAFT",

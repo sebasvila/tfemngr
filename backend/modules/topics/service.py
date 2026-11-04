@@ -348,7 +348,7 @@ class TopicService:
         owner: Teacher,
         teacher_id: str | None,
         external_person_id: str | None,
-        is_double_degree: bool,
+        degrees: list[Degree],
     ) -> None:
         if modality is ThesisModality.B and (teacher_id or external_person_id):
             raise _validation("coadvisor_teacher_id", "Modality B cannot have a co-advisor.")
@@ -363,16 +363,20 @@ class TopicService:
                 raise _validation("coadvisor_teacher_id", "Select an active teacher.")
             if teacher.id == owner.id:
                 raise _validation("coadvisor_teacher_id", "The owner cannot be the co-advisor.")
-            if is_double_degree:
-                owner_degrees = set(
-                    people_repository.degree_ids_for_teachers(session, [owner.id]).get(owner.id, [])
+            double_degrees = [
+                degree for degree in degrees if degree.kind == DegreeKind.DOUBLE.value
+            ]
+            if double_degrees:
+                bases = reference_repository.base_degrees_for_double_degree(
+                    session, double_degrees[0].id
                 )
+                base_ids = {base.id for base in bases}
                 coadvisor_degrees = set(
                     people_repository.degree_ids_for_teachers(session, [teacher.id]).get(
                         teacher.id, []
                     )
                 )
-                if not owner_degrees.intersection(coadvisor_degrees):
+                if not base_ids.intersection(coadvisor_degrees):
                     raise _validation(
                         "coadvisor_teacher_id",
                         "The co-advisor must teach in the double-degree teacher set.",
@@ -434,14 +438,13 @@ class TopicService:
             teacher=teacher,
             degree_ids=degree_ids,
         )
-        is_double = any(degree.kind == DegreeKind.DOUBLE.value for degree in degrees)
         self._validate_coadvisor(
             session,
             modality=modality,
             owner=teacher,
             teacher_id=coadvisor_teacher_id,
             external_person_id=coadvisor_external_person_id,
-            is_double_degree=is_double,
+            degrees=degrees,
         )
         self._validate_external_advisor(
             session,

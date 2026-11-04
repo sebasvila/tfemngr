@@ -164,9 +164,11 @@ class ThesisService:
                 )
             )
         agreement = repository.agreement_for_thesis(session, thesis.id)
+        student = session.get(Student, thesis.student_id)
         return ThesisRead(
             id=thesis.id,
             student_id=thesis.student_id,
+            student_person_id=student.person_id if student is not None else "",
             student_name=repository.student_name(session, thesis.student_id),
             source_topic_id=thesis.source_topic_id,
             degree_id=thesis.degree_id,
@@ -389,8 +391,6 @@ class ThesisService:
                     aggregate_id=request.id,
                     request_id=context.request_id,
                 )
-                for recipient_student, recipient_teacher in (("student", "teacher"),):
-                    del recipient_student, recipient_teacher
                 notify_student(
                     session,
                     student_id=student.id,

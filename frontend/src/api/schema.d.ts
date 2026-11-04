@@ -3271,6 +3271,8 @@ export interface components {
             student_id: string;
             /** Student Name */
             student_name: string;
+            /** Student Person Id */
+            student_person_id: string;
             /** Supervisors */
             supervisors: components["schemas"]["ThesisSupervisorRead"][];
             /** Title */

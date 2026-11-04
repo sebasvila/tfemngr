@@ -188,6 +188,17 @@ def test_registrar_rejection_and_access(
         )
         assert duplicate.status_code == 200, duplicate.text
         assert len(duplicate.json()["events"]) == 1
+        mismatch = clerk.post(
+            f"/api/v1/registrar/tasks/{task_id}/complete",
+            headers=csrf(clerk),
+            json={
+                "outcome": "CONFIRMED",
+                "academic_year_id": year_id,
+                "external_reference": "REG-REJECT-1",
+                "version": task_version,
+            },
+        )
+        assert mismatch.status_code == 409, mismatch.text
 
     with database.read_session() as session:
         thesis = session.get(Thesis, thesis_id)

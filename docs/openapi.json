@@ -5328,6 +5328,10 @@
             "title": "Student Name",
             "type": "string"
           },
+          "student_person_id": {
+            "title": "Student Person Id",
+            "type": "string"
+          },
           "supervisors": {
             "items": {
               "$ref": "#/components/schemas/ThesisSupervisorRead"
@@ -5352,6 +5356,7 @@
         "required": [
           "id",
           "student_id",
+          "student_person_id",
           "student_name",
           "source_topic_id",
           "degree_id",

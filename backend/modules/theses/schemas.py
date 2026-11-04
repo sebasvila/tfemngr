@@ -69,6 +69,7 @@ class ThesisAgreementRead(BaseModel):
 class ThesisRead(BaseModel):
     id: str
     student_id: str
+    student_person_id: str
     student_name: str
     source_topic_id: str
     degree_id: str

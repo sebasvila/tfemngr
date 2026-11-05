@@ -319,6 +319,9 @@ export function RegistrarPage() {
                 </td>
                 <td data-label={t("tfe.registrar.thesisStatus")}>
                   <StatusBadge status={task.thesis_status} />
+                  {task.thesis_status === "CANCELLED" ? (
+                    <span className="cell-subtitle">{t("tfe.registrar.thesisRemoved")}</span>
+                  ) : null}
                 </td>
                 <td data-label={t("tfe.registrar.updated")}>
                   {formatSchoolDateTime(task.updated_at, locale)}
@@ -340,7 +343,9 @@ export function RegistrarPage() {
                         {t("tfe.registrar.complete")}
                       </button>
                     ) : null}
-                    {task.status === "FAILED" && canCorrect ? (
+                    {task.status === "FAILED" &&
+                    canCorrect &&
+                    task.thesis_status !== "CANCELLED" ? (
                       <button
                         className="button button-small button-secondary"
                         type="button"

@@ -208,7 +208,7 @@ The legacy account endpoints remain available alongside the person-centric direc
 
 | Surface | Permission and object-level rule |
 |---|---|
-| `GET /api/v1/topics` | `TOPIC_READ`. Students see only open topics offered to their active degree; teachers see owned and co-advised topics; vice-dean/clerks read operationally; superuser all. |
+| `GET /api/v1/topics` | `TOPIC_READ`. Students see only <mark class="revision">published</mark> topics offered to their active degree; teachers see owned and co-advised topics; vice-dean/clerks read operationally; superuser all. |
 | `GET /api/v1/topics/form-options` | `TOPIC_WRITE`; requires an active Teacher profile and returns only degrees the teacher can offer. |
 | `POST/PATCH /api/v1/topics` | `TOPIC_WRITE`; only the owner may edit, and only while `DRAFT`. |
 | Open/disable/confidentiality request | `TOPIC_WRITE` or `CONFIDENTIALITY_REQUEST`; only the owner for open/disable. |
@@ -302,9 +302,9 @@ The authorization model is exercised by:
 - `tests/test_identity.py` — account administration, role grants, target guards, MFA, and last-superuser rules;
 - `tests/test_profile_model.py` — profile lifecycle, effective roles, discarded profile roles, and profile role constraints;
 - <mark class="revision">`tests/test_mfa_recovery.py` — host-only break-glass scope, MFA reset state, session revocation, and audit evidence;</mark>
-- <mark class="revision">`tests/test_topics.py` — teacher/student/co-advisor object access, confidentiality, requests, agreement acceptance, registrar completion, and notification outbox;</mark>
+- <mark class="revision">`tests/test_topics.py` — teacher/student/co-advisor object access, confidentiality, request withdrawal, agreement acceptance and draft rejection, registrar completion, and notification outbox;</mark>
 - <mark class="revision">`tests/test_topic_policy.py` — degree-disable cascade, inactivity setting, and worker expiry;</mark>
-- <mark class="revision">`tests/test_registrar.py` — registrar clerk access, idempotent rejection, correction, and authorization.</mark>
+- <mark class="revision">`tests/test_registrar.py` — registrar clerk access, idempotent rejection, thesis removal, request/topic restoration, all-actor notification, and authorization.</mark>
 
 When changing authorization:
 

@@ -31,9 +31,15 @@ from backend.modules.notifications.models import (
 )
 from backend.modules.notifications.service import enqueue_email_in_transaction
 from backend.modules.notifications.templates import (
+    CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
+    EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE,
+    REGISTRAR_REJECTED_TEMPLATE,
     TEST_MESSAGE_TEMPLATE,
     TEST_TEMPLATE_KEY,
     TEST_TEMPLATE_VERSION,
+    THESIS_DRAFT_REJECTED_TEMPLATE,
+    TOPIC_OPENED_TEMPLATE,
+    TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
     render_template,
 )
 from backend.modules.notifications.workflow import Recipient, notify
@@ -584,6 +590,97 @@ def test_test_template_is_versioned_and_bilingual() -> None:
     assert catalan.recipient == RECIPIENT
     assert english.recipient == RECIPIENT
     assert catalan.text_body != english.text_body
+
+
+def test_topic_opening_templates_use_publication_wording() -> None:
+    cases = (
+        (TOPIC_OPENED_TEMPLATE, {"title": "A topic"}),
+        (
+            CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
+            {"title": "A topic", "advisor": "Jordi Serra", "degrees": "GINF"},
+        ),
+        (
+            EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE,
+            {"title": "A topic", "tutor": "Jordi Serra", "degrees": "GINF"},
+        ),
+    )
+    for template, variables in cases:
+        for locale in (EmailLocale.CA, EmailLocale.EN):
+            message = render_template(
+                template_key=template.key,
+                template_version=template.version,
+                locale=locale,
+                variables={**variables, "recipient": RECIPIENT},
+            )
+            body = message.text_body.lower()
+            subject = message.subject.lower()
+            if locale is EmailLocale.CA:
+                assert "publicat" in body
+                assert "publicat" in subject
+                assert "obert" not in body
+                assert "obert" not in subject
+                if template in (
+                    CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
+                    EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE,
+                ):
+                    assert "ofertat a les titulacions" in body
+                    assert "titulacions ofertes" not in body
+            else:
+                assert "published" in body
+                assert "published" in subject
+                assert "opened" not in body
+                assert "opened" not in subject
+
+
+def test_assignment_and_rejection_templates_explain_next_state() -> None:
+    assigned_ca = render_template(
+        template_key=TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE.key,
+        template_version=TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE.version,
+        locale=EmailLocale.CA,
+        variables={"title": "A topic", "recipient": RECIPIENT},
+    )
+    assigned_en = render_template(
+        template_key=TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE.key,
+        template_version=TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE.version,
+        locale=EmailLocale.EN,
+        variables={"title": "A topic", "recipient": RECIPIENT},
+    )
+    assert "continua pendent" in assigned_ca.text_body
+    assert "remains pending" in assigned_en.text_body
+
+    rejected_ca = render_template(
+        template_key=THESIS_DRAFT_REJECTED_TEMPLATE.key,
+        template_version=THESIS_DRAFT_REJECTED_TEMPLATE.version,
+        locale=EmailLocale.CA,
+        variables={"title": "A topic", "student": "Ada", "recipient": RECIPIENT},
+    )
+    rejected_en = render_template(
+        template_key=THESIS_DRAFT_REJECTED_TEMPLATE.key,
+        template_version=THESIS_DRAFT_REJECTED_TEMPLATE.version,
+        locale=EmailLocale.EN,
+        variables={"title": "A topic", "student": "Ada", "recipient": RECIPIENT},
+    )
+    assert "publicat de nou" in rejected_ca.text_body
+    assert "published again" in rejected_en.text_body
+
+
+def test_registrar_rejection_template_includes_reason_and_details() -> None:
+    variables = {
+        "title": "A topic",
+        "reason": "the thesis data does not match",
+        "notes": "The student record has a different degree.",
+        "recipient": RECIPIENT,
+    }
+    for locale in (EmailLocale.CA, EmailLocale.EN):
+        message = render_template(
+            template_key=REGISTRAR_REJECTED_TEMPLATE.key,
+            template_version=REGISTRAR_REJECTED_TEMPLATE.version,
+            locale=locale,
+            variables=variables,
+        )
+        assert "the thesis data does not match" in message.text_body
+        assert "The student record has a different degree." in message.text_body
+        assert "published" in message.text_body or "publicat" in message.text_body
 
 
 def test_audit_table_rejects_updates_and_deletes(database: Database) -> None:

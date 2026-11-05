@@ -31,7 +31,7 @@ router = APIRouter(tags=["theses"], dependencies=[Depends(no_store)])
     "/topics/{topic_id}/requests",
     response_model=TopicRequestRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Request an open topic",
+    summary="Request a published topic",
 )
 def create_topic_request(
     topic_id: str,
@@ -90,6 +90,23 @@ def accept_topic_request(
 
 
 @router.post(
+    "/topic-requests/{request_id}/withdraw",
+    response_model=TopicRequestRead,
+    summary="Withdraw a pending topic request",
+)
+def withdraw_topic_request(
+    request_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.TOPIC_REQUEST)),
+    ],
+    service: Annotated[ThesisService, Depends(get_thesis_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> TopicRequestRead:
+    return service.withdraw_request(actor, request_id=request_id, context=context)
+
+
+@router.post(
     "/topic-requests/{request_id}/reject",
     response_model=TopicRequestRead,
     summary="Reject a topic request",
@@ -130,6 +147,23 @@ def accept_agreement(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> ThesisRead:
     return service.accept_agreement(actor, thesis_id=thesis_id, context=context)
+
+
+@router.post(
+    "/theses/{thesis_id}/reject",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Reject a draft thesis",
+)
+def reject_draft_thesis(
+    thesis_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.THESIS_ACCEPT)),
+    ],
+    service: Annotated[ThesisService, Depends(get_thesis_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> None:
+    service.reject_draft_thesis(actor, thesis_id=thesis_id, context=context)
 
 
 @router.post(

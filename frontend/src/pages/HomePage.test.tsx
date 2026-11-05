@@ -113,6 +113,7 @@ const acceptedRequest = {
   degree_id: "degree-1",
   degree_code: "MINF",
   status: "ACCEPTED",
+  topic_status: "OPEN",
   thesis_id: "thesis-1",
   version: 2,
   created_at: "2026-11-04T15:17:19Z",
@@ -167,7 +168,7 @@ describe("action-first home", () => {
 
     expect(await screen.findByText("Hello, Marc")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Awaiting your action" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Review and accept" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Review agreement" })).toHaveAttribute(
       "href",
       "/theses/thesis-1",
     );
@@ -175,7 +176,7 @@ describe("action-first home", () => {
     expect(screen.getByText("A-University")).toBeInTheDocument();
   });
 
-  it("shows a waiting agreement as context rather than an action", async () => {
+  it("shows a pending inscription as context rather than an action", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const url = new URL(request.url);
@@ -191,10 +192,10 @@ describe("action-first home", () => {
       if (url.pathname === "/api/v1/theses/thesis-1") {
         return jsonResponse({
           ...thesis,
+          status: "PENDING_REGISTRAR_INSCRIPTION",
           agreement: {
             ...thesis.agreement,
             student_accepted_at: "2026-11-04T17:00:00Z",
-            approver_accepted_at: null,
           },
         });
       }
@@ -204,16 +205,16 @@ describe("action-first home", () => {
 
     renderHome();
 
-    expect(await screen.findByRole("heading", { name: "Agreement accepted" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Pending inscription" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View thesis" })).toHaveAttribute(
       "href",
       "/theses/thesis-1",
     );
     expect(screen.queryByRole("heading", { name: "Awaiting your action" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Review and accept" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Review agreement" })).not.toBeInTheDocument();
   });
 
-  it("guides a student without a thesis to the open catalogue", async () => {
+  it("guides a student without a thesis to the published catalogue", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const url = new URL(request.url);
@@ -228,7 +229,7 @@ describe("action-first home", () => {
     renderHome();
 
     expect(await screen.findByRole("heading", { name: "Find your topic" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Explore open topics" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Explore published topics" })).toHaveAttribute(
       "href",
       "/topics",
     );
@@ -264,12 +265,6 @@ describe("action-first home", () => {
           total: 2,
           limit: 100,
           offset: 0,
-        });
-      }
-      if (url.pathname === "/api/v1/theses/thesis-1") {
-        return jsonResponse({
-          ...thesis,
-          agreement: { ...thesis.agreement, approver_accepted_at: null },
         });
       }
       if (url.pathname === "/api/v1/confidentiality-requests") {

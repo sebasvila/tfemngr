@@ -7,19 +7,21 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
+from backend.modules.identity.models import User
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.notifications.templates import (
     AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE,
-    AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE,
     AGREEMENT_STUDENT_ACCEPTED_TEMPLATE,
     AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE,
     AGREEMENT_TUTOR_ACCEPTED_TEMPLATE,
-    AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE,
     THESIS_AGREED_TEMPLATE,
+    THESIS_DRAFT_REJECTED_TEMPLATE,
     TOPIC_REQUEST_ACCEPTED_TEMPLATE,
+    TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
     TOPIC_REQUEST_RECEIVED_TEMPLATE,
     TOPIC_REQUEST_REJECTED_TEMPLATE,
+    TOPIC_REQUEST_WITHDRAWN_TEMPLATE,
 )
 from backend.modules.notifications.workflow import (
     notify_student,
@@ -139,17 +141,24 @@ class ThesisService:
 
     def _request_read(self, session: Session, request: TopicRequest) -> TopicRequestRead:
         topic = topics_repository.get_topic(session, request.topic_id)
+        if topic is None:
+            raise _not_found("The topic does not exist.")
         degree = repository.degree_by_id(session, request.degree_id)
-        thesis = repository.thesis_for_topic(session, request.topic_id)
+        thesis = (
+            repository.thesis_for_topic(session, request.topic_id)
+            if request.status == TopicRequestStatus.ACCEPTED.value
+            else None
+        )
         return TopicRequestRead(
             id=request.id,
             topic_id=request.topic_id,
-            topic_title=topic.title if topic is not None else request.topic_id,
+            topic_title=topic.title,
             student_id=request.student_id,
             student_name=repository.student_name(session, request.student_id),
             degree_id=request.degree_id,
             degree_code=degree.code if degree is not None else request.degree_id,
             status=TopicRequestStatus(request.status),
+            topic_status=ThesisTopicStatus(topic.status),
             thesis_id=thesis.id if thesis is not None else None,
             version=request.version,
             created_at=request.created_at,
@@ -254,7 +263,7 @@ class ThesisService:
                 if topic is None:
                     raise _not_found("The topic does not exist.")
                 if topic.status != ThesisTopicStatus.OPEN.value:
-                    raise _conflict("Only open topics accept requests.")
+                    raise _conflict("Only published topics accept requests.")
                 if student.degree_id not in topics_repository.topic_degree_ids(session, topic.id):
                     raise _validation(
                         "topic_id",
@@ -265,6 +274,13 @@ class ThesisService:
                     raise _conflict(
                         "You already have an active topic request or an assigned thesis."
                     )
+                previous_request = repository.request_for_student_topic(
+                    session,
+                    student.id,
+                    topic.id,
+                )
+                if previous_request is not None:
+                    raise _conflict("You have already requested this topic.")
                 request = TopicRequest(
                     topic_id=topic.id,
                     student_id=student.id,
@@ -393,7 +409,7 @@ class ThesisService:
                 if topic.owner_teacher_id != teacher.id:
                     raise _forbidden("Only the topic owner can accept requests.")
                 if topic.status != ThesisTopicStatus.OPEN.value:
-                    raise _conflict("The topic is not open.")
+                    raise _conflict("The topic is not published.")
                 if request.status != TopicRequestStatus.PENDING.value:
                     raise _conflict("This request is no longer pending.")
                 student = session.get(Student, request.student_id)
@@ -411,12 +427,15 @@ class ThesisService:
                     request=request,
                     student=student,
                     degree=degree,
+                    approver_user_id=actor.user_id,
                 )
                 request.status = TopicRequestStatus.ACCEPTED.value
                 topic.status = ThesisTopicStatus.ASSIGNED.value
-                for other in repository.pending_requests_for_topic(session, topic.id):
-                    if other.id != request.id:
-                        other.status = TopicRequestStatus.CANCELLED.value
+                other_requests = [
+                    other
+                    for other in repository.pending_requests_for_topic(session, topic.id)
+                    if other.id != request.id
+                ]
                 session.flush()
                 record_audit(
                     session,
@@ -439,6 +458,18 @@ class ThesisService:
                     request_id=context.request_id,
                     exclude_person_id=actor.user.person_id,
                 )
+                for other in other_requests:
+                    notify_student(
+                        session,
+                        student_id=other.student_id,
+                        template=TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
+                        variables={"title": topic.title},
+                        dedupe_key=f"topic-request-assigned-other:{other.id}",
+                        aggregate_type="topic_request",
+                        aggregate_id=other.id,
+                        request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
+                    )
                 return self._thesis_read(session, thesis)
         except IntegrityError as exc:
             raise _conflict("The request could not be accepted.") from exc
@@ -451,6 +482,7 @@ class ThesisService:
         request: TopicRequest,
         student: Student,
         degree: Degree,
+        approver_user_id: str,
     ) -> Thesis:
         credits = _degree_credits(session, degree)
         thesis = Thesis(
@@ -540,6 +572,9 @@ class ThesisService:
         session.add(
             ThesisAgreement(
                 thesis_id=thesis.id,
+                approver_accepted_at=thesis.created_at,
+                approver_accepted_by_user_id=approver_user_id,
+                approver_accepted_thesis_version=thesis.version,
             )
         )
         return thesis
@@ -589,6 +624,127 @@ class ThesisService:
             )
             return self._request_read(session, request)
 
+    def withdraw_request(
+        self,
+        actor: Actor,
+        *,
+        request_id: str,
+        context: RequestContext,
+    ) -> TopicRequestRead:
+        self._require(actor, Permission.TOPIC_REQUEST)
+        with self.database.write_session() as session:
+            request = repository.get_request(session, request_id)
+            if request is None:
+                raise _not_found("The topic request does not exist.")
+            student = self._student(session, actor)
+            if request.student_id != student.id:
+                raise _forbidden("Only the requesting student can withdraw this request.")
+            if request.status != TopicRequestStatus.PENDING.value:
+                raise _conflict("Only a pending request can be withdrawn.")
+            topic = topics_repository.get_topic(session, request.topic_id)
+            if topic is None:
+                raise _not_found("The topic does not exist.")
+            request.status = TopicRequestStatus.CANCELLED.value
+            session.flush()
+            record_audit(
+                session,
+                action="topics.request.withdrawn",
+                entity_type="topic_request",
+                entity_id=request.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"status": request.status},
+            )
+            notify_teacher(
+                session,
+                teacher_id=topic.owner_teacher_id,
+                template=TOPIC_REQUEST_WITHDRAWN_TEMPLATE,
+                variables={
+                    "title": topic.title,
+                    "student": student.person.display_name,
+                },
+                dedupe_key=f"topic-request-withdrawn:{request.id}",
+                aggregate_type="topic_request",
+                aggregate_id=request.id,
+                request_id=context.request_id,
+                exclude_person_id=actor.user.person_id,
+            )
+            return self._request_read(session, request)
+
+    def reject_draft_thesis(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+        context: RequestContext,
+    ) -> None:
+        self._require(actor, Permission.THESIS_ACCEPT)
+        with self.database.write_session() as session:
+            thesis = repository.get_thesis(session, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            student = repository.student_for_person(session, actor.user.person_id)
+            if student is None or thesis.student_id != student.id:
+                raise _forbidden("Only the student can reject this thesis draft.")
+            if thesis.status != ThesisStatus.DRAFT.value:
+                raise _conflict("Only a DRAFT thesis can be rejected.")
+            agreement = repository.agreement_for_thesis(session, thesis.id)
+            if agreement is None:
+                raise _conflict("The thesis has no agreement record.")
+            if agreement.student_accepted_at is not None:
+                raise _conflict("The student has already accepted this thesis.")
+            topic = topics_repository.get_topic(session, thesis.source_topic_id)
+            if topic is None:
+                raise _not_found("The topic does not exist.")
+            if topic.status != ThesisTopicStatus.ASSIGNED.value:
+                raise _conflict("The topic is not assigned to this thesis.")
+            request = repository.accepted_request_for_topic(
+                session,
+                topic.id,
+                student.id,
+            )
+            if request is None:
+                raise _conflict("The accepted topic request no longer exists.")
+
+            student_name = repository.student_name(session, student.id)
+            request_id = request.id
+            thesis_title = thesis.title
+            topic_id = topic.id
+            session.delete(thesis)
+            request.status = TopicRequestStatus.REJECTED.value
+            topic.status = ThesisTopicStatus.OPEN.value
+            topic.last_interest_at = utc_now()
+            topic.updated_at = utc_now()
+            session.flush()
+            notify_teacher(
+                session,
+                teacher_id=topic.owner_teacher_id,
+                template=THESIS_DRAFT_REJECTED_TEMPLATE,
+                variables={"title": thesis_title, "student": student_name},
+                dedupe_key=f"thesis-draft-rejected:{thesis_id}",
+                aggregate_type="thesis",
+                aggregate_id=thesis_id,
+                request_id=context.request_id,
+                exclude_person_id=actor.user.person_id,
+            )
+            record_audit(
+                session,
+                action="theses.draft.rejected",
+                entity_type="thesis",
+                entity_id=thesis_id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "topic_id": topic_id,
+                    "request_id": request_id,
+                    "request_status": request.status,
+                    "student_id": student.id,
+                    "topic_status": topic.status,
+                },
+            )
+
     def accept_agreement(
         self,
         actor: Actor,
@@ -620,6 +776,23 @@ class ThesisService:
                 agreement.student_accepted_at = now
                 agreement.student_accepted_by_user_id = actor.user_id
                 agreement.student_accepted_thesis_version = thesis.version
+                if agreement.approver_accepted_at is None:
+                    owner_teacher_id = _approver_teacher_id(session, thesis.id)
+                    owner = (
+                        session.get(Teacher, owner_teacher_id)
+                        if owner_teacher_id is not None
+                        else None
+                    )
+                    owner_user = (
+                        session.scalar(select(User).where(User.person_id == owner.person_id))
+                        if owner is not None
+                        else None
+                    )
+                    agreement.approver_accepted_at = thesis.created_at
+                    agreement.approver_accepted_by_user_id = (
+                        owner_user.id if owner_user is not None else None
+                    )
+                    agreement.approver_accepted_thesis_version = thesis.version
                 actor_role = "student"
             elif teacher is not None and teacher.status == RecordStatus.ACTIVE.value:
                 supervisor = session.scalar(
@@ -768,7 +941,6 @@ class ThesisService:
                 agreement.student_accepted_at = None
                 agreement.student_accepted_by_user_id = None
                 agreement.student_accepted_thesis_version = None
-                actor_role = "student"
             elif teacher is not None and teacher.status == RecordStatus.ACTIVE.value:
                 supervisor = session.scalar(
                     select(ThesisSupervisor).where(
@@ -784,47 +956,24 @@ class ThesisService:
                 )
                 if supervisor is None:
                     raise _forbidden("Only the advisor or tutor can withdraw acceptance.")
-                if agreement.approver_accepted_at is None:
-                    raise _conflict("The approver has not accepted this agreement.")
-                agreement.approver_accepted_at = None
-                agreement.approver_accepted_by_user_id = None
-                agreement.approver_accepted_thesis_version = None
-                actor_role = supervisor.role.lower()
+                raise _forbidden(
+                    "The advisor or tutor acceptance is recorded when the request is accepted "
+                    "and cannot be withdrawn."
+                )
             else:
                 raise _forbidden("Only the student or approver can withdraw acceptance.")
 
             approver_teacher_id = _approver_teacher_id(session, thesis.id)
             withdrawn_at = utc_now()
-            if actor_role == "student":
-                if approver_teacher_id is not None:
-                    notify_teacher(
-                        session,
-                        teacher_id=approver_teacher_id,
-                        template=AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE,
-                        variables={"title": thesis.title},
-                        dedupe_key=(
-                            f"agreement-student-withdrawn:{agreement.id}:"
-                            f"{withdrawn_at.isoformat()}:approver"
-                        ),
-                        aggregate_type="thesis",
-                        aggregate_id=thesis.id,
-                        request_id=context.request_id,
-                        exclude_person_id=actor.user.person_id,
-                    )
-            else:
-                template = (
-                    AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE
-                    if actor_role == "advisor"
-                    else AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE
-                )
-                notify_student(
+            if approver_teacher_id is not None:
+                notify_teacher(
                     session,
-                    student_id=thesis.student_id,
-                    template=template,
+                    teacher_id=approver_teacher_id,
+                    template=AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE,
                     variables={"title": thesis.title},
                     dedupe_key=(
-                        f"agreement-{actor_role}-withdrawn:{agreement.id}:"
-                        f"{withdrawn_at.isoformat()}:student"
+                        f"agreement-student-withdrawn:{agreement.id}:"
+                        f"{withdrawn_at.isoformat()}:approver"
                     ),
                     aggregate_type="thesis",
                     aggregate_id=thesis.id,
@@ -840,7 +989,7 @@ class ThesisService:
                 actor_user_id=actor.user_id,
                 request_id=context.request_id,
                 ip_address=context.ip_address,
-                after={"thesis_id": thesis.id, "role": actor_role},
+                after={"thesis_id": thesis.id, "role": "student"},
             )
             return self._thesis_read(session, thesis)
 

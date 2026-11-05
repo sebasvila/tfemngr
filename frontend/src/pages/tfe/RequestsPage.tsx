@@ -64,6 +64,26 @@ export function RequestsPage() {
     }
   }
 
+  async function withdraw(request: TopicRequest) {
+    setBusyId(request.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await unwrap(
+        await api.POST("/api/v1/topic-requests/{request_id}/withdraw", {
+          params: { path: { request_id: request.id } },
+        }),
+      );
+      setNotice(t("tfe.requests.withdrawn"));
+      await queryClient.invalidateQueries({ queryKey: ["tfe"] });
+      await queryClient.invalidateQueries({ queryKey: ["home"] });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="page-stack">
       <section className="panel">
@@ -107,19 +127,24 @@ export function RequestsPage() {
                 <td data-label={t("tfe.requests.degree")}>{request.degree_code}</td>
                 <td data-label={t("common.status")}>
                   <StatusBadge status={request.status} />
+                  {request.status === "PENDING" && request.topic_status === "ASSIGNED" ? (
+                    <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
+                  ) : null}
                 </td>
                 <td data-label={t("common.actions")}>
                   <div className="row-actions">
                     {teacher && request.status === "PENDING" ? (
                       <>
-                        <button
-                          className="button button-small"
-                          type="button"
-                          disabled={busyId === request.id}
-                          onClick={() => void decide(request, "accept")}
-                        >
-                          {t("tfe.action.accept")}
-                        </button>
+                        {request.topic_status === "OPEN" ? (
+                          <button
+                            className="button button-small"
+                            type="button"
+                            disabled={busyId === request.id}
+                            onClick={() => void decide(request, "accept")}
+                          >
+                            {t("tfe.action.accept")}
+                          </button>
+                        ) : null}
                         <button
                           className="button button-small button-danger"
                           type="button"
@@ -129,6 +154,16 @@ export function RequestsPage() {
                           {t("tfe.action.reject")}
                         </button>
                       </>
+                    ) : null}
+                    {!teacher && request.status === "PENDING" ? (
+                      <button
+                        className="button button-small button-secondary"
+                        type="button"
+                        disabled={busyId === request.id}
+                        onClick={() => void withdraw(request)}
+                      >
+                        {t("tfe.requests.withdraw")}
+                      </button>
                     ) : null}
                     {request.thesis_id ? (
                       <Link className="button button-small button-secondary" to={`/theses/${request.thesis_id}`}>

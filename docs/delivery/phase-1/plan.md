@@ -2,6 +2,12 @@
 
 <mark class="revision">Revision 3:</mark> resolved the Phase 1 policy decisions for confidentiality, agreement acceptance, topic inactivity, modality B external advisors, registrar operations, and later honors. All sections below Source policies are revised. This is still a plan, not an implemented contract.
 
+<mark class="revision">Revision 4 (2026-11-05):</mark> the topic owner's agreement acceptance is recorded automatically when the owner accepts a request; only the student performs a separate agreement acceptance. Co-advisor and external-advisor notices wait until the topic opens, and other requesters are told when the topic is assigned.
+
+<mark class="revision">Revision 5 (2026-11-05):</mark> the owner acceptance uses the thesis creation timestamp. If the student rejects the draft, the thesis and accepted request are deleted, the topic is published again, and other pending requests remain available.
+
+<mark class="revision">Revision 6 (2026-11-05):</mark> a draft rejection keeps the request marked rejected so the same topic cannot be requested again. A registrar rejection removes the thesis from the active workflow, publishes the topic again, keeps all requests, and notifies every thesis actor with the reason and clerk details. Students can withdraw a pending request.
+
 </div>
 
 # Phase 1 plan — Topics and theses
@@ -34,8 +40,8 @@ This plan applies:
 | Topic offering | A DDST topic is offered to exactly one double degree, never to a base or other degree. |
 | DDST approval | No DDST-specific vice-dean approval. Confidentiality is the only topic-level vice-dean gate. |
 | Confidentiality | Vice-dean approval is required before a confidential topic can become `OPEN`; students must see the status before requesting it. Fixed reasons and windows; written justification only in Phase 1. |
-| Agreement | Two separate authenticated acceptance actions; each party accepts from their own account. No cryptographic signature is implied. |
-| Thesis lifecycle | Thesis starts in `DRAFT`, becomes `AGREED` after both authenticated acceptances, then waits for registrar confirmation before `INSCRIBED`. |
+| Agreement | <mark class="revision">Accepting a topic request records the owner's authenticated agreement acceptance automatically. The student performs the only remaining acceptance. No cryptographic signature is implied.</mark> |
+| Thesis lifecycle | <mark class="revision">Thesis starts in `DRAFT` with the owner acceptance already recorded; the student acceptance moves it to `AGREED`, then it waits for registrar confirmation before `INSCRIBED`.</mark> |
 | Registrar | Inscription is registrar-confirmed. The application does not set `INSCRIBED` itself. A minimal human-operated task/event flow is in scope; both clerk roles complete normal tasks, `CLERK_ADMIN` handles corrections. |
 | Topic provenance | `Thesis` keeps an immutable source-topic reference but no live topic coupling. |
 | Removal | Requests and non-inscribed theses are cancelled/voided, never hard-deleted. |
@@ -84,7 +90,7 @@ The shared double-degree honors pool and coordinator policy are recorded here, b
 | P1.2 Degree administration | Reference-data UI/API for single and double degrees, base links, immutable credits, and coordinator degree scopes including double degrees. |
 | P1.3 Topic lifecycle | Migration `0016_topics`: topic creation/editing, offered-degree validation, confidentiality request/decision before `OPEN`, open, disable, and re-enable. |
 | P1.4 Requests and assignment | Migration `0017_requests_theses`: student catalogue, one active request per student, owner accept/reject, topic assignment, and thesis creation in `DRAFT`. |
-| P1.5 Thesis agreement | Migration `0018_agreement_acceptance`: snapshot source topic, degree/base-degree/credit data, supervisors, and agreement acceptance; both authenticated acceptances move the thesis to `AGREED`. |
+| P1.5 Thesis agreement | Migration `0018_agreement_acceptance`: snapshot source topic, degree/base-degree/credit data, supervisors, and agreement acceptance; <mark class="revision">request acceptance records the owner acceptance, and the student acceptance moves the thesis to `AGREED`.</mark> |
 | P1.6 Registrar inscription | Migration `0019_registrar_inscription`: registrar task/event records, clerk console, idempotent confirmation, and `PENDING_REGISTRAR_INSCRIPTION` handling. |
 | P1.7 Disable and inactivity | Degree/base-degree cascade, topic reset rules, cancellation/voiding of requests and non-inscribed theses, UI warnings, no automatic re-enable, the 2-term inactivity worker, and the superuser-only global setting page. |
 | P1.8 UI and notifications | Teacher, student, vice-dean, clerk, co-advisor, coordinator, and administration screens, including modality B external-advisor selection and topic-inactivity settings; outbox templates and events. |
@@ -112,7 +118,7 @@ The migration numbers may be split differently during implementation. The import
 | `ConfidentialityRequest` | Topic-level restriction request with one of three fixed reasons, written justification, vice-dean decision, and window. No attachment upload in Phase 1. Must be approved before the topic can open. |
 | `Thesis` | Initial `DRAFT` thesis created from an assigned topic. Stores immutable source-topic reference, snapshotted degree/base degrees/credits/content, status, and registrar reference. |
 | `ThesisDegree` | Immutable snapshot of the thesis degree and, for a DDST, its two base degrees and their credited values. |
-| `ThesisAgreement` | Authenticated student and approver acceptance timestamps. Both acceptances are required for `AGREED`. |
+| `ThesisAgreement` | <mark class="revision">Authenticated student and approver acceptance timestamps. The owner acceptance is recorded at thesis creation; the student acceptance is required for `AGREED`. Rejection deletes the draft thesis and marks the accepted request rejected.</mark> |
 | `ThesisSupervisor` | Advisor, co-advisor, or tutor link; exactly one teacher or external-person reference per link. Modality A has one teacher advisor and at most one co-advisor; modality B has one tutor and one external advisor. |
 | `RegistrarTask` | Durable outbound clerk task, initially type `THESIS_INSCRIPTION`, with academic year, state, external reference, and idempotency key. |
 | `RegistrarEvent` | Inbound registrar fact, initially `THESIS_INSCRIPTION_CONFIRMED` or `THESIS_INSCRIPTION_REJECTED`, with reason and notes, deduplicated and applied idempotently. |
@@ -147,14 +153,16 @@ ASSIGNED stays: an inscribed thesis preserves its source topic
 
 ```text
 ASSIGNED topic
-    ↓ snapshot source topic and create thesis
+    ↓ snapshot source topic and create thesis; owner acceptance auto-signed at creation time
 DRAFT
-    ↓ both student and approver accept
+    ├─ student rejects → thesis deleted, request REJECTED, topic published again
+    ↓ student accepts
 AGREED
     ↓ create registrar inscription task
 PENDING_REGISTRAR_INSCRIPTION
     ├─ registrar confirms → INSCRIBED
-    └─ registrar rejects → REGISTRAR_INSCRIPTION_REJECTED
+    └─ registrar rejects → thesis removed from active workflow; topic published again;
+                            accepted request returns to PENDING; all requests kept
 
 DRAFT / AGREED / PENDING_REGISTRAR_INSCRIPTION
     ↓ degree disabled or assignment withdrawn
@@ -183,12 +191,13 @@ CANCELLED
 
 ### 5.4 Agreement acceptance
 
-- The student and approver each perform a separate authenticated acceptance action.
-- One acceptance does not leave `DRAFT`.
-- Either party may accept first; a party may withdraw before both accept.
+- <mark class="revision">Accepting a topic request records the topic owner's agreement acceptance in the same transaction as thesis creation. The owner does not perform a second acceptance.</mark>
+- <mark class="revision">The student performs the only remaining authenticated acceptance action.</mark>
+- <mark class="revision">The owner acceptance cannot be withdrawn while the thesis is `DRAFT`; the request decision is the owner's agreement decision.</mark>
 - Each acceptance records actor, role, timestamp, thesis version, request ID, and audit event.
 - A material thesis change invalidates pending acceptances.
-- On both acceptances, the thesis becomes `AGREED` and the registrar task is created.
+- <mark class="revision">When the student accepts, the thesis becomes `AGREED` and the registrar task is created.</mark>
+- <mark class="revision">When the student rejects a draft thesis, the thesis is deleted, the accepted request is marked `REJECTED`, the topic becomes `OPEN` again, and other pending requests remain pending and acceptable.</mark>
 - The UI and data model use “acceptance,” not “signature,” unless a legal signature is later required.
 
 ### 5.5 Topic inactivity
@@ -216,11 +225,10 @@ CANCELLED
 
 - On `AGREED`, create one `RegistrarTask` with the thesis ID, student registrar user ID and name, degree codes, title, modality, credits, approver, confidentiality status, current academic year, and dedupe key.
 - Both `CLERK_ADMIN` and `CLERK_PLAIN` may view and complete normal registrar tasks.
-- Only `CLERK_ADMIN` may reopen or correct a rejected process.
 - A single clerk action records the outcome, external reference, task completion, and inbound event transactionally.
 - The clerk selects the academic year; rejection requires a structured reason plus notes.
-- A rejection moves the thesis to `REGISTRAR_INSCRIPTION_REJECTED`; a correction creates a new task while preserving the old event.
-- Duplicate confirmations are ignored; late confirmation after cancellation is a reconciliation item.
+- <mark class="revision">A rejection preserves the failed task/event, removes the thesis from the active workflow, publishes the topic again, returns the accepted request to `PENDING`, keeps every request, and notifies every thesis actor with the reason and clerk details.</mark>
+- Duplicate confirmations and rejections are ignored; late confirmation after cancellation is a reconciliation item.
 - Honors implementation is later. Single-degree and double-degree pools are separate; all double degrees share one per-term pool managed by the designated coordinator.
 
 ## 6. Authorization and data scope
@@ -228,7 +236,7 @@ CANCELLED
 Phase 1 must use object-level policies, not only global roles.
 
 - Teacher: manages topics they own and decides requests for their topics.
-- Student: sees open topics for their enrolled degree; a double-degree student sees only DDST topics for that double degree and no base-degree topics.
+- Student: sees <mark class="revision">published</mark> topics for their enrolled degree; a double-degree student sees only DDST topics for that double degree and no base-degree topics.
 - Approver: sees and accepts the thesis they own as advisor or tutor.
 - Co-advisor: read-only topic/thesis visibility; no decisions, acceptances, evaluations, or mutations.
 - Vice-dean: decides topic confidentiality requests before opening; does not have a separate DDST approval action.
@@ -259,11 +267,13 @@ POST /confidentiality-requests/{id}/decide
 POST /topics/{id}/open
 POST /topics/{id}/disable
 POST /topics/{id}/requests
+POST /topic-requests/{id}/withdraw
 POST /topic-requests/{id}/accept
 POST /topic-requests/{id}/reject
 
 GET /theses/{id}
 POST /theses/{id}/agreement/accept
+POST /theses/{id}/reject
 
 GET /registrar/tasks
 POST /registrar/tasks/{id}/complete   # records outcome, external reference, and inbound event
@@ -289,7 +299,9 @@ Accepted requests, thesis creation, topic assignment, competing-request resoluti
 - A modality B topic cannot become `OPEN` without an existing `ExternalPerson` external advisor.
 - Assignment snapshots the chosen degree, base degrees, credits, title, abstract, modality, areas, source topic, external advisor, and supervisors.
 - The thesis keeps its source-topic reference but does not read live topic data.
-- A thesis is `AGREED` only after both student and approver have performed separate authenticated acceptances.
+- <mark class="revision">A thesis is `AGREED` only after the owner acceptance recorded at request acceptance and the student's authenticated acceptance.</mark>
+- <mark class="revision">Rejecting a draft thesis deletes it, marks the accepted request `REJECTED`, returns the topic to `OPEN`, and leaves other pending requests available.</mark>
+- <mark class="revision">Registrar rejection removes the thesis from the active workflow, returns the topic to `OPEN`, keeps all requests with the accepted request `PENDING`, and notifies every thesis actor with the reason and clerk details.</mark>
 - A thesis is `INSCRIBED` only after a registrar confirmation event.
 - Registrar tasks and events are idempotent; duplicate confirmation cannot create a second inscription.
 - Only `SUPERUSER` may change the global inactivity setting.
@@ -303,8 +315,8 @@ Accepted requests, thesis creation, topic assignment, competing-request resoluti
 
 ## 9. UI
 
-- **Teacher:** My topics, create/edit `DRAFT`, choose offered degrees, confidentiality request, modality B external-advisor selection, open/disable, request inbox, agreement review. No DDST approval action.
-- **Student:** Open topics for the enrolled degree; DDST topics for a double degree; confidentiality status before request; my requests; thesis `DRAFT`, agreement acceptance, pending registrar, rejection, and inscribed states.
+- **Teacher:** My topics, create/edit `DRAFT`, choose offered degrees, confidentiality request, modality B external-advisor selection, <mark class="revision">publish/disable</mark>, request inbox. <mark class="revision">Accepting a request records the owner agreement acceptance; no separate agreement-review action remains.</mark> No DDST approval action.
+- **Student:** <mark class="revision">Published</mark> topics for the enrolled degree; DDST topics for a double degree; confidentiality status before request; my requests with <mark class="revision">withdrawal of a pending request</mark>; thesis `DRAFT`, <mark class="revision">agreement acceptance or rejection of the draft</mark>, pending registrar, and inscribed states.
 - **Vice-dean:** Confidentiality queue and written justification before topic opening.
 - **Clerk:** Registrar task inbox, outcome recording, external reference, rejection reason, and visible correction state. `CLERK_PLAIN` handles normal tasks; `CLERK_ADMIN` handles corrections.
 - **Co-advisor:** Read-only topic/thesis view and notification history; no lifecycle actions.
@@ -320,7 +332,7 @@ Use the existing outbox/worker:
 - topic opened or returned to draft, including inactivity;
 - confidentiality requested or decided;
 - topic request received, accepted, or rejected;
-- agreement ready for acceptance;
+- <mark class="revision">draft thesis rejected, deleted, and topic published again;</mark>
 - thesis agreed and registrar task created;
 - registrar inscription confirmed or rejected;
 - thesis inscribed;
@@ -337,7 +349,10 @@ No inline email sends. Respect recipient locale and the current outbox retry/dea
 - DDST topic-offering tests: one double degree only; no base or other degree.
 - Topic state tests: confidentiality reasons/windows, written justification, rejection/withdrawal, disable to draft, re-enable without automatic reopening, and inactivity after two terms.
 - Inactivity setting tests: default 2, superuser-only writes, clerk-admin read-only, worker effective on next run, no automatic reopen.
-- Thesis state tests: `DRAFT` initial, two separate acceptances, `AGREED`, registrar task, rejection, confirmation, duplicate confirmation, and cancellation.
+- <mark class="revision">Thesis state tests: `DRAFT` with auto-signed owner acceptance at thesis creation, student acceptance to `AGREED`, registrar task, rejection, confirmation, duplicate confirmation, and cancellation.</mark>
+- <mark class="revision">Draft rejection tests: thesis deletion, accepted request marked rejected, same-topic request blocked, topic publication again, and acceptance of another pending request.</mark>
+- <mark class="revision">Request withdrawal tests: pending request cancellation, same-topic request blocked, alternative request allowed, and owner notification.</mark>
+- <mark class="revision">Registrar rejection tests: thesis removal from the active workflow, topic publication again, all requests retained, accepted request returned to pending, and all-actor notification with reason and details.</mark>
 - Modality B tests: external advisor required from existing `ExternalPerson`, no free-text entry, tutor remains approver, snapshot retained.
 - Source-topic immutability and base-degree/credit snapshot tests.
 - Cancellation tests: requests and non-inscribed theses are voided, never deleted; inscribed theses and assigned topics remain.
@@ -367,7 +382,7 @@ Phase 1 is complete when:
 - DDST topics are offered only to their double degree;
 - modality B topics require an existing external advisor before opening;
 - confidentiality uses the three fixed reasons, written justification, and approval before opening;
-- a thesis starts in `DRAFT`, becomes `AGREED` after two separate authenticated acceptances, and becomes `INSCRIBED` only after registrar confirmation;
+- <mark class="revision">a thesis starts in `DRAFT` with the owner acceptance recorded at request acceptance, becomes `AGREED` after the student's authenticated acceptance, and becomes `INSCRIBED` only after registrar confirmation;</mark>
 - requests and non-inscribed theses are cancelled/voided safely on degree disablement, while inscribed theses and their source topics are preserved;
 - double-degree base links and TFE credits remain immutable and snapshotted;
 - topic inactivity uses the two-term default, is configurable only by superusers, and never reopens topics automatically;

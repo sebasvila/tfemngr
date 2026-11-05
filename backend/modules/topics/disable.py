@@ -244,6 +244,8 @@ def apply_degree_disable(
         if thesis.status == ThesisStatus.INSCRIBED.value:
             topics_to_draft.discard(thesis.source_topic_id)
             continue
+        if thesis.status == ThesisStatus.CANCELLED.value:
+            continue
         if thesis.status != ThesisStatus.CANCELLED.value:
             before = thesis.status
             thesis.status = ThesisStatus.CANCELLED.value

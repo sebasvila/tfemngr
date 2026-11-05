@@ -3,7 +3,7 @@
 **Status:** <mark class="revision">Implemented through Phase 1; later-phase sections remain proposals</mark><br />
 **Date:** <mark class="revision">2026-11-05</mark><br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** <mark class="revision">This revision records the implemented Phase 1 topics-and-theses model: first-class double degrees with immutable base links, topic confidentiality before opening, student requests, draft-thesis acceptance, registrar-confirmed inscription, degree-disable cancellation, and topic inactivity. It also keeps the earlier identity amendment, evaluation scale, SQLite/PostgreSQL path, OR-Tools scheduling decision, and Docker Compose delivery.</mark> <mark class="revision">The domain entity table and ER diagram are now split into semantically coherent submodels with UML multiplicity labels.</mark>
+**Revision notes:** <mark class="revision">This revision records the implemented Phase 1 topics-and-theses model: first-class double degrees with immutable base links, topic confidentiality before opening, student requests, draft-thesis acceptance, registrar-confirmed inscription, degree-disable cancellation, and topic inactivity. It also keeps the earlier identity amendment, evaluation scale, SQLite/PostgreSQL path, OR-Tools scheduling decision, and Docker Compose delivery.</mark> <mark class="revision">The domain entity table and ER diagram are now split into semantically coherent submodels with UML multiplicity labels.</mark> <mark class="revision">The latest amendment delays co-advisor and external-advisor notices until the topic is published, tells other requesters when a topic is assigned while keeping their requests pending, and records the topic owner's agreement acceptance automatically with the thesis creation timestamp when the request is accepted. A student rejection deletes the draft thesis, marks the request rejected so the same topic cannot be requested again, and publishes the topic again. Registrar rejection removes the thesis from the active workflow, keeps all requests, publishes the topic again, and notifies every thesis actor with the reason and clerk details. Students can withdraw a pending request.</mark>
 
 <div class="revision-legend">
 
@@ -410,10 +410,10 @@ Draft thesis creation, snapshots, supervisor roles, agreement, and registrar ins
 
 | Entity | Purpose | Key notes |
 |---|---|---|
-| Thesis | Durable relationship between student, topic, degree, and supervisor set. | <mark class="revision">Created as `DRAFT` from an accepted request. Copies title, abstract, credits, modality, and areas; keeps an immutable source-topic reference; snapshots primary/base degrees and supervisors. Both acceptances move it through `AGREED` to `PENDING_REGISTRAR_INSCRIPTION`; only a registrar event sets `INSCRIBED`.</mark> |
+| Thesis | Durable relationship between student, topic, degree, and supervisor set. | <mark class="revision">Created as `DRAFT` from an accepted request. Copies title, abstract, credits, modality, and areas; keeps an immutable source-topic reference; snapshots primary/base degrees and supervisors. <mark class="revision">The owner acceptance is recorded at thesis creation; the student acceptance moves it through `AGREED` to `PENDING_REGISTRAR_INSCRIPTION`. A student rejection deletes the draft thesis and publishes the topic again. A registrar rejection marks the thesis row `CANCELLED` as an audit tombstone because registrar tasks and events reference it, but removes it from the active workflow.</mark> Only a registrar event sets `INSCRIBED`.</mark> |
 | <mark class="revision">ThesisDegree</mark> | Snapshot of a thesis primary degree and DDST base degrees. | Preserves kind, code, name, level, and credits at creation; never silently rewritten. |
 | ThesisSupervisor | Role link between a thesis and a teacher or external person. | Roles are advisor, co-advisor, and tutor; exactly one person reference is set. The approver is the advisor in modality A and the tutor in modality B. |
-| ThesisAgreement | Explicit acceptance by student and approver. | <mark class="revision">Separate authenticated student and approver acceptances, either order, with actor and thesis version. One acceptance leaves the thesis in `DRAFT`; both complete the agreement and queue registrar inscription.</mark> |
+| ThesisAgreement | Explicit acceptance by student and approver. | <mark class="revision">The approver acceptance is recorded automatically at thesis creation, using the thesis creation timestamp and storing the owner actor and thesis version. <mark class="revision">The student acceptance is the only remaining action; it completes the agreement and queues registrar inscription. Rejecting the draft deletes the thesis and marks the accepted request rejected.</mark></mark> |
 | RegistrarTask | Outbound work for a clerk. | <mark class="revision">Phase 1 type `THESIS_INSCRIPTION`, created atomically with the completed agreement. Snapshots student registrar ID/name, degree codes, title, modality, credits, approver, confidentiality status, academic year, and dedupe key. Statuses `PENDING/CLAIMED/COMPLETED/FAILED/CANCELLED`.</mark> |
 | RegistrarEvent | Inbound registrar fact reflected by a clerk. | <mark class="revision">Phase 1 types `THESIS_INSCRIPTION_CONFIRMED` and `THESIS_INSCRIPTION_REJECTED`, with academic year, external reference, structured rejection reason, notes, clerk, and dedupe key. Statuses `RECEIVED/APPLIED/REJECTED/RECONCILIATION`; duplicate confirmations are ignored.</mark> |
 
@@ -642,12 +642,12 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DRAFT: request accepted and snapshot created
-    DRAFT --> DRAFT: one party accepts
-    DRAFT --> AGREED: both parties accept
+    [*] --> DRAFT: request accepted; owner acceptance auto-signed
+    DRAFT --> AGREED: student accepts agreement
+    DRAFT --> [*]: student rejects; thesis and request deleted; topic published again
     AGREED --> PENDING_REGISTRAR_INSCRIPTION: registrar task created
     PENDING_REGISTRAR_INSCRIPTION --> INSCRIBED: registrar confirmation event
-    PENDING_REGISTRAR_INSCRIPTION --> REGISTRAR_INSCRIPTION_REJECTED: registrar rejection event
+    PENDING_REGISTRAR_INSCRIPTION --> CANCELLED: registrar rejection; thesis removed and topic published again
     DRAFT --> CANCELLED: degree disabled or assignment withdrawn
     AGREED --> CANCELLED: degree disabled or assignment withdrawn
     PENDING_REGISTRAR_INSCRIPTION --> CANCELLED: degree disabled or assignment withdrawn
@@ -663,7 +663,7 @@ Rules of thumb:
 
 - <mark class="revision">A topic is a durable offering independent of term. `DRAFT` is editable and private; `OPEN` is visible to students for the enrolled degree; `ASSIGNED` produced a thesis and is not offered again while that thesis is active or inscribed. A topic is returned to `DRAFT` rather than deleted, and re-enabling is always an explicit owner action.</mark>
 - <mark class="revision">Confidentiality approval is a prerequisite for `OPEN`, not a gate at inscription. Students see the status before requesting. A substantive edit after approval withdraws the request and requires a new vice-dean decision. The expiry worker is deferred to the public-release phase.</mark>
-- <mark class="revision">The thesis keeps an immutable source-topic reference and its own degree/base/credit, content, and supervisor snapshots. One acceptance leaves it in `DRAFT`; either party may withdraw before both accept. Both acceptances create the registrar task and move it to `PENDING_REGISTRAR_INSCRIPTION` in one transaction. Only a valid registrar event sets `INSCRIBED`.</mark>
+- <mark class="revision">The thesis keeps an immutable source-topic reference and its own degree/base/credit, content, and supervisor snapshots. <mark class="revision">Request acceptance records the owner's agreement acceptance and leaves the thesis in `DRAFT`; the student's acceptance creates the registrar task and moves it to `PENDING_REGISTRAR_INSCRIPTION` in one transaction.</mark> Only a valid registrar event sets `INSCRIBED`.</mark>
 - <mark class="revision">A degree or base-degree disable cancels pending requests and non-inscribed theses and returns their topics to `DRAFT`; inscribed theses and assigned topics are preserved. Re-enabling a degree does not automatically reopen topics, requests, or double degrees.</mark>
 - <mark class="revision">The thesis is the durable academic relationship; the attempt is the operational cycle. A failed attempt does not delete the thesis. A passing consolidated result closes it as `COMPLETED`; a withdrawn thesis is `CLOSED`.</mark>
 - <mark class="revision">An additional call is a **new attempt** in the same term, with the same committee where possible, and its own enrolment.</mark>
@@ -712,7 +712,7 @@ Rules of thumb:
 |---|---|---|
 | I01 | <mark class="revision">A student has at most one `PENDING` topic request. Requesting a topic is limited to open topics offered to the student's active degree, and a student/topic pair cannot be requested twice.</mark> | <mark class="revision">Partial unique index on `topic_request(student_id) WHERE status = 'PENDING'`; unique `(topic_id, student_id)`; service checks the offered degree and active degree.</mark> |
 | I02 | <mark class="revision">A topic has at most one accepted request and resulting thesis. Acceptance, topic `ASSIGNED`, request resolution, and thesis creation commit in one `BEGIN IMMEDIATE` transaction.</mark> | <mark class="revision">Topic status gate; one accepted request per topic; transactional service.</mark> |
-| I03 | <mark class="revision">A thesis is inscribed only after both student and approver perform separate authenticated acceptances and a clerk records a valid registrar confirmation event. Confidentiality is approved before the topic opens.</mark> | <mark class="revision">Thesis state machine; agreement actor/version fields; registrar event application; no direct `INSCRIBED` command.</mark> |
+| I03 | <mark class="revision">A thesis is inscribed only after the owner acceptance is recorded at request acceptance, the student performs the remaining authenticated acceptance, and a clerk records a valid registrar confirmation event. Confidentiality is approved before the topic opens.</mark> | <mark class="revision">Thesis state machine; agreement actor/version fields; request-acceptance transaction auto-signs the owner; registrar event application; no direct `INSCRIBED` command.</mark> |
 | I04 | <mark class="revision">Thesis degree, base degrees, credits, title, abstract, modality, areas, supervisors, and source topic are snapshotted at creation. Later topic or reference-data edits do not change the thesis.</mark> | <mark class="revision">`Thesis` and `ThesisDegree`/`ThesisSupervisor` rows are immutable provenance; services read the snapshot.</mark> |
 | I05 | Committee appointment and submission require confirmed enrolment for the attempt. | Domain service checks enrolment status; attempt references its enrolment record. |
 | I06 | A committee has exactly three members: one president and two vocals. | Domain service inside one transaction; unique `(committee_id, role)` and `(committee_id, teacher_id)`. |
@@ -809,18 +809,18 @@ with the weights summing to 100%. Numeric scores are two-decimal values; final n
 1. A teacher creates a **thesis topic** in `DRAFT`. It carries title, abstract, modality, a main and optional secondary knowledge area, one or more offered degrees, and an optional co-advisor. A single-degree topic may offer several single degrees; a DDST topic is offered to exactly one double degree and never to its bases. The owner must teach every offered single degree, or at least one base of a double degree.
 2. Before opening, the owner may request confidentiality. The vice-dean reviews one of the three fixed reasons and the written justification. Approval is required before `OPEN`; rejection or withdrawal returns the topic to `DRAFT`. A substantive edit invalidates the approval.
 3. A modality B topic must already reference an active `ExternalPerson` advisor selected from the directory. The tutor owns the topic, is the approver, and remains the university-side supervisor; the external advisor has no account and no approval rights.
-4. The owner opens the topic. `OPEN` requires every offered degree and every base of an offered double degree to be active. Students see only open topics for their enrolled degree; a double-degree student sees only DDST topics for that double degree. A double-degree topic is never visible to either base.
-5. A student creates one `PENDING` **topic request** for an offered degree of an open topic. The catalogue filters by the student's active degree. A student may hold only one active request (pending or accepted), a student/topic pair cannot be requested twice, and a student with an assigned thesis cannot request another topic.
+4. The owner publishes the topic. `OPEN` requires every offered degree and every base of an offered double degree to be active. Students see only published topics for their enrolled degree; a double-degree student sees only DDST topics for that double degree. A double-degree topic is never visible to either base.
+5. A student creates one `PENDING` **topic request** for an offered degree of a published topic. The catalogue filters by the student's active degree. A student may hold only one active request (pending or accepted), a student/topic pair cannot be requested twice, and a student with an assigned thesis cannot request another topic. Before the owner decides, the student may withdraw the pending request.
 6. The topic owner accepts or rejects a pending request. Acceptance atomically:
-   - marks the request accepted, cancels other pending requests for the topic, and sets the topic `ASSIGNED`;
+   - marks the request accepted, <mark class="revision">notifies the other pending requesters that the topic was assigned to another student while keeping their requests pending</mark>, and sets the topic `ASSIGNED`;
    - creates the **Thesis** in `DRAFT` with an immutable source-topic reference;
    - snapshots the chosen degree, DDST base degrees, credits, title, abstract, modality, areas, and the supervisor configuration;
-   - creates the pending **ThesisAgreement** and the registrar notification/workflow state.
-   Rejection preserves the request for history and leaves the topic open.
-7. Student and approver perform separate authenticated **acceptance** actions, in either order. One acceptance leaves the thesis `DRAFT`. Either party may withdraw before both accept. When both accept, the same transaction creates one **RegistrarTask** for the thesis and moves the thesis through `AGREED` to `PENDING_REGISTRAR_INSCRIPTION`.
+   - creates the **ThesisAgreement** <mark class="revision">with the owner acceptance recorded at thesis creation time, because accepting the request is the owner's agreement decision</mark>, and the registrar notification/workflow state.
+   Rejection preserves the request for history and leaves the topic published.
+7. <mark class="revision">The student performs the only remaining authenticated **acceptance**. When the student accepts, the same transaction creates one **RegistrarTask** for the thesis and moves the thesis through `AGREED` to `PENDING_REGISTRAR_INSCRIPTION`. If the student rejects the draft instead, the thesis is deleted, the accepted request is marked `REJECTED` so the same topic cannot be requested again, the topic is published again, and other pending requests remain available for the owner to accept.</mark>
 8. A clerk lists the inscription task, selects the academic year, records the external registrar reference, and records one outcome. The clerk never edits the thesis directly:
    - confirmation applies a `THESIS_INSCRIPTION_CONFIRMED` event and sets `INSCRIBED`;
-   - rejection records a structured reason plus notes, applies a rejected event, and sets `REGISTRAR_INSCRIPTION_REJECTED`;
+   - <mark class="revision">rejection records a structured reason plus notes, preserves the failed task/event, marks the thesis row `CANCELLED` as an audit tombstone, publishes the topic again, returns the accepted request to `PENDING`, keeps every request, and notifies the student and all supervisors with the reason and clerk details;</mark>
    - a duplicate confirmation is ignored; a `CLERK_ADMIN` correction creates a new task while preserving the old event;
    - a late confirmation after cancellation becomes a reconciliation event and cannot resurrect the thesis.
 9. A degree or base-degree disable cancels pending requests and non-inscribed theses, cancels pending registrar tasks, and returns affected topics without an inscribed thesis to `DRAFT`. Inscribed theses and their assigned topics are preserved. Disabling a base degree also disables its double degree. Re-enabling a degree does not restore topics, requests, or double degrees automatically.
@@ -1112,11 +1112,12 @@ Email is an official channel and must not be lost. It follows the same outbox pa
 
 Notification triggers include:
 
-- <mark class="revision">Topic state changes that affect another person: co-advisor assignment, topic opening, returns after inactivity or a degree disable, and request cancellation. Opening a topic does not email the owner, but it notifies an assigned co-advisor; returning a topic from the owner's own action does not email the actor.</mark>
-- <mark class="revision">Topic request received, accepted, rejected, or cancelled after degree disablement.</mark>
-- <mark class="revision">Confidentiality requested and decided.</mark>
-- <mark class="revision">The counterpart's pending agreement acceptance, agreement completion, acceptance withdrawal, and the registrar's confirmation or rejection.</mark>
-- <mark class="revision">External advisor added to a modality B topic.</mark>
+- <mark class="revision">Topic state changes that affect another person: <mark class="revision">publishing notifies the co-advisor or external advisor with the advisor or tutor name, title, and degrees offered; assignment alone sends nothing</mark>, returns after inactivity or a degree disable, and request cancellation. Publishing a topic does not email the owner; returning a topic from the owner's own action does not email the actor.</mark>
+- <mark class="revision">Topic request received, accepted, rejected, withdrawn, or cancelled after degree disablement. <mark class="revision">When one student is assigned the topic, other pending requesters are told that it went to another student and that their request remains pending.</mark></mark>
+- <mark class="revision">Student agreement completion and the registrar's confirmation.</mark>
+- <mark class="revision">Student rejection of a draft thesis, which deletes the draft, marks the accepted request rejected, publishes the topic again, and notifies the owner.</mark>
+- <mark class="revision">Registrar rejection, which notifies the student and every supervisor with the structured reason and clerk details, removes the thesis from the active workflow, publishes the topic again, and keeps all requests with the accepted request returned to pending.</mark>
+- <mark class="revision">External advisor publication notice for a modality B topic.</mark>
 - Eligible to enrol and enrolment confirmed.
 - Committee appointed, replaced, defence scheduled, rescheduled, or cancelled.
 - Manuscript received, changes requested, and approved for defence.
@@ -1129,7 +1130,7 @@ Notification triggers include:
 
 Time-based reminders are generated by the worker from the term calendar and the current state of attempts. They are idempotent by construction: the same reminder for the same entity and deadline is never sent twice.
 
-<mark class="revision">Workflow notifications are actor-silent: they are sent only to a person whose state changed or who has a pending action, never to the person who performed the action. The same action must not generate multiple emails to one recipient; the request-acceptance notice includes the pending agreement and replaces a separate “agreement ready” message. Recipient suppression is by canonical person, not email or role, and role queues exclude the actor. Security/account messages are the exception and always reach the account owner. The full event matrix is in the [notification policy](guides/notification-policy.md).</mark>
+<mark class="revision">Workflow notifications are actor-silent: they are sent only to a person whose state changed or who has a pending action, never to the person who performed the action. The same action must not generate multiple emails to one recipient; <mark class="revision">the request-acceptance notice includes the pending student acceptance, and other requesters receive one assigned-to-another-student message instead of a separate cancellation email</mark>. <mark class="revision">Co-advisor and external-advisor notices are sent only when the topic is published, not when the relation is created or edited.</mark> Recipient suppression is by canonical person, not email or role, and role queues exclude the actor. Security/account messages are the exception and always reach the account owner. The full event matrix is in the [notification policy](guides/notification-policy.md).</mark>
 
 Registered users cannot choose which notifications they receive; the policy sends every applicable notification. External advisors may receive a policy-configured subset when an email address is recorded, but never receive an account or access to the application. Notification templates are localized in Catalan and English and follow the recipient's language preference.
 
@@ -1159,8 +1160,8 @@ The following are deliberately behind ports so they can be added without domain 
 | Session and profile | `GET /me`, `GET /my-tasks` |
 | Academic catalog | `GET /terms`, `GET /terms/{id}/calls`, `GET /degrees`, `GET /knowledge-areas`, `GET /rooms` |
 | Topics | <mark class="revision">`GET /topics`, `GET /topics/form-options`, `POST /topics`, `PATCH /topics/{id}`, `POST /topics/{id}/open`, `POST /topics/{id}/re-enable`, `POST /topics/{id}/disable`, `POST /topics/{id}/confidentiality-requests`</mark> |
-| Topic requests | <mark class="revision">`GET /topic-requests`, `POST /topics/{id}/requests`, `POST /topic-requests/{id}/accept`, `POST /topic-requests/{id}/reject`</mark> |
-| Theses | <mark class="revision">`GET /theses/{id}`, `POST /theses/{id}/agreement/accept`, `POST /theses/{id}/agreement/withdraw`</mark> |
+| Topic requests | <mark class="revision">`GET /topic-requests`, `POST /topics/{id}/requests`, `POST /topic-requests/{id}/withdraw`, `POST /topic-requests/{id}/accept`, `POST /topic-requests/{id}/reject`</mark> |
+| Theses | <mark class="revision">`GET /theses/{id}`, `POST /theses/{id}/agreement/accept`, `POST /theses/{id}/agreement/withdraw`, `POST /theses/{id}/reject`</mark> |
 | Confidentiality | <mark class="revision">`GET /confidentiality-requests`, `POST /confidentiality-requests/{id}/decide`</mark> |
 | Attempts and enrolment | `POST /attempts/{id}/enrolment-confirmations`, `GET /attempts/{id}` |
 | Committee | `POST /terms/{id}/committee-runs`, `GET /committee-runs/{id}`, `POST /committees/{id}/issues`, `POST /committees/{id}/replacement-requests`, `POST /replacement-requests/{id}/approve` |
@@ -1188,7 +1189,7 @@ Conventions:
 - **Stack:** React + TypeScript + Vite, React Router, TanStack Query, React Hook Form + Zod, generated API client, optional component library.
 - **State:** server state belongs to Query; local UI state stays local. No global store unless a real cross-cutting need appears.
 - **Layouts by role:**
-  - <mark class="revision">student: dashboard, open topics for the enrolled degree, my requests, my thesis agreement/status; later submission and result;</mark>
+  - <mark class="revision">student: dashboard, <mark class="revision">published</mark> topics for the enrolled degree, my requests, my thesis agreement/status; later submission and result;</mark>
   - <mark class="revision">teacher: my topics, topic creation/editing, request inbox, agreement review, advisees/tutees, committees, evaluations, service statistics;</mark>
   - <mark class="revision">clerk (CLERK_ADMIN/CLERK_PLAIN): registrar task inbox and outcome recording, people onboarding, operational settings read; later eligibility/enrolment, committees, scheduling, reconciliation;</mark>
   - <mark class="revision">coordinator: degree overview and later honors decisions; no Phase 1 honors screen;</mark>
@@ -1224,9 +1225,9 @@ The role model is deliberately small:
 | `CLERK_ADMIN` | Clerk | <mark class="revision">Registrar console and corrections, people onboarding, user management, operational-settings read; later bulk import/export.</mark> |
 | `CLERK_PLAIN` | Clerk | <mark class="revision">Registrar task console and data entry; no user administration, corrections, or settings write.</mark> |
 | `VICEDEAN` | Teacher, school-wide assignment | Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school. |
-| `TEACHER` | Teacher | <mark class="revision">Own topics and co-advised read-only topics, request decisions, agreement acceptance, advisees/tutees, committee work, evaluations, service statistics.</mark> |
+| `TEACHER` | Teacher | <mark class="revision">Own topics and co-advised read-only topics, request decisions, <mark class="revision">automatic agreement signing when accepting a request</mark>, advisees/tutees, committee work, evaluations, service statistics.</mark> |
 | `DEGREE_COORDINATOR` | Teacher, degree-scoped assignment | Honors decisions and degree-level oversight for the assigned degree(s). |
-| `STUDENT` | Student | <mark class="revision">Open topics for the enrolled degree, one active request, thesis acceptance/status, later submission, result, and public information.</mark> |
+| `STUDENT` | Student | <mark class="revision"><mark class="revision">Published</mark> topics for the enrolled degree, one active request, <mark class="revision">the remaining thesis agreement acceptance</mark>, status, later submission, result, and public information.</mark> |
 | External | External person | No login; optional configured email notifications only. |
 
 - Authorization uses an `ActorContext` with these roles, degree-scoped coordinator assignments, and relationship checks. `DEGREE_COORDINATOR` grants carry one or more degree scopes; `SUPERUSER`, clerk roles, `VICEDEAN`, `TEACHER`, and `STUDENT` are global. A coordinator role without at least one degree scope is invalid.

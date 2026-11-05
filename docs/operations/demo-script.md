@@ -235,8 +235,8 @@ This deletes the development database, files, backups, and TLS material. It is i
 - [ ] `make e2e-smoke` passes.
 - [ ] <mark class="revision">A double degree with two single bases can be created and is immutable.</mark>
 - [ ] <mark class="revision">A teacher can create a modality A or B topic; a pending confidentiality request blocks opening until the vice-dean decides.</mark>
-- [ ] <mark class="revision">A student sees only open topics for the enrolled degree and can submit one pending request.</mark>
-- [ ] <mark class="revision">Owner acceptance creates a draft thesis; both authenticated acceptances create the registrar task and move the thesis to `PENDING_REGISTRAR_INSCRIPTION`.</mark>
+- [ ] <mark class="revision">A student sees only published topics for the enrolled degree and can submit one pending request.</mark>
+- [ ] <mark class="revision">Owner acceptance creates a draft thesis with the owner agreement auto-signed; the student acceptance creates the registrar task and moves the thesis to `PENDING_REGISTRAR_INSCRIPTION`.</mark>
 - [ ] <mark class="revision">A clerk confirmation sets `INSCRIBED`; a rejection is visible; duplicate confirmation is idempotent.</mark>
 - [ ] <mark class="revision">A degree disable cancels non-inscribed work and preserves inscribed theses; the inactivity threshold is visible to the clerk admin and writable only by the superuser.</mark>
 - [ ] `make delivery-smoke` passes with live heartbeats.

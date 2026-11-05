@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
+import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -30,8 +30,7 @@ export function ThesisPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const roles = session?.user.roles ?? [];
-  const teacher = roles.includes("TEACHER");
+  const [rejected, setRejected] = useState(false);
 
   const thesisQuery = useQuery({
     queryKey: ["tfe", "thesis", thesisId],
@@ -43,58 +42,84 @@ export function ThesisPage() {
         }),
       ),
   });
-  const optionsQuery = useQuery({
-    queryKey: ["tfe", "topic-form-options"],
-    enabled: teacher,
-    queryFn: async () => unwrap(await api.GET("/api/v1/topics/form-options")),
-  });
   const thesis: Thesis | undefined = thesisQuery.data;
-  const currentTeacherId = optionsQuery.data?.current_teacher_id;
   const studentOwner = Boolean(
     thesis && session && thesis.student_person_id === session.user.person_id,
   );
-  const isApprover = Boolean(
+  const studentCanAccept = Boolean(
     thesis &&
-      currentTeacherId &&
-      thesis.supervisors.some(
-        (supervisor) =>
-          (supervisor.role === "ADVISOR" || supervisor.role === "TUTOR") &&
-          supervisor.teacher_id === currentTeacherId,
-      ),
-  );
-  const canAccept = Boolean(
-    thesis && thesis.status === "DRAFT" && (studentOwner || isApprover),
-  );
-  const studentCanWithdraw = Boolean(
-    thesis?.agreement?.student_accepted_at &&
+      thesis.status === "DRAFT" &&
       studentOwner &&
-      thesis.status === "DRAFT",
+      !thesis.agreement?.student_accepted_at,
   );
-  const approverCanWithdraw = Boolean(
-    thesis?.agreement?.approver_accepted_at && isApprover && thesis.status === "DRAFT",
-  );
+  const studentCanReject = studentCanAccept;
 
-  async function agreementAction(action: "accept" | "withdraw") {
+  async function acceptAgreement() {
     if (!thesis) return;
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       await unwrap(
-        await api.POST(
-          action === "accept"
-            ? "/api/v1/theses/{thesis_id}/agreement/accept"
-            : "/api/v1/theses/{thesis_id}/agreement/withdraw",
-          { params: { path: { thesis_id: thesis.id } } },
-        ),
+        await api.POST("/api/v1/theses/{thesis_id}/agreement/accept", {
+          params: { path: { thesis_id: thesis.id } },
+        }),
       );
-      setNotice(t(action === "accept" ? "tfe.thesis.accepted" : "tfe.thesis.withdrawn"));
+      setNotice(t("tfe.thesis.accepted"));
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
+      await queryClient.invalidateQueries({ queryKey: ["home"] });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function rejectDraft() {
+    if (!thesis) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await unwrapVoid(
+        await api.POST("/api/v1/theses/{thesis_id}/reject", {
+          params: { path: { thesis_id: thesis.id } },
+        }),
+      );
+      setRejected(true);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["tfe", "topics"] }),
+        queryClient.invalidateQueries({ queryKey: ["tfe", "student-topics"] }),
+        queryClient.invalidateQueries({ queryKey: ["tfe", "requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["tfe", "student-requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["home"] }),
+      ]);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (rejected) {
+    return (
+      <div className="page-stack">
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("tfe.thesis.kicker")}</p>
+              <h2>{t("tfe.thesis.rejectedTitle")}</h2>
+            </div>
+          </div>
+          <p className="panel-note">{t("tfe.thesis.rejectedBody")}</p>
+          <div className="link-row">
+            <Link className="button" to="/topics">
+              {t("tfe.requests.backToTopics")}
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
   }
 
   if (thesisQuery.isPending) {
@@ -114,6 +139,11 @@ export function ThesisPage() {
     approver?.role === "TUTOR"
       ? "tfe.thesis.tutorAcceptance"
       : "tfe.thesis.advisorAcceptance",
+  );
+  const approverPending = t(
+    approver?.role === "TUTOR"
+      ? "tfe.thesis.tutorPending"
+      : "tfe.thesis.advisorPending",
   );
 
   return (
@@ -157,19 +187,24 @@ export function ThesisPage() {
           ) : null}
         </dl>
         <div className="link-row">
-          {canAccept ? (
-            <button className="button" type="button" disabled={busy} onClick={() => void agreementAction("accept")}>
+          {studentCanAccept ? (
+            <button
+              className="button"
+              type="button"
+              disabled={busy}
+              onClick={() => void acceptAgreement()}
+            >
               {busy ? t("common.working") : t("tfe.thesis.accept")}
             </button>
           ) : null}
-          {studentCanWithdraw || approverCanWithdraw ? (
+          {studentCanReject ? (
             <button
-              className="button button-secondary"
+              className="button button-danger"
               type="button"
               disabled={busy}
-              onClick={() => void agreementAction("withdraw")}
+              onClick={() => void rejectDraft()}
             >
-              {t("tfe.thesis.withdraw")}
+              {busy ? t("common.working") : t("tfe.thesis.reject")}
             </button>
           ) : null}
           <Link className="button button-secondary" to="/requests">
@@ -202,7 +237,7 @@ export function ThesisPage() {
             <dd>
               {thesis.agreement?.student_accepted_at
                 ? formatSchoolDateTime(thesis.agreement.student_accepted_at, locale)
-                : t("tfe.thesis.notAccepted")}
+                : t("tfe.thesis.studentPending")}
             </dd>
           </div>
           <div>
@@ -210,7 +245,7 @@ export function ThesisPage() {
             <dd>
               {thesis.agreement?.approver_accepted_at
                 ? formatSchoolDateTime(thesis.agreement.approver_accepted_at, locale)
-                : t("tfe.thesis.notAccepted")}
+                : approverPending}
             </dd>
           </div>
         </dl>

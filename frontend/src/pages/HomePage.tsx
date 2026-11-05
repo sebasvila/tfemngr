@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
 import { api } from "../api/client";
@@ -38,7 +38,6 @@ type HomeStateCard = {
 };
 
 const MAX_TASKS = 3;
-const MAX_TEACHER_THESES = 10;
 
 function scopeLabelKey(scope: HomeScope): TranslationKey {
   return `home.scope.${scope}` as TranslationKey;
@@ -198,22 +197,9 @@ export function HomePage() {
       ),
   });
   const teacherPendingRequests =
-    teacherRequestsQuery.data?.items.filter((request) => request.status === "PENDING") ?? [];
-  const teacherAcceptedRequests =
-    teacherRequestsQuery.data?.items
-      .filter((request) => request.status === "ACCEPTED" && request.thesis_id !== null)
-      .slice(0, MAX_TEACHER_THESES) ?? [];
-  const teacherThesisQueries = useQueries({
-    queries: teacherAcceptedRequests.map((request) => ({
-      queryKey: ["tfe", "thesis", request.thesis_id],
-      queryFn: async () =>
-        unwrap(
-          await api.GET("/api/v1/theses/{thesis_id}", {
-            params: { path: { thesis_id: request.thesis_id ?? "" } },
-          }),
-        ),
-    })),
-  });
+    teacherRequestsQuery.data?.items.filter(
+      (request) => request.status === "PENDING" && request.topic_status === "OPEN",
+    ) ?? [];
 
   const confidentialityQuery = useQuery({
     queryKey: ["home", "confidentiality"],
@@ -302,27 +288,6 @@ export function HomePage() {
     });
   }
 
-  for (const query of teacherThesisQueries) {
-    const thesis: Thesis | undefined = query.data;
-    if (
-      thesis &&
-      thesis.status === "DRAFT" &&
-      !thesis.agreement?.approver_accepted_at
-    ) {
-      tasks.push({
-        id: `teacher-agreement-${thesis.id}`,
-        scope: "TEACHER",
-        title: thesis.title,
-        meta: `${thesis.student_name} · ${thesisDegreeCodes(thesis)}`,
-        statusKey: "home.status.teacherAgreement",
-        actionKey: "home.action.reviewAgreement",
-        href: `/theses/${thesis.id}`,
-        priority: 25,
-        createdAt: thesis.updated_at,
-      });
-    }
-  }
-
   for (const request of confidentialityQuery.data?.items ?? []) {
     tasks.push({
       id: `confidentiality-${request.id}`,
@@ -400,17 +365,6 @@ export function HomePage() {
     if (!hasStudent || studentAgreementTask) return null;
     if (studentThesis) {
       const title = studentThesis.title;
-      if (studentThesis.status === "DRAFT") {
-        return {
-          tone: "pending",
-          titleKey: "home.student.waitingApproverTitle",
-          bodyKey: "home.student.waitingApproverBody",
-          actionKey: "home.student.viewThesis",
-          actionHref: `/theses/${studentThesis.id}`,
-          actionSecondary: true,
-          icon: "clock",
-        };
-      }
       if (
         studentThesis.status === "PENDING_REGISTRAR_INSCRIPTION" ||
         studentThesis.status === "AGREED"
@@ -514,7 +468,6 @@ export function HomePage() {
     studentThesisQuery.error,
     teacherRequestsQuery.error,
     teacherTopicsQuery.error,
-    ...teacherThesisQueries.map((query) => query.error),
     confidentialityQuery.error,
     registrarPendingQuery.error,
     registrarFailedQuery.error,
@@ -525,7 +478,6 @@ export function HomePage() {
     studentThesisQuery.isLoading ||
     teacherRequestsQuery.isLoading ||
     teacherTopicsQuery.isLoading ||
-    teacherThesisQueries.some((query) => query.isLoading) ||
     confidentialityQuery.isLoading ||
     registrarPendingQuery.isLoading ||
     registrarFailedQuery.isLoading;

@@ -163,6 +163,7 @@ describe("TFE workspace screens", () => {
           degree_id: "degree-1",
           degree_code: "GINF",
           status: "PENDING",
+          topic_status: "OPEN",
           thesis_id: null,
           version: 1,
           created_at: topic.created_at,
@@ -175,7 +176,7 @@ describe("TFE workspace screens", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
     render(<App router={router} />);
 
-    expect(await screen.findByRole("heading", { name: "Open topics" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Published topics" })).toBeInTheDocument();
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
     expect(within(primaryNav).getByRole("link", { name: "My requests" })).toHaveAttribute(
@@ -332,7 +333,7 @@ describe("TFE workspace screens", () => {
     expect(double).not.toBeChecked();
   });
 
-  it("redirects an assigned student from open topics to the thesis", async () => {
+  it("redirects an assigned student from published topics to the thesis", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
@@ -352,6 +353,7 @@ describe("TFE workspace screens", () => {
               degree_id: "degree-1",
               degree_code: "GINF",
               status: "ACCEPTED",
+              topic_status: "OPEN",
               thesis_id: "thesis-1",
               version: 2,
               created_at: topic.created_at,
@@ -375,11 +377,11 @@ describe("TFE workspace screens", () => {
     expect(
       await screen.findByRole("heading", { name: "Reliable systems" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Open topics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
 
-  it("redirects an inscribed student from open topics to the inscribed thesis", async () => {
+  it("redirects an inscribed student from published topics to the inscribed thesis", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
@@ -399,6 +401,7 @@ describe("TFE workspace screens", () => {
               degree_id: "degree-1",
               degree_code: "GINF",
               status: "ACCEPTED",
+              topic_status: "OPEN",
               thesis_id: "thesis-1",
               version: 2,
               created_at: topic.created_at,
@@ -422,11 +425,11 @@ describe("TFE workspace screens", () => {
     expect(
       await screen.findByText("The Registrar's Office confirmed the inscription."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Open topics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
 
-  it("redirects a student with a pending request from open topics to their requests", async () => {
+  it("redirects a student with a pending request from published topics to their requests", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
@@ -443,6 +446,7 @@ describe("TFE workspace screens", () => {
               degree_id: "degree-1",
               degree_code: "GINF",
               status: "PENDING",
+              topic_status: "OPEN",
               thesis_id: null,
               version: 1,
               created_at: topic.created_at,
@@ -461,7 +465,7 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Open topics" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
 
@@ -482,6 +486,7 @@ describe("TFE workspace screens", () => {
               degree_id: "degree-1",
               degree_code: "GINF",
               status: "ACCEPTED",
+              topic_status: "OPEN",
               thesis_id: "thesis-1",
               version: 2,
               created_at: topic.created_at,
@@ -505,6 +510,101 @@ describe("TFE workspace screens", () => {
       "/theses/thesis-1",
     );
     expect(screen.queryByRole("link", { name: "Back to topics" })).not.toBeInTheDocument();
+  });
+
+  it("lets a student withdraw a pending request", async () => {
+    let withdrawn = false;
+    const requestItem = {
+      id: "request-pending",
+      topic_id: "topic-1",
+      topic_title: topic.title,
+      student_id: "student-1",
+      student_name: student.display_name,
+      degree_id: "degree-1",
+      degree_code: "GINF",
+      status: "PENDING",
+      topic_status: "OPEN",
+      thesis_id: null,
+      version: 1,
+      created_at: topic.created_at,
+      updated_at: topic.updated_at,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              ...requestItem,
+              status: withdrawn ? "CANCELLED" : "PENDING",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      if (path === "/api/v1/topic-requests/request-pending/withdraw") {
+        withdrawn = true;
+        return jsonResponse({ ...requestItem, status: "CANCELLED" });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("button", { name: "Withdraw request" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw request" }));
+    expect(await screen.findByText("Request withdrawn.")).toBeInTheDocument();
+    expect(withdrawn).toBe(true);
+    expect(screen.getByRole("link", { name: "Back to topics" })).toHaveAttribute(
+      "href",
+      "/topics",
+    );
+  });
+
+  it("does not offer acceptance while the topic is assigned", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-pending",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "PENDING",
+              topic_status: "ASSIGNED",
+              thesis_id: null,
+              version: 1,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("heading", { name: "Request inbox" })).toBeInTheDocument();
+    expect(await screen.findByText("Topic assigned to another thesis")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
   });
 
   it("keeps Back to topics for a student who can still request", async () => {
@@ -565,11 +665,11 @@ const thesis = {
   agreement: {
     id: "agreement-1",
     student_accepted_at: null,
-    approver_accepted_at: null,
+    approver_accepted_at: "2026-11-04T09:00:00Z",
     student_accepted_by_user_id: null,
-    approver_accepted_by_user_id: null,
+    approver_accepted_by_user_id: "user-teacher",
     student_accepted_thesis_version: null,
-    approver_accepted_thesis_version: null,
+    approver_accepted_thesis_version: 1,
     version: 1,
   },
   version: 1,
@@ -622,11 +722,47 @@ describe("thesis agreement screen", () => {
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
     expect(
-      screen.getByText("Both parties must accept before the thesis can be inscribed."),
+      screen.getByText(
+        "The advisor or tutor has already accepted the agreement. The student must accept it to request inscription.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("Advisor acceptance")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
     expect(await screen.findByText("Acceptance recorded.")).toBeInTheDocument();
+  });
+
+  it("rejects a draft thesis and returns to the published catalogue", async () => {
+    let rejected = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse(thesis);
+      }
+      if (path === "/api/v1/theses/thesis-1/reject" && request.method === "POST") {
+        rejected = true;
+        return new Response(null, { status: 204 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("button", { name: "Reject thesis" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reject thesis" }));
+    expect(await screen.findByRole("heading", { name: "Thesis rejected" })).toBeInTheDocument();
+    expect(rejected).toBe(true);
+    expect(
+      screen.getByText(
+        "The draft thesis was deleted, your request was rejected, and the topic is published again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to topics" })).toHaveAttribute(
+      "href",
+      "/topics",
+    );
   });
 
   it("labels acceptance for the tutor in modality B", async () => {
@@ -668,6 +804,26 @@ describe("thesis agreement screen", () => {
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
     expect(screen.getByText("Tutor acceptance")).toBeInTheDocument();
     expect(screen.queryByText("Advisor acceptance")).not.toBeInTheDocument();
+  });
+
+  it("does not ask the topic owner to accept the auto-signed agreement", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse(thesis);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject thesis" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Withdraw acceptance" })).not.toBeInTheDocument();
   });
 
   it("does not offer acceptance while the Registrar's Office confirmation is pending", async () => {

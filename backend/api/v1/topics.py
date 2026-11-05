@@ -104,7 +104,7 @@ def update_topic(
     )
 
 
-@router.post("/topics/{topic_id}/open", response_model=TopicRead, summary="Open a topic")
+@router.post("/topics/{topic_id}/open", response_model=TopicRead, summary="Publish a topic")
 def open_topic(
     topic_id: str,
     actor: Annotated[Actor, Depends(require_permission_mutation(Permission.TOPIC_WRITE))],
@@ -117,7 +117,7 @@ def open_topic(
 @router.post(
     "/topics/{topic_id}/re-enable",
     response_model=TopicRead,
-    summary="Re-open a disabled topic",
+    summary="Re-publish a disabled topic",
 )
 def re_enable_topic(
     topic_id: str,

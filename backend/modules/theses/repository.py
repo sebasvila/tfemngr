@@ -17,7 +17,7 @@ from backend.modules.theses.models import (
     TopicRequest,
 )
 from backend.modules.topics.models import ThesisTopic
-from backend.shared.domain import TopicRequestStatus
+from backend.shared.domain import ThesisStatus, TopicRequestStatus
 
 
 def student_for_person(session: Session, person_id: str) -> Student | None:
@@ -88,6 +88,19 @@ def thesis_supervisors(session: Session, thesis_id: str) -> list[ThesisSuperviso
     )
 
 
+def request_for_student_topic(
+    session: Session,
+    student_id: str,
+    topic_id: str,
+) -> TopicRequest | None:
+    return session.scalar(
+        select(TopicRequest).where(
+            TopicRequest.student_id == student_id,
+            TopicRequest.topic_id == topic_id,
+        )
+    )
+
+
 def active_request_for_student(
     session: Session,
     student_id: str,
@@ -119,8 +132,30 @@ def pending_requests_for_topic(
     )
 
 
+def accepted_request_for_topic(
+    session: Session,
+    topic_id: str,
+    student_id: str,
+) -> TopicRequest | None:
+    return session.scalar(
+        select(TopicRequest).where(
+            TopicRequest.topic_id == topic_id,
+            TopicRequest.student_id == student_id,
+            TopicRequest.status == TopicRequestStatus.ACCEPTED.value,
+        )
+    )
+
+
 def thesis_for_topic(session: Session, topic_id: str) -> Thesis | None:
-    return session.scalar(select(Thesis).where(Thesis.source_topic_id == topic_id))
+    return session.scalar(
+        select(Thesis)
+        .where(
+            Thesis.source_topic_id == topic_id,
+            Thesis.status != ThesisStatus.CANCELLED.value,
+        )
+        .order_by(Thesis.created_at.desc(), Thesis.id)
+        .limit(1)
+    )
 
 
 def topic_ids_for_owner(session: Session, owner_teacher_id: str) -> list[str]:

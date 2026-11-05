@@ -11,6 +11,7 @@ from sqlalchemy import select
 from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
 from backend.modules.people.models import Student, Teacher, TeacherDegree
+from backend.modules.theses.models import ThesisAgreement
 from backend.platform.db import Database
 from backend.shared.domain import RecordStatus
 from tests.support import create_account
@@ -188,6 +189,19 @@ def test_student_request_acceptance_creates_draft_thesis(
         student = session.query(Student).filter(Student.person.has(email=student_email)).one()
         student.degree_id = degree_id
         student.registrar_user_id = "REG-REQUEST-1"
+    other_student_email = "request.other@example.com"
+    create_account(
+        database,
+        email=other_student_email,
+        password="Student-Other-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        other_student = (
+            session.query(Student).filter(Student.person.has(email=other_student_email)).one()
+        )
+        other_student.degree_id = degree_id
+        other_student.registrar_user_id = "REG-REQUEST-2"
 
     teacher_client = TestClient(admin.app)
     with teacher_client:
@@ -237,12 +251,23 @@ def test_student_request_acceptance_creates_draft_thesis(
             == 403
         )
 
+    other_student_client = TestClient(admin.app)
+    with other_student_client:
+        login(other_student_client, other_student_email, "Student-Other-2026!Aa")
+        other_requested = other_student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(other_student_client),
+        )
+        assert other_requested.status_code == 201, other_requested.text
+        other_request_id = other_requested.json()["id"]
+
     with teacher_client:
         inbox = teacher_client.get(
             "/api/v1/topic-requests",
             params={"topic_id": topic_id, "workspace": "TEACHER"},
         )
         assert inbox.status_code == 200, inbox.text
+        assert inbox.json()["total"] == 2
         assert inbox.json()["items"][0]["student_name"]
         assert (
             teacher_client.get(
@@ -262,22 +287,32 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert thesis["credits"] == 12
         assert thesis["supervisors"][0]["role"] == "ADVISOR"
         assert thesis["agreement"]["student_accepted_at"] is None
+        assert thesis["agreement"]["approver_accepted_at"] == thesis["created_at"]
+        assert thesis["agreement"]["approver_accepted_by_user_id"]
         thesis_id = thesis["id"]
-
-    with teacher_client:
-        teacher_first = teacher_client.post(
-            f"/api/v1/theses/{thesis_id}/agreement/accept",
-            headers=csrf(teacher_client),
-        )
-        assert teacher_first.status_code == 200, teacher_first.text
-        assert teacher_first.json()["status"] == "DRAFT"
-        assert teacher_first.json()["agreement"]["approver_accepted_at"]
-        teacher_withdrawn = teacher_client.post(
+        owner_withdraw = teacher_client.post(
             f"/api/v1/theses/{thesis_id}/agreement/withdraw",
             headers=csrf(teacher_client),
         )
-        assert teacher_withdrawn.status_code == 200, teacher_withdrawn.text
-        assert teacher_withdrawn.json()["agreement"]["approver_accepted_at"] is None
+        assert owner_withdraw.status_code == 403, owner_withdraw.text
+
+    with other_student_client:
+        other_requests = other_student_client.get(
+            "/api/v1/topic-requests",
+            params={"workspace": "STUDENT"},
+        )
+        assert other_requests.status_code == 200, other_requests.text
+        assert other_requests.json()["total"] == 1
+        assert other_requests.json()["items"][0]["id"] == other_request_id
+        assert other_requests.json()["items"][0]["status"] == "PENDING"
+        assert other_requests.json()["items"][0]["topic_status"] == "ASSIGNED"
+        assert other_requests.json()["items"][0]["thesis_id"] is None
+
+    with database.write_session() as session:
+        agreement = session.query(ThesisAgreement).filter_by(thesis_id=thesis_id).one()
+        agreement.approver_accepted_at = None
+        agreement.approver_accepted_by_user_id = None
+        agreement.approver_accepted_thesis_version = None
 
     with student_client:
         login(student_client, student_email, "Student-Request-2026!Aa")
@@ -286,29 +321,13 @@ def test_student_request_acceptance_creates_draft_thesis(
             headers=csrf(student_client),
         )
         assert student_acceptance.status_code == 200, student_acceptance.text
-        assert student_acceptance.json()["status"] == "DRAFT"
+        assert student_acceptance.json()["status"] == "PENDING_REGISTRAR_INSCRIPTION"
         assert student_acceptance.json()["agreement"]["student_accepted_at"]
         assert student_acceptance.json()["agreement"]["student_accepted_thesis_version"] == 1
-        withdrawn = student_client.post(
-            f"/api/v1/theses/{thesis_id}/agreement/withdraw",
-            headers=csrf(student_client),
+        assert (
+            student_acceptance.json()["agreement"]["approver_accepted_at"]
+            == student_acceptance.json()["created_at"]
         )
-        assert withdrawn.status_code == 200, withdrawn.text
-        assert withdrawn.json()["agreement"]["student_accepted_at"] is None
-        reaccepted = student_client.post(
-            f"/api/v1/theses/{thesis_id}/agreement/accept",
-            headers=csrf(student_client),
-        )
-        assert reaccepted.status_code == 200, reaccepted.text
-
-    with teacher_client:
-        teacher_acceptance = teacher_client.post(
-            f"/api/v1/theses/{thesis_id}/agreement/accept",
-            headers=csrf(teacher_client),
-        )
-        assert teacher_acceptance.status_code == 200, teacher_acceptance.text
-        assert teacher_acceptance.json()["status"] == "PENDING_REGISTRAR_INSCRIPTION"
-        assert teacher_acceptance.json()["agreement"]["approver_accepted_at"]
 
     year = admin.post(
         "/api/v1/academic-years",
@@ -390,25 +409,275 @@ def test_student_request_acceptance_creates_draft_thesis(
     assert {
         "topic-request-received",
         "topic-request-accepted",
-        "agreement-advisor-accepted",
-        "agreement-advisor-withdrawn",
-        "agreement-student-accepted",
-        "agreement-student-withdrawn",
+        "topic-request-assigned-other",
         "thesis-agreed",
         "registrar-inscription-confirmed",
     }.issubset(templates)
     assert "topic-opened" not in templates
     assert "agreement-ready" not in templates
+    assert "agreement-advisor-accepted" not in templates
+    assert "agreement-advisor-withdrawn" not in templates
+    assert "agreement-student-accepted" not in templates
+    assert "agreement-student-withdrawn" not in templates
     assert ("topic-request-received", teacher_email) in events
     assert ("topic-request-accepted", student_email) in events
-    assert ("agreement-advisor-accepted", student_email) in events
-    assert ("agreement-advisor-withdrawn", student_email) in events
-    assert ("agreement-student-accepted", teacher_email) in events
-    assert ("agreement-student-withdrawn", teacher_email) in events
-    assert ("thesis-agreed", student_email) in events
-    assert ("thesis-agreed", teacher_email) not in events
+    assert ("topic-request-assigned-other", other_student_email) in events
+    assert ("topic-request-assigned-other", student_email) not in events
+    assert ("thesis-agreed", teacher_email) in events
+    assert ("thesis-agreed", student_email) not in events
     assert ("registrar-inscription-confirmed", student_email) in events
     assert ("registrar-inscription-confirmed", teacher_email) in events
+
+
+def test_student_draft_rejection_deletes_thesis_and_reopens_topic(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    teacher_email = "reject.teacher@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-Reject-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+    student_email = "reject.student@example.com"
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Reject-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    other_email = "reject.other@example.com"
+    create_account(
+        database,
+        email=other_email,
+        password="Student-Reject-Other-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        student.degree_id = degree_id
+        student.registrar_user_id = "REG-REJECT-1"
+        other = session.query(Student).filter(Student.person.has(email=other_email)).one()
+        other.degree_id = degree_id
+        other.registrar_user_id = "REG-REJECT-2"
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-Reject-2026!Aa")
+        created = teacher_client.post(
+            "/api/v1/topics",
+            headers=csrf(teacher_client),
+            json={
+                "title": "Rejectable topic",
+                "abstract": "A topic whose draft thesis can be rejected.",
+                "modality": "A",
+                "main_area_id": area_id,
+                "degree_ids": [degree_id],
+            },
+        )
+        assert created.status_code == 201, created.text
+        topic_id = created.json()["id"]
+        opened = teacher_client.post(
+            f"/api/v1/topics/{topic_id}/open",
+            headers=csrf(teacher_client),
+        )
+        assert opened.status_code == 200, opened.text
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-Reject-2026!Aa")
+        requested = student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(student_client),
+        )
+        assert requested.status_code == 201, requested.text
+        request_id = requested.json()["id"]
+
+    other_client = TestClient(admin.app)
+    with other_client:
+        login(other_client, other_email, "Student-Reject-Other-2026!Aa")
+        other_requested = other_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(other_client),
+        )
+        assert other_requested.status_code == 201, other_requested.text
+        other_request_id = other_requested.json()["id"]
+
+    with teacher_client:
+        accepted = teacher_client.post(
+            f"/api/v1/topic-requests/{request_id}/accept",
+            headers=csrf(teacher_client),
+        )
+        assert accepted.status_code == 200, accepted.text
+        thesis = accepted.json()
+        thesis_id = thesis["id"]
+        assert thesis["agreement"]["approver_accepted_at"] == thesis["created_at"]
+
+    with other_client:
+        pending = other_client.get(
+            "/api/v1/topic-requests",
+            params={"workspace": "STUDENT"},
+        )
+        assert pending.status_code == 200, pending.text
+        assert pending.json()["items"][0]["status"] == "PENDING"
+        assert pending.json()["items"][0]["topic_status"] == "ASSIGNED"
+
+    with student_client:
+        rejected = student_client.post(
+            f"/api/v1/theses/{thesis_id}/reject",
+            headers=csrf(student_client),
+        )
+        assert rejected.status_code == 204, rejected.text
+        assert student_client.get(f"/api/v1/theses/{thesis_id}").status_code == 404
+        own_requests = student_client.get(
+            "/api/v1/topic-requests",
+            params={"workspace": "STUDENT"},
+        )
+        assert own_requests.status_code == 200, own_requests.text
+        assert own_requests.json()["total"] == 1
+        assert own_requests.json()["items"][0]["status"] == "REJECTED"
+        assert own_requests.json()["items"][0]["thesis_id"] is None
+        reopened = student_client.get(f"/api/v1/topics/{topic_id}")
+        assert reopened.status_code == 200, reopened.text
+        assert reopened.json()["status"] == "OPEN"
+        duplicate = student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(student_client),
+        )
+        assert duplicate.status_code == 409, duplicate.text
+
+    with other_client:
+        pending = other_client.get(
+            "/api/v1/topic-requests",
+            params={"workspace": "STUDENT"},
+        )
+        assert pending.status_code == 200, pending.text
+        assert pending.json()["items"][0]["status"] == "PENDING"
+        assert pending.json()["items"][0]["topic_status"] == "OPEN"
+
+    with teacher_client:
+        accepted_other = teacher_client.post(
+            f"/api/v1/topic-requests/{other_request_id}/accept",
+            headers=csrf(teacher_client),
+        )
+        assert accepted_other.status_code == 200, accepted_other.text
+        replacement = accepted_other.json()
+        assert replacement["status"] == "DRAFT"
+        assert replacement["source_topic_id"] == topic_id
+        assert replacement["agreement"]["approver_accepted_at"] == replacement["created_at"]
+
+    with database.read_session() as session:
+        events = [
+            (
+                str(json.loads(event.payload_json)["template_key"]),
+                str(json.loads(event.payload_json)["recipient"]),
+            )
+            for event in session.scalars(select(OutboxEvent)).all()
+        ]
+    assert ("thesis-draft-rejected", teacher_email) in events
+    assert ("thesis-draft-rejected", student_email) not in events
+
+
+def test_student_can_withdraw_pending_request(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    teacher_email = "withdraw.teacher@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-Withdraw-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+    student_email = "withdraw.student@example.com"
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Withdraw-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        student.degree_id = degree_id
+        student.registrar_user_id = "REG-WITHDRAW-1"
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-Withdraw-2026!Aa")
+        topic_ids: list[str] = []
+        for title in ("Withdrawable topic", "Alternative topic"):
+            created = teacher_client.post(
+                "/api/v1/topics",
+                headers=csrf(teacher_client),
+                json={
+                    "title": title,
+                    "abstract": f"{title} abstract.",
+                    "modality": "A",
+                    "main_area_id": area_id,
+                    "degree_ids": [degree_id],
+                },
+            )
+            assert created.status_code == 201, created.text
+            topic_id = created.json()["id"]
+            topic_ids.append(topic_id)
+            opened = teacher_client.post(
+                f"/api/v1/topics/{topic_id}/open",
+                headers=csrf(teacher_client),
+            )
+            assert opened.status_code == 200, opened.text
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-Withdraw-2026!Aa")
+        requested = student_client.post(
+            f"/api/v1/topics/{topic_ids[0]}/requests",
+            headers=csrf(student_client),
+        )
+        assert requested.status_code == 201, requested.text
+        request_id = requested.json()["id"]
+        withdrawn = student_client.post(
+            f"/api/v1/topic-requests/{request_id}/withdraw",
+            headers=csrf(student_client),
+        )
+        assert withdrawn.status_code == 200, withdrawn.text
+        assert withdrawn.json()["status"] == "CANCELLED"
+        repeat = student_client.post(
+            f"/api/v1/topic-requests/{request_id}/withdraw",
+            headers=csrf(student_client),
+        )
+        assert repeat.status_code == 409, repeat.text
+        same_topic = student_client.post(
+            f"/api/v1/topics/{topic_ids[0]}/requests",
+            headers=csrf(student_client),
+        )
+        assert same_topic.status_code == 409, same_topic.text
+        alternative = student_client.post(
+            f"/api/v1/topics/{topic_ids[1]}/requests",
+            headers=csrf(student_client),
+        )
+        assert alternative.status_code == 201, alternative.text
+
+    with database.read_session() as session:
+        events = [
+            (
+                str(json.loads(event.payload_json)["template_key"]),
+                str(json.loads(event.payload_json)["recipient"]),
+            )
+            for event in session.scalars(select(OutboxEvent)).all()
+        ]
+    assert ("topic-request-withdrawn", teacher_email) in events
+    assert ("topic-request-withdrawn", student_email) not in events
 
 
 def test_topic_disable_notifies_pending_student_but_not_teacher(
@@ -534,6 +803,23 @@ def test_coadvisor_has_read_only_topic_access(
         )
         assert created.status_code == 201, created.text
         topic_id = created.json()["id"]
+        updated = owner_client.patch(
+            f"/api/v1/topics/{topic_id}",
+            headers=csrf(owner_client),
+            json={"title": "Updated co-advisor topic", "version": created.json()["version"]},
+        )
+        assert updated.status_code == 200, updated.text
+        with database.read_session() as session:
+            pre_open = [
+                json.loads(event.payload_json)
+                for event in session.scalars(select(OutboxEvent)).all()
+            ]
+        assert not {
+            "coadvisor-assigned",
+            "coadvisor-topic-opened",
+            "external-advisor-added",
+            "external-advisor-topic-opened",
+        }.intersection(payload["template_key"] for payload in pre_open)
         opened = owner_client.post(
             f"/api/v1/topics/{topic_id}/open",
             headers=csrf(owner_client),
@@ -555,17 +841,103 @@ def test_coadvisor_has_read_only_topic_access(
         assert forbidden.status_code == 403
 
     with database.read_session() as session:
-        events = [
-            (
-                str(json.loads(event.payload_json)["template_key"]),
-                str(json.loads(event.payload_json)["recipient"]),
-            )
-            for event in session.scalars(select(OutboxEvent)).all()
+        owner = session.query(Teacher).filter(Teacher.person.has(email=owner_email)).one()
+        owner_name = owner.person.display_name
+        payloads = [
+            json.loads(event.payload_json) for event in session.scalars(select(OutboxEvent)).all()
         ]
-    assert ("coadvisor-assigned", coadvisor_email) in events
+    events = [(str(payload["template_key"]), str(payload["recipient"])) for payload in payloads]
+    assert ("coadvisor-assigned", coadvisor_email) not in events
     assert ("coadvisor-topic-opened", coadvisor_email) in events
-    assert ("coadvisor-assigned", owner_email) not in events
     assert ("coadvisor-topic-opened", owner_email) not in events
+    opened = next(
+        payload for payload in payloads if payload["template_key"] == "coadvisor-topic-opened"
+    )
+    assert opened["variables"]["title"] == "Updated co-advisor topic"
+    assert opened["variables"]["advisor"] == owner_name
+    assert "TOPIC-DEG" in opened["variables"]["degrees"]
+    assert "Topic degree" in opened["variables"]["degrees"]
+
+
+def test_external_advisor_notified_only_when_modality_b_topic_opens(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    external_email = "external.advisor@example.com"
+    external = admin.post(
+        "/api/v1/external-persons",
+        headers=headers,
+        json={
+            "first_name": "Elena",
+            "last_name": "Bosch",
+            "email": external_email,
+            "organisation": "External Labs",
+        },
+    )
+    assert external.status_code == 201, external.text
+    external_id = external.json()["id"]
+    teacher_email = "external.owner@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-External-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+        teacher_name = teacher.person.display_name
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-External-2026!Aa")
+        created = teacher_client.post(
+            "/api/v1/topics",
+            headers=csrf(teacher_client),
+            json={
+                "title": "External topic",
+                "abstract": "A modality B topic.",
+                "modality": "B",
+                "main_area_id": area_id,
+                "degree_ids": [degree_id],
+                "external_advisor_id": external_id,
+            },
+        )
+        assert created.status_code == 201, created.text
+        topic_id = created.json()["id"]
+        with database.read_session() as session:
+            pre_open = [
+                json.loads(event.payload_json)
+                for event in session.scalars(select(OutboxEvent)).all()
+            ]
+        assert not {
+            "external-advisor-added",
+            "external-advisor-topic-opened",
+        }.intersection(payload["template_key"] for payload in pre_open)
+        opened = teacher_client.post(
+            f"/api/v1/topics/{topic_id}/open",
+            headers=csrf(teacher_client),
+        )
+        assert opened.status_code == 200, opened.text
+
+    with database.read_session() as session:
+        payloads = [
+            json.loads(event.payload_json) for event in session.scalars(select(OutboxEvent)).all()
+        ]
+    events = [(str(payload["template_key"]), str(payload["recipient"])) for payload in payloads]
+    assert ("external-advisor-added", external_email) not in events
+    assert ("external-advisor-topic-opened", external_email) in events
+    notification = next(
+        payload
+        for payload in payloads
+        if payload["template_key"] == "external-advisor-topic-opened"
+    )
+    assert notification["variables"]["title"] == "External topic"
+    assert notification["variables"]["tutor"] == teacher_name
+    assert "TOPIC-DEG" in notification["variables"]["degrees"]
+    assert "Topic degree" in notification["variables"]["degrees"]
 
 
 def test_student_with_assigned_thesis_cannot_request_another_topic(
@@ -775,6 +1147,8 @@ def test_double_degree_flow_reaches_registrar_inscription(
             "DD-BASE-2",
             "DD-DOUBLE",
         }
+        assert thesis["agreement"]["approver_accepted_at"]
+        assert thesis["agreement"]["student_accepted_at"] is None
 
     with student_client:
         login(student_client, student_email, "Student-DD-2026!Aa")
@@ -783,15 +1157,7 @@ def test_double_degree_flow_reaches_registrar_inscription(
             headers=csrf(student_client),
         )
         assert student_accept.status_code == 200, student_accept.text
-        assert student_accept.json()["status"] == "DRAFT"
-
-    with teacher_client:
-        teacher_accept = teacher_client.post(
-            f"/api/v1/theses/{thesis_id}/agreement/accept",
-            headers=csrf(teacher_client),
-        )
-        assert teacher_accept.status_code == 200, teacher_accept.text
-        assert teacher_accept.json()["status"] == "PENDING_REGISTRAR_INSCRIPTION"
+        assert student_accept.json()["status"] == "PENDING_REGISTRAR_INSCRIPTION"
 
     year = admin.post(
         "/api/v1/academic-years",

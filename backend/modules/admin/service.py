@@ -19,7 +19,7 @@ from backend.platform.errors import ErrorCode, ProblemException
 from backend.shared.time import utc_now
 
 _SETTING_DESCRIPTION = (
-    "Consecutive academic terms without a request before an open topic returns to draft."
+    "Consecutive academic terms without a request before a published topic returns to draft."
 )
 
 

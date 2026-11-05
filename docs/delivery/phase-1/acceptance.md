@@ -2,11 +2,15 @@
 
 <mark class="revision">New document.</mark> This Phase 1 acceptance record captures the technical evidence at schema head `0019_registrar_inscription`. There is no previous revision.
 
+<mark class="revision">Revised 2026-11-05: updated test counts, recorded the owner auto-signing, co-advisor and external-advisor publication notices, and other-requester assignment notices, and adopted **Published / Publicat** as the user-facing label for the `OPEN` topic state in the UI and notification emails.</mark>
+
+<mark class="revision">Further amended 2026-11-05: the owner acceptance uses the thesis creation timestamp; a student rejection deletes the draft thesis, marks the accepted request rejected, publishes the topic again, and leaves other pending requests available. Registrar rejection removes the thesis from the active workflow, keeps all requests, publishes the topic again, and notifies every thesis actor with the reason and clerk details. Students can withdraw pending requests.</mark>
+
 </div>
 
 # Phase 1 acceptance record
 
-**Date:** 2026-11-04<br />
+**Date:** <mark class="revision">2026-11-05</mark><br />
 **Status:** Technical acceptance evidence complete; formal owner sign-off remains the governance item.<br />
 **Plan:** [Phase 1 plan](plan.md)<br />
 **Architecture:** [Architecture source](../../architecture.md) · render with `make architecture ARCHITECTURE_FORMAT=html\|pdf\|both`
@@ -19,7 +23,10 @@ Phase 1 covers the implemented topics-and-theses workflow:
 - topic lifecycle with offered-degree validation, optional co-advisor, modality B external advisor, and confidentiality approval before opening;
 - student catalogue filtered by enrolled degree, one active request per student, assigned-thesis request blocking, and owner accept/reject;
 - draft thesis creation with immutable source-topic, degree/base/credit, content, and supervisor snapshots;
-- separate authenticated student and approver agreement acceptance;
+- <mark class="revision">owner agreement acceptance recorded automatically at thesis creation, with only the student's separate authenticated acceptance remaining;</mark>
+- <mark class="revision">student rejection of a draft thesis deletes the thesis, marks the accepted request rejected so the same topic cannot be requested again, publishes the topic again, and leaves other pending requests available;</mark>
+- <mark class="revision">student withdrawal of a pending request before the owner decides;</mark>
+- <mark class="revision">registrar rejection removes the thesis from the active workflow, keeps all requests, publishes the topic again, and notifies every thesis actor with the reason and clerk details;</mark>
 - registrar tasks, structured outcomes, idempotent confirmation, rejection, correction, and reconciliation handling;
 - degree/base-degree disable cascade and topic inactivity policy;
 - role-specific teacher, student, vice-dean, clerk, co-advisor, and administration screens;
@@ -31,16 +38,16 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 
 | Check | Result |
 |---|---|
-| Backend suite | <mark class="revision">123</mark> tests passing |
-| Frontend suite | <mark class="revision">72</mark> tests passing |
+| Backend suite | <mark class="revision">129</mark> tests passing |
+| Frontend suite | <mark class="revision">76</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |
 | Schema | Fresh migration reaches `0019_registrar_inscription`; populated `0014` upgrade reaches the same head |
 | Architecture | Source renders successfully to `build/architecture.html` and `build/architecture.pdf` |
-| Domain flows | Single-degree and DDST API flows reach registrar confirmation; topic, agreement, registrar, disable, and inactivity paths covered |
+| Domain flows | <mark class="revision">Single-degree and DDST API flows reach registrar confirmation; topic, request withdrawal, agreement, draft rejection, registrar rejection, disable, and inactivity paths covered.</mark> |
 | Authorization | Phase 1 role matrix and object-level teacher/student/co-advisor/vice-dean/clerk tests |
-| Notifications | Outbox events asserted for topic, co-advisor, request, agreement, and registrar transitions |
+| Notifications | <mark class="revision">Outbox events assert topic-publication notices to co-advisors and external advisors, the assigned-to-another-student notice, owner auto-signing, request withdrawal, draft rejection, and registrar rejection with reason and details to all thesis actors.</mark> |
 | Registrar idempotency | Duplicate confirmation/rejection, rejection, correction, and access tests |
 
 Run the local gate with:

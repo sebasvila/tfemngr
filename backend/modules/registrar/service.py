@@ -12,7 +12,15 @@ from backend.modules.notifications.templates import (
     REGISTRAR_CONFIRMED_TEMPLATE,
     REGISTRAR_REJECTED_TEMPLATE,
 )
-from backend.modules.notifications.workflow import notify_student, notify_teacher
+from backend.modules.notifications.workflow import (
+    Recipient,
+    notify,
+    notify_student,
+    notify_teacher,
+    recipient_for_external,
+    recipient_for_student,
+    recipient_for_teacher,
+)
 from backend.modules.registrar import repository
 from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
 from backend.modules.registrar.schemas import (
@@ -22,6 +30,7 @@ from backend.modules.registrar.schemas import (
     RegistrarTaskList,
     RegistrarTaskRead,
 )
+from backend.modules.theses import repository as theses_repository
 from backend.modules.theses.models import Thesis
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
@@ -37,6 +46,8 @@ from backend.shared.domain import (
     RegistrarTaskType,
     ThesisModality,
     ThesisStatus,
+    ThesisTopicStatus,
+    TopicRequestStatus,
 )
 from backend.shared.time import utc_now
 
@@ -72,6 +83,53 @@ def _validation(field: str, message: str) -> ProblemException:
         detail=message,
         errors=[ProblemFieldError(field=field, message=message)],
     )
+
+
+_REJECTION_REASON_TEXT: dict[RegistrarRejectionReason, dict[str, str]] = {
+    RegistrarRejectionReason.STUDENT_NOT_ELIGIBLE: {
+        "ca": "l'estudiant no és elegible",
+        "en": "the student is not eligible",
+    },
+    RegistrarRejectionReason.THESIS_DATA_MISMATCH: {
+        "ca": "les dades del treball no coincideixen",
+        "en": "the thesis data does not match",
+    },
+    RegistrarRejectionReason.ACADEMIC_YEAR_INVALID: {
+        "ca": "l'any acadèmic no és vàlid",
+        "en": "the academic year is invalid",
+    },
+    RegistrarRejectionReason.OTHER: {
+        "ca": "un altre motiu",
+        "en": "another reason",
+    },
+}
+
+
+def _rejection_reason_text(
+    reason: RegistrarRejectionReason,
+    locale: str,
+) -> str:
+    labels = _REJECTION_REASON_TEXT[reason]
+    return labels.get(locale, labels["en"])
+
+
+def _thesis_recipients(session: Session, thesis: Thesis) -> list[Recipient]:
+    recipients: dict[str, Recipient] = {}
+
+    def add(recipient: Recipient | None) -> None:
+        if recipient is not None:
+            recipients.setdefault(recipient.person_id, recipient)
+
+    add(recipient_for_student(session, thesis.student_id))
+    for link in repository.thesis_supervisors(session, thesis.id):
+        if link.teacher_id is not None:
+            add(recipient_for_teacher(session, link.teacher_id))
+        elif link.external_person_id is not None:
+            add(recipient_for_external(session, link.external_person_id))
+    topic = session.get(ThesisTopic, thesis.source_topic_id)
+    if topic is not None:
+        add(recipient_for_teacher(session, topic.owner_teacher_id))
+    return list(recipients.values())
 
 
 def _task_read(session: Session, task: RegistrarTask) -> RegistrarTaskRead:
@@ -319,6 +377,9 @@ class RegistrarService:
                     "The registrar reference is required.",
                 )
             notes = (payload.notes or "").strip() or None
+            rejection_reason = payload.rejection_reason
+            if payload.outcome is RegistrarOutcome.REJECTED and rejection_reason is None:
+                raise _validation("rejection_reason", "The rejection reason is required.")
             now = utc_now()
 
             thesis.registrar_reference = (
@@ -334,10 +395,9 @@ class RegistrarService:
                 event_status = RegistrarEventStatus.APPLIED
             else:
                 task.status = RegistrarTaskStatus.FAILED.value
-                task.rejection_reason = (
-                    payload.rejection_reason.value if payload.rejection_reason is not None else None
-                )
-                thesis.status = ThesisStatus.REGISTRAR_INSCRIPTION_REJECTED.value
+                assert rejection_reason is not None
+                task.rejection_reason = rejection_reason.value
+                thesis.status = ThesisStatus.CANCELLED.value
                 event_type = RegistrarEventType.THESIS_INSCRIPTION_REJECTED
                 event_status = RegistrarEventStatus.REJECTED
 
@@ -362,6 +422,21 @@ class RegistrarService:
             )
             session.add(event)
             session.flush()
+            topic = session.get(ThesisTopic, thesis.source_topic_id)
+            request = None
+            if payload.outcome is RegistrarOutcome.REJECTED:
+                if topic is not None:
+                    topic.status = ThesisTopicStatus.OPEN.value
+                    topic.last_interest_at = now
+                    topic.updated_at = now
+                request = theses_repository.accepted_request_for_topic(
+                    session,
+                    thesis.source_topic_id,
+                    thesis.student_id,
+                )
+                if request is not None:
+                    request.status = TopicRequestStatus.PENDING.value
+                session.flush()
             record_audit(
                 session,
                 action="registrar.task.completed",
@@ -377,9 +452,11 @@ class RegistrarService:
                     "event_status": event.status,
                     "external_reference": external_reference,
                     "academic_year_id": year.id,
+                    "rejection_reason": task.rejection_reason,
+                    "topic_status": topic.status if topic is not None else None,
+                    "request_status": request.status if request is not None else None,
                 },
             )
-            topic = session.get(ThesisTopic, thesis.source_topic_id)
             if payload.outcome is RegistrarOutcome.CONFIRMED:
                 notify_student(
                     session,
@@ -405,24 +482,21 @@ class RegistrarService:
                         exclude_person_id=actor.user.person_id,
                     )
             else:
-                notify_student(
-                    session,
-                    student_id=thesis.student_id,
-                    template=REGISTRAR_REJECTED_TEMPLATE,
-                    variables={"title": thesis.title},
-                    dedupe_key=f"registrar-rejected:{task.id}:student",
-                    aggregate_type="thesis",
-                    aggregate_id=thesis.id,
-                    request_id=context.request_id,
-                    exclude_person_id=actor.user.person_id,
-                )
-                if topic is not None:
-                    notify_teacher(
+                assert rejection_reason is not None
+                for recipient in _thesis_recipients(session, thesis):
+                    notify(
                         session,
-                        teacher_id=topic.owner_teacher_id,
+                        recipient=recipient,
                         template=REGISTRAR_REJECTED_TEMPLATE,
-                        variables={"title": thesis.title},
-                        dedupe_key=f"registrar-rejected:{task.id}:approver",
+                        variables={
+                            "title": thesis.title,
+                            "reason": _rejection_reason_text(
+                                rejection_reason,
+                                recipient.locale.value,
+                            ),
+                            "notes": notes or "",
+                        },
+                        dedupe_key=(f"registrar-rejected:{task.id}:{recipient.person_id}"),
                         aggregate_type="thesis",
                         aggregate_id=thesis.id,
                         request_id=context.request_id,

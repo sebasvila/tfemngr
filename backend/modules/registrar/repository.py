@@ -101,6 +101,14 @@ def get_thesis(session: Session, thesis_id: str) -> Thesis | None:
     return session.get(Thesis, thesis_id)
 
 
+def thesis_supervisors(session: Session, thesis_id: str) -> list[ThesisSupervisor]:
+    return list(
+        session.scalars(
+            select(ThesisSupervisor).where(ThesisSupervisor.thesis_id == thesis_id)
+        ).all()
+    )
+
+
 def get_student(session: Session, student_id: str) -> Student | None:
     return session.get(Student, student_id)
 

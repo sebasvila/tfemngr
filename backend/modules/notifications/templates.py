@@ -161,10 +161,10 @@ def _workflow_template(
 # actor-silent policy can still render. No new trigger may use them.
 TOPIC_OPENED_TEMPLATE = _workflow_template(
     key="topic-opened",
-    ca_subject="OficinaTFE — tema obert: {title}",
-    en_subject="OficinaTFE — topic opened: {title}",
-    ca_body="S'ha obert el tema «{title}».",
-    en_body="The topic “{title}” has been opened.",
+    ca_subject="OficinaTFE — tema publicat: {title}",
+    en_subject="OficinaTFE — topic published: {title}",
+    ca_body="S'ha publicat el tema «{title}».",
+    en_body="The topic entitled “{title}” has been published.",
 )
 AGREEMENT_READY_TEMPLATE = _workflow_template(
     key="agreement-ready",
@@ -222,11 +222,13 @@ TOPIC_REQUEST_ACCEPTED_TEMPLATE = _workflow_template(
     en_subject="OficinaTFE — request accepted: {title}",
     ca_body=(
         "La sol·licitud del tema «{title}» ha estat acceptada. "
-        "S'ha creat el treball en esborrany; ja podeu acceptar l'acord."
+        "S'ha creat el treball en esborrany i el director o tutor ja l'ha acceptat; "
+        "només cal la vostra acceptació de l'acord."
     ),
     en_body=(
         "Your request for “{title}” was accepted. "
-        "The draft thesis is ready; you can now accept the agreement."
+        "The draft thesis is ready; the advisor or tutor has already accepted it, "
+        "and only your agreement acceptance is pending."
     ),
 )
 TOPIC_REQUEST_REJECTED_TEMPLATE = _workflow_template(
@@ -235,6 +237,13 @@ TOPIC_REQUEST_REJECTED_TEMPLATE = _workflow_template(
     en_subject="OficinaTFE — request rejected: {title}",
     ca_body="La sol·licitud del tema «{title}» ha estat rebutjada.",
     en_body="Your request for “{title}” was rejected.",
+)
+TOPIC_REQUEST_WITHDRAWN_TEMPLATE = _workflow_template(
+    key="topic-request-withdrawn",
+    ca_subject="OficinaTFE — sol·licitud retirada: {title}",
+    en_subject="OficinaTFE — request withdrawn: {title}",
+    ca_body="{student} ha retirat la sol·licitud del tema «{title}».",
+    en_body="{student} withdrew their request for “{title}”.",
 )
 AGREEMENT_STUDENT_ACCEPTED_TEMPLATE = _workflow_template(
     key="agreement-student-accepted",
@@ -325,11 +334,13 @@ REGISTRAR_REJECTED_TEMPLATE = _workflow_template(
     en_subject="OficinaTFE — inscription rejected: {title}",
     ca_body=(
         "La Secretaria acadèmica ha rebutjat la inscripció del treball «{title}». "
-        "Consulteu la tasca d'inscripció per veure'n el motiu."
+        "Motiu: {reason}. Detalls: {notes}. "
+        "El treball s'ha retirat i el tema torna a estar publicat."
     ),
     en_body=(
         "The Registrar's Office rejected the inscription of “{title}”. "
-        "Check the inscription task for the reason."
+        "Reason: {reason}. Details: {notes}. "
+        "The thesis has been removed and the topic is published again."
     ),
 )
 THESIS_CANCELLED_TEMPLATE = _workflow_template(
@@ -345,6 +356,28 @@ REQUEST_CANCELLED_TEMPLATE = _workflow_template(
     en_subject="OficinaTFE — request cancelled: {title}",
     ca_body="La sol·licitud del tema «{title}» ha estat cancel·lada.",
     en_body="Your request for “{title}” was cancelled.",
+)
+TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE = _workflow_template(
+    key="topic-request-assigned-other",
+    ca_subject="OficinaTFE — tema assignat: {title}",
+    en_subject="OficinaTFE — topic assigned: {title}",
+    ca_body=(
+        "El tema «{title}» s'ha assignat a un altre estudiant. "
+        "La vostra sol·licitud continua pendent per si l'assignació es cancel·la."
+    ),
+    en_body=(
+        "The topic “{title}” was assigned to another student. "
+        "Your request remains pending in case the assignment is cancelled."
+    ),
+)
+THESIS_DRAFT_REJECTED_TEMPLATE = _workflow_template(
+    key="thesis-draft-rejected",
+    ca_subject="OficinaTFE — treball rebutjat: {title}",
+    en_subject="OficinaTFE — thesis rejected: {title}",
+    ca_body=(
+        "{student} ha rebutjat el treball en esborrany «{title}». El tema s'ha publicat de nou."
+    ),
+    en_body=("{student} rejected the draft thesis “{title}”. The topic has been published again."),
 )
 EXTERNAL_ADVISOR_ADDED_TEMPLATE = _workflow_template(
     key="external-advisor-added",
@@ -362,10 +395,29 @@ CO_ADVISOR_ASSIGNED_TEMPLATE = _workflow_template(
 )
 CO_ADVISOR_TOPIC_OPENED_TEMPLATE = _workflow_template(
     key="coadvisor-topic-opened",
-    ca_subject="OficinaTFE — tema obert: {title}",
-    en_subject="OficinaTFE — topic opened: {title}",
-    ca_body="S'ha obert el tema «{title}», en què participeu com a codirector.",
-    en_body="The topic “{title}” where you are a co-advisor has been opened.",
+    ca_subject="OficinaTFE — tema publicat (codirecció): {title}",
+    en_subject="OficinaTFE — topic published (co-advisor): {title}",
+    ca_body=(
+        "S'ha publicat el tema «{title}», en què participeu com a codirector. "
+        "El director és {advisor}. Ofertat a les titulacions: {degrees}."
+    ),
+    en_body=(
+        "The topic entitled “{title}” has been published, and you are its co-advisor. "
+        "Advisor: {advisor}. Degrees offered: {degrees}."
+    ),
+)
+EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE = _workflow_template(
+    key="external-advisor-topic-opened",
+    ca_subject="OficinaTFE — tema publicat (direcció externa): {title}",
+    en_subject="OficinaTFE — topic published (external advisor): {title}",
+    ca_body=(
+        "S'ha publicat el tema «{title}», en què participeu com a director extern. "
+        "El tutor és {tutor}. Ofertat a les titulacions: {degrees}."
+    ),
+    en_body=(
+        "The topic entitled “{title}” has been published, and you are its external advisor. "
+        "Tutor: {tutor}. Degrees offered: {degrees}."
+    ),
 )
 
 _WORKFLOW_TEMPLATES = (
@@ -376,25 +428,29 @@ _WORKFLOW_TEMPLATES = (
     TOPIC_REQUEST_RECEIVED_TEMPLATE,
     TOPIC_REQUEST_ACCEPTED_TEMPLATE,
     TOPIC_REQUEST_REJECTED_TEMPLATE,
+    TOPIC_REQUEST_WITHDRAWN_TEMPLATE,
+    TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
+    THESIS_DRAFT_REJECTED_TEMPLATE,
     AGREEMENT_STUDENT_ACCEPTED_TEMPLATE,
     AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE,
     AGREEMENT_TUTOR_ACCEPTED_TEMPLATE,
     AGREEMENT_STUDENT_WITHDRAWN_TEMPLATE,
-    AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE,
-    AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE,
     THESIS_AGREED_TEMPLATE,
     REGISTRAR_CONFIRMED_TEMPLATE,
     REGISTRAR_REJECTED_TEMPLATE,
     THESIS_CANCELLED_TEMPLATE,
     REQUEST_CANCELLED_TEMPLATE,
-    EXTERNAL_ADVISOR_ADDED_TEMPLATE,
-    CO_ADVISOR_ASSIGNED_TEMPLATE,
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
+    EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE,
 )
 _LEGACY_WORKFLOW_TEMPLATES = (
     TOPIC_OPENED_TEMPLATE,
     AGREEMENT_READY_TEMPLATE,
     CONFIDENTIALITY_DECIDED_TEMPLATE,
+    AGREEMENT_ADVISOR_WITHDRAWN_TEMPLATE,
+    AGREEMENT_TUTOR_WITHDRAWN_TEMPLATE,
+    EXTERNAL_ADVISOR_ADDED_TEMPLATE,
+    CO_ADVISOR_ASSIGNED_TEMPLATE,
 )
 for _template in (*_WORKFLOW_TEMPLATES, *_LEGACY_WORKFLOW_TEMPLATES):
     _TEMPLATES[(_template.key, _template.version)] = _template

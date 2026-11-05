@@ -246,6 +246,7 @@ Examples:
 - All user-facing strings go through the Catalan/English resources; no hardcoded copy.
 - Catalan is the default; English is the fallback and must remain complete.
 - <mark class="revision">Error messages follow the error-copy policy above: stable problem codes, intent-specific localized primary copy, localized field guidance, and diagnostics only in a secondary disclosure. Never render raw API `detail` text as the primary message.</mark>
+- <mark class="revision">Describe the `OPEN` topic state as **Published / Publicat** in status labels, headings, actions, help text, and notification emails. Use “open” only for generic UI actions such as opening a record, never as the user-facing topic state. Keep `OPEN` as the internal API and data-model identifier.</mark>
 - Maintain minimum contrast for small text and controls.
 - Keep keyboard navigation, skip links, visible focus, reduced motion, and labelled controls.
 - Do not rely on colour alone for status or errors.

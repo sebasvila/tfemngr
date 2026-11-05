@@ -12,6 +12,7 @@ from backend.shared.domain import (
     ThesisModality,
     ThesisStatus,
     ThesisSupervisorRole,
+    ThesisTopicStatus,
     TopicRequestStatus,
 )
 
@@ -32,6 +33,7 @@ class TopicRequestRead(BaseModel):
     degree_id: str
     degree_code: str
     status: TopicRequestStatus
+    topic_status: ThesisTopicStatus
     thesis_id: str | None
     version: int
     created_at: datetime

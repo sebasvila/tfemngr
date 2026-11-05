@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+import json
+
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from backend.modules.identity.roles import Role
+from backend.modules.notifications.models import OutboxEvent
 from backend.modules.people.models import Student, Teacher, TeacherDegree
 from backend.modules.registrar.models import RegistrarTask
-from backend.modules.theses.models import Thesis
+from backend.modules.theses.models import Thesis, ThesisSupervisor, TopicRequest
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.shared.domain import (
     RegistrarTaskStatus,
     RegistrarTaskType,
     ThesisStatus,
+    ThesisSupervisorRole,
     ThesisTopicStatus,
+    TopicRequestStatus,
 )
 from tests.support import create_account
 
@@ -75,6 +81,13 @@ def test_registrar_rejection_and_access(
         password="Teacher-Registrar-2026!Aa",
         roles=(Role.TEACHER,),
     )
+    coadvisor_email = "registrar.coadvisor@example.com"
+    create_account(
+        database,
+        email=coadvisor_email,
+        password="Teacher-Registrar-Co-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
     student_email = "registrar.student@example.com"
     create_account(
         database,
@@ -82,12 +95,25 @@ def test_registrar_rejection_and_access(
         password="Student-Registrar-2026!Aa",
         roles=(Role.STUDENT,),
     )
+    other_student_email = "registrar.other@example.com"
+    create_account(
+        database,
+        email=other_student_email,
+        password="Student-Registrar-Other-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
     with database.write_session() as session:
         teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
         session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+        coadvisor = session.query(Teacher).filter(Teacher.person.has(email=coadvisor_email)).one()
         student = session.query(Student).filter(Student.person.has(email=student_email)).one()
         student.degree_id = degree_id
         student.registrar_user_id = "REG-STUDENT-1"
+        other_student = (
+            session.query(Student).filter(Student.person.has(email=other_student_email)).one()
+        )
+        other_student.degree_id = degree_id
+        other_student.registrar_user_id = "REG-STUDENT-2"
         topic = ThesisTopic(
             owner_teacher_id=teacher.id,
             title="Registrar topic",
@@ -111,6 +137,37 @@ def test_registrar_rejection_and_access(
         )
         session.add(thesis)
         session.flush()
+        session.add(
+            ThesisSupervisor(
+                thesis_id=thesis.id,
+                role=ThesisSupervisorRole.ADVISOR.value,
+                teacher_id=teacher.id,
+            )
+        )
+        session.add(
+            ThesisSupervisor(
+                thesis_id=thesis.id,
+                role=ThesisSupervisorRole.CO_ADVISOR.value,
+                teacher_id=coadvisor.id,
+            )
+        )
+        accepted_request = TopicRequest(
+            topic_id=topic.id,
+            student_id=student.id,
+            degree_id=degree_id,
+            status=TopicRequestStatus.ACCEPTED.value,
+        )
+        other_request = TopicRequest(
+            topic_id=topic.id,
+            student_id=other_student.id,
+            degree_id=degree_id,
+            status=TopicRequestStatus.PENDING.value,
+        )
+        session.add(accepted_request)
+        session.add(other_request)
+        session.flush()
+        accepted_request_id = accepted_request.id
+        other_request_id = other_request.id
         task = RegistrarTask(
             task_type=RegistrarTaskType.THESIS_INSCRIPTION.value,
             status=RegistrarTaskStatus.PENDING.value,
@@ -171,7 +228,7 @@ def test_registrar_rejection_and_access(
         assert rejected.status_code == 200, rejected.text
         detail = rejected.json()
         assert detail["status"] == "FAILED"
-        assert detail["thesis_status"] == "REGISTRAR_INSCRIPTION_REJECTED"
+        assert detail["thesis_status"] == "CANCELLED"
         assert detail["rejection_reason"] == "THESIS_DATA_MISMATCH"
         assert detail["events"][0]["status"] == "REJECTED"
         duplicate = clerk.post(
@@ -203,48 +260,43 @@ def test_registrar_rejection_and_access(
     with database.read_session() as session:
         thesis = session.get(Thesis, thesis_id)
         assert thesis is not None
-        assert thesis.status == ThesisStatus.REGISTRAR_INSCRIPTION_REJECTED.value
+        assert thesis.status == ThesisStatus.CANCELLED.value
+        topic = session.get(ThesisTopic, thesis.source_topic_id)
+        assert topic is not None
+        assert topic.status == ThesisTopicStatus.OPEN.value
+        assert session.get(TopicRequest, accepted_request_id).status == (
+            TopicRequestStatus.PENDING.value
+        )
+        assert session.get(TopicRequest, other_request_id).status == (
+            TopicRequestStatus.PENDING.value
+        )
         old_task = session.get(RegistrarTask, task_id)
         assert old_task is not None
         assert old_task.status == RegistrarTaskStatus.FAILED.value
+        payloads = [
+            json.loads(event.payload_json) for event in session.scalars(select(OutboxEvent)).all()
+        ]
+
+    rejection_events = [
+        payload
+        for payload in payloads
+        if payload["template_key"] == "registrar-inscription-rejected"
+    ]
+    recipients = {payload["recipient"] for payload in rejection_events}
+    assert {student_email, teacher_email, coadvisor_email} == recipients
+    assert other_student_email not in recipients
+    for payload in rejection_events:
+        reason = str(payload["variables"]["reason"])
+        assert (
+            "thesis data does not match" in reason.lower() or "dades del treball" in reason.lower()
+        )
+        assert payload["variables"]["notes"] == "The registrar rejected the inscription."
 
     reopened = admin.post(
         f"/api/v1/registrar/tasks/{task_id}/reopen",
         headers=headers,
     )
-    assert reopened.status_code == 200, reopened.text
-    reopened_task = reopened.json()
-    assert reopened_task["id"] != task_id
-    assert reopened_task["status"] == "PENDING"
-    assert reopened_task["thesis_status"] == "PENDING_REGISTRAR_INSCRIPTION"
-
-    with database.read_session() as session:
-        assert session.get(RegistrarTask, task_id).status == RegistrarTaskStatus.FAILED.value
-        assert session.get(RegistrarTask, reopened_task["id"]).status == "PENDING"
-
-    with database.write_session() as session:
-        thesis = session.get(Thesis, thesis_id)
-        assert thesis is not None
-        thesis.status = ThesisStatus.CANCELLED.value
-
-    reconciliation = admin.post(
-        f"/api/v1/registrar/tasks/{reopened_task['id']}/complete",
-        headers=headers,
-        json={
-            "outcome": "CONFIRMED",
-            "academic_year_id": year_id,
-            "external_reference": "REG-LATE-1",
-            "notes": "Late registrar confirmation after cancellation.",
-            "version": reopened_task["version"],
-        },
-    )
-    assert reconciliation.status_code == 200, reconciliation.text
-    assert reconciliation.json()["status"] == "CANCELLED"
-    assert reconciliation.json()["events"][0]["status"] == "RECONCILIATION"
-    with database.read_session() as session:
-        thesis = session.get(Thesis, thesis_id)
-        assert thesis is not None
-        assert thesis.status == ThesisStatus.CANCELLED.value
+    assert reopened.status_code == 409, reopened.text
 
     teacher = TestClient(admin.app)
     with teacher:

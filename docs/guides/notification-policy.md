@@ -2,6 +2,8 @@
 
 <mark class="revision">New document.</mark> This guide records the workflow-email notification policy adopted on 2026-11-04. It applies to every future notification template and trigger.
 
+<mark class="revision">Revised 2026-11-05: co-advisor and external-advisor notices wait until the topic is published; other requesters are told when a topic is assigned; the topic owner's agreement acceptance is recorded automatically when the request is accepted.</mark>
+
 </div>
 
 # Workflow notification policy
@@ -10,7 +12,9 @@
 
 > A workflow email is sent only to a person whose state changed or who now has an important next action. It is never sent to the person who performed the action, unless the message is a security/account notice.
 
-A person who clicks **Accept agreement**, **Open topic**, **Accept request**, **Reject request**, **Decide confidentiality**, or **Record inscription outcome** already receives the result in the interface. Sending that person an email that repeats their own action is noise.
+A person who clicks **Accept agreement**, **Reject thesis**, **Withdraw request**, **Publish topic**, **Accept request**, **Reject request**, **Decide confidentiality**, or **Record inscription outcome** already receives the result in the interface. Sending that person an email that repeats their own action is noise.
+
+<mark class="revision">Accepting a topic request also records the topic owner's agreement acceptance. The student remains the only party who must accept the draft thesis agreement afterwards.</mark>
 
 The audit trail always records the actor. Notification suppression does not hide the action or weaken authorization.
 
@@ -31,30 +35,31 @@ The audit trail always records the actor. Notification suppression does not hide
 - If the recipient person is the actor person, skip the email.
 - For role queues such as vice-deans, exclude the actor before enqueueing.
 - System-initiated work has no actor and follows normal recipient rules.
-- External persons never have an account. They receive only notifications explicitly designed for them, currently assignment as an external advisor.
+- External persons never have an account. <mark class="revision">They receive only notifications explicitly designed for them, currently when a modality B topic for which they are the external advisor is published.</mark>
 - Security and account messages are outside this workflow policy and must still reach the account owner.
 
 ## 4. Event matrix
 
 | Event | Actor | Recipients | Rule |
 |---|---|---|---|
-| Topic created or updated with a co-advisor | Teacher | New co-advisor | Notify the appointed internal or external co-advisor; actor gets no email |
-| Topic opened | Teacher or vice-dean | Co-advisor | Notify the co-advisor; the actor gets no self-confirmation email |
+| <mark class="revision">Topic created or updated with a co-advisor or external advisor</mark> | Teacher | None | <mark class="revision">Do not notify until the topic is published; assignment alone is not an actionable state change.</mark> |
+| <mark class="revision">Topic published with a co-advisor</mark> | Teacher or vice-dean | Co-advisor | <mark class="revision">Tell the co-advisor the topic title, the advisor's name, and the degrees offered; the actor gets no self-confirmation.</mark> |
+| <mark class="revision">Topic published with an external advisor</mark> | Teacher or vice-dean | External advisor | <mark class="revision">Tell the external advisor the topic title, the tutor's name, and the degrees offered; the actor gets no self-confirmation.</mark> |
 | Topic returned to draft by teacher | Teacher | None | Self-confirmation; no email |
 | Topic returned by inactivity or degree disable | System/clerk | Owner teacher | Notify, excluding the actor |
 | Confidentiality requested | Teacher | Vice-deans | Exclude the actor if they are also a vice-dean |
 | Confidentiality decided | Vice-dean | Topic owner | Exclude the actor if they are the owner |
 | Topic request received | Student | Topic owner | Exclude the actor if they are the owner |
-| Request accepted | Teacher | Student | One combined “request accepted; accept the agreement” email; no teacher self-email |
+| Request accepted | Teacher | Student | <mark class="revision">One combined “request accepted; accept the agreement” email; accepting the request also signs the draft thesis agreement for the owner.</mark> |
+| <mark class="revision">Request accepted, other pending requesters</mark> | Teacher | <mark class="revision">Other students with pending requests for the same topic</mark> | <mark class="revision">Tell each student that the topic was assigned to another student and their request remains pending in case the assignment is cancelled.</mark> |
 | Request rejected | Teacher | Student | Exclude the actor |
-| Student accepts agreement, approver pending | Student | Advisor/tutor | “Student accepted; your acceptance is pending” |
-| Advisor or tutor accepts, student pending | Advisor/tutor | Student | Role-specific “director/tutor accepted; your acceptance is pending” |
-| Agreement complete | The second acceptor | The other party only | “Agreement complete; inscription pending”; actor gets no email |
-| Agreement acceptance withdrawn | Student/advisor/tutor | The other party | Tell the other party that acceptance is pending again; actor gets no email |
-| Registrar's Office confirms/rejects | Clerk | Student and topic owner | Exclude the actor if they are also one of them |
+| <mark class="revision">Student withdraws pending request</mark> | Student | Topic owner | <mark class="revision">Tell the owner the student withdrew the request; actor gets no email.</mark> |
+| <mark class="revision">Student accepts agreement</mark> | Student | Advisor/tutor | <mark class="revision">“Agreement complete; inscription pending”. This is the only agreement acceptance required from the student, because the owner signed when accepting the request.</mark> |
+| <mark class="revision">Student rejects the draft thesis</mark> | Student | Topic owner | <mark class="revision">The thesis is deleted, the accepted request is marked rejected, and the topic is published again. Keeping the rejected request prevents the same student from requesting that topic again. Other pending requests remain pending.</mark> |
+| Registrar's Office confirms inscription | Clerk | Student and topic owner | Exclude the actor if they are also one of them |
+| <mark class="revision">Registrar's Office rejects inscription</mark> | Clerk | <mark class="revision">Student, advisor/tutor, co-advisor, and external advisor</mark> | <mark class="revision">Include the structured reason and clerk details. The thesis is removed from the active workflow, the topic is published again, and all requests are kept; the accepted request returns to pending. Exclude the actor.</mark> |
 | Thesis/request cancelled by degree disable | Clerk/system | Student and owner | Exclude the actor |
 | Pending request cancelled by topic disable | Teacher/system | Student | Exclude the actor |
-| External advisor assigned | Teacher | External advisor | Keep; the external advisor is not the actor |
 
 ## 5. Consolidation rule
 
@@ -62,10 +67,13 @@ Send **at most one workflow email per recipient per state change**.
 
 Examples:
 
-- When a teacher accepts a request, the student receives one email covering request acceptance, thesis creation, and the pending agreement.
+- <mark class="revision">When a teacher accepts a request, the chosen student receives one email covering request acceptance, thesis creation, and the pending student acceptance.</mark>
+- <mark class="revision">Other pending requesters each receive one email saying the topic was assigned to another student; no separate cancellation email is needed.</mark>
 - Do not send a separate “agreement ready” email when the acceptance email already contains the next action.
-- When the second acceptance completes the agreement, send only the completion/inscription-pending message to the non-actor.
-- When the first acceptance is recorded, send only the pending-acceptance message to the counterpart. Do not also send a generic state-change email.
+- <mark class="revision">When the student accepts the agreement, send only the completion/inscription-pending message to the advisor or tutor. The owner does not perform a second acceptance.</mark>
+- <mark class="revision">When the student withdraws a pending request, the topic owner receives one withdrawal notice.</mark>
+- <mark class="revision">A registrar rejection sends one message to each thesis actor with the same structured reason and clerk details.</mark>
+- <mark class="revision">Do not send a co-advisor or external-advisor email when the topic is created or edited; send one publication notice only when the topic is published.</mark>
 
 ## 6. Copy rules
 
@@ -82,7 +90,7 @@ Use user-facing language. Do not write internal phrases such as “the registrar
 - Workflow notification helpers accept an `exclude_person_id` derived from the authenticated actor.
 - The outbox recipient carries the recipient person ID, so suppression is exact even when a person has several roles.
 - Security/account notifications do not use the workflow suppression helper.
-- Dedupe keys remain unique per state transition; withdrawal and re-acceptance must be able to send a new notification for the new state.
+- <mark class="revision">Dedupe keys remain unique per state transition. Publishing a disabled topic again creates a new publication notice without duplicating the previous one.</mark>
 - Retain legacy template keys in the catalogue for already queued outbox rows; removing a template can dead-letter an existing event. Legacy templates must not be used by new triggers.
 - All notifications remain transactional outbox entries written in the same transaction as the state change.
 
@@ -94,6 +102,10 @@ At minimum, tests must prove that:
 - the other affected party does;
 - system actions still notify the affected people;
 - role-queue notifications exclude the actor;
-- co-advisor assignment and topic-opening notifications reach the co-advisor;
-- consolidation does not send two emails for the same state change;
-- withdrawal and re-acceptance generate the appropriate counterpart notifications.
+- <mark class="revision">co-advisors and external advisors receive nothing while the topic is draft and one publication notice, including the advisor or tutor name and the degrees offered, when it is published;</mark>
+- <mark class="revision">other pending requesters are told when another student is assigned the topic and that their request remains pending;</mark>
+- <mark class="revision">accepting a request records the owner's thesis agreement acceptance, and the student acceptance completes the agreement;</mark>
+- <mark class="revision">student rejection deletes the draft thesis, marks the accepted request rejected, publishes the topic again, and notifies the owner;</mark>
+- <mark class="revision">student withdrawal cancels a pending request and notifies the owner;</mark>
+- <mark class="revision">registrar rejection notifies every thesis actor with the reason and clerk details;</mark>
+- consolidation does not send two emails for the same state change.

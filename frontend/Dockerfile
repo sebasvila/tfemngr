@@ -21,7 +21,9 @@ LABEL org.opencontainers.image.title="TFEMngr web" \
       org.opencontainers.image.description="TFEMngr SPA and TLS reverse proxy"
 
 USER root
-RUN apk upgrade --no-cache \
+# Refresh the Alpine package index and upgrade OS packages on every cache miss.
+RUN echo "Refreshing Alpine packages" \
+    && apk upgrade --no-cache \
     && apk add --no-cache openssl \
     && mkdir -p /certs \
     && chown 101:101 /certs

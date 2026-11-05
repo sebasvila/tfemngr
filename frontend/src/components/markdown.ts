@@ -5,6 +5,8 @@ export function markdownExcerpt(source: string, maxLength = EXCERPT_LENGTH): str
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/`([^`]+)`/g, "$1")
+    .replace(/\$\$([\s\S]*?)\$\$/g, " $1 ")
+    .replace(/(?<!\$)\$(?!\$)((?:\\.|[^$\n])+)\$(?!\$)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/^\s*#{1,6}\s+/gm, "")
     .replace(/^\s*>\s?/gm, "")

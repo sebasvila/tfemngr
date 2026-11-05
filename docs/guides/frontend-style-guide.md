@@ -185,9 +185,10 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 ### Markdown content
 
-- Topic abstracts use a restricted Markdown subset: paragraphs, line breaks, bold, italic, lists, links, and inline code.
-- Raw HTML, images, headings, tables, and embedded content are not rendered.
+- Topic abstracts use a restricted Markdown subset: paragraphs, line breaks, bold, italic, lists, links, inline code, and inline math with `$...$`.
+- Display equations, raw HTML, images, headings, tables, and embedded content are not rendered. Authors escape literal currency as `\$`.
 - Render through the shared `MarkdownText` component. Do not use `dangerouslySetInnerHTML` or add an HTML sanitizer bypass.
+- KaTeX is loaded lazily only when an abstract contains inline math. Keep KaTeX trust disabled and errors non-fatal.
 - Links open in a new tab with `noopener noreferrer`.
 - In tables, show a short plain-text excerpt rather than a block of rendered Markdown. Clamp it to three lines and open the full rendered abstract in a drawer on click.
 - Forms that edit Markdown show a short format hint and a live rendered preview.

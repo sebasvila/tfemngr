@@ -1,6 +1,14 @@
-import ReactMarkdown from "react-markdown";
+import { lazy, Suspense } from "react";
 
-const ALLOWED_ELEMENTS = ["p", "br", "strong", "em", "ul", "ol", "li", "a", "code"];
+import { MarkdownRenderer } from "./MarkdownRenderer";
+
+const MathMarkdownText = lazy(() => import("./MathMarkdownText"));
+
+const INLINE_MATH = /(?<!\$)\$(?!\$)(?:\\.|[^$\n])+\$(?!\$)/;
+
+function hasInlineMath(source: string): boolean {
+  return INLINE_MATH.test(source);
+}
 
 export function MarkdownText({
   source,
@@ -9,22 +17,12 @@ export function MarkdownText({
   source: string;
   className?: string;
 }) {
+  if (!hasInlineMath(source)) {
+    return <MarkdownRenderer source={source} className={className} />;
+  }
   return (
-    <div className={`markdown-body ${className}`.trim()}>
-      <ReactMarkdown
-        allowedElements={ALLOWED_ELEMENTS}
-        unwrapDisallowed
-        skipHtml
-        components={{
-          a: ({ href, children, title }) => (
-            <a href={href} title={title} target="_blank" rel="noopener noreferrer">
-              {children}
-            </a>
-          ),
-        }}
-      >
-        {source}
-      </ReactMarkdown>
-    </div>
+    <Suspense fallback={<MarkdownRenderer source={source} className={className} />}>
+      <MathMarkdownText source={source} className={className} />
+    </Suspense>
   );
 }

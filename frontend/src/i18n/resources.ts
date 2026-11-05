@@ -974,7 +974,7 @@ export const english = {
   "tfe.form.title": "Title",
   "tfe.form.abstract": "Abstract",
   "tfe.form.abstractHint":
-    "Markdown supported: bold, italic, lists, links, and inline code. Raw HTML and images are not allowed.",
+    "Markdown supported: bold, italic, lists, links, inline code, and inline math with $...$. Display math, raw HTML, and images are not allowed. Escape literal currency as \\$.",
   "tfe.form.abstractPreview": "Preview",
   "tfe.form.modality": "Modality",
   "tfe.form.mainArea": "Main knowledge area",
@@ -2110,7 +2110,7 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.form.title": "Títol",
   "tfe.form.abstract": "Resum",
   "tfe.form.abstractHint":
-    "Admet Markdown: negreta, cursiva, llistes, enllaços i codi en línia. L'HTML i les imatges no estan permesos.",
+    "Admet Markdown: negreta, cursiva, llistes, enllaços, codi en línia i matemàtiques en línia amb $...$. Les equacions en bloc, l'HTML i les imatges no estan permesos. Escriviu \\$ per a una unitat monetària literal.",
   "tfe.form.abstractPreview": "Vista prèvia",
   "tfe.form.modality": "Modalitat",
   "tfe.form.mainArea": "Àrea principal",

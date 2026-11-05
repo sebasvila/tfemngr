@@ -237,6 +237,7 @@ make e2e-smoke     # foundation E2E against a running stack with a bootstrapped 
 make delivery-smoke # TLS, non-root, metrics/heartbeats, backup, and restore checks
 make security-scan # dependency/image scans and CycloneDX SBOM generation
 make pdf DOC=docs/operations/runbook.md  # readable PDF in build/pdf/runbook.pdf
+make architecture ARCHITECTURE_FORMAT=both # architecture HTML/PDF in build/
 TFEM_ENVIRONMENT=development make dev-reset       # remove all dev data
 TFEM_ENVIRONMENT=development make dev-reset-data  # keep backups and TLS
 make check         # all local checks

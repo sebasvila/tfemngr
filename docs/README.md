@@ -10,16 +10,22 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> architecture HTML and PDF are now generated into `build/` through the Makefile; `docs/architecture.md` remains the source of truth.
+
+</div>
+
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-11-04</mark>
+**Last organized:** <mark class="revision">2026-11-05</mark>
 
 ## 1. Start here
 
 | Need | Read |
 |---|---|
-| System design and decisions | [Architecture](architecture.md) · [HTML](architecture.html) · [PDF](architecture.pdf) |
+| System design and decisions | <mark class="revision">[Architecture source](architecture.md) · render with `make architecture ARCHITECTURE_FORMAT=html\|pdf\|both`</mark> |
 | API conventions and generated contract | [API conventions](guides/api-conventions.md) · [OpenAPI](openapi.json) |
 | Database and migration conventions | [Database conventions](guides/database-conventions.md) |
 | Security requirements and controls | [Security baseline](guides/security-baseline.md) |
@@ -66,10 +72,10 @@ Design files are prototypes and visual references, not production page specifica
 
 These files are part of the documentation toolchain or are generated from the source documents:
 
-- `architecture.html` — generated from `architecture.md`; do not edit by hand.
-- `architecture.pdf` — generated HTML-to-PDF output; rebuild only when requested.
+- <mark class="revision">`build/architecture.html` — generated from `architecture.md` by `make architecture-html`; do not edit by hand.</mark>
+- <mark class="revision">`build/architecture.pdf` — generated from `architecture.md` by `make architecture-pdf`; rebuild only when requested.</mark>
 - `openapi.json` — generated API contract; update with `make openapi`.
-- `mermaid.min.js` — vendored renderer used by the architecture build.
+- <mark class="revision">`mermaid.min.js` — vendored renderer used by the architecture build; copied into the output directory when the HTML is built.</mark>
 
 ## 6. Documentation status
 

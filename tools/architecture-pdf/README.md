@@ -1,19 +1,19 @@
 # Architecture PDF build
 
-`docs/architecture.pdf` is a print-oriented rendering of
+`build/architecture.pdf` is a print-oriented rendering of
 `docs/architecture.md`. The Markdown source remains the source of truth.
-`docs/architecture.html` and `docs/architecture.pdf` are generated; do not
-edit either by hand.
+`build/architecture.html` and `build/architecture.pdf` are generated build
+artifacts; do not edit either by hand.
 
 ## Build
 
 ```bash
-tools/architecture-pdf/build.sh
+make architecture-pdf
 ```
 
-The command first rebuilds `docs/architecture.html` through
+The command first rebuilds `build/architecture.html` through
 `tools/architecture-html/build.sh`, then renders the PDF to
-`docs/architecture.pdf`.
+`build/architecture.pdf`.
 
 To write the PDF somewhere else:
 
@@ -43,14 +43,15 @@ graphics in the PDF rather than screenshots.
 ## Requirements
 
 - `pandoc`, `python3`, and the HTML build dependencies;
-- Node.js with Playwright;
+- Node.js with Playwright (`npm install --global playwright`, or Debian's
+  `node-playwright` package);
 - Chromium (the build uses `chromium` from `PATH`, or `CHROMIUM_PATH`);
-- `pypdf` (`python3 -m pip install pypdf`).
+- `pypdf` (`sudo apt install python3-pypdf` or `python3 -m pip install pypdf`).
 
-The build is intentionally not a byte-for-byte freshness check. Chromium PDFs
-can contain build-dependent metadata and structure. Regenerate the PDF when
-the architecture or the print styles change; the HTML has its own `--check`
-mode for CI freshness checks.
+The repository bootstrap installs these host tools. The build is intentionally
+not a byte-for-byte freshness check. Chromium PDFs can contain build-dependent
+metadata and structure. Regenerate the PDF when the architecture or the print
+styles change.
 
 ## Files
 

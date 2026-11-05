@@ -9,7 +9,7 @@
 **Date:** 2026-11-04<br />
 **Status:** Technical acceptance evidence complete; formal owner sign-off remains the governance item.<br />
 **Plan:** [Phase 1 plan](plan.md)<br />
-**Architecture:** [Architecture](../../architecture.md) · [HTML](../../architecture.html)
+**Architecture:** [Architecture source](../../architecture.md) · render with `make architecture ARCHITECTURE_FORMAT=html\|pdf\|both`
 
 ## 1. Scope accepted
 
@@ -47,7 +47,7 @@ Run the local gate with:
 
 ```bash
 make check
-tools/architecture-html/build.sh --check
+make architecture-html   # when documentation changes
 ```
 
 ## 3. Deferred items
@@ -62,7 +62,7 @@ The following are explicitly outside this acceptance and do not block Phase 1:
 
 ## 4. Handoff notes
 
-- Keep the generated HTML in `docs/architecture.html` synchronized with the Markdown source.
-- Rebuild `docs/architecture.pdf` only when requested.
+- Keep `docs/architecture.md` as the source of truth and render the HTML into `build/architecture.html` when the architecture changes.
+- Rebuild `build/architecture.pdf` only when requested.
 - The running Compose stack must be migrated and the web image rebuilt with `make up` after this head.
 - Preserve the Phase 0 audit and outbox guarantees for every later domain transition.

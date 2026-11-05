@@ -25,6 +25,7 @@ backups/
 artifacts/
 
 # Generated documents
+docs/architecture.html
 docs/architecture.pdf
 
 # Editor and temporary files

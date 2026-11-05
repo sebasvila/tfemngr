@@ -34,10 +34,12 @@ revision without reading a separate changelog.
 
 1. Edit `docs/architecture.md`.
 2. Mark changed material per the policy above.
-3. Rebuild the HTML: `tools/architecture-html/build.sh`.
-4. Verify freshness: `tools/architecture-html/build.sh --check`.
-5. Do not rebuild `docs/architecture.pdf` unless the user asks for it.
-6. Never edit `docs/architecture.html` or `docs/architecture.pdf` by hand;
+3. Rebuild the HTML with `make architecture-html`, or both deliverables with
+   `make architecture ARCHITECTURE_FORMAT=both`.
+4. Generated files live in `build/architecture.html` and
+   `build/architecture.pdf`; they are build artifacts and are not committed.
+5. Do not rebuild the PDF unless the user asks for it.
+6. Never edit `build/architecture.html` or `build/architecture.pdf` by hand;
    they are generated.
 
 ## CI and verification policy

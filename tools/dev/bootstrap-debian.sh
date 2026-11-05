@@ -20,6 +20,7 @@ readonly DEBIAN_CODENAME="trixie"
 readonly DEBIAN_VERSION="13"
 readonly NODE_VERSION="24.22.1"
 readonly NPM_VERSION="11.19.1"
+readonly PLAYWRIGHT_VERSION="1.64.1"
 readonly NODE_SHA256_X64="6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6"
 readonly NODE_SHA256_ARM64="dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e"
 readonly UV_VERSION="0.13.5"
@@ -44,6 +45,7 @@ APT_PACKAGES=(
   pandoc
   python3
   python3-dev
+  python3-pypdf
   python3-venv
   xz-utils
 )
@@ -263,6 +265,22 @@ install_uv() {
   env UV_NO_MODIFY_PATH=1 UV_UNMANAGED_INSTALL="$HOME/.local/bin" sh "$installer"
 }
 
+install_playwright() {
+  local installed_version
+
+  installed_version="$(
+    NODE_PATH="$(npm root -g)" node -e \
+      'process.stdout.write(require("playwright/package.json").version)' 2>/dev/null || true
+  )"
+  if [ "$installed_version" = "$PLAYWRIGHT_VERSION" ]; then
+    return
+  fi
+
+  log "Installing Playwright $PLAYWRIGHT_VERSION globally..."
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+}
+
 configure_docker() {
   if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     sudo systemctl enable --now docker ||
@@ -349,6 +367,17 @@ check_uv() {
   esac
 }
 
+check_architecture_tools() {
+  if ! python3 -c 'import pypdf' >/dev/null 2>&1; then
+    MISSING+=("python module: pypdf")
+  fi
+
+  if ! NODE_PATH="$(npm root -g 2>/dev/null || true):/usr/share/nodejs" \
+    node -e 'require("playwright")' >/dev/null 2>&1; then
+    MISSING+=("npm package: playwright $PLAYWRIGHT_VERSION")
+  fi
+}
+
 check_compose() {
   if ! command -v docker >/dev/null 2>&1; then
     MISSING+=("command: docker")
@@ -386,6 +415,7 @@ verify_host() {
   check_node
   check_npm
   check_uv
+  check_architecture_tools
   check_compose
 
   if [ "$mode" = "check" ]; then
@@ -439,6 +469,7 @@ main() {
   configure_docker
   install_node
   install_uv
+  install_playwright
   verify_host install
 
   if [ "$WITH_PROJECT" -eq 1 ]; then

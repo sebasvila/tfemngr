@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 #
-# Rebuild docs/architecture.html from docs/architecture.md.
+# Rebuild the architecture HTML from docs/architecture.md.
 #
 # Usage:
-#   tools/architecture-html/build.sh          # rebuild the HTML
-#   tools/architecture-html/build.sh --check  # fail if the HTML is stale
+#   tools/architecture-html/build.sh          # rebuild build/architecture.html
+#   tools/architecture-html/build.sh --check  # fail if build/architecture.html is stale
 #
 # Requirements:
 #   - pandoc (3.x recommended)
 #   - python3 (for Mermaid post-processing)
 #   - curl or wget (only if docs/mermaid.min.js is missing)
 #
-# The generated HTML references docs/mermaid.min.js for offline diagram
-# rendering. If that file is missing, the runtime falls back to the
-# pinned Mermaid CDN version when the reader is online.
+# The generated HTML references a copied docs/mermaid.min.js in the output
+# directory for offline diagram rendering. If that file is missing, the runtime
+# falls back to the pinned Mermaid CDN version when the reader is online.
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ ROOT_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 DOCS_DIR="$ROOT_DIR/docs"
 
 SOURCE="$DOCS_DIR/architecture.md"
-OUTPUT="$DOCS_DIR/architecture.html"
+OUTPUT="${ARCHITECTURE_HTML_OUTPUT:-$ROOT_DIR/build/architecture.html}"
 MERMAID="$DOCS_DIR/mermaid.min.js"
 TEMPLATE="$SCRIPT_DIR/template.html"
 RUNTIME="$SCRIPT_DIR/runtime.js"
@@ -41,9 +41,11 @@ usage() {
   cat <<'EOF'
 Usage: tools/architecture-html/build.sh [--check]
 
-  (no options)  Rebuild docs/architecture.html.
+  (no options)  Rebuild build/architecture.html.
   --check       Rebuild into a temporary file and fail if it differs
-                from docs/architecture.html. Useful in CI.
+                from build/architecture.html.
+
+Set ARCHITECTURE_HTML_OUTPUT to write somewhere else.
 EOF
 }
 
@@ -134,6 +136,9 @@ command -v python3 >/dev/null 2>&1 || fail "python3 is required but was not foun
 
 build_html() {
   local destination="$1"
+  local output_dir
+  output_dir="$(dirname "$destination")"
+  mkdir -p "$output_dir"
 
   pandoc "$SOURCE" \
     --from gfm \
@@ -150,6 +155,10 @@ build_html() {
 
   python3 "$POSTPROCESS" "$destination"
 
+  if [ -f "$MERMAID" ] && ! [ "$MERMAID" -ef "$output_dir/mermaid.min.js" ]; then
+    cp "$MERMAID" "$output_dir/mermaid.min.js"
+  fi
+
   grep -q 'id="TOC"' "$destination" || fail "generated HTML has no table of contents"
   grep -q '<div class="mermaid">' "$destination" || fail "generated HTML has no Mermaid diagrams"
   grep -q 'mermaid.min.js' "$destination" || fail "generated HTML does not reference mermaid.min.js"
@@ -164,11 +173,11 @@ if [ "$CHECK_ONLY" -eq 1 ]; then
   build_html "$tmpdir/architecture.html" >/dev/null
 
   if cmp -s "$tmpdir/architecture.html" "$OUTPUT"; then
-    echo "docs/architecture.html is up to date."
+    echo "$OUTPUT is up to date."
     exit 0
   fi
 
-  echo "docs/architecture.html is stale; run tools/architecture-html/build.sh" >&2
+  echo "$OUTPUT is stale; run tools/architecture-html/build.sh" >&2
   if command -v diff >/dev/null 2>&1; then
     diff -u "$OUTPUT" "$tmpdir/architecture.html" | head -n 60 >&2 || true
   fi
@@ -177,4 +186,4 @@ fi
 
 ensure_mermaid
 build_html "$OUTPUT"
-echo "Built docs/architecture.html"
+echo "Built $OUTPUT"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Rebuild docs/architecture.pdf from docs/architecture.md.
+# Rebuild build/architecture.pdf from docs/architecture.md.
 #
 # The PDF is a print-oriented rendering of the same generated HTML that
 # browsers use. It adds a cover, a two-column contents page, running headers
@@ -9,13 +9,14 @@
 # Usage:
 #   tools/architecture-pdf/build.sh
 #
-# Override the output path with ARCHITECTURE_PDF_OUTPUT if needed.
+# Override the output paths with ARCHITECTURE_PDF_OUTPUT and
+# ARCHITECTURE_HTML_OUTPUT if needed.
 #
 # Requirements:
 #   - pandoc, python3 (for the HTML build)
-#   - node and playwright
+#   - node and Playwright
 #   - chromium (set CHROMIUM_PATH if it is not on PATH)
-#   - pypdf (python3 -m pip install pypdf)
+#   - pypdf (python3 -m pip install pypdf or sudo apt install python3-pypdf)
 #
 # The HTML source of truth is docs/architecture.md. The HTML is rebuilt first
 # so the PDF can never be produced from a stale architecture page.
@@ -25,8 +26,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 DOCS_DIR="$ROOT_DIR/docs"
-HTML="$DOCS_DIR/architecture.html"
-OUTPUT="${ARCHITECTURE_PDF_OUTPUT:-$DOCS_DIR/architecture.pdf}"
+HTML="${ARCHITECTURE_HTML_OUTPUT:-$ROOT_DIR/build/architecture.html}"
+OUTPUT="${ARCHITECTURE_PDF_OUTPUT:-$ROOT_DIR/build/architecture.pdf}"
 
 fail() {
   echo "error: $*" >&2
@@ -44,11 +45,20 @@ CHROMIUM_PATH="${CHROMIUM_PATH:-$(command -v chromium || command -v chromium-bro
 [ -n "$CHROMIUM_PATH" ] || fail "chromium is required but was not found (set CHROMIUM_PATH)"
 export CHROMIUM_PATH
 
+NODE_GLOBAL_ROOT="$(npm root -g 2>/dev/null || true)"
+if [ -n "$NODE_GLOBAL_ROOT" ]; then
+  export NODE_PATH="${NODE_PATH:+$NODE_PATH:}$NODE_GLOBAL_ROOT"
+fi
+if [ -d /usr/share/nodejs ]; then
+  export NODE_PATH="${NODE_PATH:+$NODE_PATH:}/usr/share/nodejs"
+fi
 node -e 'require("playwright")' >/dev/null 2>&1 ||
   fail "playwright is required; install it with: npm install --global playwright"
 
+mkdir -p "$(dirname -- "$HTML")" "$(dirname -- "$OUTPUT")"
+
 # Keep the HTML deliverable in sync with the Markdown source.
-"$ROOT_DIR/tools/architecture-html/build.sh"
+ARCHITECTURE_HTML_OUTPUT="$HTML" "$ROOT_DIR/tools/architecture-html/build.sh"
 
 tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/architecture-pdf.XXXXXX")"
 trap 'rm -rf "$tmpdir"' EXIT

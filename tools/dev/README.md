@@ -11,8 +11,8 @@ tools/dev/bootstrap-debian.sh
 The script:
 
 - checks that the host is Debian 13 and refuses other distributions;
-- installs the Debian development packages used by the project;
-- installs Node.js 24.22.1 and uv 0.13.5 under `~/.local`;
+- installs the Debian development packages used by the project, including Pandoc, Chromium, and `pypdf`;
+- installs Node.js 24.22.1, npm 11.19.1, uv 0.13.5, and Playwright 1.64.1 under `~/.local`;
 - adds `~/.local/bin` to `~/.profile`, `~/.bashrc`, and the current session;
 - starts Docker when systemd is available and adds the current user to the `docker` group.
 
@@ -28,7 +28,7 @@ To audit an existing machine without changing it:
 tools/dev/bootstrap-debian.sh --check
 ```
 
-Debian package versions follow the current trixie repositories; Node.js and uv are pinned by the script. Log out and back in after the first run so the Docker group membership applies. The Node major is pinned in `.nvmrc`; update the exact bootstrap version and checksum together when upgrading it.
+Debian package versions follow the current trixie repositories; Node.js, npm, uv, and Playwright are pinned by the script. Playwright is installed without downloading its bundled browsers because the architecture PDF build uses the system Chromium. Log out and back in after the first run so the Docker group membership applies. The Node major is pinned in `.nvmrc`; update the exact bootstrap version and checksum together when upgrading it.
 
 ## Development data reset
 

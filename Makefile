@@ -12,11 +12,14 @@ PYTEST := $(VENV)/bin/pytest
 COMPOSE := docker compose -f deploy/compose.yaml
 COMPOSE_DEV := $(COMPOSE) --profile dev
 RUFF_TARGETS := backend worker tests tools/openapi tools/e2e
+ARCHITECTURE_FORMAT ?= html
+ARCHITECTURE_OUTPUT_DIR ?= build
 
 .PHONY: help install migrate seed bootstrap backend-run worker-run lint format typecheck test \
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
 	frontend-typecheck frontend-test docker-build up down logs backup backup-verify e2e-smoke \
-	delivery-smoke security-scan pdf dev-accounts dev-reset dev-reset-data
+	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
+	dev-accounts dev-reset dev-reset-data
 
 help:
 	@printf '%s\n' \
@@ -49,6 +52,9 @@ help:
 		'  dev-accounts        List local accounts with known synthetic passwords' \
 		'  security-scan       Run dependency and image scans and generate SBOMs' \
 		'  pdf                 Render DOC=docs/<file>.md to build/pdf/<file>.pdf' \
+		'  architecture        Render architecture: ARCHITECTURE_FORMAT=html|pdf|both' \
+		'  architecture-html   Render build/architecture.html' \
+		'  architecture-pdf    Render build/architecture.pdf' \
 		'  dev-reset           Remove all dev volumes; requires TFEM_ENVIRONMENT=development' \
 		'  dev-reset-data      Remove dev data, keeping backups and TLS'
 
@@ -176,6 +182,25 @@ pdf:
 		exit 2; \
 	fi
 	@PDF_OUT="$(OUT)" tools/docs/build-pdf.sh "$(DOC)"
+
+architecture:
+	@case "$(ARCHITECTURE_FORMAT)" in \
+		html) $(MAKE) architecture-html ;; \
+		pdf) $(MAKE) architecture-pdf ;; \
+		both) $(MAKE) architecture-pdf ;; \
+		*) echo "Usage: make architecture ARCHITECTURE_FORMAT=html|pdf|both" >&2; exit 2 ;; \
+	esac
+
+architecture-html:
+	@mkdir -p "$(abspath $(ARCHITECTURE_OUTPUT_DIR))"
+	ARCHITECTURE_HTML_OUTPUT="$(abspath $(ARCHITECTURE_OUTPUT_DIR))/architecture.html" \
+		tools/architecture-html/build.sh
+
+architecture-pdf:
+	@mkdir -p "$(abspath $(ARCHITECTURE_OUTPUT_DIR))"
+	ARCHITECTURE_HTML_OUTPUT="$(abspath $(ARCHITECTURE_OUTPUT_DIR))/architecture.html" \
+	ARCHITECTURE_PDF_OUTPUT="$(abspath $(ARCHITECTURE_OUTPUT_DIR))/architecture.pdf" \
+		tools/architecture-pdf/build.sh
 
 dev-reset:
 	tools/dev/reset-data.sh all

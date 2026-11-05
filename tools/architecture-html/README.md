@@ -3,18 +3,18 @@
 This directory contains the build assets used to render
 `docs/architecture.md` as a styled, standalone HTML document.
 
-The output is `docs/architecture.html`; it is intentionally committed so
-the document can be read or shared without running the build.
+The output is `build/architecture.html`; it is a build artifact and is not
+committed. The Markdown source remains `docs/architecture.md`.
 
 ## Usage
 
 ```bash
-tools/architecture-html/build.sh          # rebuild docs/architecture.html
-tools/architecture-html/build.sh --check  # fail if the committed HTML is stale
+make architecture-html                    # rebuild build/architecture.html
+make architecture ARCHITECTURE_FORMAT=both  # HTML and PDF
+tools/architecture-html/build.sh --check  # compare against the existing build output
 ```
 
-`--check` is suitable for CI: it rebuilds into a temporary file and
-compares it with the committed output.
+Set `ARCHITECTURE_HTML_OUTPUT` to write the HTML somewhere else.
 
 ## Files
 
@@ -44,10 +44,10 @@ Keep the marks in the source; the generated HTML inherits them.
 
 ## Mermaid diagrams
 
-The generated HTML references `docs/mermaid.min.js` for offline diagram
-rendering. If that file is absent, the page falls back to the pinned
-Mermaid CDN version in `runtime.js` when the reader is online. If neither
-is available, the diagram source remains visible as a code block.
+The build copies `docs/mermaid.min.js` into the output directory for
+offline diagram rendering. If that file is absent, the page falls back to
+the pinned Mermaid CDN version in `runtime.js` when the reader is online.
+If neither is available, the diagram source remains visible as a code block.
 
 The build script downloads Mermaid `11.17.2` from jsDelivr and verifies
 its SHA-256 checksum when `docs/mermaid.min.js` is missing. Update

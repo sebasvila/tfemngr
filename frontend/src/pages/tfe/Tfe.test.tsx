@@ -184,7 +184,9 @@ describe("TFE workspace screens", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Request topic" }));
     await waitFor(() => expect(requested).toBe(true));
-    expect(await screen.findByText("Request sent to the topic owner.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Request sent to the topic advisor or tutor."),
+    ).toBeInTheDocument();
   });
 
   it("opens the full rendered abstract from the catalogue", async () => {

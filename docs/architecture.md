@@ -1,9 +1,9 @@
 # Architecture Proposal — Degree and Master Thesis Management System
 
 **Status:** <mark class="revision">Implemented through Phase 1; later-phase sections remain proposals</mark><br />
-**Date:** <mark class="revision">2026-11-04</mark><br />
+**Date:** <mark class="revision">2026-11-05</mark><br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** <mark class="revision">This revision records the implemented Phase 1 topics-and-theses model: first-class double degrees with immutable base links, topic confidentiality before opening, student requests, draft-thesis acceptance, registrar-confirmed inscription, degree-disable cancellation, and topic inactivity. It also keeps the earlier identity amendment, evaluation scale, SQLite/PostgreSQL path, OR-Tools scheduling decision, and Docker Compose delivery.</mark>
+**Revision notes:** <mark class="revision">This revision records the implemented Phase 1 topics-and-theses model: first-class double degrees with immutable base links, topic confidentiality before opening, student requests, draft-thesis acceptance, registrar-confirmed inscription, degree-disable cancellation, and topic inactivity. It also keeps the earlier identity amendment, evaluation scale, SQLite/PostgreSQL path, OR-Tools scheduling decision, and Docker Compose delivery.</mark> <mark class="revision">The domain entity table and ER diagram are now split into semantically coherent submodels with UML multiplicity labels.</mark>
 
 <div class="revision-legend">
 
@@ -323,7 +323,13 @@ deploy/
 
 ## 7. Domain model
 
-### 7.1 Core entities
+The tables and diagrams are grouped by domain. Each entity is listed once in the table for its primary domain; shared entities are repeated in diagrams where needed.
+
+**Diagram notation.** Each relationship label states the UML multiplicity from left to right, for example `1 -> 0..*`. Mermaid also renders the same cardinality at the line ends using crow's-foot markers.
+
+### 7.1 Academic structure and people
+
+Reference data, degree structure, identity profiles, and teaching relationships.
 
 | Entity | Purpose | Key notes |
 |---|---|---|
@@ -340,13 +346,105 @@ deploy/
 | Teacher | Teaching staff profile. | Links to one person; full-time flag, areas, degrees taught; all time-varying data is snapshotted at appointment. Contextual roles such as advisor, co-advisor, tutor, president, and vocal are domain relationships, not account roles. |
 | Student | Student profile linked to one degree and one person. | Holds the student-only registrar user ID, degree, and academic state; name/email/ID-card come from the person. |
 | ExternalPerson | Annotated external participant, such as a modality B advisor. | Links to one person; no account and no interactive access; may have an email for configured notifications. |
-| ThesisSupervisor | Role link between a thesis and a teacher or external person. | Roles are advisor, co-advisor, and tutor; exactly one person reference is set. The approver is the advisor in modality A and the tutor in modality B. |
+| <mark class="revision">TeacherDegree</mark> | Link between a teacher and a degree they teach. | Immutable assignment used for topic ownership and co-advisor eligibility; a teacher may teach several single degrees or bases of a double degree. |
+| <mark class="revision">TeacherArea</mark> | Link between a teacher and a knowledge area. | One row per area; used for topic classification and committee eligibility. |
+
+<div class="revision">
+
+```mermaid
+erDiagram
+    direction TB
+    ACADEMIC_YEAR ||--o{ TERM : "contains (1 -> 0..*)"
+    TERM ||--o{ DEFENCE_CALL : "schedules (1 -> 0..*)"
+    DEFENCE_CALL ||--o{ DEFENCE_SLOT : "offers (1 -> 0..*)"
+    ROOM ||--o{ ROOM_BLACKOUT : "blocked_by (1 -> 0..*)"
+    DEFENCE_CALL ||--o{ ROOM_BLACKOUT : "restricts (1 -> 0..*)"
+    PERSON ||--o| TEACHER : "has_profile (1 -> 0..1)"
+    PERSON ||--o| STUDENT : "has_profile (1 -> 0..1)"
+    PERSON ||--o| EXTERNAL_PERSON : "has_profile (1 -> 0..1)"
+    DEGREE ||--o{ STUDENT : "has (1 -> 0..*)"
+    DEGREE ||--o{ DOUBLE_DEGREE_BASE : "defines (1 -> 0..*)"
+    DEGREE ||--o{ TEACHER_DEGREE : "taught_by (1 -> 0..*)"
+    TEACHER ||--o{ TEACHER_DEGREE : "teaches (1 -> 0..*)"
+    TEACHER ||--o{ TEACHER_AREA : "has (1 -> 0..*)"
+    KNOWLEDGE_AREA ||--o{ TEACHER_AREA : "groups (1 -> 0..*)"
+```
+
+</div>
+
+### 7.2 Topic catalogue and requests
+
+Topic offerings, co-advisorship, confidentiality, and student requests.
+
+| Entity | Purpose | Key notes |
+|---|---|---|
 | ThesisTopic | Durable thesis offering, independent of academic year or term. | <mark class="revision">Owner teacher, title, abstract, modality, areas, offered degrees, and `last_interest_at`. Statuses are `DRAFT`, `CONFIDENTIALITY_APPROVAL`, `OPEN`, and `ASSIGNED`. Returning a topic to `DRAFT` is the disablement mechanism; topics are never deleted.</mark> |
 | TopicDegree | The degrees for which a topic is offered. | <mark class="revision">One row per offered degree and no duplicated credit value. A DDST topic has exactly one double-degree offering; ordinary topics may offer one or more single degrees. The owner must teach every offered degree, or one base for a double degree.</mark> |
-| TopicRequest | Student’s hand raise for a topic. | At most one active request per student; records the degree and credit snapshot. |
-| ThesisAgreement | Explicit acceptance by student and approver. | <mark class="revision">Separate authenticated student and approver acceptances, either order, with actor and thesis version. One acceptance leaves the thesis in `DRAFT`; both complete the agreement and queue registrar inscription.</mark> |
+| <mark class="revision">ThesisTopicCoadvisor</mark> | Optional single co-advisor on a modality A topic. | Internal `Teacher` or `ExternalPerson` reference, never both; the advisor and co-advisor are distinct; read-only role. |
+| <mark class="revision">ThesisTopicExternalAdvisor</mark> | External advisor attached to a modality B topic. | Existing `ExternalPerson` only; no account; required before a modality B topic opens. |
 | ConfidentialityRequest | Request to restrict a topic for a defined reason and window. | <mark class="revision">One request per topic with a closed reason set and written justification. The vice-dean decides before the topic can open; Phase 1 stores no attachments. The window is recorded for the later public-release phase.</mark> |
+| TopicRequest | Student’s hand raise for a topic. | At most one active request per student; records the degree and credit snapshot. |
+
+<div class="revision">
+
+```mermaid
+erDiagram
+    direction TB
+    TEACHER ||--o{ THESIS_TOPIC : "proposes (1 -> 0..*)"
+    THESIS_TOPIC ||--o{ THESIS_TOPIC_DEGREE : "offered_for (1 -> 0..*)"
+    DEGREE ||--o{ THESIS_TOPIC_DEGREE : "receives (1 -> 0..*)"
+    THESIS_TOPIC ||--o| THESIS_TOPIC_COADVISOR : "has (1 -> 0..1)"
+    THESIS_TOPIC ||--o| THESIS_TOPIC_EXTERNAL_ADVISOR : "has (1 -> 0..1)"
+    THESIS_TOPIC ||--o| CONFIDENTIALITY_REQUEST : "requests (1 -> 0..1)"
+    STUDENT ||--o{ TOPIC_REQUEST : "raises (1 -> 0..*)"
+    THESIS_TOPIC ||--o{ TOPIC_REQUEST : "receives (1 -> 0..*)"
+```
+
+</div>
+
+Shared entities from 7.1: `DEGREE`, `TEACHER`, `STUDENT`.
+
+### 7.3 Thesis formation and inscription
+
+Draft thesis creation, snapshots, supervisor roles, agreement, and registrar inscription.
+
+| Entity | Purpose | Key notes |
+|---|---|---|
 | Thesis | Durable relationship between student, topic, degree, and supervisor set. | <mark class="revision">Created as `DRAFT` from an accepted request. Copies title, abstract, credits, modality, and areas; keeps an immutable source-topic reference; snapshots primary/base degrees and supervisors. Both acceptances move it through `AGREED` to `PENDING_REGISTRAR_INSCRIPTION`; only a registrar event sets `INSCRIBED`.</mark> |
+| <mark class="revision">ThesisDegree</mark> | Snapshot of a thesis primary degree and DDST base degrees. | Preserves kind, code, name, level, and credits at creation; never silently rewritten. |
+| ThesisSupervisor | Role link between a thesis and a teacher or external person. | Roles are advisor, co-advisor, and tutor; exactly one person reference is set. The approver is the advisor in modality A and the tutor in modality B. |
+| ThesisAgreement | Explicit acceptance by student and approver. | <mark class="revision">Separate authenticated student and approver acceptances, either order, with actor and thesis version. One acceptance leaves the thesis in `DRAFT`; both complete the agreement and queue registrar inscription.</mark> |
+| RegistrarTask | Outbound work for a clerk. | <mark class="revision">Phase 1 type `THESIS_INSCRIPTION`, created atomically with the completed agreement. Snapshots student registrar ID/name, degree codes, title, modality, credits, approver, confidentiality status, academic year, and dedupe key. Statuses `PENDING/CLAIMED/COMPLETED/FAILED/CANCELLED`.</mark> |
+| RegistrarEvent | Inbound registrar fact reflected by a clerk. | <mark class="revision">Phase 1 types `THESIS_INSCRIPTION_CONFIRMED` and `THESIS_INSCRIPTION_REJECTED`, with academic year, external reference, structured rejection reason, notes, clerk, and dedupe key. Statuses `RECEIVED/APPLIED/REJECTED/RECONCILIATION`; duplicate confirmations are ignored.</mark> |
+
+<div class="revision">
+
+```mermaid
+erDiagram
+    direction TB
+    TOPIC_REQUEST ||--o| THESIS : "creates (1 -> 0..1)"
+    STUDENT ||--o{ THESIS : "writes (1 -> 0..*)"
+    DEGREE ||--o{ THESIS : "belongs_to (1 -> 0..*)"
+    THESIS_TOPIC ||--o{ THESIS : "originates (1 -> 0..*)"
+    THESIS ||--o{ THESIS_DEGREE : "snapshots (1 -> 0..*)"
+    THESIS ||--o{ THESIS_SUPERVISOR : "has (1 -> 0..*)"
+    TEACHER ||--o{ THESIS_SUPERVISOR : "serves (1 -> 0..*)"
+    EXTERNAL_PERSON ||--o{ THESIS_SUPERVISOR : "annotated_as (1 -> 0..*)"
+    THESIS ||--o| THESIS_AGREEMENT : "accepts (1 -> 0..1)"
+    THESIS ||--o{ REGISTRAR_TASK : "sends (1 -> 0..*)"
+    REGISTRAR_TASK ||--o| REGISTRAR_EVENT : "reflects (1 -> 0..1)"
+```
+
+</div>
+
+Shared entities from 7.1–7.2: `TOPIC_REQUEST`, `THESIS_TOPIC`, `DEGREE`, `STUDENT`, `TEACHER`, `EXTERNAL_PERSON`.
+
+### 7.4 Enrolment and committees
+
+Attempts, enrolment mirrors, committee composition, replacements, and issues.
+
+| Entity | Purpose | Key notes |
+|---|---|---|
 | ThesisAttempt | One enrolment and defence cycle within a term and call. | Additional call is a new attempt with the same committee where possible. |
 | ThesisEnrolment | Local mirror of registrar enrolment. | Confirmed by a clerk-reflected registrar event. |
 | Committee | Three teachers serving a thesis. | Created by a committee run; includes eligibility snapshots. A replacement supersedes the previous committee while preserving history. |
@@ -354,23 +452,133 @@ deploy/
 | CommitteeRun | Batch appointment process for a term. | Stores diagnostics, run parameters, and outcome. |
 | CommitteeReplacement | Replacement of a committee for an existing defence. | Mandatory reason, online revalidation, old/new committee links, approval, and notification state. |
 | CommitteeIssue | Teacher-reported incompatibility with a designated committee. | Recorded even when handled manually; feeds teacher incompatibility statistics and replacement history. |
+
+<div class="revision">
+
+```mermaid
+erDiagram
+    direction TB
+    THESIS ||--o{ THESIS_ATTEMPT : "has (1 -> 0..*)"
+    TERM ||--o{ THESIS_ATTEMPT : "hosts (1 -> 0..*)"
+    DEFENCE_CALL ||--o{ THESIS_ATTEMPT : "runs (1 -> 0..*)"
+    THESIS ||--o{ THESIS_ENROLMENT : "has (1 -> 0..*)"
+    TERM ||--o{ THESIS_ENROLMENT : "hosts (1 -> 0..*)"
+    THESIS ||--o{ COMMITTEE : "assigned (1 -> 0..*)"
+    TERM ||--o{ COMMITTEE_RUN : "runs (1 -> 0..*)"
+    COMMITTEE_RUN ||--o{ COMMITTEE : "appoints (1 -> 0..*)"
+    COMMITTEE ||--o{ COMMITTEE_MEMBER : "has (1 -> 0..*)"
+    TEACHER ||--o{ COMMITTEE_MEMBER : "serves (1 -> 0..*)"
+    COMMITTEE ||--o{ COMMITTEE_REPLACEMENT : "replaced_by (1 -> 0..*)"
+    TEACHER ||--o{ COMMITTEE_ISSUE : "files (1 -> 0..*)"
+    COMMITTEE ||--o{ COMMITTEE_ISSUE : "raises (1 -> 0..*)"
+    COMMITTEE_ISSUE ||--o| COMMITTEE_REPLACEMENT : "resolves (1 -> 0..1)"
+```
+
+</div>
+
+Shared entities: `THESIS`, `TERM`, `DEFENCE_CALL`, `TEACHER`.
+
+### 7.5 Defence scheduling and act
+
+Scheduling runs, defence appointments, rooms, slots, and the recorded act.
+
+| Entity | Purpose | Key notes |
+|---|---|---|
 | SchedulingRun | Batch optimisation of defence appointments for a call. | <mark class="revision">Stores solver/version, parameters, seed, time limit, status, rooms, slots, constraints, diagnostics, and the resulting appointment plan.</mark> |
 | DefenceAppointment | Date, time, room, slot, and call for a defence. | Has provisional and firm phases; at most one active appointment per attempt. |
 | DefenceAct | What actually happened during the defence. | Records attendance, student attendance, acting president, incidence minutes. |
+
+<div class="revision">
+
+```mermaid
+erDiagram
+    direction TB
+    DEFENCE_CALL ||--o{ SCHEDULING_RUN : "plans (1 -> 0..*)"
+    SCHEDULING_RUN ||--o{ DEFENCE_APPOINTMENT : "proposes (1 -> 0..*)"
+    COMMITTEE ||--o{ DEFENCE_APPOINTMENT : "schedules (1 -> 0..*)"
+    DEFENCE_SLOT ||--o{ DEFENCE_APPOINTMENT : "hosts (1 -> 0..*)"
+    ROOM ||--o{ DEFENCE_APPOINTMENT : "hosts (1 -> 0..*)"
+    THESIS_ATTEMPT ||--o{ DEFENCE_APPOINTMENT : "books (1 -> 0..*)"
+    DEFENCE_APPOINTMENT ||--o| DEFENCE_ACT : "results_in (1 -> 0..1)"
+    DEFENCE_CALL ||--o{ DEFENCE_SLOT : "offers (1 -> 0..*)"
+    ROOM ||--o{ ROOM_BLACKOUT : "blocked_by (1 -> 0..*)"
+    DEFENCE_CALL ||--o{ ROOM_BLACKOUT : "restricts (1 -> 0..*)"
+```
+
+</div>
+
+Shared entities: `DEFENCE_CALL`, `DEFENCE_SLOT`, `ROOM`, `ROOM_BLACKOUT`, `COMMITTEE`, `THESIS_ATTEMPT`.
+
+### 7.6 Submission and evaluation
+
+Manuscripts, files, checks, evaluation schemes, and private evaluations.
+
+| Entity | Purpose | Key notes |
+|---|---|---|
+| Submission | Manuscript submission for an attempt. | May have several versions; one active. |
+| SubmissionVersion | Immutable manuscript plus optional auxiliary material. | One mandatory PDF manuscript and one optional ZIP-like auxiliary file; checksums and durable storage. |
+| FileObject | Stored file metadata. | Access always authorized; content-addressed key; checksum verified on write and integrity checks. |
+| CheckResult | Plagiarism or format check result. | Mandatory before approver approval. |
 | EvaluationScheme | Versioned evaluation scheme for a degree level. | One current scheme per level—undergraduate and master—holding the advisor and committee rubrics and global weights. |
 | Rubric | A named rubric with weighted dimensions. | Kinds are advisor and committee member; dimension weights must sum to 100%. |
 | RubricDimension | One scored dimension of a rubric. | <mark class="revision">Title, descriptive text, weight, and 0.00–10.00 score bounds; scores use two decimals.</mark> |
 | Evaluation | Private evaluation using a rubric. | Committee evaluation belongs to an act; advisor/approver evaluation belongs to the submission. Scores are private until the release phase. |
-| Submission | Manuscript submission for an attempt. | May have several versions; one active. |
-| SubmissionVersion | Immutable manuscript plus optional auxiliary material. | One mandatory PDF manuscript and one optional ZIP-like auxiliary file; checksums and durable storage. |
-| CheckResult | Plagiarism or format check result. | Mandatory before approver approval. |
-| FileObject | Stored file metadata. | Access always authorized; content-addressed key; checksum verified on write and integrity checks. |
+
+<div class="revision">
+
+```mermaid
+erDiagram
+    direction TB
+    THESIS_ATTEMPT ||--o{ SUBMISSION : "submits (1 -> 0..*)"
+    SUBMISSION ||--o{ SUBMISSION_VERSION : "has (1 -> 0..*)"
+    SUBMISSION_VERSION ||--o{ FILE_OBJECT : "contains (1 -> 0..*)"
+    SUBMISSION_VERSION ||--o{ CHECK_RESULT : "checked_by (1 -> 0..*)"
+    SUBMISSION ||--o| EVALUATION : "advisor_evaluation (1 -> 0..1)"
+    DEFENCE_ACT ||--o{ EVALUATION : "collects (1 -> 0..*)"
+    COMMITTEE_MEMBER ||--o{ EVALUATION : "writes (1 -> 0..*)"
+    EVALUATION_SCHEME ||--o{ RUBRIC : "defines (1 -> 0..*)"
+    RUBRIC ||--o{ RUBRIC_DIMENSION : "contains (1 -> 0..*)"
+```
+
+</div>
+
+Shared entities: `THESIS_ATTEMPT`, `DEFENCE_ACT`, `COMMITTEE_MEMBER`.
+
+### 7.7 Results, honors, and retention
+
+Final results, grade components, honors proposals and decisions, and retention exports.
+
+| Entity | Purpose | Key notes |
+|---|---|---|
 | Result | Final thesis result for an attempt. | <mark class="revision">Stores scheme snapshot, inputs, components, two-decimal final note, and NP marker; student-visible only when consolidated.</mark> |
 | GradeComponent | A stored contribution to the final note. | Advisor note, committee note, participating member scores, weights, and NP marker, all snapshotted. |
 | HonorsProposal | Committee proposal for honors. | <mark class="revision">Only allowed at or above the configured threshold for a passing result.</mark> |
 | HonorsDecision | Coordinator decision per degree and term. | Must respect the maximum number of honors for that degree and term. |
-| RegistrarTask | Outbound work for a clerk. | <mark class="revision">Phase 1 type `THESIS_INSCRIPTION`, created atomically with the completed agreement. Snapshots student registrar ID/name, degree codes, title, modality, credits, approver, confidentiality status, academic year, and dedupe key. Statuses `PENDING/CLAIMED/COMPLETED/FAILED/CANCELLED`.</mark> |
-| RegistrarEvent | Inbound registrar fact reflected by a clerk. | <mark class="revision">Phase 1 types `THESIS_INSCRIPTION_CONFIRMED` and `THESIS_INSCRIPTION_REJECTED`, with academic year, external reference, structured rejection reason, notes, clerk, and dedupe key. Statuses `RECEIVED/APPLIED/REJECTED/RECONCILIATION`; duplicate confirmations are ignored.</mark> |
+| RetentionRun | Scheduled expunge of an old academic year. | Refuses to run until a verified archive extract exists. |
+| RetentionExport | Universally readable archive of a year's data and files. | Static pages or CSV tables plus files, manifest, checksum, and clerk preservation reference; not public. |
+
+<div class="revision">
+
+```mermaid
+erDiagram
+    direction TB
+    THESIS_ATTEMPT ||--o| RESULT : "yields (1 -> 0..1)"
+    RESULT ||--o{ GRADE_COMPONENT : "stores (1 -> 0..*)"
+    RESULT ||--o| HONORS_PROPOSAL : "considered_for (1 -> 0..1)"
+    HONORS_PROPOSAL ||--o| HONORS_DECISION : "decided_by (1 -> 0..1)"
+    RETENTION_RUN ||--o{ RETENTION_EXPORT : "produces (1 -> 0..*)"
+```
+
+</div>
+
+Shared entity: `THESIS_ATTEMPT`.
+
+### 7.8 Identity, access, and cross-cutting operations
+
+Accounts, roles, audit, notifications, and operational read/configuration tables.
+
+| Entity | Purpose | Key notes |
+|---|---|---|
 | Notification | Notification intent and delivery status. | Created in the outbox; sent by the worker; users cannot opt out. |
 | EmailDelivery | Delivery attempt and provider response. | Retries, bounce handling, and dead-letter state. |
 | ReminderSchedule | Time-based reminder derived from the calendar and current state. | Idempotent per entity, event, and deadline. |
@@ -380,83 +588,37 @@ deploy/
 | RoleAssignmentScope | Degree scope attached to a role grant. | Required for `DEGREE_COORDINATOR`; a grant may cover one or more degrees. `VICEDEAN` is global. |
 | AuditEvent | Append-only record of changes and sensitive reads. | Actor, action, entity, before/after, reason, request ID. |
 | CorrectionRequest | Typed privileged correction. | Revalidates invariants and may require four-eyes approval. |
-| RetentionRun | Scheduled expunge of an old academic year. | Refuses to run until a verified archive extract exists. |
-| RetentionExport | Universally readable archive of a year's data and files. | Static pages or CSV tables plus files, manifest, checksum, and clerk preservation reference; not public. |
 | PublicThesisProjection | Public directory read model. | Current-term and finished public theses, with confidentiality status and allow-listed fields. |
 | TeacherServiceProjection | Teacher-only service statistics read model. | Confirmed attendances, non-attendances, and incompatibility counts, sorted and cached. |
 | KpiSnapshot | Internal or public KPI projection. | Refreshed by the worker; never exposes transactional data. |
 | PolicySet | Versioned academic policy. | Calendar, committee, scheduling, evaluation, confidentiality, honors, retention, and notification parameters. |
 
-### 7.2 Entity relationships
-
 <div class="revision">
 
 ```mermaid
 erDiagram
-    ACADEMIC_YEAR ||--o{ TERM : contains
-    TERM ||--o{ DEFENCE_CALL : schedules
-    DEFENCE_CALL ||--o{ DEFENCE_SLOT : offers
-    ROOM ||--o{ ROOM_BLACKOUT : blocked_by
-    DEFENCE_CALL ||--o{ ROOM_BLACKOUT : restricts
-    DEGREE ||--o{ STUDENT : has
-    DEGREE ||--o{ DOUBLE_DEGREE_BASE : has_base
-    DEGREE ||--o{ TEACHER_DEGREE : taught_by
-    TEACHER ||--o{ TEACHER_DEGREE : teaches
-    TEACHER ||--o{ TEACHER_AREA : has
-    KNOWLEDGE_AREA ||--o{ TEACHER_AREA : groups
-    TEACHER ||--o{ THESIS_TOPIC : proposes
-    THESIS_TOPIC ||--o{ THESIS_TOPIC_DEGREE : offered_for
-    DEGREE ||--o{ THESIS_TOPIC_DEGREE : receives
-    THESIS_TOPIC ||--o| THESIS_TOPIC_COADVISOR : has
-    THESIS_TOPIC ||--o| THESIS_TOPIC_EXTERNAL_ADVISOR : has
-    STUDENT ||--o{ TOPIC_REQUEST : raises
-    THESIS_TOPIC ||--o{ TOPIC_REQUEST : receives
-    TOPIC_REQUEST ||--o| THESIS : creates
-    STUDENT ||--o{ THESIS : writes
-    DEGREE ||--o{ THESIS : belongs_to
-    THESIS_TOPIC ||--o{ THESIS : originates
-    THESIS ||--o{ THESIS_SUPERVISOR : has
-    THESIS ||--o{ THESIS_DEGREE : snapshots
-    TEACHER ||--o{ THESIS_SUPERVISOR : serves
-    EXTERNAL_PERSON ||--o{ THESIS_SUPERVISOR : annotated_as
-    THESIS_TOPIC ||--o| CONFIDENTIALITY_REQUEST : requests
-    THESIS ||--o| THESIS_AGREEMENT : accepts
-    THESIS ||--o{ REGISTRAR_TASK : sends
-    REGISTRAR_TASK ||--o| REGISTRAR_EVENT : reflects
-    THESIS ||--o{ THESIS_ATTEMPT : has
-    TERM ||--o{ THESIS_ATTEMPT : hosts
-    DEFENCE_CALL ||--o{ THESIS_ATTEMPT : runs
-    THESIS ||--o{ COMMITTEE : assigned
-    COMMITTEE ||--o{ COMMITTEE_MEMBER : has
-    TEACHER ||--o{ COMMITTEE_MEMBER : serves
-    COMMITTEE ||--o{ COMMITTEE_REPLACEMENT : replaced_by
-    TEACHER ||--o{ COMMITTEE_ISSUE : files
-    COMMITTEE ||--o{ COMMITTEE_ISSUE : raises
-    COMMITTEE_ISSUE ||--o| COMMITTEE_REPLACEMENT : resolves
-    COMMITTEE ||--o{ DEFENCE_APPOINTMENT : schedules
-    DEFENCE_CALL ||--o{ SCHEDULING_RUN : plans
-    SCHEDULING_RUN ||--o{ DEFENCE_APPOINTMENT : proposes
-    DEFENCE_SLOT ||--o{ DEFENCE_APPOINTMENT : hosts
-    ROOM ||--o{ DEFENCE_APPOINTMENT : hosts
-    THESIS_ATTEMPT ||--o{ DEFENCE_APPOINTMENT : books
-    THESIS_ATTEMPT ||--o{ SUBMISSION : submits
-    SUBMISSION ||--o{ FILE_OBJECT : contains
-    DEFENCE_APPOINTMENT ||--o| DEFENCE_ACT : results_in
-    DEFENCE_ACT ||--o{ EVALUATION : collects
-    SUBMISSION ||--o| EVALUATION : advisor_evaluation
-    COMMITTEE_MEMBER ||--o{ EVALUATION : writes
-    THESIS_ATTEMPT ||--o| RESULT : yields
-    EVALUATION_SCHEME ||--o{ RUBRIC : defines
-    RUBRIC ||--o{ RUBRIC_DIMENSION : contains
-    RESULT ||--o| HONORS_DECISION : considered_for
-    RETENTION_RUN ||--o{ RETENTION_EXPORT : produces
+    direction TB
+    PERSON ||--o| USER : "owns (1 -> 0..1)"
+    USER ||--o{ SESSION : "opens (1 -> 0..*)"
+    USER ||--o{ ROLE_ASSIGNMENT : "receives (1 -> 0..*)"
+    ROLE_ASSIGNMENT ||--o{ ROLE_ASSIGNMENT_SCOPE : "scopes (1 -> 0..*)"
+    USER ||--o{ AUDIT_EVENT : "acts (1 -> 0..*)"
+    USER ||--o{ CORRECTION_REQUEST : "requests (1 -> 0..*)"
+    PERSON ||--o{ NOTIFICATION : "receives (1 -> 0..*)"
+    NOTIFICATION ||--o{ EMAIL_DELIVERY : "attempts (1 -> 0..*)"
 ```
 
 </div>
 
-Not shown: <mark class="revision">`TopicRequest` outcome history, `ThesisAgreement` acceptance actor fields, `ThesisDegree` kind/credit snapshots, `RegistrarTask`/`RegistrarEvent` statuses and dedupe keys,</mark> `CheckResult`, `PolicySet`, `RoomBlackout` timing fields, `CommitteeReplacement` workflow fields, `SchedulingRun` diagnostics, outbox, notification, public-projection, and audit tables. `ThesisSupervisor` holds the advisor, co-advisor, and tutor roles, with either a teacher or an external-person reference. An `ExternalPerson` may be attached to a thesis as an advisor and may have an email for configured notifications, but never has an account or permissions.
+Shared entity: `PERSON`. `ReminderSchedule`, the projection tables, `KpiSnapshot`, and `PolicySet` are operational read/configuration tables with no ownership edge shown.
 
-### 7.3 State machines
+<div class="revision">
+
+**Not shown.** The diagrams show structural relationships only. Statuses, dedupe keys, actor and version fields, confidentiality evidence, evaluation content, correction workflow details, read-model metadata, and policy JSON are omitted. `ThesisSupervisor` holds the advisor, co-advisor, and tutor roles, with either a teacher or an external-person reference. An `ExternalPerson` may be attached to a thesis as an advisor and may have an email for configured notifications, but never has an account or permissions.
+
+</div>
+
+### 7.9 State machines
 
 <div class="revision">
 
@@ -544,7 +706,7 @@ Rules of thumb:
 - <mark class="revision">`NP` means *not evaluated*; a student who does not attend the defence receives `NP`, which is always a fail and cannot receive honors.</mark>
 - Incidence review is a gate on result confirmation, not a separate lifecycle.
 
-### 7.4 Invariants and how they are enforced
+### 7.10 Invariants and how they are enforced
 
 | ID | Invariant | Primary enforcement |
 |---|---|---|
@@ -593,7 +755,7 @@ Enforcement is intentionally layered:
 
 If a rule cannot be expressed in the database, it must have a domain service and at least one dedicated test. This is the practical meaning of “the data model includes invariants and constraints”.
 
-### 7.5 Policies and configuration
+### 7.11 Policies and configuration
 
 Academic rules must be configurable without code deploys, but changes must be auditable and historically accurate. Everything policy-like is a versioned `PolicySet`:
 
@@ -616,7 +778,7 @@ Rules:
 - Policy changes require a privileged role and are audited.
 - Policy evaluation is pure and unit-testable; no policy reads the clock or database directly.
 
-### 7.6 Evaluation scheme
+### 7.12 Evaluation scheme
 
 Evaluation is versioned and level-specific. There are exactly two current schemes: one for undergraduate degrees and one for master degrees; historical versions remain stored. Each scheme defines:
 

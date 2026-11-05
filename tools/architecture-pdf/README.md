@@ -32,7 +32,7 @@ stylesheet and a small DOM transformation:
 - page breaks before each top-level section;
 - repeated table headers and print-sized tables, including a smaller layout
   for tables with seven or more columns;
-- figure captions for the seven Mermaid diagrams;
+- figure captions for every Mermaid diagram;
 - revision marks from the Markdown source, when present (amber inline highlights and block changebars);
 - PDF bookmarks for the contents, sections, and subsections;
 - PDF page labels so the cover is labelled `Cover` and content starts at 1.

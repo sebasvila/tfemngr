@@ -52,11 +52,6 @@
   }
 }
 
-@page landscape {
-  size: A4 landscape;
-  margin: 14mm 15mm 16mm;
-}
-
 html {
   background: #ffffff;
 }
@@ -409,28 +404,6 @@ body {
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: uppercase;
-}
-
-/* The entity-relationship diagram is too wide to read comfortably in a
-   portrait content column. Give that one section a landscape page. */
-.pdf-landscape-section {
-  page: landscape;
-  break-before: page;
-  page-break-before: always;
-  break-after: page;
-  page-break-after: always;
-}
-
-.pdf-landscape-section > h3 {
-  margin-top: 0;
-}
-
-.pdf-landscape-section > p {
-  max-width: 205mm;
-}
-
-.pdf-landscape-section .mermaid svg {
-  max-height: 148mm;
 }
 
 /* ------------------------------------------------------------------------- */

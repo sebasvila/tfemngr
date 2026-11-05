@@ -37,7 +37,7 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |
 | Schema | Fresh migration reaches `0019_registrar_inscription`; populated `0014` upgrade reaches the same head |
-| Architecture | Source and generated HTML pass the architecture freshness check |
+| Architecture | Source renders successfully to `build/architecture.html` and `build/architecture.pdf` |
 | Domain flows | Single-degree and DDST API flows reach registrar confirmation; topic, agreement, registrar, disable, and inactivity paths covered |
 | Authorization | Phase 1 role matrix and object-level teacher/student/co-advisor/vice-dean/clerk tests |
 | Notifications | Outbox events asserted for topic, co-advisor, request, agreement, and registrar transitions |

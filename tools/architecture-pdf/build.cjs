@@ -303,28 +303,6 @@ async function renderContent(page, pageMap, css) {
       }
     }
 
-    // The entity-relationship diagram needs the full width of a landscape
-    // page to remain readable at A4. Wrap its heading, figure, and the
-    // "Not shown" explanation in one named-page section.
-    const erHeading = main.querySelector('[id="72-entity-relationships"]');
-    if (erHeading) {
-      const section = document.createElement("section");
-      section.className = "pdf-landscape-section";
-      erHeading.parentNode.insertBefore(section, erHeading);
-
-      const nodes = [];
-      let cursor = erHeading;
-      while (cursor) {
-        if (cursor !== erHeading && cursor.matches("h2, h3")) break;
-        nodes.push(cursor);
-        if (cursor.matches("p") && /^Not shown/i.test(cursor.textContent || "")) {
-          break;
-        }
-        cursor = cursor.nextElementSibling;
-      }
-      nodes.forEach((node) => section.appendChild(node));
-    }
-
     // Tables with many columns need a smaller type size and tighter padding.
     for (const table of main.querySelectorAll("table")) {
       const firstRow = table.rows?.[0];

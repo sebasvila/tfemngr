@@ -11,6 +11,15 @@ MYPY := $(VENV)/bin/mypy
 PYTEST := $(VENV)/bin/pytest
 COMPOSE := docker compose -f deploy/compose.yaml
 COMPOSE_DEV := $(COMPOSE) --profile dev
+HV_PROJECT ?= tfemngr-hv
+HV_HTTP_PORT ?= 8081
+HV_HTTPS_PORT ?= 8444
+HV_MAILPIT_HTTP_PORT ?= 8026
+HV_MAILPIT_SMTP_PORT ?= 1026
+HV_PUBLIC_BASE_URL ?= http://localhost:$(HV_HTTP_PORT)
+HV_WEB_ORIGINS ?= http://localhost:$(HV_HTTP_PORT),https://localhost:$(HV_HTTPS_PORT),http://127.0.0.1:$(HV_HTTP_PORT),https://127.0.0.1:$(HV_HTTPS_PORT)
+HV_ENV = TFEM_WEB_HTTP_PORT=$(HV_HTTP_PORT) TFEM_WEB_HTTPS_PORT=$(HV_HTTPS_PORT) TFEM_MAILPIT_HTTP_PORT=$(HV_MAILPIT_HTTP_PORT) TFEM_MAILPIT_SMTP_PORT=$(HV_MAILPIT_SMTP_PORT) TFEM_PUBLIC_BASE_URL=$(HV_PUBLIC_BASE_URL) TFEM_WEB_ORIGINS=$(HV_WEB_ORIGINS)
+COMPOSE_HV := $(HV_ENV) docker compose -p $(HV_PROJECT) -f deploy/compose.yaml -f deploy/compose.human-verify.yaml --profile dev
 RUFF_TARGETS := backend worker tests tools/openapi tools/e2e
 ARCHITECTURE_FORMAT ?= html
 ARCHITECTURE_OUTPUT_DIR ?= build
@@ -19,7 +28,9 @@ ARCHITECTURE_OUTPUT_DIR ?= build
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
 	frontend-typecheck frontend-test docker-build up down logs backup backup-verify e2e-smoke \
 	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
-	dev-accounts dev-reset dev-reset-data
+	dev-accounts dev-reset dev-reset-data human-verify-up human-verify-continue \
+	human-verify-accounts human-verify-fixture human-verify-logs human-verify-down \
+	human-verify-reset
 
 help:
 	@printf '%s\n' \
@@ -50,6 +61,13 @@ help:
 		'  e2e-smoke           Run the foundation E2E smoke against the running stack' \
 		'  delivery-smoke      Run TLS, container, metrics, backup, and restore checks' \
 		'  dev-accounts        List local accounts with known synthetic passwords' \
+		'  human-verify-up     Recreate the isolated HV stack from empty volumes and load fixture' \
+		'  human-verify-continue  Start the existing HV stack without resetting data' \
+		'  human-verify-accounts  Print human-verification accounts and MFA secrets' \
+		'  human-verify-fixture   Re-run the human-verification fixture' \
+		'  human-verify-logs   Follow human-verification API and worker logs' \
+		'  human-verify-down   Stop the human-verification stack' \
+		'  human-verify-reset  Remove only human-verification volumes and recreate' \
 		'  security-scan       Run dependency and image scans and generate SBOMs' \
 		'  pdf                 Render DOC=docs/<file>.md to build/pdf/<file>.pdf' \
 		'  architecture        Render architecture: ARCHITECTURE_FORMAT=html|pdf|both' \
@@ -172,6 +190,44 @@ dev-accounts:
 		exit 1; \
 	}
 	$(COMPOSE_DEV) exec -T api python -m backend.cli.accounts
+
+human-verify-up:
+	$(COMPOSE_HV) down -v
+	$(COMPOSE_HV) up -d --build
+	@printf 'Waiting for the human-verification API'
+	@for i in $$(seq 1 90); do \
+		if $(COMPOSE_HV) exec -T api python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).read()" >/dev/null 2>&1; then \
+			echo " ready."; \
+			break; \
+		fi; \
+		if [ $$i -eq 90 ]; then \
+			echo " failed."; \
+			echo "The human-verification API did not become ready." >&2; \
+			exit 1; \
+		fi; \
+		printf '.'; \
+		sleep 2; \
+	done
+	$(COMPOSE_HV) exec -T api python -m backend.cli.human_verification fixture
+	@printf '\nHuman verification stack ready.\n  Application: %s\n  Mailpit: http://localhost:%s\n\n' "$(HV_PUBLIC_BASE_URL)" "$(HV_MAILPIT_HTTP_PORT)"
+
+human-verify-continue:
+	$(COMPOSE_HV) up -d
+
+human-verify-accounts:
+	$(COMPOSE_HV) exec -T api python -m backend.cli.human_verification accounts
+
+human-verify-fixture:
+	$(COMPOSE_HV) exec -T api python -m backend.cli.human_verification fixture
+
+human-verify-logs:
+	$(COMPOSE_HV) logs -f api worker
+
+human-verify-down:
+	$(COMPOSE_HV) down
+
+human-verify-reset:
+	$(MAKE) human-verify-up
 
 security-scan:
 	tools/security/scan.sh

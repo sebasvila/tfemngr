@@ -184,7 +184,11 @@ def _count(session: Session, model: type[object]) -> int:
     return int(session.scalar(select(func.count()).select_from(model)) or 0)
 
 
-def _seed_reference(session: Session) -> tuple[int, int]:
+def _seed_reference(
+    session: Session,
+    *,
+    include_master_degree: bool = True,
+) -> tuple[int, int]:
     created = 0
 
     year = session.scalar(
@@ -220,6 +224,8 @@ def _seed_reference(session: Session) -> tuple[int, int]:
 
     degrees: dict[str, Degree] = {}
     for values in SEED_DEGREES:
+        if not include_master_degree and values["code"] == "MINF":
+            continue
         degree = session.scalar(select(Degree).where(Degree.code == values["code"]))
         if degree is None:
             degree = Degree(**values, status=RecordStatus.ACTIVE.value)
@@ -399,13 +405,23 @@ def _seed_people(session: Session) -> tuple[int, int]:
     return created, total
 
 
-def seed_database(database: Database) -> SeedResult:
+def seed_database(
+    database: Database,
+    *,
+    include_people: bool = True,
+    include_master_degree: bool = True,
+) -> SeedResult:
     """Insert or repair the synthetic foundation records.
 
     Running the function repeatedly leaves exactly the same rows. Existing
     records are only touched when their value or description differs for the
     settings; reference and people records are inserted once and repaired only
     for missing teacher links.
+
+    ``include_people=False`` seeds only settings and reference data. The
+    human-verification fixture uses that mode so a disposable stack does not
+    inherit development people and external advisors. It also disables the
+    unused master's degree with ``include_master_degree=False``.
     """
 
     created = 0
@@ -416,8 +432,17 @@ def seed_database(database: Database) -> SeedResult:
             if result.created:
                 created += 1
         total = len(repository.list_all())
-        reference_created, reference_total = _seed_reference(session)
-        people_created, people_total = _seed_people(session)
+        reference_created, reference_total = _seed_reference(
+            session,
+            include_master_degree=include_master_degree,
+        )
+        if include_people:
+            people_created, people_total = _seed_people(session)
+        else:
+            people_created = 0
+            people_total = sum(
+                _count(session, model) for model in (Teacher, Student, ExternalPerson)
+            )
     return SeedResult(
         created=created,
         total=total,

@@ -38,7 +38,7 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 
 | Check | Result |
 |---|---|
-| Backend suite | <mark class="revision">129</mark> tests passing |
+| Backend suite | <mark class="revision">131</mark> tests passing |
 | Frontend suite | <mark class="revision">76</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |

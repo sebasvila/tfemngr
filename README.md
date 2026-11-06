@@ -167,9 +167,21 @@ make seed                                 # idempotent synthetic seed
 make openapi                              # regenerate docs/openapi.json and frontend/src/api/schema.d.ts
 make api-check                            # fail when generated artifacts are stale
 make dev-accounts                         # list local accounts and known synthetic passwords
+make human-verify-up                      # fresh isolated HV stack for the human verification plan
+make human-verify-continue                # resume the existing HV stack without reset
+make human-verify-accounts                # print fixture accounts and MFA secrets
+make human-verify-reset                   # explicit clean-start alias
+make human-verify-down                    # stop the HV stack, keeping its volumes
 .venv/bin/alembic -c alembic.ini current  # inspect the current revision
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
+
+The human verification stack is described in
+[docs/operations/workflow-human-verification-plan.md](docs/operations/workflow-human-verification-plan.md).
+It runs in the separate `tfemngr-hv` Compose project on ports 8081/8444,
+with Mailpit on 8026, is recreated from empty volumes by `human-verify-up`,
+skips the normal development seed, and does not alter the normal development
+volumes.
 
 The current schema revision is `0019_registrar_inscription`. It builds on the four-profile identity model and adds first-class double degrees, topic and confidentiality lifecycle, student requests, draft theses with authenticated acceptance, immutable degree/supervisor snapshots, registrar tasks and events, degree-disable cancellation, and the superuser-managed topic-inactivity threshold. The API and worker verify this head at startup. Term enrolment, committees, scheduling, manuscripts, evaluation, results, honors, and full registrar exchange remain later work.
 

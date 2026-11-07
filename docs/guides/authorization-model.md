@@ -206,7 +206,7 @@ The legacy account endpoints remain available alongside the person-centric direc
 
 | Surface | Permission and object-level rule |
 |---|---|
-| `GET /api/v1/topics` | `TOPIC_READ`. Students see only <mark class="revision">published</mark> topics offered to their active degree; teachers see owned and co-advised topics; vice-dean/clerks read operationally; superuser all. |
+| `GET /api/v1/topics` | `TOPIC_READ`. Students see only <mark class="revision">published</mark> topics offered to their active degree; teachers, including the vice-dean, see only owned/co-advised topics (a tutor is the owner in modality B); clerks read operationally; the vice-dean sees the full landscape through the TFE overview; superuser all. |
 | `GET /api/v1/topics/form-options` | `TOPIC_WRITE`; requires an active Teacher profile and returns only degrees the teacher can offer. |
 | `POST/PATCH /api/v1/topics` | `TOPIC_WRITE`; only the owner may edit, and only while `DRAFT`. |
 | Open/disable/confidentiality request | `TOPIC_WRITE` or `CONFIDENTIALITY_REQUEST`; only the owner for open/disable. |

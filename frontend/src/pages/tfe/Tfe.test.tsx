@@ -692,6 +692,7 @@ describe("TFE workspace screens", () => {
       const path = new URL(request.url).pathname;
       if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
       if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        expect(new URL(request.url).searchParams.get("workspace")).toBe("TEACHER");
         return jsonResponse({
           items: [
             {

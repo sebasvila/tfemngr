@@ -643,9 +643,7 @@ class TopicService:
             teacher_id = None
             degree_id = None
             requested_status = status
-            elevated = any(
-                role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
-            )
+            elevated = any(role.value in {"CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles)
             if not actor.is_superuser and not elevated:
                 teacher = repository.teacher_for_person(session, actor.user.person_id)
                 if teacher is not None:

@@ -103,8 +103,9 @@ def test_teacher_overview_and_contact_emails(
         other_teacher = session.scalar(
             select(Teacher).where(Teacher.person.has(email=other_teacher_email))
         )
+        vice = session.scalar(select(Teacher).where(Teacher.person.has(email=vice_email)))
         student = session.scalar(select(Student).where(Student.person.has(email=student_email)))
-        assert owner is not None and other_teacher is not None
+        assert owner is not None and other_teacher is not None and vice is not None
         assert student is not None
         student.degree_id = degree.id
         student.registrar_user_id = "OV-REG-1"
@@ -149,12 +150,39 @@ def test_teacher_overview_and_contact_emails(
             main_area_id=area.id,
             status=ThesisTopicStatus.CONFIDENTIALITY_APPROVAL.value,
         )
-        session.add_all([published, assigned, confidential, draft, pending])
+        vice_owned = ThesisTopic(
+            owner_teacher_id=vice.id,
+            title="Vice owned topic",
+            abstract="Vice owned abstract",
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            status=ThesisTopicStatus.OPEN.value,
+        )
+        vice_coadvised = ThesisTopic(
+            owner_teacher_id=owner.id,
+            title="Vice co-advised topic",
+            abstract="Vice co-advised abstract",
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            status=ThesisTopicStatus.OPEN.value,
+        )
+        session.add_all(
+            [published, assigned, confidential, draft, pending, vice_owned, vice_coadvised]
+        )
         session.flush()
 
-        for topic in (published, assigned, confidential, draft, pending):
+        for topic in (
+            published,
+            assigned,
+            confidential,
+            draft,
+            pending,
+            vice_owned,
+            vice_coadvised,
+        ):
             session.add(ThesisTopicDegree(topic_id=topic.id, degree_id=degree.id))
         session.add(ThesisTopicCoadvisor(topic_id=published.id, teacher_id=other_teacher.id))
+        session.add(ThesisTopicCoadvisor(topic_id=vice_coadvised.id, teacher_id=vice.id))
         session.add(
             ConfidentialityRequest(
                 topic_id=confidential.id,
@@ -242,6 +270,17 @@ def test_teacher_overview_and_contact_emails(
     vice_client = TestClient(admin.app)
     with vice_client:
         login(vice_client, vice_email, "Vice-Overview-2026!Aa")
+        own_topics = vice_client.get("/api/v1/topics")
+        assert own_topics.status_code == 200, own_topics.text
+        own_titles = {item["title"] for item in own_topics.json()["items"]}
+        assert {"Vice owned topic", "Vice co-advised topic"} <= own_titles
+        assert "Published overview topic" not in own_titles
+        own_requests = vice_client.get(
+            "/api/v1/topic-requests",
+            params={"workspace": "TEACHER"},
+        )
+        assert own_requests.status_code == 200, own_requests.text
+        assert own_requests.json()["total"] == 0
         topics = vice_client.get("/api/v1/tfe-overview/topics")
         assert topics.status_code == 200, topics.text
         theses = vice_client.get("/api/v1/tfe-overview/theses")

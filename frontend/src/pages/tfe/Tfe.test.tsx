@@ -195,6 +195,76 @@ describe("TFE workspace screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("allows a student to reapply after an assigned-other closure", async () => {
+    let requested = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [topic], total: 1, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-closed",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              student_email: student.email,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "CANCELLED",
+              closed_reason: "TOPIC_ASSIGNED_OTHER",
+              topic_status: "OPEN",
+              thesis_id: null,
+              version: 1,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      if (path === "/api/v1/topics/topic-1/requests" && request.method === "POST") {
+        requested = true;
+        return jsonResponse({
+          id: "request-closed",
+          topic_id: "topic-1",
+          topic_title: topic.title,
+          student_id: "student-1",
+          student_name: student.display_name,
+          student_email: student.email,
+          degree_id: "degree-1",
+          degree_code: "GINF",
+          status: "PENDING",
+          closed_reason: null,
+          topic_status: "OPEN",
+          thesis_id: null,
+          version: 2,
+          created_at: topic.created_at,
+          updated_at: topic.updated_at,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    const requestButton = await screen.findByRole("button", { name: "Request topic" });
+    expect(requestButton).toBeEnabled();
+    fireEvent.click(requestButton);
+    await waitFor(() => expect(requested).toBe(true));
+    expect(
+      await screen.findByText("Request sent to the topic advisor or tutor."),
+    ).toBeInTheDocument();
+  });
+
   it("uses offer terminology on the Catalan student catalogue", async () => {
     const catalanSession = {
       ...session,

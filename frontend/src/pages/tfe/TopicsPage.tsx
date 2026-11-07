@@ -754,7 +754,11 @@ function StudentTopics() {
       ),
   });
   const topics = topicsQuery.data?.items ?? [];
-  const requestedTopics = new Set(requests.map((request) => request.topic_id));
+  const requestedTopics = new Set(
+    requests
+      .filter((request) => request.closed_reason !== "TOPIC_ASSIGNED_OTHER")
+      .map((request) => request.topic_id),
+  );
 
   async function requestTopic(topic: Topic) {
     setBusyId(topic.id);

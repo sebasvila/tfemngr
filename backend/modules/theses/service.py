@@ -44,6 +44,9 @@ from backend.modules.theses.schemas import (
     RequestListWorkspace,
     ThesisAgreementRead,
     ThesisDegreeRead,
+    ThesisOverviewList,
+    ThesisOverviewRead,
+    ThesisOverviewSupervisorRead,
     ThesisRead,
     ThesisRegistrarRejectionRead,
     ThesisSupervisorRead,
@@ -51,10 +54,12 @@ from backend.modules.theses.schemas import (
     TopicRequestRead,
 )
 from backend.modules.topics import repository as topics_repository
+from backend.modules.topics.confidentiality import embargo_until
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
 from backend.shared.domain import (
+    ConfidentialityStatus,
     DegreeKind,
     RecordStatus,
     RegistrarRejectionReason,
@@ -163,6 +168,7 @@ class ThesisService:
             topic_title=topic.title,
             student_id=request.student_id,
             student_name=repository.student_name(session, request.student_id),
+            student_email=repository.student_email(session, request.student_id),
             degree_id=request.degree_id,
             degree_code=degree.code if degree is not None else request.degree_id,
             status=TopicRequestStatus(request.status),
@@ -213,6 +219,7 @@ class ThesisService:
             student_id=thesis.student_id,
             student_person_id=student.person_id if student is not None else "",
             student_name=repository.student_name(session, thesis.student_id),
+            student_email=student.person.email if student is not None else "",
             source_topic_id=thesis.source_topic_id,
             degree_id=thesis.degree_id,
             status=ThesisStatus(thesis.status),
@@ -1050,3 +1057,95 @@ class ThesisService:
                     elif student is None or thesis.student_id != student.id:
                         raise _forbidden("You cannot read this thesis.")
             return self._thesis_read(session, thesis)
+
+    def list_overview(
+        self,
+        actor: Actor,
+        *,
+        limit: int,
+        offset: int,
+    ) -> ThesisOverviewList:
+        """Read-only thesis overview for vice-dean and operational readers."""
+
+        self._require(actor, Permission.THESIS_READ)
+        if not actor.is_superuser and not any(
+            role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
+        ):
+            raise _forbidden("Only oversight roles can list all theses.")
+        with self.database.read_session() as session:
+            rows, total = repository.list_overview_theses(
+                session,
+                statuses=[
+                    status for status in ThesisStatus if status is not ThesisStatus.CANCELLED
+                ],
+                limit=limit,
+                offset=offset,
+            )
+            items: list[ThesisOverviewRead] = []
+            for thesis in rows:
+                supervisors: list[ThesisOverviewSupervisorRead] = []
+                for link in repository.thesis_supervisors(session, thesis.id):
+                    if link.teacher_id is not None:
+                        teacher = session.get(Teacher, link.teacher_id)
+                        display_name = (
+                            teacher.person.display_name if teacher is not None else link.teacher_id
+                        )
+                        organisation = None
+                    else:
+                        external = session.get(ExternalPerson, link.external_person_id)
+                        display_name = (
+                            external.person.display_name
+                            if external is not None
+                            else (link.external_person_id or "")
+                        )
+                        organisation = external.organisation if external is not None else None
+                    supervisors.append(
+                        ThesisOverviewSupervisorRead(
+                            role=ThesisSupervisorRole(link.role),
+                            display_name=display_name or "",
+                            organisation=organisation,
+                        )
+                    )
+                confirmation = registrar_repository.latest_confirmation_for_thesis(
+                    session,
+                    thesis.id,
+                )
+                topic = topics_repository.get_topic(session, thesis.source_topic_id)
+                confidentiality = (
+                    topics_repository.confidentiality_for_topic(session, topic.id)
+                    if topic is not None
+                    else None
+                )
+                items.append(
+                    ThesisOverviewRead(
+                        id=thesis.id,
+                        title=thesis.title,
+                        student_name=repository.student_name(session, thesis.student_id),
+                        degree_codes=[
+                            row.code for row in repository.thesis_degrees(session, thesis.id)
+                        ],
+                        status=ThesisStatus(thesis.status),
+                        supervisors=supervisors,
+                        registrar_reference=thesis.registrar_reference,
+                        registrar_confirmed_at=(
+                            confirmation.applied_at or confirmation.created_at
+                            if confirmation is not None
+                            else None
+                        ),
+                        confidentiality_status=(
+                            ConfidentialityStatus(confidentiality.status)
+                            if confidentiality is not None
+                            else None
+                        ),
+                        embargo_until=(
+                            embargo_until(confidentiality) if confidentiality is not None else None
+                        ),
+                        updated_at=thesis.updated_at,
+                    )
+                )
+            return ThesisOverviewList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )

@@ -215,6 +215,9 @@ The legacy account endpoints remain available alongside the person-centric direc
 | Thesis read/acceptance | `THESIS_READ`/`THESIS_ACCEPT`; student owner, advisor/tutor, operational readers, or superuser; co-advisors read only and cannot accept. A registrar-rejected thesis stays readable to those actors so the denial reason and registrar details remain visible. |
 | Confidentiality queue/decision | `CONFIDENTIALITY_DECIDE`; vice-dean and superuser. |
 | Registrar console | `REGISTRAR_TASK_READ`/`REGISTRAR_TASK_COMPLETE`; both clerk roles complete normal tasks. A rejected inscription is restarted from the topic, not corrected in place. |
+| TFE overview topics | `TOPIC_READ`; active Teacher, vice-dean, clerk, or superuser. Returns published and assigned topics only; drafts and confidentiality-pending topics stay private. Read-only. |
+| TFE overview theses | `THESIS_READ`; vice-dean, clerk, or superuser only. Returns current theses, excluding cancelled tombstones. Read-only. |
+| Contact emails | Students see advisor/tutor, co-advisor, and external-advisor emails on published topics and their own thesis. Topic owners see requester student emails in their request inbox. Vice-dean and clerks see operational emails in thesis detail. Oversight tables show names only. |
 | Topic inactivity settings | `FOUNDATION_SETTINGS_READ` for superuser/clerk admin; `FOUNDATION_SETTINGS_WRITE` for superuser only. |
 
 ## 5. Account-management safeguards

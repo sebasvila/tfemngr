@@ -177,6 +177,38 @@ def list_topics(
     return rows, total
 
 
+def list_overview_topics(
+    session: Session,
+    *,
+    statuses: list[ThesisTopicStatus],
+    search: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[ThesisTopic], int]:
+    """List topics for the read-only school-wide TFE overview."""
+
+    conditions: list[Any] = [ThesisTopic.status.in_([status.value for status in statuses])]
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        conditions.append(
+            or_(
+                ThesisTopic.title.ilike(pattern),
+                ThesisTopic.abstract.ilike(pattern),
+            )
+        )
+    total = session.scalar(select(func.count()).select_from(ThesisTopic).where(*conditions)) or 0
+    rows = list(
+        session.scalars(
+            select(ThesisTopic)
+            .where(*conditions)
+            .order_by(ThesisTopic.updated_at.desc(), ThesisTopic.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
 def area_by_id(session: Session, area_id: str) -> KnowledgeArea | None:
     return session.get(KnowledgeArea, area_id)
 

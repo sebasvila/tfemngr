@@ -204,6 +204,11 @@ export function RequestsPage() {
         {teacherView ? (
           <td data-label={t("tfe.requests.student")}>
             <strong>{request.student_name}</strong>
+            {request.student_email ? (
+              <span className="cell-subtitle">
+                <a href={`mailto:${request.student_email}`}>{request.student_email}</a>
+              </span>
+            ) : null}
           </td>
         ) : (
           <td data-label={t("tfe.requests.topic")}>

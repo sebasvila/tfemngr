@@ -146,6 +146,41 @@ def accepted_request_for_topic(
     )
 
 
+def accepted_request_for_topic_any_student(
+    session: Session,
+    topic_id: str,
+) -> TopicRequest | None:
+    return session.scalar(
+        select(TopicRequest).where(
+            TopicRequest.topic_id == topic_id,
+            TopicRequest.status == TopicRequestStatus.ACCEPTED.value,
+        )
+    )
+
+
+def list_overview_theses(
+    session: Session,
+    *,
+    statuses: list[ThesisStatus],
+    limit: int,
+    offset: int,
+) -> tuple[list[Thesis], int]:
+    """List current theses for the read-only oversight view."""
+
+    conditions: list[Any] = [Thesis.status.in_([status.value for status in statuses])]
+    total = session.scalar(select(func.count()).select_from(Thesis).where(*conditions)) or 0
+    rows = list(
+        session.scalars(
+            select(Thesis)
+            .where(*conditions)
+            .order_by(Thesis.updated_at.desc(), Thesis.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
 def thesis_for_topic(session: Session, topic_id: str) -> Thesis | None:
     return session.scalar(
         select(Thesis)
@@ -219,6 +254,11 @@ def topic_coadvisor(
 def student_name(session: Session, student_id: str) -> str:
     student = session.get(Student, student_id)
     return student.person.display_name if student is not None else student_id
+
+
+def student_email(session: Session, student_id: str) -> str:
+    student = session.get(Student, student_id)
+    return student.person.email if student is not None else ""
 
 
 def person_name_for_teacher(session: Session, teacher_id: str) -> str:

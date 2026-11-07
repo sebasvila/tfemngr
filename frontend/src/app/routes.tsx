@@ -22,6 +22,7 @@ import { OutboxPage } from "../pages/OutboxPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { TokenPasswordPage } from "../pages/TokenPasswordPage";
 import { ConfidentialityPage } from "../pages/tfe/ConfidentialityPage";
+import { OverviewPage } from "../pages/tfe/OverviewPage";
 import { RegistrarPage } from "../pages/tfe/RegistrarPage";
 import { RequestsPage } from "../pages/tfe/RequestsPage";
 import { SettingsPage } from "../pages/tfe/SettingsPage";
@@ -93,6 +94,20 @@ export const routes: RouteObject[] = [
             <RequireCompleteSession>
               <RequireRoles roles={["TEACHER", "STUDENT"]}>
                 <RequestsPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "overview",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles
+                roles={["TEACHER", "VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"]}
+              >
+                <OverviewPage />
               </RequireRoles>
             </RequireCompleteSession>
           </RequireSession>

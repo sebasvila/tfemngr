@@ -12,6 +12,7 @@ from backend.shared.domain import (
     DegreeKind,
     DegreeLevel,
     ThesisModality,
+    ThesisStatus,
     ThesisTopicStatus,
 )
 
@@ -36,6 +37,7 @@ class TopicCoadvisorRead(BaseModel):
     external_person_id: str | None
     display_name: str
     organisation: str | None
+    email: str | None = None
 
 
 class TopicExternalAdvisorRead(BaseModel):
@@ -97,6 +99,7 @@ class TopicRead(BaseModel):
     id: str
     owner_teacher_id: str
     owner_name: str
+    owner_email: str
     title: str
     abstract: str
     modality: ThesisModality
@@ -115,6 +118,29 @@ class TopicRead(BaseModel):
 
 class TopicList(BaseModel):
     items: list[TopicRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class TopicOverviewRead(BaseModel):
+    id: str
+    title: str
+    owner_name: str
+    modality: ThesisModality
+    main_area_name: str
+    status: ThesisTopicStatus
+    degree_codes: list[str]
+    assigned_student_name: str | None
+    thesis_id: str | None
+    thesis_status: ThesisStatus | None
+    confidentiality_status: ConfidentialityStatus | None
+    embargo_until: datetime | None
+    updated_at: datetime
+
+
+class TopicOverviewList(BaseModel):
+    items: list[TopicOverviewRead]
     total: int
     limit: int
     offset: int

@@ -31,6 +31,7 @@ Phase 1 covers the implemented topics-and-theses workflow:
 - degree/base-degree disable cascade and topic inactivity policy;
 - role-specific teacher, student, vice-dean, clerk, co-advisor, and administration screens;
 - <mark class="revision">teacher request inbox grouped by topic, and a student request table with explicit thesis state and a direct draft-acceptance action;</mark>
+- <mark class="revision">read-only TFE overview for teachers, separate vice-dean thesis oversight, and counterpart contact emails without bulk email exposure;</mark>
 - transactional outbox notifications for the Phase 1 transitions.
 
 Enrolment, committees, scheduling, manuscripts, defence, results, honors, retention, and full registrar exchange remain later phases.
@@ -39,8 +40,8 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 
 | Check | Result |
 |---|---|
-| Backend suite | <mark class="revision">133</mark> tests passing |
-| Frontend suite | <mark class="revision">85</mark> tests passing |
+| Backend suite | <mark class="revision">134</mark> tests passing |
+| Frontend suite | <mark class="revision">88</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |

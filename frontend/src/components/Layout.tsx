@@ -33,6 +33,7 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/admin/system": "system.title",
   "/topics": "nav.topics",
   "/requests": "nav.requests",
+  "/overview": "nav.tfeOverview",
   "/confidentiality": "nav.confidentiality",
   "/registrar": "nav.registrar",
   "/account/password": "password.title",
@@ -192,6 +193,16 @@ export function Layout() {
             {compact ? <CompactNavIcon name="requests" /> : null}
             <span>{requestsLabel}</span>
           </NavLink>
+          {teacherWorkspace ? (
+            <NavLink
+              to="/overview"
+              className={navLink}
+              title={compact ? t("nav.tfeOverview") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.tfeOverview")}</span>
+            </NavLink>
+          ) : null}
         </>
       ) : null}
 

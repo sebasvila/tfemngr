@@ -187,6 +187,7 @@ Use Mailpit (`http://localhost:8025`) and filter by recipient. Verify:
 | H-10 | Important | Double-degree visibility and offering rules | `stud4`, `stud1`, `teacher1` | 15 min |
 | H-11 | Required | Authorization and read-only access | `stud1`, `teacher2`, `vice`, `clerk`, `clerkadmin` | 15 min |
 | H-12 | Required | UI state, terminology, refresh, and stale actions | All accounts | 15 min |
+| H-13 | Required | Oversight views and contact-email privacy | `stud1`, `teacher1`, `vice`, `clerk` | 20 min |
 
 The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and H-12. It should take about 90–120 minutes after setup. The full matrix is about 3–4 hours.
 
@@ -498,6 +499,31 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 - Refresh and browser back do not resurrect impossible actions.
 - Home cards match the current state after a page reload.
 - Status badges and filters agree with the entity state.
+
+### H-13 — Oversight views and contact-email privacy
+
+**Purpose:** Verify the read-only school-wide views and the counterpart email rule.
+
+**Steps**
+
+1. As `teacher1`, open **TFE overview** and inspect the topics table.
+2. Confirm published and assigned topics appear, drafts and confidentiality-pending topics do not, and no edit or decision actions are offered.
+3. Confirm an approved confidential topic shows its metadata, **Confidential**, and the embargo end.
+4. Confirm no contact-email column or `mailto:` link appears in the overview.
+5. Sign in as `vice`, open **TFE overview**, and switch to **Theses**.
+6. Confirm current theses show student, degree, status, supervision, inscription state, and confidentiality; cancelled tombstones are absent.
+7. Confirm **My topics** and the separate **Confidentiality** page still show only the vice-dean’s own working context and queue.
+8. As `stud1`, open a published topic and confirm the advisor/tutor, co-advisor, and external-advisor emails are `mailto:` links.
+9. As `teacher1`, open the request inbox and confirm the requester email is a `mailto:` link.
+10. Open the thesis as a supervisor or operational reader and confirm supervisor and student emails; as the student owner, confirm the student email is not repeated.
+
+**Expected**
+
+- Overview tables are read-only and never expose a bulk email directory.
+- Plain teachers see the school-wide topic landscape but not all theses.
+- Vice-dean oversight is separate from personal topics and from the confidentiality queue.
+- Counterpart emails are available exactly where a private follow-up is needed.
+- Confidential titles and metadata follow the agreed overview rule, without exposing internal justification.
 
 ## 7. Notification verification matrix
 

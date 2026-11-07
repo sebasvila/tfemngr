@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { ConfidentialityBadge } from "../../components/ConfidentialityBadge";
 import { MarkdownText } from "../../components/MarkdownText";
 import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -426,20 +427,35 @@ function TopicSupervisors({ topic }: { topic: Topic }) {
   const lines =
     topic.modality === "B"
       ? [
-          { label: t("tfe.supervisor.TUTOR"), name: topic.owner_name },
+          {
+            label: t("tfe.supervisor.TUTOR"),
+            name: topic.owner_name,
+            email: topic.owner_email,
+          },
           ...(topic.external_advisor
             ? [
                 {
                   label: t("tfe.supervisor.EXTERNAL_ADVISOR"),
                   name: topic.external_advisor.display_name,
+                  email: topic.external_advisor.email,
                 },
               ]
             : []),
         ]
       : [
-          { label: t("tfe.supervisor.ADVISOR"), name: topic.owner_name },
+          {
+            label: t("tfe.supervisor.ADVISOR"),
+            name: topic.owner_name,
+            email: topic.owner_email,
+          },
           ...(topic.coadvisor
-            ? [{ label: t("tfe.supervisor.CO_ADVISOR"), name: topic.coadvisor.display_name }]
+            ? [
+                {
+                  label: t("tfe.supervisor.CO_ADVISOR"),
+                  name: topic.coadvisor.display_name,
+                  email: topic.coadvisor.email,
+                },
+              ]
             : []),
         ];
   return (
@@ -447,38 +463,16 @@ function TopicSupervisors({ topic }: { topic: Topic }) {
       {lines.map((line) => (
         <span className="cell-subtitle" key={line.label}>
           {line.label}: {line.name}
+          {line.email ? (
+            <>
+              {" · "}
+              <a href={`mailto:${line.email}`}>{line.email}</a>
+            </>
+          ) : null}
         </span>
       ))}
     </>
   );
-}
-
-function ConfidentialityState({
-  confidentiality,
-}: {
-  confidentiality: Topic["confidentiality"];
-}) {
-  const { t, locale } = useI18n();
-  if (!confidentiality) {
-    return <span className="muted">{t("tfe.topic.noConfidentiality")}</span>;
-  }
-  if (confidentiality.status === "APPROVED") {
-    return (
-      <>
-        <span className="status-badge status-badge-ok">
-          {t("tfe.confidentiality.confidential")}
-        </span>
-        {confidentiality.embargo_until ? (
-          <span className="cell-subtitle">
-            {t("tfe.confidentiality.embargoUntil", {
-              date: formatSchoolDateTime(confidentiality.embargo_until, locale),
-            })}
-          </span>
-        ) : null}
-      </>
-    );
-  }
-  return <StatusBadge status={confidentiality.status} />;
 }
 
 function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void }) {
@@ -504,7 +498,10 @@ function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void 
             <h2 id="topic-abstract-title">{topic.title}</h2>
             <TopicSupervisors topic={topic} />
             <div className="abstract-confidentiality">
-              <ConfidentialityState confidentiality={topic.confidentiality} />
+              <ConfidentialityBadge
+                status={topic.confidentiality?.status ?? null}
+                embargoUntil={topic.confidentiality?.embargo_until ?? null}
+              />
             </div>
           </div>
           <button
@@ -647,7 +644,10 @@ function TeacherTopics() {
                     <StatusBadge status={topic.status} />
                   </td>
                   <td data-label={t("tfe.column.confidentiality")}>
-                    <ConfidentialityState confidentiality={topic.confidentiality} />
+                    <ConfidentialityBadge
+                      status={topic.confidentiality?.status ?? null}
+                      embargoUntil={topic.confidentiality?.embargo_until ?? null}
+                    />
                   </td>
                   <td data-label={t("common.actions")}>
                     <div className="row-actions">
@@ -861,7 +861,10 @@ function StudentTopics() {
                     {topic.degrees.map((degree) => degree.code).join(" · ")}
                   </td>
                   <td data-label={t("tfe.column.confidentiality")}>
-                    <ConfidentialityState confidentiality={topic.confidentiality} />
+                    <ConfidentialityBadge
+                      status={topic.confidentiality?.status ?? null}
+                      embargoUntil={topic.confidentiality?.embargo_until ?? null}
+                    />
                   </td>
                   <td data-label={t("common.actions")}>
                     <button

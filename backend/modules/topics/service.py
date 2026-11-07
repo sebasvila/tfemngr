@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from calendar import monthrange
-from datetime import datetime
-
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -31,7 +28,12 @@ from backend.modules.people import repository as people_repository
 from backend.modules.people.models import ExternalPerson, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree, KnowledgeArea
+from backend.modules.theses import repository as theses_repository
 from backend.modules.topics import repository
+from backend.modules.topics.confidentiality import (
+    CONFIDENTIALITY_WINDOWS,
+    embargo_until,
+)
 from backend.modules.topics.disable import cancel_pending_requests_for_topic
 from backend.modules.topics.models import (
     ConfidentialityRequest,
@@ -53,6 +55,8 @@ from backend.modules.topics.schemas import (
     TopicExternalAdvisorRead,
     TopicFormOptions,
     TopicList,
+    TopicOverviewList,
+    TopicOverviewRead,
     TopicRead,
     TopicUpdate,
 )
@@ -65,25 +69,10 @@ from backend.shared.domain import (
     DegreeLevel,
     RecordStatus,
     ThesisModality,
+    ThesisStatus,
     ThesisTopicStatus,
 )
-from backend.shared.time import as_utc, utc_now
-
-_CONFIDENTIALITY_WINDOWS = {
-    ConfidentialityReason.NON_ANONYMIZABLE_PERSONAL_DATA: 24,
-    ConfidentialityReason.CONFIDENTIAL_INDUSTRY_CONTRACT: 24,
-    ConfidentialityReason.INVENTION_OR_PATENT: 6,
-}
-
-
-def _add_months(value: datetime, months: int) -> datetime:
-    """Add calendar months, clamping the day to the target month length."""
-
-    month_index = value.month - 1 + months
-    year = value.year + month_index // 12
-    month = month_index % 12 + 1
-    day = min(value.day, monthrange(year, month)[1])
-    return value.replace(year=year, month=month, day=day)
+from backend.shared.time import utc_now
 
 
 def _forbidden(detail: str) -> ProblemException:
@@ -208,11 +197,6 @@ def _confidentiality_read(
     topic = repository.get_topic(session, value.topic_id)
     owner = session.get(Teacher, topic.owner_teacher_id) if topic is not None else None
     status = ConfidentialityStatus(value.status)
-    embargo_until = (
-        _add_months(as_utc(value.decided_at), value.window_months)
-        if status is ConfidentialityStatus.APPROVED and value.decided_at is not None
-        else None
-    )
     return ConfidentialityRead(
         id=value.id,
         topic_id=value.topic_id,
@@ -222,7 +206,7 @@ def _confidentiality_read(
         justification=value.justification,
         status=status,
         window_months=value.window_months,
-        embargo_until=embargo_until,
+        embargo_until=embargo_until(value),
         decision_note=value.decision_note,
         decided_at=value.decided_at,
         version=value.version,
@@ -267,6 +251,7 @@ class TopicService:
     def _read(self, session: Session, topic: ThesisTopic) -> TopicRead:
         owner = session.get(Teacher, topic.owner_teacher_id)
         owner_name = owner.person.display_name if owner is not None else topic.owner_teacher_id
+        owner_email = owner.person.email if owner is not None else ""
         main_area = repository.area_by_id(session, topic.main_area_id)
         secondary = (
             repository.area_by_id(session, topic.secondary_area_id)
@@ -293,6 +278,7 @@ class TopicService:
                 external_person_id=external_id,
                 display_name=display_name,
                 organisation=organisation,
+                email=coadvisor_person.person.email,
             )
         external = repository.external_advisor_for_topic(session, topic.id)
         external_read = None
@@ -308,6 +294,7 @@ class TopicService:
             id=topic.id,
             owner_teacher_id=topic.owner_teacher_id,
             owner_name=owner_name,
+            owner_email=owner_email,
             title=topic.title,
             abstract=topic.abstract,
             modality=ThesisModality(topic.modality),
@@ -694,6 +681,85 @@ class TopicService:
                 offset=offset,
             )
 
+    def list_overview(
+        self,
+        actor: Actor,
+        *,
+        search: str | None,
+        limit: int,
+        offset: int,
+    ) -> TopicOverviewList:
+        """Read-only school-wide topic overview for teachers and oversight roles."""
+
+        self._require(actor, Permission.TOPIC_READ)
+        with self.database.read_session() as session:
+            teacher = repository.teacher_for_person(session, actor.user.person_id)
+            elevated = any(
+                role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
+            )
+            if (
+                not actor.is_superuser
+                and not elevated
+                and (teacher is None or teacher.status != RecordStatus.ACTIVE.value)
+            ):
+                raise _forbidden("An active Teacher profile is required.")
+            rows, total = repository.list_overview_topics(
+                session,
+                statuses=[ThesisTopicStatus.OPEN, ThesisTopicStatus.ASSIGNED],
+                search=search,
+                limit=limit,
+                offset=offset,
+            )
+            items: list[TopicOverviewRead] = []
+            for topic in rows:
+                owner = session.get(Teacher, topic.owner_teacher_id)
+                main_area = repository.area_by_id(session, topic.main_area_id)
+                accepted = theses_repository.accepted_request_for_topic_any_student(
+                    session,
+                    topic.id,
+                )
+                thesis = theses_repository.thesis_for_topic(session, topic.id)
+                confidentiality = repository.confidentiality_for_topic(session, topic.id)
+                items.append(
+                    TopicOverviewRead(
+                        id=topic.id,
+                        title=topic.title,
+                        owner_name=(
+                            owner.person.display_name
+                            if owner is not None
+                            else topic.owner_teacher_id
+                        ),
+                        modality=ThesisModality(topic.modality),
+                        main_area_name=main_area.name if main_area is not None else "",
+                        status=ThesisTopicStatus(topic.status),
+                        degree_codes=[
+                            degree.code for degree in repository.topic_degrees(session, topic.id)
+                        ],
+                        assigned_student_name=(
+                            theses_repository.student_name(session, accepted.student_id)
+                            if accepted is not None
+                            else None
+                        ),
+                        thesis_id=thesis.id if thesis is not None else None,
+                        thesis_status=(ThesisStatus(thesis.status) if thesis is not None else None),
+                        confidentiality_status=(
+                            ConfidentialityStatus(confidentiality.status)
+                            if confidentiality is not None
+                            else None
+                        ),
+                        embargo_until=(
+                            embargo_until(confidentiality) if confidentiality is not None else None
+                        ),
+                        updated_at=topic.updated_at,
+                    )
+                )
+            return TopicOverviewList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
     def form_options(self, actor: Actor) -> TopicFormOptions:
         self._require(actor, Permission.TOPIC_WRITE)
         with self.database.read_session() as session:
@@ -981,7 +1047,7 @@ class TopicService:
             request = repository.confidentiality_for_topic(session, topic.id)
             if request is not None and request.status == ConfidentialityStatus.APPROVED.value:
                 raise _conflict("This topic already has an approved confidentiality decision.")
-            window_months = _CONFIDENTIALITY_WINDOWS[payload.reason]
+            window_months = CONFIDENTIALITY_WINDOWS[payload.reason]
             if request is None:
                 request = ConfidentialityRequest(
                     topic_id=topic.id,

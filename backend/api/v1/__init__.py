@@ -8,6 +8,7 @@ from backend.api.v1.admin import router as admin_router
 from backend.api.v1.auth import router as auth_router
 from backend.api.v1.directory import router as directory_router
 from backend.api.v1.outbox import router as outbox_router
+from backend.api.v1.overview import router as overview_router
 from backend.api.v1.people import router as people_router
 from backend.api.v1.reference import router as reference_router
 from backend.api.v1.registrar import router as registrar_router
@@ -28,4 +29,5 @@ api_router.include_router(settings_router)
 api_router.include_router(people_router)
 api_router.include_router(topics_router)
 api_router.include_router(theses_router)
+api_router.include_router(overview_router)
 api_router.include_router(system_router)

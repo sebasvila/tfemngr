@@ -165,6 +165,14 @@ export function ThesisPage() {
             <dt>{t("tfe.thesis.student")}</dt>
             <dd>{thesis.student_name}</dd>
           </div>
+          {!studentOwner && thesis.student_email ? (
+            <div>
+              <dt>{t("tfe.thesis.studentEmail")}</dt>
+              <dd>
+                <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t("tfe.thesis.credits")}</dt>
             <dd>{thesis.credits}</dd>
@@ -274,6 +282,12 @@ export function ThesisPage() {
             <li key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
               <strong>{t(`tfe.supervisor.${supervisor.role}` as never)}</strong> · {supervisor.display_name}
               {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
+              {supervisor.email ? (
+                <>
+                  {" · "}
+                  <a href={`mailto:${supervisor.email}`}>{supervisor.email}</a>
+                </>
+              ) : null}
             </li>
           ))}
         </ul>

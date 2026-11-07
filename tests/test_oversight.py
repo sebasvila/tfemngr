@@ -1,0 +1,279 @@
+"""Tests for the oversight views and contact-email privacy."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from backend.modules.identity.roles import Role
+from backend.modules.people.models import Student, Teacher
+from backend.modules.reference.models import Degree, KnowledgeArea
+from backend.modules.theses.models import (
+    Thesis,
+    ThesisDegree,
+    ThesisSupervisor,
+    TopicRequest,
+)
+from backend.modules.topics.models import (
+    ConfidentialityRequest,
+    ThesisTopic,
+    ThesisTopicCoadvisor,
+    ThesisTopicDegree,
+)
+from backend.platform.db import Database
+from backend.shared.domain import (
+    ConfidentialityReason,
+    ConfidentialityStatus,
+    DegreeKind,
+    DegreeLevel,
+    RecordStatus,
+    ThesisDegreeKind,
+    ThesisModality,
+    ThesisStatus,
+    ThesisSupervisorRole,
+    ThesisTopicStatus,
+    TopicRequestStatus,
+)
+from backend.shared.time import utc_now
+from tests.support import create_account
+
+
+def login(client: TestClient, email: str, password: str) -> None:
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"login_id": email.split("@", 1)[0], "password": password},
+    )
+    assert response.status_code == 200, response.text
+
+
+def test_teacher_overview_and_contact_emails(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, _, _ = superuser_client
+    owner_email = "oversight.owner@example.com"
+    other_teacher_email = "oversight.other@example.com"
+    vice_email = "oversight.vice@example.com"
+    student_email = "oversight.student@example.com"
+    create_account(
+        database,
+        email=owner_email,
+        password="Owner-Overview-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    create_account(
+        database,
+        email=other_teacher_email,
+        password="Other-Overview-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    create_account(
+        database,
+        email=vice_email,
+        password="Vice-Overview-2026!Aa",
+        roles=(Role.VICEDEAN,),
+    )
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Overview-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+
+    with database.write_session() as session:
+        degree = Degree(
+            code="OV-DEG",
+            name="Overview degree",
+            level=DegreeLevel.UNDERGRADUATE.value,
+            kind=DegreeKind.SINGLE.value,
+            tfe_credits=12,
+            status=RecordStatus.ACTIVE.value,
+        )
+        area = KnowledgeArea(
+            code="OV-AREA",
+            name="Overview area",
+            status=RecordStatus.ACTIVE.value,
+        )
+        session.add_all([degree, area])
+        session.flush()
+
+        owner = session.scalar(select(Teacher).where(Teacher.person.has(email=owner_email)))
+        other_teacher = session.scalar(
+            select(Teacher).where(Teacher.person.has(email=other_teacher_email))
+        )
+        student = session.scalar(select(Student).where(Student.person.has(email=student_email)))
+        assert owner is not None and other_teacher is not None
+        assert student is not None
+        student.degree_id = degree.id
+        student.registrar_user_id = "OV-REG-1"
+
+        published = ThesisTopic(
+            owner_teacher_id=owner.id,
+            title="Published overview topic",
+            abstract="Published abstract",
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            status=ThesisTopicStatus.OPEN.value,
+        )
+        assigned = ThesisTopic(
+            owner_teacher_id=owner.id,
+            title="Assigned overview topic",
+            abstract="Assigned abstract",
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            status=ThesisTopicStatus.ASSIGNED.value,
+        )
+        confidential = ThesisTopic(
+            owner_teacher_id=owner.id,
+            title="Confidential overview topic",
+            abstract="Confidential abstract",
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            status=ThesisTopicStatus.OPEN.value,
+        )
+        draft = ThesisTopic(
+            owner_teacher_id=owner.id,
+            title="Draft overview topic",
+            abstract="Draft abstract",
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            status=ThesisTopicStatus.DRAFT.value,
+        )
+        pending = ThesisTopic(
+            owner_teacher_id=owner.id,
+            title="Pending overview topic",
+            abstract="Pending abstract",
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            status=ThesisTopicStatus.CONFIDENTIALITY_APPROVAL.value,
+        )
+        session.add_all([published, assigned, confidential, draft, pending])
+        session.flush()
+
+        for topic in (published, assigned, confidential, draft, pending):
+            session.add(ThesisTopicDegree(topic_id=topic.id, degree_id=degree.id))
+        session.add(ThesisTopicCoadvisor(topic_id=published.id, teacher_id=other_teacher.id))
+        session.add(
+            ConfidentialityRequest(
+                topic_id=confidential.id,
+                reason=ConfidentialityReason.CONFIDENTIAL_INDUSTRY_CONTRACT.value,
+                justification="A private contract requires restricted access.",
+                status=ConfidentialityStatus.APPROVED.value,
+                window_months=6,
+                decided_at=utc_now() - timedelta(days=30),
+            )
+        )
+        session.add(
+            ConfidentialityRequest(
+                topic_id=pending.id,
+                reason=ConfidentialityReason.INVENTION_OR_PATENT.value,
+                justification="A patent is being prepared.",
+                status=ConfidentialityStatus.PENDING.value,
+                window_months=6,
+            )
+        )
+        accepted = TopicRequest(
+            topic_id=assigned.id,
+            student_id=student.id,
+            degree_id=degree.id,
+            status=TopicRequestStatus.ACCEPTED.value,
+        )
+        session.add(accepted)
+        session.flush()
+        thesis = Thesis(
+            student_id=student.id,
+            source_topic_id=assigned.id,
+            degree_id=degree.id,
+            title=assigned.title,
+            abstract=assigned.abstract,
+            modality=ThesisModality.A.value,
+            main_area_id=area.id,
+            credits=12,
+            status=ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value,
+        )
+        session.add(thesis)
+        session.flush()
+        session.add(
+            ThesisDegree(
+                thesis_id=thesis.id,
+                degree_id=degree.id,
+                kind=ThesisDegreeKind.PRIMARY.value,
+                code=degree.code,
+                name=degree.name,
+                level=degree.level,
+                tfe_credits=12,
+            )
+        )
+        session.add(
+            ThesisSupervisor(
+                thesis_id=thesis.id,
+                role=ThesisSupervisorRole.ADVISOR.value,
+                teacher_id=owner.id,
+            )
+        )
+        thesis_id = thesis.id
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, other_teacher_email, "Other-Overview-2026!Aa")
+        topics = teacher_client.get("/api/v1/tfe-overview/topics")
+        assert topics.status_code == 200, topics.text
+        items = topics.json()["items"]
+        titles = {item["title"] for item in items}
+        assert "Published overview topic" in titles
+        assert "Assigned overview topic" in titles
+        assert "Confidential overview topic" in titles
+        assert "Draft overview topic" not in titles
+        assert "Pending overview topic" not in titles
+        assigned_item = next(item for item in items if item["title"] == assigned.title)
+        assert assigned_item["assigned_student_name"] == "oversight.student User"
+        assert assigned_item["thesis_status"] == "PENDING_REGISTRAR_INSCRIPTION"
+        confidential_item = next(item for item in items if item["title"] == confidential.title)
+        assert confidential_item["confidentiality_status"] == "APPROVED"
+        assert confidential_item["embargo_until"] is not None
+        assert "abstract" not in confidential_item
+        assert "owner_email" not in confidential_item
+        theses = teacher_client.get("/api/v1/tfe-overview/theses")
+        assert theses.status_code == 403
+
+    vice_client = TestClient(admin.app)
+    with vice_client:
+        login(vice_client, vice_email, "Vice-Overview-2026!Aa")
+        topics = vice_client.get("/api/v1/tfe-overview/topics")
+        assert topics.status_code == 200, topics.text
+        theses = vice_client.get("/api/v1/tfe-overview/theses")
+        assert theses.status_code == 200, theses.text
+        thesis_items = theses.json()["items"]
+        assert len(thesis_items) == 1
+        assert thesis_items[0]["id"] == thesis_id
+        assert thesis_items[0]["student_name"] == "oversight.student User"
+        assert thesis_items[0]["degree_codes"] == ["OV-DEG"]
+        assert thesis_items[0]["supervisors"][0]["role"] == "ADVISOR"
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-Overview-2026!Aa")
+        denied = student_client.get("/api/v1/tfe-overview/topics")
+        assert denied.status_code == 403
+        catalogue = student_client.get("/api/v1/topics")
+        assert catalogue.status_code == 200, catalogue.text
+        published_item = next(
+            item for item in catalogue.json()["items"] if item["id"] == published.id
+        )
+        assert published_item["owner_email"] == owner_email
+        assert published_item["coadvisor"]["email"] == other_teacher_email
+
+    owner_client = TestClient(admin.app)
+    with owner_client:
+        login(owner_client, owner_email, "Owner-Overview-2026!Aa")
+        requests = owner_client.get("/api/v1/topic-requests")
+        assert requests.status_code == 200, requests.text
+        accepted_item = next(
+            item for item in requests.json()["items"] if item["topic_id"] == assigned.id
+        )
+        assert accepted_item["student_email"] == student_email
+        thesis_detail = owner_client.get(f"/api/v1/theses/{thesis_id}")
+        assert thesis_detail.status_code == 200, thesis_detail.text
+        assert thesis_detail.json()["student_email"] == student_email

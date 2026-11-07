@@ -214,6 +214,51 @@ describe("action-first home", () => {
     expect(screen.queryByRole("link", { name: "Review agreement" })).not.toBeInTheDocument();
   });
 
+  it("links a rejected inscription to the cancelled thesis", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/auth/session") return jsonResponse(sessionFor(["STUDENT"]));
+      if (url.pathname === "/api/v1/topic-requests") {
+        return jsonResponse({
+          items: [
+            {
+              ...pendingRequest,
+              thesis_id: "thesis-1",
+              thesis_status: "CANCELLED",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      if (url.pathname === "/api/v1/theses/thesis-1") {
+        return jsonResponse({
+          ...thesis,
+          status: "CANCELLED",
+          registrar_rejection: {
+            reason: "THESIS_DATA_MISMATCH",
+            notes: "The registrar rejected the inscription.",
+            external_reference: "REG-REJECT-1",
+            rejected_at: "2026-11-04T18:00:00Z",
+          },
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderHome();
+
+    expect(await screen.findByRole("heading", { name: "Inscription rejected" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-1",
+    );
+    expect(screen.queryByRole("link", { name: "Explore published topics" })).not.toBeInTheDocument();
+  });
+
   it("guides a student without a thesis to the published catalogue", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);

@@ -3297,6 +3297,7 @@ export interface components {
             modality: components["schemas"]["ThesisModality"];
             /** Registrar Reference */
             registrar_reference: string | null;
+            registrar_rejection?: components["schemas"]["ThesisRegistrarRejectionRead"] | null;
             /** Secondary Area Id */
             secondary_area_id: string | null;
             /** Source Topic Id */
@@ -3319,6 +3320,19 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+        };
+        /** ThesisRegistrarRejectionRead */
+        ThesisRegistrarRejectionRead: {
+            /** External Reference */
+            external_reference: string;
+            /** Notes */
+            notes: string | null;
+            reason: components["schemas"]["RegistrarRejectionReason"];
+            /**
+             * Rejected At
+             * Format: date-time
+             */
+            rejected_at: string;
         };
         /**
          * ThesisStatus
@@ -3553,6 +3567,7 @@ export interface components {
             student_name: string;
             /** Thesis Id */
             thesis_id: string | null;
+            thesis_status?: components["schemas"]["ThesisStatus"] | null;
             /** Topic Id */
             topic_id: string;
             topic_status: components["schemas"]["ThesisTopicStatus"];

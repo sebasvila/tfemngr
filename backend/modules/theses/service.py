@@ -30,6 +30,7 @@ from backend.modules.notifications.workflow import (
 from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree
+from backend.modules.registrar import repository as registrar_repository
 from backend.modules.registrar.service import create_inscription_task_in_transaction
 from backend.modules.theses import repository
 from backend.modules.theses.models import (
@@ -44,6 +45,7 @@ from backend.modules.theses.schemas import (
     ThesisAgreementRead,
     ThesisDegreeRead,
     ThesisRead,
+    ThesisRegistrarRejectionRead,
     ThesisSupervisorRead,
     TopicRequestList,
     TopicRequestRead,
@@ -55,6 +57,7 @@ from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldErr
 from backend.shared.domain import (
     DegreeKind,
     RecordStatus,
+    RegistrarRejectionReason,
     ThesisDegreeKind,
     ThesisModality,
     ThesisStatus,
@@ -144,10 +147,10 @@ class ThesisService:
         if topic is None:
             raise _not_found("The topic does not exist.")
         degree = repository.degree_by_id(session, request.degree_id)
-        thesis = (
-            repository.thesis_for_topic(session, request.topic_id)
-            if request.status == TopicRequestStatus.ACCEPTED.value
-            else None
+        thesis = repository.latest_thesis_for_topic_and_student(
+            session,
+            request.topic_id,
+            request.student_id,
         )
         return TopicRequestRead(
             id=request.id,
@@ -160,6 +163,7 @@ class ThesisService:
             status=TopicRequestStatus(request.status),
             topic_status=ThesisTopicStatus(topic.status),
             thesis_id=thesis.id if thesis is not None else None,
+            thesis_status=ThesisStatus(thesis.status) if thesis is not None else None,
             version=request.version,
             created_at=request.created_at,
             updated_at=request.updated_at,
@@ -196,6 +200,7 @@ class ThesisService:
             )
         agreement = repository.agreement_for_thesis(session, thesis.id)
         student = session.get(Student, thesis.student_id)
+        rejection = registrar_repository.latest_rejection_for_thesis(session, thesis.id)
         return ThesisRead(
             id=thesis.id,
             student_id=thesis.student_id,
@@ -235,6 +240,16 @@ class ThesisService:
                     version=agreement.version,
                 )
                 if agreement is not None
+                else None
+            ),
+            registrar_rejection=(
+                ThesisRegistrarRejectionRead(
+                    reason=RegistrarRejectionReason(rejection.rejection_reason),
+                    notes=rejection.notes,
+                    external_reference=rejection.external_reference,
+                    rejected_at=rejection.applied_at or rejection.created_at,
+                )
+                if rejection is not None and rejection.rejection_reason is not None
                 else None
             ),
             version=thesis.version,

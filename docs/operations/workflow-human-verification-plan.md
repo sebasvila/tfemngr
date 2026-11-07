@@ -385,6 +385,8 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 - The former accepted request returns to **Pending**; all requests are retained.
 - The failed registrar task remains visible with its reason and notes, but the thesis is shown as removed from the active workflow.
 - The admin clerk home and registrar console offer no in-place correction action for this removed thesis; the failed task remains read-only history.
+- The student home and request row link to the cancelled thesis, which shows the rejection reason, registrar notes, reference, and date.
+- The advisor/tutor and co-advisor can open the same cancelled thesis and see the rejection trace.
 - The student, advisor/tutor, co-advisor, and external advisor each receive one rejection email containing the structured reason and clerk details.
 - The clerk actor receives no self-email.
 - The owner can accept the pending request again or another pending request.

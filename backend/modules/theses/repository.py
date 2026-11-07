@@ -158,6 +158,24 @@ def thesis_for_topic(session: Session, topic_id: str) -> Thesis | None:
     )
 
 
+def latest_thesis_for_topic_and_student(
+    session: Session,
+    topic_id: str,
+    student_id: str,
+) -> Thesis | None:
+    """Return the latest thesis, including cancelled tombstones."""
+
+    return session.scalar(
+        select(Thesis)
+        .where(
+            Thesis.source_topic_id == topic_id,
+            Thesis.student_id == student_id,
+        )
+        .order_by(Thesis.created_at.desc(), Thesis.id.desc())
+        .limit(1)
+    )
+
+
 def topic_ids_for_owner(session: Session, owner_teacher_id: str) -> list[str]:
     from backend.modules.topics.models import ThesisTopic
 

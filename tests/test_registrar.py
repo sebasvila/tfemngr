@@ -292,8 +292,41 @@ def test_registrar_rejection_and_access(
         )
         assert payload["variables"]["notes"] == "The registrar rejected the inscription."
 
+    student = TestClient(admin.app)
+    with student:
+        login(student, student_email, "Student-Registrar-2026!Aa")
+        thesis_detail = student.get(f"/api/v1/theses/{thesis_id}")
+        assert thesis_detail.status_code == 200, thesis_detail.text
+        thesis_payload = thesis_detail.json()
+        assert thesis_payload["status"] == "CANCELLED"
+        assert thesis_payload["registrar_rejection"]["reason"] == "THESIS_DATA_MISMATCH"
+        assert thesis_payload["registrar_rejection"]["notes"] == (
+            "The registrar rejected the inscription."
+        )
+        assert thesis_payload["registrar_rejection"]["external_reference"] == "REG-REJECT-1"
+        requests = student.get(
+            "/api/v1/topic-requests",
+            params={"workspace": "STUDENT"},
+        )
+        assert requests.status_code == 200, requests.text
+        request = next(
+            item for item in requests.json()["items"] if item["id"] == accepted_request_id
+        )
+        assert request["status"] == "PENDING"
+        assert request["thesis_id"] == thesis_id
+        assert request["thesis_status"] == "CANCELLED"
+
+    other_student = TestClient(admin.app)
+    with other_student:
+        login(other_student, other_student_email, "Student-Registrar-Other-2026!Aa")
+        blocked = other_student.get(f"/api/v1/theses/{thesis_id}")
+        assert blocked.status_code == 403
+
     teacher = TestClient(admin.app)
     with teacher:
         login(teacher, teacher_email, "Teacher-Registrar-2026!Aa")
+        thesis_detail = teacher.get(f"/api/v1/theses/{thesis_id}")
+        assert thesis_detail.status_code == 200, thesis_detail.text
+        assert thesis_detail.json()["registrar_rejection"]["reason"] == "THESIS_DATA_MISMATCH"
         forbidden = teacher.get("/api/v1/registrar/tasks")
         assert forbidden.status_code == 403

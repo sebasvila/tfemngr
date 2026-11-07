@@ -19,6 +19,7 @@ from backend.modules.theses.models import (
 from backend.modules.topics.models import ConfidentialityRequest
 from backend.shared.domain import (
     ConfidentialityStatus,
+    RegistrarEventType,
     RegistrarTaskStatus,
     RegistrarTaskType,
     ThesisDegreeKind,
@@ -68,6 +69,23 @@ def list_events_for_task(session: Session, task_id: str) -> list[RegistrarEvent]
             .where(RegistrarEvent.task_id == task_id)
             .order_by(RegistrarEvent.created_at, RegistrarEvent.id)
         ).all()
+    )
+
+
+def latest_rejection_for_thesis(
+    session: Session,
+    thesis_id: str,
+) -> RegistrarEvent | None:
+    """Return the latest registrar rejection recorded for a thesis."""
+
+    return session.scalar(
+        select(RegistrarEvent)
+        .where(
+            RegistrarEvent.thesis_id == thesis_id,
+            RegistrarEvent.event_type == RegistrarEventType.THESIS_INSCRIPTION_REJECTED.value,
+        )
+        .order_by(RegistrarEvent.created_at.desc(), RegistrarEvent.id.desc())
+        .limit(1)
     )
 
 

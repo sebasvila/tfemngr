@@ -8,6 +8,7 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 from backend.shared.domain import (
+    RegistrarRejectionReason,
     ThesisDegreeKind,
     ThesisModality,
     ThesisStatus,
@@ -35,6 +36,7 @@ class TopicRequestRead(BaseModel):
     status: TopicRequestStatus
     topic_status: ThesisTopicStatus
     thesis_id: str | None
+    thesis_status: ThesisStatus | None = None
     version: int
     created_at: datetime
     updated_at: datetime
@@ -76,6 +78,13 @@ class ThesisAgreementRead(BaseModel):
     version: int
 
 
+class ThesisRegistrarRejectionRead(BaseModel):
+    reason: RegistrarRejectionReason
+    notes: str | None
+    external_reference: str
+    rejected_at: datetime
+
+
 class ThesisRead(BaseModel):
     id: str
     student_id: str
@@ -94,6 +103,7 @@ class ThesisRead(BaseModel):
     degrees: list[ThesisDegreeRead]
     supervisors: list[ThesisSupervisorRead]
     agreement: ThesisAgreementRead | None
+    registrar_rejection: ThesisRegistrarRejectionRead | None = None
     version: int
     created_at: datetime
     updated_at: datetime

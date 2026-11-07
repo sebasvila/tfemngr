@@ -130,6 +130,11 @@ export function RequestsPage() {
                   {request.status === "PENDING" && request.topic_status === "ASSIGNED" ? (
                     <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
                   ) : null}
+                  {request.thesis_status === "CANCELLED" ? (
+                    <span className="cell-subtitle">
+                      {t("tfe.requests.registrarRejected")}
+                    </span>
+                  ) : null}
                 </td>
                 <td data-label={t("common.actions")}>
                   <div className="row-actions">
@@ -167,7 +172,9 @@ export function RequestsPage() {
                     ) : null}
                     {request.thesis_id ? (
                       <Link className="button button-small button-secondary" to={`/theses/${request.thesis_id}`}>
-                        {t("tfe.student.openThesis")}
+                        {request.thesis_status === "CANCELLED"
+                          ? t("tfe.requests.viewRejectedThesis")
+                          : t("tfe.student.openThesis")}
                       </Link>
                     ) : null}
                   </div>

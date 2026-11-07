@@ -155,13 +155,15 @@ export function HomePage() {
         }),
       ),
   });
-  const studentAcceptedRequest = studentRequestsQuery.data?.items.find(
-    (request) => request.status === "ACCEPTED" && request.thesis_id !== null,
-  );
-  const studentPendingRequest = studentRequestsQuery.data?.items.find(
+  const studentRequests = studentRequestsQuery.data?.items ?? [];
+  const studentThesisRequest =
+    studentRequests.find(
+      (request) => request.status === "ACCEPTED" && request.thesis_id !== null,
+    ) ?? studentRequests.find((request) => request.thesis_id !== null);
+  const studentPendingRequest = studentRequests.find(
     (request) => request.status === "PENDING",
   );
-  const studentThesisId = studentAcceptedRequest?.thesis_id ?? "";
+  const studentThesisId = studentThesisRequest?.thesis_id ?? "";
   const studentThesisQuery = useQuery({
     queryKey: ["tfe", "thesis", studentThesisId],
     enabled: Boolean(user && hasStudent && studentThesisId),
@@ -376,6 +378,18 @@ export function HomePage() {
         };
       }
       if (studentThesis.status === "CANCELLED") {
+        if (studentThesis.registrar_rejection) {
+          return {
+            tone: "pending",
+            titleKey: "home.student.registrarRejectedTitle",
+            bodyKey: "home.student.registrarRejectedBody",
+            bodyVars: { title },
+            actionKey: "home.student.viewThesis",
+            actionHref: `/theses/${studentThesis.id}`,
+            actionSecondary: true,
+            icon: "clock",
+          };
+        }
         return {
           tone: "neutral",
           titleKey: "home.student.cancelledTitle",

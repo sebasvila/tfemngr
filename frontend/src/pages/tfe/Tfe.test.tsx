@@ -512,6 +512,53 @@ describe("TFE workspace screens", () => {
     expect(screen.queryByRole("link", { name: "Back to topics" })).not.toBeInTheDocument();
   });
 
+  it("links a pending request to its rejected thesis", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-pending",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "PENDING",
+              topic_status: "OPEN",
+              thesis_id: "thesis-1",
+              thesis_status: "CANCELLED",
+              version: 1,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByText(
+        "Previous inscription rejected; the topic is published again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View rejected thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-1",
+    );
+  });
+
   it("lets a student withdraw a pending request", async () => {
     let withdrawn = false;
     const requestItem = {
@@ -824,6 +871,38 @@ describe("thesis agreement screen", () => {
     expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject thesis" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Withdraw acceptance" })).not.toBeInTheDocument();
+  });
+
+  it("shows the registrar rejection on the cancelled thesis", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse({
+          ...thesis,
+          status: "CANCELLED",
+          registrar_rejection: {
+            reason: "THESIS_DATA_MISMATCH",
+            notes: "The registrar rejected the inscription.",
+            external_reference: "REG-REJECT-1",
+            rejected_at: "2026-11-04T12:00:00Z",
+          },
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Registrar rejection" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Thesis data mismatch")).toBeInTheDocument();
+    expect(screen.getByText("The registrar rejected the inscription.")).toBeInTheDocument();
+    expect(screen.getByText("REG-REJECT-1")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
   });
 
   it("does not offer acceptance while the Registrar's Office confirmation is pending", async () => {

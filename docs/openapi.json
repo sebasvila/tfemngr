@@ -5335,6 +5335,16 @@
             ],
             "title": "Registrar Reference"
           },
+          "registrar_rejection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisRegistrarRejectionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "secondary_area_id": {
             "anyOf": [
               {
@@ -5409,6 +5419,41 @@
           "updated_at"
         ],
         "title": "ThesisRead",
+        "type": "object"
+      },
+      "ThesisRegistrarRejectionRead": {
+        "properties": {
+          "external_reference": {
+            "title": "External Reference",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/RegistrarRejectionReason"
+          },
+          "rejected_at": {
+            "format": "date-time",
+            "title": "Rejected At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "notes",
+          "external_reference",
+          "rejected_at"
+        ],
+        "title": "ThesisRegistrarRejectionRead",
         "type": "object"
       },
       "ThesisStatus": {
@@ -6145,6 +6190,16 @@
               }
             ],
             "title": "Thesis Id"
+          },
+          "thesis_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "topic_id": {
             "title": "Topic Id",

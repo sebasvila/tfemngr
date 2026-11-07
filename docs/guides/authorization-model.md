@@ -212,7 +212,7 @@ The legacy account endpoints remain available alongside the person-centric direc
 | Open/disable/confidentiality request | `TOPIC_WRITE` or `CONFIDENTIALITY_REQUEST`; only the owner for open/disable. |
 | `GET /api/v1/topic-requests` | `TOPIC_READ`; students see their own requests, teachers only requests for owned topics, vice-dean/clerk operational read, superuser all. |
 | Accept/reject request | `TOPIC_DECIDE`; only the topic owner; acceptance transactionally creates the thesis. |
-| Thesis read/acceptance | `THESIS_READ`/`THESIS_ACCEPT`; student owner, advisor/tutor, operational readers, or superuser; co-advisors read only and cannot accept. |
+| Thesis read/acceptance | `THESIS_READ`/`THESIS_ACCEPT`; student owner, advisor/tutor, operational readers, or superuser; co-advisors read only and cannot accept. A registrar-rejected thesis stays readable to those actors so the denial reason and registrar details remain visible. |
 | Confidentiality queue/decision | `CONFIDENTIALITY_DECIDE`; vice-dean and superuser. |
 | Registrar console | `REGISTRAR_TASK_READ`/`REGISTRAR_TASK_COMPLETE`; both clerk roles complete normal tasks. A rejected inscription is restarted from the topic, not corrected in place. |
 | Topic inactivity settings | `FOUNDATION_SETTINGS_READ` for superuser/clerk admin; `FOUNDATION_SETTINGS_WRITE` for superuser only. |

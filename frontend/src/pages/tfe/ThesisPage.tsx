@@ -131,7 +131,7 @@ export function ThesisPage() {
   if (!thesis) {
     return <p className="empty-state">{t("tfe.thesis.notFound")}</p>;
   }
-  const noteKey = THESIS_NOTES[thesis.status];
+  const noteKey = thesis.registrar_rejection ? undefined : THESIS_NOTES[thesis.status];
   const approver = thesis.supervisors.find(
     (supervisor) => supervisor.role === "ADVISOR" || supervisor.role === "TUTOR",
   );
@@ -212,6 +212,46 @@ export function ThesisPage() {
           </Link>
         </div>
       </section>
+
+      {thesis.registrar_rejection ? (
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("tfe.thesis.kicker")}</p>
+              <h2>{t("tfe.thesis.registrarRejectionTitle")}</h2>
+            </div>
+          </div>
+          <p className="panel-note">{t("tfe.thesis.registrarRejectionBody")}</p>
+          <dl className="facts">
+            <div>
+              <dt>{t("tfe.thesis.registrarRejectionReason")}</dt>
+              <dd>
+                {t(
+                  `tfe.registrar.reason.${thesis.registrar_rejection.reason}` as never,
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{t("tfe.thesis.registrarRejectionDate")}</dt>
+              <dd>
+                {formatSchoolDateTime(thesis.registrar_rejection.rejected_at, locale)}
+              </dd>
+            </div>
+            <div>
+              <dt>{t("tfe.thesis.registrarReference")}</dt>
+              <dd>
+                <code>{thesis.registrar_rejection.external_reference}</code>
+              </dd>
+            </div>
+            {thesis.registrar_rejection.notes ? (
+              <div>
+                <dt>{t("tfe.thesis.registrarRejectionNotes")}</dt>
+                <dd>{thesis.registrar_rejection.notes}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
+      ) : null}
 
       <section className="panel">
         <div className="panel-heading">

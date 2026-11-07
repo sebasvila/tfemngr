@@ -201,6 +201,7 @@ class ThesisService:
         agreement = repository.agreement_for_thesis(session, thesis.id)
         student = session.get(Student, thesis.student_id)
         rejection = registrar_repository.latest_rejection_for_thesis(session, thesis.id)
+        confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
         return ThesisRead(
             id=thesis.id,
             student_id=thesis.student_id,
@@ -240,6 +241,11 @@ class ThesisService:
                     version=agreement.version,
                 )
                 if agreement is not None
+                else None
+            ),
+            registrar_confirmed_at=(
+                confirmation.applied_at or confirmation.created_at
+                if confirmation is not None
                 else None
             ),
             registrar_rejection=(

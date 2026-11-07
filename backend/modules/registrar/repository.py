@@ -89,6 +89,23 @@ def latest_rejection_for_thesis(
     )
 
 
+def latest_confirmation_for_thesis(
+    session: Session,
+    thesis_id: str,
+) -> RegistrarEvent | None:
+    """Return the latest registrar confirmation recorded for a thesis."""
+
+    return session.scalar(
+        select(RegistrarEvent)
+        .where(
+            RegistrarEvent.thesis_id == thesis_id,
+            RegistrarEvent.event_type == RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED.value,
+        )
+        .order_by(RegistrarEvent.created_at.desc(), RegistrarEvent.id.desc())
+        .limit(1)
+    )
+
+
 def list_tasks(
     session: Session,
     *,

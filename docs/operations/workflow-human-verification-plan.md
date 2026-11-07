@@ -289,6 +289,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 - The student is the only party who performs a separate agreement acceptance.
 - After student acceptance, status is pending Registrar’s Office and the home action disappears.
 - The registrar confirmation produces the inscribed state and notifications to the student and owner, excluding the clerk actor.
+- The thesis page shows the abstract in its metadata block and, after confirmation, the inscription date and academic record reference.
 - The topic remains assigned to the inscribed thesis.
 - The student cannot request another topic while the thesis is active.
 

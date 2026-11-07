@@ -103,6 +103,7 @@ class ThesisRead(BaseModel):
     degrees: list[ThesisDegreeRead]
     supervisors: list[ThesisSupervisorRead]
     agreement: ThesisAgreementRead | None
+    registrar_confirmed_at: datetime | None = None
     registrar_rejection: ThesisRegistrarRejectionRead | None = None
     version: int
     created_at: datetime

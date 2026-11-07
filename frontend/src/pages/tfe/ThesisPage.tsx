@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { MarkdownText } from "../../components/MarkdownText";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
@@ -153,7 +154,6 @@ export function ThesisPage() {
           <div>
             <p className="panel-kicker">{t("tfe.thesis.kicker")}</p>
             <h2>{thesis.title}</h2>
-            <p className="panel-note-copy">{t("tfe.thesis.lede")}</p>
           </div>
           <StatusBadge status={thesis.status} />
         </div>
@@ -185,6 +185,18 @@ export function ThesisPage() {
               </dd>
             </div>
           ) : null}
+          {thesis.registrar_confirmed_at ? (
+            <div>
+              <dt>{t("tfe.thesis.registrarDate")}</dt>
+              <dd>{formatSchoolDateTime(thesis.registrar_confirmed_at, locale)}</dd>
+            </div>
+          ) : null}
+          <div className="fact-block">
+            <dt>{t("tfe.thesis.abstract")}</dt>
+            <dd>
+              <MarkdownText source={thesis.abstract} className="markdown-body" />
+            </dd>
+          </div>
         </dl>
         <div className="link-row">
           {studentCanAccept ? (

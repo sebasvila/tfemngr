@@ -638,6 +638,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .status-badge-pending { border-color: #dcc78e; background: var(--pending-bg); color: var(--pending); }
 .status-badge-neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
 .facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: .62rem 0; border-top: 1px solid var(--line); }
+.facts .fact-block { display: grid; gap: .4rem; }
+.facts .fact-block dd { text-align: left; }
 .facts dt { color: var(--muted); font-size: .73rem; font-weight: 600; }
 .facts dd { margin: 0; text-align: right; font-size: .78rem; font-weight: 650; }
 .panel-footnote { margin: auto 0 0; padding-top: 14px; color: var(--muted); font-size: .72rem; }

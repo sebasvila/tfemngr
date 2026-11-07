@@ -5324,6 +5324,18 @@
           "modality": {
             "$ref": "#/components/schemas/ThesisModality"
           },
+          "registrar_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registrar Confirmed At"
+          },
           "registrar_reference": {
             "anyOf": [
               {

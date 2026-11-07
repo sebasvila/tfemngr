@@ -299,6 +299,7 @@ def test_registrar_rejection_and_access(
         assert thesis_detail.status_code == 200, thesis_detail.text
         thesis_payload = thesis_detail.json()
         assert thesis_payload["status"] == "CANCELLED"
+        assert thesis_payload["registrar_confirmed_at"] is None
         assert thesis_payload["registrar_rejection"]["reason"] == "THESIS_DATA_MISMATCH"
         assert thesis_payload["registrar_rejection"]["notes"] == (
             "The registrar rejected the inscription."

@@ -3295,6 +3295,8 @@ export interface components {
             /** Main Area Id */
             main_area_id: string;
             modality: components["schemas"]["ThesisModality"];
+            /** Registrar Confirmed At */
+            registrar_confirmed_at?: string | null;
             /** Registrar Reference */
             registrar_reference: string | null;
             registrar_rejection?: components["schemas"]["ThesisRegistrarRejectionRead"] | null;

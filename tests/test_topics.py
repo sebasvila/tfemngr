@@ -396,6 +396,7 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert inscribed.status_code == 200, inscribed.text
         assert inscribed.json()["status"] == "INSCRIBED"
         assert inscribed.json()["registrar_reference"] == "REG-INSC-1"
+        assert inscribed.json()["registrar_confirmed_at"] is not None
 
     with database.read_session() as session:
         events = [

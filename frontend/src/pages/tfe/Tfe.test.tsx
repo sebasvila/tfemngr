@@ -476,7 +476,12 @@ describe("TFE workspace screens", () => {
         });
       }
       if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
-        return jsonResponse({ ...thesis, status: "INSCRIBED" });
+        return jsonResponse({
+          ...thesis,
+          status: "INSCRIBED",
+          registrar_reference: "REG-INSC-1",
+          registrar_confirmed_at: "2026-11-05T10:00:00Z",
+        });
       }
       return jsonResponse({}, 404);
     });
@@ -487,6 +492,8 @@ describe("TFE workspace screens", () => {
     expect(
       await screen.findByText("The Registrar's Office confirmed the inscription."),
     ).toBeInTheDocument();
+    expect(screen.getByText("Inscription date")).toBeInTheDocument();
+    expect(screen.getByText("REG-INSC-1")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
@@ -832,6 +839,12 @@ describe("thesis agreement screen", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
+    expect(screen.getByText("A topic about reliable systems.")).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "The thesis is created from the assigned topic and keeps its own snapshot.",
+      ),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText(
         "The advisor or tutor has already accepted the agreement. The student must accept it to request inscription.",

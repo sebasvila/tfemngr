@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../../api/client";
@@ -14,8 +14,101 @@ import { ResourceTable } from "../foundation/shared";
 
 type TopicRequest = components["schemas"]["TopicRequestRead"];
 
+const REQUEST_ORDER: Record<TopicRequest["status"], number> = {
+  ACCEPTED: 0,
+  PENDING: 1,
+  REJECTED: 2,
+  CANCELLED: 3,
+};
+
+type TopicGroup = {
+  topicId: string;
+  topicTitle: string;
+  topicStatus: TopicRequest["topic_status"];
+  requests: TopicRequest[];
+  latest: string;
+};
+
 function isTeacherRole(roles: string[]): boolean {
   return roles.includes("TEACHER");
+}
+
+function groupRequests(requests: TopicRequest[]): TopicGroup[] {
+  const groups = new Map<string, TopicGroup>();
+  for (const request of requests) {
+    const existing = groups.get(request.topic_id);
+    if (existing) {
+      existing.requests.push(request);
+      if (request.updated_at > existing.latest) {
+        existing.latest = request.updated_at;
+      }
+    } else {
+      groups.set(request.topic_id, {
+        topicId: request.topic_id,
+        topicTitle: request.topic_title,
+        topicStatus: request.topic_status,
+        requests: [request],
+        latest: request.updated_at,
+      });
+    }
+  }
+  return Array.from(groups.values())
+    .map((group) => ({
+      ...group,
+      requests: [...group.requests].sort(
+        (left, right) =>
+          REQUEST_ORDER[left.status] - REQUEST_ORDER[right.status] ||
+          right.updated_at.localeCompare(left.updated_at),
+      ),
+    }))
+    .sort((left, right) => {
+      const priority = (group: TopicGroup) => {
+        const hasPending = group.requests.some((request) => request.status === "PENDING");
+        const hasThesis = group.requests.some((request) => request.thesis_id !== null);
+        if (hasPending && group.topicStatus === "OPEN") return 0;
+        if (group.topicStatus === "ASSIGNED" || hasThesis) return 1;
+        return 2;
+      };
+      return priority(left) - priority(right) || right.latest.localeCompare(left.latest);
+    });
+}
+
+function ThesisCell({
+  request,
+  studentView,
+}: {
+  request: TopicRequest;
+  studentView: boolean;
+}) {
+  const { t } = useI18n();
+  if (!request.thesis_id || !request.thesis_status) {
+    return <span className="muted">{t("tfe.requests.noThesis")}</span>;
+  }
+  if (request.thesis_status === "DRAFT") {
+    return (
+      <>
+        <span className="status-badge status-badge-pending">
+          {studentView
+            ? t("tfe.requests.thesisAwaitingYou")
+            : t("tfe.requests.thesisAwaitingStudent")}
+        </span>
+        {studentView ? (
+          <span className="cell-subtitle">{t("tfe.requests.thesisDraftReady")}</span>
+        ) : null}
+      </>
+    );
+  }
+  if (request.thesis_registrar_rejection) {
+    return (
+      <>
+        <span className="status-badge status-badge-error">
+          {t("tfe.requests.thesisRejected")}
+        </span>
+        <span className="cell-subtitle">{t("tfe.requests.registrarRejected")}</span>
+      </>
+    );
+  }
+  return <StatusBadge status={request.thesis_status} />;
 }
 
 export function RequestsPage() {
@@ -25,7 +118,10 @@ export function RequestsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const teacher = session ? isTeacherRole(session.user.roles) : false;
+  const roles = session?.user.roles ?? [];
+  const isTeacher = session ? isTeacherRole(roles) : false;
+  const isStudent = roles.includes("STUDENT");
+  const teacherView = isTeacher || !isStudent;
 
   const requestsQuery = useQuery({
     queryKey: ["tfe", "requests"],
@@ -40,7 +136,23 @@ export function RequestsPage() {
   const studentHasActiveRequest = requests.some(
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",
   );
-  const canBrowseTopics = teacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
+  const canBrowseTopics = isTeacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
+  const requestGroups = teacherView ? groupRequests(requests) : [];
+  const headers = teacherView
+    ? [
+        t("tfe.requests.student"),
+        t("tfe.requests.degree"),
+        t("tfe.requests.request"),
+        t("tfe.requests.thesis"),
+        t("common.actions"),
+      ]
+    : [
+        t("tfe.requests.topic"),
+        t("tfe.requests.degree"),
+        t("tfe.requests.request"),
+        t("tfe.requests.thesis"),
+        t("common.actions"),
+      ];
 
   async function decide(request: TopicRequest, decision: "accept" | "reject") {
     setBusyId(request.id);
@@ -84,15 +196,91 @@ export function RequestsPage() {
     }
   }
 
+  function renderRequestRow(request: TopicRequest) {
+    const assignedOther =
+      request.status === "PENDING" && request.topic_status === "ASSIGNED";
+    return (
+      <tr key={request.id}>
+        {teacherView ? (
+          <td data-label={t("tfe.requests.student")}>
+            <strong>{request.student_name}</strong>
+          </td>
+        ) : (
+          <td data-label={t("tfe.requests.topic")}>
+            <strong>{request.topic_title}</strong>
+          </td>
+        )}
+        <td data-label={t("tfe.requests.degree")}>{request.degree_code}</td>
+        <td data-label={t("tfe.requests.request")}>
+          <StatusBadge status={request.status} />
+          {assignedOther ? (
+            <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
+          ) : null}
+        </td>
+        <td data-label={t("tfe.requests.thesis")}>
+          <ThesisCell request={request} studentView={!teacherView} />
+        </td>
+        <td data-label={t("common.actions")}>
+          <div className="row-actions">
+            {isTeacher && request.status === "PENDING" ? (
+              <>
+                {request.topic_status === "OPEN" ? (
+                  <button
+                    className="button button-small"
+                    type="button"
+                    disabled={busyId === request.id}
+                    onClick={() => void decide(request, "accept")}
+                  >
+                    {t("tfe.action.accept")}
+                  </button>
+                ) : null}
+                <button
+                  className="button button-small button-danger"
+                  type="button"
+                  disabled={busyId === request.id}
+                  onClick={() => void decide(request, "reject")}
+                >
+                  {t("tfe.action.reject")}
+                </button>
+              </>
+            ) : null}
+            {!teacherView && request.status === "PENDING" ? (
+              <button
+                className="button button-small button-secondary"
+                type="button"
+                disabled={busyId === request.id}
+                onClick={() => void withdraw(request)}
+              >
+                {t("tfe.requests.withdraw")}
+              </button>
+            ) : null}
+            {request.thesis_id ? (
+              <Link
+                className="button button-small button-secondary"
+                to={`/theses/${request.thesis_id}`}
+              >
+                {request.thesis_status === "DRAFT"
+                  ? t("tfe.requests.reviewThesis")
+                  : request.thesis_registrar_rejection
+                    ? t("tfe.requests.viewRejectedThesis")
+                    : t("tfe.student.openThesis")}
+              </Link>
+            ) : null}
+          </div>
+        </td>
+      </tr>
+    );
+  }
+
   return (
     <div className="page-stack">
       <section className="panel">
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.requests.kicker")}</p>
-            <h2>{teacher ? t("tfe.requests.teacherTitle") : t("tfe.requests.studentTitle")}</h2>
+            <h2>{isTeacher ? t("tfe.requests.teacherTitle") : t("tfe.requests.studentTitle")}</h2>
             <p className="panel-note-copy">
-              {teacher ? t("tfe.requests.teacherLede") : t("tfe.requests.studentLede")}
+              {isTeacher ? t("tfe.requests.teacherLede") : t("tfe.requests.studentLede")}
             </p>
           </div>
           {canBrowseTopics ? (
@@ -109,80 +297,29 @@ export function RequestsPage() {
           <p className="empty-state">{t("tfe.requests.empty")}</p>
         ) : null}
         {requests.length > 0 ? (
-          <ResourceTable
-            headers={[
-              t("tfe.requests.topic"),
-              ...(teacher ? [t("tfe.requests.student")] : []),
-              t("tfe.requests.degree"),
-              t("common.status"),
-              t("common.actions"),
-            ]}
-          >
-            {requests.map((request) => (
-              <tr key={request.id}>
-                <td data-label={t("tfe.requests.topic")}>
-                  <strong>{request.topic_title}</strong>
-                </td>
-                {teacher ? (
-                  <td data-label={t("tfe.requests.student")}>{request.student_name}</td>
-                ) : null}
-                <td data-label={t("tfe.requests.degree")}>{request.degree_code}</td>
-                <td data-label={t("common.status")}>
-                  <StatusBadge status={request.status} />
-                  {request.status === "PENDING" && request.topic_status === "ASSIGNED" ? (
-                    <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
-                  ) : null}
-                  {request.thesis_status === "CANCELLED" ? (
-                    <span className="cell-subtitle">
-                      {t("tfe.requests.registrarRejected")}
-                    </span>
-                  ) : null}
-                </td>
-                <td data-label={t("common.actions")}>
-                  <div className="row-actions">
-                    {teacher && request.status === "PENDING" ? (
-                      <>
-                        {request.topic_status === "OPEN" ? (
-                          <button
-                            className="button button-small"
-                            type="button"
-                            disabled={busyId === request.id}
-                            onClick={() => void decide(request, "accept")}
-                          >
-                            {t("tfe.action.accept")}
-                          </button>
-                        ) : null}
-                        <button
-                          className="button button-small button-danger"
-                          type="button"
-                          disabled={busyId === request.id}
-                          onClick={() => void decide(request, "reject")}
-                        >
-                          {t("tfe.action.reject")}
-                        </button>
-                      </>
-                    ) : null}
-                    {!teacher && request.status === "PENDING" ? (
-                      <button
-                        className="button button-small button-secondary"
-                        type="button"
-                        disabled={busyId === request.id}
-                        onClick={() => void withdraw(request)}
-                      >
-                        {t("tfe.requests.withdraw")}
-                      </button>
-                    ) : null}
-                    {request.thesis_id ? (
-                      <Link className="button button-small button-secondary" to={`/theses/${request.thesis_id}`}>
-                        {request.thesis_status === "CANCELLED"
-                          ? t("tfe.requests.viewRejectedThesis")
-                          : t("tfe.student.openThesis")}
-                      </Link>
-                    ) : null}
-                  </div>
-                </td>
-              </tr>
-            ))}
+          <ResourceTable headers={headers}>
+            {teacherView
+              ? requestGroups.map((group) => (
+                  <Fragment key={group.topicId}>
+                    <tr className="request-topic-row">
+                      <th colSpan={headers.length} scope="colgroup">
+                        <div className="request-topic-heading">
+                          <strong>{group.topicTitle}</strong>
+                          <div className="request-topic-meta">
+                            <StatusBadge status={group.topicStatus} />
+                            <span className="muted">
+                              {t("tfe.requests.requestCount", {
+                                count: group.requests.length,
+                              })}
+                            </span>
+                          </div>
+                        </div>
+                      </th>
+                    </tr>
+                    {group.requests.map(renderRequestRow)}
+                  </Fragment>
+                ))
+              : requests.map(renderRequestRow)}
           </ResourceTable>
         ) : null}
       </section>

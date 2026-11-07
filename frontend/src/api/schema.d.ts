@@ -3571,6 +3571,11 @@ export interface components {
             student_name: string;
             /** Thesis Id */
             thesis_id: string | null;
+            /**
+             * Thesis Registrar Rejection
+             * @default false
+             */
+            thesis_registrar_rejection: boolean;
             thesis_status?: components["schemas"]["ThesisStatus"] | null;
             /** Topic Id */
             topic_id: string;

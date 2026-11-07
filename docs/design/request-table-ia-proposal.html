@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Request table IA proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 920px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 72px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
+      h4 { margin-bottom: 4px; font-size: 17px; line-height: 1.15; }
+      p { color: var(--muted); }
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 62px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .55fr); gap: 44px; align-items: end; padding-bottom: 52px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 740px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+      .section { padding: 46px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
+      .section-head p { max-width: 600px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+      .finding { min-height: 205px; padding: 17px 17px 16px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .finding-index { color: var(--clay); font-family: var(--mono); font-size: 10px; }
+      .finding h3 { margin: 17px 0 8px; font-size: 18px; }
+      .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
+      .preview-shell { margin-top: 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .preview-toolbar h3 { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .preview-toolbar p { margin: 3px 0 0; font-size: 12px; }
+      .preview-body { padding: 18px; background: var(--paper); overflow: auto; }
+      .app-frame { display: grid; grid-template-columns: 178px minmax(0, 1fr); min-width: 760px; overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 7px; background: var(--paper); box-shadow: var(--soft-shadow); }
+      .mini-rail { display: flex; min-height: 560px; flex-direction: column; padding: 17px 11px 13px; background: var(--ink); color: var(--surface); }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 24px; color: var(--surface); font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 26px; height: 26px; object-fit: contain; }
+      .mini-brand small { display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav span { min-height: 30px; padding: 7px 8px; border-radius: 4px; color: #c7d3d2; font-size: 10px; font-weight: 600; }
+      .mini-nav span.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .mini-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid rgb(255 253 248 / 12%); color: #c7d3d2; font-size: 9px; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; padding: 0 20px; border-top: 2px solid #0077c8; border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%); color: var(--muted); font-size: 10px; }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-page { padding: 23px 22px 25px; }
+      .mini-page-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 17px; }
+      .mini-page-title h3 { margin: 0; font-size: 29px; }
+      .mini-kicker { margin: 0 0 4px; color: var(--clay); font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .mini-page-title p { margin: 5px 0 0; max-width: 370px; font-size: 11px; line-height: 1.5; }
+      .mini-card { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .queue-summary { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 11px; }
+      .summary-chip { display: inline-flex; align-items: center; min-height: 25px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink-3); font-size: 10px; font-weight: 650; }
+      .summary-chip.pending { border-color: #dcc78e; background: var(--amber-soft); color: var(--amber); }
+      .request-table { width: 100%; border-collapse: collapse; font-size: 11px; line-height: 1.4; }
+      .request-table th, .request-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .request-table thead th { color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+      .request-table tbody tr:last-child td { border-bottom: 0; }
+      .request-table .topic-row th { padding: 10px; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .request-table .topic-row:first-child th { border-top: 0; }
+      .topic-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; }
+      .topic-head strong { color: var(--ink); font-family: var(--serif); font-size: 16px; letter-spacing: -.02em; }
+      .topic-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+      .muted { color: var(--muted); }
+      .cell-title { display: block; color: var(--ink); font-weight: 700; }
+      .cell-subtitle { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+      .status-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; font-size: 10px; font-weight: 650; line-height: 1.15; white-space: nowrap; }
+      .status-ok { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
+      .status-pending { border-color: #dcc78e; background: var(--amber-soft); color: var(--amber); }
+      .status-neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+      .status-danger { border-color: #d9aab1; background: var(--danger-soft); color: var(--danger); }
+      .row-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 0 9px; border: 1px solid transparent; border-radius: 4px; background: var(--accent); color: #fff; font: inherit; font-size: 10px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.danger { border-color: #d9aab1; background: transparent; color: var(--danger); }
+      .preview-caption { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 11px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+      .preview-caption span { display: inline-flex; align-items: center; gap: 5px; }
+      .preview-caption strong { color: var(--ink-3); }
+      .policy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .policy-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .policy-card.recommended { border-color: #8bb8d8; box-shadow: inset 0 3px 0 var(--accent); }
+      .policy-label { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .policy-label.recommended-label { color: var(--ok); }
+      .policy-card h3 { font-size: 19px; }
+      .policy-card p { margin-bottom: 12px; font-size: 12px; line-height: 1.6; }
+      .policy-card ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+      .policy-card li + li { margin-top: 5px; }
+      .implementation { display: grid; grid-template-columns: .9fr 1.1fr; gap: 14px; }
+      .code-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--ink); }
+      .code-card h3 { color: var(--surface); font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .code-card p { color: #b5c3c2; font-size: 12px; }
+      .code-card pre { overflow: auto; margin: 12px 0 0; padding: 13px; border: 1px solid rgb(255 253 248 / 14%); border-radius: 4px; background: rgb(255 253 248 / 6%); color: #e3ecea; font-family: var(--mono); font-size: 10px; line-height: 1.6; }
+      .checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .checks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
+      .checks strong { color: var(--ink); }
+      .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+      @media (max-width: 1100px) {
+        .findings, .policy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .implementation { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 28px, 720px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .findings, .policy-grid { grid-template-columns: 1fr; }
+        .finding { min-height: 0; }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .preview-body { padding: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>
+            OficinaTFE
+            <small>UPC Manresa</small>
+          </span>
+        </div>
+        <span class="proposal-pill"><i></i> Design proposal · new artifact</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Requests page · information architecture</p>
+            <h1>Competing requests need one topic context; students need one thesis state.</h1>
+            <p class="lede">
+              The teacher inbox is a flat list, so the same topic appears once per
+              requester and the competition is hard to read. The student table is
+              request-centric, so a draft thesis waiting for student acceptance looks
+              like an ordinary accepted request.
+            </p>
+            <span class="decision">Proposal for review · no production code changed</span>
+          </div>
+          <aside class="hero-note">
+            <strong>Proposed outcome</strong>
+            <p>
+              Group teacher requests under a topic header row. Keep one request per
+              row inside the group. In the student table, add an explicit thesis-state
+              cell and action instead of mixing a second table into the page.
+            </p>
+          </aside>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">01 · Current problem</p>
+              <h2>Two different questions are mixed into one flat table.</h2>
+            </div>
+            <p>
+              The teacher needs to compare requests for the same topic. The student
+              needs to know whether the next action is on the request or on the thesis.
+            </p>
+          </div>
+          <div class="findings">
+            <article class="finding">
+              <span class="finding-index">01</span>
+              <h3>Repeated topic context</h3>
+              <p>
+                Three requests for the same topic produce three identical topic titles.
+                The table makes it look like three unrelated decisions.
+              </p>
+            </article>
+            <article class="finding">
+              <span class="finding-index">02</span>
+              <h3>Competition is invisible</h3>
+              <p>
+                The accepted student and the pending competitors are not visually
+                related. The topic status alone does not explain why other students
+                remain pending.
+              </p>
+            </article>
+            <article class="finding">
+              <span class="finding-index">03</span>
+              <h3>Draft acceptance is buried</h3>
+              <p>
+                A draft thesis waiting for the student looks like an accepted request
+                with a generic “Open thesis” link. The required action is not named.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">02 · Teacher request inbox</p>
+              <h2>Group by topic, then list the competing requests.</h2>
+            </div>
+            <p>
+              The topic is the decision context. It gets one header row with status,
+              offered degree, and request count. Each request remains its own row so
+              per-student actions stay unambiguous.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Teacher view · grouped request table</h3>
+                <p>Topic header rows; request rows stay individual and actionable.</p>
+              </div>
+              <span class="status-badge status-neutral">Static preview</span>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Home</span>
+                    <span>TFE</span>
+                    <span class="active">Requests</span>
+                    <span>Security</span>
+                  </nav>
+                  <div class="mini-bottom">Owner Teacher · Teacher</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>TFE</strong> / Requests</span>
+                    <span>English</span>
+                  </div>
+                  <div class="mini-page">
+                    <div class="mini-page-title">
+                      <div>
+                        <p class="mini-kicker">Thesis office</p>
+                        <h3>Request inbox</h3>
+                        <p>Accept or reject requests for the offers you advise or tutor.</p>
+                      </div>
+                    </div>
+                    <div class="queue-summary">
+                      <span class="summary-chip pending">4 pending requests</span>
+                      <span class="summary-chip">2 topics</span>
+                      <span class="summary-chip">1 assigned</span>
+                    </div>
+                    <div class="mini-card">
+                      <table class="request-table">
+                        <thead>
+                          <tr>
+                            <th>Student</th>
+                            <th>Degree</th>
+                            <th>Request</th>
+                            <th>Thesis</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr class="topic-row">
+                            <th colspan="5">
+                              <div class="topic-head">
+                                <strong>Reliable systems</strong>
+                                <div class="topic-meta">
+                                  <span class="status-badge status-pending">Assigned</span>
+                                  <span class="status-badge status-neutral">GINF</span>
+                                  <span class="muted">2 requests</span>
+                                </div>
+                              </div>
+                            </th>
+                          </tr>
+                          <tr>
+                            <td>
+                              <span class="cell-title">Ada Student</span>
+                              <span class="cell-subtitle">Accepted</span>
+                            </td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-ok">Accepted</span></td>
+                            <td>
+                              <span class="status-badge status-pending">Draft</span>
+                              <span class="cell-subtitle">Awaiting student acceptance</span>
+                            </td>
+                            <td><a class="button secondary" href="#">Open thesis</a></td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <span class="cell-title">Bea Student</span>
+                              <span class="cell-subtitle">Request remains pending</span>
+                            </td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-pending">Pending</span></td>
+                            <td><span class="muted">Assigned to another student</span></td>
+                            <td><button class="button danger" type="button">Reject</button></td>
+                          </tr>
+                          <tr class="topic-row">
+                            <th colspan="5">
+                              <div class="topic-head">
+                                <strong>Embedded systems</strong>
+                                <div class="topic-meta">
+                                  <span class="status-badge status-ok">Published</span>
+                                  <span class="status-badge status-neutral">GINF</span>
+                                  <span class="muted">1 request</span>
+                                </div>
+                              </div>
+                            </th>
+                          </tr>
+                          <tr>
+                            <td><span class="cell-title">Cesc Student</span></td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-pending">Pending</span></td>
+                            <td><span class="muted">No thesis yet</span></td>
+                            <td>
+                              <div class="row-actions">
+                                <button class="button" type="button">Accept</button>
+                                <button class="button danger" type="button">Reject</button>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="preview-caption">
+            <span><strong>Group order:</strong> topics with pending actions first, then assigned, then history.</span>
+            <span><strong>Within a group:</strong> accepted, pending, rejected/cancelled.</span>
+            <span><strong>No topic-level accept:</strong> actions stay per request.</span>
+          </p>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">03 · Student “My requests”</p>
+              <h2>Keep the request row, make the thesis state explicit.</h2>
+            </div>
+            <p>
+              Recommended policy: add a thesis-state cell to the existing request row.
+              The request remains the object that created the thesis, and the next
+              action is named directly.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Student view · one row per request</h3>
+                <p>The “Student” column is removed; thesis state is added.</p>
+              </div>
+              <span class="status-badge status-neutral">Static preview</span>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Home</span>
+                    <span>TFE</span>
+                    <span class="active">My requests</span>
+                    <span>Security</span>
+                  </nav>
+                  <div class="mini-bottom">Ada Student · Student</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>TFE</strong> / My requests</span>
+                    <span>English</span>
+                  </div>
+                  <div class="mini-page">
+                    <div class="mini-page-title">
+                      <div>
+                        <p class="mini-kicker">Student workspace</p>
+                        <h3>My requests</h3>
+                        <p>Follow the advisor’s decision and open the thesis when it is created.</p>
+                      </div>
+                    </div>
+                    <div class="mini-card">
+                      <table class="request-table">
+                        <thead>
+                          <tr>
+                            <th>Offer</th>
+                            <th>Degree</th>
+                            <th>Request</th>
+                            <th>Thesis</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><span class="cell-title">Reliable systems</span></td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-ok">Accepted</span></td>
+                            <td>
+                              <span class="status-badge status-pending">Awaiting your acceptance</span>
+                              <span class="cell-subtitle">Draft thesis ready</span>
+                            </td>
+                            <td><a class="button" href="#">Review thesis</a></td>
+                          </tr>
+                          <tr>
+                            <td><span class="cell-title">Embedded systems</span></td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-pending">Pending</span></td>
+                            <td><span class="muted">No thesis yet</span></td>
+                            <td><button class="button secondary" type="button">Withdraw request</button></td>
+                          </tr>
+                          <tr>
+                            <td><span class="cell-title">Data systems</span></td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-pending">Pending</span></td>
+                            <td>
+                              <span class="status-badge status-danger">Inscription rejected</span>
+                              <span class="cell-subtitle">The offer is published again</span>
+                            </td>
+                            <td><a class="button secondary" href="#">View rejected thesis</a></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="preview-caption">
+            <span><strong>Draft:</strong> “Awaiting your acceptance” + Review thesis.</span>
+            <span><strong>Pending inscription:</strong> “Awaiting Registrar’s Office” + View thesis.</span>
+            <span><strong>Inscribed:</strong> “Inscribed” + View thesis.</span>
+          </p>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">04 · Decision</p>
+              <h2>Where should the draft-acceptance state live?</h2>
+            </div>
+            <p>
+              The teacher grouping has one clear answer: grouped table with topic
+              header rows. The student table needs a policy choice.
+            </p>
+          </div>
+          <div class="policy-grid">
+            <article class="policy-card recommended">
+              <span class="policy-label recommended-label">Recommended</span>
+              <h3>Add a thesis cell to the request row</h3>
+              <p>
+                One table, one row per request. The thesis column names the next action
+                when a thesis exists.
+              </p>
+              <ul>
+                <li>Keeps the request as the source of the link.</li>
+                <li>No duplicate list or second API call.</li>
+                <li>Works with the existing `thesis_status` field.</li>
+                <li>Draft means student acceptance is pending.</li>
+              </ul>
+            </article>
+            <article class="policy-card">
+              <span class="policy-label">Alternative</span>
+              <h3>Separate “My thesis” section</h3>
+              <p>
+                Show a thesis status card above the request table and keep the table
+                purely request-centric.
+              </p>
+              <ul>
+                <li>Clear separation of request and thesis.</li>
+                <li>More vertical space and a second component.</li>
+                <li>Needs a decision when the request row also links to the thesis.</li>
+              </ul>
+            </article>
+            <article class="policy-card">
+              <span class="policy-label">Alternative</span>
+              <h3>Replace the table with status cards</h3>
+              <p>
+                A combined “My TFE” list of requests and theses as record cards.
+              </p>
+              <ul>
+                <li>Strong mobile fit.</li>
+                <li>Loses the quick scan of a compact table.</li>
+                <li>Largest change for the least additional information.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">05 · Implementation notes</p>
+              <h2>No new endpoint is required.</h2>
+            </div>
+            <p>
+              The existing request projection already carries topic and thesis state.
+              Grouping and thesis-row presentation are frontend concerns.
+            </p>
+          </div>
+          <div class="implementation">
+            <article class="code-card">
+              <h3>Existing request fields</h3>
+              <p>Group by `topic_id`; use `topic_status` and `thesis_status`.</p>
+              <pre>{
+  topic_id: "topic-1",
+  topic_title: "Reliable systems",
+  topic_status: "ASSIGNED",
+  student_name: "Ada Student",
+  degree_code: "GINF",
+  status: "ACCEPTED",
+  thesis_id: "thesis-1",
+  thesis_status: "DRAFT"
+}</pre>
+            </article>
+            <ul class="checks">
+              <li><strong>Teacher:</strong> group by topic; sort active topics first; keep one action set per request.</li>
+              <li><strong>Teacher:</strong> show “Assigned to another student” on pending competitors, not a second accepted state.</li>
+              <li><strong>Student:</strong> remove the Student column; add Thesis; map DRAFT to “Awaiting your acceptance”.</li>
+              <li><strong>Mobile:</strong> topic header becomes a card header; request rows become labelled cards.</li>
+              <li><strong>Accessibility:</strong> use one table per page and a real header row per topic group, or matching card headings.</li>
+              <li><strong>Tests:</strong> cover two requests for one topic, assigned competition, and draft-thesis acceptance.</li>
+            </ul>
+          </div>
+        </section>
+
+        <p class="footer-note">
+          Artifact only. No production component, route, or API has been changed.
+          This proposal is intended for review before implementation.
+        </p>
+      </main>
+    </div>
+  </body>
+</html>

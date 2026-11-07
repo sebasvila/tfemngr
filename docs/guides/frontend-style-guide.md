@@ -24,7 +24,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-end presentation.
+<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-end presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule.
 
 </div>
 
@@ -175,6 +175,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Row actions stay in the final column; destructive actions require confirmation.
 - <mark class="revision">Action emphasis: blue fill belongs to the page-level primary action. Row actions use neutral secondary or quiet treatments; destructive actions stay in the overflow menu.</mark>
 - <mark class="revision">When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.</mark>
+- <mark class="revision">Teacher request tables group rows under a topic header; student request tables keep one row per request and make the derived thesis state explicit. Do not mix request state and thesis state in one status badge.</mark>
 - Mobile: replace the table with labelled record cards. Every card shows the primary identifier, status, and the two or three fields needed to decide the next action.
 - Never hide the only path to an action inside a hover-only element.
 
@@ -294,6 +295,7 @@ Open the visual reference:
 - [Directory layout proposal](../design/directory-layout-proposal.html)
 - [Directory edit proposal](../design/directory-edit-proposal.html)
 - <mark class="revision">[Home action landing proposal](../design/home-action-landing-proposal.html)</mark>
+- <mark class="revision">[Request table IA proposal](../design/request-table-ia-proposal.html)</mark>
 - [Login](../design/frontend-style-reference.html?screen=login&viewport=mobile)
 
 The artifact is a visual prototype, not a production page specification. It demonstrates the shell, palette, type, table-to-card behaviour, role rail, and mobile form rules.

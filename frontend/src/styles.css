@@ -741,6 +741,12 @@ code { font-family: var(--mono); font-size: .9em; }
 .data-table tr:hover td { background: var(--row-hover); }
 .data-table tr:focus-within td { background: var(--row-focus); }
 .data-table tr:focus-within td:first-child { box-shadow: inset 3px 0 0 var(--clay); }
+.data-table .request-topic-row th { padding: var(--row-cell-pad-y) 12px; border-top: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font-size: var(--type-table-body); letter-spacing: 0; text-transform: none; }
+.data-table .request-topic-row:first-child th { border-top: 0; }
+.data-table .request-topic-row:hover th { background: var(--surface-2); }
+.request-topic-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.request-topic-heading strong { display: block; font-family: var(--serif); font-size: 1rem; letter-spacing: -.02em; }
+.request-topic-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cell-subtitle { display: block; margin-top: 2px; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-body); line-height: 1.4; }
 .abstract-preview { display: -webkit-box; overflow: hidden; width: 100%; margin-top: 2px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--type-table-meta); line-height: 1.4; text-align: left; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .abstract-preview:hover { color: var(--ink-3); text-decoration: underline; }
@@ -887,6 +893,9 @@ code { font-family: var(--mono); font-size: .9em; }
   .data-table thead { display: none; }
   .data-table tbody { display: grid; gap: 9px; }
   .data-table tr { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+  .data-table .request-topic-row { padding: 9px 11px; border-color: var(--line-strong); background: var(--surface-2); }
+  .data-table .request-topic-row th { display: block; padding: 0; border: 0; background: transparent; }
+  .data-table .request-topic-row th::before { display: none; }
   .data-table tr:hover td { background: transparent; }
   .data-table td { display: grid; grid-template-columns: minmax(7.6rem, 38%) minmax(0, 1fr); gap: 8px; padding: 5px 0; border: 0; font-size: var(--type-table-body); }
   .data-table td > * { grid-column: 2; }

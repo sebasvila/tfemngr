@@ -152,6 +152,11 @@ class ThesisService:
             request.topic_id,
             request.student_id,
         )
+        thesis_registrar_rejection = (
+            thesis is not None
+            and thesis.status == ThesisStatus.CANCELLED.value
+            and registrar_repository.latest_rejection_for_thesis(session, thesis.id) is not None
+        )
         return TopicRequestRead(
             id=request.id,
             topic_id=request.topic_id,
@@ -164,6 +169,7 @@ class ThesisService:
             topic_status=ThesisTopicStatus(topic.status),
             thesis_id=thesis.id if thesis is not None else None,
             thesis_status=ThesisStatus(thesis.status) if thesis is not None else None,
+            thesis_registrar_rejection=thesis_registrar_rejection,
             version=request.version,
             created_at=request.created_at,
             updated_at=request.updated_at,

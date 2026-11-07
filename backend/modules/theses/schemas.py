@@ -37,6 +37,7 @@ class TopicRequestRead(BaseModel):
     topic_status: ThesisTopicStatus
     thesis_id: str | None
     thesis_status: ThesisStatus | None = None
+    thesis_registrar_rejection: bool = False
     version: int
     created_at: datetime
     updated_at: datetime

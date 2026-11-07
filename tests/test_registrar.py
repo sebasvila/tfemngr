@@ -316,6 +316,7 @@ def test_registrar_rejection_and_access(
         assert request["status"] == "PENDING"
         assert request["thesis_id"] == thesis_id
         assert request["thesis_status"] == "CANCELLED"
+        assert request["thesis_registrar_rejection"] is True
 
     other_student = TestClient(admin.app)
     with other_student:

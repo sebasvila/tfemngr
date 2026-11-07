@@ -603,6 +603,7 @@ describe("TFE workspace screens", () => {
               status: "ACCEPTED",
               topic_status: "OPEN",
               thesis_id: "thesis-1",
+              thesis_status: "PENDING_REGISTRAR_INSCRIPTION",
               version: 2,
               created_at: topic.created_at,
               updated_at: topic.updated_at,
@@ -628,6 +629,126 @@ describe("TFE workspace screens", () => {
     expect(screen.queryByRole("link", { name: "Back to topics" })).not.toBeInTheDocument();
   });
 
+  it("shows a draft thesis as awaiting the student's acceptance", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-1",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "ACCEPTED",
+              topic_status: "ASSIGNED",
+              thesis_id: "thesis-1",
+              thesis_status: "DRAFT",
+              version: 2,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByText("Awaiting your acceptance")).toBeInTheDocument();
+    expect(screen.getByText("Draft thesis ready")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-1",
+    );
+  });
+
+  it("groups teacher requests by topic", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-1",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "ACCEPTED",
+              topic_status: "ASSIGNED",
+              thesis_id: "thesis-1",
+              thesis_status: "DRAFT",
+              version: 2,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+            {
+              id: "request-2",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-2",
+              student_name: "Bea Student",
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "PENDING",
+              topic_status: "ASSIGNED",
+              thesis_id: null,
+              version: 1,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+            {
+              id: "request-3",
+              topic_id: "topic-2",
+              topic_title: "Embedded systems",
+              student_id: "student-3",
+              student_name: "Cesc Student",
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "PENDING",
+              topic_status: "OPEN",
+              thesis_id: null,
+              version: 1,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 3,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByRole("heading", { name: "Request inbox" })).toBeInTheDocument();
+    expect(await screen.findAllByText("Reliable systems")).toHaveLength(1);
+    expect(screen.getAllByText("Embedded systems")).toHaveLength(1);
+    expect(screen.getByText("Requests: 2")).toBeInTheDocument();
+    expect(screen.getByText("Requests: 1")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting student acceptance")).toBeInTheDocument();
+    expect(screen.getByText("Topic assigned to another student")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
+  });
+
   it("links a pending request to its rejected thesis", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
@@ -648,6 +769,7 @@ describe("TFE workspace screens", () => {
               topic_status: "OPEN",
               thesis_id: "thesis-1",
               thesis_status: "CANCELLED",
+              thesis_registrar_rejection: true,
               version: 1,
               created_at: topic.created_at,
               updated_at: topic.updated_at,
@@ -664,10 +786,9 @@ describe("TFE workspace screens", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
     render(<App router={router} />);
 
+    expect(await screen.findByText("Inscription rejected")).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        "Previous inscription rejected; the topic is published again.",
-      ),
+      screen.getByText("Previous inscription rejected; the topic is published again."),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View rejected thesis" })).toHaveAttribute(
       "href",

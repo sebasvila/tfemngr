@@ -6216,6 +6216,11 @@
             ],
             "title": "Thesis Id"
           },
+          "thesis_registrar_rejection": {
+            "default": false,
+            "title": "Thesis Registrar Rejection",
+            "type": "boolean"
+          },
           "thesis_status": {
             "anyOf": [
               {

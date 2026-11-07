@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from calendar import monthrange
+from datetime import datetime
+
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -64,13 +67,23 @@ from backend.shared.domain import (
     ThesisModality,
     ThesisTopicStatus,
 )
-from backend.shared.time import utc_now
+from backend.shared.time import as_utc, utc_now
 
 _CONFIDENTIALITY_WINDOWS = {
     ConfidentialityReason.NON_ANONYMIZABLE_PERSONAL_DATA: 24,
     ConfidentialityReason.CONFIDENTIAL_INDUSTRY_CONTRACT: 24,
     ConfidentialityReason.INVENTION_OR_PATENT: 6,
 }
+
+
+def _add_months(value: datetime, months: int) -> datetime:
+    """Add calendar months, clamping the day to the target month length."""
+
+    month_index = value.month - 1 + months
+    year = value.year + month_index // 12
+    month = month_index % 12 + 1
+    day = min(value.day, monthrange(year, month)[1])
+    return value.replace(year=year, month=month, day=day)
 
 
 def _forbidden(detail: str) -> ProblemException:
@@ -194,6 +207,12 @@ def _confidentiality_read(
 ) -> ConfidentialityRead:
     topic = repository.get_topic(session, value.topic_id)
     owner = session.get(Teacher, topic.owner_teacher_id) if topic is not None else None
+    status = ConfidentialityStatus(value.status)
+    embargo_until = (
+        _add_months(as_utc(value.decided_at), value.window_months)
+        if status is ConfidentialityStatus.APPROVED and value.decided_at is not None
+        else None
+    )
     return ConfidentialityRead(
         id=value.id,
         topic_id=value.topic_id,
@@ -201,8 +220,9 @@ def _confidentiality_read(
         owner_name=owner.person.display_name if owner is not None else "",
         reason=ConfidentialityReason(value.reason),
         justification=value.justification,
-        status=ConfidentialityStatus(value.status),
+        status=status,
         window_months=value.window_months,
+        embargo_until=embargo_until,
         decision_note=value.decision_note,
         decided_at=value.decided_at,
         version=value.version,

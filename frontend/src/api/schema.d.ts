@@ -1659,6 +1659,8 @@ export interface components {
             decided_at: string | null;
             /** Decision Note */
             decision_note: string | null;
+            /** Embargo Until */
+            embargo_until: string | null;
             /** Id */
             id: string;
             /** Justification */

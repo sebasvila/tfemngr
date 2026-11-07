@@ -24,7 +24,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers.
+<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-end presentation.
 
 </div>
 
@@ -254,6 +254,7 @@ Examples:
 - <mark class="revision">Error messages follow the error-copy policy above: stable problem codes, intent-specific localized primary copy, localized field guidance, and diagnostics only in a secondary disclosure. Never render raw API `detail` text as the primary message.</mark>
 - <mark class="revision">Describe the `OPEN` topic state as **Published / Publicat** in status labels, headings, actions, help text, and notification emails. Use “open” only for generic UI actions such as opening a record, never as the user-facing topic state. Keep `OPEN` as the internal API and data-model identifier.</mark>
 - <mark class="revision">In Catalan UI copy, name the topic entity **Oferta** or **Oferta de projecte**. Use **Ofertes de projecte** for page titles and empty states, and **Ofertes** for navigation, table headers, buttons, and compact labels. Keep `Topic` and `ThesisTopic` as internal code and API identifiers.</mark>
+- <mark class="revision">For a topic with an approved confidentiality decision, show **Confidential / Confidencial** rather than the generic **Approved / Aprovat**. Show the calculated embargo end date as **Embargo until {{date}} / Embargament fins a {{date}}** in tables and previews.</mark>
 - Maintain minimum contrast for small text and controls.
 - Keep keyboard navigation, skip links, visible focus, reduced motion, and labelled controls.
 - Do not rely on colour alone for status or errors.

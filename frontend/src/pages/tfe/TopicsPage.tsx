@@ -453,6 +453,34 @@ function TopicSupervisors({ topic }: { topic: Topic }) {
   );
 }
 
+function ConfidentialityState({
+  confidentiality,
+}: {
+  confidentiality: Topic["confidentiality"];
+}) {
+  const { t, locale } = useI18n();
+  if (!confidentiality) {
+    return <span className="muted">{t("tfe.topic.noConfidentiality")}</span>;
+  }
+  if (confidentiality.status === "APPROVED") {
+    return (
+      <>
+        <span className="status-badge status-badge-ok">
+          {t("tfe.confidentiality.confidential")}
+        </span>
+        {confidentiality.embargo_until ? (
+          <span className="cell-subtitle">
+            {t("tfe.confidentiality.embargoUntil", {
+              date: formatSchoolDateTime(confidentiality.embargo_until, locale),
+            })}
+          </span>
+        ) : null}
+      </>
+    );
+  }
+  return <StatusBadge status={confidentiality.status} />;
+}
+
 function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void }) {
   const { t } = useI18n();
   useDrawerDismiss(onClose);
@@ -475,6 +503,9 @@ function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void 
             <p className="panel-kicker">{t("tfe.abstract.kicker")}</p>
             <h2 id="topic-abstract-title">{topic.title}</h2>
             <TopicSupervisors topic={topic} />
+            <div className="abstract-confidentiality">
+              <ConfidentialityState confidentiality={topic.confidentiality} />
+            </div>
           </div>
           <button
             className="drawer-close"
@@ -616,11 +647,7 @@ function TeacherTopics() {
                     <StatusBadge status={topic.status} />
                   </td>
                   <td data-label={t("tfe.column.confidentiality")}>
-                    {topic.confidentiality ? (
-                      <StatusBadge status={topic.confidentiality.status} />
-                    ) : (
-                      <span className="muted">{t("tfe.topic.noConfidentiality")}</span>
-                    )}
+                    <ConfidentialityState confidentiality={topic.confidentiality} />
                   </td>
                   <td data-label={t("common.actions")}>
                     <div className="row-actions">
@@ -834,11 +861,7 @@ function StudentTopics() {
                     {topic.degrees.map((degree) => degree.code).join(" · ")}
                   </td>
                   <td data-label={t("tfe.column.confidentiality")}>
-                    {topic.confidentiality ? (
-                      <StatusBadge status={topic.confidentiality.status} />
-                    ) : (
-                      <span className="muted">{t("tfe.topic.noConfidentiality")}</span>
-                    )}
+                    <ConfidentialityState confidentiality={topic.confidentiality} />
                   </td>
                   <td data-label={t("common.actions")}>
                     <button

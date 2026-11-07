@@ -261,6 +261,8 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 - Approval publishes the topic; rejection returns it to draft.
 - A rejected confidentiality request does not automatically block a later non-confidential publication; a new confidentiality request is required if restriction is still wanted.
 - Students see the approved confidentiality state before requesting.
+- Approved confidentiality is labeled **Confidential / Confidencial**, not **Approved / Aprovat**, in topic tables and previews.
+- The topic shows **Embargo until / Embargament fins a** with the calculated end date.
 - A substantive edit after approval requires a new decision.
 - The actor in each decision receives no self-email.
 

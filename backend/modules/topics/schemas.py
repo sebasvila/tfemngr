@@ -54,6 +54,7 @@ class ConfidentialityRead(BaseModel):
     justification: str
     status: ConfidentialityStatus
     window_months: int
+    embargo_until: datetime | None
     decision_note: str | None
     decided_at: datetime | None
     version: int

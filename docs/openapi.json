@@ -377,6 +377,18 @@
             ],
             "title": "Decision Note"
           },
+          "embargo_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embargo Until"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -426,6 +438,7 @@
           "justification",
           "status",
           "window_months",
+          "embargo_until",
           "decision_note",
           "decided_at",
           "version",

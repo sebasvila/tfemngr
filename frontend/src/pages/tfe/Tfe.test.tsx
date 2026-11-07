@@ -346,6 +346,52 @@ describe("TFE workspace screens", () => {
     expect(within(confidentiality as HTMLElement).queryByText(/Last interest:/)).not.toBeInTheDocument();
   });
 
+  it("labels approved confidentiality as confidential and shows the embargo end", async () => {
+    const confidentialTopic = {
+      ...topic,
+      confidentiality: {
+        id: "confidentiality-1",
+        topic_id: "topic-1",
+        topic_title: topic.title,
+        owner_name: "Terry Teacher",
+        reason: "CONFIDENTIAL_INDUSTRY_CONTRACT",
+        justification: "The contract requires restricted access.",
+        status: "APPROVED",
+        window_months: 24,
+        embargo_until: "2028-11-05T10:00:00Z",
+        decision_note: null,
+        decided_at: "2026-11-05T10:00:00Z",
+        version: 1,
+        created_at: "2026-11-04T10:00:00Z",
+        updated_at: "2026-11-05T10:00:00Z",
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topics/form-options" && request.method === "GET") {
+        return jsonResponse(topicFormOptions);
+      }
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({
+          items: [confidentialTopic],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByText("Confidential")).toBeInTheDocument();
+    expect(screen.getByText(/Embargo until/)).toBeInTheDocument();
+    expect(screen.queryByText("Approved")).not.toBeInTheDocument();
+  });
+
   it("keeps single and double degree offerings mutually exclusive", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);

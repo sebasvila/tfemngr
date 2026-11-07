@@ -221,12 +221,12 @@ TOPIC_REQUEST_ACCEPTED_TEMPLATE = _workflow_template(
     ca_subject="OficinaTFE — sol·licitud acceptada: {title}",
     en_subject="OficinaTFE — request accepted: {title}",
     ca_body=(
-        "La sol·licitud del tema «{title}» ha estat acceptada. "
+        "S'ha acceptat la vostra sol·licitud del tema «{title}». "
         "S'ha creat el treball en esborrany i el director o tutor ja l'ha acceptat; "
         "només cal la vostra acceptació de l'acord."
     ),
     en_body=(
-        "Your request for “{title}” was accepted. "
+        "Your request for the topic “{title}” was accepted. "
         "The draft thesis is ready; the advisor or tutor has already accepted it, "
         "and only your agreement acceptance is pending."
     ),

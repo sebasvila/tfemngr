@@ -238,19 +238,21 @@ export function RegistrarPage() {
             <h2>{t("tfe.registrar.title")}</h2>
             <p className="panel-note-copy">{t("tfe.registrar.lede")}</p>
           </div>
-          <label className="filter-row">
-            <span>{t("common.status")}</span>
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as RegistrarTaskStatus | "")}
-            >
-              {STATUS_FILTERS.map((status) => (
-                <option key={status || "all"} value={status}>
-                  {status ? t(`status.${status}` as never) : t("common.allStatuses")}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="filter-row filter-row-single">
+            <label>
+              <span>{t("common.status")}</span>
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as RegistrarTaskStatus | "")}
+              >
+                {STATUS_FILTERS.map((status) => (
+                  <option key={status || "all"} value={status}>
+                    {status ? t(`status.${status}` as never) : t("common.allStatuses")}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
         {tasksQuery.isError ? <ProblemAlert error={tasksQuery.error} /> : null}
         {tasksQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
@@ -293,10 +295,7 @@ export function RegistrarPage() {
                 <td data-label={t("tfe.registrar.thesisStatus")}>
                   <StatusBadge status={task.thesis_status} />
                   {task.thesis_status === "CANCELLED" ? (
-                    <>
-                      <span className="cell-subtitle">{t("tfe.registrar.thesisRemoved")}</span>
-                      <span className="cell-subtitle">{t("tfe.registrar.restartFromTopic")}</span>
-                    </>
+                    <span className="cell-subtitle">{t("tfe.registrar.thesisRemoved")}</span>
                   ) : null}
                 </td>
                 <td data-label={t("tfe.registrar.updated")}>

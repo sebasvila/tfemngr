@@ -600,6 +600,13 @@ function TeacherTopics() {
                     {!isOwner ? (
                       <span className="cell-subtitle">{t("tfe.teacher.readOnly")}</span>
                     ) : null}
+                    {topic.last_interest_at ? (
+                      <span className="cell-subtitle">
+                        {t("tfe.topic.lastInterest", {
+                          date: formatSchoolDateTime(topic.last_interest_at, locale),
+                        })}
+                      </span>
+                    ) : null}
                   </td>
                   <td data-label={t("tfe.column.modality")}>{t(`tfe.modality.${topic.modality}` as never)}</td>
                   <td data-label={t("tfe.column.degrees")}>
@@ -614,13 +621,6 @@ function TeacherTopics() {
                     ) : (
                       <span className="muted">{t("tfe.topic.noConfidentiality")}</span>
                     )}
-                    {topic.last_interest_at ? (
-                      <span className="cell-subtitle">
-                        {t("tfe.topic.lastInterest", {
-                          date: formatSchoolDateTime(topic.last_interest_at, locale),
-                        })}
-                      </span>
-                    ) : null}
                   </td>
                   <td data-label={t("common.actions")}>
                     <div className="row-actions">
@@ -821,6 +821,13 @@ function StudentTopics() {
                     >
                       {markdownExcerpt(topic.abstract)}
                     </button>
+                    {topic.last_interest_at ? (
+                      <span className="cell-subtitle">
+                        {t("tfe.topic.lastInterest", {
+                          date: formatSchoolDateTime(topic.last_interest_at, locale),
+                        })}
+                      </span>
+                    ) : null}
                   </td>
                   <td data-label={t("tfe.column.modality")}>{t(`tfe.modality.${topic.modality}` as never)}</td>
                   <td data-label={t("tfe.column.degrees")}>
@@ -832,13 +839,6 @@ function StudentTopics() {
                     ) : (
                       <span className="muted">{t("tfe.topic.noConfidentiality")}</span>
                     )}
-                    {topic.last_interest_at ? (
-                      <span className="cell-subtitle">
-                        {t("tfe.topic.lastInterest", {
-                          date: formatSchoolDateTime(topic.last_interest_at, locale),
-                        })}
-                      </span>
-                    ) : null}
                   </td>
                   <td data-label={t("common.actions")}>
                     <button

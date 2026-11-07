@@ -190,6 +190,39 @@ describe("TFE workspace screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("uses offer terminology on the Catalan student catalogue", async () => {
+    const catalanSession = {
+      ...session,
+      user: { ...student, locale: "ca" },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(catalanSession);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    window.localStorage.setItem("tfemngr.locale", "ca");
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Ofertes de projecte" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Només veieu les ofertes de projecte que podeu sol·licitar."),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("No hi ha ofertes de projecte publicades per a la vostra titulació."),
+    ).toBeInTheDocument();
+  });
+
   it("opens the full rendered abstract from the catalogue", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
@@ -282,6 +315,35 @@ describe("TFE workspace screens", () => {
     expect(screen.getByText("Tutor: Terry Teacher")).toBeInTheDocument();
     expect(screen.getByText("External advisor: Elena Bosch")).toBeInTheDocument();
     expect(screen.queryByText(/Owner:/)).not.toBeInTheDocument();
+  });
+
+  it("shows the last interest timestamp with the topic, not confidentiality", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topics/form-options" && request.method === "GET") {
+        return jsonResponse(topicFormOptions);
+      }
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({
+          items: [{ ...topic, last_interest_at: "2026-11-04T12:00:00Z" }],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    const lastInterest = await screen.findByText(/Last interest:/);
+    expect(lastInterest.closest("td")).toHaveAttribute("data-label", "Topic");
+    const confidentiality = screen.getByText("Not confidential").closest("td");
+    expect(confidentiality).toHaveAttribute("data-label", "Confidentiality");
+    expect(within(confidentiality as HTMLElement).queryByText(/Last interest:/)).not.toBeInTheDocument();
   });
 
   it("keeps single and double degree offerings mutually exclusive", async () => {
@@ -509,6 +571,7 @@ describe("TFE workspace screens", () => {
       "href",
       "/theses/thesis-1",
     );
+    expect(screen.queryByRole("columnheader", { name: "Student" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Back to topics" })).not.toBeInTheDocument();
   });
 
@@ -649,7 +712,8 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { name: "Request inbox" })).toBeInTheDocument();
-    expect(await screen.findByText("Topic assigned to another thesis")).toBeInTheDocument();
+    expect(await screen.findByText("Topic assigned to another student")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Student" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
   });

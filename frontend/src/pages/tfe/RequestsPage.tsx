@@ -112,7 +112,7 @@ export function RequestsPage() {
           <ResourceTable
             headers={[
               t("tfe.requests.topic"),
-              t("tfe.requests.student"),
+              ...(teacher ? [t("tfe.requests.student")] : []),
               t("tfe.requests.degree"),
               t("common.status"),
               t("common.actions"),
@@ -123,7 +123,9 @@ export function RequestsPage() {
                 <td data-label={t("tfe.requests.topic")}>
                   <strong>{request.topic_title}</strong>
                 </td>
-                <td data-label={t("tfe.requests.student")}>{request.student_name}</td>
+                {teacher ? (
+                  <td data-label={t("tfe.requests.student")}>{request.student_name}</td>
+                ) : null}
                 <td data-label={t("tfe.requests.degree")}>{request.degree_code}</td>
                 <td data-label={t("common.status")}>
                   <StatusBadge status={request.status} />

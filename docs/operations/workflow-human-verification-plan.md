@@ -469,6 +469,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 
 1. Check the following labels in both English and Catalan:
    - **Published / Publicat**;
+   - **Ofertes de projecte** and **Ofertes** in the Catalan student and teacher catalogues;
    - **Ofertat a les titulacions**;
    - student, advisor, and tutor acceptance states;
    - **Review agreement** / **Revisar l’acord**.

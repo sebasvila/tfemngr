@@ -726,6 +726,7 @@ code { font-family: var(--mono); font-size: .9em; }
 .admin-grid { display: grid; grid-template-columns: minmax(17rem, .38fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .admin-grid-single { grid-template-columns: minmax(0, 1fr); }
 .filter-row { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(12rem, .6fr) auto; gap: 9px; align-items: end; margin-bottom: 15px; }
+.filter-row-single { grid-template-columns: minmax(12rem, 16rem); margin-bottom: 0; }
 .filter-row label { font-size: var(--type-table-header); font-weight: var(--weight-strong); }
 .filter-row input, .filter-row select { min-height: var(--control-md); padding: 0 var(--pad-control-sm); font-size: var(--type-table-body); font-weight: var(--weight-body); }
 .table-wrap { overflow-x: auto; margin: 0 -.2rem; padding: 0 .2rem; }
@@ -789,6 +790,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .auth-links a { font-weight: 650; }
 .standalone-message { display: grid; place-items: center; padding: 38px 14px; }
 .message-card { width: min(100%, 42rem); padding: clamp(22px, 4vw, 34px); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); box-shadow: var(--soft-shadow); }
+.message-card h1 { font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.12; letter-spacing: -.025em; }
+.message-card .eyebrow { margin-bottom: .5rem; }
 .message-card p { color: var(--muted); line-height: 1.65; }
 .message-card .button { margin-top: 6px; }
 

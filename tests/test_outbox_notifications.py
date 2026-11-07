@@ -39,6 +39,7 @@ from backend.modules.notifications.templates import (
     TEST_TEMPLATE_VERSION,
     THESIS_DRAFT_REJECTED_TEMPLATE,
     TOPIC_OPENED_TEMPLATE,
+    TOPIC_REQUEST_ACCEPTED_TEMPLATE,
     TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
     render_template,
 )
@@ -662,6 +663,26 @@ def test_assignment_and_rejection_templates_explain_next_state() -> None:
     )
     assert "publicat de nou" in rejected_ca.text_body
     assert "published again" in rejected_en.text_body
+
+
+def test_request_accepted_template_uses_recipient_voice() -> None:
+    variables = {"title": "H04-7-01 Topic title", "recipient": RECIPIENT}
+    catalan = render_template(
+        template_key=TOPIC_REQUEST_ACCEPTED_TEMPLATE.key,
+        template_version=TOPIC_REQUEST_ACCEPTED_TEMPLATE.version,
+        locale=EmailLocale.CA,
+        variables=variables,
+    )
+    english = render_template(
+        template_key=TOPIC_REQUEST_ACCEPTED_TEMPLATE.key,
+        template_version=TOPIC_REQUEST_ACCEPTED_TEMPLATE.version,
+        locale=EmailLocale.EN,
+        variables=variables,
+    )
+
+    assert "S'ha acceptat la vostra sol·licitud del tema" in catalan.text_body
+    assert "La sol·licitud del tema" not in catalan.text_body
+    assert "Your request for the topic" in english.text_body
 
 
 def test_registrar_rejection_template_includes_reason_and_details() -> None:

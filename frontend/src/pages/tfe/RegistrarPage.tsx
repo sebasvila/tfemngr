@@ -5,7 +5,6 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
-import { canCorrectRegistrar, useAuth } from "../../auth/session";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useDrawerDismiss } from "../../components/useDrawerDismiss";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -190,7 +189,6 @@ function RegistrarCompleteDrawer({
 }
 
 export function RegistrarPage() {
-  const { session } = useAuth();
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -199,10 +197,6 @@ export function RegistrarPage() {
     requestedStatus === "FAILED" ? "FAILED" : "PENDING";
   const [statusFilter, setStatusFilter] = useState<RegistrarTaskStatus | "">(initialStatus);
   const [selected, setSelected] = useState<RegistrarTask | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<Error | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const canCorrect = session ? canCorrectRegistrar(session.user) : false;
 
   const tasksQuery = useQuery({
     queryKey: ["tfe", "registrar", statusFilter],
@@ -235,25 +229,6 @@ export function RegistrarPage() {
     await queryClient.invalidateQueries({ queryKey: ["tfe"] });
   }
 
-  async function reopen(task: RegistrarTask) {
-    setBusyId(task.id);
-    setError(null);
-    setNotice(null);
-    try {
-      await unwrap(
-        await api.POST("/api/v1/registrar/tasks/{task_id}/reopen", {
-          params: { path: { task_id: task.id } },
-        }),
-      );
-      setNotice(t("tfe.registrar.reopened"));
-      await refresh();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   return (
     <div className="page-stack">
       <section className="panel">
@@ -277,8 +252,6 @@ export function RegistrarPage() {
             </select>
           </label>
         </div>
-        {error ? <ProblemAlert error={error} message={t("tfe.actionFailed")} /> : null}
-        {notice ? <p className="form-success">{notice}</p> : null}
         {tasksQuery.isError ? <ProblemAlert error={tasksQuery.error} /> : null}
         {tasksQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {!tasksQuery.isPending && tasks.length === 0 ? (
@@ -320,7 +293,10 @@ export function RegistrarPage() {
                 <td data-label={t("tfe.registrar.thesisStatus")}>
                   <StatusBadge status={task.thesis_status} />
                   {task.thesis_status === "CANCELLED" ? (
-                    <span className="cell-subtitle">{t("tfe.registrar.thesisRemoved")}</span>
+                    <>
+                      <span className="cell-subtitle">{t("tfe.registrar.thesisRemoved")}</span>
+                      <span className="cell-subtitle">{t("tfe.registrar.restartFromTopic")}</span>
+                    </>
                   ) : null}
                 </td>
                 <td data-label={t("tfe.registrar.updated")}>
@@ -341,18 +317,6 @@ export function RegistrarPage() {
                     {task.status === "PENDING" ? (
                       <button className="button button-small" type="button" onClick={() => setSelected(task)}>
                         {t("tfe.registrar.complete")}
-                      </button>
-                    ) : null}
-                    {task.status === "FAILED" &&
-                    canCorrect &&
-                    task.thesis_status !== "CANCELLED" ? (
-                      <button
-                        className="button button-small button-secondary"
-                        type="button"
-                        disabled={busyId === task.id}
-                        onClick={() => void reopen(task)}
-                      >
-                        {t("tfe.registrar.reopen")}
                       </button>
                     ) : null}
                   </div>

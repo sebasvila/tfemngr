@@ -292,12 +292,6 @@ def test_registrar_rejection_and_access(
         )
         assert payload["variables"]["notes"] == "The registrar rejected the inscription."
 
-    reopened = admin.post(
-        f"/api/v1/registrar/tasks/{task_id}/reopen",
-        headers=headers,
-    )
-    assert reopened.status_code == 409, reopened.text
-
     teacher = TestClient(admin.app)
     with teacher:
         login(teacher, teacher_email, "Teacher-Registrar-2026!Aa")

@@ -42,7 +42,7 @@ This plan applies:
 | Confidentiality | Vice-dean approval is required before a confidential topic can become `OPEN`; students must see the status before requesting it. Fixed reasons and windows; written justification only in Phase 1. |
 | Agreement | <mark class="revision">Accepting a topic request records the owner's authenticated agreement acceptance automatically. The student performs the only remaining acceptance. No cryptographic signature is implied.</mark> |
 | Thesis lifecycle | <mark class="revision">Thesis starts in `DRAFT` with the owner acceptance already recorded; the student acceptance moves it to `AGREED`, then it waits for registrar confirmation before `INSCRIBED`.</mark> |
-| Registrar | Inscription is registrar-confirmed. The application does not set `INSCRIBED` itself. A minimal human-operated task/event flow is in scope; both clerk roles complete normal tasks, `CLERK_ADMIN` handles corrections. |
+| Registrar | Inscription is registrar-confirmed. The application does not set `INSCRIBED` itself. A minimal human-operated task/event flow is in scope; both clerk roles complete normal tasks. A rejected inscription is restarted from the topic, with the failed task/event retained as history. |
 | Topic provenance | `Thesis` keeps an immutable source-topic reference but no live topic coupling. |
 | Removal | Requests and non-inscribed theses are cancelled/voided, never hard-deleted. |
 | Degree disable | A disabled base degree automatically disables its double degree. Only topics without an inscribed thesis return to `DRAFT`; inscribed theses and their assigned topics are preserved. |
@@ -112,7 +112,7 @@ The migration numbers may be split differently during implementation. The import
 | `DoubleDegreeBase` | Exactly two rows per double degree, each pointing to a distinct single degree of the same level. Immutable after creation. |
 | `ThesisTopic` | Durable offering owned by one teacher. Statuses are `DRAFT`, `CONFIDENTIALITY_APPROVAL`, `OPEN`, and `ASSIGNED`; `DRAFT` is the non-published/editable state after disablement. Carries `last_interest_at` for inactivity. |
 | `ThesisTopicDegree` | One offered degree per row. A DDST topic has exactly one double degree; ordinary topics may offer multiple single degrees. No credit value is stored here. |
-| `ThesisTopicCoadvisor` | Optional single modality A co-advisor. Internal co-advisor must be in the double-degree teacher union for a DDST; external co-advisor is allowed without a base-degree affiliation. |
+| `ThesisTopicCoadvisor` | Optional single modality A co-advisor. Any active teacher may be an internal co-advisor, regardless of the degrees they teach or their full/part-time status; an external co-advisor needs no base-degree affiliation. |
 | `ThesisTopicExternalAdvisor` | Modality B external advisor selected from an existing `ExternalPerson`; required before the topic opens. |
 | `TopicRequest` | Student request for one offered degree; one active request per student. |
 | `ConfidentialityRequest` | Topic-level restriction request with one of three fixed reasons, written justification, vice-dean decision, and window. No attachment upload in Phase 1. Must be approved before the topic can open. |
@@ -174,7 +174,7 @@ CANCELLED
 - `AGREED` does not mean inscribed; it only means the internal agreement is complete.
 - `PENDING_REGISTRAR_INSCRIPTION` is specifically waiting for registrar confirmation of inscription, not any other registrar process.
 - `INSCRIBED` is set only by applying a valid registrar event.
-- A rejected registrar event leaves a visible correction/rejection state; it must not silently remain pending.
+- A rejected registrar event leaves a visible rejection state and no in-place correction action; it must not silently remain pending.
 - A late registrar confirmation must not resurrect a cancelled thesis.
 
 ### 5.3 Confidentiality
@@ -240,7 +240,7 @@ Phase 1 must use object-level policies, not only global roles.
 - Approver: sees and accepts the thesis they own as advisor or tutor.
 - Co-advisor: read-only topic/thesis visibility; no decisions, acceptances, evaluations, or mutations.
 - Vice-dean: decides topic confidentiality requests before opening; does not have a separate DDST approval action.
-- Clerk: `CLERK_ADMIN` and `CLERK_PLAIN` view and complete normal registrar tasks; only `CLERK_ADMIN` handles corrections and reopened processes. Neither role has hidden topic or thesis decisions.
+- Clerk: `CLERK_ADMIN` and `CLERK_PLAIN` view and complete normal registrar tasks. Neither role has hidden topic or thesis decisions or an in-place correction for a rejected inscription.
 - Double-degree coordinator: uses the existing `DEGREE_COORDINATOR` scopes, including double-degree IDs; honors actions remain later work.
 - Superuser: full access through audited commands, constrained by domain invariants; only superusers may change the global topic-inactivity setting.
 - `CLERK_ADMIN`: may read the topic-inactivity setting; cannot change it.
@@ -318,7 +318,7 @@ Accepted requests, thesis creation, topic assignment, competing-request resoluti
 - **Teacher:** My topics, create/edit `DRAFT`, choose offered degrees, confidentiality request, modality B external-advisor selection, <mark class="revision">publish/disable</mark>, request inbox. <mark class="revision">Accepting a request records the owner agreement acceptance; no separate agreement-review action remains.</mark> No DDST approval action.
 - **Student:** <mark class="revision">Published</mark> topics for the enrolled degree; DDST topics for a double degree; confidentiality status before request; my requests with <mark class="revision">withdrawal of a pending request</mark>; thesis `DRAFT`, <mark class="revision">agreement acceptance or rejection of the draft</mark>, pending registrar, and inscribed states.
 - **Vice-dean:** Confidentiality queue and written justification before topic opening.
-- **Clerk:** Registrar task inbox, outcome recording, external reference, rejection reason, and visible correction state. `CLERK_PLAIN` handles normal tasks; `CLERK_ADMIN` handles corrections.
+- **Clerk:** Registrar task inbox, outcome recording, external reference, rejection reason, and visible rejection state. Both clerk roles handle normal tasks; a rejected process restarts from the topic.
 - **Co-advisor:** Read-only topic/thesis view and notification history; no lifecycle actions.
 - **Coordinator:** Degree coordinator scopes can include double degrees. Honors screens are not part of Phase 1.
 - **Administration:** Single/double degree management, immutable base links, credits, teacher-degree membership, and a topic-policy page where only `SUPERUSER` can edit the inactivity threshold. `CLERK_ADMIN` may view it read-only.
@@ -356,7 +356,7 @@ No inline email sends. Respect recipient locale and the current outbox retry/dea
 - Modality B tests: external advisor required from existing `ExternalPerson`, no free-text entry, tutor remains approver, snapshot retained.
 - Source-topic immutability and base-degree/credit snapshot tests.
 - Cancellation tests: requests and non-inscribed theses are voided, never deleted; inscribed theses and assigned topics remain.
-- Registrar tests: both clerk roles complete normal tasks, only `CLERK_ADMIN` corrects/reopens, external reference required, late event reconciliation.
+- Registrar tests: both clerk roles complete normal tasks, external reference required, rejection preserves the failed task/event and removes the thesis, late event reconciliation.
 - Object-level authorization tests for teacher, student, approver, co-advisor, vice-dean, clerk, coordinator, and superuser.
 - Frontend tests for catalogue visibility, confidentiality status, acceptance, pending registrar, and disabled actions.
 - One end-to-end single-degree path and one DDST path, each through registrar confirmation.

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
@@ -342,7 +341,10 @@ class RegistrarService:
                         context,
                     )
                 if task.status == RegistrarTaskStatus.FAILED.value:
-                    raise _conflict("This registrar task was rejected; reopen a correction first.")
+                    raise _conflict(
+                        "This registrar task was rejected and the thesis was removed. "
+                        "Restart the process from the topic."
+                    )
                 raise _conflict("This registrar task is no longer pending.")
 
             if task.version != payload.version:
@@ -502,68 +504,6 @@ class RegistrarService:
                         request_id=context.request_id,
                         exclude_person_id=actor.user.person_id,
                     )
-            return _task_detail(session, task)
-
-    def reopen_task(
-        self,
-        actor: Actor,
-        task_id: str,
-        context: RequestContext,
-    ) -> RegistrarTaskDetail:
-        """Create a fresh inscription task after a registrar rejection."""
-
-        self._require(actor, Permission.REGISTRAR_TASK_CORRECT)
-        with self.database.write_session() as session:
-            old_task = repository.get_task(session, task_id)
-            if old_task is None:
-                raise _not_found("The registrar task does not exist.")
-            if old_task.status != RegistrarTaskStatus.FAILED.value:
-                raise _conflict("Only a failed registrar task can be reopened.")
-            thesis = repository.get_thesis(session, old_task.thesis_id)
-            if thesis is None:
-                raise _not_found("The thesis does not exist.")
-            if thesis.status != ThesisStatus.REGISTRAR_INSCRIPTION_REJECTED.value:
-                raise _conflict("The thesis is not in a rejected registrar state.")
-            if repository.pending_task_for_thesis(session, thesis.id) is not None:
-                raise _conflict("The thesis already has a pending registrar task.")
-
-            task = RegistrarTask(
-                task_type=old_task.task_type,
-                status=RegistrarTaskStatus.PENDING.value,
-                thesis_id=thesis.id,
-                student_registrar_user_id=old_task.student_registrar_user_id,
-                student_name=old_task.student_name,
-                degree_codes=old_task.degree_codes,
-                title=old_task.title,
-                modality=old_task.modality,
-                credits=old_task.credits,
-                approver_name=old_task.approver_name,
-                confidentiality_status=old_task.confidentiality_status,
-                academic_year_id=old_task.academic_year_id,
-                dedupe_key=f"thesis-inscription:{thesis.id}:correction:{old_task.id}",
-            )
-            session.add(task)
-            thesis.status = ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value
-            thesis.registrar_reference = None
-            try:
-                session.flush()
-            except IntegrityError as exc:
-                raise _conflict("The registrar task was already reopened.") from exc
-            record_audit(
-                session,
-                action="registrar.task.reopened",
-                entity_type="registrar_task",
-                entity_id=task.id,
-                actor_user_id=actor.user_id,
-                request_id=context.request_id,
-                ip_address=context.ip_address,
-                before={"task_id": old_task.id, "status": old_task.status},
-                after={
-                    "task_id": task.id,
-                    "thesis_id": thesis.id,
-                    "thesis_status": thesis.status,
-                },
-            )
             return _task_detail(session, task)
 
     def _record_reconciliation(

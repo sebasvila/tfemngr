@@ -384,7 +384,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 - The topic returns to **Published / Publicat**.
 - The former accepted request returns to **Pending**; all requests are retained.
 - The failed registrar task remains visible with its reason and notes, but the thesis is shown as removed from the active workflow.
-- A clerk administrator is not offered a **Reopen correction** action for this removed thesis.
+- The admin clerk home and registrar console offer no in-place correction action for this removed thesis; the failed task remains read-only history.
 - The student, advisor/tutor, co-advisor, and external advisor each receive one rejection email containing the structured reason and clerk details.
 - The clerk actor receives no self-email.
 - The owner can accept the pending request again or another pending request.
@@ -427,7 +427,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 3. Sign in as `stud4` (double-degree student) and confirm visibility.
 4. Sign in as `stud1` (single/base-degree student) and confirm non-visibility.
 5. Attempt to configure a topic with both a double degree and a single degree.
-6. Confirm the double-degree topic can have a co-advisor from either base degree only where the rules allow it.
+6. Confirm the double-degree topic can use any active teacher as co-advisor, including a teacher who teaches neither base degree.
 
 **Expected**
 
@@ -475,7 +475,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
    - review agreement after acceptance;
    - withdraw request after withdrawal;
    - accept request while the topic is assigned;
-   - reopen correction after registrar rejection.
+   - any correction action after registrar rejection.
 4. Confirm that the student home shows the correct task or context for:
    - no thesis;
    - pending request;

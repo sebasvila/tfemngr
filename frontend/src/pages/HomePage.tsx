@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { unwrap } from "../api/request";
 import type { components } from "../api/schema";
-import { canCorrectRegistrar, isSuperuser, useAuth } from "../auth/session";
+import { isSuperuser, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/resources";
@@ -85,8 +85,7 @@ function TaskCard({
     ? "home.kind.request"
     : task.actionKey === "home.action.reviewConfidentiality"
       ? "home.kind.confidentiality"
-      : task.actionKey === "home.action.recordOutcome" ||
-          task.actionKey === "home.action.correctRegistrar"
+      : task.actionKey === "home.action.recordOutcome"
         ? "home.kind.registrar"
         : "home.kind.agreement";
   return (
@@ -145,7 +144,6 @@ export function HomePage() {
   const hasViceDean = roles.includes("VICEDEAN");
   const hasClerk = roles.includes("CLERK_ADMIN") || roles.includes("CLERK_PLAIN");
   const hasSuperuser = user ? isSuperuser(user) : false;
-  const canCorrect = user ? canCorrectRegistrar(user) : false;
 
   const studentRequestsQuery = useQuery({
     queryKey: ["home", "student-requests"],
@@ -221,17 +219,6 @@ export function HomePage() {
         }),
       ),
   });
-  const registrarFailedQuery = useQuery({
-    queryKey: ["home", "registrar-failed"],
-    enabled: Boolean(user && hasClerk && canCorrect),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/registrar/tasks", {
-          params: { query: { status: "FAILED", limit: 100, offset: 0 } },
-        }),
-      ),
-  });
-
   if (!user) {
     return (
       <div className="page-stack">
@@ -301,20 +288,6 @@ export function HomePage() {
       href: "/confidentiality",
       priority: 40,
       createdAt: request.created_at,
-    });
-  }
-
-  for (const task of registrarFailedQuery.data?.items ?? []) {
-    tasks.push({
-      id: `registrar-correction-${task.id}`,
-      scope: "REGISTRAR",
-      title: task.title,
-      meta: `${task.student_name} · ${task.degree_codes.join(" · ")}`,
-      statusKey: "home.status.registrarCorrection",
-      actionKey: "home.action.correctRegistrar",
-      href: "/registrar?status=FAILED",
-      priority: 45,
-      createdAt: task.updated_at,
     });
   }
 
@@ -470,7 +443,6 @@ export function HomePage() {
     teacherTopicsQuery.error,
     confidentialityQuery.error,
     registrarPendingQuery.error,
-    registrarFailedQuery.error,
   ].filter(Boolean);
   const homeError = queryErrors[0] as Error | undefined;
   const isLoading =
@@ -479,8 +451,7 @@ export function HomePage() {
     teacherRequestsQuery.isLoading ||
     teacherTopicsQuery.isLoading ||
     confidentialityQuery.isLoading ||
-    registrarPendingQuery.isLoading ||
-    registrarFailedQuery.isLoading;
+    registrarPendingQuery.isLoading;
 
   const greetingName = user.first_name || user.display_name;
 

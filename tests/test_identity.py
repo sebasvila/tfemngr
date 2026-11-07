@@ -656,6 +656,32 @@ def test_activation_and_reset_tokens_are_single_use(
         assert reused.status_code == 400
 
 
+def test_student_session_includes_degree(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    email = "session.student@example.com"
+    password = "Student-Session-2026!Aa"
+    create_profile_account(
+        database,
+        email=email,
+        password=password,
+        roles=(Role.STUDENT,),
+    )
+
+    student_client = TestClient(app)
+    with student_client:
+        state = login(student_client, email, password)
+        degree = cast(dict[str, object], state["user"])["student_degree"]
+        assert isinstance(degree, dict)
+        assert degree["code"] == "TEST-DEG"
+        assert degree["name"] == "Test degree"
+
+        session = student_client.get("/api/v1/auth/session")
+        assert session.status_code == 200, session.text
+        assert session.json()["user"]["student_degree"]["code"] == "TEST-DEG"
+
+
 def test_role_permissions_and_last_superuser_guard(
     app: FastAPI,
     app_settings: Settings,

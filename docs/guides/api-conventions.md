@@ -54,7 +54,7 @@
 - The OpenAPI document is generated, never hand-edited. `make openapi` regenerates both the document and the typed SPA client.
 - `make api-check` fails when either generated artifact differs from the application.
 
-<mark class="revision">Phase 1 adds the following authenticated families: `GET/POST/PATCH /topics`; `GET /topics/form-options`; topic open/disable/re-enable and confidentiality requests; `GET /topic-requests` and accept/reject; `GET /theses/{id}` and agreement accept/withdraw; `GET /confidentiality-requests` and decide; `GET /registrar/tasks`, task detail, complete, and reopen; and `GET/PUT /admin/settings/topic-inactivity`. List endpoints are paginated. Mutations use the session CSRF token; versioned aggregates carry `version` in the body and return `409 STALE_VERSION`. Registrar completion records its external reference and dedupe key transactionally; duplicate confirmations return the existing task/event state.</mark>
+<mark class="revision">Phase 1 adds the following authenticated families: `GET/POST/PATCH /topics`; `GET /topics/form-options`; topic open/disable/re-enable and confidentiality requests; `GET /topic-requests` and accept/reject; `GET /theses/{id}` and agreement accept/withdraw; `GET /confidentiality-requests` and decide; `GET /registrar/tasks`, task detail, and complete; and `GET/PUT /admin/settings/topic-inactivity`. List endpoints are paginated. Mutations use the session CSRF token; versioned aggregates carry `version` in the body and return `409 STALE_VERSION`. Registrar completion records its external reference and dedupe key transactionally; duplicate confirmations return the existing task/event state.</mark>
 
 ## Request IDs
 

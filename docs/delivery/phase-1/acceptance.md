@@ -27,7 +27,7 @@ Phase 1 covers the implemented topics-and-theses workflow:
 - <mark class="revision">student rejection of a draft thesis deletes the thesis, marks the accepted request rejected so the same topic cannot be requested again, publishes the topic again, and leaves other pending requests available;</mark>
 - <mark class="revision">student withdrawal of a pending request before the owner decides;</mark>
 - <mark class="revision">registrar rejection removes the thesis from the active workflow, keeps all requests, publishes the topic again, and notifies every thesis actor with the reason and clerk details;</mark>
-- registrar tasks, structured outcomes, idempotent confirmation, rejection, correction, and reconciliation handling;
+- registrar tasks, structured outcomes, idempotent confirmation, rejection, restart-from-topic, and reconciliation handling;
 - degree/base-degree disable cascade and topic inactivity policy;
 - role-specific teacher, student, vice-dean, clerk, co-advisor, and administration screens;
 - transactional outbox notifications for the Phase 1 transitions.
@@ -38,8 +38,8 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 
 | Check | Result |
 |---|---|
-| Backend suite | <mark class="revision">131</mark> tests passing |
-| Frontend suite | <mark class="revision">76</mark> tests passing |
+| Backend suite | <mark class="revision">132</mark> tests passing |
+| Frontend suite | <mark class="revision">77</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |
@@ -48,7 +48,7 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 | Domain flows | <mark class="revision">Single-degree and DDST API flows reach registrar confirmation; topic, request withdrawal, agreement, draft rejection, registrar rejection, disable, and inactivity paths covered.</mark> |
 | Authorization | Phase 1 role matrix and object-level teacher/student/co-advisor/vice-dean/clerk tests |
 | Notifications | <mark class="revision">Outbox events assert topic-publication notices to co-advisors and external advisors, the assigned-to-another-student notice, owner auto-signing, request withdrawal, draft rejection, and registrar rejection with reason and details to all thesis actors.</mark> |
-| Registrar idempotency | Duplicate confirmation/rejection, rejection, correction, and access tests |
+| Registrar idempotency | Duplicate confirmation/rejection, rejection, restart-from-topic, and access tests |
 
 Run the local gate with:
 

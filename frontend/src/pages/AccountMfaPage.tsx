@@ -79,6 +79,14 @@ export function AccountMfaPage() {
               )}
             </dd>
           </div>
+          {session.user.student_degree ? (
+            <div>
+              <dt>{t("security.degree")}</dt>
+              <dd>
+                {session.user.student_degree.code} · {session.user.student_degree.name}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t("security.roles")}</dt>
             <dd>

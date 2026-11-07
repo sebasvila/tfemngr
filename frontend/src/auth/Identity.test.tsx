@@ -330,6 +330,11 @@ describe("Identity screens", () => {
               display_name: "Student",
               roles: ["STUDENT"],
               role_grants: [{ role: "STUDENT", degree_ids: [] }],
+              student_degree: {
+                id: "degree-ginf",
+                code: "GINF",
+                name: "Degree in Computer Engineering",
+              },
               mfa_enabled: false,
               mfa_required: false,
             },
@@ -342,6 +347,8 @@ describe("Identity screens", () => {
     renderPath("/account/mfa");
 
     expect(await screen.findByRole("heading", { name: "Student" })).toBeInTheDocument();
+    expect(screen.getByText("Degree")).toBeInTheDocument();
+    expect(screen.getByText(/GINF · Degree in Computer Engineering/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Password" })).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Multi-factor authentication" }),

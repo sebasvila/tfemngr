@@ -26,6 +26,14 @@ class RoleGrant(BaseModel):
     degree_ids: list[str] = Field(default_factory=list, max_length=50)
 
 
+class StudentDegreeRead(BaseModel):
+    """The degree attached to an active Student profile."""
+
+    id: str
+    code: str
+    name: str
+
+
 class UserRead(BaseModel):
     """Public account projection. Password and MFA material are never included."""
 
@@ -42,6 +50,7 @@ class UserRead(BaseModel):
     status: UserStatus
     roles: list[Role]
     role_grants: list[RoleGrant]
+    student_degree: StudentDegreeRead | None = None
     version: int
     person_version: int
     must_change_password: bool

@@ -53,6 +53,7 @@ from backend.modules.identity.schemas import (
     RoleList,
     RoleOption,
     SessionState,
+    StudentDegreeRead,
     TokenIssueResponse,
     UserCreateResponse,
     UserList,
@@ -89,6 +90,7 @@ class Actor:
     permissions: frozenset[Permission]
     scopes: dict[Role, frozenset[str]] = field(default_factory=dict)
     mfa_required: bool = False
+    student_degree: StudentDegreeRead | None = None
 
     @property
     def user_id(self) -> str:
@@ -123,12 +125,14 @@ def user_read(
     scopes: dict[Role, frozenset[str]] | None = None,
     *,
     mfa_required: bool = False,
+    student_degree: StudentDegreeRead | None = None,
 ) -> UserRead:
     """Build the public account projection."""
 
     role_scopes = scopes or {}
     ordered_roles = sorted(roles, key=lambda role: role.value)
     return UserRead(
+        student_degree=student_degree,
         id=user.id,
         person_id=user.person_id,
         login_id=user.login_id,
@@ -160,6 +164,18 @@ def user_read(
         created_at=user.created_at,
         updated_at=user.updated_at,
     )
+
+
+def _student_degree(session: Session, user: User) -> StudentDegreeRead | None:
+    """Return the degree of the account's active Student profile, if any."""
+
+    student = user.person.student
+    if student is None or student.status != RecordStatus.ACTIVE.value:
+        return None
+    degree = reference_repository.get_degree(session, student.degree_id)
+    if degree is None:
+        return None
+    return StudentDegreeRead(id=degree.id, code=degree.code, name=degree.name)
 
 
 def clear_mfa_if_ineligible(session: Session, user: User) -> bool:
@@ -202,6 +218,7 @@ def session_state(actor: Actor) -> SessionState:
             actor.roles,
             actor.scopes,
             mfa_required=actor.mfa_required,
+            student_degree=actor.student_degree,
         ),
         next_step=next_step_for(actor),
         csrf_token=actor.session.csrf_token,
@@ -393,6 +410,7 @@ class AuthService:
                     permissions=permissions_for_roles(roles),
                     scopes=scopes,
                     mfa_required=mfa_required,
+                    student_degree=_student_degree(db_session, user),
                 )
                 result = IssuedSession(
                     actor=actor,
@@ -475,6 +493,7 @@ class AuthService:
                             permissions=permissions_for_roles(roles),
                             scopes=scopes,
                             mfa_required=mfa_required,
+                            student_degree=_student_degree(db_session, user),
                         )
         if failure is not None:
             raise failure
@@ -630,6 +649,7 @@ class AuthService:
                         roles,
                         account_mfa_required=user.mfa_required,
                     ),
+                    student_degree=_student_degree(db_session, user),
                 )
         if failure is not None:
             raise failure
@@ -839,6 +859,7 @@ class AuthService:
                 permissions=permissions_for_roles(roles),
                 scopes=scopes,
                 mfa_required=mfa_required,
+                student_degree=_student_degree(db_session, user),
             )
 
     def _require_mfa_enrollment(self, required: bool) -> None:
@@ -886,6 +907,7 @@ class AuthService:
                         roles,
                         account_mfa_required=user.mfa_required,
                     ),
+                    student_degree=_student_degree(db_session, user),
                 )
             else:
                 user_session.mfa_attempts += 1
@@ -920,6 +942,7 @@ class AuthService:
                             roles,
                             account_mfa_required=user.mfa_required,
                         ),
+                        student_degree=_student_degree(db_session, user),
                     )
                 else:
                     user.failed_login_count += 1
@@ -1193,6 +1216,7 @@ class UserAdminService:
                             role_map.get(user.id, set()),
                             account_mfa_required=user.mfa_required,
                         ),
+                        student_degree=_student_degree(db_session, user),
                     )
                     for user in users
                 ],
@@ -1217,6 +1241,7 @@ class UserAdminService:
                     roles,
                     account_mfa_required=user.mfa_required,
                 ),
+                student_degree=_student_degree(db_session, user),
             )
 
     def create_user(
@@ -1313,6 +1338,7 @@ class UserAdminService:
                         roles,
                         account_mfa_required=user.mfa_required,
                     ),
+                    student_degree=_student_degree(db_session, user),
                 ),
                 activation_token=token.token,
                 activation_expires_at=token.expires_at,
@@ -1457,6 +1483,7 @@ class UserAdminService:
                     roles,
                     account_mfa_required=user.mfa_required,
                 ),
+                student_degree=_student_degree(db_session, user),
             )
 
     def replace_roles(
@@ -1561,6 +1588,7 @@ class UserAdminService:
                     after_roles,
                     account_mfa_required=user.mfa_required,
                 ),
+                student_degree=_student_degree(db_session, user),
             )
 
     def reset_mfa(self, actor: Actor, *, user_id: str, context: RequestContext) -> UserRead:
@@ -1596,6 +1624,7 @@ class UserAdminService:
                     roles,
                     account_mfa_required=user.mfa_required,
                 ),
+                student_degree=_student_degree(db_session, user),
             )
 
     def role_options(self, actor: Actor) -> RoleList:

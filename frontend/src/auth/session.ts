@@ -83,10 +83,6 @@ export function canReadSettings(user: UserRead): boolean {
   return user.roles.some((role) => role === "SUPERUSER" || role === "CLERK_ADMIN");
 }
 
-export function canCorrectRegistrar(user: UserRead): boolean {
-  return user.roles.some((role) => role === "SUPERUSER" || role === "CLERK_ADMIN");
-}
-
 const ROLE_ORDER: Role[] = [
   "SUPERUSER",
   "CLERK_ADMIN",

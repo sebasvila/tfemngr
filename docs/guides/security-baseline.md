@@ -100,7 +100,6 @@ The [authorization model](authorization-model.md) is the current end-to-end refe
 | <mark class="revision">`CONFIDENTIALITY_REQUEST`</mark> | yes | no | no | no | yes | no | no |
 | <mark class="revision">`CONFIDENTIALITY_DECIDE`</mark> | yes | no | no | yes | no | no | no |
 | <mark class="revision">`REGISTRAR_TASK_READ` / `REGISTRAR_TASK_COMPLETE`</mark> | yes | yes | yes | no | no | no | no |
-| <mark class="revision">`REGISTRAR_TASK_CORRECT`</mark> | yes | yes | no | no | no | no | no |
 | <mark class="revision">`REGISTRAR_EVENT_APPLY`</mark> | yes | yes | yes | no | no | no | no |
 | <mark class="revision">`FOUNDATION_SETTINGS_WRITE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
 

@@ -89,7 +89,7 @@ Examples:
 | Person has | Effective roles | Effective permission result |
 |---|---|---|
 | Active Staff only | `CLERK_PLAIN` | <mark class="revision">Foundation read, registrar normal tasks; no settings read</mark> |
-| Active Staff + `CLERK_ADMIN` | `CLERK_PLAIN`, `CLERK_ADMIN` | <mark class="revision">Foundation administration, registrar normal tasks and corrections, settings read</mark> |
+| Active Staff + `CLERK_ADMIN` | `CLERK_PLAIN`, `CLERK_ADMIN` | <mark class="revision">Foundation administration, registrar normal tasks, settings read</mark> |
 | Active Teacher | `TEACHER` | <mark class="revision">Own topic management, request decisions, thesis read/acceptance; no foundation access</mark> |
 | Active Teacher + `VICEDEAN` | `TEACHER`, `VICEDEAN` | <mark class="revision">Teacher permissions plus confidentiality decision and read access</mark> |
 | Active Teacher + `DEGREE_COORDINATOR` | `TEACHER`, `DEGREE_COORDINATOR` | <mark class="revision">Teacher permissions; honors actions deferred</mark> |
@@ -126,10 +126,9 @@ The matrix below is exhaustive for the current `Permission` enum.
 | <mark class="revision">`CONFIDENTIALITY_DECIDE`</mark> | yes | no | no | yes | no | no | no |
 | <mark class="revision">`REGISTRAR_TASK_READ`</mark> | yes | yes | yes | no | no | no | no |
 | <mark class="revision">`REGISTRAR_TASK_COMPLETE`</mark> | yes | yes | yes | no | no | no | no |
-| <mark class="revision">`REGISTRAR_TASK_CORRECT`</mark> | yes | yes | no | no | no | no | no |
 | <mark class="revision">`REGISTRAR_EVENT_APPLY`</mark> | yes | yes | yes | no | no | no | no |
 
-`SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion but no correction or settings permissions.
+`SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion but no settings permissions.
 
 The <mark class="revision">Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment itself adds no Phase 1 permission because honors is deferred.</mark>
 
@@ -197,7 +196,6 @@ The legacy account endpoints remain available alongside the person-centric direc
 | <mark class="revision">`PUT /api/v1/admin/settings/topic-inactivity`</mark> | <mark class="revision">`FOUNDATION_SETTINGS_WRITE`; `SUPERUSER` only</mark> |
 | <mark class="revision">`GET /api/v1/registrar/tasks` and detail</mark> | <mark class="revision">`REGISTRAR_TASK_READ`; both clerk roles and superuser</mark> |
 | <mark class="revision">`POST /api/v1/registrar/tasks/{id}/complete`</mark> | <mark class="revision">`REGISTRAR_TASK_COMPLETE`; both clerk roles and superuser</mark> |
-| <mark class="revision">`POST /api/v1/registrar/tasks/{id}/reopen`</mark> | <mark class="revision">`REGISTRAR_TASK_CORRECT`; `CLERK_ADMIN` and superuser</mark> |
 | Audit read | The permission exists in the matrix, but no current public audit route uses it. Audit writes occur inside domain transactions. |
 | `GET /api/v1/system/info` | Fully authenticated superuser |
 | `/api/docs` and `/api/openapi.json` | Fully authenticated superuser |
@@ -216,7 +214,7 @@ The legacy account endpoints remain available alongside the person-centric direc
 | Accept/reject request | `TOPIC_DECIDE`; only the topic owner; acceptance transactionally creates the thesis. |
 | Thesis read/acceptance | `THESIS_READ`/`THESIS_ACCEPT`; student owner, advisor/tutor, operational readers, or superuser; co-advisors read only and cannot accept. |
 | Confidentiality queue/decision | `CONFIDENTIALITY_DECIDE`; vice-dean and superuser. |
-| Registrar console | `REGISTRAR_TASK_*`; both clerk roles complete normal tasks; only `CLERK_ADMIN` corrects a rejected process. |
+| Registrar console | `REGISTRAR_TASK_READ`/`REGISTRAR_TASK_COMPLETE`; both clerk roles complete normal tasks. A rejected inscription is restarted from the topic, not corrected in place. |
 | Topic inactivity settings | `FOUNDATION_SETTINGS_READ` for superuser/clerk admin; `FOUNDATION_SETTINGS_WRITE` for superuser only. |
 
 ## 5. Account-management safeguards

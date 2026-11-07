@@ -401,6 +401,42 @@ describe("action-first home", () => {
     })).toBe(false);
   });
 
+  it("does not offer a correction action for rejected registrar tasks", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/auth/session") {
+        return jsonResponse(sessionFor(["CLERK_ADMIN"], "Cora", "person-cora"));
+      }
+      if (url.pathname === "/api/v1/registrar/tasks") {
+        expect(url.searchParams.get("status")).not.toBe("FAILED");
+        return jsonResponse({
+          items: [],
+          total: 0,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderHome();
+
+    expect(await screen.findByRole("heading", { name: "All caught up" })).toBeInTheDocument();
+    expect(screen.queryByText("Correction pending")).not.toBeInTheDocument();
+    expect(screen.queryByText("Correct inscription")).not.toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([input, init]) => {
+        const url = new URL(requestOf(input, init).url);
+        return (
+          url.pathname === "/api/v1/registrar/tasks" &&
+          url.searchParams.get("status") === "FAILED"
+        );
+      }),
+    ).toBe(false);
+  });
+
   it("leaves runtime status as a secondary link for superusers", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);

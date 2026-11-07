@@ -72,23 +72,6 @@ def get_registrar_task(
 
 
 @router.post(
-    "/tasks/{task_id}/reopen",
-    response_model=RegistrarTaskDetail,
-    summary="Create a fresh task after a registrar rejection",
-)
-def reopen_registrar_task(
-    task_id: str,
-    actor: Annotated[
-        Actor,
-        Depends(require_permission_mutation(Permission.REGISTRAR_TASK_CORRECT)),
-    ],
-    service: Annotated[RegistrarService, Depends(get_registrar_service)],
-    context: Annotated[RequestContext, Depends(get_request_context)],
-) -> RegistrarTaskDetail:
-    return service.reopen_task(actor, task_id, context)
-
-
-@router.post(
     "/tasks/{task_id}/complete",
     response_model=RegistrarTaskDetail,
     summary="Record the registrar outcome for an inscription task",

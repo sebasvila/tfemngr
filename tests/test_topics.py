@@ -1075,7 +1075,12 @@ def test_double_degree_flow_reaches_registrar_inscription(
         teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
         session.add(TeacherDegree(teacher_id=teacher.id, degree_id=base_one_id))
         coadvisor = session.query(Teacher).filter(Teacher.person.has(email=coadvisor_email)).one()
-        session.add(TeacherDegree(teacher_id=coadvisor.id, degree_id=base_two_id))
+        # Internal co-advisors may be any active teacher, even when they teach
+        # neither base degree of the offered double degree.
+        assert (
+            session.scalar(select(TeacherDegree).where(TeacherDegree.teacher_id == coadvisor.id))
+            is None
+        )
         student = session.query(Student).filter(Student.person.has(email=student_email)).one()
         student.degree_id = double_id
         student.registrar_user_id = "REG-DD-1"

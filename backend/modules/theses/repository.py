@@ -17,7 +17,11 @@ from backend.modules.theses.models import (
     TopicRequest,
 )
 from backend.modules.topics.models import ThesisTopic
-from backend.shared.domain import ThesisStatus, TopicRequestStatus
+from backend.shared.domain import (
+    ThesisStatus,
+    TopicRequestClosedReason,
+    TopicRequestStatus,
+)
 
 
 def student_for_person(session: Session, person_id: str) -> Student | None:
@@ -127,6 +131,21 @@ def pending_requests_for_topic(
             select(TopicRequest).where(
                 TopicRequest.topic_id == topic_id,
                 TopicRequest.status == TopicRequestStatus.PENDING.value,
+            )
+        ).all()
+    )
+
+
+def assigned_other_closed_requests_for_topic(
+    session: Session,
+    topic_id: str,
+) -> list[TopicRequest]:
+    return list(
+        session.scalars(
+            select(TopicRequest).where(
+                TopicRequest.topic_id == topic_id,
+                TopicRequest.status == TopicRequestStatus.CANCELLED.value,
+                TopicRequest.closed_reason == TopicRequestClosedReason.TOPIC_ASSIGNED_OTHER.value,
             )
         ).all()
     )

@@ -219,8 +219,12 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             degree_columns = {
                 column["name"] for column in inspect(connection).get_columns("degree")
             }
+            request_columns = {
+                column["name"] for column in inspect(connection).get_columns("topic_request")
+            }
         assert status.is_current
-        assert status.current_revision == "0019_registrar_inscription"
+        assert status.current_revision == "0020_topic_request_closed_reason"
+        assert "closed_reason" in request_columns
         assert "locale" in user_columns
         assert "mfa_required" in user_columns
         assert "request_id" in outbox_columns
@@ -297,7 +301,7 @@ def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
             assert "registrar_event" in tables
             assert (
                 session.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0019_registrar_inscription"
+                == "0020_topic_request_closed_reason"
             )
     finally:
         database.dispose()

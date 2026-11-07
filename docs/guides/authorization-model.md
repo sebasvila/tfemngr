@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This guide records the authorization model implemented at schema head `0019_registrar_inscription`. It was originally introduced at head `0014`; the Phase 1 amendment adds topic, request, thesis, confidentiality, registrar, and topic-policy permissions.
+<mark class="revision">New document.</mark> This guide records the authorization model implemented at schema head `0020_topic_request_closed_reason`. It was originally introduced at head `0014`; the Phase 1 amendment adds topic, request, thesis, confidentiality, registrar, and topic-policy permissions.
 
 </div>
 

@@ -12,7 +12,7 @@
 
 # Phase 1 plan — Topics and theses
 
-**Status:** <mark class="revision">Implemented through P1.9 at schema head `0019_registrar_inscription`</mark><br />
+**Status:** <mark class="revision">Implemented through P1.9 at schema head `0020_topic_request_closed_reason`</mark><br />
 **Baseline:** Schema head `0014_discard_disabled_profile_roles`; Phase 0 accepted<br />
 **Outcome:** A teacher can publish a topic, a student can request it, the owner can accept or reject the request, the thesis is agreed, and the registrar confirms inscription. Double-degree students complete a single DDST under the same flow.<br />
 **Delivery stage:** Phase 1 topics and theses, including a minimal registrar inscription console. Term enrolment, committees, scheduling, manuscripts, evaluation, honors, and full registrar exchange remain later work.

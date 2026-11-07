@@ -23,6 +23,7 @@ from backend.shared.domain import (
     ThesisModality,
     ThesisStatus,
     ThesisSupervisorRole,
+    TopicRequestClosedReason,
     TopicRequestStatus,
 )
 from backend.shared.ids import new_uuid7_str
@@ -34,6 +35,7 @@ def _values(enum_type: type[StrEnum]) -> str:
 
 
 _REQUEST_STATUS_VALUES = _values(TopicRequestStatus)
+_CLOSED_REASON_VALUES = _values(TopicRequestClosedReason)
 _THESIS_STATUS_VALUES = _values(ThesisStatus)
 _SUPERVISOR_ROLE_VALUES = _values(ThesisSupervisorRole)
 _THESIS_DEGREE_KIND_VALUES = _values(ThesisDegreeKind)
@@ -48,6 +50,10 @@ class TopicRequest(Base):
         CheckConstraint(
             f"status IN ({_REQUEST_STATUS_VALUES})",
             name="ck_topic_request_status",
+        ),
+        CheckConstraint(
+            f"closed_reason IS NULL OR closed_reason IN ({_CLOSED_REASON_VALUES})",
+            name="ck_topic_request_closed_reason",
         ),
         CheckConstraint("version >= 1", name="ck_topic_request_version"),
         UniqueConstraint("topic_id", "student_id", name="uq_topic_request_student_topic"),
@@ -83,6 +89,7 @@ class TopicRequest(Base):
         nullable=False,
         default=TopicRequestStatus.PENDING.value,
     )
+    closed_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(

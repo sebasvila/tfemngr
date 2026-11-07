@@ -21,6 +21,7 @@ from backend.modules.notifications.templates import (
     TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
     TOPIC_REQUEST_RECEIVED_TEMPLATE,
     TOPIC_REQUEST_REJECTED_TEMPLATE,
+    TOPIC_REQUEST_REOPENED_TEMPLATE,
     TOPIC_REQUEST_WITHDRAWN_TEMPLATE,
 )
 from backend.modules.notifications.workflow import (
@@ -67,6 +68,7 @@ from backend.shared.domain import (
     ThesisStatus,
     ThesisSupervisorRole,
     ThesisTopicStatus,
+    TopicRequestClosedReason,
     TopicRequestStatus,
 )
 from backend.shared.time import utc_now
@@ -171,6 +173,11 @@ class ThesisService:
             degree_id=request.degree_id,
             degree_code=degree.code if degree is not None else request.degree_id,
             status=TopicRequestStatus(request.status),
+            closed_reason=(
+                TopicRequestClosedReason(request.closed_reason)
+                if request.closed_reason is not None
+                else None
+            ),
             topic_status=ThesisTopicStatus(topic.status),
             thesis_id=thesis.id if thesis is not None else None,
             thesis_status=ThesisStatus(thesis.status) if thesis is not None else None,
@@ -313,7 +320,46 @@ class ThesisService:
                     topic.id,
                 )
                 if previous_request is not None:
-                    raise _conflict("You have already requested this topic.")
+                    if (
+                        previous_request.status != TopicRequestStatus.CANCELLED.value
+                        or previous_request.closed_reason
+                        != TopicRequestClosedReason.TOPIC_ASSIGNED_OTHER.value
+                    ):
+                        raise _conflict("You have already requested this topic.")
+                    previous_request.status = TopicRequestStatus.PENDING.value
+                    previous_request.closed_reason = None
+                    previous_request.degree_id = student.degree_id
+                    previous_request.updated_at = utc_now()
+                    topic.last_interest_at = utc_now()
+                    session.flush()
+                    record_audit(
+                        session,
+                        action="topics.request.reopened",
+                        entity_type="topic_request",
+                        entity_id=previous_request.id,
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                        ip_address=context.ip_address,
+                        after={"topic_id": topic.id, "degree_id": student.degree_id},
+                    )
+                    notify_teacher(
+                        session,
+                        teacher_id=topic.owner_teacher_id,
+                        template=TOPIC_REQUEST_RECEIVED_TEMPLATE,
+                        variables={
+                            "title": topic.title,
+                            "student": student.person.display_name,
+                        },
+                        dedupe_key=(
+                            f"topic-request-received:{previous_request.id}:"
+                            f"reopened:{previous_request.version}"
+                        ),
+                        aggregate_type="topic_request",
+                        aggregate_id=previous_request.id,
+                        request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
+                    )
+                    return self._request_read(session, previous_request)
                 request = TopicRequest(
                     topic_id=topic.id,
                     student_id=student.id,
@@ -469,6 +515,10 @@ class ThesisService:
                     for other in repository.pending_requests_for_topic(session, topic.id)
                     if other.id != request.id
                 ]
+                for other in other_requests:
+                    other.status = TopicRequestStatus.CANCELLED.value
+                    other.closed_reason = TopicRequestClosedReason.TOPIC_ASSIGNED_OTHER.value
+                    other.updated_at = utc_now()
                 session.flush()
                 record_audit(
                     session,
@@ -492,6 +542,21 @@ class ThesisService:
                     exclude_person_id=actor.user.person_id,
                 )
                 for other in other_requests:
+                    record_audit(
+                        session,
+                        action="topics.request.closed_assigned_other",
+                        entity_type="topic_request",
+                        entity_id=other.id,
+                        actor_user_id=actor.user_id,
+                        request_id=context.request_id,
+                        ip_address=context.ip_address,
+                        after={
+                            "topic_id": topic.id,
+                            "accepted_request_id": request.id,
+                            "status": other.status,
+                            "closed_reason": other.closed_reason,
+                        },
+                    )
                     notify_student(
                         session,
                         student_id=other.student_id,
@@ -761,6 +826,23 @@ class ThesisService:
                 request_id=context.request_id,
                 exclude_person_id=actor.user.person_id,
             )
+            for interested in repository.assigned_other_closed_requests_for_topic(
+                session,
+                topic.id,
+            ):
+                notify_student(
+                    session,
+                    student_id=interested.student_id,
+                    template=TOPIC_REQUEST_REOPENED_TEMPLATE,
+                    variables={"title": thesis_title},
+                    dedupe_key=(
+                        f"topic-request-reopened:{interested.id}:draft-rejected:{thesis_id}"
+                    ),
+                    aggregate_type="topic_request",
+                    aggregate_id=interested.id,
+                    request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
+                )
             record_audit(
                 session,
                 action="theses.draft.rejected",

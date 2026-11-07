@@ -6448,6 +6448,14 @@
         "title": "TopicRead",
         "type": "object"
       },
+      "TopicRequestClosedReason": {
+        "description": "Why a topic request was closed without an owner decision.",
+        "enum": [
+          "TOPIC_ASSIGNED_OTHER"
+        ],
+        "title": "TopicRequestClosedReason",
+        "type": "string"
+      },
       "TopicRequestList": {
         "properties": {
           "items": {
@@ -6481,6 +6489,16 @@
       },
       "TopicRequestRead": {
         "properties": {
+          "closed_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicRequestClosedReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",

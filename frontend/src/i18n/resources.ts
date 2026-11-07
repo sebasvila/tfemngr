@@ -1071,6 +1071,10 @@ export const english = {
   "tfe.requests.thesisRejected": "Inscription rejected",
   "tfe.requests.reviewThesis": "Review thesis",
   "tfe.requests.topicAssigned": "Topic assigned to another student",
+  "tfe.requests.closed": "Closed",
+  "tfe.requests.closedAssignedOther": "Request closed because the topic was assigned to another student.",
+  "tfe.requests.closedAssignedOtherStudent":
+    "Request closed because the topic was assigned to another student. You can request another topic.",
   "tfe.requests.registrarRejected": "Previous inscription rejected; the topic is published again.",
   "tfe.requests.viewRejectedThesis": "View rejected thesis",
   "tfe.requests.accepted": "Request accepted; the draft thesis was created.",
@@ -2250,6 +2254,10 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.requests.thesisRejected": "Inscripció rebutjada",
   "tfe.requests.reviewThesis": "Revisar el treball",
   "tfe.requests.topicAssigned": "Oferta assignada a un altre estudiant",
+  "tfe.requests.closed": "Tancada",
+  "tfe.requests.closedAssignedOther": "Sol·licitud tancada perquè l'oferta s'ha assignat a un altre estudiant.",
+  "tfe.requests.closedAssignedOtherStudent":
+    "Sol·licitud tancada perquè l'oferta s'ha assignat a un altre estudiant. Podeu sol·licitar una altra oferta.",
   "tfe.requests.registrarRejected": "Inscripció anterior rebutjada; l'oferta torna a estar publicada.",
   "tfe.requests.viewRejectedThesis": "Veure el treball rebutjat",
   "tfe.requests.accepted": "Sol·licitud acceptada; s'ha creat el treball en esborrany.",

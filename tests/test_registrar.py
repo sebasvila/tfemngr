@@ -161,7 +161,8 @@ def test_registrar_rejection_and_access(
             topic_id=topic.id,
             student_id=other_student.id,
             degree_id=degree_id,
-            status=TopicRequestStatus.PENDING.value,
+            status=TopicRequestStatus.CANCELLED.value,
+            closed_reason="TOPIC_ASSIGNED_OTHER",
         )
         session.add(accepted_request)
         session.add(other_request)
@@ -267,9 +268,10 @@ def test_registrar_rejection_and_access(
         assert session.get(TopicRequest, accepted_request_id).status == (
             TopicRequestStatus.PENDING.value
         )
-        assert session.get(TopicRequest, other_request_id).status == (
-            TopicRequestStatus.PENDING.value
-        )
+        other_request_row = session.get(TopicRequest, other_request_id)
+        assert other_request_row is not None
+        assert other_request_row.status == TopicRequestStatus.CANCELLED.value
+        assert other_request_row.closed_reason == "TOPIC_ASSIGNED_OTHER"
         old_task = session.get(RegistrarTask, task_id)
         assert old_task is not None
         assert old_task.status == RegistrarTaskStatus.FAILED.value
@@ -291,6 +293,11 @@ def test_registrar_rejection_and_access(
             "thesis data does not match" in reason.lower() or "dades del treball" in reason.lower()
         )
         assert payload["variables"]["notes"] == "The registrar rejected the inscription."
+
+    reopened_events = [
+        payload for payload in payloads if payload["template_key"] == "topic-request-reopened"
+    ]
+    assert {payload["recipient"] for payload in reopened_events} == {other_student_email}
 
     student = TestClient(admin.app)
     with student:

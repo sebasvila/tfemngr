@@ -312,9 +312,9 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 **Expected**
 
 - `stud1`’s request is accepted and the topic becomes assigned.
-- `stud2`’s request remains **Pending**, not cancelled.
-- `stud2` receives one “topic assigned to another student” email that explicitly says their request remains pending.
-- The teacher inbox marks `stud2`’s request as waiting on the current assignment and does not offer an Accept action.
+- `stud2`’s request is **Closed** with reason **topic assigned to another student**, not left pending.
+- `stud2` receives one “topic assigned to another student” email that says the request is closed so they can apply elsewhere.
+- The teacher inbox shows `stud2`’s request as closed and does not offer an Accept action.
 - A direct attempt to accept `stud2` fails with a clear conflict, not a server error.
 - No duplicate email is sent by refreshing the page.
 
@@ -324,21 +324,23 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 
 **Steps**
 
-1. Continue from H-05 with `stud1` holding the draft thesis and `stud2` pending.
+1. Continue from H-05 with `stud1` holding the draft thesis and `stud2`’s request closed.
 2. As `stud1`, open the thesis and choose **Reject thesis**.
 3. Confirm the success state, the topic state, and the request state.
 4. Try to request the same topic again as `stud1`.
 5. Check `stud2`’s request and Mailpit.
-6. As `teacher1`, accept `stud2`’s pending request.
-7. Confirm a new draft thesis is created for `stud2`.
-8. Check the draft-rejection notification received by `teacher1`.
+6. As `stud2`, request the topic again; it should reactivate the same request.
+7. As `teacher1`, accept `stud2`’s pending request.
+8. Confirm a new draft thesis is created for `stud2`.
+9. Check the draft-rejection notification received by `teacher1`.
 
 **Expected**
 
 - The draft thesis is deleted from the active workflow.
 - `stud1`’s request is marked **Rejected**, not deleted.
 - The topic is **Published / Publicat** again.
-- `stud2`’s request remains pending and can be accepted.
+- `stud2`’s request is still closed but `stud2` receives one “topic available again” email and can reapply.
+- Reapplying reactivates the same request row as **Pending**, and the owner can accept it.
 - `stud1` cannot request the same topic again; the catalogue shows an already-requested state and the request button is unavailable.
 - The topic owner (`teacher1`) receives the draft-rejection notification; the student actor receives no self-email.
 - The new thesis for `stud2` has its own owner acceptance at creation time.
@@ -379,7 +381,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 5. Check the topic, request, thesis, and registrar task states.
 6. Check Mailpit for the student, owner, co-advisor, and external advisor.
 7. Sign in as `clerkadmin` and inspect the failed task.
-8. As `teacher1`, confirm that the request or another pending request can be accepted again.
+8. As `teacher1`, confirm that the returned request can be accepted again and that previously interested students may reapply.
 9. As the student, confirm the request can be withdrawn if still pending.
 
 **Expected**
@@ -392,6 +394,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 - The student home and request row link to the cancelled thesis, which shows the rejection reason, registrar notes, reference, and date.
 - The advisor/tutor and co-advisor can open the same cancelled thesis and see the rejection trace.
 - The student, advisor/tutor, co-advisor, and external advisor each receive one rejection email containing the structured reason and clerk details.
+- Previously interested students receive one “topic available again” email and can reapply.
 - The clerk actor receives no self-email.
 - The owner can accept the pending request again or another pending request.
 - The student can withdraw the pending request.
@@ -537,7 +540,8 @@ Use this matrix as a cross-check after the scenarios. It supplements, but does n
 | Topic published with external advisor | External advisor | Title, tutor, degrees, “Ofertat a les titulacions” | No actor self-email |
 | Request received | Topic owner | Student and topic title | No student self-email |
 | Request accepted | Chosen student | Request accepted, draft ready, student acceptance pending | No teacher self-email |
-| Request accepted, other requesters | Other pending students | Topic assigned to another student; request remains pending | No cancellation wording; no duplicate emails |
+| Request accepted, other requesters | Other pending students | Topic assigned to another student; request closed so they can apply elsewhere | No duplicate emails |
+| Assignment fails and topic reopens | Previously interested students | Topic available again; previous request was closed and they may reapply | No email to unrelated students |
 | Request rejected | Requesting student | Topic title and rejection | No teacher self-email |
 | Request withdrawn | Topic owner | Student and topic title | No student self-email |
 | Draft thesis rejected | Topic owner (advisor/tutor) | Draft removed, topic published again, request rejected | No student self-email |

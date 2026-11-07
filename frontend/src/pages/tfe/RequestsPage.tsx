@@ -223,7 +223,20 @@ export function RequestsPage() {
         )}
         <td data-label={t("tfe.requests.degree")}>{request.degree_code}</td>
         <td data-label={t("tfe.requests.request")}>
-          <StatusBadge status={request.status} />
+          {request.closed_reason === "TOPIC_ASSIGNED_OTHER" ? (
+            <>
+              <span className="status-badge status-badge-neutral">
+                {t("tfe.requests.closed")}
+              </span>
+              <span className="cell-subtitle">
+                {teacherView
+                  ? t("tfe.requests.closedAssignedOther")
+                  : t("tfe.requests.closedAssignedOtherStudent")}
+              </span>
+            </>
+          ) : (
+            <StatusBadge status={request.status} />
+          )}
           {assignedOther ? (
             <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
           ) : null}

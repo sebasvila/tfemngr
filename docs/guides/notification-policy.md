@@ -4,6 +4,8 @@
 
 <mark class="revision">Revised 2026-11-05: co-advisor and external-advisor notices wait until the topic is published; other requesters are told when a topic is assigned; the topic owner's agreement acceptance is recorded automatically when the request is accepted.</mark>
 
+<mark class="revision">Revised 2026-11-07: assignment now closes competing requests so those students can apply elsewhere; failed assignments reopen the topic and notify the previously interested students that they may reapply.</mark>
+
 </div>
 
 # Workflow notification policy
@@ -51,13 +53,13 @@ The audit trail always records the actor. Notification suppression does not hide
 | Confidentiality decided | Vice-dean | Topic owner | Exclude the actor if they are the owner |
 | Topic request received | Student | Topic owner | Exclude the actor if they are the owner |
 | Request accepted | Teacher | Student | <mark class="revision">One combined “request accepted; accept the agreement” email; accepting the request also signs the draft thesis agreement for the owner.</mark> |
-| <mark class="revision">Request accepted, other pending requesters</mark> | Teacher | <mark class="revision">Other students with pending requests for the same topic</mark> | <mark class="revision">Tell each student that the topic was assigned to another student and their request remains pending in case the assignment is cancelled.</mark> |
+| <mark class="revision">Request accepted, other pending requesters</mark> | Teacher | <mark class="revision">Other students with pending requests for the same topic</mark> | <mark class="revision">Tell each student that the topic was assigned to another student and their request is closed so they can apply elsewhere.</mark> |
 | Request rejected | Teacher | Student | Exclude the actor |
 | <mark class="revision">Student withdraws pending request</mark> | Student | Topic owner | <mark class="revision">Tell the owner the student withdrew the request; actor gets no email.</mark> |
 | <mark class="revision">Student accepts agreement</mark> | Student | Advisor/tutor | <mark class="revision">“Agreement complete; inscription pending”. This is the only agreement acceptance required from the student, because the owner signed when accepting the request.</mark> |
-| <mark class="revision">Student rejects the draft thesis</mark> | Student | Topic owner | <mark class="revision">The thesis is deleted, the accepted request is marked rejected, and the topic is published again. Keeping the rejected request prevents the same student from requesting that topic again. Other pending requests remain pending.</mark> |
+| <mark class="revision">Student rejects the draft thesis</mark> | Student | Topic owner and previously interested students | <mark class="revision">The thesis is deleted, the accepted request is marked rejected, and the topic is published again. Keeping the rejected request prevents the same student from requesting that topic again. Previously closed competitors are told that the topic is available again and may reapply.</mark> |
 | Registrar's Office confirms inscription | Clerk | Student and topic owner | Exclude the actor if they are also one of them |
-| <mark class="revision">Registrar's Office rejects inscription</mark> | Clerk | <mark class="revision">Student, advisor/tutor, co-advisor, and external advisor</mark> | <mark class="revision">Include the structured reason and clerk details. The thesis is removed from the active workflow, the topic is published again, and all requests are kept; the accepted request returns to pending. Exclude the actor.</mark> |
+| <mark class="revision">Registrar's Office rejects inscription</mark> | Clerk | <mark class="revision">Student, advisor/tutor, co-advisor, external advisor, and previously interested students</mark> | <mark class="revision">Include the structured reason and clerk details. The thesis is removed from the active workflow, the topic is published again, and all requests are kept; the accepted request returns to pending. Previously closed competitors are told that the topic is available again and may reapply. Exclude the actor.</mark> |
 | Thesis/request cancelled by degree disable | Clerk/system | Student and owner | Exclude the actor |
 | Pending request cancelled by topic disable | Teacher/system | Student | Exclude the actor |
 
@@ -103,7 +105,8 @@ At minimum, tests must prove that:
 - system actions still notify the affected people;
 - role-queue notifications exclude the actor;
 - <mark class="revision">co-advisors and external advisors receive nothing while the topic is draft and one publication notice, including the advisor or tutor name and the degrees offered, when it is published;</mark>
-- <mark class="revision">other pending requesters are told when another student is assigned the topic and that their request remains pending;</mark>
+- <mark class="revision">other pending requesters are told when another student is assigned the topic and that their request is closed so they can apply elsewhere;</mark>
+- <mark class="revision">previously interested students are told when a failed assignment returns the topic to publication and that they may request it again;</mark>
 - <mark class="revision">accepting a request records the owner's thesis agreement acceptance, and the student acceptance completes the agreement;</mark>
 - <mark class="revision">student rejection deletes the draft thesis, marks the accepted request rejected, publishes the topic again, and notifies the owner;</mark>
 - <mark class="revision">student withdrawal cancels a pending request and notifies the owner;</mark>

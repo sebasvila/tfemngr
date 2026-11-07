@@ -41,6 +41,7 @@ from backend.modules.notifications.templates import (
     TOPIC_OPENED_TEMPLATE,
     TOPIC_REQUEST_ACCEPTED_TEMPLATE,
     TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
+    TOPIC_REQUEST_REOPENED_TEMPLATE,
     render_template,
 )
 from backend.modules.notifications.workflow import Recipient, notify
@@ -646,8 +647,25 @@ def test_assignment_and_rejection_templates_explain_next_state() -> None:
         locale=EmailLocale.EN,
         variables={"title": "A topic", "recipient": RECIPIENT},
     )
-    assert "continua pendent" in assigned_ca.text_body
-    assert "remains pending" in assigned_en.text_body
+    assert "s'ha tancat" in assigned_ca.text_body
+    assert "has been closed" in assigned_en.text_body
+    assert "torna a estar disponible" not in assigned_ca.text_body
+    assert "available again" not in assigned_en.text_body
+
+    reopened_ca = render_template(
+        template_key=TOPIC_REQUEST_REOPENED_TEMPLATE.key,
+        template_version=TOPIC_REQUEST_REOPENED_TEMPLATE.version,
+        locale=EmailLocale.CA,
+        variables={"title": "A topic", "recipient": RECIPIENT},
+    )
+    reopened_en = render_template(
+        template_key=TOPIC_REQUEST_REOPENED_TEMPLATE.key,
+        template_version=TOPIC_REQUEST_REOPENED_TEMPLATE.version,
+        locale=EmailLocale.EN,
+        variables={"title": "A topic", "recipient": RECIPIENT},
+    )
+    assert "torna a estar disponible" in reopened_ca.text_body
+    assert "available again" in reopened_en.text_body
 
     rejected_ca = render_template(
         template_key=THESIS_DRAFT_REJECTED_TEMPLATE.key,

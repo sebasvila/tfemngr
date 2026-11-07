@@ -27,7 +27,7 @@ def test_readiness_reports_database_and_schema(client: TestClient) -> None:
         "version": "0.1.0",
         "checks": {
             "database": "ok",
-            "schema_revision": "0019_registrar_inscription",
+            "schema_revision": "0020_topic_request_closed_reason",
         },
     }
 

@@ -77,6 +77,12 @@ class TopicRequestStatus(StrEnum):
     CANCELLED = "CANCELLED"
 
 
+class TopicRequestClosedReason(StrEnum):
+    """Why a topic request was closed without an owner decision."""
+
+    TOPIC_ASSIGNED_OTHER = "TOPIC_ASSIGNED_OTHER"
+
+
 class ThesisStatus(StrEnum):
     """Thesis lifecycle states."""
 

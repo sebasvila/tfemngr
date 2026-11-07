@@ -10,6 +10,7 @@ from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.notifications.templates import (
     REGISTRAR_CONFIRMED_TEMPLATE,
     REGISTRAR_REJECTED_TEMPLATE,
+    TOPIC_REQUEST_REOPENED_TEMPLATE,
 )
 from backend.modules.notifications.workflow import (
     Recipient,
@@ -439,6 +440,23 @@ class RegistrarService:
                 if request is not None:
                     request.status = TopicRequestStatus.PENDING.value
                 session.flush()
+                for interested in theses_repository.assigned_other_closed_requests_for_topic(
+                    session,
+                    thesis.source_topic_id,
+                ):
+                    notify_student(
+                        session,
+                        student_id=interested.student_id,
+                        template=TOPIC_REQUEST_REOPENED_TEMPLATE,
+                        variables={"title": thesis.title},
+                        dedupe_key=(
+                            f"topic-request-reopened:{interested.id}:registrar-rejected:{task.id}"
+                        ),
+                        aggregate_type="topic_request",
+                        aggregate_id=interested.id,
+                        request_id=context.request_id,
+                        exclude_person_id=actor.user.person_id,
+                    )
             record_audit(
                 session,
                 action="registrar.task.completed",

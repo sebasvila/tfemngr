@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This Phase 1 acceptance record captures the technical evidence at schema head `0019_registrar_inscription`. There is no previous revision.
+<mark class="revision">New document.</mark> This Phase 1 acceptance record captures the technical evidence at schema head `0020_topic_request_closed_reason`. There is no previous revision.
 
 <mark class="revision">Revised 2026-11-05: updated test counts, recorded the owner auto-signing, co-advisor and external-advisor publication notices, and other-requester assignment notices, and adopted **Published / Publicat** as the user-facing label for the `OPEN` topic state in the UI and notification emails.</mark>
 
@@ -25,7 +25,7 @@ Phase 1 covers the implemented topics-and-theses workflow:
 - draft thesis creation with immutable source-topic, degree/base/credit, content, and supervisor snapshots;
 - <mark class="revision">owner agreement acceptance recorded automatically at thesis creation, with only the student's separate authenticated acceptance remaining;</mark>
 - <mark class="revision">student rejection of a draft thesis deletes the thesis, marks the accepted request rejected so the same topic cannot be requested again, publishes the topic again, and leaves other pending requests available;</mark>
-- <mark class="revision">student withdrawal of a pending request before the owner decides;</mark>
+- <mark class="revision">student withdrawal of a pending request before the owner decides; assignment closes competing requests so those students can apply elsewhere, and a failed assignment reopens the topic and lets them reapply;</mark>
 - <mark class="revision">registrar rejection removes the thesis from the active workflow, keeps all requests, publishes the topic again, and notifies every thesis actor with the reason and clerk details;</mark>
 - registrar tasks, structured outcomes, idempotent confirmation, rejection, restart-from-topic, visible denial trace on the cancelled thesis, and reconciliation handling;
 - degree/base-degree disable cascade and topic inactivity policy;
@@ -41,11 +41,11 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 | Check | Result |
 |---|---|
 | Backend suite | <mark class="revision">134</mark> tests passing |
-| Frontend suite | <mark class="revision">88</mark> tests passing |
+| Frontend suite | <mark class="revision">89</mark> tests passing |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |
-| Schema | Fresh migration reaches `0019_registrar_inscription`; populated `0014` upgrade reaches the same head |
+| Schema | Fresh migration reaches `0020_topic_request_closed_reason`; populated `0014` upgrade reaches the same head |
 | Architecture | Source renders successfully to `build/architecture.html` and `build/architecture.pdf` |
 | Domain flows | <mark class="revision">Single-degree and DDST API flows reach registrar confirmation; topic, request withdrawal, agreement, draft rejection, registrar rejection, disable, and inactivity paths covered.</mark> |
 | Authorization | Phase 1 role matrix and object-level teacher/student/co-advisor/vice-dean/clerk tests |

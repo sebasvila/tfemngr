@@ -22,7 +22,7 @@
 | Area | Stable foundation |
 |---|---|
 | Runtime | FastAPI API, background worker, React SPA, SQLite, and Docker Compose edge topology. The API is internal; `web` is the only published edge. |
-| Database | SQLite WAL, separate read/write engines, `BEGIN IMMEDIATE` writes, UUIDv7 IDs, UTC timestamps, optimistic `version` columns, Alembic, and idempotent synthetic seed. <mark class="revision">Current head: `0019_registrar_inscription` after the implemented Phase 1 topics-and-theses work.</mark> |
+| Database | SQLite WAL, separate read/write engines, `BEGIN IMMEDIATE` writes, UUIDv7 IDs, UTC timestamps, optimistic `version` columns, Alembic, and idempotent synthetic seed. <mark class="revision">Current head: `0020_topic_request_closed_reason` after the implemented Phase 1 topics-and-theses work.</mark> |
 | Identity | <mark class="revision">Shared canonical `person` records, corporate `login_id` authentication, Argon2id passwords, throttling, lockout, one-time activation/reset tokens, server-side opaque sessions, CSRF double-submit, mandatory superuser MFA, account/role administration, and last-superuser protection.</mark> |
 | Authorization | <mark class="revision">Code-defined roles and permissions. Superuser and clerk-admin administration; plain clerks have read-only foundation access; `VICEDEAN` is school-wide; `DEGREE_COORDINATOR` grants carry active degree scopes; other roles have no Phase 0 foundation access. Every role is covered by the HTTP matrix test.</mark> |
 | Audit | Append-only `audit_event` records with actor, request ID, entity, before/after JSON, IP, and timestamp; database triggers reject updates/deletes. |
@@ -90,7 +90,7 @@ See the [security baseline](../../guides/security-baseline.md) and the plan’s 
 
 1. Hold the Phase 0 handoff review using the [demo script](../../operations/demo-script.md), now including the identity amendment checks.
 2. Collect the pending independent-reviewer and owner signatures in the acceptance record; the remote CI workflow is already green.
-3. <mark class="revision">Review the implemented [Phase 1 identity amendment](identity-amendment.md) evidence and record the current schema head `0019_registrar_inscription` in the handoff decision.</mark>
+3. <mark class="revision">Review the implemented [Phase 1 identity amendment](identity-amendment.md) evidence and record the current schema head `0020_topic_request_closed_reason` in the handoff decision.</mark>
 4. <mark class="revision">Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries, following the [Phase 1 plan](plan.md).</mark>
 5. <mark class="revision">Extend the authorization matrix with domain permissions, including explicit cross-degree coordinator checks.</mark>
 6. <mark class="revision">Reuse the generated API client and bilingual resource catalogue for every new screen.</mark>

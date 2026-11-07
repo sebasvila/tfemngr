@@ -222,9 +222,9 @@
               <span class="finding-index">02</span>
               <h3>Competition is invisible</h3>
               <p>
-                The accepted student and the pending competitors are not visually
+                The accepted student and the closed competitors are not visually
                 related. The topic status alone does not explain why other students
-                remain pending.
+                can already apply elsewhere.
               </p>
             </article>
             <article class="finding">
@@ -288,9 +288,10 @@
                       </div>
                     </div>
                     <div class="queue-summary">
-                      <span class="summary-chip pending">4 pending requests</span>
+                      <span class="summary-chip pending">1 pending request</span>
                       <span class="summary-chip">2 topics</span>
                       <span class="summary-chip">1 assigned</span>
+                      <span class="summary-chip">1 closed</span>
                     </div>
                     <div class="mini-card">
                       <table class="request-table">
@@ -332,12 +333,12 @@
                           <tr>
                             <td>
                               <span class="cell-title">Bea Student</span>
-                              <span class="cell-subtitle">Request remains pending</span>
+                              <span class="cell-subtitle">Can apply elsewhere</span>
                             </td>
                             <td>GINF</td>
-                            <td><span class="status-badge status-pending">Pending</span></td>
+                            <td><span class="status-badge status-neutral">Closed</span></td>
                             <td><span class="muted">Assigned to another student</span></td>
-                            <td><button class="button danger" type="button">Reject</button></td>
+                            <td><span class="muted">No action</span></td>
                           </tr>
                           <tr class="topic-row">
                             <th colspan="5">
@@ -373,7 +374,7 @@
           </div>
           <p class="preview-caption">
             <span><strong>Group order:</strong> topics with pending actions first, then assigned, then history.</span>
-            <span><strong>Within a group:</strong> accepted, pending, rejected/cancelled.</span>
+            <span><strong>Within a group:</strong> accepted, pending, closed, rejected/cancelled.</span>
             <span><strong>No topic-level accept:</strong> actions stay per request.</span>
           </p>
         </section>
@@ -563,7 +564,7 @@
             </article>
             <ul class="checks">
               <li><strong>Teacher:</strong> group by topic; sort active topics first; keep one action set per request.</li>
-              <li><strong>Teacher:</strong> show “Assigned to another student” on pending competitors, not a second accepted state.</li>
+              <li><strong>Teacher:</strong> show “Assigned to another student” on closed competitors, not a second accepted state.</li>
               <li><strong>Student:</strong> remove the Student column; add Thesis; map DRAFT to “Awaiting your acceptance”.</li>
               <li><strong>Mobile:</strong> topic header becomes a card header; request rows become labelled cards.</li>
               <li><strong>Accessibility:</strong> use one table per page and a real header row per topic group, or matching card headings.</li>

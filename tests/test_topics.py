@@ -305,7 +305,8 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert other_requests.status_code == 200, other_requests.text
         assert other_requests.json()["total"] == 1
         assert other_requests.json()["items"][0]["id"] == other_request_id
-        assert other_requests.json()["items"][0]["status"] == "PENDING"
+        assert other_requests.json()["items"][0]["status"] == "CANCELLED"
+        assert other_requests.json()["items"][0]["closed_reason"] == "TOPIC_ASSIGNED_OTHER"
         assert other_requests.json()["items"][0]["topic_status"] == "ASSIGNED"
         assert other_requests.json()["items"][0]["thesis_id"] is None
 
@@ -527,7 +528,8 @@ def test_student_draft_rejection_deletes_thesis_and_reopens_topic(
             params={"workspace": "STUDENT"},
         )
         assert pending.status_code == 200, pending.text
-        assert pending.json()["items"][0]["status"] == "PENDING"
+        assert pending.json()["items"][0]["status"] == "CANCELLED"
+        assert pending.json()["items"][0]["closed_reason"] == "TOPIC_ASSIGNED_OTHER"
         assert pending.json()["items"][0]["topic_status"] == "ASSIGNED"
 
     with student_client:
@@ -555,13 +557,22 @@ def test_student_draft_rejection_deletes_thesis_and_reopens_topic(
         assert duplicate.status_code == 409, duplicate.text
 
     with other_client:
-        pending = other_client.get(
+        closed = other_client.get(
             "/api/v1/topic-requests",
             params={"workspace": "STUDENT"},
         )
-        assert pending.status_code == 200, pending.text
-        assert pending.json()["items"][0]["status"] == "PENDING"
-        assert pending.json()["items"][0]["topic_status"] == "OPEN"
+        assert closed.status_code == 200, closed.text
+        assert closed.json()["items"][0]["status"] == "CANCELLED"
+        assert closed.json()["items"][0]["closed_reason"] == "TOPIC_ASSIGNED_OTHER"
+        assert closed.json()["items"][0]["topic_status"] == "OPEN"
+        reapplied = other_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(other_client),
+        )
+        assert reapplied.status_code == 201, reapplied.text
+        assert reapplied.json()["id"] == other_request_id
+        assert reapplied.json()["status"] == "PENDING"
+        assert reapplied.json()["closed_reason"] is None
 
     with teacher_client:
         accepted_other = teacher_client.post(
@@ -584,6 +595,8 @@ def test_student_draft_rejection_deletes_thesis_and_reopens_topic(
         ]
     assert ("thesis-draft-rejected", teacher_email) in events
     assert ("thesis-draft-rejected", student_email) not in events
+    assert ("topic-request-reopened", other_email) in events
+    assert ("topic-request-reopened", student_email) not in events
 
 
 def test_student_can_withdraw_pending_request(

@@ -3662,6 +3662,12 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * TopicRequestClosedReason
+         * @description Why a topic request was closed without an owner decision.
+         * @enum {string}
+         */
+        TopicRequestClosedReason: "TOPIC_ASSIGNED_OTHER";
         /** TopicRequestList */
         TopicRequestList: {
             /** Items */
@@ -3675,6 +3681,7 @@ export interface components {
         };
         /** TopicRequestRead */
         TopicRequestRead: {
+            closed_reason?: components["schemas"]["TopicRequestClosedReason"] | null;
             /**
              * Created At
              * Format: date-time

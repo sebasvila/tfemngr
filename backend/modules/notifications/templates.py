@@ -363,11 +363,26 @@ TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE = _workflow_template(
     en_subject="OficinaTFE — topic assigned: {title}",
     ca_body=(
         "El tema «{title}» s'ha assignat a un altre estudiant. "
-        "La vostra sol·licitud continua pendent per si l'assignació es cancel·la."
+        "La vostra sol·licitud s'ha tancat perquè pugueu sol·licitar un altre tema."
     ),
     en_body=(
         "The topic “{title}” was assigned to another student. "
-        "Your request remains pending in case the assignment is cancelled."
+        "Your request has been closed so you can apply for another topic."
+    ),
+)
+TOPIC_REQUEST_REOPENED_TEMPLATE = _workflow_template(
+    key="topic-request-reopened",
+    ca_subject="OficinaTFE — tema disponible de nou: {title}",
+    en_subject="OficinaTFE — topic available again: {title}",
+    ca_body=(
+        "El tema «{title}» torna a estar disponible. La vostra sol·licitud anterior "
+        "es va tancar perquè el tema es va assignar a un altre estudiant; si encara "
+        "no teniu una altra sol·licitud activa, podeu tornar a sol·licitar-lo."
+    ),
+    en_body=(
+        "The topic “{title}” is available again. Your previous request was closed "
+        "because the topic was assigned to another student; if you do not already "
+        "have another active request, you can request it again."
     ),
 )
 THESIS_DRAFT_REJECTED_TEMPLATE = _workflow_template(
@@ -430,6 +445,7 @@ _WORKFLOW_TEMPLATES = (
     TOPIC_REQUEST_REJECTED_TEMPLATE,
     TOPIC_REQUEST_WITHDRAWN_TEMPLATE,
     TOPIC_REQUEST_ASSIGNED_OTHER_TEMPLATE,
+    TOPIC_REQUEST_REOPENED_TEMPLATE,
     THESIS_DRAFT_REJECTED_TEMPLATE,
     AGREEMENT_STUDENT_ACCEPTED_TEMPLATE,
     AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE,

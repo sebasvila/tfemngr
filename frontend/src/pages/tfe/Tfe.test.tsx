@@ -720,7 +720,8 @@ describe("TFE workspace screens", () => {
               student_name: "Bea Student",
               degree_id: "degree-1",
               degree_code: "GINF",
-              status: "PENDING",
+              status: "CANCELLED",
+              closed_reason: "TOPIC_ASSIGNED_OTHER",
               topic_status: "ASSIGNED",
               thesis_id: null,
               version: 1,
@@ -760,12 +761,61 @@ describe("TFE workspace screens", () => {
     expect(screen.getByText("Requests: 2")).toBeInTheDocument();
     expect(screen.getByText("Requests: 1")).toBeInTheDocument();
     expect(screen.getByText("Awaiting student acceptance")).toBeInTheDocument();
-    expect(screen.getByText("Topic assigned to another student")).toBeInTheDocument();
+    expect(screen.getByText("Closed")).toBeInTheDocument();
+    expect(
+      screen.getByText("Request closed because the topic was assigned to another student."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "student@example.com" })).toHaveAttribute(
       "href",
       "mailto:student@example.com",
     );
+  });
+
+  it("shows a closed assigned-other request to the student", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-closed",
+              topic_id: "topic-1",
+              topic_title: topic.title,
+              student_id: "student-1",
+              student_name: student.display_name,
+              student_email: student.email,
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "CANCELLED",
+              closed_reason: "TOPIC_ASSIGNED_OTHER",
+              topic_status: "ASSIGNED",
+              thesis_id: null,
+              version: 1,
+              created_at: topic.created_at,
+              updated_at: topic.updated_at,
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    render(<App router={router} />);
+
+    expect(await screen.findByText("Closed")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Request closed because the topic was assigned to another student. You can request another topic.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Withdraw request" })).not.toBeInTheDocument();
   });
 
   it("links a pending request to its rejected thesis", async () => {

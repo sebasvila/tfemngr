@@ -377,18 +377,6 @@
             ],
             "title": "Decision Note"
           },
-          "embargo_until": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Embargo Until"
-          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -438,7 +426,6 @@
           "justification",
           "status",
           "window_months",
-          "embargo_until",
           "decision_note",
           "decided_at",
           "version",
@@ -5340,17 +5327,16 @@
             "title": "Degree Codes",
             "type": "array"
           },
-          "embargo_until": {
+          "embargo_months": {
             "anyOf": [
               {
-                "format": "date-time",
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Embargo Until"
+            "title": "Embargo Months"
           },
           "id": {
             "title": "Id",
@@ -5413,7 +5399,7 @@
           "registrar_reference",
           "registrar_confirmed_at",
           "confidentiality_status",
-          "embargo_until",
+          "embargo_months",
           "updated_at"
         ],
         "title": "ThesisOverviewRead",
@@ -6252,17 +6238,16 @@
             "title": "Degree Codes",
             "type": "array"
           },
-          "embargo_until": {
+          "embargo_months": {
             "anyOf": [
               {
-                "format": "date-time",
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Embargo Until"
+            "title": "Embargo Months"
           },
           "id": {
             "title": "Id",
@@ -6325,7 +6310,7 @@
           "thesis_id",
           "thesis_status",
           "confidentiality_status",
-          "embargo_until",
+          "embargo_months",
           "updated_at"
         ],
         "title": "TopicOverviewRead",

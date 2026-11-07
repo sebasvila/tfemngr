@@ -54,7 +54,6 @@ from backend.modules.theses.schemas import (
     TopicRequestRead,
 )
 from backend.modules.topics import repository as topics_repository
-from backend.modules.topics.confidentiality import embargo_until
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
@@ -1137,8 +1136,8 @@ class ThesisService:
                             if confidentiality is not None
                             else None
                         ),
-                        embargo_until=(
-                            embargo_until(confidentiality) if confidentiality is not None else None
+                        embargo_months=(
+                            confidentiality.window_months if confidentiality is not None else None
                         ),
                         updated_at=thesis.updated_at,
                     )

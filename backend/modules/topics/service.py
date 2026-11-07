@@ -30,10 +30,7 @@ from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.theses import repository as theses_repository
 from backend.modules.topics import repository
-from backend.modules.topics.confidentiality import (
-    CONFIDENTIALITY_WINDOWS,
-    embargo_until,
-)
+from backend.modules.topics.confidentiality import CONFIDENTIALITY_WINDOWS
 from backend.modules.topics.disable import cancel_pending_requests_for_topic
 from backend.modules.topics.models import (
     ConfidentialityRequest,
@@ -206,7 +203,6 @@ def _confidentiality_read(
         justification=value.justification,
         status=status,
         window_months=value.window_months,
-        embargo_until=embargo_until(value),
         decision_note=value.decision_note,
         decided_at=value.decided_at,
         version=value.version,
@@ -747,8 +743,8 @@ class TopicService:
                             if confidentiality is not None
                             else None
                         ),
-                        embargo_until=(
-                            embargo_until(confidentiality) if confidentiality is not None else None
+                        embargo_months=(
+                            confidentiality.window_months if confidentiality is not None else None
                         ),
                         updated_at=topic.updated_at,
                     )

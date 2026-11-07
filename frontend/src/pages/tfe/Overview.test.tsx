@@ -67,7 +67,7 @@ const topics = [
     thesis_id: "thesis-1",
     thesis_status: "PENDING_REGISTRAR_INSCRIPTION",
     confidentiality_status: null,
-    embargo_until: null,
+    embargo_months: null,
     updated_at: "2026-11-05T10:00:00Z",
   },
   {
@@ -82,7 +82,7 @@ const topics = [
     thesis_id: null,
     thesis_status: null,
     confidentiality_status: "APPROVED",
-    embargo_until: "2028-11-05T10:00:00Z",
+    embargo_months: 24,
     updated_at: "2026-11-04T10:00:00Z",
   },
 ];
@@ -104,7 +104,7 @@ const theses = [
     registrar_reference: null,
     registrar_confirmed_at: null,
     confidentiality_status: null,
-    embargo_until: null,
+    embargo_months: null,
     updated_at: "2026-11-05T10:00:00Z",
   },
 ];
@@ -148,7 +148,7 @@ describe("TFE overview", () => {
     expect(screen.getByText("Ada Student")).toBeInTheDocument();
     expect(screen.getByText("Awaiting Registrar's Office")).toBeInTheDocument();
     expect(screen.getByText("Confidential")).toBeInTheDocument();
-    expect(screen.getByText(/Embargo until/)).toBeInTheDocument();
+    expect(screen.getByText("Embargo: 24 months")).toBeInTheDocument();
     expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 

@@ -263,7 +263,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 - A rejected confidentiality request does not automatically block a later non-confidential publication; a new confidentiality request is required if restriction is still wanted.
 - Students see the approved confidentiality state before requesting.
 - Approved confidentiality is labeled **Confidential / Confidencial**, not **Approved / Aprovat**, in topic tables and previews.
-- The topic shows **Embargo until / Embargament fins a** with the calculated end date.
+- The topic shows the embargo window (**Embargo: 24 months / Embargament: 24 mesos**) until a defence end date exists.
 - A substantive edit after approval requires a new decision.
 - The actor in each decision receives no self-email.
 
@@ -508,7 +508,7 @@ The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and 
 
 1. As `teacher1`, open **TFE overview** and inspect the topics table.
 2. Confirm published and assigned topics appear, drafts and confidentiality-pending topics do not, and no edit or decision actions are offered.
-3. Confirm an approved confidential topic shows its metadata, **Confidential**, and the embargo end.
+3. Confirm an approved confidential topic shows its metadata, **Confidential**, and the embargo window.
 4. Confirm no contact-email column or `mailto:` link appears in the overview.
 5. Sign in as `vice`, open **TFE overview**, and switch to **Theses**.
 6. Confirm current theses show student, degree, status, supervision, inscription state, and confidentiality; cancelled tombstones are absent.

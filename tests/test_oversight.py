@@ -232,7 +232,8 @@ def test_teacher_overview_and_contact_emails(
         assert assigned_item["thesis_status"] == "PENDING_REGISTRAR_INSCRIPTION"
         confidential_item = next(item for item in items if item["title"] == confidential.title)
         assert confidential_item["confidentiality_status"] == "APPROVED"
-        assert confidential_item["embargo_until"] is not None
+        assert confidential_item["embargo_months"] == 6
+        assert "embargo_until" not in confidential_item
         assert "abstract" not in confidential_item
         assert "owner_email" not in confidential_item
         theses = teacher_client.get("/api/v1/tfe-overview/theses")

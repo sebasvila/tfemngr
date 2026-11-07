@@ -4,9 +4,11 @@ import { StatusBadge } from "./StatusBadge";
 
 export function ConfidentialityBadge({
   status,
+  months,
   embargoUntil,
 }: {
   status: string | null;
+  months?: number | null;
   embargoUntil?: string | null;
 }) {
   const { t, locale } = useI18n();
@@ -24,6 +26,10 @@ export function ConfidentialityBadge({
             {t("tfe.confidentiality.embargoUntil", {
               date: formatSchoolDateTime(embargoUntil, locale),
             })}
+          </span>
+        ) : months ? (
+          <span className="cell-subtitle">
+            {t("tfe.confidentiality.embargoMonths", { count: months })}
           </span>
         ) : null}
       </>

@@ -360,7 +360,7 @@ describe("TFE workspace screens", () => {
     expect(within(confidentiality as HTMLElement).queryByText(/Last interest:/)).not.toBeInTheDocument();
   });
 
-  it("labels approved confidentiality as confidential and shows the embargo end", async () => {
+  it("labels approved confidentiality as confidential and shows the embargo window", async () => {
     const confidentialTopic = {
       ...topic,
       confidentiality: {
@@ -372,7 +372,6 @@ describe("TFE workspace screens", () => {
         justification: "The contract requires restricted access.",
         status: "APPROVED",
         window_months: 24,
-        embargo_until: "2028-11-05T10:00:00Z",
         decision_note: null,
         decided_at: "2026-11-05T10:00:00Z",
         version: 1,
@@ -402,7 +401,7 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(await screen.findByText("Confidential")).toBeInTheDocument();
-    expect(screen.getByText(/Embargo until/)).toBeInTheDocument();
+    expect(screen.getByText("Embargo: 24 months")).toBeInTheDocument();
     expect(screen.queryByText("Approved")).not.toBeInTheDocument();
   });
 

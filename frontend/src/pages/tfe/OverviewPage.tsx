@@ -134,7 +134,7 @@ export function OverviewPage() {
                     <td data-label={t("tfe.overview.confidentiality")}>
                       <ConfidentialityBadge
                         status={topic.confidentiality_status}
-                        embargoUntil={topic.embargo_until}
+                        months={topic.embargo_months}
                       />
                     </td>
                   </tr>
@@ -204,7 +204,7 @@ export function OverviewPage() {
                     <td data-label={t("tfe.overview.confidentiality")}>
                       <ConfidentialityBadge
                         status={thesis.confidentiality_status}
-                        embargoUntil={thesis.embargo_until}
+                        months={thesis.embargo_months}
                       />
                     </td>
                   </tr>

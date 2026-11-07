@@ -1693,8 +1693,6 @@ export interface components {
             decided_at: string | null;
             /** Decision Note */
             decision_note: string | null;
-            /** Embargo Until */
-            embargo_until: string | null;
             /** Id */
             id: string;
             /** Justification */
@@ -3326,8 +3324,8 @@ export interface components {
             confidentiality_status: components["schemas"]["ConfidentialityStatus"] | null;
             /** Degree Codes */
             degree_codes: string[];
-            /** Embargo Until */
-            embargo_until: string | null;
+            /** Embargo Months */
+            embargo_months: number | null;
             /** Id */
             id: string;
             /** Registrar Confirmed At */
@@ -3605,8 +3603,8 @@ export interface components {
             confidentiality_status: components["schemas"]["ConfidentialityStatus"] | null;
             /** Degree Codes */
             degree_codes: string[];
-            /** Embargo Until */
-            embargo_until: string | null;
+            /** Embargo Months */
+            embargo_months: number | null;
             /** Id */
             id: string;
             /** Main Area Name */

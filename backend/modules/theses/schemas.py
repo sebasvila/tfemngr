@@ -130,7 +130,7 @@ class ThesisOverviewRead(BaseModel):
     registrar_reference: str | None
     registrar_confirmed_at: datetime | None
     confidentiality_status: ConfidentialityStatus | None
-    embargo_until: datetime | None
+    embargo_months: int | None
     updated_at: datetime
 
 

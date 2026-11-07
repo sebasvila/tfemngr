@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from typing import cast
 
 from fastapi.testclient import TestClient
@@ -147,11 +146,7 @@ def test_topic_lifecycle_and_confidentiality(
         assert decided.json()["status"] == "OPEN"
         assert decided.json()["confidentiality"]["status"] == "APPROVED"
         assert decided.json()["confidentiality"]["window_months"] == 24
-        decided_at = datetime.fromisoformat(decided.json()["confidentiality"]["decided_at"])
-        embargo_until = datetime.fromisoformat(decided.json()["confidentiality"]["embargo_until"])
-        assert (embargo_until.year - decided_at.year) * 12 + (
-            embargo_until.month - decided_at.month
-        ) == 24
+        assert "embargo_until" not in decided.json()["confidentiality"]
 
     with database.read_session() as session:
         teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()

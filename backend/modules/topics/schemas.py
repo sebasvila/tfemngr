@@ -56,7 +56,6 @@ class ConfidentialityRead(BaseModel):
     justification: str
     status: ConfidentialityStatus
     window_months: int
-    embargo_until: datetime | None
     decision_note: str | None
     decided_at: datetime | None
     version: int
@@ -135,7 +134,7 @@ class TopicOverviewRead(BaseModel):
     thesis_id: str | None
     thesis_status: ThesisStatus | None
     confidentiality_status: ConfidentialityStatus | None
-    embargo_until: datetime | None
+    embargo_months: int | None
     updated_at: datetime
 
 

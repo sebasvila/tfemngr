@@ -500,7 +500,7 @@ function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void 
             <div className="abstract-confidentiality">
               <ConfidentialityBadge
                 status={topic.confidentiality?.status ?? null}
-                embargoUntil={topic.confidentiality?.embargo_until ?? null}
+                months={topic.confidentiality?.window_months ?? null}
               />
             </div>
           </div>
@@ -646,7 +646,7 @@ function TeacherTopics() {
                   <td data-label={t("tfe.column.confidentiality")}>
                     <ConfidentialityBadge
                       status={topic.confidentiality?.status ?? null}
-                      embargoUntil={topic.confidentiality?.embargo_until ?? null}
+                      months={topic.confidentiality?.window_months ?? null}
                     />
                   </td>
                   <td data-label={t("common.actions")}>
@@ -863,7 +863,7 @@ function StudentTopics() {
                   <td data-label={t("tfe.column.confidentiality")}>
                     <ConfidentialityBadge
                       status={topic.confidentiality?.status ?? null}
-                      embargoUntil={topic.confidentiality?.embargo_until ?? null}
+                      months={topic.confidentiality?.window_months ?? null}
                     />
                   </td>
                   <td data-label={t("common.actions")}>

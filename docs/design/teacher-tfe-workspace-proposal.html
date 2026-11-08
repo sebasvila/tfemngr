@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Teacher TFE workspace proposal</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --clay: #a44a2a;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 920px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 66px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
+      p { color: var(--muted); }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      code { padding: 1px 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); font-family: var(--mono); font-size: .88em; color: var(--ink-3); }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+
+      main { padding: 60px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .55fr); gap: 44px; align-items: end; padding-bottom: 50px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 780px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
+      .hero-note + .hero-note { margin-top: 12px; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 0 0 50px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 17px 18px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+      .section { padding: 44px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px 30px; margin-bottom: 24px; }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 640px; margin-bottom: 0; }
+
+      .chain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .chain-item { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--line-strong); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .chain-item.live { border-top-color: var(--ok); }
+      .chain-item h3 { margin: 0 0 7px; font-size: 18px; }
+      .chain-item p { margin: 0 0 8px; font-size: 12px; line-height: 1.6; }
+      .chain-item ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+      .chain-item li + li { margin-top: 4px; }
+      .chain-word { display: inline-flex; margin-bottom: 10px; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .chain-item.live .chain-word { background: var(--ok-soft); color: var(--ok); }
+
+      .preview-shell { margin-top: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .preview-toolbar h3 { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .preview-toolbar p { margin: 3px 0 0; font-size: 12px; }
+      .state-tabs { display: inline-flex; flex-wrap: wrap; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .state-tabs button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .state-tabs button.is-active { background: var(--ink); color: var(--surface); }
+      .preview-body { padding: 18px; background: var(--paper); overflow: auto; }
+      .app-frame { display: grid; grid-template-columns: 168px minmax(0, 1fr); min-width: 880px; overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 7px; background: var(--paper); box-shadow: var(--soft-shadow); }
+      .mini-rail { display: flex; min-height: 560px; flex-direction: column; padding: 17px 11px 13px; background: var(--ink); color: var(--surface); }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 24px; color: var(--surface); font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 26px; height: 26px; object-fit: contain; }
+      .mini-brand small { display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav span { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 30px; padding: 7px 8px; border-radius: 4px; color: #c7d3d2; font-size: 10px; font-weight: 600; }
+      .mini-nav span.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .mini-nav .count { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--clay); color: #fff; font-size: 9px; font-weight: 800; }
+      .mini-group { margin: 12px 8px 4px; color: #7f979c; font-size: 8px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .mini-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid rgb(255 253 248 / 12%); color: #c7d3d2; font-size: 9px; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; padding: 0 20px; border-top: 2px solid var(--corporate); border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%); color: var(--muted); font-size: 10px; }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-page { display: grid; gap: 12px; padding: 18px 22px 25px; }
+
+      .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+      .page-head h2 { margin: 0; font-size: 30px; }
+      .page-head .sub { margin: 4px 0 0; font-size: 12px; }
+
+      .card { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 16px 18px; }
+      .card + .card { margin-top: 0; }
+      .kicker { margin: 0 0 6px; color: var(--clay); font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .status-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; font-size: 10px; font-weight: 650; line-height: 1.15; white-space: nowrap; }
+      .status-ok { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
+      .status-pending { border-color: #dcc78e; background: var(--amber-soft); color: var(--amber); }
+      .status-neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+      .status-danger { border-color: #d9aab1; background: var(--danger-soft); color: var(--danger); }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 11px; border: 1px solid transparent; border-radius: 4px; background: var(--accent); color: #fff; font: inherit; font-size: 10px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.danger { border-color: #d9aab1; background: transparent; color: var(--danger); }
+      .button.ghost { border-color: transparent; background: transparent; color: var(--accent); }
+      .row-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+      .muted { color: var(--muted); }
+      .cell-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+
+      /* Topic table */
+      .topic-group { margin-top: 14px; }
+      .topic-group:first-of-type { margin-top: 0; }
+      .group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; padding: 0 2px 8px; border-bottom: 1px solid var(--line-strong); }
+      .group-head h3 { margin: 0; font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+      .group-head .group-count { color: var(--muted); font-size: 10px; font-weight: 600; }
+      .group-head .group-action { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 10px; font-weight: 650; cursor: pointer; padding: 0; }
+      table.topics { width: 100%; border-collapse: collapse; font-size: 11px; }
+      table.topics th { padding: 9px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; text-align: left; white-space: nowrap; }
+      table.topics td { padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.topics tr:last-child td { border-bottom: 0; }
+      table.topics .title { color: var(--ink); font-size: 12px; font-weight: 700; }
+      table.topics .col-actions { text-align: right; width: 1%; }
+      table.topics .assigned-group { background: var(--surface-2); }
+      .interest { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-3); font-weight: 700; }
+      .interest .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--clay); }
+
+      /* Inbox */
+      .inbox-list { display: grid; gap: 10px; }
+      .inbox-group { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .inbox-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .inbox-group-head strong { font-size: 12px; }
+      .inbox-group-head .count { margin-left: 8px; color: var(--clay); font-size: 10px; font-weight: 800; }
+      .inbox-group-head a { font-size: 10px; font-weight: 650; }
+      .inbox-row { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); font-size: 11px; }
+      .inbox-row:first-of-type { border-top: 0; }
+      .inbox-row .who { color: var(--ink); font-weight: 700; }
+      .inbox-row .when { display: block; color: var(--muted); font-size: 10px; font-weight: 400; }
+      .inbox-row.is-oldest { box-shadow: inset 3px 0 0 var(--clay); }
+      .empty-state-box { padding: 26px 18px; border: 1px dashed var(--line-strong); border-radius: 6px; background: rgb(255 253 248 / 60%); text-align: center; }
+      .empty-state-box h3 { margin: 0 0 6px; font-size: 20px; }
+      .empty-state-box p { margin: 0 0 10px; font-size: 11px; }
+
+      /* Portfolio */
+      .portfolio { display: grid; gap: 10px; }
+      .portfolio-group h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+      .portfolio-group h4 .n { color: var(--muted); font-weight: 600; }
+      .thesis-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 11px 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 11px; }
+      .thesis-row + .thesis-row { margin-top: 6px; }
+      .thesis-row.needs-you { border-left: 3px solid var(--clay); }
+      .thesis-row .t-title { color: var(--ink); font-weight: 700; font-size: 12px; }
+      .thesis-row .since { color: var(--muted); font-size: 10px; }
+      .portfolio-group.is-quiet .thesis-row { background: transparent; }
+
+      /* Home tasks */
+      .task-list { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+      .task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 11px; }
+      .task:first-child { border-top: 0; }
+      .task .kind { display: inline-flex; padding: 3px 7px; border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .task .what strong { display: block; color: var(--ink); font-size: 12px; }
+      .task .what span { color: var(--muted); font-size: 10px; }
+
+      .preview { display: none; }
+      .preview.is-active { display: block; }
+
+      .checks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 13px 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .checks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
+      .checks strong { color: var(--ink); }
+
+      .decision-table { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 13px; line-height: 1.6; }
+      .decision-table th, .decision-table td { padding: 13px 15px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .decision-table thead th { background: var(--surface-2); color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .decision-table tbody th { width: 18%; color: var(--ink); font-weight: 700; }
+      .decision-table tbody td:nth-child(2) { width: 44%; color: var(--ink-3); }
+      .decision-table tbody td:nth-child(3) { color: var(--muted); }
+      .decision-table tr:last-child td, .decision-table tr:last-child th { border-bottom: 0; }
+      .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+      @media (max-width: 1100px) {
+        .chain { grid-template-columns: 1fr; }
+        .checks { grid-template-columns: 1fr; }
+        .decision-table tbody th, .decision-table tbody td:nth-child(2) { width: auto; }
+      }
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 28px, 720px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .preview-body { padding: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>
+            OficinaTFE
+            <small>UPC Manresa</small>
+          </span>
+        </div>
+        <span class="proposal-pill"><i></i> Design proposal · new artifact</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Teacher workspace · Organising offers, requests and theses</p>
+            <h1>A teacher does not have three lists. They have one chain and three questions.</h1>
+            <p class="lede">
+              A teacher carries about <strong>10–15 offers</strong>, a varying and transient
+              set of <strong>requests</strong>, and <strong>5–10 theses</strong> running at the
+              same time. Each is a different kind of object, with a different rhythm, and each
+              page should be a different kind of view: the library, the queue and the portfolio.
+            </p>
+            <span class="decision">Proposal for review · no production code changed</span>
+          </div>
+          <aside class="hero-note">
+            <strong>Decision this proposal asks for</strong>
+            <p>
+              <strong>My topics</strong> splits into two groups: <strong>Active offers</strong>
+              (draft, in approval, open) and <strong>Assigned</strong> (topic assigned, whatever
+              the thesis stage). <em>Past</em> is not a group: it is the <em>Inscribed</em>
+              stage shown inside Assigned.
+            </p>
+          </aside>
+          <aside class="hero-note" style="border-left-color: var(--ok)">
+            <strong>Already agreed in discussion</strong>
+            <p>
+              Two groups only. The boundary is <em>offerable vs. no longer offerable</em>, the
+              grouping is <em>derived</em> from the topic status, and a failed assignment sends
+              the topic back to Active offers with no manual step.
+            </p>
+          </aside>
+        </section>
+
+        <div class="metrics" aria-label="Proposal summary">
+          <div class="metric"><span>Teacher surfaces</span><strong>4</strong><small>my topics · request inbox · theses in progress · home</small></div>
+          <div class="metric"><span>Topic groups</span><strong>2</strong><small>active offers · assigned</small></div>
+          <div class="metric"><span>Inbox default</span><strong>Pending</strong><small>decided requests leave the queue</small></div>
+          <div class="metric"><span>Portfolio order</span><strong>Ball</strong><small>who has to act, not last update</small></div>
+        </div>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">01 · The model</p>
+              <h2>One chain, three rhythms</h2>
+            </div>
+            <p>
+              The teacher never thinks “now I have a topic, now I have a request, now I have a
+              thesis”. They think about what they offer, who is waiting, and what they carry.
+              The lifecycle tells which object is live at each moment.
+            </p>
+          </div>
+          <div class="chain">
+            <article class="chain-item live">
+              <span class="chain-word">Stock · 10–15</span>
+              <h3>Topic</h3>
+              <p>
+                Durable. Revised and reused; it is the teacher’s catalogue and the only object
+                that anchors the other two.
+              </p>
+              <ul>
+                <li>Live until the request is accepted.</li>
+                <li>Terminal once the thesis is inscribed.</li>
+                <li>Reused as a new offer, never reopened.</li>
+              </ul>
+            </article>
+            <article class="chain-item">
+              <span class="chain-word">Event · variable</span>
+              <h3>Request</h3>
+              <p>
+                Transient. Someone picked an offer, it needs a decision, and then it is over.
+                It is a queue, not a record.
+              </p>
+              <ul>
+                <li>Pending is the only thing that needs the teacher.</li>
+                <li>Decided requests become topic history.</li>
+                <li>Accepting closes the competing requests.</li>
+              </ul>
+            </article>
+            <article class="chain-item live">
+              <span class="chain-word">Commitment · 5–10</span>
+              <h3>Thesis</h3>
+              <p>
+                Durable. The consequence of an accepted request, with a state machine and dates.
+                The teacher’s portfolio.
+              </p>
+              <ul>
+                <li>Live from assignment, not from inscription.</li>
+                <li>Grouped by who holds the ball.</li>
+                <li>Stays live until the defence and result.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">02 · My topics</p>
+              <h2>Active offers and assigned</h2>
+            </div>
+            <p>
+              The boundary is <em>offerable vs. no longer offerable</em>, which is exactly the
+              topic status. The assigned group is collapsed and never competes with live offers.
+              The thesis stage tells whether the assignment is still in flight or settled.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Teacher view · Les meves ofertes</h3>
+                <p>Catalan preview; production copy is localised.</p>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Inici</span>
+                    <span class="mini-group" style="margin-left:0">El meu TFE</span>
+                    <span class="active">Les meves ofertes</span>
+                    <span>Safata de sol·licituds <span class="count">3</span></span>
+                    <span>TFEs en marxa</span>
+                  </nav>
+                  <div class="mini-bottom">Terry Teacher · Professorat</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>TFE</strong> / Les meves ofertes</span>
+                    <span>Català</span>
+                  </div>
+                  <div class="mini-page">
+                    <div class="page-head">
+                      <div>
+                        <h2>Les meves ofertes</h2>
+                        <p class="sub">12 ofertes actives · 5 assignades</p>
+                      </div>
+                      <div class="row-actions">
+                        <a class="button" href="#">Nova oferta</a>
+                      </div>
+                    </div>
+
+                    <div class="topic-group">
+                      <div class="group-head">
+                        <h3>Ofertes actives</h3>
+                        <span class="group-count">12 · 3 esborranys · 1 en aprovació</span>
+                      </div>
+                      <table class="topics">
+                        <thead>
+                          <tr>
+                            <th scope="col">Oferta</th>
+                            <th scope="col">Modalitat</th>
+                            <th scope="col">Titulacions</th>
+                            <th scope="col">Estat</th>
+                            <th scope="col">Interès</th>
+                            <th scope="col">Confidencialitat</th>
+                            <th scope="col" class="col-actions">Accions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>
+                              <span class="title">Sistemes fiables en entorns industrials</span>
+                              <span class="cell-sub">Terry Teacher · Co Teacher (codirector)</span>
+                            </td>
+                            <td>A-Universitat</td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-ok">Publicada</span></td>
+                            <td><span class="interest"><span class="dot"></span>2 sol·licituds</span></td>
+                            <td><span class="muted">—</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <button class="button secondary" type="button">Desactivar</button>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <span class="title">Verificació formal de protocols</span>
+                              <span class="cell-sub">Terry Teacher</span>
+                            </td>
+                            <td>B-Entitat col·laboradora</td>
+                            <td>GINF · DDST</td>
+                            <td><span class="status-badge status-ok">Publicada</span></td>
+                            <td><span class="interest"><span class="dot"></span>1 sol·licitud</span></td>
+                            <td><span class="status-badge status-neutral">Confidencial · 24 mesos</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <button class="button secondary" type="button">Desactivar</button>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <span class="title">Supervisió de sistemes distribuïts</span>
+                              <span class="cell-sub">Terry Teacher</span>
+                            </td>
+                            <td>A-Universitat</td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-neutral">Esborrany</span></td>
+                            <td><span class="muted">No visible</span></td>
+                            <td><span class="muted">—</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <button class="button secondary" type="button">Editar</button>
+                                <button class="button" type="button">Publicar</button>
+                                <button class="button ghost" type="button">Confidencialitat</button>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td>
+                              <span class="title">Monitoratge d’assajos clínics</span>
+                              <span class="cell-sub">Terry Teacher</span>
+                            </td>
+                            <td>B-Entitat col·laboradora</td>
+                            <td>GINF</td>
+                            <td><span class="status-badge status-pending">En aprovació</span></td>
+                            <td><span class="muted">No visible</span></td>
+                            <td><span class="status-badge status-pending">Pendent</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <button class="button secondary" type="button">Editar</button>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div class="topic-group">
+                      <div class="group-head">
+                        <h3>Assignades</h3>
+                        <button class="group-action" type="button"> Mostra 5 ▾</button>
+                      </div>
+                      <table class="topics">
+                        <thead>
+                          <tr>
+                            <th scope="col">Oferta</th>
+                            <th scope="col">Estudiant</th>
+                            <th scope="col">Etapa del treball</th>
+                            <th scope="col" class="col-actions">Accions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr class="assigned-group">
+                            <td><span class="title">Aprenentatge automàtic per a manteniment predictiu</span></td>
+                            <td>Ada Student<span class="cell-sub">GINF</span></td>
+                            <td><span class="status-badge status-pending">Acord · espera l’estudiant</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <a class="button secondary" href="#">Obrir el treball</a>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr class="assigned-group">
+                            <td><span class="title">Auditoria de seguretat d’una xarxa industrial</span></td>
+                            <td>Bea Student<span class="cell-sub">GINF · DDST</span></td>
+                            <td><span class="status-badge status-pending">Pendent d’inscripció</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <a class="button secondary" href="#">Obrir el treball</a>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr class="assigned-group">
+                            <td><span class="title">Optimització d’inventari amb restriccions</span></td>
+                            <td>Carles Student<span class="cell-sub">GINF</span></td>
+                            <td><span class="status-badge status-ok">Inscrit</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <a class="button secondary" href="#">Obrir el treball</a>
+                                <button class="button ghost" type="button">Reutilitzar com a oferta</button>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr class="assigned-group">
+                            <td><span class="title">Modelat de consum en plantes de tractament</span></td>
+                            <td>Dora Student<span class="cell-sub">GINF</span></td>
+                            <td><span class="status-badge status-ok">Inscrit</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <a class="button secondary" href="#">Obrir el treball</a>
+                                <button class="button ghost" type="button">Reutilitzar com a oferta</button>
+                              </div>
+                            </td>
+                          </tr>
+                          <tr class="assigned-group">
+                            <td><span class="title">Anàlisi de dades de mobilitat urbana</span></td>
+                            <td>Eli Student<span class="cell-sub">DDST</span></td>
+                            <td><span class="status-badge status-ok">Inscrit</span></td>
+                            <td class="col-actions">
+                              <div class="row-actions">
+                                <a class="button secondary" href="#">Obrir el treball</a>
+                                <button class="button ghost" type="button">Reutilitzar com a oferta</button>
+                              </div>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ul class="checks" style="margin-top:18px">
+            <li><span><strong>One boundary.</strong> The group is derived from the topic status: <code>DRAFT</code>, <code>CONFIDENTIALITY_APPROVAL</code>, <code>OPEN</code> vs. <code>ASSIGNED</code>. Nothing is stored and nothing needs a manual move.</span></li>
+            <li><span><strong>Past is a stage, not a group.</strong> An inscribed thesis shows <em>Inscrit</em> inside Assigned. There is no third section to scan.</span></li>
+            <li><span><strong>Reversible by design.</strong> A rejected draft returns the topic to <code>OPEN</code>; a Registrar rejection reopens it and reactivates the request; a degree cascade returns it to <code>DRAFT</code>. The row moves back to Active offers automatically.</span></li>
+            <li><span><strong>Assigned rows do not act as offers.</strong> No edit or publish actions. The thesis page is the place to act; the row is inventory plus a link.</span></li>
+            <li><span><strong>Reuse, never reopen.</strong> A topic is tied to one thesis. Reuse creates a new draft copy, the old topic stays with its thesis as history.</span></li>
+            <li><span><strong>The offer stage is in the row.</strong> Draft, agreement, pending inscription or inscribed. The topic badge is always <em>Assignada</em>, so it is not repeated.</span></li>
+          </ul>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">03 · Request inbox</p>
+              <h2>A queue that empties</h2>
+            </div>
+            <p>
+              An inbox holds what needs a decision. Today it keeps every accepted, rejected,
+              withdrawn and cancelled request forever, so it slowly becomes a ledger. Default
+              to pending only; decided requests stay reachable as topic history.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Teacher view · Safata de sol·licituds</h3>
+                <p>Two states: work waiting in the queue, and an empty queue.</p>
+              </div>
+              <div class="state-tabs" role="tablist" aria-label="States">
+                <button type="button" role="tab" aria-selected="true" class="is-active" data-target="inbox-pending">Amb sol·licituds pendents</button>
+                <button type="button" role="tab" aria-selected="false" data-target="inbox-empty">Cua buida</button>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Inici</span>
+                    <span class="mini-group" style="margin-left:0">El meu TFE</span>
+                    <span>Les meves ofertes</span>
+                    <span class="active">Safata de sol·licituds <span class="count">3</span></span>
+                    <span>TFEs en marxa</span>
+                  </nav>
+                  <div class="mini-bottom">Terry Teacher · Professorat</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>TFE</strong> / Safata de sol·licituds</span>
+                    <span>Català</span>
+                  </div>
+
+                  <div class="preview is-active" data-state="inbox-pending">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>Safata de sol·licituds</h2>
+                          <p class="sub">3 sol·licituds pendents · cap decisió requerida ahir</p>
+                        </div>
+                      </div>
+
+                      <div class="inbox-list">
+                        <article class="inbox-group">
+                          <div class="inbox-group-head">
+                            <div>
+                              <strong>Sistemes fiables en entorns industrials</strong>
+                              <span class="count">2 pendents</span>
+                            </div>
+                            <a href="#">Veure l’oferta</a>
+                          </div>
+                          <div class="inbox-row is-oldest">
+                            <div>
+                              <span class="who">Ada Student</span>
+                              <span class="when">Fa 4 dies · GINF</span>
+                            </div>
+                            <span class="status-badge status-pending">Pendent</span>
+                            <span class="muted">Sol·licitud del 4 nov 2026</span>
+                            <div class="row-actions">
+                              <button class="button" type="button">Acceptar</button>
+                              <button class="button danger" type="button">Rebutjar</button>
+                            </div>
+                          </div>
+                          <div class="inbox-row">
+                            <div>
+                              <span class="who">Bea Student</span>
+                              <span class="when">Fa 1 dia · GINF</span>
+                            </div>
+                            <span class="status-badge status-pending">Pendent</span>
+                            <span class="muted">Sol·licitud del 7 nov 2026</span>
+                            <div class="row-actions">
+                              <button class="button" type="button">Acceptar</button>
+                              <button class="button danger" type="button">Rebutjar</button>
+                            </div>
+                          </div>
+                        </article>
+                        <article class="inbox-group">
+                          <div class="inbox-group-head">
+                            <div>
+                              <strong>Monitoratge d’assajos clínics</strong>
+                              <span class="count">1 pendent</span>
+                            </div>
+                            <a href="#">Veure l’oferta</a>
+                          </div>
+                          <div class="inbox-row">
+                            <div>
+                              <span class="who">Carles Student</span>
+                              <span class="when">Fa 2 hores · GINF</span>
+                            </div>
+                            <span class="status-badge status-pending">Pendent</span>
+                            <span class="muted">Sol·licitud del 8 nov 2026</span>
+                            <div class="row-actions">
+                              <button class="button" type="button">Acceptar</button>
+                              <button class="button danger" type="button">Rebutjar</button>
+                            </div>
+                          </div>
+                        </article>
+                      </div>
+                      <p class="cell-sub" style="margin-top:10px">
+                        En acceptar una sol·licitud, les altres sol·licituds pendents d’aquesta
+                        oferta es tanquen automàticament i les persones interessades reben un avís.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="preview" data-state="inbox-empty">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>Safata de sol·licituds</h2>
+                          <p class="sub">Res no espera la vostra decisió.</p>
+                        </div>
+                      </div>
+                      <div class="empty-state-box">
+                        <h3>Tot al dia</h3>
+                        <p>No hi ha sol·licituds pendents. Les sol·licituds decidides es conserven a l’historial de cada oferta.</p>
+                        <a class="button secondary" href="#">Veure les meves ofertes</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ul class="checks" style="margin-top:18px">
+            <li><span><strong>Default filter.</strong> Pending only; the API already accepts <code>?status=PENDING</code>. No new endpoint.</span></li>
+            <li><span><strong>Order by urgency.</strong> Groups are ordered by their oldest waiting request, not by last update. The oldest request is marked.</span></li>
+            <li><span><strong>Rail count.</strong> The number of pending decisions appears in the rail so the teacher knows before opening the page.</span></li>
+            <li><span><strong>Empty is success.</strong> “Tot al dia” with a link back to My topics, not an empty table.</span></li>
+            <li><span><strong>Side effects are announced.</strong> Accepting closes competing requests; the page says it before the click, not after.</span></li>
+            <li><span><strong>History lives on the topic.</strong> A decided request is reachable from its offer row; it is no longer an inbox concern.</span></li>
+          </ul>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">04 · Theses in progress</p>
+              <h2>A portfolio ordered by who has to act</h2>
+            </div>
+            <p>
+              With 5–10 theses running for months, “last updated” is not an order a teacher
+              thinks in. What matters is who holds the ball: the teacher, the student, or the
+              Registrar’s Office.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Teacher view · TFEs en marxa</h3>
+                <p>Empty groups disappear; the page reads like a glance.</p>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Inici</span>
+                    <span class="mini-group" style="margin-left:0">El meu TFE</span>
+                    <span>Les meves ofertes</span>
+                    <span>Safata de sol·licituds <span class="count">3</span></span>
+                    <span class="active">TFEs en marxa</span>
+                  </nav>
+                  <div class="mini-bottom">Terry Teacher · Professorat</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>TFE</strong> / TFEs en marxa</span>
+                    <span>Català</span>
+                  </div>
+                  <div class="mini-page">
+                    <div class="page-head">
+                      <div>
+                        <h2>TFEs en marxa</h2>
+                        <p class="sub">9 treballs · 1 requereix la vostra acció</p>
+                      </div>
+                    </div>
+
+                    <div class="portfolio">
+                      <div class="portfolio-group">
+                        <h4>Necessita la vostra acció <span class="n">1</span></h4>
+                        <div class="thesis-row needs-you">
+                          <div>
+                            <span class="t-title">Aprenentatge automàtic per a manteniment predictiu</span>
+                            <span class="cell-sub">Ada Student · GINF · A-Universitat</span>
+                          </div>
+                          <span class="status-badge status-pending">Acord pendent de la direcció</span>
+                          <span class="since">Fa 2 dies</span>
+                          <a class="button" href="#">Revisar</a>
+                        </div>
+                      </div>
+
+                      <div class="portfolio-group">
+                        <h4>Espera l’estudiant <span class="n">1</span></h4>
+                        <div class="thesis-row">
+                          <div>
+                            <span class="t-title">Sistemes fiables en entorns industrials</span>
+                            <span class="cell-sub">Bea Student · GINF · A-Universitat</span>
+                          </div>
+                          <span class="status-badge status-neutral">Espera l’acceptació de l’acord</span>
+                          <span class="since">Fa 1 dia</span>
+                          <a class="button secondary" href="#">Obrir</a>
+                        </div>
+                      </div>
+
+                      <div class="portfolio-group">
+                        <h4>Espera la Secretaria acadèmica <span class="n">1</span></h4>
+                        <div class="thesis-row">
+                          <div>
+                            <span class="t-title">Auditoria de seguretat d’una xarxa industrial</span>
+                            <span class="cell-sub">Carles Student · GINF · DDST · B-Entitat col·laboradora</span>
+                          </div>
+                          <span class="status-badge status-pending">Pendent d’inscripció</span>
+                          <span class="since">Fa 6 dies</span>
+                          <a class="button secondary" href="#">Obrir</a>
+                        </div>
+                      </div>
+
+                      <div class="portfolio-group">
+                        <h4>Inscrits <span class="n">5</span></h4>
+                        <div class="thesis-row">
+                          <div>
+                            <span class="t-title">Optimització d’inventari amb restriccions</span>
+                            <span class="cell-sub">Dora Student · GINF · A-Universitat</span>
+                          </div>
+                          <span class="status-badge status-ok">Inscrit</span>
+                          <span class="since">Inscrit el 5 nov 2026</span>
+                          <a class="button secondary" href="#">Obrir</a>
+                        </div>
+                        <div class="thesis-row">
+                          <div>
+                            <span class="t-title">Modelat de consum en plantes de tractament</span>
+                            <span class="cell-sub">Eli Student · GINF · A-Universitat</span>
+                          </div>
+                          <span class="status-badge status-ok">Inscrit</span>
+                          <span class="since">Inscrit el 21 oct 2026</span>
+                          <a class="button secondary" href="#">Obrir</a>
+                        </div>
+                        <div class="thesis-row">
+                          <div>
+                            <span class="t-title">Anàlisi de dades de mobilitat urbana</span>
+                            <span class="cell-sub">Fran Student · DDST · A-Universitat</span>
+                          </div>
+                          <span class="status-badge status-ok">Inscrit</span>
+                          <span class="since">Inscrit el 14 oct 2026</span>
+                          <a class="button secondary" href="#">Obrir</a>
+                        </div>
+                      </div>
+
+                      <div class="portfolio-group is-quiet">
+                        <h4>Cancel·lats o rebutjats <span class="n">1</span></h4>
+                        <div class="thesis-row">
+                          <div>
+                            <span class="t-title">Verificació formal de protocols</span>
+                            <span class="cell-sub">Gina Student · GINF · traça de la Secretaria acadèmica</span>
+                          </div>
+                          <span class="status-badge status-danger">Inscripció rebutjada</span>
+                          <span class="since">Fa 3 setmanes</span>
+                          <a class="button secondary" href="#">Veure la traça</a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ul class="checks" style="margin-top:18px">
+            <li><span><strong>Ball order.</strong> Needs you, waiting for the student, waiting for the Registrar’s Office, inscribed, cancelled. Not <code>updated_at</code>.</span></li>
+            <li><span><strong>One line each.</strong> Title, student, degrees, modality, stage and “since”. The thesis page carries the rest.</span></li>
+            <li><span><strong>Empty groups disappear.</strong> With 5–10 theses the page is a glance, not a table to scan.</span></li>
+            <li><span><strong>The name stays.</strong> Drafts and pending-inscription theses belong here too; the lede says so. The alternative name is <em>Els meus TFEs</em>.</span></li>
+          </ul>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">05 · Home</p>
+              <h2>The dashboard, the other three are reference</h2>
+            </div>
+            <p>
+              Home already lists pending requests, but links to the inbox in general and ignores
+              teacher-side thesis actions. A draft can wait for the teacher’s acceptance while
+              Home says “All caught up”.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Teacher view · Inici</h3>
+                <p>Each task deep-links to the exact request or thesis.</p>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span class="active">Inici</span>
+                    <span class="mini-group" style="margin-left:0">El meu TFE</span>
+                    <span>Les meves ofertes</span>
+                    <span>Safata de sol·licituds <span class="count">3</span></span>
+                    <span>TFEs en marxa</span>
+                  </nav>
+                  <div class="mini-bottom">Terry Teacher · Professorat</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>Inici</strong></span>
+                    <span>Català</span>
+                  </div>
+                  <div class="mini-page">
+                    <div class="page-head">
+                      <div>
+                        <h2>Inici</h2>
+                        <p class="sub">4 accions pendents aquesta setmana</p>
+                      </div>
+                    </div>
+
+                    <div class="task-list">
+                      <div class="task">
+                        <span class="kind">Sol·licitud</span>
+                        <div class="what">
+                          <strong>Sistemes fiables en entorns industrials</strong>
+                          <span>Ada Student · GINF · espera des del 4 nov 2026</span>
+                        </div>
+                        <a class="button" href="#">Revisar la sol·licitud</a>
+                      </div>
+                      <div class="task">
+                        <span class="kind">Sol·licitud</span>
+                        <div class="what">
+                          <strong>Monitoratge d’assajos clínics</strong>
+                          <span>Carles Student · GINF · fa 2 hores</span>
+                        </div>
+                        <a class="button" href="#">Revisar la sol·licitud</a>
+                      </div>
+                      <div class="task">
+                        <span class="kind">Treball</span>
+                        <div class="what">
+                          <strong>Aprenentatge automàtic per a manteniment predictiu</strong>
+                          <span>Ada Student · acord pendent de la direcció</span>
+                        </div>
+                        <a class="button" href="#">Revisar l’acord</a>
+                      </div>
+                      <div class="task">
+                        <span class="kind">Secretaria</span>
+                        <div class="what">
+                          <strong>Verificació formal de protocols</strong>
+                          <span>Inscripció rebutjada · l’oferta torna a estar publicada</span>
+                        </div>
+                        <a class="button secondary" href="#">Veure la traça</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ul class="checks" style="margin-top:18px">
+            <li><span><strong>Thesis actions become tasks.</strong> A draft awaiting the teacher’s acceptance is as urgent as a pending request.</span></li>
+            <li><span><strong>Deep links.</strong> Each task opens the exact request or thesis, not the page in general.</span></li>
+            <li><span><strong>“All caught up” becomes true.</strong> It only appears when requests, agreements and rejections are all clear.</span></li>
+          </ul>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">06 · What breaks the model today</p>
+              <h2>Six inconsistencies this proposal addresses</h2>
+            </div>
+            <p>Each one is a data or flow mismatch, not a cosmetic issue.</p>
+          </div>
+          <table class="decision-table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Symptom</th>
+                <th scope="col">Proposal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1</th>
+                <td>The inbox never empties; every decided request stays forever.</td>
+                <td>Pending by default; decided requests become topic history.</td>
+              </tr>
+              <tr>
+                <th scope="row">2</th>
+                <td>Assigned topics accumulate as dead rows in the offers list, ordered by last update.</td>
+                <td>A collapsed Assigned group, with the thesis stage as a column.</td>
+              </tr>
+              <tr>
+                <th scope="row">3</th>
+                <td>A topic shows neither its requests nor its thesis; a thesis does not show its source topic.</td>
+                <td>Row links: request count and history, Open thesis; the topic page links both ways.</td>
+              </tr>
+              <tr>
+                <th scope="row">4</th>
+                <td>Teacher-side thesis actions are invisible on Home.</td>
+                <td>Agreement acceptance and Registrar rejections become Home tasks.</td>
+              </tr>
+              <tr>
+                <th scope="row">5</th>
+                <td>Topic list and inbox both sort by a system field the teacher does not think in.</td>
+                <td>Inbox by oldest waiting request; portfolio by who holds the ball.</td>
+              </tr>
+              <tr>
+                <th scope="row">6</th>
+                <td>Regression to fix regardless: the school-wide overview now requests the thesis list without <code>scope</code>, which defaults to <code>MINE</code>.</td>
+                <td>Pass <code>scope=ALL</code>; a vice-dean with a teacher profile otherwise sees only their own theses.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">07 · What we deliberately do not do</p>
+              <h2>Rejected options</h2>
+            </div>
+            <p>Each was considered and set aside for a stated reason.</p>
+          </div>
+          <table class="decision-table">
+            <thead>
+              <tr>
+                <th scope="col">Option</th>
+                <th scope="col">Why not</th>
+                <th scope="col">Alternative kept</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">One tabbed “My teaching” page</th>
+                <td>It hides the request signal, adds a click to the most frequent decision, and the three views have different rhythms.</td>
+                <td>Three rail entries and Home as the dashboard.</td>
+              </tr>
+              <tr>
+                <th scope="row">Requests only inside topics</th>
+                <td>At peak, the cross-topic queue is the real task; grouping inside the inbox already gives the topic context.</td>
+                <td>Inbox grouped by topic, with an offer link.</td>
+              </tr>
+              <tr>
+                <th scope="row">A third “Past” section</th>
+                <td>Inscribed is a stage of the assignment, not a different boundary. A third group duplicates the portfolio inside the offer page.</td>
+                <td>Two groups; <em>Inscrit</em> is a column value.</td>
+              </tr>
+              <tr>
+                <th scope="row">Stored <code>archived</code> flag on topics</th>
+                <td>It must be reversed by hand every time an assignment fails, and it eventually lies.</td>
+                <td>Grouping derived from the topic status.</td>
+              </tr>
+              <tr>
+                <th scope="row">Search and filters</th>
+                <td>At 10–15 offers and 5–10 theses they are noise.</td>
+                <td>Groups, counts and an honest empty state.</td>
+              </tr>
+              <tr>
+                <th scope="row">A fourth dashboard page</th>
+                <td>Home already is the dashboard.</td>
+                <td>Home tasks with deep links.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">08 · Open decisions</p>
+              <h2>What this proposal asks you to confirm</h2>
+            </div>
+            <p>Items marked <strong>agreed</strong> were settled in discussion and are shown for the record.</p>
+          </div>
+          <table class="decision-table">
+            <thead>
+              <tr>
+                <th scope="col">Decision</th>
+                <th scope="col">Proposed behaviour</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Topic groups</th>
+                <td>Two groups: Active offers and Assigned.</td>
+                <td><strong>Agreed.</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Past</th>
+                <td>Not a group; the <em>Inscribed</em> stage inside Assigned.</td>
+                <td><strong>Agreed.</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Grouping source</th>
+                <td>Derived from the topic status; failed assignments return automatically.</td>
+                <td><strong>Agreed.</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Assigned rows</th>
+                <td>Title, student, thesis stage, Open thesis; Reuse only when inscribed.</td>
+                <td><strong>Agreed.</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Request data</th>
+                <td>The teacher’s topic list needs thesis id, student and stage to render assigned rows.</td>
+                <td>Needs confirmation: extend <code>TopicRead</code> or read the shape from the overview endpoint.</td>
+              </tr>
+              <tr>
+                <th scope="row">Reuse as new offer</th>
+                <td>Creates a new draft copy; the old topic stays with its thesis.</td>
+                <td>Needs confirmation of timing, part of the same step or later.</td>
+              </tr>
+              <tr>
+                <th scope="row">Inbox default</th>
+                <td>Pending only, with the option to see history per topic.</td>
+                <td>Needs confirmation of the history entry point: topic row or history filter.</td>
+              </tr>
+              <tr>
+                <th scope="row">Portfolio name</th>
+                <td><em>TFEs en marxa</em> includes drafts and pending inscription.</td>
+                <td>Needs confirmation; alternative <em>Els meus TFEs</em>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <p class="footer-note">
+          Artifact only. No production route, component, or API has been changed.
+          This proposal is intended for review before implementation.
+        </p>
+      </main>
+    </div>
+    <script>
+      function bindTabs(toolbar) {
+        const shell = toolbar.closest(".preview-shell");
+        const tabs = toolbar.querySelectorAll(".state-tabs button");
+        const previews = shell.querySelectorAll(".preview");
+        tabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            const target = tab.dataset.target;
+            tabs.forEach((other) => {
+              const active = other === tab;
+              other.classList.toggle("is-active", active);
+              other.setAttribute("aria-selected", active ? "true" : "false");
+            });
+            previews.forEach((preview) => {
+              preview.classList.toggle("is-active", preview.dataset.state === target);
+            });
+          });
+        });
+      }
+      document.querySelectorAll(".preview-toolbar").forEach(bindTabs);
+    </script>
+  </body>
+</html>

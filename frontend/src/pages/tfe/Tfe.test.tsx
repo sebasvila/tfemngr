@@ -624,8 +624,8 @@ describe("TFE workspace screens", () => {
     expect(
       await screen.findByText("The Registrar's Office confirmed the inscription."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Inscription date")).toBeInTheDocument();
-    expect(screen.getByText("REG-INSC-1")).toBeInTheDocument();
+    expect(screen.getByText("Registrar inscription")).toBeInTheDocument();
+    expect(screen.getByText("Confirmed with reference REG-INSC-1.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
@@ -1145,7 +1145,8 @@ describe("thesis agreement screen", () => {
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
     expect(screen.getByText("A topic about reliable systems.")).toBeInTheDocument();
-    expect(screen.queryByText("Student email")).not.toBeInTheDocument();
+    expect(screen.getByText("GINF · Computer engineering")).toBeInTheDocument();
+    expect(screen.getByText("Bachelor")).toBeInTheDocument();
     expect(
       screen.queryByText(
         "The thesis is created from the assigned topic and keeps its own snapshot.",
@@ -1156,7 +1157,9 @@ describe("thesis agreement screen", () => {
         "The advisor or tutor has already accepted the agreement. The student must accept it to request inscription.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Advisor acceptance")).toBeInTheDocument();
+    expect(screen.getByText("Advisor or tutor acceptance")).toBeInTheDocument();
+    expect(screen.getByText("Student acceptance")).toBeInTheDocument();
+    expect(screen.getByText("Registered stamps")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
     expect(await screen.findByText("Acceptance recorded.")).toBeInTheDocument();
   });
@@ -1232,8 +1235,9 @@ describe("thesis agreement screen", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
-    expect(screen.getByText("Tutor acceptance")).toBeInTheDocument();
+    expect(screen.getByText("Advisor or tutor acceptance")).toBeInTheDocument();
     expect(screen.queryByText("Advisor acceptance")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tutor acceptance")).not.toBeInTheDocument();
   });
 
   it("does not ask the topic owner to accept the auto-signed agreement", async () => {
@@ -1251,11 +1255,9 @@ describe("thesis agreement screen", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
-    expect(screen.getByText("Student email")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "student@example.com" })).toHaveAttribute(
-      "href",
-      "mailto:student@example.com",
-    );
+    expect(
+      screen.getByRole("link", { name: "student@example.com" }),
+    ).toHaveAttribute("href", "mailto:student@example.com");
     expect(
       screen.queryByRole("link", { name: "teacher@example.com" }),
     ).not.toBeInTheDocument();
@@ -1287,12 +1289,10 @@ describe("thesis agreement screen", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] });
     render(<App router={router} />);
 
+    expect(await screen.findByText("Registrar inscription rejected")).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Registrar rejection" }),
+      screen.getByText("Reason: Thesis data mismatch. The topic is published again."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Thesis data mismatch")).toBeInTheDocument();
-    expect(screen.getByText("The registrar rejected the inscription.")).toBeInTheDocument();
-    expect(screen.getByText("REG-REJECT-1")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
   });
 

@@ -32,6 +32,7 @@ Phase 1 covers the implemented topics-and-theses workflow:
 - role-specific teacher, student, vice-dean, clerk, co-advisor, and administration screens;
 - <mark class="revision">teacher request inbox grouped by topic, and a student request table with explicit thesis state and a direct draft-acceptance action;</mark>
 - <mark class="revision">read-only TFE overview for teachers, separate vice-dean thesis oversight, and counterpart contact emails without bulk email exposure;</mark>
+- <mark class="revision">thesis detail for every non-student reader in four blocks: state, title and abstract, academic facts, and registered stamps;</mark>
 - transactional outbox notifications for the Phase 1 transitions.
 
 Enrolment, committees, scheduling, manuscripts, defence, results, honors, retention, and full registrar exchange remain later phases.

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { api } from "../../api/client";
@@ -12,16 +12,68 @@ import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
+import type { TranslationKey } from "../../i18n";
+import { english } from "../../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
 
-const THESIS_NOTES: Record<string, string> = {
+const THESIS_NOTES: Partial<Record<Thesis["status"], TranslationKey>> = {
   DRAFT: "tfe.thesis.noteDraft",
+  AGREED: "tfe.thesis.noteDraft",
   PENDING_REGISTRAR_INSCRIPTION: "tfe.thesis.notePendingRegistrar",
   INSCRIBED: "tfe.thesis.noteInscribed",
   REGISTRAR_INSCRIPTION_REJECTED: "tfe.thesis.noteRejectedRegistrar",
   CANCELLED: "tfe.thesis.noteCancelled",
 };
+
+const SUPERVISOR_ORDER: Record<string, number> = {
+  ADVISOR: 0,
+  TUTOR: 0,
+  CO_ADVISOR: 1,
+  EXTERNAL_ADVISOR: 2,
+};
+
+type StampTone = "done" | "waiting" | "absent" | "failed";
+
+type Stamp = {
+  key: string;
+  titleKey: TranslationKey;
+  titleVars?: Record<string, string>;
+  noteKey: TranslationKey;
+  noteVars?: Record<string, string>;
+  when: string | null;
+  tone: StampTone;
+};
+
+const STAMP_DOT: Record<StampTone, string> = {
+  done: "✓",
+  waiting: "•",
+  absent: "–",
+  failed: "!",
+};
+
+function gradeLabel(level: string, t: ReturnType<typeof useI18n>["t"]): string {
+  const key = `tfe.degreeLevel.${level}`;
+  return Object.hasOwn(english, key) ? t(key as TranslationKey) : level;
+}
+
+function StampRow({ stamp }: { stamp: Stamp }) {
+  const { t } = useI18n();
+  return (
+    <li className="stamp">
+      <span className={`stamp-dot stamp-dot-${stamp.tone}`} aria-hidden="true">
+        {STAMP_DOT[stamp.tone]}
+      </span>
+      <span>
+        <span className="stamp-title">{t(stamp.titleKey, stamp.titleVars)}</span>
+        <span className="stamp-note">{t(stamp.noteKey, stamp.noteVars)}</span>
+      </span>
+      <span className={`stamp-when${stamp.tone === "waiting" ? " is-pending" : ""}`}>
+        {stamp.when ?? t("tfe.thesis.stampNotReached")}
+      </span>
+    </li>
+  );
+}
 
 export function ThesisPage() {
   const { thesisId = "" } = useParams();
@@ -133,191 +185,239 @@ export function ThesisPage() {
   if (!thesis) {
     return <p className="empty-state">{t("tfe.thesis.notFound")}</p>;
   }
-  const noteKey = thesis.registrar_rejection ? undefined : THESIS_NOTES[thesis.status];
-  const approver = thesis.supervisors.find(
-    (supervisor) => supervisor.role === "ADVISOR" || supervisor.role === "TUTOR",
-  );
-  const approverAcceptance = t(
-    approver?.role === "TUTOR"
-      ? "tfe.thesis.tutorAcceptance"
-      : "tfe.thesis.advisorAcceptance",
-  );
-  const approverPending = t(
-    approver?.role === "TUTOR"
-      ? "tfe.thesis.tutorPending"
-      : "tfe.thesis.advisorPending",
+
+  const formatDate = (value: string | null | undefined) =>
+    value ? formatSchoolDateTime(value, locale) : null;
+  const agreement = thesis.agreement;
+  const approvalStamp: Stamp = ((): Stamp => {
+    if (agreement?.approver_accepted_at) {
+      return {
+        key: "approval",
+        titleKey: "tfe.thesis.stampApproval",
+        noteKey: "tfe.thesis.stampApprovalNote",
+        when: formatDate(agreement.approver_accepted_at),
+        tone: "done",
+      };
+    }
+    return {
+      key: "approval",
+      titleKey: "tfe.thesis.stampApproval",
+      noteKey: "tfe.thesis.stampApprovalWaiting",
+      when: t("tfe.thesis.stampPending"),
+      tone: "waiting",
+    };
+  })();
+  const studentStamp: Stamp = ((): Stamp => {
+    if (agreement?.student_accepted_at) {
+      return {
+        key: "student",
+        titleKey: "tfe.thesis.stampStudent",
+        noteKey: "tfe.thesis.stampStudentNote",
+        when: formatDate(agreement.student_accepted_at),
+        tone: "done",
+      };
+    }
+    return {
+      key: "student",
+      titleKey: "tfe.thesis.stampStudent",
+      noteKey: "tfe.thesis.stampStudentWaiting",
+      when: t("tfe.thesis.stampPending"),
+      tone: "waiting",
+    };
+  })();
+  const registrarStamp: Stamp = ((): Stamp => {
+    if (thesis.registrar_rejection) {
+      return {
+        key: "registrar",
+        titleKey: "tfe.thesis.stampRegistrarRejected",
+        noteKey: "tfe.thesis.stampRegistrarRejectedNote",
+        noteVars: {
+          reason: t(
+            `tfe.registrar.reason.${thesis.registrar_rejection.reason}` as TranslationKey,
+          ),
+        },
+        when: formatDate(thesis.registrar_rejection.rejected_at),
+        tone: "failed",
+      };
+    }
+    if (thesis.registrar_confirmed_at) {
+      return {
+        key: "registrar",
+        titleKey: "tfe.thesis.stampRegistrar",
+        noteKey: "tfe.thesis.stampRegistrarNote",
+        noteVars: { reference: thesis.registrar_reference ?? "" },
+        when: formatDate(thesis.registrar_confirmed_at),
+        tone: "done",
+      };
+    }
+    return {
+      key: "registrar",
+      titleKey: "tfe.thesis.stampRegistrar",
+      noteKey: "tfe.thesis.stampRegistrarWaiting",
+      when: t("tfe.thesis.stampPending"),
+      tone: "waiting",
+    };
+  })();
+  const stamps: Stamp[] = [
+    {
+      key: "request",
+      titleKey: "tfe.thesis.stampRequest",
+      noteKey: "tfe.thesis.stampRequestNote",
+      when: formatDate(thesis.created_at),
+      tone: "done",
+    },
+    approvalStamp,
+    studentStamp,
+    registrarStamp,
+    {
+      key: "enrolment",
+      titleKey: "tfe.thesis.stampEnrolment",
+      noteKey: "tfe.thesis.stampLaterPhase",
+      when: null,
+      tone: "absent",
+    },
+    {
+      key: "submission",
+      titleKey: "tfe.thesis.stampSubmission",
+      noteKey: "tfe.thesis.stampLaterPhase",
+      when: null,
+      tone: "absent",
+    },
+    {
+      key: "defence",
+      titleKey: "tfe.thesis.stampDefence",
+      noteKey: "tfe.thesis.stampLaterPhase",
+      when: null,
+      tone: "absent",
+    },
+  ];
+  const noteKey = thesis.registrar_rejection
+    ? undefined
+    : THESIS_NOTES[thesis.status];
+  const supervisors = [...thesis.supervisors].sort(
+    (left, right) => SUPERVISOR_ORDER[left.role] - SUPERVISOR_ORDER[right.role],
   );
 
   return (
-    <div className="page-stack">
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <p className="panel-kicker">{t("tfe.thesis.kicker")}</p>
-            <h2>{thesis.title}</h2>
-          </div>
+    <div className="page-stack thesis-detail">
+      <section className="panel thesis-state-card" aria-labelledby="thesis-state-title">
+        <p className="panel-kicker" id="thesis-state-title">
+          {t("tfe.thesis.stateTitle")}
+        </p>
+        <div className="thesis-state-main">
           <StatusBadge status={thesis.status} />
+          <Link className="button button-small button-secondary" to="/requests">
+            {t("tfe.thesis.back")}
+          </Link>
         </div>
-        {noteKey ? <p className="panel-note">{t(noteKey as never)}</p> : null}
+        {noteKey ? <p className="panel-note">{t(noteKey)}</p> : null}
         {error ? <ProblemAlert error={error} message={t("tfe.thesis.actionFailed")} /> : null}
         {notice ? <p className="form-success">{notice}</p> : null}
-        <dl className="facts">
+        {studentCanAccept || studentCanReject ? (
+          <div className="link-row">
+            {studentCanAccept ? (
+              <button
+                className="button"
+                type="button"
+                disabled={busy}
+                onClick={() => void acceptAgreement()}
+              >
+                {busy ? t("common.working") : t("tfe.thesis.accept")}
+              </button>
+            ) : null}
+            {studentCanReject ? (
+              <button
+                className="button button-danger"
+                type="button"
+                disabled={busy}
+                onClick={() => void rejectDraft()}
+              >
+                {busy ? t("common.working") : t("tfe.thesis.reject")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+
+      <section className="panel" aria-labelledby="thesis-work-title">
+        <p className="panel-kicker">{t("tfe.thesis.workTitle")}</p>
+        <h2 id="thesis-work-title">{thesis.title}</h2>
+        <p className="thesis-abstract-label">{t("tfe.thesis.abstract")}</p>
+        <MarkdownText source={thesis.abstract} className="markdown-body thesis-abstract" />
+      </section>
+
+      <section className="panel" aria-labelledby="thesis-facts-title">
+        <p className="panel-kicker" id="thesis-facts-title">
+          {t("tfe.thesis.factsTitle")}
+        </p>
+        <dl className="thesis-facts">
           <div>
             <dt>{t("tfe.thesis.student")}</dt>
-            <dd>{thesis.student_name}</dd>
+            <dd>
+              {thesis.student_name}
+              {!studentOwner &&
+              thesis.student_email &&
+              thesis.student_email.toLowerCase() !== ownEmail ? (
+                <span className="thesis-fact-sub">
+                  <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
+                </span>
+              ) : null}
+            </dd>
           </div>
-          {!studentOwner &&
-          thesis.student_email &&
-          thesis.student_email.toLowerCase() !== ownEmail ? (
-            <div>
-              <dt>{t("tfe.thesis.studentEmail")}</dt>
-              <dd>
-                <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
-              </dd>
-            </div>
-          ) : null}
+          <div>
+            <dt>{t("tfe.thesis.degrees")}</dt>
+            <dd>
+              {thesis.degrees
+                .map((degree) => `${degree.code} · ${degree.name}`)
+                .join(" · ")}
+              {thesis.degrees.length === 1 ? (
+                <span className="thesis-fact-sub">
+                  {gradeLabel(thesis.degrees[0].level, t)}
+                </span>
+              ) : null}
+            </dd>
+          </div>
           <div>
             <dt>{t("tfe.thesis.credits")}</dt>
-            <dd>{thesis.credits}</dd>
+            <dd>{t("tfe.thesis.creditsValue", { count: thesis.credits })}</dd>
           </div>
           <div>
             <dt>{t("tfe.thesis.modality")}</dt>
             <dd>{t(`tfe.modality.${thesis.modality}` as never)}</dd>
           </div>
-          <div>
-            <dt>{t("tfe.thesis.degrees")}</dt>
-            <dd>{thesis.degrees.map((degree) => degree.code).join(" · ")}</dd>
-          </div>
-          {thesis.registrar_reference ? (
-            <div>
-              <dt>{t("tfe.thesis.registrarReference")}</dt>
+          {supervisors.map((supervisor, index) => (
+            <div key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
+              <dt>
+                {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
+                {supervisors.filter((item) => item.role === supervisor.role).length > 1
+                  ? ` ${index + 1}`
+                  : ""}
+              </dt>
               <dd>
-                <code>{thesis.registrar_reference}</code>
+                {supervisor.display_name}
+                {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
+                {supervisor.email && supervisor.email.toLowerCase() !== ownEmail ? (
+                  <span className="thesis-fact-sub">
+                    <a href={`mailto:${supervisor.email}`}>{supervisor.email}</a>
+                  </span>
+                ) : null}
               </dd>
             </div>
-          ) : null}
-          {thesis.registrar_confirmed_at ? (
-            <div>
-              <dt>{t("tfe.thesis.registrarDate")}</dt>
-              <dd>{formatSchoolDateTime(thesis.registrar_confirmed_at, locale)}</dd>
-            </div>
-          ) : null}
-          <div className="fact-block">
-            <dt>{t("tfe.thesis.abstract")}</dt>
-            <dd>
-              <MarkdownText source={thesis.abstract} className="markdown-body" />
-            </dd>
-          </div>
+          ))}
         </dl>
-        <div className="link-row">
-          {studentCanAccept ? (
-            <button
-              className="button"
-              type="button"
-              disabled={busy}
-              onClick={() => void acceptAgreement()}
-            >
-              {busy ? t("common.working") : t("tfe.thesis.accept")}
-            </button>
-          ) : null}
-          {studentCanReject ? (
-            <button
-              className="button button-danger"
-              type="button"
-              disabled={busy}
-              onClick={() => void rejectDraft()}
-            >
-              {busy ? t("common.working") : t("tfe.thesis.reject")}
-            </button>
-          ) : null}
-          <Link className="button button-secondary" to="/requests">
-            {t("tfe.thesis.back")}
-          </Link>
-        </div>
       </section>
 
-      {thesis.registrar_rejection ? (
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <p className="panel-kicker">{t("tfe.thesis.kicker")}</p>
-              <h2>{t("tfe.thesis.registrarRejectionTitle")}</h2>
-            </div>
-          </div>
-          <p className="panel-note">{t("tfe.thesis.registrarRejectionBody")}</p>
-          <dl className="facts">
-            <div>
-              <dt>{t("tfe.thesis.registrarRejectionReason")}</dt>
-              <dd>
-                {t(
-                  `tfe.registrar.reason.${thesis.registrar_rejection.reason}` as never,
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("tfe.thesis.registrarRejectionDate")}</dt>
-              <dd>
-                {formatSchoolDateTime(thesis.registrar_rejection.rejected_at, locale)}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("tfe.thesis.registrarReference")}</dt>
-              <dd>
-                <code>{thesis.registrar_rejection.external_reference}</code>
-              </dd>
-            </div>
-            {thesis.registrar_rejection.notes ? (
-              <div>
-                <dt>{t("tfe.thesis.registrarRejectionNotes")}</dt>
-                <dd>{thesis.registrar_rejection.notes}</dd>
-              </div>
-            ) : null}
-          </dl>
-        </section>
-      ) : null}
-
-      <section className="panel">
-        <div className="panel-heading">
-          <h2>{t("tfe.thesis.supervisors")}</h2>
-        </div>
-        <ul className="plain-list">
-          {thesis.supervisors.map((supervisor) => (
-            <li key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
-              <strong>{t(`tfe.supervisor.${supervisor.role}` as never)}</strong> · {supervisor.display_name}
-              {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
-              {supervisor.email && supervisor.email.toLowerCase() !== ownEmail ? (
-                <>
-                  {" · "}
-                  <a href={`mailto:${supervisor.email}`}>{supervisor.email}</a>
-                </>
-              ) : null}
-            </li>
+      <section className="panel" aria-labelledby="thesis-stamps-title">
+        <p className="panel-kicker" id="thesis-stamps-title">
+          {t("tfe.thesis.stampsTitle")}
+        </p>
+        <ul className="stamp-list">
+          {stamps.map((stamp) => (
+            <Fragment key={stamp.key}>
+              <StampRow stamp={stamp} />
+            </Fragment>
           ))}
         </ul>
-      </section>
-
-      <section className="panel">
-        <div className="panel-heading">
-          <h2>{t("tfe.thesis.agreement")}</h2>
-        </div>
-        <dl className="facts">
-          <div>
-            <dt>{t("tfe.thesis.studentAcceptance")}</dt>
-            <dd>
-              {thesis.agreement?.student_accepted_at
-                ? formatSchoolDateTime(thesis.agreement.student_accepted_at, locale)
-                : t("tfe.thesis.studentPending")}
-            </dd>
-          </div>
-          <div>
-            <dt>{approverAcceptance}</dt>
-            <dd>
-              {thesis.agreement?.approver_accepted_at
-                ? formatSchoolDateTime(thesis.agreement.approver_accepted_at, locale)
-                : approverPending}
-            </dd>
-          </div>
-        </dl>
       </section>
     </div>
   );

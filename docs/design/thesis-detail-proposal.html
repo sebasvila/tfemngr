@@ -114,7 +114,6 @@
       .card { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 16px 18px; }
       .state-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; }
       .state-main { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
-      .state-main strong { font-family: var(--serif); font-size: 17px; letter-spacing: -.02em; }
       .state-note { margin: 0; flex-basis: 100%; color: var(--muted); font-size: 11px; line-height: 1.55; }
       .state-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
       .status-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; font-size: 10px; font-weight: 650; line-height: 1.15; white-space: nowrap; }
@@ -319,11 +318,10 @@
 
                   <div class="preview is-active" data-state="draft">
                     <div class="mini-page">
-                      <section class="card state-card" aria-label="Thesis state">
+                      <section class="card state-card" aria-labelledby="state-draft-title">
+                        <p class="kicker" id="state-draft-title">Thesis state</p>
                         <div class="state-main">
                           <span class="status-badge status-pending">Draft</span>
-                          <strong>Reliable systems</strong>
-                          <span class="status-badge status-neutral">A-University</span>
                         </div>
                         <div class="state-actions">
                           <a class="button secondary" href="#">Back to requests</a>
@@ -379,11 +377,10 @@
 
                   <div class="preview" data-state="pending">
                     <div class="mini-page">
-                      <section class="card state-card" aria-label="Thesis state">
+                      <section class="card state-card" aria-labelledby="state-pending-title">
+                        <p class="kicker" id="state-pending-title">Thesis state</p>
                         <div class="state-main">
                           <span class="status-badge status-pending">Awaiting Registrar's Office</span>
-                          <strong>Reliable systems</strong>
-                          <span class="status-badge status-neutral">A-University</span>
                         </div>
                         <div class="state-actions">
                           <a class="button secondary" href="#">Back to requests</a>
@@ -434,11 +431,10 @@
 
                   <div class="preview" data-state="inscribed">
                     <div class="mini-page">
-                      <section class="card state-card" aria-label="Thesis state">
+                      <section class="card state-card" aria-labelledby="state-inscribed-title">
+                        <p class="kicker" id="state-inscribed-title">Thesis state</p>
                         <div class="state-main">
                           <span class="status-badge status-ok">Inscribed</span>
-                          <strong>Reliable systems</strong>
-                          <span class="status-badge status-neutral">A-University</span>
                         </div>
                         <div class="state-actions">
                           <a class="button secondary" href="#">Back to requests</a>
@@ -489,10 +485,10 @@
 
                   <div class="preview" data-state="rejected">
                     <div class="mini-page">
-                      <section class="card state-card" aria-label="Thesis state">
+                      <section class="card state-card" aria-labelledby="state-rejected-title">
+                        <p class="kicker" id="state-rejected-title">Thesis state</p>
                         <div class="state-main">
                           <span class="status-badge status-danger">Rejected by the Registrar's Office</span>
-                          <strong>Reliable systems</strong>
                         </div>
                         <p class="state-note">
                           The thesis was removed from the active workflow and the topic was published
@@ -551,10 +547,11 @@
             <p>These are the choices that change the implementation, not just the visuals.</p>
           </div>
           <ul class="checks">
-            <li><strong>State first, compact:</strong> the state strip carries the status badge, title, modality, and a one-line note with the next required step.</li>
+            <li><strong>State strip:</strong> titled <strong>Thesis state</strong>, with the status badge and a one-line note giving the next required step. Actions sit in this strip. The title and modality are not repeated here because the work and facts blocks already carry them.</li>
             <li><strong>Work block:</strong> title and the full abstract, expanded by default; no truncation and no drawer.</li>
             <li><strong>Facts block:</strong> student (name immediately, email available), degree with level, credits, modality, and every supervisor with role and email where allowed.</li>
             <li><strong>Registered stamps:</strong> request accepted, advisor/tutor acceptance, student acceptance, registrar inscription or rejection, then the later-phase enrolment, submission, and defence as explicit not-yet-reached rows.</li>
+            <li><strong>Confirmed scope decisions:</strong> the next-step note stays in the state strip; later-phase stamps stay visible as not-yet-reached rows; supervisor emails follow the counterpart rule; actions stay in the state strip.</li>
             <li><strong>Actions live in the state strip</strong>, not in the blocks, so the page has one action area.</li>
             <li><strong>Student owner excluded</strong> until their acceptance view is designed.</li>
           </ul>

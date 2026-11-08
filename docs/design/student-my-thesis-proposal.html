@@ -75,11 +75,12 @@
       .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
 
       .section { padding: 44px 0; border-top: 1px solid var(--line); }
-      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
-      .section-head p { max-width: 640px; margin-bottom: 0; }
+      .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px 30px; margin-bottom: 24px; }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 640px; margin-bottom: 0; }
 
       .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-      .option { padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .option { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
       .option.recommended { border-top-color: var(--ok); }
       .option h3 { margin: 12px 0 8px; font-size: 18px; }
       .option p { margin: 0 0 10px; font-size: 12px; line-height: 1.6; }
@@ -118,6 +119,7 @@
       .big-tabs span.active { background: var(--ink); color: var(--surface); }
 
       .card { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 16px 18px; }
+      .mini-card { min-width: 0; }
       .kicker { margin: 0 0 6px; color: var(--clay); font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
       .status-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; font-size: 10px; font-weight: 650; line-height: 1.15; white-space: nowrap; }
       .status-ok { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
@@ -130,7 +132,7 @@
 
       /* Process diagram */
       .process { margin-top: 2px; }
-      .process-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px 0 0; }
+      .process-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px 0 0; min-width: 540px; }
       .stage { position: relative; padding: 22px 6px 0; text-align: center; }
       .stage::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 2px; background: var(--line); }
       .stage:first-child::before { left: 50%; }
@@ -191,14 +193,24 @@
       .preview[data-state="inscribed"] .phase-inscribed,
       .preview[data-state="rejected"] .phase-rejected { display: block; }
 
-      .checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .checks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 13px 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; line-height: 1.6; }
       .checks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
       .checks strong { color: var(--ink); }
+
+      .decision-table { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 13px; line-height: 1.6; }
+      .decision-table th, .decision-table td { padding: 13px 15px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .decision-table thead th { background: var(--surface-2); color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .decision-table tbody th { width: 18%; color: var(--ink); font-weight: 700; }
+      .decision-table tbody td:nth-child(2) { width: 44%; color: var(--ink-3); }
+      .decision-table tbody td:nth-child(3) { color: var(--muted); }
+      .decision-table tr:last-child td, .decision-table tr:last-child th { border-bottom: 0; }
       .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 
       @media (max-width: 1100px) {
         .options { grid-template-columns: 1fr; }
+        .checks { grid-template-columns: 1fr; }
+        .decision-table tbody th, .decision-table tbody td:nth-child(2) { width: auto; }
       }
       @media (max-width: 760px) {
         .shell { width: min(100% - 28px, 720px); }
@@ -635,15 +647,52 @@
             </div>
             <p>Each item changes behaviour, not only visuals.</p>
           </div>
-          <ul class="checks">
-            <li><strong>When the page appears:</strong> as soon as the thesis exists (draft), or only once inscribed. Recommended: as soon as the thesis exists, so the acceptance step lives where the student already works.</li>
-            <li><strong>Catalogue redirect:</strong> a student with an active thesis is redirected from the catalogue to <em>El meu TFE</em>.</li>
-            <li><strong>Process stages:</strong> request accepted, agreement, inscription, enrolment, submission, defence and result. Later phases stay marked as future work until implemented.</li>
-            <li><strong>Known dates:</strong> each stage shows a date only when it is known; unknown dates say pending, never a guessed date.</li>
-            <li><strong>Action cards:</strong> only for the current state. Implemented now: accept or reject the draft. Later phases add enrolment, manuscript submission, and defence notices.</li>
-            <li><strong>Detail tab:</strong> the approved thesis detail without the state card, with the same facts and registered stamps.</li>
-            <li><strong>Student email:</strong> never shown to the student; supervisor emails remain available.</li>
-          </ul>
+          <table class="decision-table">
+            <thead>
+              <tr>
+                <th scope="col">Decision</th>
+                <th scope="col">Proposed behaviour</th>
+                <th scope="col">Needs your confirmation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">When the page appears</th>
+                <td>As soon as the thesis exists, including the draft, so acceptance happens here.</td>
+                <td>Draft start (recommended) or only once inscribed.</td>
+              </tr>
+              <tr>
+                <th scope="row">Catalogue redirect</th>
+                <td>A student with an active thesis is sent from the catalogue to <em>El meu TFE</em>.</td>
+                <td>Keep the catalogue reachable as an exception or fully replace it.</td>
+              </tr>
+              <tr>
+                <th scope="row">Process stages</th>
+                <td>Request accepted, agreement, inscription, enrolment, submission, defence and result.</td>
+                <td>Confirm the stage list and names; later phases stay marked as future work.</td>
+              </tr>
+              <tr>
+                <th scope="row">Known dates</th>
+                <td>Each stage shows a date only when it is known.</td>
+                <td>Unknown dates read “pending”, never a guessed date.</td>
+              </tr>
+              <tr>
+                <th scope="row">Action cards</th>
+                <td>Only for the current state. Today: accept or reject the draft.</td>
+                <td>Later phases add enrolment, manuscript submission, and defence notices.</td>
+              </tr>
+              <tr>
+                <th scope="row">Detail tab</th>
+                <td>The approved thesis detail without the state card.</td>
+                <td>Same facts and registered stamps as the ordinary thesis page.</td>
+              </tr>
+              <tr>
+                <th scope="row">Student email</th>
+                <td>Never shown to the student; supervisor emails remain available.</td>
+                <td>Confirm the counterpart email rule applies unchanged.</td>
+              </tr>
+            </tbody>
+          </table>
         </section>
 
         <p class="footer-note">

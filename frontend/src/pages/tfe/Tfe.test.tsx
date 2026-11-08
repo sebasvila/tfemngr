@@ -184,6 +184,10 @@ describe("TFE workspace screens", () => {
       "mailto:teacher@example.com",
     );
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(primaryNav).getByRole("link", { name: "Topics catalogue" })).toHaveAttribute(
+      "href",
+      "/topics",
+    );
     expect(within(primaryNav).getByRole("link", { name: "My requests" })).toHaveAttribute(
       "href",
       "/requests",
@@ -496,6 +500,11 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     const newTopic = await screen.findByRole("button", { name: "New topic" });
+    expect(
+      within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
+        name: "My topics",
+      }),
+    ).toHaveAttribute("href", "/topics");
     await waitFor(() => expect(newTopic).toBeEnabled());
     fireEvent.click(newTopic);
     const dialog = await screen.findByRole("dialog", { name: "Create topic" });

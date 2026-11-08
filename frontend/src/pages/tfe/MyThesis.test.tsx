@@ -249,6 +249,32 @@ describe("student My thesis workspace", () => {
     ).toBeInTheDocument();
   });
 
+  it("hides an inscribed thesis from the teacher request inbox", async () => {
+    const inscribed = {
+      ...activeRequest("thesis-1"),
+      status: "ACCEPTED",
+      topic_status: "ASSIGNED",
+      thesis_status: "INSCRIBED",
+    };
+    vi.stubGlobal(
+      "fetch",
+      baseFetch({
+        "/api/v1/topic-requests": () =>
+          jsonResponse({
+            items: [inscribed, activeRequest(null)],
+            total: 2,
+            limit: 100,
+            offset: 0,
+          }),
+      }),
+    );
+
+    renderAt("/requests");
+
+    expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
+    expect(screen.queryByText("Inscribed")).not.toBeInTheDocument();
+  });
+
   it("sends a student with only a pending request to their requests", async () => {
     vi.stubGlobal(
       "fetch",

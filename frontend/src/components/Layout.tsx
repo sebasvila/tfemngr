@@ -146,6 +146,7 @@ export function Layout() {
   const teacherWorkspace = Boolean(session?.user.roles.includes("TEACHER"));
   const studentWorkspace = Boolean(session?.user.roles.includes("STUDENT"));
   const requestsLabel = teacherWorkspace ? t("nav.requests") : t("tfe.student.requestsTitle");
+  const topicsLabel = studentWorkspace ? t("nav.studentCatalogue") : t("nav.topics");
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
   const compact = Boolean(session && !foundationReader);
@@ -212,9 +213,9 @@ export function Layout() {
             </NavLink>
           ) : null}
           {showTopicsNav ? (
-            <NavLink to="/topics" className={navLink} title={compact ? t("nav.topics") : undefined}>
+            <NavLink to="/topics" className={navLink} title={compact ? topicsLabel : undefined}>
               {compact ? <CompactNavIcon name="topics" /> : null}
-              <span>{t("nav.topics")}</span>
+              <span>{topicsLabel}</span>
             </NavLink>
           ) : null}
           <NavLink to="/requests" className={navLink} title={compact ? requestsLabel : undefined}>

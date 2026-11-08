@@ -98,7 +98,7 @@ function ThesisCell({
       </>
     );
   }
-  if (request.thesis_registrar_rejection) {
+  if (request.thesis_registrar_rejection && studentView) {
     return (
       <>
         <span className="status-badge status-badge-error">
@@ -106,6 +106,13 @@ function ThesisCell({
         </span>
         <span className="cell-subtitle">{t("tfe.requests.registrarRejected")}</span>
       </>
+    );
+  }
+  if (request.thesis_registrar_rejection) {
+    return (
+      <span className="status-badge status-badge-error">
+        {t("tfe.requests.thesisRejected")}
+      </span>
     );
   }
   return <StatusBadge status={request.thesis_status} />;
@@ -206,6 +213,12 @@ export function RequestsPage() {
   function renderRequestRow(request: TopicRequest) {
     const assignedOther =
       request.status === "PENDING" && request.topic_status === "ASSIGNED";
+    const closedThesis =
+      request.thesis_status === "INSCRIBED" ||
+      Boolean(request.thesis_registrar_rejection);
+    if (teacherView && closedThesis && (assignedOther || request.status === "PENDING")) {
+      return null;
+    }
     return (
       <tr key={request.id}>
         {teacherView ? (

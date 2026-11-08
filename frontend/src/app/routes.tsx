@@ -22,7 +22,7 @@ import { OutboxPage } from "../pages/OutboxPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { TokenPasswordPage } from "../pages/TokenPasswordPage";
 import { ConfidentialityPage } from "../pages/tfe/ConfidentialityPage";
-import { MyThesisPage } from "../pages/tfe/MyThesisPage";
+import { MyThesisRedirect } from "../pages/tfe/MyThesisPage";
 import { MyThesisWorkspacePage } from "../pages/tfe/MyThesisWorkspacePage";
 import { OverviewPage } from "../pages/tfe/OverviewPage";
 import { RegistrarPage } from "../pages/tfe/RegistrarPage";
@@ -133,7 +133,7 @@ export const routes: RouteObject[] = [
           <RequireSession>
             <RequireCompleteSession>
               <RequireRoles roles={["STUDENT"]}>
-                <MyThesisPage />
+                <MyThesisRedirect />
               </RequireRoles>
             </RequireCompleteSession>
           </RequireSession>

@@ -1136,6 +1136,8 @@ export const english = {
   "tfe.myThesis.dateUnknown": "To be confirmed",
   "tfe.myThesis.viewDetail": "View full detail",
   "tfe.myThesis.loadFailed": "We could not load your thesis. Refresh and try again.",
+  "tfe.myThesis.unavailable":
+    "Your thesis workspace is loading. Open it again from the menu or go back to your requests.",
   "tfe.thesis.notFound": "The thesis does not exist.",
   "tfe.thesis.student": "Student",
   "tfe.thesis.studentEmail": "Student email",
@@ -2373,6 +2375,8 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.myThesis.dateUnknown": "Per confirmar",
   "tfe.myThesis.viewDetail": "Veure el detall complet",
   "tfe.myThesis.loadFailed": "No s'ha pogut carregar el vostre treball. Actualitzeu la pàgina i torneu-ho a provar.",
+  "tfe.myThesis.unavailable":
+    "L'espai del vostre treball s'està carregant. Obriu-lo de nou des del menú o torneu a les vostres sol·licituds.",
   "tfe.thesis.notFound": "El treball no existeix.",
   "tfe.thesis.student": "Estudiant",
   "tfe.thesis.studentEmail": "Correu de l'estudiant",

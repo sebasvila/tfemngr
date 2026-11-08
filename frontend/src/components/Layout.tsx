@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "../api/client";
 import { unwrap } from "../api/request";
@@ -17,6 +17,7 @@ import {
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/resources";
+import { MyThesisRedirect } from "../pages/tfe/MyThesisPage";
 
 const PAGE_LABELS: Record<string, TranslationKey> = {
   "/": "nav.home",
@@ -172,7 +173,8 @@ export function Layout() {
   const studentHasActiveRequest =
     studentRequestsQuery.data?.items.some(
       (request) => request.status === "PENDING" || request.status === "ACCEPTED",
-    ) ?? false;  const showTopicsNav = teacherWorkspace || !studentHasActiveRequest;
+    ) ?? false;
+  const showTopicsNav = teacherWorkspace || !studentHasActiveRequest;
   const myThesisHref = location.pathname.startsWith("/theses/")
     ? `${location.pathname}/workspace`
     : "/my-thesis";
@@ -371,16 +373,18 @@ export function Layout() {
     studentHasActiveRequest &&
     !teacherWorkspace &&
     !separateWorkspace &&
+    !myThesisPage &&
     location.pathname !== "/" &&
     location.pathname !== "/topics" &&
-    location.pathname !== "/requests"
+    location.pathname !== "/requests" &&
+    !location.pathname.startsWith("/theses/")
   ) {
     return (
       <div className="page-stack">
         <section className="panel">
-          <p className="empty-state">{t("tfe.myThesis.loadFailed")}</p>
+          <p className="empty-state">{t("tfe.myThesis.unavailable")}</p>
           <Link className="button button-secondary" to="/my-thesis">
-            {t("tfe.requests.backToTopics")}
+            {t("nav.myThesis")}
           </Link>
         </section>
       </div>
@@ -388,7 +392,11 @@ export function Layout() {
   }
 
   if (!separateWorkspace && myThesisPage) {
-    return <Navigate to="/topics" replace />;
+    return (
+      <div className="page-stack">
+        <MyThesisRedirect />
+      </div>
+    );
   }
 
   return (

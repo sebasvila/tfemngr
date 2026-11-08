@@ -208,4 +208,26 @@ describe("student My thesis workspace", () => {
 
     expect(await screen.findByRole("heading", { name: "My thesis" })).toBeInTheDocument();
   });
+
+  it("sends a student with only a pending request to their requests", async () => {
+    vi.stubGlobal(
+      "fetch",
+      baseFetch({
+        "/api/v1/my-thesis": () => jsonResponse(null),
+        "/api/v1/topic-requests": () =>
+          jsonResponse({
+            items: [{ ...activeRequest(null), status: "PENDING", thesis_id: null }],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+      }),
+    );
+
+    renderAt("/my-thesis");
+
+    expect(
+      await screen.findByRole("heading", { name: "My requests" }),
+    ).toBeInTheDocument();
+  });
 });

@@ -176,6 +176,7 @@ describe("student My thesis workspace", () => {
     expect(await screen.findByRole("heading", { name: "My thesis" })).toBeInTheDocument();
     expect(screen.getByText("Thesis process")).toBeInTheDocument();
     expect(screen.getByText("Request accepted")).toBeInTheDocument();
+    expect(screen.getByText("04/11/2026")).toBeInTheDocument();
     expect(screen.getAllByText("Defence and result").length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Accept the thesis agreement" })).toBeInTheDocument();
 

@@ -291,6 +291,15 @@ export function MyThesisWorkspacePage() {
 
   const formatDate = (value: string | null | undefined) =>
     value ? formatSchoolDateTime(value, locale) : null;
+  const formatStageDate = (value: string | null | undefined) =>
+    value
+      ? new Intl.DateTimeFormat(locale === "ca" ? "ca-ES" : "en-GB", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          timeZone: "Europe/Andorra",
+        }).format(new Date(value))
+      : null;
 
   async function acceptAgreement() {
     if (!thesis) return;
@@ -352,12 +361,12 @@ export function MyThesisWorkspacePage() {
     {
       key: "tfe.myThesis.stageRequest",
       state: "done",
-      date: formatDate(thesis.created_at),
+      date: formatStageDate(thesis.created_at),
     },
     {
       key: "tfe.myThesis.stageAgreement",
       state: agreement?.student_accepted_at ? "done" : "current",
-      date: formatDate(agreement?.student_accepted_at),
+      date: formatStageDate(agreement?.student_accepted_at),
     },
     {
       key: "tfe.myThesis.stageInscription",
@@ -368,7 +377,7 @@ export function MyThesisWorkspacePage() {
           : !agreement?.student_accepted_at
             ? "future"
             : "current",
-      date: formatDate(
+      date: formatStageDate(
         thesis.registrar_confirmed_at ?? thesis.registrar_rejection?.rejected_at,
       ),
     },

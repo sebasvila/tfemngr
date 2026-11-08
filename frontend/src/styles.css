@@ -799,7 +799,7 @@ code { font-family: var(--mono); font-size: .9em; }
 .stage.is-current .stage-dot { border-color: var(--pending); background: var(--pending-bg); color: var(--pending); box-shadow: 0 0 0 4px rgb(132 98 29 / 14%); }
 .stage-title { display: block; color: var(--ink-3); font-size: var(--type-table-header); font-weight: var(--weight-strong); line-height: 1.3; }
 .stage.is-current .stage-title { color: var(--ink); }
-.stage-date { display: block; margin-top: 2px; color: var(--muted); font-family: var(--mono); font-size: var(--type-table-meta); }
+.stage-date { display: block; margin-top: 2px; color: var(--muted); font-family: var(--mono); font-size: var(--type-table-meta); white-space: nowrap; }
 .stage.is-current .stage-date { color: var(--pending); font-family: var(--sans); font-weight: var(--weight-label); }
 .my-thesis-next-action { border-left: 3px solid var(--clay); }
 .my-thesis-next-action h3 { margin: 0 0 4px; font-size: 1.1rem; }

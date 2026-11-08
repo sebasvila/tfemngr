@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OficinaTFE · Catalan geminada in uppercase labels</title>
+    <title>OficinaTFE · Formal capital geminada for uppercase labels</title>
     <style>
       :root {
         color-scheme: light;
@@ -21,7 +21,6 @@
         --ok: #2e6b4f;
         --ok-soft: #e1efe7;
         --amber: #84621d;
-        --amber-soft: #f8eed8;
         --danger: #8b2f3d;
         --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
         --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -42,11 +41,12 @@
       }
       h1, h2, h3, h4, p { margin-top: 0; }
       h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
-      h1 { max-width: 940px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 66px); line-height: .98; }
-      h2 { margin-bottom: 12px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h1 { max-width: 940px; margin-bottom: 18px; font-size: clamp(34px, 5.2vw, 62px); line-height: 1; }
+      h2 { margin-bottom: 12px; font-size: clamp(26px, 3vw, 36px); line-height: 1.06; }
       h3 { margin-bottom: 7px; font-size: 20px; line-height: 1.15; }
       p { color: var(--muted); }
       a { color: var(--accent); text-underline-offset: .18em; }
+      code { font-family: var(--mono); font-size: .92em; }
 
       .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
       .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
@@ -60,7 +60,7 @@
       .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr); gap: 44px; align-items: end; padding-bottom: 50px; }
       .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
       .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
-      .lede { max-width: 780px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .lede { max-width: 800px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
       .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
       .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
       .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
@@ -70,65 +70,60 @@
       .section { padding: 44px 0; border-top: 1px solid var(--line); }
       .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px 30px; margin-bottom: 24px; }
       .section-head > div { flex: 1 1 18rem; min-width: 0; }
-      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 640px; margin-bottom: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 660px; margin-bottom: 0; }
 
-      .explain { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-      .explain article { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
-      .explain h3 { margin: 0 0 6px; font-size: 18px; }
-      .explain p { margin: 0; font-size: 12px; line-height: 1.6; }
-      .explain code { font-family: var(--mono); font-size: 11px; }
+      .rule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .rule article { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .rule h3 { margin: 0 0 6px; font-size: 17px; }
+      .rule p { margin: 0; font-size: 12px; line-height: 1.6; }
 
-      .sample-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-      .sample { min-width: 0; padding: 14px 15px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
-      .sample-label { display: block; margin-bottom: 10px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-      .sample-row { display: grid; gap: 10px; padding: 9px 0; border-top: 1px dashed var(--line); }
-      .sample-row:first-of-type { border-top: 0; padding-top: 0; }
-      .sample-caption { display: block; color: var(--muted); font-size: 10px; }
+      .compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+      .compare article { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .compare h3 { margin: 0 0 10px; font-size: 16px; }
+      .compare ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .compare li + li { margin-top: 4px; }
 
-      /* Baseline: current production rule. */
-      .kicker-baseline { margin: 0; color: var(--clay); font-size: .61rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-      .table-head-baseline { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .samples { display: grid; gap: 0; margin-top: 12px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+      .sample-row { display: grid; grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 11px 16px; border-top: 1px solid var(--line); }
+      .sample-row:first-child { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .sample-key { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 
-      /* A: keep uppercase but tighten tracking. */
-      .kicker-a { margin: 0; color: var(--clay); font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-      .table-head-a { color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+      /* Production rules, reproduced exactly. */
+      .k-baseline { margin: 0; color: var(--clay); font-size: .61rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .h-baseline { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
-      /* B: small caps. */
-      .kicker-b { margin: 0; color: var(--clay); font-size: .72rem; font-weight: 800; letter-spacing: .03em; font-variant-caps: all-small-caps; }
-      .table-head-b { color: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: .01em; font-variant-caps: all-small-caps; }
+      /* Proposed rule: capitals, tight tracking, formal raised geminada. */
+      .k-proposed { margin: 0; color: var(--clay); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .h-proposed { color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+      .gem {
+        display: inline-block;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .gem > span { display: inline-block; }
+      .gem .mid-dot { display: inline-block; margin: 0 .01em; transform: translateY(-.3em); }
 
-      /* C: sentence case. */
-      .kicker-c { margin: 0; color: var(--clay); font-size: .7rem; font-weight: 800; letter-spacing: 0; }
-      .table-head-c { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0; }
+      .demo-panel { margin-top: 14px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .demo-panel p.lede-small { margin: 0 0 12px; font-size: 12px; }
 
-      /* D: mixed capital + small caps split at the geminada. */
-      .kicker-d { margin: 0; color: var(--clay); font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-      .kicker-d .sc { font-size: 1.18em; letter-spacing: .01em; }
-      .table-head-d { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
-      .table-head-d .sc { font-size: 1.18em; letter-spacing: .01em; }
-
-      .compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 14px; }
-      .panel-demo { min-width: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
-      .panel-demo h4 { margin: 0 0 6px; font-family: var(--serif); font-size: 18px; letter-spacing: -.02em; }
-      .panel-demo p { margin: 0; font-size: 12px; }
-
-      .options { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-      .options li { display: grid; grid-template-columns: minmax(0, 1fr); padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.6; }
-      .options li:first-child { border-top: 0; }
-      .options strong { color: var(--ink); }
+      .dont { color: var(--danger); font-weight: 700; }
+      .do { color: var(--ok); font-weight: 700; }
 
       .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 
       @media (max-width: 1100px) {
-        .sample-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .explain, .compare { grid-template-columns: minmax(0, 1fr); }
+        .rule { grid-template-columns: minmax(0, 1fr); }
+        .compare { grid-template-columns: minmax(0, 1fr); }
+        .sample-row { grid-template-columns: 10rem minmax(0, 1fr); }
+        .sample-row > :last-child { grid-column: 2; }
       }
       @media (max-width: 760px) {
         .shell { width: min(100% - 28px, 720px); }
         .proposal-header { align-items: flex-start; flex-direction: column; }
         .hero { grid-template-columns: 1fr; gap: 24px; }
         .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
-        .sample-grid { grid-template-columns: minmax(0, 1fr); }
+        .sample-row { grid-template-columns: minmax(0, 1fr); }
+        .sample-row > :last-child { grid-column: auto; }
       }
     </style>
   </head>
@@ -149,24 +144,23 @@
         <section class="hero">
           <div>
             <p class="eyebrow">Catalan typing · uppercase labels</p>
-            <h1>The geminada breaks when every label is forced to capitals.</h1>
+            <h1>The geminada must keep the two els at word distance, with the point raised between them.</h1>
             <p class="lede">
-              In Catalan, <em>ela geminada</em> (<code>l·l</code>) is a distinct letter with a
-              raised middle dot, not a punctuation mark. Capitalised it must read
-              <code>L·L</code>: a capital <strong>L</strong>, a centred point, and a second capital
-              <strong>L</strong>. Under CSS <code>text-transform: uppercase</code> the point keeps
-              the same vertical position as the lowercase form, so at 10–11 px with wide
-              tracking it drifts to the baseline gap and the two letters read as
-              “L L” or “L. L” with a floating mark.
+              The previous proposals were rejected for good reasons. Small caps opened the
+              letters until the word broke. Tighter tracking left the point low. The formal
+              rule is narrower than all of them: <code>L·L</code> uses two capitals at the
+              normal letter distance, and the middle point is raised to the optical centre
+              between them. Nothing else changes.
             </p>
             <span class="decision">Proposal for review · no production CSS changed</span>
           </div>
           <aside class="hero-note">
-            <strong>Scope</strong>
+            <strong>Proposed rule</strong>
             <p>
-              Affects kickers, table headers, fact labels, home section headings, and
-              drawer section titles in Catalan. The proposed rule is global and uses
-              nothing page-specific.
+              Keep <code>text-transform: uppercase</code>. Replace the wide tracking with
+              moderate tracking. Where a string contains <code>l·l</code> or <code>L·L</code>,
+              render it through a small helper that removes tracking inside the geminada and
+              raises the point to the cap-height centre.
             </p>
           </aside>
         </section>
@@ -174,27 +168,36 @@
         <section class="section">
           <div class="section-head">
             <div>
-              <p class="eyebrow">01 · Diagnosis</p>
-              <h2>Why the current rule fails</h2>
+              <p class="eyebrow">01 · Formal rule</p>
+              <h2>Three requirements, all visible</h2>
             </div>
-            <p>Two independent causes stack on top of each other.</p>
+            <p>
+              Each requirement is testable and independent of the font used.
+            </p>
           </div>
-          <div class="explain">
+          <div class="rule">
             <article>
-              <h3>The point is designed for lowercase</h3>
+              <h3>Two capitals, word distance</h3>
               <p>
-                Inter draws <code>l·l</code> with the point at roughly half the x-height.
-                Transforming the letters to capitals keeps that vertical position, so
-                the point now sits low between two full-height capitals. The correct
-                capital geminada raises the point to the cap-height midline.
+                The two els keep their normal side bearings. A larger gap reads as two words;
+                no gap reads as one letter. The current wide tracking adds further space, so it
+                must not be applied inside the geminada.
               </p>
             </article>
             <article>
-              <h3>Wide tracking amplifies it</h3>
+              <h3>Point raised to the optical centre</h3>
               <p>
-                Labels use <code>letter-spacing: .07em–.14em</code>. A geminada is
-                three glyphs, so it gains two extra tracking gaps. The dot drifts away
-                from both letters and stops reading as part of the same character.
+                The middle point belongs at the optical centre of the capitals, not at the
+                lowercase half-height. The offset is a fraction of the font size, not a pixel
+                value, so it scales from the 10 px kicker to the 24 px heading.
+              </p>
+            </article>
+            <article>
+              <h3>One letter, not two</h3>
+              <p>
+                The point is part of the letter. It may not be spaced, coloured, underlined,
+                or separated from the els. The whole geminada is treated as a single
+                typographic unit inside the word.
               </p>
             </article>
           </div>
@@ -204,155 +207,133 @@
           <div class="section-head">
             <div>
               <p class="eyebrow">02 · Comparison</p>
-              <h2>Four ways to set the labels</h2>
+              <h2>Current against proposed, in production sizes</h2>
             </div>
             <p>
-              All samples use the production type sizes for kickers (≈10 px) and table
-              headers (11 px). The strings are real Catalan labels from the app.
+              Left: today's rule. Right: capitals, moderate tracking, formal raised point.
+              Both columns use Inter, the same weights, and the same colours.
             </p>
           </div>
 
-          <div class="sample-grid">
-            <div class="sample">
-              <span class="sample-label">Current</span>
-              <div class="sample-row">
-                <p class="kicker-baseline">Sol·licituds de tema</p>
-                <span class="sample-caption">Kicker, 800, wide tracking</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-baseline">Col·laborador extern</span>
-                <span class="sample-caption">Table header, 700</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-baseline">Cancel·la</span>
-                <span class="sample-caption">Button label</span>
-              </div>
+          <div class="samples">
+            <div class="sample-row">
+              <span>Label</span>
+              <span>Current</span>
+              <span>Proposed</span>
             </div>
-
-            <div class="sample">
-              <span class="sample-label">A · Tighter uppercase</span>
-              <div class="sample-row">
-                <p class="kicker-a">Sol·licituds de tema</p>
-                <span class="sample-caption">Same capitals, tracking near zero</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-a">Col·laborador extern</span>
-                <span class="sample-caption">Slightly larger, tight tracking</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-a">Cancel·la</span>
-                <span class="sample-caption">Dot still sits low</span>
-              </div>
+            <div class="sample-row">
+              <span class="sample-key">Kicker · 10 px</span>
+              <p class="k-baseline">Sol·licituds de tema</p>
+              <p class="k-proposed">
+                Sol<span class="gem"><span>l</span><span class="mid-dot">·</span><span>l</span></span>icituds de tema
+              </p>
             </div>
-
-            <div class="sample">
-              <span class="sample-label">B · Small caps</span>
-              <div class="sample-row">
-                <p class="kicker-b">Sol·licituds de tema</p>
-                <span class="sample-caption">Real capitals plus small caps</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-b">Col·laborador extern</span>
-                <span class="sample-caption">The geminada keeps its lowercase form</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-b">Cancel·la</span>
-                <span class="sample-caption">Never fully transformed</span>
-              </div>
+            <div class="sample-row">
+              <span class="sample-key">Kicker · 10 px</span>
+              <p class="k-baseline">Col·laborador extern</p>
+              <p class="k-proposed">
+                Col<span class="gem"><span>l</span><span class="mid-dot">·</span><span>l</span></span>aborador extern
+              </p>
             </div>
-
-            <div class="sample">
-              <span class="sample-label">C · Sentence case</span>
-              <div class="sample-row">
-                <p class="kicker-c">Sol·licituds de tema</p>
-                <span class="sample-caption">Kicker keeps label weight</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-c">Col·laborador extern</span>
-                <span class="sample-caption">Ordinary sentence casing</span>
-              </div>
-              <div class="sample-row">
-                <span class="table-head-c">Cancel·la</span>
-                <span class="sample-caption">No transformation at all</span>
-              </div>
+            <div class="sample-row">
+              <span class="sample-key">Table header · 11 px</span>
+              <span class="h-baseline">Sol·licitud de confidencialitat</span>
+              <span class="h-proposed">
+                Sol<span class="gem"><span>l</span><span class="mid-dot">·</span><span>l</span></span>icitud de confidencialitat
+              </span>
+            </div>
+            <div class="sample-row">
+              <span class="sample-key">Fact label · 11 px</span>
+              <span class="h-baseline">Cancel·la</span>
+              <span class="h-proposed">
+                Cancel<span class="gem"><span>l</span><span class="mid-dot">·</span><span>l</span></span>a
+              </span>
             </div>
           </div>
 
-          <div class="compare">
-            <div class="panel-demo">
-              <p class="kicker-baseline">Kicker de pàgina</p>
-              <h4>Sol·licituds de tema</h4>
-              <p>Current uppercase kicker with a geminada.</p>
-            </div>
-            <div class="panel-demo">
-              <p class="kicker-b">Kicker de pàgina</p>
-              <h4>Sol·licituds de tema</h4>
-              <p>Small-caps kicker with the same weight and colour.</p>
-            </div>
+          <div class="demo-panel">
+            <p class="lede-small">Panel heading in context:</p>
+            <p class="k-baseline">Sol·licituds de tema</p>
+            <p class="k-proposed" style="margin-top: 8px">
+              Sol<span class="gem"><span>l</span><span class="mid-dot">·</span><span>l</span></span>icituds de tema
+            </p>
           </div>
         </section>
 
         <section class="section">
           <div class="section-head">
             <div>
-              <p class="eyebrow">03 · Option D</p>
-              <h2>A targeted capital geminada</h2>
+              <p class="eyebrow">03 · Rejected treatments</p>
+              <h2>Why the earlier proposals did not qualify</h2>
             </div>
-            <p>
-              Only the geminada is raised and spaced: the rest of the label keeps the current
-              uppercase style.
-            </p>
+            <p>This section exists so the reasoning is recorded with the artifact.</p>
           </div>
           <div class="compare">
-            <div class="panel-demo">
-              <p class="kicker-baseline">Canvis a sol·licituds</p>
-              <p>The word keeps the current rule, so the dot sits low.</p>
-            </div>
-            <div class="panel-demo">
-              <p class="kicker-d">Canvis a sol<span class="sc">·l</span>icituds</p>
-              <p>The geminada is wrapped and rendered at cap height.</p>
-            </div>
+            <article>
+              <h3 class="dont">Small caps</h3>
+              <ul>
+                <li>Scaled capitals widen the inter-letter gap.</li>
+                <li>The word breaks visually around the geminada.</li>
+                <li>Fonts without a true small-caps face make it worse.</li>
+              </ul>
+            </article>
+            <article>
+              <h3 class="dont">Tighter uppercase alone</h3>
+              <ul>
+                <li>Reduces the extra space but leaves the point low.</li>
+                <li>The core defect, a floating mark, survives.</li>
+              </ul>
+            </article>
+            <article>
+              <h3 class="dont">Sentence case everywhere</h3>
+              <ul>
+                <li>Does not preserve the label hierarchy.</li>
+                <li>Replaces the design language instead of fixing the glyph.</li>
+              </ul>
+            </article>
+            <article>
+              <h3 class="do">Formal capital geminada</h3>
+              <ul>
+                <li>Two els at word distance, unchanged tracking outside the pair.</li>
+                <li>Point raised to the optical centre of the capitals.</li>
+                <li>One typographic unit, one colour, no decoration.</li>
+              </ul>
+            </article>
           </div>
         </section>
 
         <section class="section">
           <div class="section-head">
             <div>
-              <p class="eyebrow">04 · Decision</p>
-              <h2>What this proposal asks you to choose</h2>
+              <p class="eyebrow">04 · Implementation</p>
+              <h2>One helper, one rule, no per-page edits</h2>
             </div>
-            <p>Each option is a global rule for every capitalised label.</p>
+            <p>The scope stays global: Catalan strings only, every capitalised label.</p>
           </div>
-          <ul class="options">
-            <li>
-              <strong>A · Tighter uppercase.</strong> The cheapest change: remove the wide tracking and
-              enlarge the letters a little. It improves the separation but does not move the dot,
-              which is the core typographic defect.
-            </li>
-            <li>
-              <strong>B · Small caps (recommended).</strong> Labels keep the small, spaced,
-              institutional look, the geminada keeps its correct lowercase form, and Catalan
-              reads naturally. Requires a font with a true small-caps face or
-              <code>font-variant-caps: all-small-caps</code>, which falls back to scaled capitals
-              where the font lacks one; the fallback is still better than the current rule.
-            </li>
-            <li>
-              <strong>C · Sentence case.</strong> Typographically the safest: no transformation,
-              so no decorative capitals at all. It changes the visual hierarchy more than the
-              other options and makes labels compete with body text.
-            </li>
-            <li>
-              <strong>D · Targeted capital geminada.</strong> Keep the uppercase labels and wrap
-              every <code>l·l</code> in a span that is raised and tightened. It fixes the dot, but
-              it needs a text-splitting helper on every label and breaks as soon as a new
-              capitalised string is added without it.
-            </li>
-          </ul>
+          <div class="compare">
+            <article>
+              <h3>Stylesheet</h3>
+              <ul>
+                <li><code>text-transform: uppercase</code> stays.</li>
+                <li>Label tracking drops from <code>.14em</code> to about <code>.08em</code>.</li>
+                <li>No size change and no new colour.</li>
+              </ul>
+            </article>
+            <article>
+              <h3>Geminada helper</h3>
+              <ul>
+                <li>A small component splits <code>l·l</code> or <code>L·L</code>.</li>
+                <li>It removes tracking only inside the geminada.</li>
+                <li>It raises the point by <code>.3em</code>.</li>
+                <li>Strings without <code>l·l</code> render untouched.</li>
+              </ul>
+            </article>
+          </div>
         </section>
 
         <p class="footer-note">
           Artifact only. No production stylesheet, component, or translation has been
-          changed. This proposal is intended for review before implementation.
+          changed. Choose this rule and I will apply it globally.
         </p>
       </main>
     </div>

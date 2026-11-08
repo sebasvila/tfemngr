@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -212,10 +212,9 @@ describe("student My thesis workspace", () => {
 
     expect(await screen.findByRole("heading", { name: "My thesis" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(nav).getByRole("link", { name: "My thesis" })).toHaveAttribute(
-      "href",
-      "/theses/thesis-1/workspace",
-    );
+    const navLinks = within(nav).getAllByRole("link");
+    expect(navLinks[0]).toHaveTextContent("Home");
+    expect(navLinks[1]).toHaveTextContent("My thesis");
     expect(screen.queryByRole("button", { name: "View full detail" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "View full detail" })).not.toBeInTheDocument();
   });
@@ -237,6 +236,12 @@ describe("student My thesis workspace", () => {
 
     renderAt("/my-thesis");
 
+    const myThesisNav = await waitFor(() =>
+      screen.getByRole("navigation", { name: "Primary" }),
+    );
+    expect(
+      within(myThesisNav).queryByRole("link", { name: "My thesis" }),
+    ).not.toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { name: "My requests" }),
     ).toBeInTheDocument();

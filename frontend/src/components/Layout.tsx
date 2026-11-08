@@ -174,6 +174,12 @@ export function Layout() {
     studentRequestsQuery.data?.items.some(
       (request) => request.status === "PENDING" || request.status === "ACCEPTED",
     ) ?? false;
+  const studentHasActiveThesis =
+    studentRequestsQuery.data?.items.some(
+      (request) =>
+        (request.status === "PENDING" || request.status === "ACCEPTED") &&
+        request.thesis_id !== null,
+    ) ?? false;
   const showTopicsNav = teacherWorkspace || !studentHasActiveRequest;
   const myThesisHref = location.pathname.startsWith("/theses/")
     ? location.pathname.endsWith("/workspace")
@@ -195,7 +201,7 @@ export function Layout() {
       {fullSession && topicWorkspace ? (
         <>
           {!compact ? <p className="nav-group-label">{t("nav.tfeGroup")}</p> : null}
-          {studentWorkspace ? (
+          {studentWorkspace && studentHasActiveThesis ? (
             <NavLink
               to={myThesisHref}
               className={navLink}

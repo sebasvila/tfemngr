@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -178,7 +178,11 @@ describe("student My thesis workspace", () => {
     expect(screen.getByText("Request accepted")).toBeInTheDocument();
     expect(screen.getByText("04/11/2026")).toBeInTheDocument();
     expect(screen.getAllByText("Defence and result").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: "Accept the thesis agreement" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Accept the thesis agreement: your acceptance is the last step before inscription.",
+      }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
@@ -207,6 +211,13 @@ describe("student My thesis workspace", () => {
     renderAt("/my-thesis");
 
     expect(await screen.findByRole("heading", { name: "My thesis" })).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: "My thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-1/workspace",
+    );
+    expect(screen.queryByRole("button", { name: "View full detail" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "View full detail" })).not.toBeInTheDocument();
   });
 
   it("sends a student with only a pending request to their requests", async () => {

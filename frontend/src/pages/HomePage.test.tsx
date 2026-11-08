@@ -170,7 +170,7 @@ describe("action-first home", () => {
     expect(await screen.findByRole("heading", { name: "Awaiting your action" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Review agreement" })).toHaveAttribute(
       "href",
-      "/theses/thesis-1",
+      "/theses/thesis-1/workspace",
     );
     expect(screen.getByRole("heading", { name: "My thesis" })).toBeInTheDocument();
     expect(screen.getByText("A-University")).toBeInTheDocument();
@@ -208,7 +208,7 @@ describe("action-first home", () => {
     expect(await screen.findByRole("heading", { name: "Pending inscription" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-1",
+      "/theses/thesis-1/workspace",
     );
     expect(screen.queryByRole("heading", { name: "Awaiting your action" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Review agreement" })).not.toBeInTheDocument();
@@ -254,7 +254,7 @@ describe("action-first home", () => {
     expect(await screen.findByRole("heading", { name: "Inscription rejected" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-1",
+      "/theses/thesis-1/workspace",
     );
     expect(screen.queryByRole("link", { name: "Explore published topics" })).not.toBeInTheDocument();
   });

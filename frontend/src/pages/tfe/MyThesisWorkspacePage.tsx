@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap, unwrapVoid } from "../../api/request";
@@ -27,7 +27,6 @@ const THESIS_NOTES: Partial<Record<Thesis["status"], TranslationKey>> = {
 
 type NextAction = {
   titleKey: TranslationKey;
-  bodyKey: TranslationKey;
 };
 
 const SUPERVISOR_ORDER: Record<string, number> = {
@@ -44,9 +43,6 @@ function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
   const formatDate = (value: string | null | undefined) =>
     value ? formatSchoolDateTime(value, locale) : null;
   const agreement = thesis.agreement;
-  const supervisors = [...thesis.supervisors].sort(
-    (left, right) => SUPERVISOR_ORDER[left.role] - SUPERVISOR_ORDER[right.role],
-  );
   const approvalWhen = formatDate(agreement?.approver_accepted_at);
   const studentWhen = formatDate(agreement?.student_accepted_at);
   const rejectionWhen = formatDate(thesis.registrar_rejection?.rejected_at);
@@ -57,6 +53,9 @@ function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
     const key = `tfe.degreeLevel.${level}`;
     return Object.hasOwn(english, key) ? t(key as TranslationKey) : level;
   };
+  const supervisors = [...thesis.supervisors].sort(
+    (left, right) => SUPERVISOR_ORDER[left.role] - SUPERVISOR_ORDER[right.role],
+  );
 
   return (
     <>
@@ -387,24 +386,12 @@ export function MyThesisWorkspacePage() {
   ];
 
   const nextAction: NextAction = thesis.registrar_rejection
-    ? {
-        titleKey: "tfe.myThesis.actionRejectedTitle",
-        bodyKey: "tfe.myThesis.actionRejectedBody",
-      }
+    ? { titleKey: "tfe.myThesis.actionRejectedTitle" }
     : studentCanAccept
-      ? {
-          titleKey: "tfe.myThesis.actionDraftTitle",
-          bodyKey: "tfe.myThesis.actionDraftBody",
-        }
+      ? { titleKey: "tfe.myThesis.actionDraftTitle" }
       : thesis.status === "PENDING_REGISTRAR_INSCRIPTION"
-        ? {
-            titleKey: "tfe.myThesis.actionPendingTitle",
-            bodyKey: "tfe.myThesis.actionPendingBody",
-          }
-        : {
-            titleKey: "tfe.myThesis.actionInscribedTitle",
-            bodyKey: "tfe.myThesis.actionInscribedBody",
-          };
+        ? { titleKey: "tfe.myThesis.actionPendingTitle" }
+        : { titleKey: "tfe.myThesis.actionInscribedTitle" };
 
   return (
     <div className="page-stack my-thesis">
@@ -452,35 +439,28 @@ export function MyThesisWorkspacePage() {
             <div>
               <p className="panel-kicker">{t("tfe.myThesis.nextActionKicker")}</p>
               <h3>{t(nextAction.titleKey)}</h3>
-              <p className="panel-note-copy">{t(nextAction.bodyKey)}</p>
               {noteKey ? <p className="panel-note">{t(noteKey)}</p> : null}
             </div>
-            <div className="my-thesis-action-row">
-              {studentCanAccept ? (
-                <>
-                  <button
-                    className="button"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void acceptAgreement()}
-                  >
-                    {busy ? t("common.working") : t("tfe.thesis.accept")}
-                  </button>
-                  <button
-                    className="button button-danger button-small"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void rejectDraft()}
-                  >
-                    {t("tfe.thesis.reject")}
-                  </button>
-                </>
-              ) : (
-                <Link className="button button-secondary" to="?tab=detail">
-                  {t("tfe.myThesis.viewDetail")}
-                </Link>
-              )}
-            </div>
+            {studentCanAccept ? (
+              <div className="my-thesis-action-row">
+                <button
+                  className="button"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void acceptAgreement()}
+                >
+                  {busy ? t("common.working") : t("tfe.thesis.accept")}
+                </button>
+                <button
+                  className="button button-danger button-small"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void rejectDraft()}
+                >
+                  {t("tfe.thesis.reject")}
+                </button>
+              </div>
+            ) : null}
           </section>
 
           <div className="my-thesis-cards">
@@ -523,9 +503,6 @@ export function MyThesisWorkspacePage() {
                   </li>
                 ))}
               </ul>
-              <Link className="button button-small button-secondary" to="?tab=detail">
-                {t("tfe.myThesis.viewDetail")}
-              </Link>
             </section>
           </div>
         </>

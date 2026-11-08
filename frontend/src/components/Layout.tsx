@@ -176,7 +176,9 @@ export function Layout() {
     ) ?? false;
   const showTopicsNav = teacherWorkspace || !studentHasActiveRequest;
   const myThesisHref = location.pathname.startsWith("/theses/")
-    ? `${location.pathname}/workspace`
+    ? location.pathname.endsWith("/workspace")
+      ? location.pathname
+      : `${location.pathname}/workspace`
     : "/my-thesis";
 
   const navLink = ({ isActive }: { isActive: boolean }) =>
@@ -193,6 +195,16 @@ export function Layout() {
       {fullSession && topicWorkspace ? (
         <>
           {!compact ? <p className="nav-group-label">{t("nav.tfeGroup")}</p> : null}
+          {studentWorkspace ? (
+            <NavLink
+              to={myThesisHref}
+              className={navLink}
+              title={compact ? t("nav.myThesis") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.myThesis")}</span>
+            </NavLink>
+          ) : null}
           {showTopicsNav ? (
             <NavLink to="/topics" className={navLink} title={compact ? t("nav.topics") : undefined}>
               {compact ? <CompactNavIcon name="topics" /> : null}
@@ -203,16 +215,6 @@ export function Layout() {
             {compact ? <CompactNavIcon name="requests" /> : null}
             <span>{requestsLabel}</span>
           </NavLink>
-          {studentWorkspace && studentHasActiveRequest ? (
-            <NavLink
-              to={myThesisHref}
-              className={navLink}
-              title={compact ? t("nav.myThesis") : undefined}
-            >
-              {compact ? <CompactNavIcon name="topics" /> : null}
-              <span>{t("nav.myThesis")}</span>
-            </NavLink>
-          ) : null}
           {teacherWorkspace ? (
             <NavLink
               to="/overview"

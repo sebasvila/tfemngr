@@ -256,7 +256,7 @@ export function HomePage() {
           .join(" · "),
         statusKey: "home.status.studentAgreement",
         actionKey: "home.action.reviewAgreement",
-        href: `/theses/${studentThesis.id}`,
+        href: `/theses/${studentThesis.id}/workspace`,
         priority: 10,
         createdAt: studentThesis.updated_at,
       });
@@ -349,7 +349,7 @@ export function HomePage() {
           titleKey: "home.student.waitingRegistrarTitle",
           bodyKey: "home.student.waitingRegistrarBody",
           actionKey: "home.student.viewThesis",
-          actionHref: `/theses/${studentThesis.id}`,
+          actionHref: `/theses/${studentThesis.id}/workspace`,
           actionSecondary: true,
           icon: "clock",
         };
@@ -361,7 +361,7 @@ export function HomePage() {
           bodyKey: "home.student.clearBody",
           bodyVars: { title },
           actionKey: "home.student.viewThesis",
-          actionHref: `/theses/${studentThesis.id}`,
+          actionHref: `/theses/${studentThesis.id}/workspace`,
           actionSecondary: true,
           icon: "check",
         };
@@ -372,7 +372,7 @@ export function HomePage() {
           titleKey: "home.student.registrarRejectedTitle",
           bodyKey: "home.student.registrarRejectedBody",
           actionKey: "home.student.viewThesis",
-          actionHref: `/theses/${studentThesis.id}`,
+          actionHref: `/theses/${studentThesis.id}/workspace`,
           actionSecondary: true,
           icon: "clock",
         };
@@ -385,7 +385,7 @@ export function HomePage() {
             bodyKey: "home.student.registrarRejectedBody",
             bodyVars: { title },
             actionKey: "home.student.viewThesis",
-            actionHref: `/theses/${studentThesis.id}`,
+            actionHref: `/theses/${studentThesis.id}/workspace`,
             actionSecondary: true,
             icon: "clock",
           };

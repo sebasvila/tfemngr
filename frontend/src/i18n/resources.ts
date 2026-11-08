@@ -1120,21 +1120,16 @@ export const english = {
   "tfe.myThesis.stageDefence": "Defence and result",
   "tfe.myThesis.pending": "Pending",
   "tfe.myThesis.nextActionKicker": "Next action",
-  "tfe.myThesis.actionDraftTitle": "Accept the thesis agreement",
-  "tfe.myThesis.actionDraftBody":
-    "The advisor or tutor has already accepted. Your acceptance is the last step before inscription.",
-  "tfe.myThesis.actionPendingTitle": "Wait for the Registrar's Office inscription",
-  "tfe.myThesis.actionPendingBody":
-    "The agreement is complete. No action is required; we will notify you when the inscription is confirmed.",
-  "tfe.myThesis.actionInscribedTitle": "Follow the academic calendar",
-  "tfe.myThesis.actionInscribedBody":
-    "The thesis is inscribed. Enrolment, submission, and defence dates will appear here when they are published.",
-  "tfe.myThesis.actionRejectedTitle": "The offer is published again",
-  "tfe.myThesis.actionRejectedBody":
-    "The Registrar's Office could not inscribe the thesis. Talk to your supervisor and, if needed, request an offer again.",
+  "tfe.myThesis.actionDraftTitle":
+    "Accept the thesis agreement: your acceptance is the last step before inscription.",
+  "tfe.myThesis.actionPendingTitle":
+    "Wait for the Registrar's Office inscription: the agreement is complete and no action is required.",
+  "tfe.myThesis.actionInscribedTitle":
+    "Follow the academic calendar: enrolment, submission, and defence dates will appear here.",
+  "tfe.myThesis.actionRejectedTitle":
+    "The offer is published again: talk to your supervisor and, if needed, request an offer again.",
   "tfe.myThesis.datesTitle": "Known dates",
   "tfe.myThesis.dateUnknown": "To be confirmed",
-  "tfe.myThesis.viewDetail": "View full detail",
   "tfe.myThesis.loadFailed": "We could not load your thesis. Refresh and try again.",
   "tfe.myThesis.unavailable":
     "Your thesis workspace is loading. Open it again from the menu or go back to your requests.",
@@ -2359,21 +2354,16 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.myThesis.stageDefence": "Defensa i resultat",
   "tfe.myThesis.pending": "Pendent",
   "tfe.myThesis.nextActionKicker": "Acció pendent",
-  "tfe.myThesis.actionDraftTitle": "Accepteu l'acord del treball",
-  "tfe.myThesis.actionDraftBody":
-    "La direcció o tutoria ja ha acceptat. La vostra acceptació és l'últim pas abans de la inscripció.",
-  "tfe.myThesis.actionPendingTitle": "Espereu la inscripció de la Secretaria acadèmica",
-  "tfe.myThesis.actionPendingBody":
-    "L'acord és complet. No heu de fer res ara; us avisarem quan la inscripció estigui confirmada.",
-  "tfe.myThesis.actionInscribedTitle": "Seguiu el calendari acadèmic",
-  "tfe.myThesis.actionInscribedBody":
-    "El treball està inscrit. Les dates de matrícula, lliurament i defensa apareixeran aquí quan es publiquin.",
-  "tfe.myThesis.actionRejectedTitle": "L'oferta torna a estar publicada",
-  "tfe.myThesis.actionRejectedBody":
-    "La Secretaria acadèmica no ha pogut inscriure el treball. Parleu amb la direcció i, si cal, torneu a sol·licitar una oferta.",
+  "tfe.myThesis.actionDraftTitle":
+    "Accepteu l'acord del treball: la vostra acceptació és l'últim pas abans de la inscripció.",
+  "tfe.myThesis.actionPendingTitle":
+    "Espereu la inscripció de la Secretaria acadèmica: l'acord és complet i no cal cap acció.",
+  "tfe.myThesis.actionInscribedTitle":
+    "Seguiu el calendari acadèmic: les dates de matrícula, lliurament i defensa apareixeran aquí.",
+  "tfe.myThesis.actionRejectedTitle":
+    "L'oferta torna a estar publicada: parleu amb la direcció i, si cal, torneu a sol·licitar-la.",
   "tfe.myThesis.datesTitle": "Dates conegudes",
   "tfe.myThesis.dateUnknown": "Per confirmar",
-  "tfe.myThesis.viewDetail": "Veure el detall complet",
   "tfe.myThesis.loadFailed": "No s'ha pogut carregar el vostre treball. Actualitzeu la pàgina i torneu-ho a provar.",
   "tfe.myThesis.unavailable":
     "L'espai del vostre treball s'està carregant. Obriu-lo de nou des del menú o torneu a les vostres sol·licituds.",

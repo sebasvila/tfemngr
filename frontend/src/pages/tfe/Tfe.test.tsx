@@ -428,6 +428,9 @@ describe("TFE workspace screens", () => {
     const confidentiality = screen.getByText("Not confidential").closest("td");
     expect(confidentiality).toHaveAttribute("data-label", "Confidentiality");
     expect(within(confidentiality as HTMLElement).queryByText(/Last interest:/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "teacher@example.com" }),
+    ).not.toBeInTheDocument();
   });
 
   it("labels approved confidentiality as confidential and shows the embargo window", async () => {
@@ -832,9 +835,7 @@ describe("TFE workspace screens", () => {
     expect(screen.getByText("Requests: 1")).toBeInTheDocument();
     expect(screen.getByText("Awaiting student acceptance")).toBeInTheDocument();
     expect(screen.getByText("Closed")).toBeInTheDocument();
-    expect(
-      screen.getByText("Request closed because the topic was assigned to another student."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Topic assigned to another student")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "student@example.com" })).toHaveAttribute(
       "href",
@@ -880,12 +881,9 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(await screen.findByText("Closed")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Request closed because the topic was assigned to another student. You can request another topic.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Topic assigned to another student")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Withdraw request" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: student.email })).not.toBeInTheDocument();
   });
 
   it("links a pending request to its rejected thesis", async () => {
@@ -1258,10 +1256,9 @@ describe("thesis agreement screen", () => {
       "href",
       "mailto:student@example.com",
     );
-    expect(screen.getByRole("link", { name: "teacher@example.com" })).toHaveAttribute(
-      "href",
-      "mailto:teacher@example.com",
-    );
+    expect(
+      screen.queryByRole("link", { name: "teacher@example.com" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject thesis" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Withdraw acceptance" })).not.toBeInTheDocument();

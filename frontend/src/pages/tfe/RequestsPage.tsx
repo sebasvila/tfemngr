@@ -119,6 +119,7 @@ export function RequestsPage() {
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const roles = session?.user.roles ?? [];
+  const ownEmail = session?.user.email.toLowerCase();
   const isTeacher = session ? isTeacherRole(roles) : false;
   const isStudent = roles.includes("STUDENT");
   const teacherView = isTeacher || !isStudent;
@@ -210,7 +211,8 @@ export function RequestsPage() {
         {teacherView ? (
           <td data-label={t("tfe.requests.student")}>
             <strong>{request.student_name}</strong>
-            {request.student_email ? (
+            {request.student_email &&
+            request.student_email.toLowerCase() !== ownEmail ? (
               <span className="cell-subtitle">
                 <a href={`mailto:${request.student_email}`}>{request.student_email}</a>
               </span>
@@ -228,11 +230,7 @@ export function RequestsPage() {
               <span className="status-badge status-badge-neutral">
                 {t("tfe.requests.closed")}
               </span>
-              <span className="cell-subtitle">
-                {teacherView
-                  ? t("tfe.requests.closedAssignedOther")
-                  : t("tfe.requests.closedAssignedOtherStudent")}
-              </span>
+              <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
             </>
           ) : (
             <StatusBadge status={request.status} />

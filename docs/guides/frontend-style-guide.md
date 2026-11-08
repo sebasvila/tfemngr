@@ -24,7 +24,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-window presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule. Added the oversight and contact-privacy proposal artifact, the read-only oversight/contact-email presentation rule, and the closed-assigned-other request label.
+<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-window presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule. Added the oversight and contact-privacy proposal artifact, the read-only oversight/contact-email presentation rule, the shortened closed-assigned-other request label, and the rule that the signed-in user's own email is never repeated.
 
 </div>
 
@@ -177,7 +177,8 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - <mark class="revision">When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.</mark>
 - <mark class="revision">Teacher request tables group rows under a topic header; student request tables keep one row per request and make the derived thesis state explicit. Do not mix request state and thesis state in one status badge.</mark>
 - <mark class="revision">Read-only oversight tables show names and operational state, never contact-email columns. Email addresses appear only in counterpart contexts as `mailto:` links: published topic supervision, the owner request inbox, and thesis supervision/detail.</mark>
-- <mark class="revision">A request closed because the topic was assigned to another student is shown as **Closed / Tancada**, with copy that the student can apply elsewhere. Do not label it as a teacher rejection or a withdrawal.</mark>
+- <mark class="revision">A request closed because the topic was assigned to another student is shown as **Closed / Tancada** with the short copy **Topic assigned to another student / Oferta assignada a un altre estudiant**. Do not label it as a teacher rejection or a withdrawal.</mark>
+- <mark class="revision">Do not repeat the signed-in user's own email in contact columns, table subtitles, or supervision lists. Other counterpart emails remain visible.</mark>
 - Mobile: replace the table with labelled record cards. Every card shows the primary identifier, status, and the two or three fields needed to decide the next action.
 - Never hide the only path to an action inside a hover-only element.
 

@@ -424,6 +424,8 @@ function ConfidentialityDrawer({
 
 function TopicSupervisors({ topic }: { topic: Topic }) {
   const { t } = useI18n();
+  const { session } = useAuth();
+  const ownEmail = session?.user.email.toLowerCase();
   const lines =
     topic.modality === "B"
       ? [
@@ -463,7 +465,7 @@ function TopicSupervisors({ topic }: { topic: Topic }) {
       {lines.map((line) => (
         <span className="cell-subtitle" key={line.label}>
           {line.label}: {line.name}
-          {line.email ? (
+          {line.email && line.email.toLowerCase() !== ownEmail ? (
             <>
               {" · "}
               <a href={`mailto:${line.email}`}>{line.email}</a>

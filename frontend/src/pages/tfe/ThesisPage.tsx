@@ -47,6 +47,7 @@ export function ThesisPage() {
   const studentOwner = Boolean(
     thesis && session && thesis.student_person_id === session.user.person_id,
   );
+  const ownEmail = session?.user.email.toLowerCase();
   const studentCanAccept = Boolean(
     thesis &&
       thesis.status === "DRAFT" &&
@@ -165,7 +166,9 @@ export function ThesisPage() {
             <dt>{t("tfe.thesis.student")}</dt>
             <dd>{thesis.student_name}</dd>
           </div>
-          {!studentOwner && thesis.student_email ? (
+          {!studentOwner &&
+          thesis.student_email &&
+          thesis.student_email.toLowerCase() !== ownEmail ? (
             <div>
               <dt>{t("tfe.thesis.studentEmail")}</dt>
               <dd>
@@ -282,7 +285,7 @@ export function ThesisPage() {
             <li key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
               <strong>{t(`tfe.supervisor.${supervisor.role}` as never)}</strong> · {supervisor.display_name}
               {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
-              {supervisor.email ? (
+              {supervisor.email && supervisor.email.toLowerCase() !== ownEmail ? (
                 <>
                   {" · "}
                   <a href={`mailto:${supervisor.email}`}>{supervisor.email}</a>

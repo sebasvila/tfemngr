@@ -24,7 +24,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-window presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule. Added the oversight and contact-privacy proposal artifact, the read-only oversight/contact-email presentation rule, the shortened closed-assigned-other request label, the rule that the signed-in user's own email is never repeated, and the thesis detail proposal artifact.
+<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-window presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule. Added the oversight and contact-privacy proposal artifact, the read-only oversight/contact-email presentation rule, the shortened closed-assigned-other request label, the rule that the signed-in user's own email is never repeated, the thesis detail proposal artifact, and the student “El meu TFE” workspace proposal.
 
 </div>
 
@@ -302,6 +302,7 @@ Open the visual reference:
 - <mark class="revision">[Request table IA proposal](../design/request-table-ia-proposal.html)</mark>
 - <mark class="revision">[Oversight and contact privacy proposal](../design/oversight-privacy-proposal.html)</mark>
 - <mark class="revision">[Thesis detail proposal](../design/thesis-detail-proposal.html)</mark>
+- <mark class="revision">[Student “El meu TFE” proposal](../design/student-my-thesis-proposal.html)</mark>
 - [Login](../design/frontend-style-reference.html?screen=login&viewport=mobile)
 
 The artifact is a visual prototype, not a production page specification. It demonstrates the shell, palette, type, table-to-card behaviour, role rail, and mobile form rules.

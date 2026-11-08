@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Student “My thesis” proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --clay: #a44a2a;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --danger: #8b2f3d;
+        --danger-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 920px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 66px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
+      p { color: var(--muted); }
+      a { color: var(--accent); text-underline-offset: .18em; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 0 20px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+
+      main { padding: 60px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .55fr); gap: 44px; align-items: end; padding-bottom: 50px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 780px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin: 0; font-size: 13px; line-height: 1.65; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; margin-top: 17px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 0 0 50px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 17px 18px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 5px; font-family: var(--serif); font-size: 25px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+
+      .section { padding: 44px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
+      .section-head p { max-width: 640px; margin-bottom: 0; }
+
+      .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .option { padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .option.recommended { border-top-color: var(--ok); }
+      .option h3 { margin: 12px 0 8px; font-size: 18px; }
+      .option p { margin: 0 0 10px; font-size: 12px; line-height: 1.6; }
+      .option ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+      .option li + li { margin-top: 4px; }
+      .tag { display: inline-flex; margin-top: 12px; padding: 3px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+
+      .preview-shell { margin-top: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .preview-toolbar h3 { margin: 0; font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .preview-toolbar p { margin: 3px 0 0; font-size: 12px; }
+      .state-tabs { display: inline-flex; flex-wrap: wrap; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .state-tabs button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .state-tabs button.is-active { background: var(--ink); color: var(--surface); }
+      .preview-body { padding: 18px; background: var(--paper); overflow: auto; }
+      .app-frame { display: grid; grid-template-columns: 168px minmax(0, 1fr); min-width: 820px; overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 7px; background: var(--paper); box-shadow: var(--soft-shadow); }
+      .mini-rail { display: flex; min-height: 760px; flex-direction: column; padding: 17px 11px 13px; background: var(--ink); color: var(--surface); }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 24px; color: var(--surface); font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 26px; height: 26px; object-fit: contain; }
+      .mini-brand small { display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav span { min-height: 30px; padding: 7px 8px; border-radius: 4px; color: #c7d3d2; font-size: 10px; font-weight: 600; }
+      .mini-nav span.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .mini-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid rgb(255 253 248 / 12%); color: #c7d3d2; font-size: 9px; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; padding: 0 20px; border-top: 2px solid var(--corporate); border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%); color: var(--muted); font-size: 10px; }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-page { display: grid; gap: 12px; padding: 18px 22px 25px; }
+
+      .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+      .page-head h2 { margin: 0; font-size: 30px; }
+      .page-head .sub { margin: 4px 0 0; font-size: 12px; }
+
+      .big-tabs { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .big-tabs span { min-height: 30px; padding: 7px 12px; border-radius: 3px; color: var(--muted); font-size: 11px; font-weight: 650; }
+      .big-tabs span.active { background: var(--ink); color: var(--surface); }
+
+      .card { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 16px 18px; }
+      .kicker { margin: 0 0 6px; color: var(--clay); font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .status-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; font-size: 10px; font-weight: 650; line-height: 1.15; white-space: nowrap; }
+      .status-ok { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
+      .status-pending { border-color: #dcc78e; background: var(--amber-soft); color: var(--amber); }
+      .status-neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+      .status-danger { border-color: #d9aab1; background: var(--danger-soft); color: var(--danger); }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 11px; border: 1px solid transparent; border-radius: 4px; background: var(--accent); color: #fff; font: inherit; font-size: 10px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+      .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button.danger { border-color: #d9aab1; background: transparent; color: var(--danger); }
+
+      /* Process diagram */
+      .process { margin-top: 2px; }
+      .process-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px 0 0; }
+      .stage { position: relative; padding: 22px 6px 0; text-align: center; }
+      .stage::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 2px; background: var(--line); }
+      .stage:first-child::before { left: 50%; }
+      .stage:last-child::before { right: 50%; }
+      .stage.is-done::before { background: var(--ok); }
+      .stage.is-current::before { background: linear-gradient(90deg, var(--ok) 0 50%, var(--line) 50% 100%); }
+      .stage-dot { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: 9px; font-weight: 800; }
+      .stage.is-done .stage-dot { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+      .stage.is-current .stage-dot { border-color: var(--amber); background: var(--amber-soft); color: var(--amber); box-shadow: 0 0 0 4px rgb(132 98 29 / 14%); }
+      .stage-title { display: block; color: var(--ink-3); font-size: 10px; font-weight: 700; line-height: 1.3; }
+      .stage.is-current .stage-title { color: var(--ink); }
+      .stage-date { display: block; margin-top: 2px; color: var(--muted); font-family: var(--mono); font-size: 9px; }
+      .stage.is-current .stage-date { color: var(--amber); font-family: var(--sans); font-weight: 650; }
+      .stage-note { display: block; margin-top: 2px; color: var(--line-strong); font-size: 9px; }
+
+      .next-action { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; border-left: 3px solid var(--clay); }
+      .next-action h3 { margin: 0 0 4px; font-size: 19px; }
+      .next-action p { margin: 0; font-size: 11px; line-height: 1.55; }
+      .dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .date-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface-2); color: var(--ink-3); font-size: 10px; font-weight: 600; }
+      .date-chip strong { font-family: var(--mono); font-size: 10px; font-weight: 700; }
+      .date-chip.is-urgent { border-color: #d9aab1; background: var(--danger-soft); color: var(--danger); }
+
+      .mini-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .mini-card h4 { margin: 0 0 5px; font-family: var(--sans); font-size: 12px; font-weight: 750; }
+      .mini-card p { margin: 0; font-size: 10px; line-height: 1.5; }
+      .mini-card .go { display: inline-flex; margin-top: 8px; font-size: 10px; font-weight: 650; }
+
+      /* Detail tab */
+      .content-card h3 { margin: 0 0 8px; font-size: 24px; line-height: 1.12; }
+      .abstract-label { display: block; margin: 4px 0 5px; color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+      .abstract-body { color: var(--ink-3); font-size: 12px; line-height: 1.7; }
+      .abstract-body p { margin: 0 0 8px; color: inherit; }
+      .meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+      .meta { padding: 9px 0; border-top: 1px solid var(--line); }
+      .meta:first-child, .meta:nth-child(2) { border-top: 0; }
+      .meta dt { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+      .meta dd { margin: 3px 0 0; color: var(--ink); font-size: 12px; font-weight: 600; }
+      .meta dd a { font-weight: 500; font-size: 11px; }
+      .meta .sub { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 400; }
+      .stamp-list { margin: 0; padding: 0; list-style: none; }
+      .stamp { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+      .stamp:first-child { border-top: 0; }
+      .stamp-dot { display: grid; place-items: center; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%; font-size: 9px; font-weight: 800; }
+      .stamp-dot.done { background: var(--ok-soft); color: var(--ok); }
+      .stamp-dot.waiting { background: var(--amber-soft); color: var(--amber); }
+      .stamp-dot.absent { background: var(--surface-2); color: var(--line-strong); }
+      .stamp-title { display: block; color: var(--ink); font-size: 12px; font-weight: 700; }
+      .stamp-note { display: block; color: var(--muted); font-size: 10px; line-height: 1.5; }
+      .stamp-when { color: var(--muted); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+      .stamp-when.pending { color: var(--amber); font-family: var(--sans); font-weight: 650; }
+
+      .preview { display: none; }
+      .preview.is-active { display: block; }
+      .phase { display: none; }
+      .preview[data-state="draft"] .phase-draft,
+      .preview[data-state="pending"] .phase-pending,
+      .preview[data-state="inscribed"] .phase-inscribed,
+      .preview[data-state="rejected"] .phase-rejected { display: block; }
+
+      .checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+      .checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .checks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
+      .checks strong { color: var(--ink); }
+      .footer-note { margin-top: 38px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+
+      @media (max-width: 1100px) {
+        .options { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 28px, 720px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .section-head { align-items: flex-start; flex-direction: column; gap: 8px; }
+        .preview-body { padding: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>
+            OficinaTFE
+            <small>UPC Manresa</small>
+          </span>
+        </div>
+        <span class="proposal-pill"><i></i> Design proposal · new artifact</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Student workspace · “El meu TFE”</p>
+            <h1>Once agreed, the student needs one place: their thesis and what comes next.</h1>
+            <p class="lede">
+              A student with an agreed thesis does not browse offers any more. They need a
+              dedicated workspace that answers two questions: <em>where am I?</em> and
+              <em>what do I have to do now?</em> The catalogue, the request list and the
+              offer detail stop being the main interface.
+            </p>
+            <span class="decision">Proposal for review · no production code changed</span>
+          </div>
+          <aside class="hero-note">
+            <strong>Proposed route</strong>
+            <p>
+              A new <code>/my-thesis</code> page appears once the thesis exists, labelled
+              <strong>El meu TFE</strong>. It has two tabs: <strong>Estat i accions</strong>
+              (default) and <strong>Detall</strong>, the thesis detail without the state
+              card. The existing catalogue redirects here.
+            </p>
+          </aside>
+        </section>
+
+        <div class="metrics" aria-label="Proposal summary">
+          <div class="metric"><span>Tabs</span><strong>2</strong><small>state and actions · detail</small></div>
+          <div class="metric"><span>Process stages</span><strong>6</strong><small>request · agreement · inscription · enrolment · submission · defence</small></div>
+          <div class="metric"><span>Always visible</span><strong>2</strong><small>process diagram · known dates</small></div>
+          <div class="metric"><span>Action cards</span><strong>0–2</strong><small>only for the current state</small></div>
+        </div>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">01 · Placement</p>
+              <h2>Where the page lives</h2>
+            </div>
+            <p>
+              Two placements are coherent with the current navigation. Both keep the
+              existing acceptance actions working.
+            </p>
+          </div>
+          <div class="options">
+            <article class="option recommended">
+              <h3>A · Dedicated route “El meu TFE”</h3>
+              <p>
+                A new navigation entry replaces the catalogue for a student with an
+                agreed thesis. The catalogue and the request list remain reachable only
+                through the detail links.
+              </p>
+              <ul>
+                <li>One obvious home for the student.</li>
+                <li>The catalogue redirect can target it directly.</li>
+                <li>Works the same for draft, pending, inscribed, and rejected.</li>
+              </ul>
+              <span class="tag">Recommended</span>
+            </article>
+            <article class="option">
+              <h3>B · Convert the home card into the page</h3>
+              <p>
+                The home state card becomes expandable and carries the diagram and the
+                action cards, without a new route.
+              </p>
+              <ul>
+                <li>No navigation change.</li>
+                <li>The home becomes the thesis page for students only.</li>
+                <li>Harder to bookmark and to keep focused on next actions.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">02 · First tab · Estat i accions</p>
+              <h2>Diagram first, then only what the student can do now</h2>
+            </div>
+            <p>
+              The process diagram is always visible. The cards below it change with the
+              state; later phases stay in the diagram but never become action cards until
+              they exist.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Student view · El meu TFE</h3>
+                <p>Catalan preview; production copy is localised.</p>
+              </div>
+              <div class="state-tabs" role="tablist" aria-label="States">
+                <button type="button" role="tab" aria-selected="true" class="is-active" data-target="draft">Esborrany</button>
+                <button type="button" role="tab" aria-selected="false" data-target="pending">Pendent inscripció</button>
+                <button type="button" role="tab" aria-selected="false" data-target="inscribed">Inscrit</button>
+                <button type="button" role="tab" aria-selected="false" data-target="rejected">Inscripció rebutjada</button>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Inici</span>
+                    <span class="active">El meu TFE</span>
+                    <span>Seguretat</span>
+                  </nav>
+                  <div class="mini-bottom">Ada Student · Estudiant</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>TFE</strong> / El meu TFE</span>
+                    <span>Català</span>
+                  </div>
+
+                  <div class="preview is-active" data-state="draft">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>El meu TFE</h2>
+                          <p class="sub">Sistemes fiables en entorns industrials</p>
+                        </div>
+                        <div class="big-tabs"><span class="active">Estat i accions</span><span>Detall</span></div>
+                      </div>
+
+                      <section class="card" aria-label="Procés del treball">
+                        <p class="kicker">Procés del treball</p>
+                        <div class="process">
+                          <div class="process-track">
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Sol·licitud acceptada</span><span class="stage-date">4 nov 2026</span></div>
+                            <div class="stage is-current"><span class="stage-dot">•</span><span class="stage-title">Acord</span><span class="stage-date">Pendent</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Inscripció</span><span class="stage-note">Més endavant</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Matrícula</span><span class="stage-note">Fase 2</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Lliurament</span><span class="stage-note">Fase 2</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Defensa i resultat</span><span class="stage-note">Fase 2</span></div>
+                          </div>
+                        </div>
+                      </section>
+
+                      <section class="card next-action">
+                        <div>
+                          <p class="kicker">Acció pendent</p>
+                          <h3>Accepta l'acord del treball</h3>
+                          <p>La direcció ja ha acceptat l'acord. La teva acceptació és l'últim pas abans de la inscripció.</p>
+                        </div>
+                        <a class="button" href="#">Revisar i acceptar</a>
+                      </section>
+
+                      <div class="mini-cards">
+                        <article class="card mini-card">
+                          <h4>Dates conegudes</h4>
+                          <p>Encara no hi ha dates de matrícula, lliurament ni defensa. Les veuràs aquí quan el calendari acadèmic les publiqui.</p>
+                        </article>
+                        <article class="card mini-card">
+                          <h4>Direcció</h4>
+                          <p>Terry Teacher (director) · Co Teacher (codirector)</p>
+                          <a class="go" href="#">Veure detall complet</a>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="preview" data-state="pending">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>El meu TFE</h2>
+                          <p class="sub">Sistemes fiables en entorns industrials</p>
+                        </div>
+                        <div class="big-tabs"><span class="active">Estat i accions</span><span>Detall</span></div>
+                      </div>
+
+                      <section class="card" aria-label="Procés del treball">
+                        <p class="kicker">Procés del treball</p>
+                        <div class="process">
+                          <div class="process-track">
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Sol·licitud acceptada</span><span class="stage-date">4 nov 2026</span></div>
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Acord</span><span class="stage-date">5 nov 2026</span></div>
+                            <div class="stage is-current"><span class="stage-dot">•</span><span class="stage-title">Inscripció</span><span class="stage-date">Pendent</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Matrícula</span><span class="stage-note">Fase 2</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Lliurament</span><span class="stage-note">Fase 2</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Defensa i resultat</span><span class="stage-note">Fase 2</span></div>
+                          </div>
+                        </div>
+                      </section>
+
+                      <section class="card next-action">
+                        <div>
+                          <p class="kicker">Acció pendent</p>
+                          <h3>Espera la inscripció de la Secretaria acadèmica</h3>
+                          <p>L'acord és complet. No has de fer res ara; t'avisarem quan la Secretaria acadèmica confirmi la inscripció.</p>
+                        </div>
+                        <a class="button secondary" href="#">Veure detall</a>
+                      </section>
+
+                      <div class="mini-cards">
+                        <article class="card mini-card">
+                          <h4>Dates conegudes</h4>
+                          <p>Encara no hi ha dates de matrícula, lliurament ni defensa.</p>
+                        </article>
+                        <article class="card mini-card">
+                          <h4>Referència</h4>
+                          <p>Encara no hi ha referència de l'expedient acadèmic. Apareixerà aquí quan la Secretaria acadèmica confirmi la inscripció.</p>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="preview" data-state="inscribed">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>El meu TFE</h2>
+                          <p class="sub">Sistemes fiables en entorns industrials</p>
+                        </div>
+                        <div class="big-tabs"><span class="active">Estat i accions</span><span>Detall</span></div>
+                      </div>
+
+                      <section class="card" aria-label="Procés del treball">
+                        <p class="kicker">Procés del treball</p>
+                        <div class="process">
+                          <div class="process-track">
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Sol·licitud acceptada</span><span class="stage-date">4 nov 2026</span></div>
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Acord</span><span class="stage-date">5 nov 2026</span></div>
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Inscripció</span><span class="stage-date">5 nov 2026</span></div>
+                            <div class="stage is-current"><span class="stage-dot">•</span><span class="stage-title">Matrícula</span><span class="stage-note">Pendent del calendari</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Lliurament</span><span class="stage-note">Fase 2</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Defensa i resultat</span><span class="stage-note">Fase 2</span></div>
+                          </div>
+                        </div>
+                      </section>
+
+                      <section class="card next-action">
+                        <div>
+                          <p class="kicker">Acció pendent</p>
+                          <h3>Segueix el calendari acadèmic</h3>
+                          <p>El treball està inscrit. Quan s'obrin la matrícula i el lliurament, veuràs aquí les dates i les accions.</p>
+                        </div>
+                        <a class="button secondary" href="#">Veure detall</a>
+                      </section>
+
+                      <div class="mini-cards">
+                        <article class="card mini-card">
+                          <h4>Dates conegudes</h4>
+                          <p>Inscripció confirmada el 5 nov 2026. Referència <code>REG-INSC-1</code>.</p>
+                          <span class="date-chip">Matrícula<strong>Per confirmar</strong></span>
+                          <span class="date-chip">Lliurament<strong>Per confirmar</strong></span>
+                        </article>
+                        <article class="card mini-card">
+                          <h4>Direcció</h4>
+                          <p>Terry Teacher (director) · Co Teacher (codirector)</p>
+                          <a class="go" href="#">Veure detall complet</a>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="preview" data-state="rejected">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>El meu TFE</h2>
+                          <p class="sub">Sistemes fiables en entorns industrials</p>
+                        </div>
+                        <div class="big-tabs"><span class="active">Estat i accions</span><span>Detall</span></div>
+                      </div>
+
+                      <section class="card" aria-label="Procés del treball">
+                        <p class="kicker">Procés del treball</p>
+                        <div class="process">
+                          <div class="process-track">
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Sol·licitud acceptada</span><span class="stage-date">4 nov 2026</span></div>
+                            <div class="stage is-done"><span class="stage-dot">✓</span><span class="stage-title">Acord</span><span class="stage-date">5 nov 2026</span></div>
+                            <div class="stage is-current"><span class="stage-dot" style="border-color:#8b2f3d;background:#f8e3e6;color:#8b2f3d;">!</span><span class="stage-title">Inscripció rebutjada</span><span class="stage-date">5 nov 2026</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Matrícula</span><span class="stage-note">No assolit</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Lliurament</span><span class="stage-note">No assolit</span></div>
+                            <div class="stage"><span class="stage-dot"></span><span class="stage-title">Defensa i resultat</span><span class="stage-note">No assolit</span></div>
+                          </div>
+                        </div>
+                      </section>
+
+                      <section class="card next-action">
+                        <div>
+                          <p class="kicker">Què passa ara</p>
+                          <h3>L'oferta torna a estar publicada</h3>
+                          <p>La Secretaria acadèmica no ha pogut inscriure el treball. Parleu amb la direcció i, si cal, torneu a sol·licitar una oferta.</p>
+                        </div>
+                        <a class="button secondary" href="#">Veure ofertes</a>
+                      </section>
+
+                      <div class="mini-cards">
+                        <article class="card mini-card">
+                          <h4>Motiu del rebuig</h4>
+                          <p>Dades del treball incorrectes. La traça completa és al detall.</p>
+                          <a class="go" href="#">Veure detall</a>
+                        </article>
+                        <article class="card mini-card">
+                          <h4>Direcció</h4>
+                          <p>Terry Teacher (director)</p>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">03 · Second tab · Detall</p>
+              <h2>The approved thesis detail, without the state card</h2>
+            </div>
+            <p>
+              Same blocks as the ordinary page: work, academic facts, registered stamps.
+              The state lives in the first tab, so the detail tab starts with the title.
+            </p>
+          </div>
+
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div>
+                <h3>Student view · Detall tab</h3>
+                <p>No status badge, no next actions, no duplicate next-step note.</p>
+              </div>
+            </div>
+            <div class="preview-body">
+              <div class="app-frame">
+                <aside class="mini-rail">
+                  <div class="mini-brand">
+                    <img src="assets/upc-logo.svg" alt="" />
+                    <span>OficinaTFE<small>UPC Manresa</small></span>
+                  </div>
+                  <nav class="mini-nav">
+                    <span>Inici</span>
+                    <span class="active">El meu TFE</span>
+                    <span>Seguretat</span>
+                  </nav>
+                  <div class="mini-bottom">Ada Student · Estudiant</div>
+                </aside>
+                <div class="mini-main">
+                  <div class="mini-topbar">
+                    <span><strong>TFE</strong> / El meu TFE</span>
+                    <span>Català</span>
+                  </div>
+                  <div class="mini-page">
+                    <div class="page-head">
+                      <div>
+                        <h2>El meu TFE</h2>
+                        <p class="sub">Sistemes fiables en entorns industrials</p>
+                      </div>
+                      <div class="big-tabs"><span>Estat i accions</span><span class="active">Detall</span></div>
+                    </div>
+
+                    <section class="card content-card">
+                      <p class="kicker">Contingut del treball</p>
+                      <h3>Sistemes fiables en entorns industrials</h3>
+                      <span class="abstract-label">Resum</span>
+                      <div class="abstract-body">
+                        <p>
+                          Aquest treball estudia sistemes distribuïts fiables en un entorn
+                          industrial. Revisa els modes de fallada de serveis replicats, proposa
+                          un model de supervisió i l'avalua en un desplegament simulat.
+                        </p>
+                      </div>
+                    </section>
+
+                    <section class="card">
+                      <p class="kicker">Dades acadèmiques</p>
+                      <dl class="meta-grid">
+                        <div class="meta"><dt>Estudiant</dt><dd>Ada Student</dd></div>
+                        <div class="meta"><dt>Titulacions</dt><dd>GINF · Enginyeria informàtica<span class="sub">Grau</span></dd></div>
+                        <div class="meta"><dt>Crèdits</dt><dd>18 crèdits</dd></div>
+                        <div class="meta"><dt>Modalitat</dt><dd>A-Universitat</dd></div>
+                        <div class="meta"><dt>Director</dt><dd>Terry Teacher<span class="sub"><a href="#">terry.teacher@example.com</a></span></dd></div>
+                        <div class="meta"><dt>Codirector</dt><dd>Co Teacher<span class="sub"><a href="#">co.teacher@example.com</a></span></dd></div>
+                      </dl>
+                    </section>
+
+                    <section class="card">
+                      <p class="kicker">Registres</p>
+                      <ul class="stamp-list">
+                        <li class="stamp"><span class="stamp-dot done">✓</span><span><span class="stamp-title">Sol·licitud de l'oferta acceptada</span><span class="stamp-note">La direcció ha acceptat la sol·licitud i ha creat el treball.</span></span><span class="stamp-when">4 nov 2026, 09:00</span></li>
+                        <li class="stamp"><span class="stamp-dot done">✓</span><span><span class="stamp-title">Acceptació de la direcció o tutoria</span><span class="stamp-note">Registrada automàticament en acceptar la sol·licitud.</span></span><span class="stamp-when">4 nov 2026, 09:00</span></li>
+                        <li class="stamp"><span class="stamp-dot done">✓</span><span><span class="stamp-title">Acceptació de l'estudiant</span><span class="stamp-note">L'estudiant ha acceptat l'acord.</span></span><span class="stamp-when">5 nov 2026, 10:12</span></li>
+                        <li class="stamp"><span class="stamp-dot done">✓</span><span><span class="stamp-title">Inscripció a la Secretaria acadèmica</span><span class="stamp-note">Confirmada amb la referència REG-INSC-1.</span></span><span class="stamp-when">5 nov 2026, 11:40</span></li>
+                        <li class="stamp"><span class="stamp-dot absent">–</span><span><span class="stamp-title">Matrícula</span><span class="stamp-note">Fase posterior de l'expedient acadèmic.</span></span><span class="stamp-when">No assolit</span></li>
+                        <li class="stamp"><span class="stamp-dot absent">–</span><span><span class="stamp-title">Lliurament</span><span class="stamp-note">Fase posterior de l'expedient acadèmic.</span></span><span class="stamp-when">No assolit</span></li>
+                        <li class="stamp"><span class="stamp-dot absent">–</span><span><span class="stamp-title">Defensa</span><span class="stamp-note">Fase posterior de l'expedient acadèmic.</span></span><span class="stamp-when">No assolit</span></li>
+                      </ul>
+                    </section>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">04 · Open decisions</p>
+              <h2>What this proposal asks you to confirm</h2>
+            </div>
+            <p>Each item changes behaviour, not only visuals.</p>
+          </div>
+          <ul class="checks">
+            <li><strong>When the page appears:</strong> as soon as the thesis exists (draft), or only once inscribed. Recommended: as soon as the thesis exists, so the acceptance step lives where the student already works.</li>
+            <li><strong>Catalogue redirect:</strong> a student with an active thesis is redirected from the catalogue to <em>El meu TFE</em>.</li>
+            <li><strong>Process stages:</strong> request accepted, agreement, inscription, enrolment, submission, defence and result. Later phases stay marked as future work until implemented.</li>
+            <li><strong>Known dates:</strong> each stage shows a date only when it is known; unknown dates say pending, never a guessed date.</li>
+            <li><strong>Action cards:</strong> only for the current state. Implemented now: accept or reject the draft. Later phases add enrolment, manuscript submission, and defence notices.</li>
+            <li><strong>Detail tab:</strong> the approved thesis detail without the state card, with the same facts and registered stamps.</li>
+            <li><strong>Student email:</strong> never shown to the student; supervisor emails remain available.</li>
+          </ul>
+        </section>
+
+        <p class="footer-note">
+          Artifact only. No production route, component, or API has been changed.
+          This proposal is intended for review before implementation.
+        </p>
+      </main>
+    </div>
+    <script>
+      const tabs = document.querySelectorAll(".state-tabs button");
+      const previews = document.querySelectorAll(".preview");
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.target;
+          tabs.forEach((other) => {
+            const active = other === tab;
+            other.classList.toggle("is-active", active);
+            other.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          previews.forEach((preview) => {
+            preview.classList.toggle("is-active", preview.dataset.state === target);
+          });
+        });
+      });
+    </script>
+  </body>
+</html>

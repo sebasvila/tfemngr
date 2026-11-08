@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.modules.people.models import ExternalPerson, Student, Teacher
@@ -191,16 +191,38 @@ def accepted_request_for_topic_any_student(
     )
 
 
+def thesis_ids_for_teacher(session: Session, teacher_id: str) -> list[str]:
+    """Theses where the teacher is the topic owner or a supervisor of any role."""
+
+    from backend.modules.topics.models import ThesisTopic
+
+    supervised = select(ThesisSupervisor.thesis_id).where(ThesisSupervisor.teacher_id == teacher_id)
+    owned_topics = select(ThesisTopic.id).where(ThesisTopic.owner_teacher_id == teacher_id)
+    return list(
+        session.scalars(
+            select(Thesis.id).where(
+                or_(
+                    Thesis.id.in_(supervised),
+                    Thesis.source_topic_id.in_(owned_topics),
+                )
+            )
+        ).all()
+    )
+
+
 def list_overview_theses(
     session: Session,
     *,
     statuses: list[ThesisStatus],
+    teacher_id: str | None = None,
     limit: int,
     offset: int,
 ) -> tuple[list[Thesis], int]:
-    """List current theses for the read-only oversight view."""
+    """List current theses for the oversight and in-progress views."""
 
     conditions: list[Any] = [Thesis.status.in_([status.value for status in statuses])]
+    if teacher_id is not None:
+        conditions.append(Thesis.id.in_(thesis_ids_for_teacher(session, teacher_id)))
     total = session.scalar(select(func.count()).select_from(Thesis).where(*conditions)) or 0
     rows = list(
         session.scalars(

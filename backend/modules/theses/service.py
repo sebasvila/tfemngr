@@ -48,6 +48,7 @@ from backend.modules.theses.schemas import (
     ThesisOverviewList,
     ThesisOverviewRead,
     ThesisOverviewSupervisorRead,
+    ThesisProgressScope,
     ThesisRead,
     ThesisRegistrarRejectionRead,
     ThesisSupervisorRead,
@@ -1156,22 +1157,34 @@ class ThesisService:
         self,
         actor: Actor,
         *,
+        scope: ThesisProgressScope,
         limit: int,
         offset: int,
     ) -> ThesisOverviewList:
-        """Read-only thesis overview for vice-dean and operational readers."""
+        """Current theses for oversight readers or for a teacher's own supervision."""
 
         self._require(actor, Permission.THESIS_READ)
-        if not actor.is_superuser and not any(
+        elevated = actor.is_superuser or any(
             role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
-        ):
+        )
+        if scope is ThesisProgressScope.ALL and not elevated:
             raise _forbidden("Only oversight roles can list all theses.")
+        teacher_id: str | None = None
+        if scope is ThesisProgressScope.MINE:
+            with self.database.read_session() as session:
+                teacher = session.scalar(
+                    select(Teacher).where(Teacher.person_id == actor.user.person_id)
+                )
+            teacher_id = teacher.id if teacher is not None else None
+            if teacher_id is None and not elevated:
+                raise _forbidden("An active Teacher profile is required.")
         with self.database.read_session() as session:
             rows, total = repository.list_overview_theses(
                 session,
                 statuses=[
                     status for status in ThesisStatus if status is not ThesisStatus.CANCELLED
                 ],
+                teacher_id=teacher_id,
                 limit=limit,
                 offset=offset,
             )
@@ -1215,10 +1228,12 @@ class ThesisService:
                         id=thesis.id,
                         title=thesis.title,
                         student_name=repository.student_name(session, thesis.student_id),
+                        student_email=repository.student_email(session, thesis.student_id),
                         degree_codes=[
                             row.code for row in repository.thesis_degrees(session, thesis.id)
                         ],
                         status=ThesisStatus(thesis.status),
+                        modality=ThesisModality(thesis.modality),
                         supervisors=supervisors,
                         registrar_reference=thesis.registrar_reference,
                         registrar_confirmed_at=(

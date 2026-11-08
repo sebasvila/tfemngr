@@ -843,7 +843,7 @@ describe("TFE workspace screens", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
     render(<App router={router} />);
 
-    expect(await screen.findByRole("heading", { name: "Request inbox" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Request inbox" })).toBeInTheDocument();
     expect(await screen.findAllByText("Reliable systems")).toHaveLength(1);
     expect(screen.getAllByText("Embedded systems")).toHaveLength(1);
     expect(screen.getByText("Requests: 2")).toBeInTheDocument();
@@ -1037,7 +1037,7 @@ describe("TFE workspace screens", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
     render(<App router={router} />);
 
-    expect(await screen.findByRole("heading", { name: "Request inbox" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Request inbox" })).toBeInTheDocument();
     expect(await screen.findByText("Topic assigned to another student")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Student" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
@@ -1339,5 +1339,58 @@ describe("thesis agreement screen", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
+  });
+
+  it("lists the teacher's own theses in progress", async () => {
+    let requestedScope: string | null = null;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (url.pathname === "/api/v1/tfe-overview/theses") {
+        requestedScope = url.searchParams.get("scope");
+        return jsonResponse({
+          items: [
+            {
+              id: "thesis-1",
+              title: "Reliable systems",
+              student_name: "Ada Student",
+              student_email: "student@example.com",
+              degree_codes: ["GINF"],
+              status: "INSCRIBED",
+              modality: "A",
+              supervisors: [],
+              registrar_reference: "REG-7",
+              registrar_confirmed_at: "2026-11-06T10:00:00Z",
+              confidentiality_status: null,
+              embargo_months: null,
+              updated_at: "2026-11-06T10:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/theses-in-progress"] });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Theses in progress" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Latest updated theses" }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
+        name: "Theses in progress",
+      }),
+    ).toHaveAttribute("href", "/theses-in-progress");
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByText("student@example.com")).toBeInTheDocument();
+    expect(requestedScope).toBe("MINE");
   });
 });

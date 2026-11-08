@@ -30,6 +30,7 @@ import { RequestsPage } from "../pages/tfe/RequestsPage";
 import { SettingsPage } from "../pages/tfe/SettingsPage";
 import { SystemPage } from "../pages/SystemPage";
 import { ThesisPage } from "../pages/tfe/ThesisPage";
+import { ThesesInProgressPage } from "../pages/tfe/ThesesInProgressPage";
 import { TopicsPage } from "../pages/tfe/TopicsPage";
 
 export const routes: RouteObject[] = [
@@ -96,6 +97,18 @@ export const routes: RouteObject[] = [
             <RequireCompleteSession>
               <RequireRoles roles={["TEACHER", "STUDENT"]}>
                 <RequestsPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "theses-in-progress",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["TEACHER"]}>
+                <ThesesInProgressPage />
               </RequireRoles>
             </RequireCompleteSession>
           </RequireSession>

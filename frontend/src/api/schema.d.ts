@@ -1226,7 +1226,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the read-only current-thesis overview */
+        /** List current theses for oversight or for the caller's supervision */
         get: operations["list_thesis_overview_api_v1_tfe_overview_theses_get"];
         put?: never;
         post?: never;
@@ -3345,11 +3345,14 @@ export interface components {
             embargo_months: number | null;
             /** Id */
             id: string;
+            modality: components["schemas"]["ThesisModality"];
             /** Registrar Confirmed At */
             registrar_confirmed_at: string | null;
             /** Registrar Reference */
             registrar_reference: string | null;
             status: components["schemas"]["ThesisStatus"];
+            /** Student Email */
+            student_email: string;
             /** Student Name */
             student_name: string;
             /** Supervisors */
@@ -3370,6 +3373,12 @@ export interface components {
             organisation: string | null;
             role: components["schemas"]["ThesisSupervisorRole"];
         };
+        /**
+         * ThesisProgressScope
+         * @description Which current theses a reader asked for.
+         * @enum {string}
+         */
+        ThesisProgressScope: "MINE" | "ALL";
         /** ThesisRead */
         ThesisRead: {
             /** Abstract */
@@ -40179,6 +40188,7 @@ export interface operations {
     list_thesis_overview_api_v1_tfe_overview_theses_get: {
         parameters: {
             query?: {
+                scope?: components["schemas"]["ThesisProgressScope"];
                 limit?: number;
                 offset?: number;
             };

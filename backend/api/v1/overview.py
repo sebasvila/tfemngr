@@ -14,7 +14,7 @@ from backend.api.deps import (
 )
 from backend.modules.identity.roles import Permission
 from backend.modules.identity.service import Actor
-from backend.modules.theses.schemas import ThesisOverviewList
+from backend.modules.theses.schemas import ThesisOverviewList, ThesisProgressScope
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.schemas import TopicOverviewList
 from backend.modules.topics.service import TopicService
@@ -49,16 +49,18 @@ def list_topic_overview(
 @router.get(
     "/theses",
     response_model=ThesisOverviewList,
-    summary="List the read-only current-thesis overview",
+    summary="List current theses for oversight or for the caller's supervision",
 )
 def list_thesis_overview(
     actor: Annotated[Actor, Depends(require_permission(Permission.THESIS_READ))],
     service: Annotated[ThesisService, Depends(get_thesis_service)],
+    scope: Annotated[ThesisProgressScope, Query()] = ThesisProgressScope.MINE,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ThesisOverviewList:
     return service.list_overview(
         actor,
+        scope=scope,
         limit=limit,
         offset=offset,
     )

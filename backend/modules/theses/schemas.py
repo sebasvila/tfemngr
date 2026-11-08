@@ -27,6 +27,13 @@ class RequestListWorkspace(StrEnum):
     TEACHER = "TEACHER"
 
 
+class ThesisProgressScope(StrEnum):
+    """Which current theses a reader asked for."""
+
+    MINE = "MINE"
+    ALL = "ALL"
+
+
 class TopicRequestRead(BaseModel):
     id: str
     topic_id: str
@@ -126,8 +133,10 @@ class ThesisOverviewRead(BaseModel):
     id: str
     title: str
     student_name: str
+    student_email: str
     degree_codes: list[str]
     status: ThesisStatus
+    modality: ThesisModality
     supervisors: list[ThesisOverviewSupervisorRead]
     registrar_reference: str | None
     registrar_confirmed_at: datetime | None

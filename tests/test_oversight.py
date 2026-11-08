@@ -264,7 +264,10 @@ def test_teacher_overview_and_contact_emails(
         assert "embargo_until" not in confidential_item
         assert "abstract" not in confidential_item
         assert "owner_email" not in confidential_item
-        theses = teacher_client.get("/api/v1/tfe-overview/theses")
+        theses = teacher_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL"},
+        )
         assert theses.status_code == 403
 
     vice_client = TestClient(admin.app)
@@ -283,7 +286,10 @@ def test_teacher_overview_and_contact_emails(
         assert own_requests.json()["total"] == 0
         topics = vice_client.get("/api/v1/tfe-overview/topics")
         assert topics.status_code == 200, topics.text
-        theses = vice_client.get("/api/v1/tfe-overview/theses")
+        theses = vice_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL"},
+        )
         assert theses.status_code == 200, theses.text
         thesis_items = theses.json()["items"]
         assert len(thesis_items) == 1
@@ -317,3 +323,26 @@ def test_teacher_overview_and_contact_emails(
         thesis_detail = owner_client.get(f"/api/v1/theses/{thesis_id}")
         assert thesis_detail.status_code == 200, thesis_detail.text
         assert thesis_detail.json()["student_email"] == student_email
+        own_progress = owner_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE"},
+        )
+        assert own_progress.status_code == 200, own_progress.text
+        own_items = own_progress.json()["items"]
+        assert [item["id"] for item in own_items] == [thesis_id]
+        assert own_items[0]["student_email"] == student_email
+        assert own_items[0]["modality"]
+        all_progress = owner_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL"},
+        )
+        assert all_progress.status_code == 403
+        other_progress = TestClient(admin.app)
+        with other_progress:
+            login(other_progress, other_teacher_email, "Other-Overview-2026!Aa")
+            unrelated = other_progress.get(
+                "/api/v1/tfe-overview/theses",
+                params={"scope": "MINE"},
+            )
+        assert unrelated.status_code == 200, unrelated.text
+        assert unrelated.json()["items"] == []

@@ -5342,6 +5342,9 @@
             "title": "Id",
             "type": "string"
           },
+          "modality": {
+            "$ref": "#/components/schemas/ThesisModality"
+          },
           "registrar_confirmed_at": {
             "anyOf": [
               {
@@ -5368,6 +5371,10 @@
           "status": {
             "$ref": "#/components/schemas/ThesisStatus"
           },
+          "student_email": {
+            "title": "Student Email",
+            "type": "string"
+          },
           "student_name": {
             "title": "Student Name",
             "type": "string"
@@ -5393,8 +5400,10 @@
           "id",
           "title",
           "student_name",
+          "student_email",
           "degree_codes",
           "status",
+          "modality",
           "supervisors",
           "registrar_reference",
           "registrar_confirmed_at",
@@ -5433,6 +5442,15 @@
         ],
         "title": "ThesisOverviewSupervisorRead",
         "type": "object"
+      },
+      "ThesisProgressScope": {
+        "description": "Which current theses a reader asked for.",
+        "enum": [
+          "MINE",
+          "ALL"
+        ],
+        "title": "ThesisProgressScope",
+        "type": "string"
       },
       "ThesisRead": {
         "properties": {
@@ -85752,6 +85770,15 @@
         "parameters": [
           {
             "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ThesisProgressScope",
+              "default": "MINE"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -86714,7 +86741,7 @@
             "description": "RFC 9457 problem details"
           }
         },
-        "summary": "List the read-only current-thesis overview",
+        "summary": "List current theses for oversight or for the caller's supervision",
         "tags": [
           "tfe overview"
         ]

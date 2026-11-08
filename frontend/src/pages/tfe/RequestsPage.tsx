@@ -313,7 +313,7 @@ export function RequestsPage() {
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.requests.kicker")}</p>
-            <h2>{isTeacher ? t("tfe.requests.teacherTitle") : t("tfe.requests.studentTitle")}</h2>
+            <h2>{isTeacher ? t("nav.requests") : t("tfe.requests.studentTitle")}</h2>
             <p className="panel-note-copy">
               {isTeacher ? t("tfe.requests.teacherLede") : t("tfe.requests.studentLede")}
             </p>

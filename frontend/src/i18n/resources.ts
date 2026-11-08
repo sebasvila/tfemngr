@@ -1120,14 +1120,19 @@ export const english = {
   "tfe.myThesis.stageDefence": "Defence and result",
   "tfe.myThesis.pending": "Pending",
   "tfe.myThesis.nextActionKicker": "Next action",
-  "tfe.myThesis.actionDraftTitle":
-    "Accept the thesis agreement: your acceptance is the last step before inscription.",
-  "tfe.myThesis.actionPendingTitle":
-    "Wait for the Registrar's Office inscription: the agreement is complete and no action is required.",
-  "tfe.myThesis.actionInscribedTitle":
-    "Follow the academic calendar: enrolment, submission, and defence dates will appear here.",
-  "tfe.myThesis.actionRejectedTitle":
-    "The offer is published again: talk to your supervisor and, if needed, request an offer again.",
+  "tfe.myThesis.noAction": "No action required",
+  "tfe.myThesis.actionDraftTitle": "Accept the thesis agreement",
+  "tfe.myThesis.actionDraftReason":
+    "The advisor or tutor has already accepted it; your acceptance is the last step before inscription.",
+  "tfe.myThesis.actionPendingTitle": "Wait for the Registrar's Office inscription",
+  "tfe.myThesis.actionPendingReason":
+    "The agreement is complete and the inscription is pending with the Registrar's Office. We will notify you when it is confirmed.",
+  "tfe.myThesis.actionInscribedTitle": "Follow the academic calendar",
+  "tfe.myThesis.actionInscribedReason":
+    "The thesis is inscribed. When enrolment and submission open, their dates and actions will appear here.",
+  "tfe.myThesis.actionRejectedTitle": "Contact your advisor or tutor",
+  "tfe.myThesis.actionRejectedReason":
+    "The Registrar's Office could not inscribe the thesis and the offer is published again. Your advisor or tutor can help you decide whether to request it again.",
   "tfe.myThesis.datesTitle": "Known dates",
   "tfe.myThesis.dateUnknown": "To be confirmed",
   "tfe.myThesis.loadFailed": "We could not load your thesis. Refresh and try again.",
@@ -1509,7 +1514,7 @@ export const catalan: Record<TranslationKey, string> = {
   "home.student.viewThesis": "Veure el treball",
   "home.student.registrarRejectedTitle": "Inscripció rebutjada",
   "home.student.registrarRejectedBody":
-    "La Secretaria acadèmica ha rebutjat la inscripció del treball «{{title}}». L'oferta torna a estar publicada; reviseu el treball i consulteu la direcció o tutoria com continuar.",
+    "La Secretaria acadèmica ha rebutjat la inscripció del treball «{{title}}». L'oferta torna a estar publicada; reviseu el treball i consulteu el director o el tutor com continuar.",
   "home.student.cancelledTitle": "Treball cancel·lat",
   "home.student.cancelledBody":
     "El treball «{{title}}» s'ha cancel·lat. Podeu tornar a consultar les ofertes publicades.",
@@ -2320,9 +2325,9 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.thesis.stampsTitle": "Registres",
   "tfe.thesis.stampRequest": "Sol·licitud de l'oferta acceptada",
   "tfe.thesis.stampRequestNote": "La direcció ha acceptat la sol·licitud i ha creat el treball.",
-  "tfe.thesis.stampApproval": "Acceptació de la direcció o tutoria",
+  "tfe.thesis.stampApproval": "Acceptació del director o tutor",
   "tfe.thesis.stampApprovalNote": "Registrada automàticament en acceptar la sol·licitud.",
-  "tfe.thesis.stampApprovalWaiting": "Pendent de l'acceptació de la direcció o tutoria.",
+  "tfe.thesis.stampApprovalWaiting": "Pendent de l'acceptació del director o tutor.",
   "tfe.thesis.stampStudent": "Acceptació de l'estudiant",
   "tfe.thesis.stampStudentNote": "L'estudiant ha acceptat l'acord.",
   "tfe.thesis.stampStudentWaiting": "Pendent de l'acceptació de l'estudiant.",
@@ -2354,14 +2359,19 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.myThesis.stageDefence": "Defensa i resultat",
   "tfe.myThesis.pending": "Pendent",
   "tfe.myThesis.nextActionKicker": "Acció pendent",
-  "tfe.myThesis.actionDraftTitle":
-    "Accepteu l'acord del treball: la vostra acceptació és l'últim pas abans de la inscripció.",
-  "tfe.myThesis.actionPendingTitle":
-    "Espereu la inscripció de la Secretaria acadèmica: l'acord és complet i no cal cap acció.",
-  "tfe.myThesis.actionInscribedTitle":
-    "Seguiu el calendari acadèmic: les dates de matrícula, lliurament i defensa apareixeran aquí.",
-  "tfe.myThesis.actionRejectedTitle":
-    "L'oferta torna a estar publicada: parleu amb la direcció i, si cal, torneu a sol·licitar-la.",
+  "tfe.myThesis.noAction": "No cal cap acció",
+  "tfe.myThesis.actionDraftTitle": "Accepteu l'acord del treball",
+  "tfe.myThesis.actionDraftReason":
+    "El director o tutor ja l'ha acceptat; la vostra acceptació és l'últim pas abans de la inscripció.",
+  "tfe.myThesis.actionPendingTitle": "Espereu la inscripció de la Secretaria acadèmica",
+  "tfe.myThesis.actionPendingReason":
+    "L'acord és complet i la inscripció està pendent a la Secretaria acadèmica. Us avisarem quan estigui confirmada.",
+  "tfe.myThesis.actionInscribedTitle": "Seguiu el calendari acadèmic",
+  "tfe.myThesis.actionInscribedReason":
+    "El treball està inscrit. Quan s'obrin la matrícula i el lliurament, veureu aquí les dates i les accions.",
+  "tfe.myThesis.actionRejectedTitle": "Contacteu el director o el tutor",
+  "tfe.myThesis.actionRejectedReason":
+    "La Secretaria acadèmica no ha pogut inscriure el treball i l'oferta torna a estar publicada. El director o el tutor us pot ajudar a decidir si la torneu a sol·licitar.",
   "tfe.myThesis.datesTitle": "Dates conegudes",
   "tfe.myThesis.dateUnknown": "Per confirmar",
   "tfe.myThesis.loadFailed": "No s'ha pogut carregar el vostre treball. Actualitzeu la pàgina i torneu-ho a provar.",
@@ -2421,7 +2431,7 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.registrar.complete": "Completar tasca",
   "tfe.registrar.completeTitle": "Registrar el resultat de la inscripció",
   "tfe.registrar.completeFailed": "No s'ha pogut desar el resultat de la inscripció.",
-  "tfe.registrar.approver": "Direcció o tutoria",
+  "tfe.registrar.approver": "Director o tutor",
   "tfe.registrar.outcome": "Resultat",
   "tfe.registrar.confirmed": "Inscripció confirmada",
   "tfe.registrar.rejected": "Inscripció rebutjada",

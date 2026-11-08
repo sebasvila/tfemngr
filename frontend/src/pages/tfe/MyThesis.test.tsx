@@ -180,9 +180,15 @@ describe("student My thesis workspace", () => {
     expect(screen.getAllByText("Defence and result").length).toBeGreaterThan(0);
     expect(
       screen.getByRole("heading", {
-        name: "Accept the thesis agreement: your acceptance is the last step before inscription.",
+        name: "Accept the thesis agreement",
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The advisor or tutor has already accepted it; your acceptance is the last step before inscription.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No action required")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
@@ -217,6 +223,30 @@ describe("student My thesis workspace", () => {
     expect(navLinks[1]).toHaveTextContent("My thesis");
     expect(screen.queryByRole("button", { name: "View full detail" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "View full detail" })).not.toBeInTheDocument();
+  });
+
+  it("marks the waiting states as requiring no action", async () => {
+    vi.stubGlobal(
+      "fetch",
+      baseFetch({
+        "/api/v1/theses/thesis-1": () =>
+          jsonResponse({ ...thesis, status: "PENDING_REGISTRAR_INSCRIPTION" }),
+      }),
+    );
+
+    renderAt("/theses/thesis-1/workspace");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Wait for the Registrar's Office inscription",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("No action required")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The agreement is complete and the inscription is pending with the Registrar's Office. We will notify you when it is confirmed.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("sends a student with only a pending request to their requests", async () => {

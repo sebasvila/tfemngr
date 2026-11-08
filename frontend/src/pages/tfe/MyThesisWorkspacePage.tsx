@@ -16,17 +16,10 @@ import { english } from "../../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
 
-const THESIS_NOTES: Partial<Record<Thesis["status"], TranslationKey>> = {
-  DRAFT: "tfe.thesis.noteDraft",
-  AGREED: "tfe.thesis.noteDraft",
-  PENDING_REGISTRAR_INSCRIPTION: "tfe.thesis.notePendingRegistrar",
-  INSCRIBED: "tfe.thesis.noteInscribed",
-  REGISTRAR_INSCRIPTION_REJECTED: "tfe.thesis.noteRejectedRegistrar",
-  CANCELLED: "tfe.thesis.noteCancelled",
-};
-
 type NextAction = {
   titleKey: TranslationKey;
+  reasonKey: TranslationKey;
+  noAction: boolean;
 };
 
 const SUPERVISOR_ORDER: Record<string, number> = {
@@ -355,7 +348,6 @@ export function MyThesisWorkspacePage() {
     thesis.status !== "INSCRIBED" &&
     !thesis.registrar_rejection &&
     !agreement?.student_accepted_at;
-  const noteKey = thesis.registrar_rejection ? undefined : THESIS_NOTES[thesis.status];
   const stages: ProcessStage[] = [
     {
       key: "tfe.myThesis.stageRequest",
@@ -386,12 +378,28 @@ export function MyThesisWorkspacePage() {
   ];
 
   const nextAction: NextAction = thesis.registrar_rejection
-    ? { titleKey: "tfe.myThesis.actionRejectedTitle" }
+    ? {
+        titleKey: "tfe.myThesis.actionRejectedTitle",
+        reasonKey: "tfe.myThesis.actionRejectedReason",
+        noAction: false,
+      }
     : studentCanAccept
-      ? { titleKey: "tfe.myThesis.actionDraftTitle" }
+      ? {
+          titleKey: "tfe.myThesis.actionDraftTitle",
+          reasonKey: "tfe.myThesis.actionDraftReason",
+          noAction: false,
+        }
       : thesis.status === "PENDING_REGISTRAR_INSCRIPTION"
-        ? { titleKey: "tfe.myThesis.actionPendingTitle" }
-        : { titleKey: "tfe.myThesis.actionInscribedTitle" };
+        ? {
+            titleKey: "tfe.myThesis.actionPendingTitle",
+            reasonKey: "tfe.myThesis.actionPendingReason",
+            noAction: true,
+          }
+        : {
+            titleKey: "tfe.myThesis.actionInscribedTitle",
+            reasonKey: "tfe.myThesis.actionInscribedReason",
+            noAction: true,
+          };
 
   return (
     <div className="page-stack my-thesis">
@@ -439,7 +447,10 @@ export function MyThesisWorkspacePage() {
             <div>
               <p className="panel-kicker">{t("tfe.myThesis.nextActionKicker")}</p>
               <h3>{t(nextAction.titleKey)}</h3>
-              {noteKey ? <p className="panel-note">{t(noteKey)}</p> : null}
+              {nextAction.noAction ? (
+                <p className="my-thesis-no-action">{t("tfe.myThesis.noAction")}</p>
+              ) : null}
+              <p className="panel-note-copy">{t(nextAction.reasonKey)}</p>
             </div>
             {studentCanAccept ? (
               <div className="my-thesis-action-row">

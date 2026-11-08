@@ -803,6 +803,7 @@ code { font-family: var(--mono); font-size: .9em; }
 .stage.is-current .stage-date { color: var(--pending); font-family: var(--sans); font-weight: var(--weight-label); }
 .my-thesis-next-action { border-left: 3px solid var(--clay); }
 .my-thesis-next-action h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.my-thesis-no-action { margin: 0 0 4px; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-label); }
 .my-thesis-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .my-thesis-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .my-thesis-cards > .panel { min-width: 0; }

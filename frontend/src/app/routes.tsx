@@ -22,6 +22,8 @@ import { OutboxPage } from "../pages/OutboxPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import { TokenPasswordPage } from "../pages/TokenPasswordPage";
 import { ConfidentialityPage } from "../pages/tfe/ConfidentialityPage";
+import { MyThesisPage } from "../pages/tfe/MyThesisPage";
+import { MyThesisWorkspacePage } from "../pages/tfe/MyThesisWorkspacePage";
 import { OverviewPage } from "../pages/tfe/OverviewPage";
 import { RegistrarPage } from "../pages/tfe/RegistrarPage";
 import { RequestsPage } from "../pages/tfe/RequestsPage";
@@ -108,6 +110,30 @@ export const routes: RouteObject[] = [
                 roles={["TEACHER", "VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"]}
               >
                 <OverviewPage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "theses/:thesisId/workspace",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["STUDENT"]}>
+                <MyThesisWorkspacePage />
+              </RequireRoles>
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
+        path: "my-thesis",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <RequireRoles roles={["STUDENT"]}>
+                <MyThesisPage />
               </RequireRoles>
             </RequireCompleteSession>
           </RequireSession>

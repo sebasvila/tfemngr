@@ -801,7 +801,7 @@ function StudentTopics() {
   if (activeRequest) {
     return (
       <Navigate
-        to={activeRequest.thesis_id ? `/theses/${activeRequest.thesis_id}` : "/requests"}
+        to={activeRequest.thesis_id ? `/theses/${activeRequest.thesis_id}/workspace` : "/requests"}
         replace
       />
     );

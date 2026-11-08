@@ -122,6 +122,20 @@ def active_request_for_student(
     )
 
 
+def current_thesis_for_student(session: Session, student_id: str) -> Thesis | None:
+    """Return the student's live thesis, including a rejected tombstone."""
+
+    return session.scalar(
+        select(Thesis)
+        .where(
+            Thesis.student_id == student_id,
+            Thesis.status != ThesisStatus.CANCELLED.value,
+        )
+        .order_by(Thesis.created_at.desc(), Thesis.id.desc())
+        .limit(1)
+    )
+
+
 def pending_requests_for_topic(
     session: Session,
     topic_id: str,

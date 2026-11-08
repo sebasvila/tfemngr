@@ -7,8 +7,8 @@ type ApiResult<T> = {
 };
 
 export async function unwrap<T>(result: ApiResult<T>): Promise<T> {
-  if (result.data !== undefined) {
-    return result.data;
+  if (result.response.ok) {
+    return result.data as T;
   }
   throw new ApiRequestError(
     result.response.status,

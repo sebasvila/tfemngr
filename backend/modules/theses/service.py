@@ -1139,6 +1139,19 @@ class ThesisService:
                         raise _forbidden("You cannot read this thesis.")
             return self._thesis_read(session, thesis)
 
+    def get_my_thesis(self, actor: Actor) -> ThesisRead | None:
+        """Return the active student's current thesis, including a rejected tombstone."""
+
+        self._require(actor, Permission.THESIS_READ)
+        with self.database.read_session() as session:
+            student = repository.student_for_person(session, actor.user.person_id)
+            if student is None or student.status != RecordStatus.ACTIVE.value:
+                raise _forbidden("An active Student profile is required.")
+            thesis = repository.current_thesis_for_student(session, student.id)
+            if thesis is None:
+                return None
+            return self._thesis_read(session, thesis)
+
     def list_overview(
         self,
         actor: Actor,

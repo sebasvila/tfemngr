@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "../api/client";
 import { unwrap } from "../api/request";
@@ -151,11 +151,17 @@ export function Layout() {
   const securityGate = Boolean(session && location.pathname === "/mfa/setup");
   const pageLabel = location.pathname.startsWith("/theses/")
     ? "nav.thesis"
-    : PAGE_LABELS[location.pathname] ?? "nav.home";
+    : location.pathname === "/my-thesis"
+      ? "nav.myThesis"
+      : PAGE_LABELS[location.pathname] ?? "nav.home";
   const accountLabel = session?.user.display_name ?? "";
+  const separateWorkspace = location.pathname.endsWith("/workspace");
+  const myThesisPage = location.pathname === "/my-thesis";
   const studentRequestsQuery = useQuery({
     queryKey: ["tfe", "student-requests"],
-    enabled: Boolean(fullSession && studentWorkspace && !teacherWorkspace),
+    enabled: Boolean(
+      fullSession && studentWorkspace && !teacherWorkspace && !separateWorkspace,
+    ),
     queryFn: async () =>
       unwrap(
         await api.GET("/api/v1/topic-requests", {
@@ -166,8 +172,10 @@ export function Layout() {
   const studentHasActiveRequest =
     studentRequestsQuery.data?.items.some(
       (request) => request.status === "PENDING" || request.status === "ACCEPTED",
-    ) ?? false;
-  const showTopicsNav = teacherWorkspace || !studentHasActiveRequest;
+    ) ?? false;  const showTopicsNav = teacherWorkspace || !studentHasActiveRequest;
+  const myThesisHref = location.pathname.startsWith("/theses/")
+    ? `${location.pathname}/workspace`
+    : "/my-thesis";
 
   const navLink = ({ isActive }: { isActive: boolean }) =>
     `nav-link${isActive ? " is-active" : ""}`;
@@ -193,6 +201,16 @@ export function Layout() {
             {compact ? <CompactNavIcon name="requests" /> : null}
             <span>{requestsLabel}</span>
           </NavLink>
+          {studentWorkspace && studentHasActiveRequest ? (
+            <NavLink
+              to={myThesisHref}
+              className={navLink}
+              title={compact ? t("nav.myThesis") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.myThesis")}</span>
+            </NavLink>
+          ) : null}
           {teacherWorkspace ? (
             <NavLink
               to="/overview"
@@ -346,6 +364,31 @@ export function Layout() {
         </footer>
       </div>
     );
+  }
+
+  if (
+    studentWorkspace &&
+    studentHasActiveRequest &&
+    !teacherWorkspace &&
+    !separateWorkspace &&
+    location.pathname !== "/" &&
+    location.pathname !== "/topics" &&
+    location.pathname !== "/requests"
+  ) {
+    return (
+      <div className="page-stack">
+        <section className="panel">
+          <p className="empty-state">{t("tfe.myThesis.loadFailed")}</p>
+          <Link className="button button-secondary" to="/my-thesis">
+            {t("tfe.requests.backToTopics")}
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
+  if (!separateWorkspace && myThesisPage) {
+    return <Navigate to="/topics" replace />;
   }
 
   return (

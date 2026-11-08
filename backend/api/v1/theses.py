@@ -132,6 +132,21 @@ def get_thesis(
     return service.get_thesis(actor, thesis_id)
 
 
+@router.get(
+    "/my-thesis",
+    response_model=ThesisRead | None,
+    summary="Read the signed-in student's current thesis",
+)
+def get_my_thesis(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.THESIS_READ)),
+    ],
+    service: Annotated[ThesisService, Depends(get_thesis_service)],
+) -> ThesisRead | None:
+    return service.get_my_thesis(actor)
+
+
 @router.post(
     "/theses/{thesis_id}/agreement/accept",
     response_model=ThesisRead,

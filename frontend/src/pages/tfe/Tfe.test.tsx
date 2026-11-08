@@ -569,8 +569,11 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByRole("heading", { name: "Reliable systems" }),
+      await screen.findByRole("heading", { name: "My thesis" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "State and actions" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Detail" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
@@ -622,9 +625,12 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByText("The Registrar's Office confirmed the inscription."),
+      await screen.findByRole("heading", { name: "My thesis" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Registrar inscription")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
+    expect(
+      await screen.findByText("Registrar inscription"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Confirmed with reference REG-INSC-1.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();

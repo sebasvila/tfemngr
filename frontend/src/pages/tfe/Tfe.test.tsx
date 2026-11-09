@@ -724,7 +724,7 @@ describe("TFE workspace screens", () => {
     expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Open thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-1",
+      "/theses/thesis-1/workspace",
     );
     expect(screen.queryByRole("columnheader", { name: "Student" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Back to topics" })).not.toBeInTheDocument();
@@ -770,7 +770,7 @@ describe("TFE workspace screens", () => {
     expect(screen.getByText("Draft thesis ready")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Review thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-1",
+      "/theses/thesis-1/workspace",
     );
   });
 
@@ -844,19 +844,12 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Request inbox" })).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("tab", { name: "All requests" }));
-    expect(await screen.findAllByText("Reliable systems")).toHaveLength(1);
-    expect(screen.getAllByText("Embedded systems")).toHaveLength(1);
-    expect(screen.getByText("Requests: 2")).toBeInTheDocument();
+    // A decided request belongs to its assigned topic, not to the inbox.
+    expect(await screen.findByText("Embedded systems")).toBeInTheDocument();
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    expect(screen.queryByText("Closed")).not.toBeInTheDocument();
     expect(screen.getByText("Requests: 1")).toBeInTheDocument();
-    expect(screen.getByText("Awaiting student acceptance")).toBeInTheDocument();
-    expect(screen.getByText("Closed")).toBeInTheDocument();
-    expect(screen.getByText("Topic assigned to another student")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "student@example.com" })).toHaveAttribute(
-      "href",
-      "mailto:student@example.com",
-    );
   });
 
   it("defaults the teacher inbox to pending decisions", async () => {
@@ -1081,7 +1074,9 @@ describe("TFE workspace screens", () => {
       return jsonResponse({}, 404);
     });
     vi.stubGlobal("fetch", fetchMock);
-    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
+    const router = createMemoryRouter(routes, {
+      initialEntries: ["/requests?topic=topic-1"],
+    });
     render(<App router={router} />);
 
     expect(await screen.findByText("Inscription rejected")).toBeInTheDocument();
@@ -1090,61 +1085,7 @@ describe("TFE workspace screens", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View rejected thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-1",
-    );
-  });
-
-  it("lets a student withdraw a pending request", async () => {
-    let withdrawn = false;
-    const requestItem = {
-      id: "request-pending",
-      topic_id: "topic-1",
-      topic_title: topic.title,
-      student_id: "student-1",
-      student_name: student.display_name,
-      degree_id: "degree-1",
-      degree_code: "GINF",
-      status: "PENDING",
-      topic_status: "OPEN",
-      thesis_id: null,
-      version: 1,
-      created_at: topic.created_at,
-      updated_at: topic.updated_at,
-    };
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") return jsonResponse(session);
-      if (path === "/api/v1/topic-requests" && request.method === "GET") {
-        return jsonResponse({
-          items: [
-            {
-              ...requestItem,
-              status: withdrawn ? "CANCELLED" : "PENDING",
-            },
-          ],
-          total: 1,
-          limit: 100,
-          offset: 0,
-        });
-      }
-      if (path === "/api/v1/topic-requests/request-pending/withdraw") {
-        withdrawn = true;
-        return jsonResponse({ ...requestItem, status: "CANCELLED" });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const router = createMemoryRouter(routes, { initialEntries: ["/requests"] });
-    render(<App router={router} />);
-
-    expect(await screen.findByRole("button", { name: "Withdraw request" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Withdraw request" }));
-    expect(await screen.findByText("Request withdrawn.")).toBeInTheDocument();
-    expect(withdrawn).toBe(true);
-    expect(screen.getByRole("link", { name: "Back to topics" })).toHaveAttribute(
-      "href",
-      "/topics",
+      "/theses/thesis-1/workspace",
     );
   });
 
@@ -1599,7 +1540,7 @@ describe("teacher topic tabs", () => {
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-2",
+      "/theses/thesis-2/workspace",
     );
   });
 

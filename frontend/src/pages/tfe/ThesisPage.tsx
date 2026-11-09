@@ -99,6 +99,7 @@ export function ThesisPage() {
   const studentOwner = Boolean(
     thesis && session && thesis.student_person_id === session.user.person_id,
   );
+  const isTeacher = Boolean(session?.user.roles.includes("TEACHER"));
   const ownEmail = session?.user.email.toLowerCase();
   const studentCanAccept = Boolean(
     thesis &&
@@ -297,6 +298,11 @@ export function ThesisPage() {
   const supervisors = [...thesis.supervisors].sort(
     (left, right) => SUPERVISOR_ORDER[left.role] - SUPERVISOR_ORDER[right.role],
   );
+  const backTarget = studentOwner
+    ? { href: `/theses/${thesis.id}/workspace`, labelKey: "nav.myThesis" as const }
+    : isTeacher
+      ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
+      : { href: "/requests", labelKey: "tfe.thesis.back" as const };
 
   return (
     <div className="page-stack thesis-detail">
@@ -306,8 +312,11 @@ export function ThesisPage() {
         </p>
         <div className="thesis-state-main">
           <StatusBadge status={thesis.status} />
-          <Link className="button button-small button-secondary" to="/requests">
-            {t("tfe.thesis.back")}
+          <Link
+            className="button button-small button-secondary"
+            to={backTarget.href}
+          >
+            {t(backTarget.labelKey)}
           </Link>
         </div>
         {noteKey ? <p className="panel-note">{t(noteKey)}</p> : null}

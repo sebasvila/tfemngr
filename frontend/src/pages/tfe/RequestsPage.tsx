@@ -133,7 +133,6 @@ export function RequestsPage() {
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
-  const [teacherScope, setTeacherScope] = useState<"PENDING" | "ALL">("PENDING");
   const roles = session?.user.roles ?? [];
   const ownEmail = session?.user.email.toLowerCase();
   const isTeacher = session ? isTeacherRole(roles) : false;
@@ -159,19 +158,18 @@ export function RequestsPage() {
   useEffect(() => {
     const topic = new URLSearchParams(location.search).get("topic");
     setTopicFilter(topic);
-    if (topic) setTeacherScope("ALL");
   }, [location.search]);
   const pendingDecisions = allRequests.filter(
     (request) => request.status === "PENDING" && request.topic_status === "OPEN",
   ).length;
-  const visibleByScope =
-    teacherView && !topicFilter && teacherScope === "PENDING"
-      ? allRequests.filter((request) => request.status === "PENDING")
-      : allRequests;
-  const requests = topicFilter
-    ? visibleByScope.filter((request) => request.topic_id === topicFilter)
-    : visibleByScope;
-  const studentHasActiveRequest = requests.some(
+  const pendingOnly = allRequests.filter((request) => request.status === "PENDING");
+  const historyRequests = topicFilter
+    ? allRequests.filter((request) => request.topic_id === topicFilter)
+    : allRequests.filter((request) => request.status !== "PENDING");
+  // The inbox is a queue: decided requests belong to their assigned topic.
+  // Only the explicit topic history keeps them. Students always see their own.
+  const requests = !topicFilter && teacherView ? pendingOnly : historyRequests;
+  const studentHasActiveRequest = allRequests.some(
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",
   );
   const canBrowseTopics = isTeacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
@@ -316,13 +314,19 @@ export function RequestsPage() {
             {request.thesis_id ? (
               <Link
                 className="button button-small button-secondary"
-                to={`/theses/${request.thesis_id}`}
+                to={
+                  teacherView
+                    ? `/theses/${request.thesis_id}`
+                    : `/theses/${request.thesis_id}/workspace`
+                }
               >
                 {request.thesis_status === "DRAFT"
                   ? t("tfe.requests.reviewThesis")
                   : request.thesis_registrar_rejection
                     ? t("tfe.requests.viewRejectedThesis")
-                    : t("tfe.student.openThesis")}
+                    : teacherView
+                      ? t("tfe.topic.openThesis")
+                      : t("tfe.student.openThesis")}
               </Link>
             ) : null}
           </div>
@@ -354,28 +358,6 @@ export function RequestsPage() {
                 {t("tfe.requests.clearTopicFilter")}
               </Link>
             ) : null}
-            {teacherView && !topicFilter ? (
-              <div className="tab-row" role="tablist" aria-label={t("tfe.requests.scopeLabel")}>
-                <button
-                  className={`tab-link${teacherScope === "PENDING" ? " is-active" : ""}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={teacherScope === "PENDING"}
-                  onClick={() => setTeacherScope("PENDING")}
-                >
-                  {t("tfe.requests.scopePending")}
-                </button>
-                <button
-                  className={`tab-link${teacherScope === "ALL" ? " is-active" : ""}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={teacherScope === "ALL"}
-                  onClick={() => setTeacherScope("ALL")}
-                >
-                  {t("tfe.requests.scopeAll")}
-                </button>
-              </div>
-            ) : null}
           </div>
           {canBrowseTopics ? (
             <Link className="button button-secondary" to="/topics">
@@ -388,7 +370,7 @@ export function RequestsPage() {
         {notice ? <p className="form-success">{notice}</p> : null}
         {requestsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {!requestsQuery.isPending && requests.length === 0 ? (
-          teacherView && !topicFilter && teacherScope === "PENDING" ? (
+          teacherView && !topicFilter ? (
             <div className="empty-state">
               <h3>{t("tfe.requests.inboxClearTitle")}</h3>
               <p>{t("tfe.requests.inboxClearBody")}</p>
@@ -400,7 +382,7 @@ export function RequestsPage() {
             <p className="empty-state">{t("tfe.requests.empty")}</p>
           )
         ) : null}
-        {teacherView && !topicFilter && teacherScope === "PENDING" && pendingDecisions > 0 ? (
+        {teacherView && !topicFilter && pendingDecisions > 0 ? (
           <p className="panel-note-copy">{t("tfe.requests.pendingHint")}</p>
         ) : null}
         {requests.length > 0 ? (

@@ -82,7 +82,7 @@ def main() -> None:
     wait_for_backup_health()
 
     readiness = requests.get(f"{WEB}/health/ready", timeout=5).json()
-    assert readiness["checks"]["schema_revision"] == "0019_registrar_inscription", readiness
+    assert readiness["checks"]["schema_revision"] == "0020_topic_request_closed_reason", readiness
 
     headers = requests.get(f"{TLS}/", timeout=5, verify=False).headers
     assert headers["Strict-Transport-Security"]
@@ -251,7 +251,7 @@ def main() -> None:
             ]
         ).stdout.strip()
         counts = json.loads(restored)
-        assert counts["schema"] == "0019_registrar_inscription", counts
+        assert counts["schema"] == "0020_topic_request_closed_reason", counts
         assert counts["years"] >= 1, counts
         assert counts["degrees"] >= 2, counts
         assert counts["areas"] >= 3, counts

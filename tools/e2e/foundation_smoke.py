@@ -270,7 +270,7 @@ database.dispose()
 
 def main() -> None:
     readiness = check(requests.get(f"{API}/health/ready"), 200, "readiness").json()
-    assert readiness["checks"]["schema_revision"] == "0019_registrar_inscription", readiness
+    assert readiness["checks"]["schema_revision"] == "0020_topic_request_closed_reason", readiness
 
     admin = requests.Session()
     state = login(admin, ADMIN_EMAIL, ADMIN_INITIAL)

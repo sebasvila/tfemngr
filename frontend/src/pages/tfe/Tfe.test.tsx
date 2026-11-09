@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "../../App";
 import { routes } from "../../app/routes";
+import { translate } from "../../i18n";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -1542,6 +1543,13 @@ describe("teacher topic tabs", () => {
       "href",
       "/theses/thesis-2/workspace",
     );
+  });
+
+  it("shows the tab counts in parentheses in Catalan", () => {
+    for (const locale of ["en", "ca"] as const) {
+      expect(translate(locale, "tfe.topic.offersCount", { count: 3 })).toBe("(3)");
+      expect(translate(locale, "tfe.topic.assignedCount", { count: 2 })).toBe("(2)");
+    }
   });
 
   it("prefills the new-offer form from an inscribed offer without creating it", async () => {

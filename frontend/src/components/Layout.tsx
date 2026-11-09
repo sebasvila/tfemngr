@@ -172,6 +172,22 @@ export function Layout() {
         }),
       ),
   });
+  const teacherRequestsQuery = useQuery({
+    queryKey: ["tfe", "requests", "teacher"],
+    enabled: Boolean(fullSession && teacherWorkspace && !separateWorkspace),
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/v1/topic-requests", {
+          params: {
+            query: { workspace: "TEACHER", status: "PENDING", limit: 100, offset: 0 },
+          },
+        }),
+      ),
+  });
+  const pendingDecisionCount =
+    teacherRequestsQuery.data?.items.filter(
+      (request) => request.status === "PENDING" && request.topic_status === "OPEN",
+    ).length ?? 0;
   const studentHasActiveRequest =
     studentRequestsQuery.data?.items.some(
       (request) => request.status === "PENDING" || request.status === "ACCEPTED",
@@ -222,6 +238,9 @@ export function Layout() {
           <NavLink to="/requests" className={navLink} title={compact ? requestsLabel : undefined}>
             {compact ? <CompactNavIcon name="requests" /> : null}
             <span>{requestsLabel}</span>
+            {pendingDecisionCount > 0 ? (
+              <span className="nav-count">{pendingDecisionCount}</span>
+            ) : null}
           </NavLink>
           {teacherWorkspace ? (
             <NavLink

@@ -844,6 +844,7 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(await screen.findByRole("heading", { level: 1, name: "Request inbox" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("tab", { name: "All requests" }));
     expect(await screen.findAllByText("Reliable systems")).toHaveLength(1);
     expect(screen.getAllByText("Embedded systems")).toHaveLength(1);
     expect(screen.getByText("Requests: 2")).toBeInTheDocument();
@@ -855,6 +856,84 @@ describe("TFE workspace screens", () => {
     expect(screen.getByRole("link", { name: "student@example.com" })).toHaveAttribute(
       "href",
       "mailto:student@example.com",
+    );
+  });
+
+  it("defaults the teacher inbox to pending decisions", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "pending-1",
+              topic_id: "topic-2",
+              topic_title: "Embedded systems",
+              student_id: "student-3",
+              student_name: "Cesc Student",
+              student_email: "cesc@example.com",
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "PENDING",
+              topic_status: "OPEN",
+              thesis_id: null,
+              version: 1,
+              created_at: "2026-11-05T09:00:00Z",
+              updated_at: "2026-11-05T09:00:00Z",
+            },
+            {
+              id: "decided-1",
+              topic_id: "topic-1",
+              topic_title: "Reliable systems",
+              student_id: "student-1",
+              student_name: "Ada Student",
+              student_email: "ada@example.com",
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "ACCEPTED",
+              topic_status: "ASSIGNED",
+              thesis_id: "thesis-1",
+              thesis_status: "INSCRIBED",
+              version: 2,
+              created_at: "2026-11-04T09:00:00Z",
+              updated_at: "2026-11-04T09:00:00Z",
+            },
+          ],
+          total: 2,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
+
+    expect(await screen.findByText("Embedded systems")).toBeInTheDocument();
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: /Request inbox/ })).toHaveTextContent("1");
+  });
+
+  it("shows an all-caught-up inbox with no pending decisions", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topic-requests") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
+
+    expect(await screen.findByRole("heading", { name: "All caught up" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Back to topics" })[0]).toHaveAttribute(
+      "href",
+      "/topics",
     );
   });
 

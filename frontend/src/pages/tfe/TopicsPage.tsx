@@ -831,7 +831,7 @@ function TeacherTopics() {
                           {thesis ? (
                             <Link
                               className="button button-small button-secondary"
-                              to={`/theses/${thesis.id}/workspace`}
+                              to={`/theses/${thesis.id}`}
                             >
                               {thesis.status === "CANCELLED"
                                 ? t("tfe.requests.viewRejectedThesis")

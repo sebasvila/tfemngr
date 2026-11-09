@@ -36,7 +36,8 @@ function holdsBall(thesis: ThesisOverview): Ball {
   if (thesis.status === "INSCRIBED") return "INSCRIBED";
   if (thesis.status === "PENDING_REGISTRAR_INSCRIPTION") return "REGISTRAR";
   if (thesis.status === "DRAFT") {
-    return thesis.approver_accepted_at ? "STUDENT" : "NEEDS_YOU";
+    // The advisor accepts by assignment, so an open draft waits for the student.
+    return thesis.student_accepted_at ? "REGISTRAR" : "STUDENT";
   }
   return "STUDENT";
 }
@@ -47,9 +48,9 @@ function stageLabel(thesis: ThesisOverview): TranslationKey {
   if (thesis.status === "PENDING_REGISTRAR_INSCRIPTION") {
     return "tfe.progress.stagePendingInscription";
   }
-  return thesis.approver_accepted_at
-    ? "tfe.progress.stageStudentAgreement"
-    : "tfe.progress.stageYouAgreement";
+  return thesis.student_accepted_at
+    ? "tfe.progress.stageAgreed"
+    : "tfe.progress.stageStudentAgreement";
 }
 
 export function ThesesInProgressPage() {

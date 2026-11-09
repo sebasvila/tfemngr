@@ -731,6 +731,40 @@ describe("TFE workspace screens", () => {
     expect(screen.queryByRole("link", { name: "Back to topics" })).not.toBeInTheDocument();
   });
 
+  it("keeps a student's pending request in their own list", async () => {
+    const pending = {
+      id: "request-new",
+      topic_id: "topic-1",
+      topic_title: "Reliable systems",
+      student_id: "student-1",
+      student_name: student.display_name,
+      student_email: student.email,
+      degree_id: "degree-1",
+      degree_code: "GINF",
+      status: "PENDING",
+      topic_status: "OPEN",
+      thesis_id: null,
+      version: 1,
+      created_at: topic.created_at,
+      updated_at: topic.updated_at,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/my-thesis") return jsonResponse(null);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [pending], total: 1, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
+
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Withdraw request" })).toBeInTheDocument();
+  });
+
   it("shows a draft thesis as awaiting the student's acceptance", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
@@ -1541,7 +1575,7 @@ describe("teacher topic tabs", () => {
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-2/workspace",
+      "/theses/thesis-2",
     );
   });
 

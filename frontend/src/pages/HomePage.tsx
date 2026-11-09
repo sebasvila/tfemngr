@@ -289,7 +289,9 @@ export function HomePage() {
 
   for (const thesis of teacherThesesQuery.data?.items ?? []) {
     if (thesis.your_role !== "ADVISOR" && thesis.your_role !== "TUTOR") continue;
-    if (thesis.status === "DRAFT") {
+    // Assignment already records the advisor's acceptance, so only a draft
+    // without it needs the teacher (see ThesisService.accept_agreement).
+    if (thesis.status === "DRAFT" && !thesis.approver_accepted_at) {
       tasks.push({
         id: `teacher-thesis-${thesis.id}`,
         scope: "TEACHER",

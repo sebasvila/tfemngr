@@ -162,13 +162,14 @@ export function RequestsPage() {
   const pendingDecisions = allRequests.filter(
     (request) => request.status === "PENDING" && request.topic_status === "OPEN",
   ).length;
-  const pendingOnly = allRequests.filter((request) => request.status === "PENDING");
-  const historyRequests = topicFilter
-    ? allRequests.filter((request) => request.topic_id === topicFilter)
-    : allRequests.filter((request) => request.status !== "PENDING");
-  // The inbox is a queue: decided requests belong to their assigned topic.
-  // Only the explicit topic history keeps them. Students always see their own.
-  const requests = !topicFilter && teacherView ? pendingOnly : historyRequests;
+  // The teacher inbox is a queue: decided requests belong to their assigned
+  // topic and leave it. Students always see every request of their own, and an
+  // explicit topic filter is the history of that offer.
+  const requests = !topicFilter && teacherView
+    ? allRequests.filter((request) => request.status === "PENDING")
+    : topicFilter
+      ? allRequests.filter((request) => request.topic_id === topicFilter)
+      : allRequests;
   const studentHasActiveRequest = allRequests.some(
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",
   );

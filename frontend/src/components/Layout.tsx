@@ -179,7 +179,7 @@ export function Layout() {
       unwrap(
         await api.GET("/api/v1/topic-requests", {
           params: {
-            query: { workspace: "TEACHER", status: "PENDING", limit: 100, offset: 0 },
+            query: { workspace: "TEACHER", limit: 100, offset: 0 },
           },
         }),
       ),

@@ -357,6 +357,55 @@ describe("action-first home", () => {
     expect(screen.getByRole("heading", { name: "Your topics" })).toBeInTheDocument();
   });
 
+  it("does not ask the teacher to accept an agreement the assignment already accepted", async () => {
+    const thesis = {
+      id: "thesis-1",
+      title: "Sistemes fiables",
+      student_name: "Ada Student",
+      student_email: "ada@example.com",
+      degree_codes: ["GINF"],
+      status: "DRAFT",
+      modality: "A",
+      your_role: "ADVISOR",
+      student_accepted_at: null,
+      approver_accepted_at: "2026-11-04T09:00:00Z",
+      supervisors: [],
+      registrar_reference: null,
+      registrar_confirmed_at: null,
+      confidentiality_status: null,
+      embargo_months: null,
+      updated_at: "2026-11-04T09:00:00Z",
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/auth/session") {
+        return jsonResponse(sessionFor(["TEACHER"], "Jordi", "person-jordi"));
+      }
+      if (url.pathname === "/api/v1/topic-requests") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (url.pathname === "/api/v1/topics") {
+        return jsonResponse({
+          items: [{ ...thesis, id: "topic-open", status: "OPEN" }],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      if (url.pathname === "/api/v1/tfe-overview/theses") {
+        return jsonResponse({ items: [thesis], total: 1, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderHome();
+
+    expect(await screen.findByText("Hello, Jordi")).toBeInTheDocument();
+    expect(screen.queryByText("Agreement awaiting your acceptance")).not.toBeInTheDocument();
+  });
+
   it("caps the visible actions and links to the full queues", async () => {
     const requests = Array.from({ length: 4 }, (_, index) => ({
       ...pendingRequest,

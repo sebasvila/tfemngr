@@ -15,7 +15,7 @@ type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
 export function ThesesInProgressPage() {
   const { t, locale } = useI18n();
   const thesesQuery = useQuery({
-    queryKey: ["tfe", "theses-in-progress"],
+    queryKey: ["tfe", "my-theses"],
     queryFn: async () =>
       unwrap(
         await api.GET("/api/v1/tfe-overview/theses", {
@@ -24,6 +24,7 @@ export function ThesesInProgressPage() {
       ),
   });
   const theses = thesesQuery.data?.items ?? [];
+  const coAdvised = theses.filter((thesis) => thesis.your_role === "CO_ADVISOR").length;
 
   return (
     <div className="page-stack">
@@ -33,6 +34,11 @@ export function ThesesInProgressPage() {
             <p className="panel-kicker">{t("tfe.progress.kicker")}</p>
             <h2>{t("tfe.progress.section")}</h2>
             <p className="panel-note-copy">{t("tfe.progress.lede")}</p>
+            {coAdvised > 0 ? (
+              <p className="panel-note-copy">
+                {t("tfe.progress.coAdvisedCount", { count: coAdvised })}
+              </p>
+            ) : null}
           </div>
         </div>
         {thesesQuery.isError ? (
@@ -48,6 +54,7 @@ export function ThesesInProgressPage() {
               t("tfe.progress.thesis"),
               t("tfe.progress.student"),
               t("tfe.progress.degrees"),
+              t("tfe.progress.role"),
               t("common.status"),
               t("tfe.progress.inscription"),
               t("tfe.progress.updated"),
@@ -72,8 +79,22 @@ export function ThesesInProgressPage() {
                 <td data-label={t("tfe.progress.degrees")}>
                   {thesis.degree_codes.join(" · ")}
                 </td>
+                <td data-label={t("tfe.progress.role")}>
+                  {thesis.your_role ? (
+                    <span
+                      className={`role-tag${thesis.your_role === "CO_ADVISOR" ? " is-readonly" : ""}`}
+                    >
+                      {t(`tfe.supervisor.${thesis.your_role}` as never)}
+                    </span>
+                  ) : (
+                    <span className="muted">{t("tfe.progress.roleOther")}</span>
+                  )}
+                </td>
                 <td data-label={t("common.status")}>
                   <StatusBadge status={thesis.status} />
+                  {thesis.your_role === "CO_ADVISOR" ? (
+                    <span className="cell-subtitle">{t("tfe.progress.readOnly")}</span>
+                  ) : null}
                 </td>
                 <td data-label={t("tfe.progress.inscription")}>
                   {thesis.registrar_confirmed_at ? (

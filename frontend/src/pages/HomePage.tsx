@@ -196,6 +196,16 @@ export function HomePage() {
         }),
       ),
   });
+  const teacherThesesQuery = useQuery({
+    queryKey: ["home", "teacher-theses"],
+    enabled: Boolean(user && hasTeacher),
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/v1/tfe-overview/theses", {
+          params: { query: { scope: "MINE", limit: 100, offset: 0 } },
+        }),
+      ),
+  });
   const teacherPendingRequests =
     teacherRequestsQuery.data?.items.filter(
       (request) => request.status === "PENDING" && request.topic_status === "OPEN",
@@ -275,6 +285,23 @@ export function HomePage() {
       priority: 20,
       createdAt: request.created_at,
     });
+  }
+
+  for (const thesis of teacherThesesQuery.data?.items ?? []) {
+    if (thesis.your_role !== "ADVISOR" && thesis.your_role !== "TUTOR") continue;
+    if (thesis.status === "DRAFT") {
+      tasks.push({
+        id: `teacher-thesis-${thesis.id}`,
+        scope: "TEACHER",
+        title: thesis.title,
+        meta: [thesis.student_name, thesis.degree_codes.join(" · ")].filter(Boolean).join(" · "),
+        statusKey: "home.status.teacherAgreement",
+        actionKey: "home.action.reviewAgreement",
+        href: `/theses/${thesis.id}`,
+        priority: 25,
+        createdAt: thesis.updated_at,
+      });
+    }
   }
 
   for (const request of confidentialityQuery.data?.items ?? []) {
@@ -455,6 +482,7 @@ export function HomePage() {
     studentThesisQuery.error,
     teacherRequestsQuery.error,
     teacherTopicsQuery.error,
+    teacherThesesQuery.error,
     confidentialityQuery.error,
     registrarPendingQuery.error,
   ].filter(Boolean);
@@ -464,6 +492,7 @@ export function HomePage() {
     studentThesisQuery.isLoading ||
     teacherRequestsQuery.isLoading ||
     teacherTopicsQuery.isLoading ||
+    teacherThesesQuery.isLoading ||
     confidentialityQuery.isLoading ||
     registrarPendingQuery.isLoading;
 

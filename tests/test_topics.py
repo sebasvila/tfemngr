@@ -296,6 +296,27 @@ def test_student_request_acceptance_creates_draft_thesis(
             headers=csrf(teacher_client),
         )
         assert owner_withdraw.status_code == 403, owner_withdraw.text
+        assigned_topic = next(
+            item
+            for item in teacher_client.get("/api/v1/topics").json()["items"]
+            if item["id"] == topic_id
+        )
+        assert assigned_topic["status"] == "ASSIGNED"
+        assert assigned_topic["thesis"]["id"] == thesis_id
+        assert assigned_topic["thesis"]["student_name"] == "request.student User"
+        assert assigned_topic["thesis"]["degree_codes"] == ["TOPIC-DEG"]
+        assert assigned_topic["thesis"]["status"] == "DRAFT"
+        assert assigned_topic["thesis"]["registrar_confirmed_at"] is None
+        assert assigned_topic["thesis"]["registrar_rejection_reason"] is None
+        progress = teacher_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE"},
+        )
+        assert progress.status_code == 200, progress.text
+        assert progress.json()["items"][0]["your_role"] == "ADVISOR"
+        thesis_detail = teacher_client.get(f"/api/v1/theses/{thesis_id}")
+        assert thesis_detail.status_code == 200, thesis_detail.text
+        assert thesis_detail.json()["your_role"] == {"role": "ADVISOR", "can_act": True}
 
     with other_student_client:
         other_requests = other_student_client.get(
@@ -399,6 +420,16 @@ def test_student_request_acceptance_creates_draft_thesis(
         assert inscribed.json()["status"] == "INSCRIBED"
         assert inscribed.json()["registrar_reference"] == "REG-INSC-1"
         assert inscribed.json()["registrar_confirmed_at"] is not None
+
+    with teacher_client:
+        inscribed_topic = next(
+            item
+            for item in teacher_client.get("/api/v1/topics").json()["items"]
+            if item["id"] == topic_id
+        )
+        assert inscribed_topic["thesis"]["status"] == "INSCRIBED"
+        assert inscribed_topic["thesis"]["registrar_reference"] == "REG-INSC-1"
+        assert inscribed_topic["thesis"]["registrar_confirmed_at"] is not None
 
     with database.read_session() as session:
         events = [

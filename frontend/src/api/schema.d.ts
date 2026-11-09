@@ -3364,6 +3364,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            your_role?: components["schemas"]["ThesisSupervisorRole"] | null;
         };
         /** ThesisOverviewSupervisorRead */
         ThesisOverviewSupervisorRead: {
@@ -3429,6 +3430,7 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+            your_role?: components["schemas"]["ThesisYourRoleRead"] | null;
         };
         /** ThesisRegistrarRejectionRead */
         ThesisRegistrarRejectionRead: {
@@ -3475,6 +3477,15 @@ export interface components {
          * @enum {string}
          */
         ThesisTopicStatus: "DRAFT" | "CONFIDENTIALITY_APPROVAL" | "OPEN" | "ASSIGNED";
+        /**
+         * ThesisYourRoleRead
+         * @description The signed-in teacher's supervisory relation to the thesis.
+         */
+        ThesisYourRoleRead: {
+            /** Can Act */
+            can_act: boolean;
+            role: components["schemas"]["ThesisSupervisorRole"];
+        };
         /** TokenIssueResponse */
         TokenIssueResponse: {
             /**
@@ -3678,6 +3689,7 @@ export interface components {
             owner_teacher_id: string;
             secondary_area: components["schemas"]["TopicAreaRead"] | null;
             status: components["schemas"]["ThesisTopicStatus"];
+            thesis?: components["schemas"]["TopicThesisRead"] | null;
             /** Title */
             title: string;
             /**
@@ -3753,6 +3765,26 @@ export interface components {
          * @enum {string}
          */
         TopicRequestStatus: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED";
+        /**
+         * TopicThesisRead
+         * @description The thesis created from a topic, as the teacher's assigned rows need it.
+         */
+        TopicThesisRead: {
+            /** Degree Codes */
+            degree_codes: string[];
+            /** Id */
+            id: string;
+            /** Registrar Confirmed At */
+            registrar_confirmed_at: string | null;
+            /** Registrar Reference */
+            registrar_reference: string | null;
+            /** Registrar Rejected At */
+            registrar_rejected_at?: string | null;
+            registrar_rejection_reason?: components["schemas"]["RegistrarRejectionReason"] | null;
+            status: components["schemas"]["ThesisStatus"];
+            /** Student Name */
+            student_name: string;
+        };
         /** TopicUpdate */
         TopicUpdate: {
             /** Abstract */

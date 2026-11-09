@@ -79,6 +79,13 @@ class ThesisSupervisorRead(BaseModel):
     email: str | None
 
 
+class ThesisYourRoleRead(BaseModel):
+    """The signed-in teacher's supervisory relation to the thesis."""
+
+    role: ThesisSupervisorRole
+    can_act: bool
+
+
 class ThesisAgreementRead(BaseModel):
     id: str
     student_accepted_at: datetime | None
@@ -115,6 +122,7 @@ class ThesisRead(BaseModel):
     registrar_reference: str | None
     degrees: list[ThesisDegreeRead]
     supervisors: list[ThesisSupervisorRead]
+    your_role: ThesisYourRoleRead | None = None
     agreement: ThesisAgreementRead | None
     registrar_confirmed_at: datetime | None = None
     registrar_rejection: ThesisRegistrarRejectionRead | None = None
@@ -137,6 +145,7 @@ class ThesisOverviewRead(BaseModel):
     degree_codes: list[str]
     status: ThesisStatus
     modality: ThesisModality
+    your_role: ThesisSupervisorRole | None = None
     supervisors: list[ThesisOverviewSupervisorRead]
     registrar_reference: str | None
     registrar_confirmed_at: datetime | None

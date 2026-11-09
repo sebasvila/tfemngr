@@ -28,6 +28,7 @@ from backend.modules.people import repository as people_repository
 from backend.modules.people.models import ExternalPerson, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree, KnowledgeArea
+from backend.modules.registrar import repository as registrar_repository
 from backend.modules.theses import repository as theses_repository
 from backend.modules.topics import repository
 from backend.modules.topics.confidentiality import CONFIDENTIALITY_WINDOWS
@@ -55,6 +56,7 @@ from backend.modules.topics.schemas import (
     TopicOverviewList,
     TopicOverviewRead,
     TopicRead,
+    TopicThesisRead,
     TopicUpdate,
 )
 from backend.platform.db import Database
@@ -65,6 +67,7 @@ from backend.shared.domain import (
     DegreeKind,
     DegreeLevel,
     RecordStatus,
+    RegistrarRejectionReason,
     ThesisModality,
     ThesisStatus,
     ThesisTopicStatus,
@@ -316,9 +319,43 @@ class TopicService:
                 else None
             ),
             last_interest_at=topic.last_interest_at,
+            thesis=self._topic_thesis(session, topic),
             version=topic.version,
             created_at=topic.created_at,
             updated_at=topic.updated_at,
+        )
+
+    def _topic_thesis(self, session: Session, topic: ThesisTopic) -> TopicThesisRead | None:
+        """Describe the thesis created from the topic, if any."""
+
+        thesis = theses_repository.latest_thesis_for_topic(session, topic.id)
+        if thesis is None:
+            return None
+        rejection = (
+            registrar_repository.latest_rejection_for_thesis(session, thesis.id)
+            if thesis.status == ThesisStatus.CANCELLED.value
+            else None
+        )
+        confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
+        return TopicThesisRead(
+            id=thesis.id,
+            student_name=theses_repository.student_name(session, thesis.student_id),
+            degree_codes=[row.code for row in theses_repository.thesis_degrees(session, thesis.id)],
+            status=ThesisStatus(thesis.status),
+            registrar_reference=thesis.registrar_reference,
+            registrar_confirmed_at=(
+                confirmation.applied_at or confirmation.created_at
+                if confirmation is not None
+                else None
+            ),
+            registrar_rejection_reason=(
+                RegistrarRejectionReason(rejection.rejection_reason)
+                if rejection is not None and rejection.rejection_reason is not None
+                else None
+            ),
+            registrar_rejected_at=(
+                rejection.applied_at or rejection.created_at if rejection is not None else None
+            ),
         )
 
     def _validate_degrees(

@@ -830,6 +830,7 @@ code { font-family: var(--mono); font-size: .9em; }
 .role-tag { display: inline-flex; align-items: center; min-height: var(--table-chip-height); max-width: 100%; padding: 0 var(--pad-chip); border: 1px solid var(--chip-line); border-radius: 4px; background: var(--surface); color: var(--ink-3); font-size: var(--type-table-chip); font-weight: var(--weight-label); line-height: 1.15; }
 .role-tag-baseline { border-color: var(--line-strong); background: var(--surface); }
 .role-tag-optional { border-color: #8bb8d8; background: var(--accent-soft); color: var(--accent-strong); }
+.role-tag.is-readonly { border-style: dashed; background: var(--surface-2, var(--surface)); color: var(--muted); }
 .action-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 
 .role-editor { display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }

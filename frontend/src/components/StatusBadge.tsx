@@ -36,8 +36,14 @@ function tone(status: string): string {
   return "status-badge-neutral";
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({
+  status,
+  label,
+}: {
+  status: string;
+  label?: string;
+}) {
   const { t } = useI18n();
-  const label = t(`status.${status}` as TranslationKey);
-  return <span className={`status-badge ${tone(status)}`}>{label}</span>;
+  const text = label ?? t(`status.${status}` as TranslationKey);
+  return <span className={`status-badge ${tone(status)}`}>{text}</span>;
 }

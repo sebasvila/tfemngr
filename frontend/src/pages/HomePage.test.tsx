@@ -312,6 +312,9 @@ describe("action-first home", () => {
           offset: 0,
         });
       }
+      if (url.pathname === "/api/v1/tfe-overview/theses") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
       if (url.pathname === "/api/v1/confidentiality-requests") {
         return jsonResponse({
           items: [

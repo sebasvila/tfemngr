@@ -1379,18 +1379,152 @@ describe("thesis agreement screen", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Theses in progress" }),
+      await screen.findByRole("heading", { level: 1, name: "My theses" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { level: 2, name: "Latest updated theses" }),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
-        name: "Theses in progress",
+        name: "My theses",
       }),
     ).toHaveAttribute("href", "/theses-in-progress");
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(screen.getByText("student@example.com")).toBeInTheDocument();
     expect(requestedScope).toBe("MINE");
+  });
+});
+
+describe("teacher topic tabs", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+  const assignedTopic = {
+    ...topic,
+    id: "topic-2",
+    title: "Predictive maintenance",
+    status: "ASSIGNED",
+    thesis: {
+      id: "thesis-2",
+      student_name: "Ada Student",
+      degree_codes: ["GINF"],
+      status: "INSCRIBED",
+      registrar_reference: "REG-7",
+      registrar_confirmed_at: "2026-11-06T10:00:00Z",
+      registrar_rejection_reason: null,
+      registrar_rejected_at: null,
+    },
+  };
+
+  function topicsFetch(items: unknown[]) {
+    return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topics/form-options" && request.method === "GET") {
+        return jsonResponse(topicFormOptions);
+      }
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items, total: items.length, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+  }
+
+  it("separates assigned offers from the offers tab", async () => {
+    vi.stubGlobal("fetch", topicsFetch([topic, assignedTopic]));
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
+
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.queryByText("Predictive maintenance")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Assigned/ }));
+
+    expect(await screen.findByText("Predictive maintenance")).toBeInTheDocument();
+    expect(screen.getByText("Ada Student")).toBeInTheDocument();
+    expect(screen.getByText("Inscribed")).toBeInTheDocument();
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-2",
+    );
+  });
+
+  it("prefills the new-offer form from an inscribed offer without creating it", async () => {
+    let created = false;
+    const fetchMock = topicsFetch([assignedTopic]);
+    const base = fetchMock.getMockImplementation();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = requestOf(input, init);
+        const path = new URL(request.url).pathname;
+        if (path === "/api/v1/topics" && request.method === "POST") {
+          created = true;
+          return jsonResponse(topic, 201);
+        }
+        return base!(input, init);
+      }),
+    );
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
+
+    await screen.findByRole("heading", { level: 1, name: "My topics" });
+    fireEvent.click(screen.getByRole("tab", { name: /Assigned/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reuse as new offer" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Create topic" });
+    expect(
+      within(dialog).getByRole("textbox", { name: /Title/ }),
+    ).toHaveValue("Predictive maintenance");
+    expect(created).toBe(false);
+  });
+
+  it("marks a co-advised thesis as read-only", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/tfe-overview/theses") {
+        return jsonResponse({
+          items: [
+            {
+              id: "thesis-3",
+              title: "Urban mobility",
+              student_name: "Eli Student",
+              student_email: "eli@example.com",
+              degree_codes: ["DDST"],
+              status: "INSCRIBED",
+              modality: "A",
+              your_role: "CO_ADVISOR",
+              supervisors: [],
+              registrar_reference: "REG-9",
+              registrar_confirmed_at: "2026-11-06T10:00:00Z",
+              confidentiality_status: null,
+              embargo_months: null,
+              updated_at: "2026-11-06T10:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <App router={createMemoryRouter(routes, { initialEntries: ["/theses-in-progress"] })} />,
+    );
+
+    expect(await screen.findByText("Co-advisor")).toBeInTheDocument();
+    expect(screen.getByText("Co-advisor view — read only")).toBeInTheDocument();
+    expect(screen.getByText("1 as co-advisor, read only")).toBeInTheDocument();
   });
 });

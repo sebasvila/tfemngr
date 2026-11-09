@@ -11,6 +11,7 @@ from backend.shared.domain import (
     ConfidentialityStatus,
     DegreeKind,
     DegreeLevel,
+    RegistrarRejectionReason,
     ThesisModality,
     ThesisStatus,
     ThesisTopicStatus,
@@ -94,6 +95,19 @@ class TopicUpdate(BaseModel):
         return self
 
 
+class TopicThesisRead(BaseModel):
+    """The thesis created from a topic, as the teacher's assigned rows need it."""
+
+    id: str
+    student_name: str
+    degree_codes: list[str]
+    status: ThesisStatus
+    registrar_reference: str | None
+    registrar_confirmed_at: datetime | None
+    registrar_rejection_reason: RegistrarRejectionReason | None = None
+    registrar_rejected_at: datetime | None = None
+
+
 class TopicRead(BaseModel):
     id: str
     owner_teacher_id: str
@@ -110,6 +124,7 @@ class TopicRead(BaseModel):
     external_advisor: TopicExternalAdvisorRead | None
     confidentiality: ConfidentialityRead | None
     last_interest_at: datetime | None
+    thesis: TopicThesisRead | None = None
     version: int
     created_at: datetime
     updated_at: datetime

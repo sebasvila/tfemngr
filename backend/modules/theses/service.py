@@ -52,6 +52,7 @@ from backend.modules.theses.schemas import (
     ThesisRead,
     ThesisRegistrarRejectionRead,
     ThesisSupervisorRead,
+    ThesisYourRoleRead,
     TopicRequestList,
     TopicRequestRead,
 )
@@ -114,6 +115,27 @@ def _approver_teacher_id(session: Session, thesis_id: str) -> str | None:
         )
     )
     return link.teacher_id if link is not None else None
+
+
+_AGREEMENT_ROLES = {ThesisSupervisorRole.ADVISOR, ThesisSupervisorRole.TUTOR}
+
+
+def _your_role(
+    session: Session,
+    thesis: Thesis,
+    person_id: str,
+) -> ThesisYourRoleRead | None:
+    """Describe how the signed-in person supervises this thesis, if they do."""
+
+    teacher = session.scalar(select(Teacher).where(Teacher.person_id == person_id))
+    if teacher is None:
+        return None
+    for link in repository.thesis_supervisors(session, thesis.id):
+        if link.teacher_id != teacher.id:
+            continue
+        role = ThesisSupervisorRole(link.role)
+        return ThesisYourRoleRead(role=role, can_act=role in _AGREEMENT_ROLES)
+    return None
 
 
 def _degree_credits(session: Session, degree: Degree) -> int:
@@ -188,7 +210,7 @@ class ThesisService:
             updated_at=request.updated_at,
         )
 
-    def _thesis_read(self, session: Session, thesis: Thesis) -> ThesisRead:
+    def _thesis_read(self, session: Session, thesis: Thesis, person_id: str) -> ThesisRead:
         supervisors: list[ThesisSupervisorRead] = []
         for link in repository.thesis_supervisors(session, thesis.id):
             if link.teacher_id is not None:
@@ -222,6 +244,7 @@ class ThesisService:
         rejection = registrar_repository.latest_rejection_for_thesis(session, thesis.id)
         confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
         return ThesisRead(
+            your_role=_your_role(session, thesis, person_id),
             id=thesis.id,
             student_id=thesis.student_id,
             student_person_id=student.person_id if student is not None else "",
@@ -569,7 +592,7 @@ class ThesisService:
                         request_id=context.request_id,
                         exclude_person_id=actor.user.person_id,
                     )
-                return self._thesis_read(session, thesis)
+                return self._thesis_read(session, thesis, actor.user.person_id)
         except IntegrityError as exc:
             raise _conflict("The request could not be accepted.") from exc
 
@@ -1027,7 +1050,7 @@ class ThesisService:
                     ),
                 },
             )
-            return self._thesis_read(session, thesis)
+            return self._thesis_read(session, thesis, actor.user.person_id)
 
     def withdraw_agreement(
         self,
@@ -1107,7 +1130,7 @@ class ThesisService:
                 ip_address=context.ip_address,
                 after={"thesis_id": thesis.id, "role": "student"},
             )
-            return self._thesis_read(session, thesis)
+            return self._thesis_read(session, thesis, actor.user.person_id)
 
     def get_thesis(self, actor: Actor, thesis_id: str) -> ThesisRead:
         self._require(actor, Permission.THESIS_READ)
@@ -1138,7 +1161,7 @@ class ThesisService:
                             raise _forbidden("You cannot read this thesis.")
                     elif student is None or thesis.student_id != student.id:
                         raise _forbidden("You cannot read this thesis.")
-            return self._thesis_read(session, thesis)
+            return self._thesis_read(session, thesis, actor.user.person_id)
 
     def get_my_thesis(self, actor: Actor) -> ThesisRead | None:
         """Return the active student's current thesis, including a rejected tombstone."""
@@ -1151,7 +1174,7 @@ class ThesisService:
             thesis = repository.current_thesis_for_student(session, student.id)
             if thesis is None:
                 return None
-            return self._thesis_read(session, thesis)
+            return self._thesis_read(session, thesis, actor.user.person_id)
 
     def list_overview(
         self,
@@ -1172,10 +1195,10 @@ class ThesisService:
         teacher_id: str | None = None
         if scope is ThesisProgressScope.MINE:
             with self.database.read_session() as session:
-                teacher = session.scalar(
+                caller = session.scalar(
                     select(Teacher).where(Teacher.person_id == actor.user.person_id)
                 )
-            teacher_id = teacher.id if teacher is not None else None
+            teacher_id = caller.id if caller is not None else None
             if teacher_id is None and not elevated:
                 raise _forbidden("An active Teacher profile is required.")
         with self.database.read_session() as session:
@@ -1223,6 +1246,14 @@ class ThesisService:
                     if topic is not None
                     else None
                 )
+                own_role = next(
+                    (
+                        ThesisSupervisorRole(link.role)
+                        for link in repository.thesis_supervisors(session, thesis.id)
+                        if teacher_id is not None and link.teacher_id == teacher_id
+                    ),
+                    None,
+                )
                 items.append(
                     ThesisOverviewRead(
                         id=thesis.id,
@@ -1234,6 +1265,7 @@ class ThesisService:
                         ],
                         status=ThesisStatus(thesis.status),
                         modality=ThesisModality(thesis.modality),
+                        your_role=own_role,
                         supervisors=supervisors,
                         registrar_reference=thesis.registrar_reference,
                         registrar_confirmed_at=(

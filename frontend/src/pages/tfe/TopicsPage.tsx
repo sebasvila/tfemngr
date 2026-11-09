@@ -71,22 +71,41 @@ function topicToForm(topic: Topic): TopicFormState {
   };
 }
 
+type TopicDraft =
+  | { kind: "new" }
+  | { kind: "edit"; topic: Topic }
+  | { kind: "prefill"; topic: Topic };
+
+function copyToForm(topic: Topic): TopicFormState {
+  const base = topicToForm(topic);
+  return {
+    ...base,
+    coadvisor_teacher_id: topic.coadvisor?.teacher_id ?? "",
+    coadvisor_external_person_id: topic.coadvisor?.external_person_id ?? "",
+    external_advisor_id: topic.external_advisor?.external_person_id ?? "",
+  };
+}
+
+function initialFormState(draft: TopicDraft, options: TopicFormOptions): TopicFormState {
+  if (draft.kind === "new") return emptyTopicForm(options);
+  if (draft.kind === "edit") return topicToForm(draft.topic);
+  return copyToForm(draft.topic);
+}
+
 function TopicFormDrawer({
-  topic,
+  draft,
   options,
   onClose,
   onSaved,
 }: {
-  topic: Topic | null;
+  draft: TopicDraft;
   options: TopicFormOptions;
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
   useDrawerDismiss(onClose);
-  const [values, setValues] = useState<TopicFormState>(() =>
-    topic ? topicToForm(topic) : emptyTopicForm(options),
-  );
+  const [values, setValues] = useState<TopicFormState>(() => initialFormState(draft, options));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -136,11 +155,11 @@ function TopicFormDrawer({
         external_advisor_id:
           values.modality === "B" ? values.external_advisor_id || null : null,
       };
-      if (topic) {
+      if (draft.kind === "edit") {
         await unwrap(
           await api.PATCH("/api/v1/topics/{topic_id}", {
-            params: { path: { topic_id: topic.id } },
-            body: { ...body, version: topic.version },
+            params: { path: { topic_id: draft.topic.id } },
+            body: { ...body, version: draft.topic.version },
           }),
         );
       } else {
@@ -162,7 +181,7 @@ function TopicFormDrawer({
         <header className="drawer-head">
           <div>
             <h2 id="topic-form-title">
-              {topic ? t("tfe.form.editTitle") : t("tfe.form.createTitle")}
+              {draft.kind === "edit" ? t("tfe.form.editTitle") : t("tfe.form.createTitle")}
             </h2>
             <p>{t("tfe.form.description")}</p>
           </div>
@@ -321,7 +340,7 @@ function TopicFormDrawer({
               {t("common.cancel")}
             </button>
             <button className="button" type="submit" disabled={busy || values.degree_ids.length === 0}>
-              {busy ? t("common.saving") : topic ? t("common.save") : t("tfe.form.create")}
+              {busy ? t("common.saving") : draft.kind === "edit" ? t("common.save") : t("tfe.form.create")}
             </button>
           </footer>
         </form>
@@ -526,7 +545,8 @@ function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void 
 function TeacherTopics() {
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
-  const [editing, setEditing] = useState<Topic | null | undefined>(undefined);
+  const [tab, setTab] = useState<"offers" | "assigned">("offers");
+  const [draft, setDraft] = useState<TopicDraft | undefined>(undefined);
   const [confidentialityTopic, setConfidentialityTopic] = useState<Topic | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -547,6 +567,8 @@ function TeacherTopics() {
   });
   const topics = topicsQuery.data?.items ?? [];
   const options = optionsQuery.data;
+  const assignedTopics = topics.filter((topic) => topic.status === "ASSIGNED");
+  const offers = topics.filter((topic) => topic.status !== "ASSIGNED");
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["tfe"] });
@@ -574,6 +596,45 @@ function TeacherTopics() {
     }
   }
 
+  function reuse(topic: Topic) {
+    setError(null);
+    setNotice(t("tfe.topic.reused"));
+    setDraft({ kind: "prefill", topic });
+  }
+
+  function thesisStage(topic: Topic) {
+    const thesis = topic.thesis;
+    if (!thesis) return null;
+    if (thesis.status === "CANCELLED") {
+      return (
+        <>
+          <StatusBadge status="CANCELLED" />
+          {thesis.registrar_rejection_reason ? (
+            <span className="cell-subtitle">
+              {t(
+                `tfe.registrar.reason.${thesis.registrar_rejection_reason}` as never,
+              )}
+            </span>
+          ) : null}
+        </>
+      );
+    }
+    const stageLabel = {
+      DRAFT: "tfe.topic.stageDraft",
+      AGREED: "tfe.topic.stagePending",
+      PENDING_REGISTRAR_INSCRIPTION: "tfe.topic.stagePending",
+      INSCRIBED: "tfe.topic.stageInscribed",
+      REGISTRAR_INSCRIPTION_REJECTED: "tfe.topic.stagePending",
+      CANCELLED: "tfe.topic.stageCancelled",
+    }[thesis.status];
+    return (
+      <StatusBadge
+        status={thesis.status}
+        label={stageLabel ? t(stageLabel as never) : undefined}
+      />
+    );
+  }
+
   return (
     <div className="page-stack">
       <section className="panel">
@@ -588,135 +649,239 @@ function TeacherTopics() {
               className="button"
               type="button"
               disabled={!options}
-              onClick={() => setEditing(null)}
+              onClick={() => setDraft({ kind: "new" })}
             >
               {t("tfe.teacher.create")}
             </button>
           </div>
         </div>
+        <div className="tab-row" role="tablist" aria-label={t("tfe.teacher.tabsLabel")}>
+          <button
+            className={`tab-link${tab === "offers" ? " is-active" : ""}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === "offers"}
+            onClick={() => setTab("offers")}
+          >
+            {t("tfe.topic.tabOffers")}{" "}
+            <span className="muted">{t("tfe.topic.offersCount", { count: offers.length })}</span>
+          </button>
+          <button
+            className={`tab-link${tab === "assigned" ? " is-active" : ""}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === "assigned"}
+            onClick={() => setTab("assigned")}
+          >
+            {t("tfe.topic.tabAssigned")}{" "}
+            <span className="muted">
+              {t("tfe.topic.assignedCount", { count: assignedTopics.length })}
+            </span>
+          </button>
+        </div>
         {error ? <ProblemAlert error={error} message={t("tfe.actionFailed")} /> : null}
         {topicsQuery.isError ? <ProblemAlert error={topicsQuery.error} /> : null}
         {notice ? <p className="form-success">{notice}</p> : null}
         {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
-        {!topicsQuery.isPending && topics.length === 0 ? (
-          <p className="empty-state">{t("tfe.teacher.empty")}</p>
-        ) : null}
-        {topics.length > 0 ? (
-          <ResourceTable
-            headers={[
-              t("tfe.column.topic"),
-              t("tfe.column.modality"),
-              t("tfe.column.degrees"),
-              t("tfe.column.status"),
-              t("tfe.column.confidentiality"),
-              t("common.actions"),
-            ]}
-          >
-            {topics.map((topic) => {
-              const isOwner = options?.current_teacher_id === topic.owner_teacher_id;
-              const confidentiality = topic.confidentiality?.status;
-              const canOpen =
-                isOwner && topic.status === "DRAFT" && confidentiality !== "PENDING";
-              const canRequestConfidentiality =
-                isOwner &&
-                topic.status === "DRAFT" &&
-                confidentiality !== "PENDING" &&
-                confidentiality !== "APPROVED";
-              return (
-                <tr key={topic.id}>
-                  <td data-label={t("tfe.column.topic")}>
-                    <strong>{topic.title}</strong>
-                    <TopicSupervisors topic={topic} />
-                    {!isOwner ? (
-                      <span className="cell-subtitle">{t("tfe.teacher.readOnly")}</span>
-                    ) : null}
-                    {topic.last_interest_at ? (
-                      <span className="cell-subtitle">
-                        {t("tfe.topic.lastInterest", {
-                          date: formatSchoolDateTime(topic.last_interest_at, locale),
-                        })}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td data-label={t("tfe.column.modality")}>{t(`tfe.modality.${topic.modality}` as never)}</td>
-                  <td data-label={t("tfe.column.degrees")}>
-                    {topic.degrees.map((degree) => degree.code).join(" · ")}
-                  </td>
-                  <td data-label={t("tfe.column.status")}>
-                    <StatusBadge status={topic.status} />
-                  </td>
-                  <td data-label={t("tfe.column.confidentiality")}>
-                    <ConfidentialityBadge
-                      status={topic.confidentiality?.status ?? null}
-                      months={topic.confidentiality?.window_months ?? null}
-                    />
-                  </td>
-                  <td data-label={t("common.actions")}>
-                    <div className="row-actions">
-                      {isOwner && topic.status === "DRAFT" ? (
-                        <>
-                          <button
-                            className="button button-small button-secondary"
-                            type="button"
-                            onClick={() => setEditing(topic)}
-                          >
-                            {t("tfe.action.edit")}
-                          </button>
-                          {canOpen ? (
+
+        {tab === "offers" ? (
+          <>
+            {!topicsQuery.isPending && offers.length === 0 ? (
+              <p className="empty-state">{t("tfe.teacher.empty")}</p>
+            ) : null}
+            {offers.length > 0 ? (
+              <ResourceTable
+                headers={[
+                  t("tfe.column.topic"),
+                  t("tfe.column.modality"),
+                  t("tfe.column.degrees"),
+                  t("tfe.column.status"),
+                  t("tfe.column.confidentiality"),
+                  t("common.actions"),
+                ]}
+              >
+                {offers.map((topic) => {
+                  const isOwner = options?.current_teacher_id === topic.owner_teacher_id;
+                  const confidentiality = topic.confidentiality?.status;
+                  const canOpen =
+                    isOwner && topic.status === "DRAFT" && confidentiality !== "PENDING";
+                  const canRequestConfidentiality =
+                    isOwner &&
+                    topic.status === "DRAFT" &&
+                    confidentiality !== "PENDING" &&
+                    confidentiality !== "APPROVED";
+                  return (
+                    <tr key={topic.id}>
+                      <td data-label={t("tfe.column.topic")}>
+                        <strong>{topic.title}</strong>
+                        <TopicSupervisors topic={topic} />
+                        {!isOwner ? (
+                          <span className="cell-subtitle">{t("tfe.teacher.readOnly")}</span>
+                        ) : null}
+                        {topic.last_interest_at ? (
+                          <span className="cell-subtitle">
+                            {t("tfe.topic.lastInterest", {
+                              date: formatSchoolDateTime(topic.last_interest_at, locale),
+                            })}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td data-label={t("tfe.column.modality")}>
+                        {t(`tfe.modality.${topic.modality}` as never)}
+                      </td>
+                      <td data-label={t("tfe.column.degrees")}>
+                        {topic.degrees.map((degree) => degree.code).join(" · ")}
+                      </td>
+                      <td data-label={t("tfe.column.status")}>
+                        <StatusBadge status={topic.status} />
+                      </td>
+                      <td data-label={t("tfe.column.confidentiality")}>
+                        <ConfidentialityBadge
+                          status={topic.confidentiality?.status ?? null}
+                          months={topic.confidentiality?.window_months ?? null}
+                        />
+                      </td>
+                      <td data-label={t("common.actions")}>
+                        <div className="row-actions">
+                          {isOwner && topic.status === "DRAFT" ? (
+                            <>
+                              <button
+                                className="button button-small button-secondary"
+                                type="button"
+                                onClick={() => setDraft({ kind: "edit", topic })}
+                              >
+                                {t("tfe.action.edit")}
+                              </button>
+                              {canOpen ? (
+                                <button
+                                  className="button button-small"
+                                  type="button"
+                                  onClick={() => void runAction(topic, "open")}
+                                  disabled={busyId === topic.id}
+                                >
+                                  {t("tfe.action.open")}
+                                </button>
+                              ) : null}
+                              {canRequestConfidentiality ? (
+                                <button
+                                  className="button button-small button-secondary"
+                                  type="button"
+                                  onClick={() => setConfidentialityTopic(topic)}
+                                >
+                                  {t("tfe.action.confidentiality")}
+                                </button>
+                              ) : null}
+                            </>
+                          ) : null}
+                          {isOwner && topic.status === "OPEN" ? (
+                            <button
+                              className="button button-small button-danger"
+                              type="button"
+                              onClick={() => void runAction(topic, "disable")}
+                              disabled={busyId === topic.id}
+                            >
+                              {t("tfe.action.disable")}
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </ResourceTable>
+            ) : null}
+            {offers.length > 0 ? (
+              <p className="panel-note-copy">{t("tfe.topic.assignedHint")}</p>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <p className="panel-note-copy">{t("tfe.topic.assignedLede")}</p>
+            {!topicsQuery.isPending && assignedTopics.length === 0 ? (
+              <p className="empty-state">{t("tfe.topic.assignedEmpty")}</p>
+            ) : null}
+            {assignedTopics.length > 0 ? (
+              <ResourceTable
+                headers={[
+                  t("tfe.column.topic"),
+                  t("tfe.topic.assignedStudent"),
+                  t("tfe.topic.stage"),
+                  t("common.actions"),
+                ]}
+              >
+                {assignedTopics.map((topic) => {
+                  const thesis = topic.thesis;
+                  const owned = options?.current_teacher_id === topic.owner_teacher_id;
+                  return (
+                    <tr key={topic.id}>
+                      <td data-label={t("tfe.column.topic")}>
+                        <strong>{topic.title}</strong>
+                        <span className="cell-subtitle">
+                          {topic.degrees.map((degree) => degree.code).join(" · ")}
+                        </span>
+                      </td>
+                      <td data-label={t("tfe.topic.assignedStudent")}>
+                        {thesis?.student_name ?? <span className="muted">—</span>}
+                      </td>
+                      <td data-label={t("tfe.topic.stage")}>
+                        {thesisStage(topic) ?? <span className="muted">—</span>}
+                      </td>
+                      <td data-label={t("common.actions")}>
+                        <div className="row-actions">
+                          {thesis ? (
+                            <Link
+                              className="button button-small button-secondary"
+                              to={`/theses/${thesis.id}`}
+                            >
+                              {thesis.status === "CANCELLED"
+                                ? t("tfe.requests.viewRejectedThesis")
+                                : t("tfe.topic.openThesis")}
+                            </Link>
+                          ) : null}
+                          {owned ? (
+                            <Link
+                              className="button button-small button-secondary"
+                              to={`/requests?topic=${topic.id}`}
+                            >
+                              {t("tfe.topic.requests")}
+                            </Link>
+                          ) : null}
+                          {owned &&
+                          (thesis?.status === "INSCRIBED" || thesis?.status === "CANCELLED") ? (
                             <button
                               className="button button-small"
                               type="button"
-                              onClick={() => void runAction(topic, "open")}
-                              disabled={busyId === topic.id}
+                              disabled={!options}
+                              onClick={() => reuse(topic)}
                             >
-                              {t("tfe.action.open")}
+                              {t("tfe.topic.reuse")}
                             </button>
                           ) : null}
-                          {canRequestConfidentiality ? (
-                            <button
-                              className="button button-small button-secondary"
-                              type="button"
-                              onClick={() => setConfidentialityTopic(topic)}
-                            >
-                              {t("tfe.action.confidentiality")}
-                            </button>
-                          ) : null}
-                        </>
-                      ) : null}
-                      {isOwner && topic.status === "OPEN" ? (
-                        <button
-                          className="button button-small button-danger"
-                          type="button"
-                          onClick={() => void runAction(topic, "disable")}
-                          disabled={busyId === topic.id}
-                        >
-                          {t("tfe.action.disable")}
-                        </button>
-                      ) : null}
-                      {isOwner && topic.status === "ASSIGNED" ? (
-                        <span className="muted">{t("tfe.topic.assigned")}</span>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </ResourceTable>
-        ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </ResourceTable>
+            ) : null}
+          </>
+        )}
       </section>
-      {editing !== undefined && options ? (
+      {draft !== undefined && options ? (
         <TopicFormDrawer
-          key={editing?.id ?? "new-topic"}
-          topic={editing}
+          key={draft.kind === "edit" ? draft.topic.id : "new-topic"}
+          draft={draft}
           options={options}
-          onClose={() => setEditing(undefined)}
+          onClose={() => setDraft(undefined)}
           onSaved={refresh}
         />
       ) : null}
       {confidentialityTopic ? (
         <ConfidentialityDrawer
           topic={confidentialityTopic}
-          onClose={() => setConfidentialityTopic(null)}
+          onClose={() => {
+            setConfidentialityTopic(null);
+          }}
           onSaved={refresh}
         />
       ) : null}

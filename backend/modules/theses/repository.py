@@ -165,6 +165,20 @@ def assigned_other_closed_requests_for_topic(
     )
 
 
+def latest_thesis_for_topic(
+    session: Session,
+    topic_id: str,
+) -> Thesis | None:
+    """Return the topic's most recent thesis, including cancelled tombstones."""
+
+    return session.scalar(
+        select(Thesis)
+        .where(Thesis.source_topic_id == topic_id)
+        .order_by(Thesis.created_at.desc(), Thesis.id.desc())
+        .limit(1)
+    )
+
+
 def accepted_request_for_topic(
     session: Session,
     topic_id: str,
@@ -193,8 +207,6 @@ def accepted_request_for_topic_any_student(
 
 def thesis_ids_for_teacher(session: Session, teacher_id: str) -> list[str]:
     """Theses where the teacher is the topic owner or a supervisor of any role."""
-
-    from backend.modules.topics.models import ThesisTopic
 
     supervised = select(ThesisSupervisor.thesis_id).where(ThesisSupervisor.teacher_id == teacher_id)
     owned_topics = select(ThesisTopic.id).where(ThesisTopic.owner_teacher_id == teacher_id)

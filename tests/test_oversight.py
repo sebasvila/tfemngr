@@ -297,6 +297,7 @@ def test_teacher_overview_and_contact_emails(
         assert thesis_items[0]["student_name"] == "oversight.student User"
         assert thesis_items[0]["degree_codes"] == ["OV-DEG"]
         assert thesis_items[0]["supervisors"][0]["role"] == "ADVISOR"
+        assert thesis_items[0]["your_role"] is None
 
     student_client = TestClient(admin.app)
     with student_client:

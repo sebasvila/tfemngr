@@ -5394,6 +5394,16 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "your_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisSupervisorRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5585,6 +5595,16 @@
           "version": {
             "title": "Version",
             "type": "integer"
+          },
+          "your_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisYourRoleRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5746,6 +5766,24 @@
         ],
         "title": "ThesisTopicStatus",
         "type": "string"
+      },
+      "ThesisYourRoleRead": {
+        "description": "The signed-in teacher's supervisory relation to the thesis.",
+        "properties": {
+          "can_act": {
+            "title": "Can Act",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ThesisSupervisorRole"
+          }
+        },
+        "required": [
+          "role",
+          "can_act"
+        ],
+        "title": "ThesisYourRoleRead",
+        "type": "object"
       },
       "TokenIssueResponse": {
         "properties": {
@@ -6429,6 +6467,16 @@
           "status": {
             "$ref": "#/components/schemas/ThesisTopicStatus"
           },
+          "thesis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicThesisRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -6625,6 +6673,84 @@
         ],
         "title": "TopicRequestStatus",
         "type": "string"
+      },
+      "TopicThesisRead": {
+        "description": "The thesis created from a topic, as the teacher's assigned rows need it.",
+        "properties": {
+          "degree_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Degree Codes",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "registrar_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registrar Confirmed At"
+          },
+          "registrar_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registrar Reference"
+          },
+          "registrar_rejected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registrar Rejected At"
+          },
+          "registrar_rejection_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrarRejectionReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ThesisStatus"
+          },
+          "student_name": {
+            "title": "Student Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "student_name",
+          "degree_codes",
+          "status",
+          "registrar_reference",
+          "registrar_confirmed_at"
+        ],
+        "title": "TopicThesisRead",
+        "type": "object"
       },
       "TopicUpdate": {
         "properties": {

@@ -16,6 +16,7 @@ type TopicOverview = components["schemas"]["TopicOverviewRead"];
 type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
 
 const THESIS_OVERVIEW_ROLES = ["VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"];
+const THESIS_OVERVIEW_SCOPE = "ALL" as const;
 
 export function OverviewPage() {
   const { session } = useAuth();
@@ -39,7 +40,7 @@ export function OverviewPage() {
     queryFn: async () =>
       unwrap(
         await api.GET("/api/v1/tfe-overview/theses", {
-          params: { query: { limit: 100, offset: 0 } },
+          params: { query: { scope: THESIS_OVERVIEW_SCOPE, limit: 100, offset: 0 } },
         }),
       ),
   });

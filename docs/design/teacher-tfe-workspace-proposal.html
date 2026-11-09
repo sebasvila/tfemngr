@@ -179,6 +179,8 @@
       .thesis-row .t-title { color: var(--ink); font-weight: 700; font-size: 12px; }
       .thesis-row .since { color: var(--muted); font-size: 10px; }
       .portfolio-group.is-quiet .thesis-row { background: transparent; }
+      .role { display: inline-flex; padding: 1px 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+      .role-mine { border-color: #b9d8c3; background: var(--ok-soft); color: var(--ok); }
 
       /* Home tasks */
       .task-list { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
@@ -249,25 +251,34 @@
           <aside class="hero-note">
             <strong>Decision this proposal asks for</strong>
             <p>
-              <strong>My topics</strong> splits into two groups: <strong>Active offers</strong>
-              (draft, in approval, open) and <strong>Assigned</strong> (topic assigned, whatever
-              the thesis stage). <em>Past</em> is not a group: it is the <em>Inscribed</em>
-              stage shown inside Assigned.
+              <strong>My topics</strong> has two tabs: <strong>Offers</strong> (draft, in
+              approval, open) and <strong>Assigned</strong> (topic assigned, whatever the thesis
+              stage). Assigned topics never appear on the offers page. <em>Past</em> is not a
+              group: it is the <em>Inscribed</em> stage shown inside the Assigned tab.
             </p>
           </aside>
           <aside class="hero-note" style="border-left-color: var(--ok)">
             <strong>Already agreed in discussion</strong>
             <p>
-              Two groups only. The boundary is <em>offerable vs. no longer offerable</em>, the
-              grouping is <em>derived</em> from the topic status, and a failed assignment sends
-              the topic back to Active offers with no manual step.
+              Option A: two tabs on one page. History stays with the assigned topic, so the
+              portfolio shows only live theses. A cancelled thesis leaves its topic in the
+              Assigned tab with a <em>Cancelled</em> stage, its rejection trace and the reuse
+              action. Co-advised theses appear in the portfolio read-only.
+            </p>
+          </aside>
+          <aside class="hero-note" style="border-left-color: var(--amber)">
+            <strong>Revision note · this version</strong>
+            <p>
+              Refined after review: the Assigned topic group became the second tab of My topics;
+              the cancelled section left the portfolio; co-advised theses and their read-only
+              role tag were added. Production code is unchanged.
             </p>
           </aside>
         </section>
 
         <div class="metrics" aria-label="Proposal summary">
           <div class="metric"><span>Teacher surfaces</span><strong>4</strong><small>my topics · request inbox · theses in progress · home</small></div>
-          <div class="metric"><span>Topic groups</span><strong>2</strong><small>active offers · assigned</small></div>
+          <div class="metric"><span>Topic tabs</span><strong>2</strong><small>offers · assigned</small></div>
           <div class="metric"><span>Inbox default</span><strong>Pending</strong><small>decided requests leave the queue</small></div>
           <div class="metric"><span>Portfolio order</span><strong>Ball</strong><small>who has to act, not last update</small></div>
         </div>
@@ -294,7 +305,8 @@
               </p>
               <ul>
                 <li>Live until the request is accepted.</li>
-                <li>Terminal once the thesis is inscribed.</li>
+                <li>Settles once the thesis is inscribed.</li>
+                <li>Also the home of its request history and thesis record.</li>
                 <li>Reused as a new offer, never reopened.</li>
               </ul>
             </article>
@@ -331,12 +343,13 @@
           <div class="section-head">
             <div>
               <p class="eyebrow">02 · My topics</p>
-              <h2>Active offers and assigned</h2>
+              <h2>Two tabs: offers and assigned</h2>
             </div>
             <p>
               The boundary is <em>offerable vs. no longer offerable</em>, which is exactly the
-              topic status. The assigned group is collapsed and never competes with live offers.
-              The thesis stage tells whether the assignment is still in flight or settled.
+              topic status. The offers tab is a work list; assigned topics leave it entirely and
+              live in a second, read-only tab that also carries their request history and the
+              reuse action.
             </p>
           </div>
 
@@ -345,6 +358,10 @@
               <div>
                 <h3>Teacher view · Les meves ofertes</h3>
                 <p>Catalan preview; production copy is localised.</p>
+              </div>
+              <div class="state-tabs" role="tablist" aria-label="Tabs">
+                <button type="button" role="tab" aria-selected="true" class="is-active" data-target="topics-offers">Ofertes</button>
+                <button type="button" role="tab" aria-selected="false" data-target="topics-assigned">Assignades</button>
               </div>
             </div>
             <div class="preview-body">
@@ -368,175 +385,219 @@
                     <span><strong>TFE</strong> / Les meves ofertes</span>
                     <span>Català</span>
                   </div>
-                  <div class="mini-page">
-                    <div class="page-head">
-                      <div>
-                        <h2>Les meves ofertes</h2>
-                        <p class="sub">12 ofertes actives · 5 assignades</p>
-                      </div>
-                      <div class="row-actions">
-                        <a class="button" href="#">Nova oferta</a>
-                      </div>
-                    </div>
 
-                    <div class="topic-group">
-                      <div class="group-head">
-                        <h3>Ofertes actives</h3>
-                        <span class="group-count">12 · 3 esborranys · 1 en aprovació</span>
+                  <div class="preview is-active" data-state="topics-offers">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>Les meves ofertes</h2>
+                          <p class="sub">12 ofertes · 3 esborranys · 1 en aprovació</p>
+                        </div>
+                        <div class="row-actions">
+                          <a class="button" href="#">Nova oferta</a>
+                        </div>
                       </div>
-                      <table class="topics">
-                        <thead>
-                          <tr>
-                            <th scope="col">Oferta</th>
-                            <th scope="col">Modalitat</th>
-                            <th scope="col">Titulacions</th>
-                            <th scope="col">Estat</th>
-                            <th scope="col">Interès</th>
-                            <th scope="col">Confidencialitat</th>
-                            <th scope="col" class="col-actions">Accions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td>
-                              <span class="title">Sistemes fiables en entorns industrials</span>
-                              <span class="cell-sub">Terry Teacher · Co Teacher (codirector)</span>
-                            </td>
-                            <td>A-Universitat</td>
-                            <td>GINF</td>
-                            <td><span class="status-badge status-ok">Publicada</span></td>
-                            <td><span class="interest"><span class="dot"></span>2 sol·licituds</span></td>
-                            <td><span class="muted">—</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <button class="button secondary" type="button">Desactivar</button>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <span class="title">Verificació formal de protocols</span>
-                              <span class="cell-sub">Terry Teacher</span>
-                            </td>
-                            <td>B-Entitat col·laboradora</td>
-                            <td>GINF · DDST</td>
-                            <td><span class="status-badge status-ok">Publicada</span></td>
-                            <td><span class="interest"><span class="dot"></span>1 sol·licitud</span></td>
-                            <td><span class="status-badge status-neutral">Confidencial · 24 mesos</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <button class="button secondary" type="button">Desactivar</button>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <span class="title">Supervisió de sistemes distribuïts</span>
-                              <span class="cell-sub">Terry Teacher</span>
-                            </td>
-                            <td>A-Universitat</td>
-                            <td>GINF</td>
-                            <td><span class="status-badge status-neutral">Esborrany</span></td>
-                            <td><span class="muted">No visible</span></td>
-                            <td><span class="muted">—</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <button class="button secondary" type="button">Editar</button>
-                                <button class="button" type="button">Publicar</button>
-                                <button class="button ghost" type="button">Confidencialitat</button>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <span class="title">Monitoratge d’assajos clínics</span>
-                              <span class="cell-sub">Terry Teacher</span>
-                            </td>
-                            <td>B-Entitat col·laboradora</td>
-                            <td>GINF</td>
-                            <td><span class="status-badge status-pending">En aprovació</span></td>
-                            <td><span class="muted">No visible</span></td>
-                            <td><span class="status-badge status-pending">Pendent</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <button class="button secondary" type="button">Editar</button>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
 
-                    <div class="topic-group">
-                      <div class="group-head">
-                        <h3>Assignades</h3>
-                        <button class="group-action" type="button"> Mostra 5 ▾</button>
+                      <div class="big-tabs" aria-hidden="true">
+                        <span class="active">Ofertes 12</span>
+                        <span>Assignades 5</span>
                       </div>
-                      <table class="topics">
-                        <thead>
-                          <tr>
-                            <th scope="col">Oferta</th>
-                            <th scope="col">Estudiant</th>
-                            <th scope="col">Etapa del treball</th>
-                            <th scope="col" class="col-actions">Accions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr class="assigned-group">
-                            <td><span class="title">Aprenentatge automàtic per a manteniment predictiu</span></td>
-                            <td>Ada Student<span class="cell-sub">GINF</span></td>
-                            <td><span class="status-badge status-pending">Acord · espera l’estudiant</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <a class="button secondary" href="#">Obrir el treball</a>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr class="assigned-group">
-                            <td><span class="title">Auditoria de seguretat d’una xarxa industrial</span></td>
-                            <td>Bea Student<span class="cell-sub">GINF · DDST</span></td>
-                            <td><span class="status-badge status-pending">Pendent d’inscripció</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <a class="button secondary" href="#">Obrir el treball</a>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr class="assigned-group">
-                            <td><span class="title">Optimització d’inventari amb restriccions</span></td>
-                            <td>Carles Student<span class="cell-sub">GINF</span></td>
-                            <td><span class="status-badge status-ok">Inscrit</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <a class="button secondary" href="#">Obrir el treball</a>
-                                <button class="button ghost" type="button">Reutilitzar com a oferta</button>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr class="assigned-group">
-                            <td><span class="title">Modelat de consum en plantes de tractament</span></td>
-                            <td>Dora Student<span class="cell-sub">GINF</span></td>
-                            <td><span class="status-badge status-ok">Inscrit</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <a class="button secondary" href="#">Obrir el treball</a>
-                                <button class="button ghost" type="button">Reutilitzar com a oferta</button>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr class="assigned-group">
-                            <td><span class="title">Anàlisi de dades de mobilitat urbana</span></td>
-                            <td>Eli Student<span class="cell-sub">DDST</span></td>
-                            <td><span class="status-badge status-ok">Inscrit</span></td>
-                            <td class="col-actions">
-                              <div class="row-actions">
-                                <a class="button secondary" href="#">Obrir el treball</a>
-                                <button class="button ghost" type="button">Reutilitzar com a oferta</button>
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+
+                      <div class="topic-group">
+                        <div class="group-head">
+                          <h3>Ofertes actives</h3>
+                          <span class="group-count">Ordenades per estat: obertes, esborranys, en aprovació</span>
+                        </div>
+                        <table class="topics">
+                          <thead>
+                            <tr>
+                              <th scope="col">Oferta</th>
+                              <th scope="col">Modalitat</th>
+                              <th scope="col">Titulacions</th>
+                              <th scope="col">Estat</th>
+                              <th scope="col">Interès</th>
+                              <th scope="col">Confidencialitat</th>
+                              <th scope="col" class="col-actions">Accions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>
+                                <span class="title">Sistemes fiables en entorns industrials</span>
+                                <span class="cell-sub">Terry Teacher · Co Teacher (codirector)</span>
+                              </td>
+                              <td>A-Universitat</td>
+                              <td>GINF</td>
+                              <td><span class="status-badge status-ok">Publicada</span></td>
+                              <td><span class="interest"><span class="dot"></span>2 sol·licituds</span></td>
+                              <td><span class="muted">—</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <button class="button secondary" type="button">Desactivar</button>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <span class="title">Verificació formal de protocols</span>
+                                <span class="cell-sub">Terry Teacher</span>
+                              </td>
+                              <td>B-Entitat col·laboradora</td>
+                              <td>GINF · DDST</td>
+                              <td><span class="status-badge status-ok">Publicada</span></td>
+                              <td><span class="interest"><span class="dot"></span>1 sol·licitud</span></td>
+                              <td><span class="status-badge status-neutral">Confidencial · 24 mesos</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <button class="button secondary" type="button">Desactivar</button>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <span class="title">Supervisió de sistemes distribuïts</span>
+                                <span class="cell-sub">Terry Teacher</span>
+                              </td>
+                              <td>A-Universitat</td>
+                              <td>GINF</td>
+                              <td><span class="status-badge status-neutral">Esborrany</span></td>
+                              <td><span class="muted">No visible</span></td>
+                              <td><span class="muted">—</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <button class="button secondary" type="button">Editar</button>
+                                  <button class="button" type="button">Publicar</button>
+                                  <button class="button ghost" type="button">Confidencialitat</button>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <span class="title">Monitoratge d’assajos clínics</span>
+                                <span class="cell-sub">Terry Teacher</span>
+                              </td>
+                              <td>B-Entitat col·laboradora</td>
+                              <td>GINF</td>
+                              <td><span class="status-badge status-pending">En aprovació</span></td>
+                              <td><span class="muted">No visible</span></td>
+                              <td><span class="status-badge status-pending">Pendent</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <button class="button secondary" type="button">Editar</button>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <p class="cell-sub" style="margin-top:10px">
+                        Les ofertes assignades no apareixen aquí: la seva escola, l’etapa del
+                        treball i l’historial de sol·licituds es troben a la pestanya
+                        <strong>Assignades</strong>.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="preview" data-state="topics-assigned">
+                    <div class="mini-page">
+                      <div class="page-head">
+                        <div>
+                          <h2>Les meves ofertes</h2>
+                          <p class="sub">5 ofertes assignades · només consulta</p>
+                        </div>
+                      </div>
+
+                      <div class="big-tabs" aria-hidden="true">
+                        <span>Ofertes 12</span>
+                        <span class="active">Assignades 5</span>
+                      </div>
+
+                      <div class="topic-group">
+                        <div class="group-head">
+                          <h3>Assignades</h3>
+                          <span class="group-count">Només consulta · l’acció és al treball</span>
+                        </div>
+                        <table class="topics">
+                          <thead>
+                            <tr>
+                              <th scope="col">Oferta</th>
+                              <th scope="col">Estudiant</th>
+                              <th scope="col">Etapa del treball</th>
+                              <th scope="col" class="col-actions">Accions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr class="assigned-group">
+                              <td><span class="title">Aprenentatge automàtic per a manteniment predictiu</span></td>
+                              <td>Ada Student<span class="cell-sub">GINF</span></td>
+                              <td><span class="status-badge status-pending">Acord · espera l’estudiant</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <a class="button secondary" href="#">Obrir el treball</a>
+                                  <button class="button ghost" type="button">Sol·licituds</button>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr class="assigned-group">
+                              <td><span class="title">Auditoria de seguretat d’una xarxa industrial</span></td>
+                              <td>Bea Student<span class="cell-sub">GINF · DDST</span></td>
+                              <td><span class="status-badge status-pending">Pendent d’inscripció</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <a class="button secondary" href="#">Obrir el treball</a>
+                                  <button class="button ghost" type="button">Sol·licituds</button>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr class="assigned-group">
+                              <td><span class="title">Optimització d’inventari amb restriccions</span></td>
+                              <td>Carles Student<span class="cell-sub">GINF</span></td>
+                              <td><span class="status-badge status-ok">Inscrit</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <a class="button secondary" href="#">Obrir el treball</a>
+                                  <button class="button ghost" type="button">Sol·licituds</button>
+                                  <button class="button ghost" type="button">Reutilitzar com a oferta</button>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr class="assigned-group">
+                              <td>
+                                <span class="title">Verificació formal de protocols</span>
+                                <span class="cell-sub">Traça: inscripció rebutjada · dades del treball no coincidents</span>
+                              </td>
+                              <td>Gina Student<span class="cell-sub">GINF</span></td>
+                              <td>
+                                <span class="status-badge status-danger">Cancel·lat</span>
+                                <span class="cell-sub">La Secretaria acadèmica va rebutjar la inscripció</span>
+                              </td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <a class="button secondary" href="#">Veure la traça</a>
+                                  <button class="button ghost" type="button">Sol·licituds</button>
+                                  <button class="button ghost" type="button">Reutilitzar com a oferta</button>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr class="assigned-group">
+                              <td><span class="title">Modelat de consum en plantes de tractament</span></td>
+                              <td>Dora Student<span class="cell-sub">GINF</span></td>
+                              <td><span class="status-badge status-ok">Inscrit</span></td>
+                              <td class="col-actions">
+                                <div class="row-actions">
+                                  <a class="button secondary" href="#">Obrir el treball</a>
+                                  <button class="button ghost" type="button">Sol·licituds</button>
+                                  <button class="button ghost" type="button">Reutilitzar com a oferta</button>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <p class="cell-sub" style="margin-top:10px">
+                        Aquí es conserva la memòria de l’oferta: estudiant, etapa del treball,
+                        sol·licituds decidides i, si escau, la traça de la Secretaria acadèmica.
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -545,12 +606,13 @@
           </div>
 
           <ul class="checks" style="margin-top:18px">
-            <li><span><strong>One boundary.</strong> The group is derived from the topic status: <code>DRAFT</code>, <code>CONFIDENTIALITY_APPROVAL</code>, <code>OPEN</code> vs. <code>ASSIGNED</code>. Nothing is stored and nothing needs a manual move.</span></li>
-            <li><span><strong>Past is a stage, not a group.</strong> An inscribed thesis shows <em>Inscrit</em> inside Assigned. There is no third section to scan.</span></li>
-            <li><span><strong>Reversible by design.</strong> A rejected draft returns the topic to <code>OPEN</code>; a Registrar rejection reopens it and reactivates the request; a degree cascade returns it to <code>DRAFT</code>. The row moves back to Active offers automatically.</span></li>
-            <li><span><strong>Assigned rows do not act as offers.</strong> No edit or publish actions. The thesis page is the place to act; the row is inventory plus a link.</span></li>
-            <li><span><strong>Reuse, never reopen.</strong> A topic is tied to one thesis. Reuse creates a new draft copy, the old topic stays with its thesis as history.</span></li>
-            <li><span><strong>The offer stage is in the row.</strong> Draft, agreement, pending inscription or inscribed. The topic badge is always <em>Assignada</em>, so it is not repeated.</span></li>
+            <li><span><strong>One boundary, two tabs.</strong> The tab is derived from the topic status: <code>DRAFT</code>, <code>CONFIDENTIALITY_APPROVAL</code>, <code>OPEN</code> on the offers tab; <code>ASSIGNED</code> on the assigned tab. Nothing is stored and nothing needs a manual move.</span></li>
+            <li><span><strong>Offers is a work list.</strong> No assigned row competes with an offer, and the offers tab keeps only what can be edited, published or disabled.</span></li>
+            <li><span><strong>Assigned is reference.</strong> Read-only rows: title, student, thesis stage, <em>Open thesis</em>, <em>Requests</em>. Reuse appears once the thesis is inscribed or cancelled.</span></li>
+            <li><span><strong>Past is a stage, not a tab.</strong> An inscribed thesis shows <em>Inscrit</em>; a cancelled one shows <em>Cancel·lat</em> with its reason line. Both stay on the assigned tab.</span></li>
+            <li><span><strong>History stays with the assigned topic.</strong> Decided requests and the Registrar trace live on the assigned tab, reachable from <em>Requests</em>. They leave the inbox and the portfolio.</span></li>
+            <li><span><strong>Reversible by design.</strong> A rejected draft returns the topic to <code>OPEN</code>; a Registrar rejection reopens it and reactivates the request; a degree cascade returns it to <code>DRAFT</code>. The topic moves back to the offers tab automatically.</span></li>
+            <li><span><strong>Reuse, never reopen.</strong> A topic is tied to one thesis. Reuse creates a new draft copy on the offers tab; the old topic stays with its thesis as history.</span></li>
           </ul>
         </section>
 
@@ -682,7 +744,7 @@
                       </div>
                       <div class="empty-state-box">
                         <h3>Tot al dia</h3>
-                        <p>No hi ha sol·licituds pendents. Les sol·licituds decidides es conserven a l’historial de cada oferta.</p>
+                        <p>No hi ha sol·licituds pendents. Les sol·licituds decidides es conserven a la pestanya <strong>Assignades</strong> de cada oferta.</p>
                         <a class="button secondary" href="#">Veure les meves ofertes</a>
                       </div>
                     </div>
@@ -698,7 +760,7 @@
             <li><span><strong>Rail count.</strong> The number of pending decisions appears in the rail so the teacher knows before opening the page.</span></li>
             <li><span><strong>Empty is success.</strong> “Tot al dia” with a link back to My topics, not an empty table.</span></li>
             <li><span><strong>Side effects are announced.</strong> Accepting closes competing requests; the page says it before the click, not after.</span></li>
-            <li><span><strong>History lives on the topic.</strong> A decided request is reachable from its offer row; it is no longer an inbox concern.</span></li>
+            <li><span><strong>History lives on the topic.</strong> A decided request is reachable from its assigned topic (<em>Requests</em>); it is no longer an inbox concern.</span></li>
           </ul>
         </section>
 
@@ -711,7 +773,8 @@
             <p>
               With 5–10 theses running for months, “last updated” is not an order a teacher
               thinks in. What matters is who holds the ball: the teacher, the student, or the
-              Registrar’s Office.
+              Registrar’s Office. Only live work appears; co-advised theses are included in
+              read-only form.
             </p>
           </div>
 
@@ -747,7 +810,7 @@
                     <div class="page-head">
                       <div>
                         <h2>TFEs en marxa</h2>
-                        <p class="sub">9 treballs · 1 requereix la vostra acció</p>
+                        <p class="sub">9 treballs en curs · 1 requereix la vostra acció · 2 en codirecció</p>
                       </div>
                     </div>
 
@@ -757,7 +820,7 @@
                         <div class="thesis-row needs-you">
                           <div>
                             <span class="t-title">Aprenentatge automàtic per a manteniment predictiu</span>
-                            <span class="cell-sub">Ada Student · GINF · A-Universitat</span>
+                            <span class="cell-sub">Ada Student · GINF · A-Universitat · <span class="role role-mine">Direcció</span></span>
                           </div>
                           <span class="status-badge status-pending">Acord pendent de la direcció</span>
                           <span class="since">Fa 2 dies</span>
@@ -770,7 +833,7 @@
                         <div class="thesis-row">
                           <div>
                             <span class="t-title">Sistemes fiables en entorns industrials</span>
-                            <span class="cell-sub">Bea Student · GINF · A-Universitat</span>
+                            <span class="cell-sub">Bea Student · GINF · A-Universitat · <span class="role role-mine">Direcció</span></span>
                           </div>
                           <span class="status-badge status-neutral">Espera l’acceptació de l’acord</span>
                           <span class="since">Fa 1 dia</span>
@@ -783,7 +846,7 @@
                         <div class="thesis-row">
                           <div>
                             <span class="t-title">Auditoria de seguretat d’una xarxa industrial</span>
-                            <span class="cell-sub">Carles Student · GINF · DDST · B-Entitat col·laboradora</span>
+                            <span class="cell-sub">Carles Student · GINF · DDST · B-Entitat col·laboradora · <span class="role role-mine">Tutoria</span></span>
                           </div>
                           <span class="status-badge status-pending">Pendent d’inscripció</span>
                           <span class="since">Fa 6 dies</span>
@@ -792,11 +855,11 @@
                       </div>
 
                       <div class="portfolio-group">
-                        <h4>Inscrits <span class="n">5</span></h4>
+                        <h4>Inscrits <span class="n">4</span></h4>
                         <div class="thesis-row">
                           <div>
                             <span class="t-title">Optimització d’inventari amb restriccions</span>
-                            <span class="cell-sub">Dora Student · GINF · A-Universitat</span>
+                            <span class="cell-sub">Dora Student · GINF · A-Universitat · <span class="role role-mine">Direcció</span></span>
                           </div>
                           <span class="status-badge status-ok">Inscrit</span>
                           <span class="since">Inscrit el 5 nov 2026</span>
@@ -805,7 +868,7 @@
                         <div class="thesis-row">
                           <div>
                             <span class="t-title">Modelat de consum en plantes de tractament</span>
-                            <span class="cell-sub">Eli Student · GINF · A-Universitat</span>
+                            <span class="cell-sub">Eli Student · GINF · A-Universitat · <span class="role role-mine">Direcció</span></span>
                           </div>
                           <span class="status-badge status-ok">Inscrit</span>
                           <span class="since">Inscrit el 21 oct 2026</span>
@@ -814,27 +877,27 @@
                         <div class="thesis-row">
                           <div>
                             <span class="t-title">Anàlisi de dades de mobilitat urbana</span>
-                            <span class="cell-sub">Fran Student · DDST · A-Universitat</span>
+                            <span class="cell-sub">Fran Student · DDST · A-Universitat · <span class="role">Codirecció</span></span>
                           </div>
                           <span class="status-badge status-ok">Inscrit</span>
                           <span class="since">Inscrit el 14 oct 2026</span>
                           <a class="button secondary" href="#">Obrir</a>
                         </div>
-                      </div>
-
-                      <div class="portfolio-group is-quiet">
-                        <h4>Cancel·lats o rebutjats <span class="n">1</span></h4>
                         <div class="thesis-row">
                           <div>
-                            <span class="t-title">Verificació formal de protocols</span>
-                            <span class="cell-sub">Gina Student · GINF · traça de la Secretaria acadèmica</span>
+                            <span class="t-title">Planificació de rutes en flotes elèctriques</span>
+                            <span class="cell-sub">Hugo Student · GINF · B-Entitat col·laboradora · <span class="role">Codirecció</span></span>
                           </div>
-                          <span class="status-badge status-danger">Inscripció rebutjada</span>
-                          <span class="since">Fa 3 setmanes</span>
-                          <a class="button secondary" href="#">Veure la traça</a>
+                          <span class="status-badge status-ok">Inscrit</span>
+                          <span class="since">Inscrit el 9 oct 2026</span>
+                          <a class="button secondary" href="#">Obrir</a>
                         </div>
                       </div>
                     </div>
+                    <p class="cell-sub" style="margin-top:10px">
+                      Els treballs cancel·lats o rebutjats no apareixen aquí: la seva memòria es
+                      conserva a la pestanya <strong>Assignades</strong> de l’oferta corresponent.
+                    </p>
                   </div>
                 </div>
               </div>
@@ -842,8 +905,10 @@
           </div>
 
           <ul class="checks" style="margin-top:18px">
-            <li><span><strong>Ball order.</strong> Needs you, waiting for the student, waiting for the Registrar’s Office, inscribed, cancelled. Not <code>updated_at</code>.</span></li>
-            <li><span><strong>One line each.</strong> Title, student, degrees, modality, stage and “since”. The thesis page carries the rest.</span></li>
+            <li><span><strong>Ball order.</strong> Needs you, waiting for the student, waiting for the Registrar’s Office, inscribed. Not <code>updated_at</code>.</span></li>
+            <li><span><strong>Live work only.</strong> Cancelled and rejected theses leave the portfolio. Their record stays with the assigned topic, together with the Registrar trace.</span></li>
+            <li><span><strong>Co-advised theses appear, read-only.</strong> The list already includes every supervisor role. A <em>Codirecció</em> tag marks them, they never enter <em>Needs you</em>, and their only action is <em>Open</em>.</span></li>
+            <li><span><strong>One line each.</strong> Title, student, degrees, modality, your role, stage and “since”. The thesis page carries the rest.</span></li>
             <li><span><strong>Empty groups disappear.</strong> With 5–10 theses the page is a glance, not a table to scan.</span></li>
             <li><span><strong>The name stays.</strong> Drafts and pending-inscription theses belong here too; the lede says so. The alternative name is <em>Els meus TFEs</em>.</span></li>
           </ul>
@@ -949,7 +1014,7 @@
           <div class="section-head">
             <div>
               <p class="eyebrow">06 · What breaks the model today</p>
-              <h2>Six inconsistencies this proposal addresses</h2>
+              <h2>Eight inconsistencies this proposal addresses</h2>
             </div>
             <p>Each one is a data or flow mismatch, not a cosmetic issue.</p>
           </div>
@@ -970,12 +1035,12 @@
               <tr>
                 <th scope="row">2</th>
                 <td>Assigned topics accumulate as dead rows in the offers list, ordered by last update.</td>
-                <td>A collapsed Assigned group, with the thesis stage as a column.</td>
+                <td>Assigned topics leave the offers tab and become the second, read-only tab of My topics.</td>
               </tr>
               <tr>
                 <th scope="row">3</th>
                 <td>A topic shows neither its requests nor its thesis; a thesis does not show its source topic.</td>
-                <td>Row links: request count and history, Open thesis; the topic page links both ways.</td>
+                <td>Assigned rows carry <em>Open thesis</em> and <em>Requests</em>; the thesis links back to its offer.</td>
               </tr>
               <tr>
                 <th scope="row">4</th>
@@ -985,12 +1050,22 @@
               <tr>
                 <th scope="row">5</th>
                 <td>Topic list and inbox both sort by a system field the teacher does not think in.</td>
-                <td>Inbox by oldest waiting request; portfolio by who holds the ball.</td>
+                <td>Offers by state; inbox by oldest waiting request; portfolio by who holds the ball.</td>
               </tr>
               <tr>
                 <th scope="row">6</th>
                 <td>Regression to fix regardless: the school-wide overview now requests the thesis list without <code>scope</code>, which defaults to <code>MINE</code>.</td>
                 <td>Pass <code>scope=ALL</code>; a vice-dean with a teacher profile otherwise sees only their own theses.</td>
+              </tr>
+              <tr>
+                <th scope="row">7</th>
+                <td>A co-advisor is shown next-action framing for an agreement only the advisor or tutor can accept, and the list does not say which role the reader holds.</td>
+                <td>A role tag per row and a read-only co-advisor mode; co-advised theses never enter <em>Needs you</em>.</td>
+              </tr>
+              <tr>
+                <th scope="row">8</th>
+                <td>The portfolio has no home for cancelled or rejected theses, so they would either disappear or clutter live work.</td>
+                <td>Keep them with their assigned topic, including the Registrar trace, and reuse the offer from there.</td>
               </tr>
             </tbody>
           </table>
@@ -1024,9 +1099,9 @@
                 <td>Inbox grouped by topic, with an offer link.</td>
               </tr>
               <tr>
-                <th scope="row">A third “Past” section</th>
-                <td>Inscribed is a stage of the assignment, not a different boundary. A third group duplicates the portfolio inside the offer page.</td>
-                <td>Two groups; <em>Inscrit</em> is a column value.</td>
+                <th scope="row">A third “Past” tab</th>
+                <td>Inscribed is a stage of the assignment, not a different boundary. A third tab duplicates the portfolio inside the offer page.</td>
+                <td>Two tabs; <em>Inscrit</em> and <em>Cancel·lat</em> are stage values.</td>
               </tr>
               <tr>
                 <th scope="row">Stored <code>archived</code> flag on topics</th>
@@ -1065,13 +1140,13 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Topic groups</th>
-                <td>Two groups: Active offers and Assigned.</td>
+                <th scope="row">Topic structure</th>
+                <td>Two tabs on <code>/topics</code>: Offers and Assigned. Option A over a separate page.</td>
                 <td><strong>Agreed.</strong></td>
               </tr>
               <tr>
                 <th scope="row">Past</th>
-                <td>Not a group; the <em>Inscribed</em> stage inside Assigned.</td>
+                <td>Not a tab; the <em>Inscribed</em> stage inside Assigned.</td>
                 <td><strong>Agreed.</strong></td>
               </tr>
               <tr>
@@ -1081,13 +1156,33 @@
               </tr>
               <tr>
                 <th scope="row">Assigned rows</th>
-                <td>Title, student, thesis stage, Open thesis; Reuse only when inscribed.</td>
+                <td>Title, student, thesis stage, Open thesis, Requests; Reuse only when inscribed or cancelled.</td>
                 <td><strong>Agreed.</strong></td>
               </tr>
               <tr>
-                <th scope="row">Request data</th>
+                <th scope="row">History location</th>
+                <td>Decided requests and the Registrar trace live only with the assigned topic.</td>
+                <td><strong>Agreed.</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Cancelled theses</th>
+                <td>Not in the portfolio; they stay on the assigned tab with a Cancelled stage, the trace and reuse.</td>
+                <td><strong>Agreed.</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Co-advised theses</th>
+                <td>Shown in the portfolio, read-only, with a <em>Codirecció</em> tag; never in <em>Needs you</em>.</td>
+                <td><strong>Agreed.</strong></td>
+              </tr>
+              <tr>
+                <th scope="row">Topic data</th>
                 <td>The teacher’s topic list needs thesis id, student and stage to render assigned rows.</td>
                 <td>Needs confirmation: extend <code>TopicRead</code> or read the shape from the overview endpoint.</td>
+              </tr>
+              <tr>
+                <th scope="row">Caller role</th>
+                <td>The thesis list must say whether the reader is advisor, tutor or co-advisor.</td>
+                <td>Needs confirmation: add the role to the list response rather than one call per thesis.</td>
               </tr>
               <tr>
                 <th scope="row">Reuse as new offer</th>
@@ -1096,8 +1191,8 @@
               </tr>
               <tr>
                 <th scope="row">Inbox default</th>
-                <td>Pending only, with the option to see history per topic.</td>
-                <td>Needs confirmation of the history entry point: topic row or history filter.</td>
+                <td>Pending only; history is reached from the assigned topic’s <em>Requests</em>.</td>
+                <td><strong>Agreed</strong> (entry point confirmed with the topic tabs).</td>
               </tr>
               <tr>
                 <th scope="row">Portfolio name</th>

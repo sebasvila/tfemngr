@@ -24,7 +24,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-window presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule. Added the oversight and contact-privacy proposal artifact, the read-only oversight/contact-email presentation rule, the shortened closed-assigned-other request label, the rule that the signed-in user's own email is never repeated, the thesis detail proposal artifact, the student “El meu TFE” workspace proposal, and the teacher TFE workspace proposal that settles the offer/request/thesis model and the two topic groups.
+<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-window presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule. Added the oversight and contact-privacy proposal artifact, the read-only oversight/contact-email presentation rule, the shortened closed-assigned-other request label, the rule that the signed-in user's own email is never repeated, the thesis detail proposal artifact, the student “El meu TFE” workspace proposal, and the teacher TFE workspace proposal that settles the offer/request/thesis model, the two topic tabs, and the read-only co-advised theses in the portfolio.
 
 </div>
 

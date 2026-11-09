@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
@@ -545,7 +545,10 @@ function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void 
 function TeacherTopics() {
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<"offers" | "assigned">("offers");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<"offers" | "assigned">(
+    searchParams.get("tab") === "assigned" ? "assigned" : "offers",
+  );
   const [draft, setDraft] = useState<TopicDraft | undefined>(undefined);
   const [confidentialityTopic, setConfidentialityTopic] = useState<Topic | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -831,7 +834,7 @@ function TeacherTopics() {
                           {thesis ? (
                             <Link
                               className="button button-small button-secondary"
-                              to={`/theses/${thesis.id}`}
+                              to={`/theses/${thesis.id}?from=assigned`}
                             >
                               {thesis.status === "CANCELLED"
                                 ? t("tfe.requests.viewRejectedThesis")

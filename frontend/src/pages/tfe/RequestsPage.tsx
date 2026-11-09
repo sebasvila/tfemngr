@@ -174,6 +174,10 @@ export function RequestsPage() {
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",
   );
   const canBrowseTopics = isTeacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
+  const inboxClear =
+    teacherView && !topicFilter && !requestsQuery.isPending && requests.length === 0;
+  // The empty state carries its own call to action; never show it twice.
+  const showBackToTopics = canBrowseTopics && !inboxClear;
   const requestGroups = teacherView ? groupRequests(requests) : [];
   const headers = teacherView
     ? [
@@ -360,7 +364,7 @@ export function RequestsPage() {
               </Link>
             ) : null}
           </div>
-          {canBrowseTopics ? (
+          {showBackToTopics ? (
             <Link className="button button-secondary" to="/topics">
               {t("tfe.requests.backToTopics")}
             </Link>

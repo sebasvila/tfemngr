@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap, unwrapVoid } from "../../api/request";
@@ -77,6 +77,7 @@ function StampRow({ stamp }: { stamp: Stamp }) {
 
 export function ThesisPage() {
   const { thesisId = "" } = useParams();
+  const [searchParams] = useSearchParams();
   const { session } = useAuth();
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
@@ -100,6 +101,7 @@ export function ThesisPage() {
     thesis && session && thesis.student_person_id === session.user.person_id,
   );
   const isTeacher = Boolean(session?.user.roles.includes("TEACHER"));
+  const cameFromAssigned = searchParams.get("from") === "assigned";
   const ownEmail = session?.user.email.toLowerCase();
   const studentCanAccept = Boolean(
     thesis &&
@@ -300,9 +302,11 @@ export function ThesisPage() {
   );
   const backTarget = studentOwner
     ? { href: `/theses/${thesis.id}/workspace`, labelKey: "nav.myThesis" as const }
-    : isTeacher
-      ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
-      : { href: "/requests", labelKey: "tfe.thesis.back" as const };
+    : cameFromAssigned
+      ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
+      : isTeacher
+        ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
+        : { href: "/requests", labelKey: "tfe.thesis.back" as const };
 
   return (
     <div className="page-stack thesis-detail">

@@ -1575,7 +1575,7 @@ describe("teacher topic tabs", () => {
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
       "href",
-      "/theses/thesis-2",
+      "/theses/thesis-2?from=assigned",
     );
   });
 
@@ -1584,6 +1584,55 @@ describe("teacher topic tabs", () => {
       expect(translate(locale, "tfe.topic.offersCount", { count: 3 })).toBe("(3)");
       expect(translate(locale, "tfe.topic.assignedCount", { count: 2 })).toBe("(2)");
     }
+  });
+
+  it("returns to the assigned tab when the thesis was opened from there", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/theses/thesis-2") {
+        return jsonResponse({
+          id: "thesis-2",
+          student_id: "student-1",
+          student_person_id: "person-student",
+          student_name: "Ada Student",
+          student_email: "ada@example.com",
+          source_topic_id: "topic-2",
+          degree_id: "degree-1",
+          status: "PENDING_REGISTRAR_INSCRIPTION",
+          title: "Predictive maintenance",
+          abstract: "An abstract.",
+          modality: "A",
+          main_area_id: "area-1",
+          secondary_area_id: null,
+          credits: 12,
+          registrar_reference: null,
+          degrees: [],
+          supervisors: [],
+          your_role: { role: "ADVISOR", can_act: true },
+          agreement: null,
+          registrar_confirmed_at: null,
+          registrar_rejection: null,
+          version: 1,
+          created_at: "2026-11-04T09:00:00Z",
+          updated_at: "2026-11-04T09:00:00Z",
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <App
+        router={createMemoryRouter(routes, {
+          initialEntries: ["/theses/thesis-2?from=assigned"],
+        })}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Back to assigned offers" }),
+    ).toHaveAttribute("href", "/topics?tab=assigned");
   });
 
   it("prefills the new-offer form from an inscribed offer without creating it", async () => {

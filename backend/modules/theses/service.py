@@ -1246,6 +1246,7 @@ class ThesisService:
                     if topic is not None
                     else None
                 )
+                agreement = repository.agreement_for_thesis(session, thesis.id)
                 own_role = next(
                     (
                         ThesisSupervisorRole(link.role)
@@ -1266,6 +1267,12 @@ class ThesisService:
                         status=ThesisStatus(thesis.status),
                         modality=ThesisModality(thesis.modality),
                         your_role=own_role,
+                        student_accepted_at=(
+                            agreement.student_accepted_at if agreement is not None else None
+                        ),
+                        approver_accepted_at=(
+                            agreement.approver_accepted_at if agreement is not None else None
+                        ),
                         supervisors=supervisors,
                         registrar_reference=thesis.registrar_reference,
                         registrar_confirmed_at=(

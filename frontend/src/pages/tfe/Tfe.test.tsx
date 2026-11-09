@@ -858,6 +858,73 @@ describe("TFE workspace screens", () => {
     );
   });
 
+  it("filters the inbox to one topic from the assigned tab link", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({
+          items: [
+            {
+              id: "request-1",
+              topic_id: "topic-1",
+              topic_title: "Reliable systems",
+              student_id: "student-1",
+              student_name: "Ada Student",
+              student_email: "ada@example.com",
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "ACCEPTED",
+              topic_status: "ASSIGNED",
+              thesis_id: "thesis-1",
+              thesis_status: "INSCRIBED",
+              version: 2,
+              created_at: "2026-11-04T09:00:00Z",
+              updated_at: "2026-11-04T09:00:00Z",
+            },
+            {
+              id: "request-2",
+              topic_id: "topic-2",
+              topic_title: "Embedded systems",
+              student_id: "student-3",
+              student_name: "Cesc Student",
+              student_email: "cesc@example.com",
+              degree_id: "degree-1",
+              degree_code: "GINF",
+              status: "PENDING",
+              topic_status: "OPEN",
+              thesis_id: null,
+              version: 1,
+              created_at: "2026-11-05T09:00:00Z",
+              updated_at: "2026-11-05T09:00:00Z",
+            },
+          ],
+          total: 2,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <App
+        router={createMemoryRouter(routes, {
+          initialEntries: ["/requests?topic=topic-1"],
+        })}
+      />,
+    );
+
+    expect(await screen.findByText(/History of/)).toBeInTheDocument();
+    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.queryByText("Embedded systems")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show the whole inbox" })).toHaveAttribute(
+      "href",
+      "/requests",
+    );
+  });
+
   it("shows a closed assigned-other request to the student", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
@@ -1525,6 +1592,7 @@ describe("teacher topic tabs", () => {
 
     expect(await screen.findByText("Co-advisor")).toBeInTheDocument();
     expect(screen.getByText("Co-advisor view — read only")).toBeInTheDocument();
-    expect(screen.getByText("1 as co-advisor, read only")).toBeInTheDocument();
+    expect(screen.getByText(/1 as co-advisor, read only/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Inscribed", level: 3 })).toBeInTheDocument();
   });
 });

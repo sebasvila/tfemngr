@@ -314,6 +314,8 @@ def test_student_request_acceptance_creates_draft_thesis(
         )
         assert progress.status_code == 200, progress.text
         assert progress.json()["items"][0]["your_role"] == "ADVISOR"
+        assert progress.json()["items"][0]["approver_accepted_at"] is not None
+        assert progress.json()["items"][0]["student_accepted_at"] is None
         thesis_detail = teacher_client.get(f"/api/v1/theses/{thesis_id}")
         assert thesis_detail.status_code == 200, thesis_detail.text
         assert thesis_detail.json()["your_role"] == {"role": "ADVISOR", "can_act": True}

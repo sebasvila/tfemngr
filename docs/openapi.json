@@ -5310,6 +5310,18 @@
       },
       "ThesisOverviewRead": {
         "properties": {
+          "approver_accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver Accepted At"
+          },
           "confidentiality_status": {
             "anyOf": [
               {
@@ -5370,6 +5382,18 @@
           },
           "status": {
             "$ref": "#/components/schemas/ThesisStatus"
+          },
+          "student_accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Accepted At"
           },
           "student_email": {
             "title": "Student Email",

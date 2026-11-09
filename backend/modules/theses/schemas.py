@@ -146,6 +146,8 @@ class ThesisOverviewRead(BaseModel):
     status: ThesisStatus
     modality: ThesisModality
     your_role: ThesisSupervisorRole | None = None
+    student_accepted_at: datetime | None = None
+    approver_accepted_at: datetime | None = None
     supervisors: list[ThesisOverviewSupervisorRead]
     registrar_reference: str | None
     registrar_confirmed_at: datetime | None

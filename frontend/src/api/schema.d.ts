@@ -3338,6 +3338,8 @@ export interface components {
         };
         /** ThesisOverviewRead */
         ThesisOverviewRead: {
+            /** Approver Accepted At */
+            approver_accepted_at?: string | null;
             confidentiality_status: components["schemas"]["ConfidentialityStatus"] | null;
             /** Degree Codes */
             degree_codes: string[];
@@ -3351,6 +3353,8 @@ export interface components {
             /** Registrar Reference */
             registrar_reference: string | null;
             status: components["schemas"]["ThesisStatus"];
+            /** Student Accepted At */
+            student_accepted_at?: string | null;
             /** Student Email */
             student_email: string;
             /** Student Name */

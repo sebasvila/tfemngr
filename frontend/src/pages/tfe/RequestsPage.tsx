@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
-import { Link } from "react-router-dom";
+import { Fragment, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
@@ -27,6 +27,7 @@ type TopicGroup = {
   topicStatus: TopicRequest["topic_status"];
   requests: TopicRequest[];
   latest: string;
+  oldestPending: string | null;
 };
 
 function isTeacherRole(roles: string[]): boolean {
@@ -42,6 +43,12 @@ function groupRequests(requests: TopicRequest[]): TopicGroup[] {
       if (request.updated_at > existing.latest) {
         existing.latest = request.updated_at;
       }
+      if (
+        request.status === "PENDING" &&
+        (existing.oldestPending === null || request.created_at < existing.oldestPending)
+      ) {
+        existing.oldestPending = request.created_at;
+      }
     } else {
       groups.set(request.topic_id, {
         topicId: request.topic_id,
@@ -49,6 +56,7 @@ function groupRequests(requests: TopicRequest[]): TopicGroup[] {
         topicStatus: request.topic_status,
         requests: [request],
         latest: request.updated_at,
+        oldestPending: request.status === "PENDING" ? request.created_at : null,
       });
     }
   }
@@ -62,14 +70,12 @@ function groupRequests(requests: TopicRequest[]): TopicGroup[] {
       ),
     }))
     .sort((left, right) => {
-      const priority = (group: TopicGroup) => {
-        const hasPending = group.requests.some((request) => request.status === "PENDING");
-        const hasThesis = group.requests.some((request) => request.thesis_id !== null);
-        if (hasPending && group.topicStatus === "OPEN") return 0;
-        if (group.topicStatus === "ASSIGNED" || hasThesis) return 1;
-        return 2;
-      };
-      return priority(left) - priority(right) || right.latest.localeCompare(left.latest);
+      const oldestLeft = left.oldestPending;
+      const oldestRight = right.oldestPending;
+      if (oldestLeft && oldestRight) return oldestLeft.localeCompare(oldestRight);
+      if (oldestLeft) return -1;
+      if (oldestRight) return 1;
+      return right.latest.localeCompare(left.latest);
     });
 }
 
@@ -121,10 +127,12 @@ function ThesisCell({
 export function RequestsPage() {
   const { session } = useAuth();
   const { t } = useI18n();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [topicFilter, setTopicFilter] = useState<string | null>(null);
   const roles = session?.user.roles ?? [];
   const ownEmail = session?.user.email.toLowerCase();
   const isTeacher = session ? isTeacherRole(roles) : false;
@@ -146,7 +154,13 @@ export function RequestsPage() {
         }),
       ),
   });
-  const requests = requestsQuery.data?.items ?? [];
+  const allRequests = requestsQuery.data?.items ?? [];
+  useEffect(() => {
+    setTopicFilter(new URLSearchParams(location.search).get("topic"));
+  }, [location.search]);
+  const requests = topicFilter
+    ? allRequests.filter((request) => request.topic_id === topicFilter)
+    : allRequests;
   const studentHasActiveRequest = requests.some(
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",
   );
@@ -315,8 +329,21 @@ export function RequestsPage() {
             <p className="panel-kicker">{t("tfe.requests.kicker")}</p>
             <h2>{isTeacher ? t("nav.requests") : t("tfe.requests.studentTitle")}</h2>
             <p className="panel-note-copy">
-              {isTeacher ? t("tfe.requests.teacherLede") : t("tfe.requests.studentLede")}
+              {topicFilter && allRequests.length > 0
+                ? t("tfe.requests.topicFiltered", {
+                    title:
+                      allRequests.find((request) => request.topic_id === topicFilter)
+                        ?.topic_title ?? "",
+                  })
+                : isTeacher
+                  ? t("tfe.requests.teacherLede")
+                  : t("tfe.requests.studentLede")}
             </p>
+            {topicFilter ? (
+              <Link className="cell-subtitle" to="/requests">
+                {t("tfe.requests.clearTopicFilter")}
+              </Link>
+            ) : null}
           </div>
           {canBrowseTopics ? (
             <Link className="button button-secondary" to="/topics">

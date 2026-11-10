@@ -1,6 +1,6 @@
 import type { Locale } from "./resources";
 
-export const SCHOOL_TIMEZONE = "Europe/Andorra";
+export const SCHOOL_TIMEZONE = "Europe/Madrid";
 
 const INTL_LOCALES: Record<Locale, string> = {
   ca: "ca-ES",

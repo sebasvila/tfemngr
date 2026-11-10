@@ -13,7 +13,11 @@ import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
-import { formatSchoolDateTime } from "../../i18n/format";
+import {
+  formatSchoolDateTime,
+  intlLocale,
+  SCHOOL_TIMEZONE,
+} from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
 import { english } from "../../i18n/resources";
 
@@ -171,11 +175,11 @@ export function MyThesisWorkspacePage() {
     value ? formatSchoolDateTime(value, locale) : null;
   const formatStageDate = (value: string | null | undefined) =>
     value
-      ? new Intl.DateTimeFormat(locale === "ca" ? "ca-ES" : "en-GB", {
+      ? new Intl.DateTimeFormat(intlLocale(locale), {
           day: "2-digit",
           month: "2-digit",
           year: "numeric",
-          timeZone: "Europe/Andorra",
+          timeZone: SCHOOL_TIMEZONE,
         }).format(new Date(value))
       : null;
 

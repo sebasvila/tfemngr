@@ -551,6 +551,7 @@ function TeacherTopics() {
   );
   const [draft, setDraft] = useState<TopicDraft | undefined>(undefined);
   const [confidentialityTopic, setConfidentialityTopic] = useState<Topic | null>(null);
+  const [abstractTopic, setAbstractTopic] = useState<Topic | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -716,7 +717,15 @@ function TeacherTopics() {
                   return (
                     <tr key={topic.id}>
                       <td data-label={t("tfe.column.topic")}>
-                        <strong>{topic.title}</strong>
+                        <button
+                          className="abstract-preview"
+                          type="button"
+                          aria-label={t("tfe.abstract.openNamed", { title: topic.title })}
+                          title={t("tfe.abstract.open")}
+                          onClick={() => setAbstractTopic(topic)}
+                        >
+                          {topic.title}
+                        </button>
                         <TopicSupervisors topic={topic} />
                         {!isOwner ? (
                           <span className="cell-subtitle">{t("tfe.teacher.readOnly")}</span>
@@ -888,12 +897,15 @@ function TeacherTopics() {
           onSaved={refresh}
         />
       ) : null}
+      {abstractTopic ? (
+        <AbstractDrawer topic={abstractTopic} onClose={() => setAbstractTopic(null)} />
+      ) : null}
     </div>
   );
 }
 
 function StudentTopics() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -1022,13 +1034,6 @@ function StudentTopics() {
                     >
                       {markdownExcerpt(topic.abstract)}
                     </button>
-                    {topic.last_interest_at ? (
-                      <span className="cell-subtitle">
-                        {t("tfe.topic.lastInterest", {
-                          date: formatSchoolDateTime(topic.last_interest_at, locale),
-                        })}
-                      </span>
-                    ) : null}
                   </td>
                   <td data-label={t("tfe.column.modality")}>{t(`tfe.modality.${topic.modality}` as never)}</td>
                   <td data-label={t("tfe.column.degrees")}>

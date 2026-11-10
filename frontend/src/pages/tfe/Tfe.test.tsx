@@ -184,6 +184,8 @@ describe("TFE workspace screens", () => {
       "href",
       "mailto:teacher@example.com",
     );
+    // Interest from other students is not shown in the catalogue.
+    expect(screen.queryByText(/Last interest/)).not.toBeInTheDocument();
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
     expect(within(primaryNav).getByRole("link", { name: "Topics catalogue" })).toHaveAttribute(
       "href",
@@ -1577,6 +1579,18 @@ describe("teacher topic tabs", () => {
       "href",
       "/theses/thesis-2?from=assigned",
     );
+  });
+
+  it("opens a teacher's offer abstract from the title", async () => {
+    vi.stubGlobal("fetch", topicsFetch([{ ...topic, abstract: "Full abstract text." }]));
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open full abstract for Reliable systems" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Full abstract text.")).toBeInTheDocument();
   });
 
   it("shows the tab counts in parentheses in Catalan", () => {

@@ -173,11 +173,8 @@ export function RequestsPage() {
   const studentHasActiveRequest = allRequests.some(
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",
   );
-  const canBrowseTopics = isTeacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
-  const inboxClear =
-    teacherView && !topicFilter && !requestsQuery.isPending && requests.length === 0;
-  // The empty state carries its own call to action; never show it twice.
-  const showBackToTopics = canBrowseTopics && !inboxClear;
+  // The action lives in the panel heading, above the empty state, as on My theses.
+  const showBackToTopics = isTeacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
   const requestGroups = teacherView ? groupRequests(requests) : [];
   const headers = teacherView
     ? [
@@ -379,9 +376,6 @@ export function RequestsPage() {
             <div className="empty-state">
               <h3>{t("tfe.requests.inboxClearTitle")}</h3>
               <p>{t("tfe.requests.inboxClearBody")}</p>
-              <Link className="button button-secondary" to="/topics">
-                {t("tfe.requests.backToTopics")}
-              </Link>
             </div>
           ) : (
             <p className="empty-state">{t("tfe.requests.empty")}</p>

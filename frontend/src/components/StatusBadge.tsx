@@ -26,7 +26,6 @@ const PENDING_STATUSES = new Set([
   "PENDING_REGISTRAR_INSCRIPTION",
   "CLAIMED",
   "RECONCILIATION",
-  "ASSIGNED",
 ]);
 
 function tone(status: string): string {

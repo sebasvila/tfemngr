@@ -311,7 +311,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                 {t("crud.create")}
               </button>
             ) : null}
-            <span className="status-badge status-badge-pending">
+            <span className="status-badge status-badge-neutral">
               {t("crud.perPage", { count: PAGE_SIZE })}
             </span>
           </div>

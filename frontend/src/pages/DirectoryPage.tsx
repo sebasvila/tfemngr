@@ -1111,7 +1111,7 @@ export function DirectoryPage() {
                   {t("directory.addPerson")}
                 </button>
               ) : null}
-              <span className="status-badge status-badge-pending">
+              <span className="status-badge status-badge-neutral">
                 {t("common.pageRange", {
                   from: total === 0 ? 0 : offset + 1,
                   to: Math.min(offset + PAGE_SIZE, total),

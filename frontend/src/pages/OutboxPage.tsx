@@ -185,7 +185,7 @@ export function OutboxPage() {
               <p className="panel-kicker">{t("outbox.workerKicker")}</p>
               <h2>{t("outbox.eventsTitle")}</h2>
             </div>
-            <span className="status-badge status-badge-pending">
+            <span className="status-badge status-badge-neutral">
               {t("outbox.total", { count: list.total })}
             </span>
           </div>

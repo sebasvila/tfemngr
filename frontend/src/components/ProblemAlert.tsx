@@ -11,8 +11,8 @@ type ProblemAlertProps = {
    */
   message?: string;
   /**
-   * Show the raw server detail only as secondary support information. It is
-   * never used as the primary message.
+   * Include the raw server detail inside the opt-in technical disclosure. It
+   * is never used as the primary message.
    */
   showTechnicalDetails?: boolean;
 };
@@ -44,15 +44,13 @@ export function ProblemAlert({
         </ul>
       ) : null}
       {problem ? (
-        <p className="trace">
-          {t("problem.codeLabel")} <code>{problem.code}</code> · {t("problem.traceLabel")}{" "}
-          <code>{problem.trace_id}</code>
-        </p>
-      ) : null}
-      {problem && showTechnicalDetails ? (
         <details className="problem-technical">
           <summary>{t("problem.technicalDetails")}</summary>
-          <code>{problem.detail}</code>
+          <p className="trace">
+            {t("problem.codeLabel")} <code>{problem.code}</code> ·{" "}
+            {t("problem.traceLabel")} <code>{problem.trace_id}</code>
+          </p>
+          {showTechnicalDetails ? <code>{problem.detail}</code> : null}
         </details>
       ) : null}
     </div>

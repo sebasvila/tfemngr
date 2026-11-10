@@ -51,6 +51,12 @@ describe("ProblemAlert", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(problem.detail)).not.toBeInTheDocument();
     expect(screen.getByText("Degrees: This value is not valid.")).toBeInTheDocument();
+    const disclosure = screen
+      .getByText("Technical details for support")
+      .closest("details");
+    expect(disclosure).not.toHaveAttribute("open");
+    expect(disclosure).toHaveTextContent("VALIDATION_ERROR");
+    expect(disclosure).toHaveTextContent("trace-123");
   });
 
   it("uses generic localized copy when no action-specific message is supplied", () => {

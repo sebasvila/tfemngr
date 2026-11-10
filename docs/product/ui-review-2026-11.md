@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This records a review of the running frontend against the [frontend style guide](../guides/frontend-style-guide.md), made on 2026-11-10. It lists findings by priority with their evidence. Each finding is resolved separately; the status table says which ones have been addressed.
+<mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** Review findings · findings 1 and 2 implemented, the rest open
+**Status:** <mark class="revision">Review findings · findings 1 and 2 implemented (§9), the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -250,3 +250,18 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 4. Findings 5 and 6: token names and page titles.
 5. Finding 7: the teacher rail.
 6. Findings 8 and 15: a type-size pass and a copy pass.
+
+<div class="revision">
+
+## 9. Resolution record
+
+The two commits that resolved the high-priority findings also own this document.
+
+| Commit | Date | Findings | Delivered |
+|---|---|---|---|
+| `00b5ef5` · **Keep the app shell for students with an active request** | 2026-11-10 | 1 | Removed both `Layout` branches that replaced the shell with a bare card; deleted the orphaned `tfe.myThesis.unavailable` copy from both locales; added the two regression tests for account security and an unknown address; created this review. |
+| `c89f2a6` · **Ask before irreversible actions** | 2026-11-10 | 2 | Added the shared `ConfirmDialog`; confirmed the six actions in §3.2 and the three additional Directory account actions; handed the request confirmation to **My requests**; recorded the dialog rule in the style guide; added the flow and component tests. |
+
+**Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files, with no lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. Both commits are frontend-only; neither changes the backend, the database schema, or the API contract.
+
+</div>

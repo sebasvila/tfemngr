@@ -87,13 +87,6 @@ export function ThesesInProgressPage() {
               </p>
             ) : null}
           </div>
-          {!thesesQuery.isPending && theses.length === 0 ? (
-            <div className="panel-heading-actions">
-              <Link className="button button-secondary" to="/topics">
-                {t("tfe.requests.backToTopics")}
-              </Link>
-            </div>
-          ) : null}
         </div>
         {thesesQuery.isError ? (
           <ProblemAlert error={thesesQuery.error} message={t("tfe.progress.loadFailed")} />

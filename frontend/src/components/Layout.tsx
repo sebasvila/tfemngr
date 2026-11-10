@@ -38,7 +38,7 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/overview": "nav.tfeOverview",
   "/confidentiality": "nav.confidentiality",
   "/registrar": "nav.registrar",
-  "/account/password": "password.title",
+  "/account/password": "nav.password",
   "/account/mfa": "nav.security",
   "/my-thesis": "nav.myThesis",
 };
@@ -167,8 +167,16 @@ export function Layout() {
   );
   const teacherWorkspace = Boolean(session?.user.roles.includes("TEACHER"));
   const studentWorkspace = Boolean(session?.user.roles.includes("STUDENT"));
+  const dualWorkspace = teacherWorkspace && studentWorkspace;
+  const overviewReader = Boolean(
+    teacherWorkspace || viceDean || clerk || superuser,
+  );
   const requestsLabel = teacherWorkspace ? t("nav.requests") : t("tfe.student.requestsTitle");
-  const topicsLabel = studentWorkspace ? t("nav.studentCatalogue") : t("nav.topics");
+  const topicsLabel = dualWorkspace
+    ? t("nav.topicsNeutral")
+    : studentWorkspace
+      ? t("nav.studentCatalogue")
+      : t("nav.topics");
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
   // The slim rail is the student workspace; staff keep the full rail.
@@ -184,9 +192,11 @@ export function Layout() {
   // destinations resolved first.
   const pageLabel: TranslationKey =
     location.pathname === "/topics"
-      ? studentWorkspace
-        ? "nav.studentCatalogue"
-        : "nav.topics"
+      ? dualWorkspace
+        ? "nav.topicsNeutral"
+        : studentWorkspace
+          ? "nav.studentCatalogue"
+          : "nav.topics"
       : location.pathname === "/requests"
         ? teacherWorkspace
           ? "nav.requests"
@@ -293,16 +303,20 @@ export function Layout() {
               <span>{t("nav.myTheses")}</span>
             </NavLink>
           ) : null}
-          {teacherWorkspace ? (
-            <NavLink
-              to="/overview"
-              className={navLink}
-              title={compact ? t("nav.tfeOverview") : undefined}
-            >
-              {compact ? <CompactNavIcon name="topics" /> : null}
-              <span>{t("nav.tfeOverview")}</span>
-            </NavLink>
-          ) : null}
+        </>
+      ) : null}
+
+      {fullSession && overviewReader ? (
+        <>
+          {!compact ? <p className="nav-group-label">{t("nav.oversightGroup")}</p> : null}
+          <NavLink
+            to="/overview"
+            className={navLink}
+            title={compact ? t("nav.tfeOverview") : undefined}
+          >
+            {compact ? <CompactNavIcon name="topics" /> : null}
+            <span>{t("nav.tfeOverview")}</span>
+          </NavLink>
         </>
       ) : null}
 
@@ -351,13 +365,6 @@ export function Layout() {
         <NavLink to="/admin/settings" className={navLink} title={compact ? t("nav.settings") : undefined}>
           {compact ? <CompactNavIcon name="settings" /> : null}
           <span>{t("nav.settings")}</span>
-        </NavLink>
-      ) : null}
-
-      {session ? (
-        <NavLink to="/account/mfa" className={navLink} title={compact ? t("nav.security") : undefined}>
-          {compact ? <CompactNavIcon name="security" /> : null}
-          <span>{t("nav.security")}</span>
         </NavLink>
       ) : null}
 
@@ -484,6 +491,34 @@ export function Layout() {
         </div>
         {primaryNav}
         <div className="sidebar-bottom">
+          {session ? (
+            <nav
+              className={`sidebar-account${compact ? " compact" : ""}`}
+              aria-label={t("nav.accountGroup")}
+            >
+              {!compact ? (
+                <p className="nav-group-label sidebar-account-label">
+                  {t("nav.accountGroup")}
+                </p>
+              ) : null}
+              <NavLink
+                to="/account/mfa"
+                className={navLink}
+                title={compact ? t("nav.security") : undefined}
+              >
+                {compact ? <CompactNavIcon name="security" /> : null}
+                <span>{t("nav.security")}</span>
+              </NavLink>
+              <NavLink
+                to="/account/password"
+                className={navLink}
+                title={compact ? t("nav.password") : undefined}
+              >
+                {compact ? <CompactNavIcon name="security" /> : null}
+                <span>{t("nav.password")}</span>
+              </NavLink>
+            </nav>
+          ) : null}
           {!compact ? (
             <div className="sidebar-user">
               <span className="avatar" aria-hidden="true">

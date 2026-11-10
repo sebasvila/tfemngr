@@ -162,11 +162,54 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
           expect(link).not.toBeInTheDocument();
         }
       }
-      expect(within(nav).getByRole("link", { name: "Security" })).toBeInTheDocument();
+      const accountNav = screen.getByRole("navigation", { name: "Account" });
+      expect(
+        within(accountNav).getByRole("link", { name: "Security" }),
+      ).toBeInTheDocument();
+      expect(
+        within(accountNav).getByRole("link", { name: "Password" }),
+      ).toBeInTheDocument();
       if (role === "SUPERUSER") {
         expect(within(nav).getByRole("link", { name: "API reference" })).toBeInTheDocument();
       } else {
         expect(within(nav).queryByRole("link", { name: "API reference" })).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it.each([
+    ["TEACHER", true],
+    ["VICEDEAN", true],
+    ["CLERK_PLAIN", true],
+    ["CLERK_ADMIN", true],
+    ["SUPERUSER", true],
+    ["STUDENT", false],
+    ["DEGREE_COORDINATOR", false],
+  ] as const)(
+    "groups the overview and account links for %s",
+    async (role, seesOverview) => {
+      vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+      renderPath("/");
+
+      const nav = await screen.findByRole("navigation", { name: "Primary" });
+      const overview = within(nav).queryByRole("link", { name: "TFE overview" });
+      if (seesOverview) {
+        expect(overview).toHaveAttribute("href", "/overview");
+        expect(within(nav).getByText("Oversight")).toBeInTheDocument();
+      } else {
+        expect(overview).not.toBeInTheDocument();
+        expect(within(nav).queryByText("Oversight")).not.toBeInTheDocument();
+      }
+
+      const accountNav = screen.getByRole("navigation", { name: "Account" });
+      const security = within(accountNav).getByRole("link", { name: "Security" });
+      const password = within(accountNav).getByRole("link", { name: "Password" });
+      expect(security).toHaveAttribute("href", "/account/mfa");
+      expect(password).toHaveAttribute("href", "/account/password");
+
+      const compact = document.querySelector(".app-shell")?.classList.contains("is-compact");
+      if (!compact) {
+        expect(within(accountNav).getByText("Account")).toBeInTheDocument();
       }
     },
   );
@@ -177,12 +220,37 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     ["STUDENT", "/topics", "Topics catalogue"],
     ["TEACHER", "/topics", "My topics"],
     ["TEACHER", "/theses-in-progress", "My theses"],
+    ["TEACHER", "/overview", "TFE overview"],
+    ["TEACHER", "/account/password", "Password"],
   ] as const)("titles %s %s from the rail label", async (role, path, title) => {
     vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
     renderPath(path);
 
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
     expect(document.title).toBe(`${title} · OficinaTFE`);
+  });
+
+  it("labels the shared topic workspace for a dual role", async () => {
+    const dual = sessionFor("TEACHER");
+    dual.user.roles = ["TEACHER", "STUDENT"];
+    vi.stubGlobal("fetch", installShellFetch(dual));
+    renderPath("/topics");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Topics" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Topics · OficinaTFE");
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: "Topics" })).toHaveAttribute(
+      "href",
+      "/topics",
+    );
+    expect(within(nav).queryByRole("link", { name: "My topics" })).not.toBeInTheDocument();
+    expect(
+      within(nav).queryByRole("link", { name: "Topics catalogue" }),
+    ).not.toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: "My topics" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Catalogue" })).toBeInTheDocument();
   });
 
   it("gives staff the full rail and students the slim rail", async () => {
@@ -345,8 +413,10 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(
       await screen.findByRole("heading", { name: "Inici" }),
     ).toBeInTheDocument();
-    expect(window.localStorage.getItem("tfemngr.locale")).toBe("ca");
-    expect(document.documentElement.lang).toBe("ca");
+    await waitFor(() => {
+      expect(window.localStorage.getItem("tfemngr.locale")).toBe("ca");
+      expect(document.documentElement.lang).toBe("ca");
+    });
   });
 
   it("switches locale, persists it, and calls the account preference endpoint", async () => {

@@ -199,6 +199,9 @@ describe("TFE workspace screens", () => {
       "href",
       "/requests",
     );
+    expect(
+      within(screen.getByRole("main")).queryByRole("link", { name: "My requests" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Request topic" }));
     const confirm = await screen.findByRole("alertdialog", {
       name: "Request “Reliable systems”?",
@@ -1220,10 +1223,14 @@ describe("TFE workspace screens", () => {
     render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
 
     expect(await screen.findByRole("heading", { name: "All caught up" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Back to topics" })[0]).toHaveAttribute(
-      "href",
-      "/topics",
-    );
+    expect(
+      screen.queryByRole("link", { name: "Back to topics" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
+        name: "My topics",
+      }),
+    ).toHaveAttribute("href", "/topics");
   });
 
   it("filters the inbox to one topic from the assigned tab link", async () => {
@@ -1427,7 +1434,7 @@ describe("TFE workspace screens", () => {
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
   });
 
-  it("keeps Back to topics for a student who can still request", async () => {
+  it("leaves the topics destination to the rail in My requests", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);
       const path = new URL(request.url).pathname;
@@ -1442,7 +1449,15 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByRole("link", { name: "Back to topics" }),
+      await screen.findByRole("heading", { level: 1, name: "My requests" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Back to topics" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
+        name: "Topics catalogue",
+      }),
     ).toHaveAttribute("href", "/topics");
   });
 
@@ -2175,6 +2190,34 @@ describe("teacher topic tabs", () => {
     const titleLink = await screen.findByRole("link", { name: "Reliable systems" });
     expect(titleLink).toHaveAttribute("href", "/theses/thesis-1");
     expect(titleLink).toHaveClass("cell-link");
+  });
+
+  it("keeps the empty My theses heading free of a duplicate topics action", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/tfe-overview/theses") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <App router={createMemoryRouter(routes, { initialEntries: ["/theses-in-progress"] })} />,
+    );
+
+    expect(
+      await screen.findByText("You have no theses. Inscribed theses appear here."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Back to topics" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
+        name: "My topics",
+      }),
+    ).toHaveAttribute("href", "/topics");
   });
 
   it("marks a co-advised thesis as read-only", async () => {

@@ -1056,9 +1056,6 @@ function StudentTopics() {
             <p className="panel-kicker">{t("tfe.student.kicker")}</p>
             <p className="panel-note-copy">{t("tfe.student.lede")}</p>
           </div>
-          <Link className="button button-secondary" to="/requests">
-            {t("tfe.student.requestsTitle")}
-          </Link>
         </div>
         {error ? (
           <ProblemAlert error={error} message={t("tfe.student.requestFailed")} />

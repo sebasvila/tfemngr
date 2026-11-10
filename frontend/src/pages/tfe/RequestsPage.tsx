@@ -187,11 +187,6 @@ export function RequestsPage() {
     : topicFilter
       ? allRequests.filter((request) => request.topic_id === topicFilter)
       : allRequests;
-  const studentHasActiveRequest = allRequests.some(
-    (request) => request.status === "PENDING" || request.status === "ACCEPTED",
-  );
-  // The action lives in the panel heading, above the empty state, as on My theses.
-  const showBackToTopics = isTeacher || (requestsQuery.isSuccess && !studentHasActiveRequest);
   const requestGroups = teacherView ? groupRequests(requests) : [];
   const headers = teacherView
     ? [
@@ -379,11 +374,6 @@ export function RequestsPage() {
               </Link>
             ) : null}
           </div>
-          {showBackToTopics ? (
-            <Link className="button button-secondary" to="/topics">
-              {t("tfe.requests.backToTopics")}
-            </Link>
-          ) : null}
         </div>
         {error ? <ProblemAlert error={error} message={t("tfe.requests.actionFailed")} /> : null}
         {requestsQuery.isError ? <ProblemAlert error={requestsQuery.error} /> : null}

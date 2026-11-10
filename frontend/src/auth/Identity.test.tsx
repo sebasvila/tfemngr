@@ -152,7 +152,7 @@ describe("Identity screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Change password" }),
+      await screen.findByRole("heading", { level: 1, name: "Password" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Current password")).toBeInTheDocument();
   });

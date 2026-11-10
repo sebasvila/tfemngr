@@ -2,7 +2,7 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
@@ -227,7 +227,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 **Resolution:**
 - The 404 page says the address does not match a page and suggests checking the link or returning home.
 - Reference data drops the kicker **Directory**, the demo-seed note, the phase language and the "same transaction" wording. The note now says the records are shared by every degree and TFE workflow; the defence call explains that room and slot booking happen outside the application.
-- The outbox explains queueing in user terms; the test panel says the message is queued now and sent by the background worker. The "Email port" kicker is now **Test email**.
+- The outbox explains queueing in user terms; the test panel says the message is queued now and sent automatically. The "Email port" kicker is now **Test email**.
 - The login page no longer shows the operator bootstrap hint. *TOTP* became an **authenticator app** in the sign-in copy.
 - The account invitation copy says role changes are recorded in the audit log, without the transaction detail.
 - Tests assert the new sign-in, 404, reference-data and outbox copy.
@@ -298,5 +298,114 @@ The commits that resolved the high-priority findings also own this document.
 | `17434a0` · **Raise the interface type floor and remove developer copy** | 2026-11-10 | 8, 15 | Raised every interface text size below 11 px, kept continuous copy at 12 px and mobile controls at 16 px; replaced phase, demo, transaction and outbox-internals copy; removed the operator bootstrap hint and TOTP from the sign-in page; added copy and type-size tests. |
 
 **Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files. The focus commit passes with 139/126 across 14 files. The title commit passes with 139/132 across 14 files. The rail commit passes with 139/133 across 14 files. The type and copy commit passes with 139/135 across 14 files. None of the runs shows lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. All six commits are frontend-only; none changes the backend, the database schema, or the API contract.
+
+</div>
+
+<div class="revision">
+
+## 10. Plan for the remaining findings
+
+**Scope:** findings 3, 9, 10, 11, 12, 13, 14, 16, and 17, plus the page-title size conflict in §7.
+This is a plan; no status in §2 changes. The findings are grouped so each step can be committed and verified on its own.
+
+### 10.1 Sequence
+
+| Step | Findings | Reason | Size |
+|---|---|---|---|
+| 1 | 14 + 12 | Quick, low-risk fixes that need no design decision | Small |
+| 2 | 3 + 16 | The only High finding left; both are the same responsive-table problem | Large |
+| 3 | 11 | Correctness of the thesis stage order and supervisor numbering | Small–medium |
+| 4 | 10 + 9 | Both change how actions are presented; settle one action model first | Medium |
+| 5 | 13 | Rail and panel-button consistency; needs role decisions | Medium |
+| 6 | 17 | Independent polish items, split into small commits | Large, splittable |
+
+### 10.2 Step 1 — Announcements and paragraph semantics (14, 12)
+
+**Finding 14**
+- Add `role="status"` to the seven remaining `form-success` notices: outbox, topic pages, request inbox, thesis detail, and both settings panels.
+- Add a test that a save or request flow exposes the notice as a status region.
+
+**Finding 12**
+- Replace `panel-note` on `<p>` elements with `panel-note-copy` or plain text in the thesis detail and the read-only settings messages.
+- Keep `panel-note` only as a panel modifier, or remove it if unused.
+- Check the rejected-thesis and read-only settings views at 390 and 1440 px.
+
+### 10.3 Step 2 — Mobile and tablet layout (3, 16)
+
+**Tables**
+- Add `flex-wrap: wrap` to `.row-actions` and constrain the action group to the cell width. This also stops the page-wide overflow that widens the drawer.
+- Add a shared responsive-table mode for the five TFE lists: My topics, My theses, Request inbox, TFE overview, and Registrar. Switch those tables to cards at **980 px**; keep Directory and reference data at the current breakpoint unless they need the same change.
+- Card content: title, status, the two or three fields needed for the next action, then actions. Remove the `grid-row: 1 / span 4` label span, hide empty action cells, and stop squeezing the title into the value column.
+- Shorten or wrap long badges such as “Pending at the Registrar’s Office”.
+
+**Process**
+- At 760 px, replace the horizontal process track with a vertical stepper so all six stages stay visible.
+
+**Drawer**
+- Keep the drawer within the viewport with `max-width: 100vw` as a guard.
+
+**Verification**
+- Inspect 390, 768, and 980 px with the `tfemngr-hv` stack for each of the five tables.
+- Add CSS/class regression tests for the responsive mode and a real overflow check in the headless browser.
+
+### 10.4 Step 3 — Thesis stamps and supervisor numbering (11)
+
+- Extract the stage ordering used by the student workspace into a shared helper:
+  - approval waits only when it is not recorded;
+  - student acceptance is *not reached* until approval;
+  - inscription is *not reached* until both acceptances.
+- Use the helper in the teacher thesis detail so it matches the student workspace.
+- Number supervisors within their own role, so two co-advisors become “Co-advisor 1” and “Co-advisor 2”, not 2 and 3.
+- Tests: draft without student acceptance shows *not reached* for later stages; two co-advisors are numbered correctly.
+
+### 10.5 Step 4 — Action model (10, 9)
+
+These need a decision before code.
+
+**Finding 9**
+- Adopt the Directory pattern: non-destructive row actions in a quiet or secondary style; destructive actions in a row overflow menu with the shared confirmation; blue fill only for the page-level primary action.
+- Convert My topics, the request inbox, Registrar tasks, and the student catalogue.
+- Keep New topic and the other page-level primary actions filled.
+
+**Finding 10**
+- Replace the disabled “Already requested” action with a state badge and a reason line.
+- Decide whether a student may request again after withdrawing. If yes, show the request action with a withdrawal note; if no, state “You withdrew this request” as the reason. Confirm the backend allows a second request before enabling it.
+- Read-only settings: render the signatures as text, without counters or editing instructions.
+- Create-topic submit: either keep it enabled and validate with a visible “Select at least one degree” message, or disable it with that reason beside it. Prefer enable-and-validate.
+
+### 10.6 Step 5 — Navigation gaps (13)
+
+- Add `/overview` to every authorized role, not only teachers. Put it in a separate **School / Centre** or **Oversight** group so it does not mix with “My TFE”.
+- Move **Security** out of the administration group and next to the account area.
+- Remove panel-heading buttons that only repeat the rail: *Back to offers*, *My theses*, *My requests*. Keep a contextual back link only when the user arrived from a filtered or nested view, and label the destination.
+- Revisit the dual-role `/topics` title and mode: one rail entry cannot mean both catalogue and teacher offers.
+- Tests: clerk, vice-dean, teacher, and student rails; no duplicate panel action.
+
+### 10.7 Step 6 — Polish (17), split into small commits
+
+1. **Badges and tones:** Assigned uses a neutral or positive tone, not pending; counts and page sizes use a neutral chip, not a pending badge.
+2. **Greeting and public pages:** time-aware Catalan greeting (Bon dia / Bona tarda / Bon vespre) or neutral copy; fix the public header's space-between layout; remove the duplicate sign-in button on the login route.
+3. **Mobile menu:** rename the trigger to **Menu / Menú**, raise it to 44 px, and name the close control **Close menu**.
+4. **Empty columns:** remove the Thesis column from the teacher pending inbox; replace “No thesis yet” on closed requests with the closed state; remove or differentiate the Registrar list's duplicate pending column.
+5. **My theses:** use one table with group-header rows instead of one table per group so columns align. The heading is already **Theses by next action**.
+6. **Directory:** default row order, and position the row menu so it does not move its trigger.
+7. **Time zone:** change `Europe/Andorra` to `Europe/Madrid` and remove the hard-coded duplicate in `MyThesisWorkspacePage.tsx`.
+8. **ProblemAlert:** keep code and trace behind an opt-in disclosure, or show them only for server errors; an ordinary wrong password should not display diagnostics.
+9. **Workspace switcher:** either remove it now that the rail separates destinations, or give it real tab semantics (`aria-controls`, arrow keys) and CSS.
+10. **Bundle size:** route-level lazy loading and chunking. Keep this as a separate performance commit; measure before and after.
+
+Recheck each sub-item first: the My theses heading is already fixed, and some badge and count styles may have changed during the type pass.
+
+### 10.8 Documentation to settle
+
+- **Page title size:** §5 says 30–46 px, while §8 makes the top-bar `h1` the page title at about 17 px. Decide whether the top bar grows or §5 distinguishes the shell title from in-page display headings. The recommendation is to correct §5.
+- Mark each finding implemented with its resolution and add the commit to §9, as with the previous steps.
+
+### 10.9 Verification per step
+
+- `npm --prefix frontend run lint`, `typecheck`, targeted tests, then `make check`.
+- Visual checks at 390, 768, and 980 px for steps 1, 2, 4, and 6.
+- Keyboard and screen-reader checks for steps 1, 4, 5, and 6.
+- One commit per step or per independent polish item; do not push unless asked.
 
 </div>

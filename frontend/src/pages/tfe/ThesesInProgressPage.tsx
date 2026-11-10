@@ -109,6 +109,7 @@ export function ThesesInProgressPage() {
               <span className="muted">{group.theses.length}</span>
             </div>
             <ResourceTable
+                responsive
               headers={[
                 t("tfe.progress.thesis"),
                 t("tfe.progress.student"),

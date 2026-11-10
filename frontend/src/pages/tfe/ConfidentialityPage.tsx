@@ -154,6 +154,7 @@ export function ConfidentialityPage() {
         ) : null}
         {requests.length > 0 ? (
           <ResourceTable
+                responsive
             headers={[
               t("tfe.confidentiality.topic"),
               t("tfe.confidentiality.owner"),
@@ -174,7 +175,7 @@ export function ConfidentialityPage() {
                 <td data-label={t("tfe.confidentiality.requested")}>
                   {formatSchoolDateTime(request.created_at, locale)}
                 </td>
-                <td data-label={t("common.actions")}>
+                <td className="row-actions-cell" data-label={t("common.actions")}>
                   <button
                     className="button button-small"
                     type="button"

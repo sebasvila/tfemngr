@@ -707,6 +707,7 @@ function TeacherTopics() {
             ) : null}
             {offers.length > 0 ? (
               <ResourceTable
+                responsive
                 headers={[
                   t("tfe.column.topic"),
                   t("tfe.column.modality"),
@@ -765,7 +766,7 @@ function TeacherTopics() {
                           months={topic.confidentiality?.window_months ?? null}
                         />
                       </td>
-                      <td data-label={t("common.actions")}>
+                      <td className="row-actions-cell" data-label={t("common.actions")}>
                         <div className="row-actions">
                           {isOwner && topic.status === "DRAFT" ? (
                             <>
@@ -826,6 +827,7 @@ function TeacherTopics() {
             ) : null}
             {assignedTopics.length > 0 ? (
               <ResourceTable
+                responsive
                 headers={[
                   t("tfe.column.topic"),
                   t("tfe.topic.assignedStudent"),
@@ -850,7 +852,7 @@ function TeacherTopics() {
                       <td data-label={t("tfe.topic.stage")}>
                         {thesisStage(topic) ?? <span className="muted">—</span>}
                       </td>
-                      <td data-label={t("common.actions")}>
+                      <td className="row-actions-cell" data-label={t("common.actions")}>
                         <div className="row-actions">
                           {thesis ? (
                             <Link
@@ -1043,6 +1045,7 @@ function StudentTopics() {
         ) : null}
         {topics.length > 0 ? (
           <ResourceTable
+                responsive
             headers={[
               t("tfe.column.topic"),
               t("tfe.column.modality"),
@@ -1078,7 +1081,7 @@ function StudentTopics() {
                       months={topic.confidentiality?.window_months ?? null}
                     />
                   </td>
-                  <td data-label={t("common.actions")}>
+                  <td className="row-actions-cell" data-label={t("common.actions")}>
                     <button
                       className="button button-small"
                       type="button"

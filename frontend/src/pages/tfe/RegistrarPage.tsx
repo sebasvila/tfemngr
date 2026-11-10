@@ -268,6 +268,7 @@ export function RegistrarPage() {
         ) : null}
         {tasks.length > 0 ? (
           <ResourceTable
+                responsive
             headers={[
               t("tfe.registrar.student"),
               t("tfe.registrar.thesis"),
@@ -320,7 +321,7 @@ export function RegistrarPage() {
                     </span>
                   ) : null}
                 </td>
-                <td data-label={t("common.actions")}>
+                <td className="row-actions-cell" data-label={t("common.actions")}>
                   <div className="row-actions">
                     {task.status === "PENDING" ? (
                       <button className="button button-small" type="button" onClick={() => setSelected(task)}>

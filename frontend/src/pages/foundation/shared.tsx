@@ -46,12 +46,15 @@ export function Pagination({
 export function ResourceTable({
   headers,
   children,
+  responsive = false,
 }: {
   headers: string[];
   children: ReactNode;
+  /** Switches to record cards earlier, for the dense TFE lists. */
+  responsive?: boolean;
 }) {
   return (
-    <div className="table-wrap">
+    <div className={`table-wrap${responsive ? " table-wrap-responsive" : ""}`}>
       <table className="data-table">
         <thead>
           <tr>

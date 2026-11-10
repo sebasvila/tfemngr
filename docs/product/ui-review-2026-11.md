@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, 6, 7, 8, 12, 14, and 15 implemented, the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1, 2, 3, 4, 5, 6, 7, 8, 12, 14, 15, and 16 implemented, the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -23,7 +23,7 @@
 |---|---|---|---|
 | 1 | Students with an active request lose the application shell | High | Implemented |
 | 2 | Irreversible actions run on one click | High | Implemented |
-| 3 | My topics breaks the mobile and tablet layout | High | Open |
+| 3 | My topics breaks the mobile and tablet layout | High | Implemented |
 | 4 | Drawers, the mobile menu, and focus rings fail keyboard users | High | Implemented |
 | 5 | Undefined colour tokens | Medium | Implemented |
 | 6 | Page titles disagree with the rail | Medium | Implemented |
@@ -36,7 +36,7 @@
 | 13 | Navigation gaps | Medium | Open |
 | 14 | Success messages are not announced | Medium | Implemented |
 | 15 | Developer and demo copy in the UI | Medium | Implemented |
-| 16 | Mobile record cards are mechanical | Medium | Open |
+| 16 | Mobile record cards are mechanical | Medium | Implemented |
 | 17 | Polish items | Low | Open |
 
 ## 3. High priority
@@ -99,6 +99,13 @@ The Directory already follows the guide: destructive actions sit in the row menu
   - The nowrap badge "Pending at the Registrar's Office" overflows by 6 px on `/overview` and `/registrar`.
 - **At 768 px:** tables scroll horizontally inside the panel, and the whole Actions column of My topics is out of view. Touch devices give no scrollbar affordance.
 - My theses, the overview, and the Registrar's Office list also scroll at 768 px.
+
+**Resolution:**
+- Row actions wrap, so the draft row no longer widens the page at 390 px; the drawer is capped at `100vw`.
+- The dense TFE lists use a responsive table mode that becomes record cards at 980 px: My topics (both tabs), the student catalogue, My theses, the request inbox, the TFE overview, the Registrar's Office, and the confidentiality queue.
+- Cards lead with the identifier, hide an empty action cell, drop the spanning label that caused dead space, and let long status badges wrap.
+- The thesis process becomes a vertical stepper at 760 px, so all six stages stay visible.
+- The compiled card and process markup was checked in headless Chromium at 390 and 768 px; CSS regression tests cover the card breakpoint, the action-cell rule, and the vertical process.
 
 ### 3.4 Drawers, the mobile menu, and focus rings fail keyboard users (finding 4)
 
@@ -243,6 +250,11 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 - The guide asks for cards with the identifier, the status, and the two or three fields needed for the next action.
 - The thesis process diagram scrolls horizontally on phones and hides stages four to six.
 
+**Resolution:**
+- Cards start with a full-width title, then the labelled fields. Empty action cells disappear, and the label no longer spans four rows.
+- The thesis process is a vertical stepper on phones.
+- The card still shows the row's fields; reducing redundant columns is part of finding 17.
+
 ## 5. Low priority (finding 17)
 
 - **Status and badge tones:**
@@ -318,7 +330,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 | Step | Findings | Reason | Size |
 |---|---|---|---|
 | 1 | 14 + 12 (done) | Quick, low-risk fixes that need no design decision | Small |
-| 2 | 3 + 16 | The only High finding left; both are the same responsive-table problem | Large |
+| 2 | 3 + 16 (done) | The only High finding left; both are the same responsive-table problem | Large |
 | 3 | 11 | Correctness of the thesis stage order and supervisor numbering | Small–medium |
 | 4 | 10 + 9 | Both change how actions are presented; settle one action model first | Medium |
 | 5 | 13 | Rail and panel-button consistency; needs role decisions | Medium |
@@ -335,7 +347,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 - Keep `panel-note` only as a panel modifier, or remove it if unused.
 - Check the rejected-thesis and read-only settings views at 390 and 1440 px.
 
-### 10.3 Step 2 — Mobile and tablet layout (3, 16)
+### 10.3 Step 2 — Mobile and tablet layout (3, 16) — done
 
 **Tables**
 - Add `flex-wrap: wrap` to `.row-actions` and constrain the action group to the cell width. This also stops the page-wide overflow that widens the drawer.

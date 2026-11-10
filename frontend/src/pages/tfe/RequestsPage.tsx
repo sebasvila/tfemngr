@@ -295,7 +295,7 @@ export function RequestsPage() {
         <td data-label={t("tfe.requests.thesis")}>
           <ThesisCell request={request} studentView={!teacherView} />
         </td>
-        <td data-label={t("common.actions")}>
+        <td className="row-actions-cell" data-label={t("common.actions")}>
           <div className="row-actions">
             {isTeacher && request.status === "PENDING" ? (
               <>
@@ -400,7 +400,7 @@ export function RequestsPage() {
           <p className="panel-note-copy">{t("tfe.requests.pendingHint")}</p>
         ) : null}
         {requests.length > 0 ? (
-          <ResourceTable headers={headers}>
+          <ResourceTable headers={headers} responsive>
             {teacherView
               ? requestGroups.map((group) => (
                   <Fragment key={group.topicId}>

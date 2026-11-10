@@ -93,6 +93,7 @@ export function OverviewPage() {
             ) : null}
             {topics.length > 0 ? (
               <ResourceTable
+                responsive
                 headers={[
                   t("tfe.overview.topic"),
                   t("tfe.overview.owner"),
@@ -149,6 +150,7 @@ export function OverviewPage() {
             ) : null}
             {theses.length > 0 ? (
               <ResourceTable
+                responsive
                 headers={[
                   t("tfe.overview.thesis"),
                   t("tfe.overview.student"),

@@ -1830,6 +1830,8 @@ describe("teacher topic tabs", () => {
     render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
 
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(document.querySelector(".table-wrap-responsive")).toBeInTheDocument();
+    expect(document.querySelector("td.row-actions-cell")).toBeInTheDocument();
     expect(screen.queryByText("Predictive maintenance")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /Assigned/ }));
 

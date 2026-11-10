@@ -442,6 +442,15 @@ describe("Identity screens", () => {
     expect(screen.getByText("The last active superuser cannot be disabled.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Temporary password" }));
+    const confirmTemporary = await screen.findByRole("alertdialog", {
+      name: "Set a temporary password for Administrator?",
+    });
+    expect(
+      within(confirmTemporary).getByText(/current password stops working/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(confirmTemporary).getByRole("button", { name: "Set temporary password" }),
+    );
     const temporaryPasswordDialog = await screen.findByRole("dialog", {
       name: "Temporary password",
     });

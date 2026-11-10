@@ -204,6 +204,63 @@ describe("Foundation administration screens", () => {
     expect(await screen.findByText("Created: Degree")).toBeInTheDocument();
   });
 
+  it("asks before disabling a degree from its row or its edit form", async () => {
+    const patches: unknown[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/academic-years") return jsonResponse(list([year]));
+      if (path === "/api/v1/terms") return jsonResponse(list([term]));
+      if (path === "/api/v1/degrees" && request.method === "GET") {
+        return jsonResponse(list([degree]));
+      }
+      if (path === "/api/v1/degrees/degree-1" && request.method === "PATCH") {
+        patches.push(await request.clone().json());
+        return jsonResponse({ ...degree, status: "DISABLED", version: 2 });
+      }
+      if (path === "/api/v1/knowledge-areas") return jsonResponse(list([area]));
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderPath("/admin/reference");
+    fireEvent.click(await screen.findByRole("button", { name: "Degrees" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Disable" }));
+    let confirm = await screen.findByRole("alertdialog", {
+      name: "Disable GINF — Degree in Computer Engineering?",
+    });
+    expect(
+      within(confirm).getByText(/every thesis not yet inscribed for this degree are cancelled/),
+    ).toBeInTheDocument();
+    expect(
+      within(confirm).getByText(/Double degrees that include it are disabled too/),
+    ).toBeInTheDocument();
+    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(patches).toEqual([]);
+
+    // The Status field of the edit form reaches the same consequences.
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const editDialog = await screen.findByRole("dialog", { name: "Edit Degree" });
+    fireEvent.change(within(editDialog).getByLabelText("Status"), {
+      target: { value: "DISABLED" },
+    });
+    fireEvent.click(within(editDialog).getByRole("button", { name: "Save changes" }));
+    confirm = await screen.findByRole("alertdialog");
+    expect(patches).toEqual([]);
+    // Escape dismisses only the confirmation; the edit form keeps the change.
+    fireEvent.keyDown(confirm, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("dialog", { name: "Edit Degree" })).toBeInTheDocument();
+
+    fireEvent.click(within(editDialog).getByRole("button", { name: "Save changes" }));
+    confirm = await screen.findByRole("alertdialog");
+    fireEvent.click(within(confirm).getByRole("button", { name: "Disable" }));
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({ status: "DISABLED", version: 1 });
+  });
+
   it("offers only same-level single degrees as double-degree base degrees", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);

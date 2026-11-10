@@ -198,10 +198,47 @@ describe("TFE workspace screens", () => {
       "/requests",
     );
     fireEvent.click(screen.getByRole("button", { name: "Request topic" }));
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Request “Reliable systems”?",
+    });
+    expect(within(confirm).getByText(/one active request at a time/)).toBeInTheDocument();
+    expect(requested).toBe(false);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Request topic" }));
     await waitFor(() => expect(requested).toBe(true));
     expect(
       await screen.findByText("Request sent to the topic advisor or tutor."),
     ).toBeInTheDocument();
+  });
+
+  it("sends nothing when the student cancels a topic request", async () => {
+    let requested = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [topic], total: 1, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topics/topic-1/requests") requested = true;
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    const requestButton = await screen.findByRole("button", { name: "Request topic" });
+    // A keyboard user activates the focused button; focus must come back to it.
+    requestButton.focus();
+    fireEvent.click(requestButton);
+    const confirm = await screen.findByRole("alertdialog");
+    expect(within(confirm).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    fireEvent.keyDown(confirm, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(requestButton).toHaveFocus();
+    expect(requested).toBe(false);
   });
 
   it("allows a student to reapply after an assigned-other closure", async () => {
@@ -268,6 +305,11 @@ describe("TFE workspace screens", () => {
     const requestButton = await screen.findByRole("button", { name: "Request topic" });
     expect(requestButton).toBeEnabled();
     fireEvent.click(requestButton);
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Request topic",
+      }),
+    );
     await waitFor(() => expect(requested).toBe(true));
     expect(
       await screen.findByText("Request sent to the topic advisor or tutor."),
@@ -773,6 +815,159 @@ describe("TFE workspace screens", () => {
 
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Withdraw request" })).toBeInTheDocument();
+  });
+
+  it("asks before withdrawing a request and does nothing on cancel", async () => {
+    let withdrawn = 0;
+    const pending = {
+      id: "request-new",
+      topic_id: "topic-1",
+      topic_title: "Reliable systems",
+      student_id: "student-1",
+      student_name: student.display_name,
+      student_email: student.email,
+      degree_id: "degree-1",
+      degree_code: "GINF",
+      status: "PENDING",
+      topic_status: "OPEN",
+      thesis_id: null,
+      version: 1,
+      created_at: topic.created_at,
+      updated_at: topic.updated_at,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [pending], total: 1, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests/request-new/withdraw") {
+        withdrawn += 1;
+        return jsonResponse({ ...pending, status: "CANCELLED" });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw request" }));
+    let confirm = await screen.findByRole("alertdialog", { name: "Withdraw your request?" });
+    expect(
+      within(confirm).getByText(
+        "The advisor or tutor of “Reliable systems” is notified. You cannot request this topic again.",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(withdrawn).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw request" }));
+    confirm = await screen.findByRole("alertdialog", { name: "Withdraw your request?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Withdraw request" }));
+    expect(await screen.findByText("Request withdrawn.")).toBeInTheDocument();
+    expect(withdrawn).toBe(1);
+  });
+
+  it("shows the request confirmation on My requests after leaving the catalogue", async () => {
+    let requested = false;
+    const pending = {
+      id: "request-1",
+      topic_id: "topic-1",
+      topic_title: topic.title,
+      student_id: "student-1",
+      student_name: student.display_name,
+      degree_id: "degree-1",
+      degree_code: "GINF",
+      status: "PENDING",
+      topic_status: "OPEN",
+      thesis_id: null,
+      version: 1,
+      created_at: topic.created_at,
+      updated_at: topic.updated_at,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [topic], total: 1, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        const items = requested ? [pending] : [];
+        return jsonResponse({ items, total: items.length, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topics/topic-1/requests" && request.method === "POST") {
+        requested = true;
+        return jsonResponse(pending);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
+    render(<App router={router} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Request topic" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Request topic",
+      }),
+    );
+
+    expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
+    expect(screen.getByText("Request sent to the topic advisor or tutor.")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/requests");
+  });
+
+  it("asks before rejecting a request and names the student", async () => {
+    let rejected = false;
+    const pending = {
+      id: "pending-1",
+      topic_id: "topic-2",
+      topic_title: "Embedded systems",
+      student_id: "student-3",
+      student_name: "Cesc Student",
+      student_email: "cesc@example.com",
+      degree_id: "degree-1",
+      degree_code: "GINF",
+      status: "PENDING",
+      topic_status: "OPEN",
+      thesis_id: null,
+      version: 1,
+      created_at: "2026-11-05T09:00:00Z",
+      updated_at: "2026-11-05T09:00:00Z",
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        const items = rejected ? [] : [pending];
+        return jsonResponse({ items, total: items.length, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests/pending-1/reject") {
+        rejected = true;
+        return jsonResponse({ ...pending, status: "REJECTED" });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Reject Cesc Student’s request?",
+    });
+    expect(
+      within(confirm).getByText(
+        "Cesc Student is notified and cannot request “Embedded systems” again.",
+      ),
+    ).toBeInTheDocument();
+    expect(rejected).toBe(false);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Reject request" }));
+    expect(await screen.findByText("Request rejected.")).toBeInTheDocument();
+    expect(rejected).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   });
 
   it("shows a draft thesis as awaiting the student's acceptance", async () => {
@@ -1332,6 +1527,14 @@ describe("thesis agreement screen", () => {
 
     expect(await screen.findByRole("button", { name: "Reject thesis" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reject thesis" }));
+    const confirm = await screen.findByRole("alertdialog", { name: "Reject this thesis?" });
+    expect(
+      within(confirm).getByText(
+        "The draft thesis is deleted and you cannot request “Reliable systems” again. The topic is published again for other students.",
+      ),
+    ).toBeInTheDocument();
+    expect(rejected).toBe(false);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Reject thesis" }));
     expect(await screen.findByRole("heading", { name: "Thesis rejected" })).toBeInTheDocument();
     expect(rejected).toBe(true);
     expect(
@@ -1570,6 +1773,55 @@ describe("teacher topic tabs", () => {
       return jsonResponse({}, 404);
     });
   }
+
+  it("asks before returning a published topic to draft", async () => {
+    let disabled = false;
+    const confidentialTopic = {
+      ...topic,
+      confidentiality: {
+        id: "confidentiality-1",
+        topic_id: "topic-1",
+        topic_title: topic.title,
+        owner_name: "Terry Teacher",
+        reason: "CONFIDENTIAL_INDUSTRY_CONTRACT",
+        justification: "The contract requires restricted access.",
+        status: "APPROVED",
+        window_months: 24,
+        decision_note: null,
+        decided_at: "2026-11-05T10:00:00Z",
+        version: 1,
+        created_at: "2026-11-04T10:00:00Z",
+        updated_at: "2026-11-05T10:00:00Z",
+      },
+    };
+    const listing = topicsFetch([confidentialTopic]);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = requestOf(input, init);
+        if (new URL(request.url).pathname === "/api/v1/topics/topic-1/disable") {
+          disabled = true;
+          return jsonResponse({ ...confidentialTopic, status: "DRAFT" });
+        }
+        return listing(input, init);
+      }),
+    );
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Return to draft" }));
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Return “Reliable systems” to draft?",
+    });
+    expect(
+      within(confirm).getByText(
+        "The topic stops being published. Pending requests are cancelled and their students are notified. The approved confidentiality is withdrawn; request it again before publishing.",
+      ),
+    ).toBeInTheDocument();
+    expect(disabled).toBe(false);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Return to draft" }));
+    await waitFor(() => expect(disabled).toBe(true));
+    expect(await screen.findByText("Topic returned to draft.")).toBeInTheDocument();
+  });
 
   it("separates assigned offers from the offers tab", async () => {
     vi.stubGlobal("fetch", topicsFetch([topic, assignedTopic]));

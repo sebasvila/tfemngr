@@ -28,6 +28,10 @@ function textPayload(values: FormValues, names: string[]): Record<string, unknow
   return Object.fromEntries(names.map((name) => [name, asString(values, name)]));
 }
 
+function codeAndName(item: { code: string; name: string }): string {
+  return `${item.code} — ${item.name}`;
+}
+
 export function ReferenceDataPage() {
   const [tab, setTab] = useState<Tab>("years");
   const { session } = useAuth();
@@ -127,6 +131,7 @@ export function ReferenceDataPage() {
       ...statusPayload(values, mode),
     }),
     onSaved: refreshOptions,
+    itemLabel: codeAndName,
   };
 
   const termConfig: ResourceConfig<Term> = {
@@ -245,6 +250,7 @@ export function ReferenceDataPage() {
       ...statusPayload(values, mode),
     }),
     onSaved: refreshOptions,
+    itemLabel: codeAndName,
   };
 
   const degreeConfig: ResourceConfig<Degree> = {
@@ -394,6 +400,11 @@ export function ReferenceDataPage() {
       return basePayload;
     },
     onSaved: refreshOptions,
+    itemLabel: codeAndName,
+    disableWarning: (item) =>
+      item.kind === "SINGLE"
+        ? t("reference.degree.disableWarningSingle")
+        : t("reference.degree.disableWarning"),
   };
 
   const areaConfig: ResourceConfig<KnowledgeArea> = {
@@ -450,6 +461,7 @@ export function ReferenceDataPage() {
       ...statusPayload(values, mode),
     }),
     onSaved: refreshOptions,
+    itemLabel: codeAndName,
   };
 
   const callConfig: ResourceConfig<DefenceCall> = {
@@ -565,6 +577,7 @@ export function ReferenceDataPage() {
       ...statusPayload(values, mode),
     }),
     onSaved: refreshOptions,
+    itemLabel: codeAndName,
   };
 
   const tabLabels: Record<Tab, string> = {

@@ -4,6 +4,7 @@ import { Fragment, type FormEvent, useEffect, useRef, useState } from "react";
 import { api, ApiRequestError, isApiProblem, isStaleVersionError } from "../api/client";
 import type { components } from "../api/schema";
 import { hasAdminRole, isSuperuser, useAuth, type Role, type UserRead } from "../auth/session";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { ROLE_LABEL_KEYS } from "../i18n/roles";
@@ -215,6 +216,10 @@ export function DirectoryPage() {
   const [editTab, setEditTab] = useState<"identity" | "profiles" | "responsibilities">("identity");
   const [disableReason, setDisableReason] = useState<DisabledReason>("ADMINISTRATIVE");
   const [disableTarget, setDisableTarget] = useState<DirectoryPerson | null>(null);
+  const [accountAction, setAccountAction] = useState<{
+    kind: "resetMfa" | "tempPassword";
+    person: DirectoryPerson;
+  } | null>(null);
 
   const actor: UserRead | null = session?.user ?? null;
   const canManage = actor ? hasAdminRole(actor) : false;
@@ -284,7 +289,7 @@ export function DirectoryPage() {
   }, [createOpen, editing]);
 
   useEffect(() => {
-    if (!createOpen && !editing && !disableTarget && !temporaryPassword) return;
+    if (!createOpen && !editing && !disableTarget && !accountAction && !temporaryPassword) return;
     const previousBodyOverflow = document.body.style.overflow;
     const previousHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
@@ -293,7 +298,7 @@ export function DirectoryPage() {
       document.body.style.overflow = previousBodyOverflow;
       document.documentElement.style.overflow = previousHtmlOverflow;
     };
-  }, [createOpen, editing, disableTarget, temporaryPassword]);
+  }, [createOpen, editing, disableTarget, accountAction, temporaryPassword]);
 
   if (!session || !actor) return null;
 
@@ -1305,12 +1310,12 @@ export function DirectoryPage() {
                                       </button>
                                     ) : null}
                                     {superuser && account.mfa_enabled ? (
-                                      <button type="button" className="button button-small button-secondary" onClick={() => void resetMfa(person)} disabled={busy}>
+                                      <button type="button" className="button button-small button-secondary" onClick={() => setAccountAction({ kind: "resetMfa", person })} disabled={busy}>
                                         {t("adminUsers.resetMfa")}
                                       </button>
                                     ) : null}
                                     {superuser ? (
-                                      <button type="button" className="button button-small button-secondary" onClick={() => void forceTemporaryPassword(person)} disabled={busy}>
+                                      <button type="button" className="button button-small button-secondary" onClick={() => setAccountAction({ kind: "tempPassword", person })} disabled={busy}>
                                         {t("directory.tempPassword")}
                                       </button>
                                     ) : null}
@@ -1860,22 +1865,46 @@ export function DirectoryPage() {
       ) : null}
 
       {disableTarget ? (
-        <div className="drawer-layer dialog-layer is-open">
-          <button className="drawer-scrim" type="button" aria-label={t("common.cancel")} onClick={() => setDisableTarget(null)} />
-          <aside className="dialog" role="dialog" aria-modal="true" aria-labelledby="disable-title">
-            <div className="drawer-head">
-              <div><p className="panel-kicker">{t("directory.accessActions")}</p><h2 id="disable-title">{t("directory.disableAccessTitle", { name: disableTarget.display_name })}</h2><p>{t("directory.disableAccessHelp")}</p></div>
-              <button className="drawer-close" type="button" aria-label={t("common.close")} onClick={() => setDisableTarget(null)}>×</button>
-            </div>
-            <div className="dialog-body">
-              <label><span>{t("directory.disableReason")}</span><select value={disableReason} onChange={(event) => setDisableReason(event.target.value as DisabledReason)}>{(Object.keys(REASON_KEYS) as DisabledReason[]).map((reason) => <option value={reason} key={reason}>{t(REASON_KEYS[reason])}</option>)}</select></label>
-            </div>
-            <div className="drawer-foot">
-              <button className="button button-secondary" type="button" onClick={() => setDisableTarget(null)} disabled={busy}>{t("common.cancel")}</button>
-              <button className="button button-danger" type="button" onClick={() => void confirmDisable()} disabled={busy}>{busy ? t("common.working") : t("directory.disableAccess")}</button>
-            </div>
-          </aside>
-        </div>
+        <ConfirmDialog
+          kicker={t("directory.accessActions")}
+          title={t("directory.disableAccessTitle", { name: disableTarget.display_name })}
+          description={t("directory.disableAccessHelp")}
+          confirmLabel={t("directory.disableAccess")}
+          busy={busy}
+          onCancel={() => setDisableTarget(null)}
+          onConfirm={() => void confirmDisable()}
+        >
+          <label><span>{t("directory.disableReason")}</span><select value={disableReason} onChange={(event) => setDisableReason(event.target.value as DisabledReason)}>{(Object.keys(REASON_KEYS) as DisabledReason[]).map((reason) => <option value={reason} key={reason}>{t(REASON_KEYS[reason])}</option>)}</select></label>
+        </ConfirmDialog>
+      ) : null}
+
+      {accountAction ? (
+        <ConfirmDialog
+          kicker={t("directory.accessActions")}
+          title={
+            accountAction.kind === "resetMfa"
+              ? t("directory.confirmResetMfaTitle", { name: accountAction.person.display_name })
+              : t("directory.confirmTempPasswordTitle", { name: accountAction.person.display_name })
+          }
+          description={
+            accountAction.kind === "resetMfa"
+              ? t("directory.confirmResetMfaBody")
+              : t("directory.confirmTempPasswordBody")
+          }
+          confirmLabel={
+            accountAction.kind === "resetMfa"
+              ? t("adminUsers.resetMfa")
+              : t("directory.confirmTempPassword")
+          }
+          busy={busy}
+          onCancel={() => setAccountAction(null)}
+          onConfirm={() => {
+            const { kind, person } = accountAction;
+            void (kind === "resetMfa" ? resetMfa(person) : forceTemporaryPassword(person)).finally(
+              () => setAccountAction(null),
+            );
+          }}
+        />
       ) : null}
 
       {temporaryPassword ? (

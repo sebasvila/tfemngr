@@ -7,6 +7,7 @@ import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfidentialityBadge } from "../../components/ConfidentialityBadge";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
 import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -555,6 +556,7 @@ function TeacherTopics() {
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [draftTarget, setDraftTarget] = useState<Topic | null>(null);
 
   const optionsQuery = useQuery({
     queryKey: ["tfe", "topic-form-options"],
@@ -789,7 +791,7 @@ function TeacherTopics() {
                             <button
                               className="button button-small button-danger"
                               type="button"
-                              onClick={() => void runAction(topic, "disable")}
+                              onClick={() => setDraftTarget(topic)}
                               disabled={busyId === topic.id}
                             >
                               {t("tfe.action.disable")}
@@ -900,6 +902,22 @@ function TeacherTopics() {
       {abstractTopic ? (
         <AbstractDrawer topic={abstractTopic} onClose={() => setAbstractTopic(null)} />
       ) : null}
+      {draftTarget ? (
+        <ConfirmDialog
+          title={t("tfe.topic.confirmDraftTitle", { title: draftTarget.title })}
+          description={
+            draftTarget.confidentiality?.status === "APPROVED"
+              ? `${t("tfe.topic.confirmDraftBody")} ${t("tfe.topic.confirmDraftConfidentiality")}`
+              : t("tfe.topic.confirmDraftBody")
+          }
+          confirmLabel={t("tfe.action.disable")}
+          busy={busyId === draftTarget.id}
+          onCancel={() => setDraftTarget(null)}
+          onConfirm={() => {
+            void runAction(draftTarget, "disable").finally(() => setDraftTarget(null));
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -911,6 +929,8 @@ function StudentTopics() {
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [abstractTopic, setAbstractTopic] = useState<Topic | null>(null);
+  const [requestTarget, setRequestTarget] = useState<Topic | null>(null);
+  const [requestSent, setRequestSent] = useState(false);
 
   const requestsQuery = useQuery({
     queryKey: ["tfe", "student-requests"],
@@ -953,6 +973,7 @@ function StudentTopics() {
         }),
       );
       setNotice(t("tfe.student.requestSent"));
+      setRequestSent(true);
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
@@ -979,10 +1000,13 @@ function StudentTopics() {
     );
   }
   if (activeRequest) {
+    // A request sent from here hides the catalogue, so its confirmation is
+    // shown on the requests page instead.
     return (
       <Navigate
         to={activeRequest.thesis_id ? `/theses/${activeRequest.thesis_id}/workspace` : "/requests"}
         replace
+        state={requestSent ? { notice: "requestSent" } : undefined}
       />
     );
   }
@@ -1050,7 +1074,7 @@ function StudentTopics() {
                       className="button button-small"
                       type="button"
                       disabled={alreadyRequested || busyId === topic.id}
-                      onClick={() => void requestTopic(topic)}
+                      onClick={() => setRequestTarget(topic)}
                     >
                       {busyId === topic.id
                         ? t("tfe.student.requesting")
@@ -1067,6 +1091,19 @@ function StudentTopics() {
       </section>
       {abstractTopic ? (
         <AbstractDrawer topic={abstractTopic} onClose={() => setAbstractTopic(null)} />
+      ) : null}
+      {requestTarget ? (
+        <ConfirmDialog
+          title={t("tfe.student.confirmRequestTitle", { title: requestTarget.title })}
+          description={t("tfe.student.confirmRequestBody")}
+          confirmLabel={t("tfe.student.request")}
+          tone="primary"
+          busy={busyId === requestTarget.id}
+          onCancel={() => setRequestTarget(null)}
+          onConfirm={() => {
+            void requestTopic(requestTarget).finally(() => setRequestTarget(null));
+          }}
+        />
       ) : null}
     </div>
   );

@@ -424,6 +424,13 @@ export const english = {
   "directory.enableAccess": "Enable sign-in",
   "directory.disableAccess": "Disable sign-in",
   "directory.tempPassword": "Temporary password",
+  "directory.confirmTempPassword": "Set temporary password",
+  "directory.confirmTempPasswordTitle": "Set a temporary password for {{name}}?",
+  "directory.confirmTempPasswordBody":
+    "Their current password stops working and all their sessions are signed out. You see the new password once, and they must change it at their next sign-in.",
+  "directory.confirmResetMfaTitle": "Reset MFA for {{name}}?",
+  "directory.confirmResetMfaBody":
+    "Their authenticator stops working and all their sessions are signed out. If the account requires MFA, they set up a new authenticator at their next sign-in.",
   "directory.requireMfa": "Require MFA",
   "directory.disableMfa": "Disable MFA",
   "directory.mfaRequirementEnabled": "MFA required for {{email}}.",
@@ -644,6 +651,10 @@ export const english = {
   "reference.degree.tfeCredits": "TFE credits",
   "reference.degree.creditsHelp":
     "Immutable for a single degree. A double degree computes the sum of its base degrees.",
+  "reference.degree.disableWarningSingle":
+    "Pending topic requests and every thesis not yet inscribed for this degree are cancelled, and the affected topics return to draft. Double degrees that include it are disabled too, with the same effect. Students and teachers are notified. Enabling it again does not restore any of this.",
+  "reference.degree.disableWarning":
+    "Pending topic requests and every thesis not yet inscribed for this double degree are cancelled, and the affected topics return to draft. Students and teachers are notified. Enabling it again does not restore any of this.",
   "reference.degree.creditsColumn": "TFE credits",
   "reference.degree.baseDegrees": "Base degrees",
   "reference.degree.baseDegreesHelp":
@@ -764,6 +775,8 @@ export const english = {
   "crud.actionsHeader": "Actions",
   "crud.edit": "Edit",
   "crud.disable": "Disable",
+  "crud.confirmDisableTitle": "Disable {{name}}?",
+  "crud.confirmDisableBody": "The record stays in the history and can be enabled again later.",
   "crud.enable": "Enable",
   "crud.created": "Created: {{entity}}",
   "crud.updated": "Updated: {{entity}}",
@@ -1035,6 +1048,9 @@ export const english = {
   "tfe.student.requesting": "Requesting…",
   "tfe.student.alreadyRequested": "Already requested",
   "tfe.student.requestSent": "Request sent to the topic advisor or tutor.",
+  "tfe.student.confirmRequestTitle": "Request “{{title}}”?",
+  "tfe.student.confirmRequestBody":
+    "You can have one active request at a time, so the catalogue is hidden until the advisor or tutor decides. If you withdraw the request, you cannot request this topic again.",
   "tfe.student.requestFailed": "We could not send the topic request. Refresh the list and try again.",
   "tfe.student.loadFailed":
     "We could not load your thesis requests. Refresh the page and try again.",
@@ -1080,6 +1096,11 @@ export const english = {
   "tfe.topic.requests": "Requests",
   "tfe.topic.reuse": "Reuse as new offer",
   "tfe.topic.reused": "The new-offer form is prefilled from this offer.",
+  "tfe.topic.confirmDraftTitle": "Return “{{title}}” to draft?",
+  "tfe.topic.confirmDraftBody":
+    "The topic stops being published. Pending requests are cancelled and their students are notified.",
+  "tfe.topic.confirmDraftConfidentiality":
+    "The approved confidentiality is withdrawn; request it again before publishing.",
   "tfe.progress.thesis": "Thesis",
   "tfe.progress.student": "Student",
   "tfe.progress.degrees": "Degrees",
@@ -1130,6 +1151,13 @@ export const english = {
   "tfe.requests.rejected": "Request rejected.",
   "tfe.requests.withdraw": "Withdraw request",
   "tfe.requests.withdrawn": "Request withdrawn.",
+  "tfe.requests.confirmReject": "Reject request",
+  "tfe.requests.confirmRejectTitle": "Reject {{student}}’s request?",
+  "tfe.requests.confirmRejectBody":
+    "{{student}} is notified and cannot request “{{title}}” again.",
+  "tfe.requests.confirmWithdrawTitle": "Withdraw your request?",
+  "tfe.requests.confirmWithdrawBody":
+    "The advisor or tutor of “{{title}}” is notified. You cannot request this topic again.",
   "tfe.thesis.kicker": "Thesis",
   "tfe.thesis.stateTitle": "Thesis state",
   "tfe.thesis.workTitle": "Thesis work",
@@ -1204,6 +1232,9 @@ export const english = {
   "tfe.thesis.tutorAcceptance": "Tutor acceptance",
   "tfe.thesis.accept": "Accept agreement",
   "tfe.thesis.reject": "Reject thesis",
+  "tfe.thesis.confirmRejectTitle": "Reject this thesis?",
+  "tfe.thesis.confirmRejectBody":
+    "The draft thesis is deleted and you cannot request “{{title}}” again. The topic is published again for other students.",
   "tfe.thesis.accepted": "Acceptance recorded.",
   "tfe.thesis.rejectedTitle": "Thesis rejected",
   "tfe.thesis.rejectedBody":
@@ -1714,6 +1745,13 @@ export const catalan: Record<TranslationKey, string> = {
   "directory.enableAccess": "Activa l'accés",
   "directory.disableAccess": "Desactiva l'accés",
   "directory.tempPassword": "Contrasenya temporal",
+  "directory.confirmTempPassword": "Estableix la contrasenya temporal",
+  "directory.confirmTempPasswordTitle": "Voleu establir una contrasenya temporal per a {{name}}?",
+  "directory.confirmTempPasswordBody":
+    "La contrasenya actual deixarà de funcionar i es tancaran totes les seves sessions. Veureu la contrasenya nova una sola vegada, i l'haurà de canviar en el proper inici de sessió.",
+  "directory.confirmResetMfaTitle": "Voleu restablir l'MFA de {{name}}?",
+  "directory.confirmResetMfaBody":
+    "El seu autenticador deixarà de funcionar i es tancaran totes les seves sessions. Si el compte requereix MFA, n'haurà de configurar un de nou en el proper inici de sessió.",
   "directory.requireMfa": "Requereix MFA",
   "directory.disableMfa": "Desactiva l'MFA",
   "directory.mfaRequirementEnabled": "MFA requerida per a {{email}}.",
@@ -1940,6 +1978,10 @@ export const catalan: Record<TranslationKey, string> = {
   "reference.degree.tfeCredits": "Crèdits TFE",
   "reference.degree.creditsHelp":
     "Són immutables en una titulació simple. Un doble grau calcula la suma de les titulacions base.",
+  "reference.degree.disableWarningSingle":
+    "Es cancel·laran les sol·licituds d'oferta pendents i tots els treballs encara no inscrits d'aquesta titulació, i les ofertes afectades tornaran a esborrany. Els dobles graus que la inclouen també es desactivaran, amb el mateix efecte. Els estudiants i el professorat rebran un avís. Tornar-la a activar no restaura res d'això.",
+  "reference.degree.disableWarning":
+    "Es cancel·laran les sol·licituds d'oferta pendents i tots els treballs encara no inscrits d'aquest doble grau, i les ofertes afectades tornaran a esborrany. Els estudiants i el professorat rebran un avís. Tornar-lo a activar no restaura res d'això.",
   "reference.degree.creditsColumn": "Crèdits TFE",
   "reference.degree.baseDegrees": "Titulacions base",
   "reference.degree.baseDegreesHelp":
@@ -2062,6 +2104,8 @@ export const catalan: Record<TranslationKey, string> = {
   "crud.actionsHeader": "Accions",
   "crud.edit": "Edita",
   "crud.disable": "Desactiva",
+  "crud.confirmDisableTitle": "Voleu desactivar {{name}}?",
+  "crud.confirmDisableBody": "El registre es conserva a l'historial i es pot tornar a activar més endavant.",
   "crud.enable": "Activa",
   "crud.created": "Creat: {{entity}}",
   "crud.updated": "Actualitzat: {{entity}}",
@@ -2336,6 +2380,9 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.student.requesting": "Enviant…",
   "tfe.student.alreadyRequested": "Ja sol·licitat",
   "tfe.student.requestSent": "Sol·licitud enviada al director o tutor de l'oferta.",
+  "tfe.student.confirmRequestTitle": "Voleu sol·licitar «{{title}}»?",
+  "tfe.student.confirmRequestBody":
+    "Només podeu tenir una sol·licitud activa alhora, de manera que el catàleg queda ocult fins que el director o tutor decideixi. Si retireu la sol·licitud, no podreu tornar a sol·licitar aquesta oferta.",
   "tfe.student.requestFailed": "No s'ha pogut enviar la sol·licitud. Actualitzeu la llista i torneu-ho a provar.",
   "tfe.student.loadFailed":
     "No s'han pogut carregar les vostres sol·licituds. Actualitzeu la pàgina i torneu-ho a provar.",
@@ -2381,6 +2428,11 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.topic.requests": "Sol·licituds",
   "tfe.topic.reuse": "Reutilitzar com a oferta",
   "tfe.topic.reused": "El formulari de nova oferta s'ha omplert amb aquesta oferta.",
+  "tfe.topic.confirmDraftTitle": "Voleu retornar «{{title}}» a esborrany?",
+  "tfe.topic.confirmDraftBody":
+    "L'oferta deixarà d'estar publicada. Les sol·licituds pendents es cancel·laran i els estudiants rebran un avís.",
+  "tfe.topic.confirmDraftConfidentiality":
+    "La confidencialitat aprovada es retirarà; caldrà tornar-la a sol·licitar abans de publicar.",
   "tfe.progress.thesis": "Treball",
   "tfe.progress.student": "Estudiant",
   "tfe.progress.degrees": "Titulacions",
@@ -2431,6 +2483,13 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.requests.rejected": "Sol·licitud rebutjada.",
   "tfe.requests.withdraw": "Retirar la sol·licitud",
   "tfe.requests.withdrawn": "Sol·licitud retirada.",
+  "tfe.requests.confirmReject": "Rebutjar la sol·licitud",
+  "tfe.requests.confirmRejectTitle": "Voleu rebutjar la sol·licitud de {{student}}?",
+  "tfe.requests.confirmRejectBody":
+    "{{student}} rebrà un avís i no podrà tornar a sol·licitar «{{title}}».",
+  "tfe.requests.confirmWithdrawTitle": "Voleu retirar la sol·licitud?",
+  "tfe.requests.confirmWithdrawBody":
+    "El director o tutor de «{{title}}» rebrà un avís. No podreu tornar a sol·licitar aquesta oferta.",
   "tfe.thesis.kicker": "Treball",
   "tfe.thesis.stateTitle": "Estat del treball",
   "tfe.thesis.workTitle": "Contingut del treball",
@@ -2505,6 +2564,9 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.thesis.tutorAcceptance": "Acceptació del tutor",
   "tfe.thesis.accept": "Acceptar l'acord",
   "tfe.thesis.reject": "Rebutjar el treball",
+  "tfe.thesis.confirmRejectTitle": "Voleu rebutjar aquest treball?",
+  "tfe.thesis.confirmRejectBody":
+    "S'eliminarà l'esborrany del treball i no podreu tornar a sol·licitar «{{title}}». L'oferta es tornarà a publicar per a altres estudiants.",
   "tfe.thesis.accepted": "Acceptació registrada.",
   "tfe.thesis.rejectedTitle": "Treball rebutjat",
   "tfe.thesis.rejectedBody":

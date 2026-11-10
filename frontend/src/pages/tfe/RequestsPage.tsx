@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
@@ -128,10 +129,19 @@ export function RequestsPage() {
   const { session } = useAuth();
   const { t } = useI18n();
   const location = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() =>
+    (location.state as { notice?: string } | null)?.notice === "requestSent"
+      ? t("tfe.student.requestSent")
+      : null,
+  );
+  const [confirming, setConfirming] = useState<{
+    kind: "reject" | "withdraw";
+    request: TopicRequest;
+  } | null>(null);
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
   const roles = session?.user.roles ?? [];
   const ownEmail = session?.user.email.toLowerCase();
@@ -159,6 +169,12 @@ export function RequestsPage() {
     const topic = new URLSearchParams(location.search).get("topic");
     setTopicFilter(topic);
   }, [location.search]);
+  // The catalogue hands over its confirmation; drop it so a reload does not repeat it.
+  useEffect(() => {
+    if ((location.state as { notice?: string } | null)?.notice) {
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    }
+  }, [location.pathname, location.search, location.state, navigate]);
   const pendingDecisions = allRequests.filter(
     (request) => request.status === "PENDING" && request.topic_status === "OPEN",
   ).length;
@@ -297,7 +313,7 @@ export function RequestsPage() {
                   className="button button-small button-danger"
                   type="button"
                   disabled={busyId === request.id}
-                  onClick={() => void decide(request, "reject")}
+                  onClick={() => setConfirming({ kind: "reject", request })}
                 >
                   {t("tfe.action.reject")}
                 </button>
@@ -308,7 +324,7 @@ export function RequestsPage() {
                 className="button button-small button-secondary"
                 type="button"
                 disabled={busyId === request.id}
-                onClick={() => void withdraw(request)}
+                onClick={() => setConfirming({ kind: "withdraw", request })}
               >
                 {t("tfe.requests.withdraw")}
               </button>
@@ -411,6 +427,40 @@ export function RequestsPage() {
           </ResourceTable>
         ) : null}
       </section>
+      {confirming ? (
+        <ConfirmDialog
+          title={
+            confirming.kind === "reject"
+              ? t("tfe.requests.confirmRejectTitle", {
+                  student: confirming.request.student_name,
+                })
+              : t("tfe.requests.confirmWithdrawTitle")
+          }
+          description={
+            confirming.kind === "reject"
+              ? t("tfe.requests.confirmRejectBody", {
+                  student: confirming.request.student_name,
+                  title: confirming.request.topic_title,
+                })
+              : t("tfe.requests.confirmWithdrawBody", {
+                  title: confirming.request.topic_title,
+                })
+          }
+          confirmLabel={
+            confirming.kind === "reject"
+              ? t("tfe.requests.confirmReject")
+              : t("tfe.requests.withdraw")
+          }
+          busy={busyId === confirming.request.id}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            const { kind, request } = confirming;
+            void (kind === "reject" ? decide(request, "reject") : withdraw(request)).finally(
+              () => setConfirming(null),
+            );
+          }}
+        />
+      ) : null}
     </div>
   );
 }

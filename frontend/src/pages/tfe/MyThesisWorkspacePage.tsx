@@ -6,6 +6,7 @@ import { api } from "../../api/client";
 import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
@@ -296,6 +297,7 @@ export function MyThesisWorkspacePage() {
   const tab = searchParams.get("tab") === "detail" ? "detail" : "state";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [confirmingReject, setConfirmingReject] = useState(false);
 
   const thesisQuery = useQuery({
     queryKey: ["tfe", "thesis", thesisId],
@@ -493,11 +495,23 @@ export function MyThesisWorkspacePage() {
                   className="button button-danger button-small"
                   type="button"
                   disabled={busy}
-                  onClick={() => void rejectDraft()}
+                  onClick={() => setConfirmingReject(true)}
                 >
                   {t("tfe.thesis.reject")}
                 </button>
               </div>
+            ) : null}
+            {confirmingReject ? (
+              <ConfirmDialog
+                title={t("tfe.thesis.confirmRejectTitle")}
+                description={t("tfe.thesis.confirmRejectBody", { title: thesis.title })}
+                confirmLabel={t("tfe.thesis.reject")}
+                busy={busy}
+                onCancel={() => setConfirmingReject(false)}
+                onConfirm={() => {
+                  void rejectDraft().finally(() => setConfirmingReject(false));
+                }}
+              />
             ) : null}
           </section>
 

@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** Review findings · finding 1 implemented, the rest open
+**Status:** Review findings · findings 1 and 2 implemented, the rest open
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -22,7 +22,7 @@
 | # | Finding | Priority | Status |
 |---|---|---|---|
 | 1 | Students with an active request lose the application shell | High | Implemented |
-| 2 | Irreversible actions run on one click | High | Open |
+| 2 | Irreversible actions run on one click | High | Implemented |
 | 3 | My topics breaks the mobile and tablet layout | High | Open |
 | 4 | Drawers, the mobile menu, and focus rings fail keyboard users | High | Open |
 | 5 | Undefined colour tokens | Medium | Open |
@@ -68,6 +68,28 @@ None of these actions asks for confirmation:
 | Student requests a topic | `TopicsPage.tsx:1049` | Hides the catalogue; the page redirects at `:981`, so the success notice is never seen |
 
 The Directory already follows the guide: destructive actions sit in the row menu and open a confirmation dialog (`DirectoryPage.tsx:1863`). The same pattern should be reused.
+
+**Resolution:**
+- A shared `ConfirmDialog` component (`frontend/src/components/ConfirmDialog.tsx`) replaces the Directory's inline dialog.
+  - It is an `alertdialog` named by its question and described by its consequences.
+  - Focus starts on Cancel, stays inside the dialog, and returns to the trigger.
+  - Escape, the scrim, and Cancel dismiss it unless the action is running.
+  - Escape stops at the dialog, so an underlying drawer stays open.
+- Every action in the table above now asks first. Each description states the real consequences, taken from the service code.
+- **Return to draft** adds a sentence when an approved confidentiality would be withdrawn.
+- **Disabling a degree** spells out the cascade. A single degree also mentions the double degrees that include it.
+- **Edit form:** saving a reference record whose Status changes from Active to Disabled asks with the same dialog, because the Status field reaches the same consequences as the row action.
+- **Directory:** the review found three more account actions that ran on one click.
+  - **Reset MFA** and **Temporary password** revoke the person's sessions and now ask first.
+  - **Disable sign-in** moved onto the shared component.
+  - The MFA-requirement switch is reversible and still runs directly.
+- **Request topic:** the confirmation now reaches the student. The catalogue hands it to **My requests** when it redirects, and the requests page clears it from the history state so a reload does not repeat it.
+- The rule is recorded in the style guide under *Confirmation dialogs*.
+- **Tests:**
+  - The existing flows now confirm, and assert that nothing is sent before confirming.
+  - New tests cover cancel and Escape, the request handover, the inbox rejection, return to draft, both disable paths, and the component's own focus and dismissal behaviour.
+- **Open question:** accepting a request closes every competing request for the topic. It is not destructive for the accepting teacher and still runs directly.
+- Finding 9 is unchanged: the triggers keep their current placement and emphasis.
 
 ### 3.3 My topics breaks the mobile and tablet layout (finding 3)
 
@@ -223,7 +245,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 ## 8. Suggested order
 
 1. Findings 1 (done) and 3: shell and mobile layout.
-2. Finding 2: confirmations, reusing the Directory dialog.
+2. Finding 2 (done): confirmations, through the shared `ConfirmDialog`.
 3. Finding 4: drawer and menu focus management, and one focus ring.
 4. Findings 5 and 6: token names and page titles.
 5. Finding 7: the teacher rail.

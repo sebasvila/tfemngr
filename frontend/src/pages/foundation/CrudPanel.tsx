@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { isStaleVersionError } from "../../api/client";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useI18n } from "../../i18n";
 import { asArray, asBoolean, asString, type FormValue, type FormValues } from "./form";
@@ -69,11 +70,16 @@ export type ResourceConfig<T extends { id: string; version: number; status: Reco
   toForm: (item: T) => FormValues;
   toPayload: (values: FormValues, mode: "create" | "edit") => Record<string, unknown>;
   onSaved?: () => void | Promise<void>;
+  /** Names the record in the disable confirmation. */
+  itemLabel: (item: T) => string;
+  /** Consequences beyond the record itself, shown before it is disabled. */
+  disableWarning?: (item: T) => string;
 };
 
-type EditingState = {
+type EditingState<T> = {
   id: string;
   version: number;
+  item: T;
 };
 
 const PAGE_SIZE = 25;
@@ -88,7 +94,11 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [values, setValues] = useState<FormValues>(config.initialValues);
-  const [editing, setEditing] = useState<EditingState | null>(null);
+  const [editing, setEditing] = useState<EditingState<T> | null>(null);
+  const [confirmingDisable, setConfirmingDisable] = useState<{
+    item: T;
+    via: "row" | "form";
+  } | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -131,7 +141,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
   }
 
   function startEditing(item: T) {
-    setEditing({ id: item.id, version: item.version });
+    setEditing({ id: item.id, version: item.version, item });
     setValues(config.toForm(item));
     setError(null);
     setNotice(null);
@@ -173,8 +183,21 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
     };
   }, [formOpen, config.initialValues]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Disabling from the edit form has the same consequences as the row action.
+    if (
+      editing &&
+      editing.item.status === "ACTIVE" &&
+      asString(values, "status") === "DISABLED"
+    ) {
+      setConfirmingDisable({ item: editing.item, via: "form" });
+      return;
+    }
+    void save();
+  }
+
+  async function save() {
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -374,7 +397,11 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                               ? "button button-small button-danger"
                               : "button button-small button-secondary"
                           }
-                          onClick={() => void changeStatus(item)}
+                          onClick={() =>
+                            item.status === "ACTIVE"
+                              ? setConfirmingDisable({ item, via: "row" })
+                              : void changeStatus(item)
+                          }
                           disabled={busy}
                         >
                           {item.status === "ACTIVE"
@@ -434,7 +461,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                 ×
               </button>
             </div>
-            <form className="drawer-form" onSubmit={(event) => void submit(event)}>
+            <form className="drawer-form" onSubmit={submit}>
               <div className="drawer-body form-stack">
                 {error ? <ProblemAlert error={error} /> : null}
                 <p className="drawer-section-title">{config.title}</p>
@@ -575,6 +602,27 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
             </form>
           </aside>
         </div>
+      ) : null}
+
+      {confirmingDisable ? (
+        <ConfirmDialog
+          title={t("crud.confirmDisableTitle", {
+            name: config.itemLabel(confirmingDisable.item),
+          })}
+          description={
+            config.disableWarning?.(confirmingDisable.item) ??
+            t("crud.confirmDisableBody", { entity: config.singular })
+          }
+          confirmLabel={t("crud.disable")}
+          busy={busy}
+          onCancel={() => setConfirmingDisable(null)}
+          onConfirm={() => {
+            const { item, via } = confirmingDisable;
+            void (via === "row" ? changeStatus(item) : save()).finally(() =>
+              setConfirmingDisable(null),
+            );
+          }}
+        />
       ) : null}
     </div>
   );

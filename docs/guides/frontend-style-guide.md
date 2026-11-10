@@ -28,6 +28,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> Added the confirmation-dialog rule and the shared `ConfirmDialog` component: which actions ask first, how the question and its consequences are worded, and how focus behaves.
+
+</div>
+
 # OficinaTFE frontend style guide
 
 **Status:** Applied to the current frontend shell, tokens, login, responsive navigation, and shared table/form primitives. Page-specific refinements remain open.
@@ -218,6 +224,19 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Use a sticky footer for Cancel and the primary action. Long forms scroll inside the drawer, never behind the footer.
 - Drawers are not a second navigation pattern: do not put the rail, page navigation, or a duplicate quick-action menu inside one.
 - Group long forms into short, labelled sections. For the directory, the creation sections are Identity, Profile, and Access.
+
+<div class="revision">
+
+### Confirmation dialogs
+
+- Ask before an action that cannot be undone or that commits the user. This covers rejecting, withdrawing, unpublishing, disabling, replacing a password or an authenticator, and sending a topic request. Reversible changes, such as enabling a record, do not ask.
+- Use the shared `ConfirmDialog` component. Do not build page-specific confirmation markup.
+- The title is the question, naming the object: “Reject Cesc Student’s request?”. The description states the consequences: who is notified, what is cancelled, and what cannot be done afterwards. Do not use a generic “Are you sure?”.
+- The confirm button repeats the action label. Destructive actions use the danger treatment. A commitment that is not destructive, such as sending a request, uses the primary treatment.
+- Focus starts on Cancel, stays inside the dialog, and returns to the control that opened it. Escape, the scrim, and Cancel dismiss the dialog, except while the action runs. Escape closes only the dialog, never an underlying drawer.
+- When a form field reaches the same consequence as a row action, for example a Status select that disables a record, saving the form asks with the same dialog.
+
+</div>
 
 ### Status and metadata
 

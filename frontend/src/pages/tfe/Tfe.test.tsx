@@ -585,7 +585,8 @@ describe("TFE workspace screens", () => {
     expect(
       await screen.findByRole("heading", { name: "My thesis" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    // The state tab carries the process, not the title; the detail tab has it.
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "State and actions" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Detail" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Published topics" })).not.toBeInTheDocument();
@@ -630,6 +631,11 @@ describe("TFE workspace screens", () => {
           status: "INSCRIBED",
           registrar_reference: "REG-INSC-1",
           registrar_confirmed_at: "2026-11-05T10:00:00Z",
+          agreement: {
+            ...thesis.agreement,
+            student_accepted_at: "2026-11-04T10:00:00Z",
+            approver_accepted_at: "2026-11-04T09:00:00Z",
+          },
         });
       }
       return jsonResponse({}, 404);

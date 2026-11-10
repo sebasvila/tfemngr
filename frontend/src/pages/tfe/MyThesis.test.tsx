@@ -191,8 +191,29 @@ describe("student My thesis workspace", () => {
     expect(screen.queryByText("No action required")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
-    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
-    expect(accepted).toBe(true);
+    await waitFor(() => expect(accepted).toBe(true));
+    expect(await screen.findByText("Request accepted")).toBeInTheDocument();
+  });
+
+  it("does not mark inscription as pending before the agreement is complete", async () => {
+    vi.stubGlobal("fetch", baseFetch());
+
+    renderAt("/theses/thesis-1/workspace");
+
+    await screen.findByRole("heading", { name: "My thesis" });
+    fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
+
+    await screen.findByText("Registrar inscription");
+    expect(
+      screen.getByText("Starts once the agreement is complete."),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Not reached").length).toBeGreaterThan(0);
+    // The advisor accepted on assignment; the student's step is theirs to take
+    // and inscription has not started yet.
+    expect(
+      screen.getByText("Waiting for the student to accept the agreement."),
+    ).toBeInTheDocument();
+
   });
 
   it("shows the detail tab without the state card", async () => {

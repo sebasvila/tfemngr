@@ -41,6 +41,10 @@ function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
   const rejectionWhen = formatDate(thesis.registrar_rejection?.rejected_at);
   const confirmedWhen = formatDate(thesis.registrar_confirmed_at);
   const pending = t("tfe.thesis.stampPending");
+  // Inscription only starts once both acceptances exist; before that the later
+  // stamps are not waiting on anyone, they have not been reached.
+  const approverAccepted = Boolean(agreement?.approver_accepted_at);
+  const agreementComplete = Boolean(approverAccepted && agreement?.student_accepted_at);
   const notReached = t("tfe.thesis.stampNotReached");
   const gradeLabel = (level: string) => {
     const key = `tfe.degreeLevel.${level}`;
@@ -136,26 +140,50 @@ function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
               {approvalWhen ?? pending}
             </span>
           </li>
-          <li className="stamp">
-            <span
-              className={`stamp-dot stamp-dot-${studentWhen ? "done" : "waiting"}`}
-              aria-hidden="true"
-            >
-              {studentWhen ? "✓" : "•"}
-            </span>
-            <span>
-              <span className="stamp-title">{t("tfe.thesis.stampStudent")}</span>
-              <span className="stamp-note">
-                {studentWhen
-                  ? t("tfe.thesis.stampStudentNote")
-                  : t("tfe.thesis.stampStudentWaiting")}
+          {!approverAccepted ? (
+            <li className="stamp">
+              <span className="stamp-dot stamp-dot-absent" aria-hidden="true">
+                –
               </span>
-            </span>
-            <span className={`stamp-when${studentWhen ? "" : " is-pending"}`}>
-              {studentWhen ?? pending}
-            </span>
-          </li>
-          {thesis.registrar_rejection ? (
+              <span>
+                <span className="stamp-title">{t("tfe.thesis.stampStudent")}</span>
+                <span className="stamp-note">{t("tfe.thesis.stampStudentBlocked")}</span>
+              </span>
+              <span className="stamp-when">{notReached}</span>
+            </li>
+          ) : (
+            <li className="stamp">
+              <span
+                className={`stamp-dot stamp-dot-${studentWhen ? "done" : "waiting"}`}
+                aria-hidden="true"
+              >
+                {studentWhen ? "✓" : "•"}
+              </span>
+              <span>
+                <span className="stamp-title">{t("tfe.thesis.stampStudent")}</span>
+                <span className="stamp-note">
+                  {studentWhen
+                    ? t("tfe.thesis.stampStudentNote")
+                    : t("tfe.thesis.stampStudentWaiting")}
+                </span>
+              </span>
+              <span className={`stamp-when${studentWhen ? "" : " is-pending"}`}>
+                {studentWhen ?? pending}
+              </span>
+            </li>
+          )}
+          {!agreementComplete ? (
+            <li className="stamp">
+              <span className="stamp-dot stamp-dot-absent" aria-hidden="true">
+                –
+              </span>
+              <span>
+                <span className="stamp-title">{t("tfe.thesis.stampRegistrar")}</span>
+                <span className="stamp-note">{t("tfe.thesis.stampBlocked")}</span>
+              </span>
+              <span className="stamp-when">{notReached}</span>
+            </li>
+          ) : thesis.registrar_rejection ? (
             <li className="stamp">
               <span className="stamp-dot stamp-dot-failed" aria-hidden="true">
                 !
@@ -406,7 +434,6 @@ export function MyThesisWorkspacePage() {
       <div className="my-thesis-head">
         <div>
           <h2>{t("tfe.myThesis.title")}</h2>
-          <p className="my-thesis-sub">{thesis.title}</p>
         </div>
         <div className="tab-row" role="tablist" aria-label={t("tfe.myThesis.tabsLabel")}>
           <button

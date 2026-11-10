@@ -246,6 +246,31 @@ describe("student My thesis workspace", () => {
     expect(screen.queryByRole("link", { name: "View full detail" })).not.toBeInTheDocument();
   });
 
+  it("keeps the shell around account security for a student with a thesis", async () => {
+    vi.stubGlobal("fetch", baseFetch());
+
+    renderAt("/account/mfa");
+
+    // The My thesis entry appears only once the student's requests have loaded,
+    // which is when the active-thesis state applies.
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    expect(await within(nav).findByRole("link", { name: "My thesis" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Account security" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Password" })).toBeInTheDocument();
+    expect(screen.queryByText(/thesis workspace is loading/)).not.toBeInTheDocument();
+  });
+
+  it("shows an unknown address inside the shell for a student with a thesis", async () => {
+    vi.stubGlobal("fetch", baseFetch());
+
+    renderAt("/no-such-page");
+
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    expect(await within(nav).findByRole("link", { name: "My thesis" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.queryByText(/thesis workspace is loading/)).not.toBeInTheDocument();
+  });
+
   it("marks the waiting states as requiring no action", async () => {
     vi.stubGlobal(
       "fetch",

@@ -1,0 +1,230 @@
+# UI review, November 2026
+
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This records a review of the running frontend against the [frontend style guide](../guides/frontend-style-guide.md), made on 2026-11-10. It lists findings by priority with their evidence. Each finding is resolved separately; the status table says which ones have been addressed.
+
+</div>
+
+**Status:** Review findings · finding 1 implemented, the rest open
+**Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
+**Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
+
+## 1. Method
+
+- The current working tree was built into a temporary directory and served against an isolated SQLite database. The database held the human-verification fixture plus workflow data: published, draft, and confidentiality-review topics; pending, closed, and withdrawn requests; one draft thesis; and one thesis pending inscription.
+- Every role was captured in headless Chromium at 1440, 768, and 390 px: student, teacher, co-advising teacher, vice-dean, clerk, clerk administrator, and superuser.
+- Keyboard focus was tested with real Tab, Enter, and Escape key events. Colours, sizes, and overflow were read from computed styles in the browser. Contrast was calculated with the WCAG formula.
+- The shared `tfemngr-hv` stack and the repository were not touched during the review.
+
+## 2. Status
+
+| # | Finding | Priority | Status |
+|---|---|---|---|
+| 1 | Students with an active request lose the application shell | High | Implemented |
+| 2 | Irreversible actions run on one click | High | Open |
+| 3 | My topics breaks the mobile and tablet layout | High | Open |
+| 4 | Drawers, the mobile menu, and focus rings fail keyboard users | High | Open |
+| 5 | Undefined colour tokens | Medium | Open |
+| 6 | Page titles disagree with the rail | Medium | Open |
+| 7 | Teachers get the slim student rail | Medium | Open |
+| 8 | Text below the guide minimums | Medium | Open |
+| 9 | Row-action emphasis contradicts the guide | Medium | Open |
+| 10 | Disabled controls instead of a state and a reason | Medium | Open |
+| 11 | Thesis stamps and supervisor numbering | Medium | Open |
+| 12 | `panel-note` used on paragraphs | Medium | Open |
+| 13 | Navigation gaps | Medium | Open |
+| 14 | Success messages are not announced | Medium | Open |
+| 15 | Developer and demo copy in the UI | Medium | Open |
+| 16 | Mobile record cards are mechanical | Medium | Open |
+| 17 | Polish items | Low | Open |
+
+## 3. High priority
+
+### 3.1 Students with an active request lose the application shell (finding 1)
+
+A student with a pending or accepted request was shown a bare card, with no rail, top bar, or skip link, on every route outside a short allow-list. This included the student's own **Security / Seguretat** rail entry (`/account/mfa`), `/account/password`, and any unknown address.
+
+The card read "Your thesis workspace is loading. Open it again from the menu…", but no menu was on screen. The guard came from the first My thesis workspace and had been narrowed since. By the time of the review it caught only account pages, unknown addresses, and routes that `RequireRoles` already refuses.
+
+`/my-thesis` had a second branch in `Layout` that also bypassed the shell and the route's own `RequireRoles` guard. That route already renders `MyThesisRedirect` as its element.
+
+**Resolution:**
+- Both branches were removed from `Layout.tsx`, so every authenticated route renders inside the shell.
+- The orphaned `tfe.myThesis.unavailable` copy was removed from both locales.
+- Two regression tests in `frontend/src/pages/tfe/MyThesis.test.tsx` cover account security and an unknown address for a student with a thesis. Each waits for the My thesis rail entry, so the active-thesis state is in force before the assertions run.
+
+### 3.2 Irreversible actions run on one click (finding 2)
+
+None of these actions asks for confirmation:
+
+| Action | Where | Consequence |
+|---|---|---|
+| Student rejects the draft thesis | `ThesisPage.tsx:344`, `MyThesisWorkspacePage.tsx:492` | Deletes the draft; the topic can never be requested again |
+| Teacher rejects a request | `RequestsPage.tsx:296` | Final decision, notified to the student |
+| Student withdraws a request | `RequestsPage.tsx:307` | The topic shows "Already requested" afterwards |
+| Return a published topic to draft | `TopicsPage.tsx:790` | Unpublishes the offer |
+| Disable reference data | `CrudPanel.tsx:370` | Disabling a degree cancels its pending requests and non-inscribed theses (`architecture.md:667`) |
+| Student requests a topic | `TopicsPage.tsx:1049` | Hides the catalogue; the page redirects at `:981`, so the success notice is never seen |
+
+The Directory already follows the guide: destructive actions sit in the row menu and open a confirmation dialog (`DirectoryPage.tsx:1863`). The same pattern should be reused.
+
+### 3.3 My topics breaks the mobile and tablet layout (finding 3)
+
+- **At 390 px:**
+  - The draft row's three actions do not wrap (`.row-actions` has no `flex-wrap`), so the page becomes 445 px wide.
+  - The wider layout viewport makes the fixed **Create offer** drawer 445 px wide too, which puts its close button and submit button off-screen.
+  - The nowrap badge "Pending at the Registrar's Office" overflows by 6 px on `/overview` and `/registrar`.
+- **At 768 px:** tables scroll horizontally inside the panel, and the whole Actions column of My topics is out of view. Touch devices give no scrollbar affordance.
+- My theses, the overview, and the Registrar's Office list also scroll at 768 px.
+
+### 3.4 Drawers, the mobile menu, and focus rings fail keyboard users (finding 4)
+
+- **Drawers and the mobile menu:**
+  - Opening one does not move focus into it, does not contain focus, and does not return focus to the trigger. The next Tab goes to the page behind the scrim.
+  - `useDrawerDismiss` handles only Escape.
+  - The mobile menu does not close on Escape.
+  - The full-screen scrim is a tab stop labelled **Cancel**.
+- **Focus rings:** the guide asks for a 3 px clay ring with a 3 px offset. The CSS has three different treatments:
+
+  | Element | Ring | Contrast |
+  |---|---|---|
+  | Buttons and selects | 3 px `#F59E0B` (`styles.css:9-16`), which is not a token | 1.85:1 on paper |
+  | Links | 2 px accent (`styles.css:373`) | 2.21:1 on the dark rail, almost invisible |
+  | Inputs | 3 px accent at 15% alpha (`styles.css:715`) | Barely visible |
+
+  The guide's clay ring would give 5.05:1 on paper.
+
+## 4. Medium priority
+
+### 4.1 Undefined colour tokens (finding 5)
+
+The CSS references `--amber`, `--amber-soft`, `--ok-soft`, `--accent-dark`, and `--danger-soft`, which are the names used in the guide. The stylesheet defines `--pending`, `--pending-bg`, `--ok-bg`, `--accent-strong`, and `--error-bg` instead.
+
+Computed styles confirm the effect: the pending home card has an ink left edge instead of amber, and its icon disc is transparent (`styles.css:1265-1269`). The same applies to:
+- the success home cards;
+- the security-shell sign-out hover (`:1115`);
+- the locale-error dismiss hover (`:695`).
+
+### 4.2 Page titles disagree with the rail (finding 6)
+
+The top-bar `h1` comes from a path-only map (`Layout.tsx:22`). As a result:
+
+| Page | Top bar shows | Expected |
+|---|---|---|
+| Student catalogue | **My topics** | Rail: *Topics catalogue*; panel: *Published topics* |
+| Student requests | **Request inbox** | Rail: *My requests* |
+| Thesis workspace | *Thesis / Treball* | Content heading: *My thesis* |
+| Unknown address | *Home* | *Page not found*, which also renders as a second `h1` |
+| Account security | *Account security* | Rail: *Security* |
+
+- Most operational pages repeat the title as a kicker, an `h2`, and a lede, which §8 of the guide asks to avoid.
+- `document.title` never changes from `OficinaTFE · UPC Manresa` (WCAG 2.4.2).
+
+### 4.3 Teachers get the slim student rail (finding 7)
+
+- `compact` is `!foundationReader`, so teachers and vice-deans get the 76 px rail that the guide reserves for students.
+- Four or five entries share the same book icon (`Layout.tsx:228-271`).
+- Labels are 9.3 px and wrap to three lines. `overflow-wrap: anywhere` breaks *Confidencialitat* mid-word.
+
+### 4.4 Text below the guide minimums (finding 8)
+
+| Element | Size |
+|---|---|
+| Rail labels | 9.3 px |
+| Home section labels | 9.8 px |
+| Home task kicker | 9.1 px |
+| Home summary labels and scope chip | 8.6 px |
+| Field help and footer | 10.9 px |
+| Row-menu note | 10.4 px |
+
+Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide sets 11–12 px for metadata and no continuous text below 12 px.
+
+### 4.5 Row-action emphasis contradicts the guide (finding 9)
+
+- Row actions use the filled blue style: Publish, Accept, Complete task, Request topic.
+- Destructive row actions are inline danger buttons: Return to draft, Reject, Disable.
+- The guide reserves blue fill for the page-level primary action and puts destructive actions in the overflow menu.
+
+### 4.6 Disabled controls instead of a state and a reason (finding 10)
+
+- **Already requested** is a disabled button at 2.4:1 contrast. It is also shown for withdrawn requests, without saying why the topic cannot be requested.
+- The read-only Settings textareas look editable, keep live character counters, and show editing instructions.
+- The create-topic submit button is disabled until a degree is chosen, with no reason given next to it.
+
+### 4.7 Thesis stamps and supervisor numbering (finding 11)
+
+- The teacher thesis detail (`ThesisPage.tsx:257-263`) and My theses show inscription as *Pending* before the student has accepted. The guide says such steps read *Not reached*.
+- Supervisor numbering uses the index in the whole list (`ThesisPage.tsx:408-410`), which produces "Co-advisor 2, Co-advisor 3".
+
+### 4.8 `panel-note` used on paragraphs (finding 12)
+
+`panel-note` is a panel modifier. On a `<p>` it renders 16 px text on a beige band (`ThesisPage.tsx:329`, `SettingsPage.tsx:147, 212`).
+
+### 4.9 Navigation gaps (finding 13)
+
+- `/overview` is authorized for clerks, superusers, and vice-deans, but only teachers have a rail link to it.
+- For staff, **Security** sits under *Administration sections*.
+- Panel headings carry buttons that repeat the rail: *Back to offers*, *My theses*, *My requests*.
+
+### 4.10 Success messages are not announced (finding 14)
+
+`form-success` lacks `role="status"` in seven places in the TFE, outbox, and settings pages. The foundation pages already have it.
+
+### 4.11 Developer and demo copy in the UI (finding 15)
+
+- The 404 page says "the current Phase 0 shell".
+- Reference data shows "Demo seed data includes…" and "Phase 1 builds on… same transaction", and its panel kicker reads **Directory** (`crud.directoryKicker`).
+- The outbox says "The API only writes an outbox event…".
+- The login page shows the operator-only "First deployment?" note and the term *TOTP*.
+
+### 4.12 Mobile record cards are mechanical (finding 16)
+
+- Below 760 px, every table becomes a label/value grid. The title is squeezed into the value column, and empty *Actions* rows remain.
+- `grid-row: 1 / span 4` on the label adds dead space (`styles.css:980`).
+- The guide asks for cards with the identifier, the status, and the two or three fields needed for the next action.
+- The thesis process diagram scrolls horizontally on phones and hides stages four to six.
+
+## 5. Low priority (finding 17)
+
+- **Status and badge tones:**
+  - *Assigned* uses the pending tone (`StatusBadge.tsx:29`).
+  - Counts and page sizes are styled as pending badges: "1–11 of 11", "25 per page", "12 total".
+- **Greeting and public pages:**
+  - The Catalan greeting is always *Bon dia*, while English says *Hello*.
+  - The public header keeps the locale switcher and sign-in on the left at desktop widths; `margin-left: auto` exists only inside media queries.
+  - The login page has two sign-in buttons.
+- **Mobile menu labels:** the button is named *Principal* and is 40 px, below the 44 px target. The close controls are named *Cancel*.
+- **Columns that add nothing:**
+  - The request inbox's thesis column always reads "No thesis yet", because only pending requests reach the inbox.
+  - Closed requests also say "No thesis yet".
+  - The Registrar's Office list has two columns that both say pending.
+- **My theses:** each group renders its own table, so columns do not align. The heading says "most recently updated" although the rows are grouped by who acts next.
+- **Directory:** rows are not sorted. The row menu opens in the flow of the row and moves its own trigger.
+- **Time zone:** the school time zone is `Europe/Andorra` (`format.ts:3`, and again hard-coded in `MyThesisWorkspacePage.tsx:320`). `Europe/Madrid` is correct for Manresa; the offsets are the same today.
+- **Error alert:** `ProblemAlert` always shows the problem code and trace ID, even for an ordinary wrong password.
+- **Teacher/student tabs:** the `workspace-switcher` class has no CSS, and the tabs lack `aria-controls` and arrow-key handling.
+- **Bundle size:** the main bundle is 846 kB, with no route-level code splitting.
+
+## 6. What already works
+
+- Tokens, typography, and the table density roles are applied consistently on most screens.
+- The Directory's overflow menu and confirmation dialog are the model for destructive actions.
+- `ProblemAlert` keeps server detail out of the primary message.
+- The Catalan and English resources are complete; the type system enforces parity between them.
+- The signed-in user's own email is suppressed in contact columns, as the guide requires.
+- The `lang` attribute follows the selected locale.
+
+## 7. Style guide conflicts to settle
+
+- §7 says the student rail has exactly three entries, **Inici**, **TFE**, and **Docs**. The later rail-label rules in §8 add the catalogue, requests, and My thesis entries.
+- §5 sets the page title at 30–46 px. §8 makes the top-bar `h1` the single page title, and that title is rendered at about 17 px.
+
+## 8. Suggested order
+
+1. Findings 1 (done) and 3: shell and mobile layout.
+2. Finding 2: confirmations, reusing the Directory dialog.
+3. Finding 4: drawer and menu focus management, and one focus ring.
+4. Findings 5 and 6: token names and page titles.
+5. Finding 7: the teacher rail.
+6. Findings 8 and 15: a type-size pass and a copy pass.

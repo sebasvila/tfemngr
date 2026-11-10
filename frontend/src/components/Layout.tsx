@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "../api/client";
 import { unwrap } from "../api/request";
@@ -17,7 +17,6 @@ import {
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/resources";
-import { MyThesisRedirect } from "../pages/tfe/MyThesisPage";
 
 const PAGE_LABELS: Record<string, TranslationKey> = {
   "/": "nav.home",
@@ -159,7 +158,6 @@ export function Layout() {
       : PAGE_LABELS[location.pathname] ?? "nav.home";
   const accountLabel = session?.user.display_name ?? "";
   const separateWorkspace = location.pathname.endsWith("/workspace");
-  const myThesisPage = location.pathname === "/my-thesis";
   const studentRequestsQuery = useQuery({
     queryKey: ["tfe", "student-requests"],
     enabled: Boolean(
@@ -403,37 +401,6 @@ export function Layout() {
         <footer className="site-footer">
           <p>{t("app.footerPhase")}</p>
         </footer>
-      </div>
-    );
-  }
-
-  if (
-    studentWorkspace &&
-    studentHasActiveRequest &&
-    !teacherWorkspace &&
-    !separateWorkspace &&
-    !myThesisPage &&
-    location.pathname !== "/" &&
-    location.pathname !== "/topics" &&
-    location.pathname !== "/requests" &&
-    !location.pathname.startsWith("/theses/")
-  ) {
-    return (
-      <div className="page-stack">
-        <section className="panel">
-          <p className="empty-state">{t("tfe.myThesis.unavailable")}</p>
-          <Link className="button button-secondary" to="/my-thesis">
-            {t("nav.myThesis")}
-          </Link>
-        </section>
-      </div>
-    );
-  }
-
-  if (!separateWorkspace && myThesisPage) {
-    return (
-      <div className="page-stack">
-        <MyThesisRedirect />
       </div>
     );
   }

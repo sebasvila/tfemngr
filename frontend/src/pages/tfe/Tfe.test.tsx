@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1578,6 +1580,24 @@ describe("teacher topic tabs", () => {
     expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
       "href",
       "/theses/thesis-2?from=assigned",
+    );
+  });
+
+  it("underlines every inline link, including muted ones", async () => {
+    vi.stubGlobal("fetch", topicsFetch([{ ...topic, owner_email: "co@example.com" }]));
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
+
+    // jsdom does not load the stylesheet, so the rule is asserted against the
+    // stylesheet itself and the markup that it must reach.
+    const email = await screen.findByRole("link", { name: "co@example.com" });
+    expect(email.parentElement).toHaveClass("cell-subtitle");
+
+    const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    expect(css).toMatch(
+      /a \{[^}]*text-decoration: underline;[^}]*\}/,
+    );
+    expect(css).toMatch(
+      /\.cell-subtitle a,\s*\.thesis-fact-sub a,[^{]*\{[^}]*color: var\(--accent\);/,
     );
   });
 

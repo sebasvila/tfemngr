@@ -759,6 +759,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .request-topic-heading strong { display: block; font-family: var(--serif); font-size: 1rem; letter-spacing: -.02em; }
 .request-topic-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cell-subtitle { display: block; margin-top: 2px; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-body); line-height: 1.4; }
+/* A link inside muted secondary text keeps its own colour and underline. */
+.cell-subtitle a, .thesis-fact-sub a, .panel-footnote a, .field-help a { color: var(--accent); font-weight: var(--weight-body); }
 .abstract-preview { display: -webkit-box; overflow: hidden; width: 100%; margin-top: 2px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--type-table-meta); line-height: 1.4; text-align: left; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .abstract-preview.cell-link { width: auto; max-width: 100%; font-size: var(--type-table-title, 1em); -webkit-line-clamp: 2; }
 .abstract-preview:hover { color: var(--ink-3); text-decoration: underline; }

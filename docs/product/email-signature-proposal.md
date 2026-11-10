@@ -58,6 +58,17 @@ uses the same mechanism, with one key per language:
 Missing or empty values fall back to the institutional default. No migration is
 needed: the table is generic.
 
+<mark class="revision">The default is the current closing line of the operational
+test template, so no new copy is introduced:</mark>
+
+| Language | Default signature | Length |
+| --- | --- | --- |
+| ca | Aquest correu forma part de la configuració inicial del sistema. | 64 |
+| en | This message is part of the initial system verification. | 56 |
+
+<mark class="revision">Both fit well inside the 200-character limit. When this setting
+is empty the same line is sent, exactly as today.</mark>
+
 ## 5. Rendering
 
 For every workflow template except the excluded security ones, the rendered body
@@ -116,9 +127,12 @@ superuser (`FOUNDATION_SETTINGS_READ` / `FOUNDATION_SETTINGS_WRITE`).
 - Different signatures per sender or per degree.
 - Localised signatures beyond Catalan and English.
 
-## 11. Open points
+## 11. Resolved points
 
-1. The exact default text and whether it should carry a website and a telephone
-   line.
-2. Whether the test message keeps the signature. The recommendation is **yes**,
-   because it is how the administrator checks the result.
+<mark class="revision">1. **Default text:** the current closing line of the test
+template, per language, as listed in section 4. That sentence leaves the test
+template body and becomes the default signature, so the rendered test message
+ends with the same words as today, now delivered by the signature.</mark>
+
+<mark class="revision">2. **Test message:** keeps the signature. It is how the
+administrator checks the result.</mark>

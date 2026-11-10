@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 describe("navigation rail layout", () => {
   const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
 
+  it("keeps the mobile menu trigger at the touch target", () => {
+    expect(css).toMatch(/\.mobile-menu-button \{[^}]*width: 44px;[^}]*height: 44px;/);
+  });
+
   it("pushes the public account actions to the far side", () => {
     expect(css).toMatch(/\.header-account \{[^}]*margin-left: auto;/);
   });

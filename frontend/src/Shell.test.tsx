@@ -312,11 +312,11 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     renderPath("/");
 
     await screen.findByRole("heading", { name: "Home" });
-    const menu = screen.getByRole("button", { name: "Primary" });
+    const menu = screen.getByRole("button", { name: "Menu" });
     fireEvent.click(menu);
     expect(menu).toHaveAttribute("aria-expanded", "true");
 
-    const close = screen.getByRole("button", { name: "Cancel" });
+    const close = screen.getByRole("button", { name: "Close menu" });
     expect(close).toHaveFocus();
 
     fireEvent.keyDown(close, { key: "Escape" });

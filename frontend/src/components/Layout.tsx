@@ -485,7 +485,7 @@ export function Layout() {
             ref={sidebarCloseRef}
             className="sidebar-close"
             type="button"
-            aria-label={t("common.cancel")}
+            aria-label={t("nav.closeMenu")}
             onClick={() => setMobileNavOpen(false)}
           >
             ×
@@ -556,7 +556,7 @@ export function Layout() {
               ref={menuButtonRef}
               className="mobile-menu-button"
               type="button"
-              aria-label={t("nav.primary")}
+              aria-label={t("nav.menu")}
               aria-expanded={mobileNavOpen}
               aria-controls="app-sidebar-nav"
               onClick={() => setMobileNavOpen((current) => !current)}

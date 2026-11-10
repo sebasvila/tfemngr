@@ -41,10 +41,6 @@ export function LoginPage() {
         <p className="eyebrow">{t("app.name")} · {t("app.brandSubtitle")}</p>
         <p className="login-statement">{t("login.statement")}</p>
         <p className="lede">{t("login.lede")}</p>
-        <div className="auth-hint">
-          <h2>{t("login.hintTitle")}</h2>
-          <p>{t("login.hintBody")}</p>
-        </div>
       </div>
 
       <div className="auth-card">

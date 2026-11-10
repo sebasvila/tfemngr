@@ -118,6 +118,12 @@ describe("Outbox administration", () => {
 
     expect(await screen.findByRole("heading", { name: "Outbox" })).toBeInTheDocument();
     expect(await screen.findByText("RuntimeError: forced SMTP failure")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The message is queued now and sent automatically. Check the recipient and language before sending.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/API only writes an outbox event/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(retried).toBe(true));
@@ -135,6 +141,6 @@ describe("Outbox administration", () => {
         locale: "en",
       });
     });
-    expect(await screen.findByText(/Test email queued in the outbox/)).toBeInTheDocument();
+    expect(await screen.findByText(/Test email queued/)).toBeInTheDocument();
   });
 });

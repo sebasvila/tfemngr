@@ -214,7 +214,20 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       await screen.findByRole("heading", { level: 1, name: "Page not found" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Page not found" })).toBeInTheDocument();
+    expect(
+      screen.getByText("The address does not match a page. Check the link or return home."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Phase 0/)).not.toBeInTheDocument();
     expect(document.title).toBe("Page not found · OficinaTFE");
+  });
+
+  it("keeps operator-only bootstrap copy off the sign-in page", async () => {
+    vi.stubGlobal("fetch", installShellFetch(null));
+    renderPath("/login");
+
+    expect(await screen.findByText(/authenticator app/)).toBeInTheDocument();
+    expect(screen.queryByText("First deployment?")).not.toBeInTheDocument();
+    expect(screen.queryByText(/TOTP/)).not.toBeInTheDocument();
   });
 
   it("moves focus into the mobile menu and returns it on Escape", async () => {

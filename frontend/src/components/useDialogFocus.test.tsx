@@ -52,6 +52,12 @@ describe("useDialogFocus", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("keeps interface text at or above 11 px", () => {
+    const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    expect(css).not.toMatch(/font-size: \.(?:5\d|6[0-7])\d*rem/);
+    expect(css).toMatch(/@media \(max-width: 760px\)[\s\S]*font-size: 16px/);
+  });
+
   it("uses one 3 px focus ring, with a light variant on the dark rail", () => {
     const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
     expect(css).toMatch(/--focus-ring: var\(--clay\)/);

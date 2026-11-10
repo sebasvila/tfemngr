@@ -177,6 +177,10 @@ describe("Foundation administration screens", () => {
 
     expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
     expect(await screen.findByText("Academic year 2026-2027")).toBeInTheDocument();
+    expect(
+      screen.getByText("These records are shared by every degree and TFE workflow."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Demo seed/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Degrees" }));
     expect(await screen.findByTitle("Degree in Computer Engineering")).toHaveTextContent("GINF");

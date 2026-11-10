@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 5:</mark> recorded the resolution of finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, 6, and 7 implemented, the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, 6, 7, 8, and 15 implemented, the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -28,14 +28,14 @@
 | 5 | Undefined colour tokens | Medium | Implemented |
 | 6 | Page titles disagree with the rail | Medium | Implemented |
 | 7 | Teachers get the slim student rail | Medium | Implemented |
-| 8 | Text below the guide minimums | Medium | Open |
+| 8 | Text below the guide minimums | Medium | Implemented |
 | 9 | Row-action emphasis contradicts the guide | Medium | Open |
 | 10 | Disabled controls instead of a state and a reason | Medium | Open |
 | 11 | Thesis stamps and supervisor numbering | Medium | Open |
 | 12 | `panel-note` used on paragraphs | Medium | Open |
 | 13 | Navigation gaps | Medium | Open |
 | 14 | Success messages are not announced | Medium | Open |
-| 15 | Developer and demo copy in the UI | Medium | Open |
+| 15 | Developer and demo copy in the UI | Medium | Implemented |
 | 16 | Mobile record cards are mechanical | Medium | Open |
 | 17 | Polish items | Low | Open |
 
@@ -180,6 +180,12 @@ The top-bar `h1` comes from a path-only map (`Layout.tsx:22`). As a result:
 
 Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide sets 11–12 px for metadata and no continuous text below 12 px.
 
+**Resolution:**
+- Every interface text size below 11 px was raised. Compact rail and group labels, home labels, kickers, chips, summaries and counts now use 11 px; field help, footer, row-menu notes, error details, breadcrumbs, panel footnotes and muted text use 12 px.
+- Compact rail labels use a 1.15 line height so two lines fit the 76 px rail without crowding.
+- Mobile form controls use 16 px, so iOS Safari no longer zooms when a field takes focus.
+- A stylesheet test fails if a `font-size` below 11 px is introduced or the mobile 16 px rule disappears.
+
 ### 4.5 Row-action emphasis contradicts the guide (finding 9)
 
 - Row actions use the filled blue style: Publish, Accept, Complete task, Request topic.
@@ -217,6 +223,14 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 - Reference data shows "Demo seed data includes…" and "Phase 1 builds on… same transaction", and its panel kicker reads **Directory** (`crud.directoryKicker`).
 - The outbox says "The API only writes an outbox event…".
 - The login page shows the operator-only "First deployment?" note and the term *TOTP*.
+
+**Resolution:**
+- The 404 page says the address does not match a page and suggests checking the link or returning home.
+- Reference data drops the kicker **Directory**, the demo-seed note, the phase language and the "same transaction" wording. The note now says the records are shared by every degree and TFE workflow; the defence call explains that room and slot booking happen outside the application.
+- The outbox explains queueing in user terms; the test panel says the message is queued now and sent by the background worker. The "Email port" kicker is now **Test email**.
+- The login page no longer shows the operator bootstrap hint. *TOTP* became an **authenticator app** in the sign-in copy.
+- The account invitation copy says role changes are recorded in the audit log, without the transaction detail.
+- Tests assert the new sign-in, 404, reference-data and outbox copy.
 
 ### 4.12 Mobile record cards are mechanical (finding 16)
 
@@ -266,7 +280,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 3. Finding 4 (done): drawer and menu focus management, and one focus ring.
 4. Findings 5 and 6 (done): token names and page titles.
 5. Finding 7 (done): the teacher rail.
-6. Findings 8 and 15: a type-size pass and a copy pass.
+6. Findings 8 and 15 (done): a type-size pass and a copy pass.
 
 <div class="revision">
 

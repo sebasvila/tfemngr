@@ -273,7 +273,7 @@ export function RegistrarPage() {
               t("tfe.registrar.student"),
               t("tfe.registrar.thesis"),
               t("tfe.registrar.degrees"),
-              t("common.status"),
+              t("tfe.registrar.taskStatus"),
               t("tfe.registrar.thesisStatus"),
               t("tfe.registrar.updated"),
               t("common.actions"),

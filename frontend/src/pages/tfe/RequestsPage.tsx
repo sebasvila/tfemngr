@@ -90,7 +90,14 @@ function ThesisCell({
 }) {
   const { t } = useI18n();
   if (!request.thesis_id || !request.thesis_status) {
-    return <span className="muted">{t("tfe.requests.noThesis")}</span>;
+    if (request.status === "PENDING") {
+      return <span className="muted">{t("tfe.requests.noThesis")}</span>;
+    }
+    return (
+      <span className="status-badge status-badge-neutral">
+        {t("tfe.requests.closedNoThesis")}
+      </span>
+    );
   }
   if (request.thesis_status === "DRAFT") {
     return (
@@ -193,7 +200,6 @@ export function RequestsPage() {
         t("tfe.requests.student"),
         t("tfe.requests.degree"),
         t("tfe.requests.request"),
-        t("tfe.requests.thesis"),
         t("common.actions"),
       ]
     : [
@@ -288,9 +294,11 @@ export function RequestsPage() {
             <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
           ) : null}
         </td>
-        <td data-label={t("tfe.requests.thesis")}>
-          <ThesisCell request={request} studentView={!teacherView} />
-        </td>
+        {!teacherView ? (
+          <td data-label={t("tfe.requests.thesis")}>
+            <ThesisCell request={request} studentView />
+          </td>
+        ) : null}
         <td className="row-actions-cell" data-label={t("common.actions")}>
           <div className="row-actions">
             {isTeacher && request.status === "PENDING" && request.topic_status === "OPEN" ? (

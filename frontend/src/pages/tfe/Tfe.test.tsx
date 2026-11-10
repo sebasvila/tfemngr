@@ -1205,6 +1205,9 @@ describe("TFE workspace screens", () => {
 
     expect(await screen.findByText("Embedded systems")).toBeInTheDocument();
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: "Thesis" }),
+    ).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(within(nav).getByRole("link", { name: /Request inbox/ })).toHaveTextContent("1");
   });
@@ -1338,6 +1341,8 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(await screen.findByText("Closed")).toBeInTheDocument();
+    expect(screen.getByText("Closed — no thesis")).toBeInTheDocument();
+    expect(screen.queryByText("No thesis yet")).not.toBeInTheDocument();
     expect(screen.getByText("Topic assigned to another student")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Withdraw request" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: student.email })).not.toBeInTheDocument();

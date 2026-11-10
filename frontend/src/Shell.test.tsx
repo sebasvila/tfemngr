@@ -185,6 +185,25 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(document.title).toBe(`${title} · OficinaTFE`);
   });
 
+  it("gives staff the full rail and students the slim rail", async () => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("TEACHER")));
+    const teacher = renderPath("/");
+    await screen.findByRole("heading", { name: "Home" });
+    expect(document.querySelector(".app-shell")).not.toHaveClass("is-compact");
+    teacher.unmount();
+
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("VICEDEAN")));
+    const viceDean = renderPath("/");
+    await screen.findByRole("heading", { name: "Home" });
+    expect(document.querySelector(".app-shell")).not.toHaveClass("is-compact");
+    viceDean.unmount();
+
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));
+    renderPath("/");
+    await screen.findByRole("heading", { name: "Home" });
+    expect(document.querySelector(".app-shell")).toHaveClass("is-compact");
+  });
+
   it("titles an unknown address and keeps a single h1", async () => {
     vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));
     renderPath("/no-such-page");

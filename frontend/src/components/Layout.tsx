@@ -46,7 +46,7 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
 function CompactNavIcon({
   name,
 }: {
-  name: "home" | "security" | "topics" | "requests" | "registrar" | "settings";
+  name: "home" | "security" | "topics" | "thesis" | "requests" | "registrar" | "settings";
 }) {
   if (name === "home") {
     return (
@@ -69,6 +69,15 @@ function CompactNavIcon({
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
         <path d="M8 4v16" />
+      </svg>
+    );
+  }
+  if (name === "thesis") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 3h8l4 4v14H6z" />
+        <path d="M14 3v4h4" />
+        <path d="M9 12h6M9 16h6" />
       </svg>
     );
   }
@@ -162,7 +171,14 @@ export function Layout() {
   const topicsLabel = studentWorkspace ? t("nav.studentCatalogue") : t("nav.topics");
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
-  const compact = Boolean(session && !foundationReader);
+  // The slim rail is the student workspace; staff keep the full rail.
+  const compact = Boolean(
+    session &&
+      studentWorkspace &&
+      !teacherWorkspace &&
+      !viceDean &&
+      !foundationReader,
+  );
   const securityGate = Boolean(session && location.pathname === "/mfa/setup");
   // The page title follows the rail label, with the two role-sensitive
   // destinations resolved first.
@@ -250,7 +266,7 @@ export function Layout() {
               className={navLink}
               title={compact ? t("nav.myThesis") : undefined}
             >
-              {compact ? <CompactNavIcon name="topics" /> : null}
+              {compact ? <CompactNavIcon name="thesis" /> : null}
               <span>{t("nav.myThesis")}</span>
             </NavLink>
           ) : null}

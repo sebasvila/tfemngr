@@ -124,9 +124,10 @@ Rules:
 
 ## 7. App shell and navigation
 
-### Desktop administration
+### Desktop staff
 
 - Persistent left rail, 218 px.
+- Teachers, vice-deans, clerks and administrators use this rail; the slim rail is reserved for students without a staff role.
 - Dark ink surface with light text.
 - Group labels in small uppercase text.
 - Active item uses a quiet highlight and a 2 px light-blue edge.
@@ -137,8 +138,8 @@ Rules:
 
 - Slim rail, 76 px, so the main workspace keeps its width.
 - Logo only at the top.
-- Exactly three primary entries: **Inici**, **TFE**, **Docs**.
-- Icon plus short label; full label available through `aria-label` and `title`.
+- Primary entries: **Home**; **My thesis** once a thesis exists, otherwise **Topics catalogue** while the student may still request; **My requests**; **Security**.
+- Icon plus short label; the full label is available through `title`. Never break a word to make it fit.
 - No administrative groups, no “El meu espai” heading, no secondary card in the rail.
 - Account avatar at the bottom.
 

@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 5:</mark> recorded the resolution of finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, and 6 implemented, the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, 6, and 7 implemented, the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -27,7 +27,7 @@
 | 4 | Drawers, the mobile menu, and focus rings fail keyboard users | High | Implemented |
 | 5 | Undefined colour tokens | Medium | Implemented |
 | 6 | Page titles disagree with the rail | Medium | Implemented |
-| 7 | Teachers get the slim student rail | Medium | Open |
+| 7 | Teachers get the slim student rail | Medium | Implemented |
 | 8 | Text below the guide minimums | Medium | Open |
 | 9 | Row-action emphasis contradicts the guide | Medium | Open |
 | 10 | Disabled controls instead of a state and a reason | Medium | Open |
@@ -160,6 +160,13 @@ The top-bar `h1` comes from a path-only map (`Layout.tsx:22`). As a result:
 - Four or five entries share the same book icon (`Layout.tsx:228-271`).
 - Labels are 9.3 px and wrap to three lines. `overflow-wrap: anywhere` breaks *Confidencialitat* mid-word.
 
+**Resolution:**
+- The slim rail now applies only to a student without a staff role. Teachers, vice-deans, clerks and administrators keep the 218 px rail, with group labels and the normal label size.
+- The compact My thesis entry uses its own document icon, so it no longer shares the catalogue's book.
+- Compact labels wrap at word boundaries instead of breaking a word.
+- The style guide's student section now lists the actual entries and no longer claims three.
+- Tests cover the full rail for a teacher and a vice-dean and the slim rail for a student. The remaining compact label size is finding 8.
+
 ### 4.4 Text below the guide minimums (finding 8)
 
 | Element | Size |
@@ -250,7 +257,6 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 
 ## 7. Style guide conflicts to settle
 
-- §7 says the student rail has exactly three entries, **Inici**, **TFE**, and **Docs**. The later rail-label rules in §8 add the catalogue, requests, and My thesis entries.
 - §5 sets the page title at 30–46 px. §8 makes the top-bar `h1` the single page title, and that title is rendered at about 17 px.
 
 ## 8. Suggested order
@@ -259,7 +265,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 2. Finding 2 (done): confirmations, through the shared `ConfirmDialog`.
 3. Finding 4 (done): drawer and menu focus management, and one focus ring.
 4. Findings 5 and 6 (done): token names and page titles.
-5. Finding 7: the teacher rail.
+5. Finding 7 (done): the teacher rail.
 6. Findings 8 and 15: a type-size pass and a copy pass.
 
 <div class="revision">

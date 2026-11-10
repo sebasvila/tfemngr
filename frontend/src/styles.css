@@ -545,7 +545,7 @@ code { font-family: var(--mono); font-size: .9em; }
 
 .app-nav.compact { justify-items: stretch; gap: 6px; }
 .app-nav.compact .nav-link { flex-direction: column; justify-content: center; gap: 4px; min-height: 54px; padding: 8px 2px; font-size: .58rem; line-height: 1.05; text-align: center; }
-.app-nav.compact .nav-link > span:last-child { overflow-wrap: anywhere; }
+.app-nav.compact .nav-link > span:last-child { overflow-wrap: normal; }
 .app-nav.compact svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .app-nav.compact .nav-api-link { margin-top: 10px; border-top: 0; padding-top: 8px; }
 

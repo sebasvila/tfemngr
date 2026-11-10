@@ -658,7 +658,6 @@ function TeacherTopics() {
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.teacher.kicker")}</p>
-            <h2>{t("tfe.teacher.title")}</h2>
             <p className="panel-note-copy">{t("tfe.teacher.lede")}</p>
           </div>
           <div className="panel-heading-actions">
@@ -1028,7 +1027,6 @@ function StudentTopics() {
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.student.kicker")}</p>
-            <h2>{t("tfe.student.title")}</h2>
             <p className="panel-note-copy">{t("tfe.student.lede")}</p>
           </div>
           <Link className="button button-secondary" to="/requests">

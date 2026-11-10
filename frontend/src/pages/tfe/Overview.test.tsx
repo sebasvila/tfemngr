@@ -141,7 +141,7 @@ describe("TFE overview", () => {
     renderOverview();
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "TFE overview" }),
+      await screen.findByRole("heading", { level: 1, name: "TFE overview" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Theses" })).not.toBeInTheDocument();
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();

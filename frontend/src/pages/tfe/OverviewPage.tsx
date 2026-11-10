@@ -54,7 +54,6 @@ export function OverviewPage() {
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.overview.kicker")}</p>
-            <h2>{t("tfe.overview.title")}</h2>
             <p className="panel-note-copy">{t("tfe.overview.lede")}</p>
           </div>
         </div>

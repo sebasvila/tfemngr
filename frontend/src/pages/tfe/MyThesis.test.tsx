@@ -173,7 +173,10 @@ describe("student My thesis workspace", () => {
 
     renderAt("/theses/thesis-1/workspace");
 
-    expect(await screen.findByRole("heading", { name: "My thesis" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("tab", { name: "State and actions" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "My thesis" })).toBeInTheDocument();
     expect(screen.getByText("Thesis process")).toBeInTheDocument();
     expect(screen.getByText("Request accepted")).toBeInTheDocument();
     expect(screen.getByText("04/11/2026")).toBeInTheDocument();
@@ -200,7 +203,7 @@ describe("student My thesis workspace", () => {
 
     renderAt("/theses/thesis-1/workspace");
 
-    await screen.findByRole("heading", { name: "My thesis" });
+    await screen.findByRole("tab", { name: "State and actions" });
     fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
 
     await screen.findByText("Registrar inscription");
@@ -221,7 +224,7 @@ describe("student My thesis workspace", () => {
 
     renderAt("/theses/thesis-1/workspace");
 
-    await screen.findByRole("heading", { name: "My thesis" });
+    await screen.findByRole("tab", { name: "State and actions" });
     expect(screen.queryByRole("heading", { name: "Reliable systems" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
 
@@ -237,7 +240,11 @@ describe("student My thesis workspace", () => {
 
     renderAt("/my-thesis");
 
-    expect(await screen.findByRole("heading", { name: "My thesis" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("tab", { name: "State and actions" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "My thesis" })).toBeInTheDocument();
+    expect(document.title).toBe("My thesis · OficinaTFE");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const navLinks = within(nav).getAllByRole("link");
     expect(navLinks[0]).toHaveTextContent("Home");
@@ -255,7 +262,8 @@ describe("student My thesis workspace", () => {
     // which is when the active-thesis state applies.
     const nav = await screen.findByRole("navigation", { name: "Primary" });
     expect(await within(nav).findByRole("link", { name: "My thesis" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Account security" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Security" })).toBeInTheDocument();
+    expect(document.title).toBe("Security · OficinaTFE");
     expect(screen.getByRole("heading", { name: "Password" })).toBeInTheDocument();
     expect(screen.queryByText(/thesis workspace is loading/)).not.toBeInTheDocument();
   });
@@ -267,7 +275,9 @@ describe("student My thesis workspace", () => {
 
     const nav = await screen.findByRole("navigation", { name: "Primary" });
     expect(await within(nav).findByRole("link", { name: "My thesis" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Page not found" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/thesis workspace is loading/)).not.toBeInTheDocument();
   });
 

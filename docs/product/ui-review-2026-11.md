@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 3:</mark> recorded the resolution of finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1, 2, and 4 implemented (§9), the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, and 6 implemented, the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -25,8 +25,8 @@
 | 2 | Irreversible actions run on one click | High | Implemented |
 | 3 | My topics breaks the mobile and tablet layout | High | Open |
 | 4 | Drawers, the mobile menu, and focus rings fail keyboard users | High | Implemented |
-| 5 | Undefined colour tokens | Medium | Open |
-| 6 | Page titles disagree with the rail | Medium | Open |
+| 5 | Undefined colour tokens | Medium | Implemented |
+| 6 | Page titles disagree with the rail | Medium | Implemented |
 | 7 | Teachers get the slim student rail | Medium | Open |
 | 8 | Text below the guide minimums | Medium | Open |
 | 9 | Row-action emphasis contradicts the guide | Medium | Open |
@@ -128,12 +128,9 @@ The Directory already follows the guide: destructive actions sit in the row menu
 
 ### 4.1 Undefined colour tokens (finding 5)
 
-The CSS references `--amber`, `--amber-soft`, `--ok-soft`, `--accent-dark`, and `--danger-soft`, which are the names used in the guide. The stylesheet defines `--pending`, `--pending-bg`, `--ok-bg`, `--accent-strong`, and `--error-bg` instead.
+The CSS referenced `--amber`, `--amber-soft`, `--ok-soft`, `--accent-dark`, and `--danger-soft`, which are the names used in the guide. The stylesheet defined `--pending`, `--pending-bg`, `--ok-bg`, `--accent-strong`, and `--error-bg` instead, so those declarations were dropped as invalid and the affected elements fell back: the pending home card had an ink left edge instead of amber, and its icon disc was transparent (`styles.css:1265-1269`). The same applied to the success home cards, the security-shell sign-out hover (`:1115`), and the locale-error dismiss hover (`:695`).
 
-Computed styles confirm the effect: the pending home card has an ink left edge instead of amber, and its icon disc is transparent (`styles.css:1265-1269`). The same applies to:
-- the success home cards;
-- the security-shell sign-out hover (`:1115`);
-- the locale-error dismiss hover (`:695`).
+**Resolution:** the guide names are now aliases of the existing scale (`--amber: var(--pending)`, `--amber-soft: var(--pending-bg)`, `--ok-soft: var(--ok-bg)`, `--danger-soft: var(--error-bg)`, `--accent-dark: var(--accent-strong)`). There is one palette with two spellings rather than a second set. The compiled stylesheet keeps the `var(--amber)` references and resolves them through the alias, so the pending card and the hovers render as the guide describes.
 
 ### 4.2 Page titles disagree with the rail (finding 6)
 
@@ -149,6 +146,13 @@ The top-bar `h1` comes from a path-only map (`Layout.tsx:22`). As a result:
 
 - Most operational pages repeat the title as a kicker, an `h2`, and a lede, which §8 of the guide asks to avoid.
 - `document.title` never changes from `OficinaTFE · UPC Manresa` (WCAG 2.4.2).
+
+**Resolution:**
+- `Layout` resolves the page title from the rail label, with role-aware destinations: **Topics catalogue** or **My topics** on `/topics`, **Request inbox** or **My requests** on `/requests`, **My thesis** on the thesis workspace, **Security** on account security, and **Page not found** on an unknown address.
+- `document.title` follows the same title with the application name, and updates on locale change.
+- Repeated page titles left the panel headings: **My topics**, **Topics catalogue**, **Request inbox**, **My requests**, **TFE overview**, and **My thesis**. Kickers that repeated the title changed to **Supervision** for My theses and **Academic administration** for the Registrar's Office. The thesis list heading now reads **Theses by next action**, matching its grouping.
+- The not-found page uses an `h2` inside the authenticated shell, where the top bar already carries the `h1`; it keeps its `h1` in the public shell.
+- Tests cover five role/path title pairs, the unknown address, and the document title on the student workspace and account security.
 
 ### 4.3 Teachers get the slim student rail (finding 7)
 
@@ -254,7 +258,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 1. Findings 1 (done) and 3: shell and mobile layout.
 2. Finding 2 (done): confirmations, through the shared `ConfirmDialog`.
 3. Finding 4 (done): drawer and menu focus management, and one focus ring.
-4. Findings 5 and 6: token names and page titles.
+4. Findings 5 and 6 (done): token names and page titles.
 5. Finding 7: the teacher rail.
 6. Findings 8 and 15: a type-size pass and a copy pass.
 

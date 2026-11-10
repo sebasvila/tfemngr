@@ -171,6 +171,33 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     },
   );
 
+  it.each([
+    ["TEACHER", "/requests", "Request inbox"],
+    ["STUDENT", "/requests", "My requests"],
+    ["STUDENT", "/topics", "Topics catalogue"],
+    ["TEACHER", "/topics", "My topics"],
+    ["TEACHER", "/theses-in-progress", "My theses"],
+  ] as const)("titles %s %s from the rail label", async (role, path, title) => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+    renderPath(path);
+
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+    expect(document.title).toBe(`${title} · OficinaTFE`);
+  });
+
+  it("titles an unknown address and keeps a single h1", async () => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));
+    renderPath("/no-such-page");
+
+    // Wait for the authenticated shell before asserting the single top-bar h1.
+    await screen.findByRole("navigation", { name: "Primary" });
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Page not found" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Page not found" })).toBeInTheDocument();
+    expect(document.title).toBe("Page not found · OficinaTFE");
+  });
+
   it("moves focus into the mobile menu and returns it on Escape", async () => {
     vi.stubGlobal("fetch", installShellFetch(sessionFor("TEACHER")));
     renderPath("/");

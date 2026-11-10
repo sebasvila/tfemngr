@@ -180,7 +180,9 @@ describe("TFE workspace screens", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/topics"] });
     render(<App router={router} />);
 
-    expect(await screen.findByRole("heading", { name: "Published topics" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Topics catalogue" }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "teacher@example.com" })).toHaveAttribute(
       "href",
@@ -339,10 +341,10 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByRole("heading", { name: "Ofertes de projecte" }),
+      await screen.findByRole("heading", { level: 1, name: "Catàleg d'ofertes" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Només veieu les ofertes de projecte que podeu sol·licitar."),
+      await screen.findByText("Només veieu les ofertes de projecte que podeu sol·licitar."),
     ).toBeInTheDocument();
     expect(
       await screen.findByText("No hi ha ofertes de projecte publicades per a la vostra titulació."),
@@ -625,7 +627,7 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByRole("heading", { name: "My thesis" }),
+      await screen.findByRole("tab", { name: "State and actions" }),
     ).toBeInTheDocument();
     // The state tab carries the process, not the title; the detail tab has it.
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
@@ -687,7 +689,7 @@ describe("TFE workspace screens", () => {
     render(<App router={router} />);
 
     expect(
-      await screen.findByRole("heading", { name: "My thesis" }),
+      await screen.findByRole("tab", { name: "State and actions" }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
     expect(
@@ -1717,7 +1719,7 @@ describe("thesis agreement screen", () => {
       await screen.findByRole("heading", { level: 1, name: "My theses" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Latest updated theses" }),
+      await screen.findByRole("heading", { level: 2, name: "Theses by next action" }),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {

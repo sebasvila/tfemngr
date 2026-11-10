@@ -434,9 +434,6 @@ export function MyThesisWorkspacePage() {
   return (
     <div className="page-stack my-thesis">
       <div className="my-thesis-head">
-        <div>
-          <h2>{t("tfe.myThesis.title")}</h2>
-        </div>
         <div className="tab-row" role="tablist" aria-label={t("tfe.myThesis.tabsLabel")}>
           <button
             className={`tab-link${tab === "state" ? " is-active" : ""}`}

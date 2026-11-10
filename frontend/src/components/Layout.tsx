@@ -39,7 +39,8 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/confidentiality": "nav.confidentiality",
   "/registrar": "nav.registrar",
   "/account/password": "password.title",
-  "/account/mfa": "security.title",
+  "/account/mfa": "nav.security",
+  "/my-thesis": "nav.myThesis",
 };
 
 function CompactNavIcon({
@@ -123,6 +124,7 @@ export function Layout() {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
+
   useEffect(() => {
     if (!signOutRequested || session) {
       return;
@@ -162,11 +164,25 @@ export function Layout() {
   const fullSession = Boolean(session && !session.next_step);
   const compact = Boolean(session && !foundationReader);
   const securityGate = Boolean(session && location.pathname === "/mfa/setup");
-  const pageLabel = location.pathname.startsWith("/theses/")
-    ? "nav.thesis"
-    : location.pathname === "/my-thesis"
-      ? "nav.myThesis"
-      : PAGE_LABELS[location.pathname] ?? "nav.home";
+  // The page title follows the rail label, with the two role-sensitive
+  // destinations resolved first.
+  const pageLabel: TranslationKey =
+    location.pathname === "/topics"
+      ? studentWorkspace
+        ? "nav.studentCatalogue"
+        : "nav.topics"
+      : location.pathname === "/requests"
+        ? teacherWorkspace
+          ? "nav.requests"
+          : "tfe.student.requestsTitle"
+        : location.pathname.startsWith("/theses/")
+          ? location.pathname.endsWith("/workspace")
+            ? "nav.myThesis"
+            : "nav.thesis"
+          : PAGE_LABELS[location.pathname] ?? "notFound.title";
+  useEffect(() => {
+    document.title = `${t(pageLabel)} · ${t("app.name")}`;
+  }, [pageLabel, t]);
   const accountLabel = session?.user.display_name ?? "";
   const separateWorkspace = location.pathname.endsWith("/workspace");
   const studentRequestsQuery = useQuery({

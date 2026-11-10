@@ -5,6 +5,7 @@ import { api, ApiRequestError, isApiProblem, isStaleVersionError } from "../api/
 import type { components } from "../api/schema";
 import { hasAdminRole, isSuperuser, useAuth, type Role, type UserRead } from "../auth/session";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { useDialogFocus } from "../components/useDialogFocus";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { ROLE_LABEL_KEYS } from "../i18n/roles";
@@ -191,6 +192,24 @@ export function DirectoryPage() {
   const [roleScopes, setRoleScopes] = useState<Record<string, string[]>>({});
 
   const [editing, setEditing] = useState<DirectoryPerson | null>(null);
+  const createDrawerRef = useRef<HTMLElement>(null);
+  const editDrawerRef = useRef<HTMLElement>(null);
+  const temporaryPasswordRef = useRef<HTMLElement>(null);
+  useDialogFocus({
+    active: createOpen,
+    containerRef: createDrawerRef,
+    onClose: () => setCreateOpen(false),
+  });
+  useDialogFocus({
+    active: Boolean(editing),
+    containerRef: editDrawerRef,
+    onClose: () => setEditing(null),
+  });
+  useDialogFocus({
+    active: Boolean(temporaryPassword),
+    containerRef: temporaryPasswordRef,
+    onClose: closeTemporaryPassword,
+  });
   const [editFirstName, setEditFirstName] = useState("");
   const [editLastName, setEditLastName] = useState("");
   const [editEmail, setEditEmail] = useState("");
@@ -1343,13 +1362,13 @@ export function DirectoryPage() {
         </article>
       {createOpen && canManage ? (
         <div className="drawer-layer is-open">
-          <button
+          <div
             className="drawer-scrim"
-            type="button"
-            aria-label={t("common.cancel")}
+            aria-hidden="true"
             onClick={() => setCreateOpen(false)}
           />
           <aside
+            ref={createDrawerRef}
             className="drawer drawer-wide"
             role="dialog"
             aria-modal="true"
@@ -1648,13 +1667,13 @@ export function DirectoryPage() {
 
       {editing ? (
         <div className="drawer-layer is-open">
-          <button
+          <div
             className="drawer-scrim"
-            type="button"
-            aria-label={t("common.cancel")}
+            aria-hidden="true"
             onClick={() => setEditing(null)}
           />
           <aside
+            ref={editDrawerRef}
             className="drawer drawer-wide"
             role="dialog"
             aria-modal="true"
@@ -1911,6 +1930,7 @@ export function DirectoryPage() {
         <div className="drawer-layer dialog-layer is-open">
           <div className="dialog-backdrop" aria-hidden="true" />
           <aside
+            ref={temporaryPasswordRef}
             className="dialog temporary-password-dialog"
             role="dialog"
             aria-modal="true"

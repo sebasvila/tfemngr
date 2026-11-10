@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
@@ -11,7 +11,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
 import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { useDrawerDismiss } from "../../components/useDrawerDismiss";
+import { useDialogFocus } from "../../components/useDialogFocus";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -105,7 +105,8 @@ function TopicFormDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  useDrawerDismiss(onClose);
+  const containerRef = useRef<HTMLElement>(null);
+  useDialogFocus({ active: true, containerRef, onClose });
   const [values, setValues] = useState<TopicFormState>(() => initialFormState(draft, options));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -177,8 +178,14 @@ function TopicFormDrawer({
 
   return (
     <div className="drawer-layer">
-      <button className="drawer-scrim" type="button" aria-label={t("common.cancel")} onClick={onClose} />
-      <section className="drawer" role="dialog" aria-modal="true" aria-labelledby="topic-form-title">
+      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
+      <section
+        ref={containerRef}
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="topic-form-title"
+      >
         <header className="drawer-head">
           <div>
             <h2 id="topic-form-title">
@@ -360,7 +367,8 @@ function ConfidentialityDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  useDrawerDismiss(onClose);
+  const containerRef = useRef<HTMLElement>(null);
+  useDialogFocus({ active: true, containerRef, onClose });
   const [reason, setReason] = useState<ConfidentialityReason>("CONFIDENTIAL_INDUSTRY_CONTRACT");
   const [justification, setJustification] = useState("");
   const [busy, setBusy] = useState(false);
@@ -388,8 +396,14 @@ function ConfidentialityDrawer({
 
   return (
     <div className="drawer-layer">
-      <button className="drawer-scrim" type="button" aria-label={t("common.cancel")} onClick={onClose} />
-      <section className="drawer" role="dialog" aria-modal="true" aria-labelledby="confidentiality-title">
+      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
+      <section
+        ref={containerRef}
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confidentiality-title"
+      >
         <header className="drawer-head">
           <div>
             <h2 id="confidentiality-title">{t("tfe.confidentiality.title")}</h2>
@@ -499,16 +513,13 @@ function TopicSupervisors({ topic }: { topic: Topic }) {
 
 function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void }) {
   const { t } = useI18n();
-  useDrawerDismiss(onClose);
+  const containerRef = useRef<HTMLElement>(null);
+  useDialogFocus({ active: true, containerRef, onClose });
   return (
     <div className="drawer-layer">
-      <button
-        className="drawer-scrim"
-        type="button"
-        aria-label={t("common.cancel")}
-        onClick={onClose}
-      />
+      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
       <section
+        ref={containerRef}
         className="drawer drawer-wide"
         role="dialog"
         aria-modal="true"

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "../api/client";
@@ -15,6 +15,7 @@ import {
   useAuth,
 } from "../auth/session";
 import { LocaleSwitcher } from "./LocaleSwitcher";
+import { useDialogFocus } from "./useDialogFocus";
 import { useI18n } from "../i18n";
 import type { TranslationKey } from "../i18n/resources";
 
@@ -107,6 +108,16 @@ export function Layout() {
   const [signOutRequested, setSignOutRequested] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useDialogFocus({
+    active: mobileNavOpen,
+    containerRef: sidebarRef,
+    onClose: () => setMobileNavOpen(false),
+    initialFocusRef: sidebarCloseRef,
+    triggerRef: menuButtonRef,
+  });
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -410,13 +421,15 @@ export function Layout() {
       <a className="skip-link" href="#main-content">
         {t("nav.skip")}
       </a>
-      <button
+      <div
         className={`nav-overlay${mobileNavOpen ? " is-open" : ""}`}
-        type="button"
-        aria-label={t("common.cancel")}
+        aria-hidden="true"
         onClick={() => setMobileNavOpen(false)}
       />
-      <aside className={`app-sidebar${compact ? " compact" : ""}${mobileNavOpen ? " is-open" : ""}`}>
+      <aside
+        ref={sidebarRef}
+        className={`app-sidebar${compact ? " compact" : ""}${mobileNavOpen ? " is-open" : ""}`}
+      >
         <div className="sidebar-head">
           <NavLink className="brand" to="/" aria-label={t("app.name")}>
             <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
@@ -428,6 +441,7 @@ export function Layout() {
             ) : null}
           </NavLink>
           <button
+            ref={sidebarCloseRef}
             className="sidebar-close"
             type="button"
             aria-label={t("common.cancel")}
@@ -470,6 +484,7 @@ export function Layout() {
         <header className="app-topbar">
           <div className="topbar-leading">
             <button
+              ref={menuButtonRef}
               className="mobile-menu-button"
               type="button"
               aria-label={t("nav.primary")}

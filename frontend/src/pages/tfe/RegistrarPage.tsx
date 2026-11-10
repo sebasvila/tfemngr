@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { useDrawerDismiss } from "../../components/useDrawerDismiss";
+import { useDialogFocus } from "../../components/useDialogFocus";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -46,7 +46,8 @@ function RegistrarCompleteDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  useDrawerDismiss(onClose);
+  const containerRef = useRef<HTMLElement>(null);
+  useDialogFocus({ active: true, containerRef, onClose });
   const [outcome, setOutcome] = useState<RegistrarOutcome>("CONFIRMED");
   const [academicYearId, setAcademicYearId] = useState(
     task.academic_year_id ?? years[0]?.id ?? "",
@@ -87,8 +88,14 @@ function RegistrarCompleteDrawer({
 
   return (
     <div className="drawer-layer">
-      <button className="drawer-scrim" type="button" aria-label={t("common.cancel")} onClick={onClose} />
-      <section className="drawer" role="dialog" aria-modal="true" aria-labelledby="registrar-complete-title">
+      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
+      <section
+        ref={containerRef}
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="registrar-complete-title"
+      >
         <header className="drawer-head">
           <div>
             <h2 id="registrar-complete-title">{t("tfe.registrar.completeTitle")}</h2>

@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 3:</mark> recorded the resolution of finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1 and 2 implemented (§9), the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1 and 2 implemented (§9), finding 4 implemented, the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -24,7 +24,7 @@
 | 1 | Students with an active request lose the application shell | High | Implemented |
 | 2 | Irreversible actions run on one click | High | Implemented |
 | 3 | My topics breaks the mobile and tablet layout | High | Open |
-| 4 | Drawers, the mobile menu, and focus rings fail keyboard users | High | Open |
+| 4 | Drawers, the mobile menu, and focus rings fail keyboard users | High | Implemented |
 | 5 | Undefined colour tokens | Medium | Open |
 | 6 | Page titles disagree with the rail | Medium | Open |
 | 7 | Teachers get the slim student rail | Medium | Open |
@@ -116,6 +116,13 @@ The Directory already follows the guide: destructive actions sit in the row menu
   | Inputs | 3 px accent at 15% alpha (`styles.css:715`) | Barely visible |
 
   The guide's clay ring would give 5.05:1 on paper.
+
+**Resolution:**
+- A shared `useDialogFocus` hook replaces `useDrawerDismiss`. It moves focus into the layer, wraps Tab and Shift+Tab, closes on Escape without closing an underlying layer, and returns focus to the trigger.
+- It is applied to every drawer: topic form, confidentiality, abstract, registrar completion, Directory create and edit, and reference-record edit. The one-time temporary-password dialog uses it as well. The mobile menu uses the same hook, with the close button as its first stop.
+- Drawer scrims and the mobile overlay are no longer buttons; they are non-focusable elements. Escape and Cancel remain the keyboard dismissal paths.
+- One focus ring replaces three treatments. `--focus-ring` is `--clay` on paper and `--paper` on the dark rail, always 3 px with a 3 px offset. The orange ring, the 2 px link ring, and the 15 % input ring are gone. On paper, clay reaches 5.05:1; on the rail, paper reaches 13.64:1.
+- Tests: a hook harness covers focus entry, both Tab directions, Escape, and focus return; the shell test covers opening the mobile menu and closing it with Escape; a stylesheet assertion keeps the single-ring rule and the dark-surface variant.
 
 ## 4. Medium priority
 
@@ -246,7 +253,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 
 1. Findings 1 (done) and 3: shell and mobile layout.
 2. Finding 2 (done): confirmations, through the shared `ConfirmDialog`.
-3. Finding 4: drawer and menu focus management, and one focus ring.
+3. Finding 4 (done): drawer and menu focus management, and one focus ring.
 4. Findings 5 and 6: token names and page titles.
 5. Finding 7: the teacher rail.
 6. Findings 8 and 15: a type-size pass and a copy pass.

@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { useDrawerDismiss } from "../../components/useDrawerDismiss";
+import { useDialogFocus } from "../../components/useDialogFocus";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
@@ -23,7 +23,8 @@ function ConfidentialityDecisionDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t, locale } = useI18n();
-  useDrawerDismiss(onClose);
+  const containerRef = useRef<HTMLElement>(null);
+  useDialogFocus({ active: true, containerRef, onClose });
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -49,8 +50,14 @@ function ConfidentialityDecisionDrawer({
 
   return (
     <div className="drawer-layer">
-      <button className="drawer-scrim" type="button" aria-label={t("common.cancel")} onClick={onClose} />
-      <section className="drawer" role="dialog" aria-modal="true" aria-labelledby="decision-title">
+      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
+      <section
+        ref={containerRef}
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="decision-title"
+      >
         <header className="drawer-head">
           <div>
             <h2 id="decision-title">{t("tfe.confidentiality.reviewTitle")}</h2>

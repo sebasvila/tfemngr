@@ -118,7 +118,7 @@ Rules:
 - Radii: 4–6 px for controls and cards; avoid pill-shaped buttons except status/filter chips.
 - Borders: 1 px hairlines using `--line`; reserve shadow for floating surfaces, drawers, and modals.
 - Primary/secondary buttons: minimum 40 px desktop, 44 px mobile.
-- Focus ring: 3 px `--clay`, 3 px offset, visible on every interactive element.
+- Focus ring: 3 px `--focus-ring`, 3 px offset, visible on every interactive element. `--focus-ring` is `--clay` on paper and `--paper` on the dark rail. Do not add page-specific ring treatments.
 - Touch targets: at least 44 × 44 px in mobile layouts.
 - Transitions: 120–180 ms and disabled under `prefers-reduced-motion`.
 
@@ -145,7 +145,7 @@ Rules:
 ### Mobile
 
 - Top app bar of 52–56 px with the UPC logo and `OficinaTFE`.
-- Hamburger opens a drawer; do not wrap navigation into multiple rows above the page.
+- Hamburger opens a drawer; do not wrap navigation into multiple rows above the page. The menu follows the drawer focus rules and closes on Escape.
 - The page title and the primary action appear before secondary content.
 - Login shows the form first; intro and help copy come after the form or behind a disclosure.
 - Filters become a horizontal scroll row or a filter drawer.
@@ -220,7 +220,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 - Use a right-side drawer for an occasional create or edit task that would otherwise consume permanent page width.
 - Desktop width: approximately 480 px. Mobile: full-width sheet with safe-area padding.
-- Keep the page title and primary action visible behind the scrim; close on Escape, scrim click, or Cancel, and return focus to the trigger.
+- Keep the page title and primary action visible behind the scrim; close on Escape, scrim click, or Cancel. Focus moves into the drawer, stays inside while it is open, and returns to the trigger when it closes. The scrim is not a tab stop.
 - Use a sticky footer for Cancel and the primary action. Long forms scroll inside the drawer, never behind the footer.
 - Drawers are not a second navigation pattern: do not put the rail, page navigation, or a duplicate quick-action menu inside one.
 - Group long forms into short, labelled sections. For the directory, the creation sections are Identity, Profile, and Access.

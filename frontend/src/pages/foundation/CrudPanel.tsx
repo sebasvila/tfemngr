@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { isStaleVersionError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { useDialogFocus } from "../../components/useDialogFocus";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useI18n } from "../../i18n";
 import { asArray, asBoolean, asString, type FormValue, type FormValues } from "./form";
@@ -100,11 +101,17 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
     via: "row" | "form";
   } | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const formDrawerRef = useRef<HTMLElement>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<RecordStatus | "">("");
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
+  useDialogFocus({
+    active: formOpen,
+    containerRef: formDrawerRef,
+    onClose: cancelEditing,
+  });
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -426,13 +433,13 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
 
       {formOpen && !readOnly ? (
         <div className="drawer-layer is-open">
-          <button
+          <div
             className="drawer-scrim"
-            type="button"
-            aria-label={t("common.cancel")}
+            aria-hidden="true"
             onClick={cancelEditing}
           />
           <aside
+            ref={formDrawerRef}
             className="drawer drawer-wide"
             role="dialog"
             aria-modal="true"

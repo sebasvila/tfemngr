@@ -171,6 +171,23 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     },
   );
 
+  it("moves focus into the mobile menu and returns it on Escape", async () => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("TEACHER")));
+    renderPath("/");
+
+    await screen.findByRole("heading", { name: "Home" });
+    const menu = screen.getByRole("button", { name: "Primary" });
+    fireEvent.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+
+    const close = screen.getByRole("button", { name: "Cancel" });
+    expect(close).toHaveFocus();
+
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveFocus();
+  });
+
   it("keeps runtime status off the home page and exposes it to superusers", async () => {
     vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER")));
     const home = renderPath("/");

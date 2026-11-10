@@ -290,7 +290,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 
 ## 9. Resolution record
 
-The commits that resolved the high-priority findings also own this document.
+The commits that resolved the review findings also own this document.
 
 | Commit | Date | Findings | Delivered |
 |---|---|---|---|
@@ -300,8 +300,9 @@ The commits that resolved the high-priority findings also own this document.
 | `f28ecab` · **Align page titles with the rail and restore the guide colour names** | 2026-11-10 | 5, 6 | Aliased the guide colour tokens to the existing palette; resolved the page title from the rail label, including role-aware destinations; mirrored it in `document.title`; removed repeated panel headings; used an `h2` for the not-found page inside the shell; extended the title tests. |
 | `2f112f0` · **Reserve the slim rail for students** | 2026-11-10 | 7 | Kept the 218 px rail for teachers, vice-deans, clerks and administrators; restricted the compact rail to students without a staff role; gave My thesis its own icon; wrapped compact labels at word boundaries; updated the student rail section of the guide. |
 | `17434a0` · **Raise the interface type floor and remove developer copy** | 2026-11-10 | 8, 15 | Raised every interface text size below 11 px, kept continuous copy at 12 px and mobile controls at 16 px; replaced phase, demo, transaction and outbox-internals copy; removed the operator bootstrap hint and TOTP from the sign-in page; added copy and type-size tests. |
+| `558ecb1` · **Announce success notices and fix paragraph semantics** | 2026-11-10 | 12, 14 | Exposed every `form-success` notice as a status region; moved the four explanatory paragraphs from `panel-note` to `panel-note-copy`; asserted the sent-request notice through its role; recorded the feedback rules in the style guide. |
 
-**Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files. The focus commit passes with 139/126 across 14 files. The title commit passes with 139/132 across 14 files. The rail commit passes with 139/133 across 14 files. The type and copy commit passes with 139/135 across 14 files. None of the runs shows lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. All six commits are frontend-only; none changes the backend, the database schema, or the API contract.
+**Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files. The focus commit passes with 139/126 across 14 files. The title commit passes with 139/132 across 14 files. The rail commit passes with 139/133 across 14 files. The type and copy commit passes with 139/135 across 14 files. The notice commit passes with 139/135 across 14 files. None of the runs shows lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. All seven commits are frontend-only; none changes the backend, the database schema, or the API contract.
 
 </div>
 

@@ -289,6 +289,15 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(document.title).toBe("Page not found · OficinaTFE");
   });
 
+  it("keeps a single sign-in action on the login page", async () => {
+    vi.stubGlobal("fetch", installShellFetch(null));
+    renderPath("/login");
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
   it("keeps operator-only bootstrap copy off the sign-in page", async () => {
     vi.stubGlobal("fetch", installShellFetch(null));
     renderPath("/login");

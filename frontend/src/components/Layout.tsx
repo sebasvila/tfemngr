@@ -435,9 +435,11 @@ export function Layout() {
           </NavLink>
           <div className="header-account">
             <LocaleSwitcher />
-            <NavLink className="button button-small" to="/login">
-              {t("auth.signIn")}
-            </NavLink>
+            {location.pathname === "/login" ? null : (
+              <NavLink className="button button-small" to="/login">
+                {t("auth.signIn")}
+              </NavLink>
+            )}
           </div>
         </header>
         {error ? (

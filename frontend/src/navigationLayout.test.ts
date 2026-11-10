@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 describe("navigation rail layout", () => {
   const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
 
+  it("pushes the public account actions to the far side", () => {
+    expect(css).toMatch(/\.header-account \{[^}]*margin-left: auto;/);
+  });
+
   it("fits the compact labels without a horizontal scrollbar", () => {
     expect(css).toMatch(
       /\.app-shell\.is-compact \{ grid-template-columns: 88px minmax\(0, 1fr\); \}/,

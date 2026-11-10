@@ -7,6 +7,7 @@ import type { components } from "../api/schema";
 import { isSuperuser, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { greetingKey } from "./homeGreeting";
 import type { TranslationKey } from "../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
@@ -136,7 +137,7 @@ function StateCard({ card }: { card: HomeStateCard }) {
 
 export function HomePage() {
   const { session } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const user = session?.user;
   const roles = user?.roles ?? [];
   const hasStudent = roles.includes("STUDENT");
@@ -503,7 +504,7 @@ export function HomePage() {
   return (
     <div className="page-stack home-page">
       <header className="home-intro">
-        <p className="home-greeting">{t("home.greeting", { name: greetingName })}</p>
+        <p className="home-greeting">{t(greetingKey(locale), { name: greetingName })}</p>
         <p className="home-intro-line">{actionSummary}</p>
       </header>
 

@@ -697,7 +697,7 @@ function TeacherTopics() {
         </div>
         {error ? <ProblemAlert error={error} message={t("tfe.actionFailed")} /> : null}
         {topicsQuery.isError ? <ProblemAlert error={topicsQuery.error} /> : null}
-        {notice ? <p className="form-success">{notice}</p> : null}
+        {notice ? <p className="form-success" role="status">{notice}</p> : null}
         {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
 
         {tab === "offers" ? (
@@ -1036,7 +1036,7 @@ function StudentTopics() {
         {error ? (
           <ProblemAlert error={error} message={t("tfe.student.requestFailed")} />
         ) : null}
-        {notice ? <p className="form-success">{notice}</p> : null}
+        {notice ? <p className="form-success" role="status">{notice}</p> : null}
         {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {!topicsQuery.isPending && topics.length === 0 ? (
           <p className="empty-state">{t("tfe.student.empty")}</p>

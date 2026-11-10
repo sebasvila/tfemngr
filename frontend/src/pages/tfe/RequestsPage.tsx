@@ -384,7 +384,7 @@ export function RequestsPage() {
         </div>
         {error ? <ProblemAlert error={error} message={t("tfe.requests.actionFailed")} /> : null}
         {requestsQuery.isError ? <ProblemAlert error={requestsQuery.error} /> : null}
-        {notice ? <p className="form-success">{notice}</p> : null}
+        {notice ? <p className="form-success" role="status">{notice}</p> : null}
         {requestsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {!requestsQuery.isPending && requests.length === 0 ? (
           teacherView && !topicFilter ? (

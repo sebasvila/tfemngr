@@ -141,7 +141,7 @@ export function OutboxPage() {
     <section className="page-stack">
 
       {error ? <ProblemAlert error={error} /> : null}
-      {notice ? <p className="form-success">{notice}</p> : null}
+      {notice ? <p className="form-success" role="status">{notice}</p> : null}
 
       <div className="admin-grid">
         <article className="panel">

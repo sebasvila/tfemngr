@@ -34,6 +34,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision:</mark> Added the feedback rules: every success notice is a status region, and `panel-note` is a panel modifier, never a paragraph style.
+
+</div>
+
 # OficinaTFE frontend style guide
 
 **Status:** Applied to the current frontend shell, tokens, login, responsive navigation, and shared table/form primitives. Page-specific refinements remain open.
@@ -346,3 +352,8 @@ The artifact is a visual prototype, not a production page specification. It demo
 - The signature is one short plain-text field per language (Catalan and English), edited on the admin settings page beside the topic policy.
 - It is appended at send time after a `--` line and never reaches security mail such as password reset.
 - Use the current closing line as the default so an empty field keeps the existing wordings.
+
+## 14. Feedback and notices
+
+- <mark class="revision">A success notice uses `form-success` with `role="status"`, so it is announced without moving focus.</mark>
+- <mark class="revision">`panel-note` is a panel modifier. Use `panel-note-copy` for an explanatory paragraph; never put `panel-note` on a `<p>`.</mark>

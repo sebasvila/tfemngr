@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, 6, 7, 8, and 15 implemented, the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1, 2, 4, 5, 6, 7, 8, 12, 14, and 15 implemented, the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -32,9 +32,9 @@
 | 9 | Row-action emphasis contradicts the guide | Medium | Open |
 | 10 | Disabled controls instead of a state and a reason | Medium | Open |
 | 11 | Thesis stamps and supervisor numbering | Medium | Open |
-| 12 | `panel-note` used on paragraphs | Medium | Open |
+| 12 | `panel-note` used on paragraphs | Medium | Implemented |
 | 13 | Navigation gaps | Medium | Open |
-| 14 | Success messages are not announced | Medium | Open |
+| 14 | Success messages are not announced | Medium | Implemented |
 | 15 | Developer and demo copy in the UI | Medium | Implemented |
 | 16 | Mobile record cards are mechanical | Medium | Open |
 | 17 | Polish items | Low | Open |
@@ -207,6 +207,8 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 
 `panel-note` is a panel modifier. On a `<p>` it renders 16 px text on a beige band (`ThesisPage.tsx:329`, `SettingsPage.tsx:147, 212`).
 
+**Resolution:** the four affected paragraphs use `panel-note-copy`, the muted paragraph style. `panel-note` now remains only as a panel modifier on the account-security aside. The rule is recorded in the style guide.
+
 ### 4.9 Navigation gaps (finding 13)
 
 - `/overview` is authorized for clerks, superusers, and vice-deans, but only teachers have a rail link to it.
@@ -215,7 +217,9 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 
 ### 4.10 Success messages are not announced (finding 14)
 
-`form-success` lacks `role="status"` in seven places in the TFE, outbox, and settings pages. The foundation pages already have it.
+`form-success` lacked `role="status"` in seven places in the TFE, outbox, and settings pages, so a screen reader heard nothing when a save or request succeeded. The foundation pages already had it.
+
+**Resolution:** every `form-success` notice is now a `status` region. The request flow test asserts that the sent notice is exposed that way. The rule is recorded in the style guide.
 
 ### 4.11 Developer and demo copy in the UI (finding 15)
 
@@ -312,14 +316,14 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 
 | Step | Findings | Reason | Size |
 |---|---|---|---|
-| 1 | 14 + 12 | Quick, low-risk fixes that need no design decision | Small |
+| 1 | 14 + 12 (done) | Quick, low-risk fixes that need no design decision | Small |
 | 2 | 3 + 16 | The only High finding left; both are the same responsive-table problem | Large |
 | 3 | 11 | Correctness of the thesis stage order and supervisor numbering | Small–medium |
 | 4 | 10 + 9 | Both change how actions are presented; settle one action model first | Medium |
 | 5 | 13 | Rail and panel-button consistency; needs role decisions | Medium |
 | 6 | 17 | Independent polish items, split into small commits | Large, splittable |
 
-### 10.2 Step 1 — Announcements and paragraph semantics (14, 12)
+### 10.2 Step 1 — Announcements and paragraph semantics (14, 12) — done
 
 **Finding 14**
 - Add `role="status"` to the seven remaining `form-success` notices: outbox, topic pages, request inbox, thesis detail, and both settings panels.

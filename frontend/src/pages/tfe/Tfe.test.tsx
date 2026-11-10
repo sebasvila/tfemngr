@@ -207,9 +207,8 @@ describe("TFE workspace screens", () => {
     expect(requested).toBe(false);
     fireEvent.click(within(confirm).getByRole("button", { name: "Request topic" }));
     await waitFor(() => expect(requested).toBe(true));
-    expect(
-      await screen.findByText("Request sent to the topic advisor or tutor."),
-    ).toBeInTheDocument();
+    const sentNotice = await screen.findByRole("status");
+    expect(sentNotice).toHaveTextContent("Request sent to the topic advisor or tutor.");
   });
 
   it("sends nothing when the student cancels a topic request", async () => {
@@ -313,9 +312,8 @@ describe("TFE workspace screens", () => {
       }),
     );
     await waitFor(() => expect(requested).toBe(true));
-    expect(
-      await screen.findByText("Request sent to the topic advisor or tutor."),
-    ).toBeInTheDocument();
+    const sentNotice = await screen.findByRole("status");
+    expect(sentNotice).toHaveTextContent("Request sent to the topic advisor or tutor.");
   });
 
   it("uses offer terminology on the Catalan student catalogue", async () => {
@@ -917,7 +915,9 @@ describe("TFE workspace screens", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
-    expect(screen.getByText("Request sent to the topic advisor or tutor.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Request sent to the topic advisor or tutor.",
+    );
     expect(router.state.location.pathname).toBe("/requests");
   });
 

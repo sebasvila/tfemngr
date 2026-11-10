@@ -171,7 +171,7 @@ export function ThesisPage() {
               <h2>{t("tfe.thesis.rejectedTitle")}</h2>
             </div>
           </div>
-          <p className="panel-note">{t("tfe.thesis.rejectedBody")}</p>
+          <p className="panel-note-copy">{t("tfe.thesis.rejectedBody")}</p>
           <div className="link-row">
             <Link className="button" to="/topics">
               {t("tfe.requests.backToTopics")}
@@ -328,9 +328,9 @@ export function ThesisPage() {
             {t(backTarget.labelKey)}
           </Link>
         </div>
-        {noteKey ? <p className="panel-note">{t(noteKey)}</p> : null}
+        {noteKey ? <p className="panel-note-copy">{t(noteKey)}</p> : null}
         {error ? <ProblemAlert error={error} message={t("tfe.thesis.actionFailed")} /> : null}
-        {notice ? <p className="form-success">{notice}</p> : null}
+        {notice ? <p className="form-success" role="status">{notice}</p> : null}
         {studentCanAccept || studentCanReject ? (
           <div className="link-row">
             {studentCanAccept ? (

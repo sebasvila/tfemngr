@@ -102,7 +102,7 @@ export function SettingsPage() {
           </div>
         </div>
         {error ? <ProblemAlert error={error} message={t("tfe.settings.saveFailed")} /> : null}
-        {notice ? <p className="form-success">{notice}</p> : null}
+        {notice ? <p className="form-success" role="status">{notice}</p> : null}
         {settingQuery.isError ? <ProblemAlert error={settingQuery.error} /> : null}
         {settingQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {setting ? (
@@ -144,7 +144,7 @@ export function SettingsPage() {
                 </div>
               </form>
             ) : (
-              <p className="panel-note">{t("tfe.settings.readOnly")}</p>
+              <p className="panel-note-copy">{t("tfe.settings.readOnly")}</p>
             )}
           </>
         ) : null}
@@ -160,7 +160,7 @@ export function SettingsPage() {
         {signatureError ? (
           <ProblemAlert error={signatureError} message={t("tfe.settings.saveFailed")} />
         ) : null}
-        {signatureNotice ? <p className="form-success">{signatureNotice}</p> : null}
+        {signatureNotice ? <p className="form-success" role="status">{signatureNotice}</p> : null}
         {signatureQuery.isError ? <ProblemAlert error={signatureQuery.error} /> : null}
         {signatureQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {signature ? (
@@ -209,7 +209,7 @@ export function SettingsPage() {
                 </button>
               </div>
             ) : (
-              <p className="panel-note">{t("tfe.settings.readOnly")}</p>
+              <p className="panel-note-copy">{t("tfe.settings.readOnly")}</p>
             )}
           </form>
         ) : null}

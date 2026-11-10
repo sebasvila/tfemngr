@@ -1508,6 +1508,53 @@ describe("thesis agreement screen", () => {
     expect(await screen.findByText("Acceptance recorded.")).toBeInTheDocument();
   });
 
+  it("keeps later stamps not reached and numbers repeated supervisor roles", async () => {
+    const twoCoAdvisors = {
+      ...thesis,
+      supervisors: [
+        ...thesis.supervisors,
+        {
+          role: "CO_ADVISOR",
+          teacher_id: "teacher-2",
+          external_person_id: null,
+          display_name: "Co One",
+          organisation: null,
+          email: "co1@example.com",
+        },
+        {
+          role: "CO_ADVISOR",
+          teacher_id: "teacher-3",
+          external_person_id: null,
+          display_name: "Co Two",
+          organisation: null,
+          email: "co2@example.com",
+        },
+      ],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/theses/thesis-1" && request.method === "GET") {
+        return jsonResponse(twoCoAdvisors);
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <App router={createMemoryRouter(routes, { initialEntries: ["/theses/thesis-1"] })} />,
+    );
+
+    expect(await screen.findByText("Registered stamps")).toBeInTheDocument();
+    expect(screen.getByText("Co-advisor 1")).toBeInTheDocument();
+    expect(screen.getByText("Co-advisor 2")).toBeInTheDocument();
+    expect(
+      screen.getByText("Waiting for the student to accept the agreement."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Starts once the agreement is complete.")).toBeInTheDocument();
+    expect(screen.getAllByText("Not reached").length).toBeGreaterThanOrEqual(4);
+  });
+
   it("rejects a draft thesis and returns to the published catalogue", async () => {
     let rejected = false;
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

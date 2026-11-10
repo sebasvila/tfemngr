@@ -8,6 +8,8 @@ import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
+import { ThesisStampList } from "./ThesisStampList";
+import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -23,37 +25,15 @@ type NextAction = {
   noAction: boolean;
 };
 
-const SUPERVISOR_ORDER: Record<string, number> = {
-  ADVISOR: 0,
-  TUTOR: 0,
-  CO_ADVISOR: 1,
-  EXTERNAL_ADVISOR: 2,
-};
-
 function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { session } = useAuth();
   const ownEmail = session?.user.email.toLowerCase();
-  const formatDate = (value: string | null | undefined) =>
-    value ? formatSchoolDateTime(value, locale) : null;
-  const agreement = thesis.agreement;
-  const approvalWhen = formatDate(agreement?.approver_accepted_at);
-  const studentWhen = formatDate(agreement?.student_accepted_at);
-  const rejectionWhen = formatDate(thesis.registrar_rejection?.rejected_at);
-  const confirmedWhen = formatDate(thesis.registrar_confirmed_at);
-  const pending = t("tfe.thesis.stampPending");
-  // Inscription only starts once both acceptances exist; before that the later
-  // stamps are not waiting on anyone, they have not been reached.
-  const approverAccepted = Boolean(agreement?.approver_accepted_at);
-  const agreementComplete = Boolean(approverAccepted && agreement?.student_accepted_at);
-  const notReached = t("tfe.thesis.stampNotReached");
   const gradeLabel = (level: string) => {
     const key = `tfe.degreeLevel.${level}`;
     return Object.hasOwn(english, key) ? t(key as TranslationKey) : level;
   };
-  const supervisors = [...thesis.supervisors].sort(
-    (left, right) => SUPERVISOR_ORDER[left.role] - SUPERVISOR_ORDER[right.role],
-  );
+  const supervisors = orderedSupervisors(thesis.supervisors);
 
   return (
     <>
@@ -90,9 +70,12 @@ function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
             <dt>{t("tfe.thesis.modality")}</dt>
             <dd>{t(`tfe.modality.${thesis.modality}` as never)}</dd>
           </div>
-          {supervisors.map((supervisor) => (
+          {supervisors.map(({ supervisor, number }) => (
             <div key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
-              <dt>{t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}</dt>
+              <dt>
+                {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
+                {number ? ` ${number}` : ""}
+              </dt>
               <dd>
                 {supervisor.display_name}
                 {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
@@ -111,134 +94,7 @@ function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
         <p className="panel-kicker" id="my-thesis-stamps-title">
           {t("tfe.thesis.stampsTitle")}
         </p>
-        <ul className="stamp-list">
-          <li className="stamp">
-            <span className="stamp-dot stamp-dot-done" aria-hidden="true">
-              ✓
-            </span>
-            <span>
-              <span className="stamp-title">{t("tfe.thesis.stampRequest")}</span>
-              <span className="stamp-note">{t("tfe.thesis.stampRequestNote")}</span>
-            </span>
-            <span className="stamp-when">{formatDate(thesis.created_at)}</span>
-          </li>
-          <li className="stamp">
-            <span
-              className={`stamp-dot stamp-dot-${approvalWhen ? "done" : "waiting"}`}
-              aria-hidden="true"
-            >
-              {approvalWhen ? "✓" : "•"}
-            </span>
-            <span>
-              <span className="stamp-title">{t("tfe.thesis.stampApproval")}</span>
-              <span className="stamp-note">
-                {approvalWhen
-                  ? t("tfe.thesis.stampApprovalNote")
-                  : t("tfe.thesis.stampApprovalWaiting")}
-              </span>
-            </span>
-            <span className={`stamp-when${approvalWhen ? "" : " is-pending"}`}>
-              {approvalWhen ?? pending}
-            </span>
-          </li>
-          {!approverAccepted ? (
-            <li className="stamp">
-              <span className="stamp-dot stamp-dot-absent" aria-hidden="true">
-                –
-              </span>
-              <span>
-                <span className="stamp-title">{t("tfe.thesis.stampStudent")}</span>
-                <span className="stamp-note">{t("tfe.thesis.stampStudentBlocked")}</span>
-              </span>
-              <span className="stamp-when">{notReached}</span>
-            </li>
-          ) : (
-            <li className="stamp">
-              <span
-                className={`stamp-dot stamp-dot-${studentWhen ? "done" : "waiting"}`}
-                aria-hidden="true"
-              >
-                {studentWhen ? "✓" : "•"}
-              </span>
-              <span>
-                <span className="stamp-title">{t("tfe.thesis.stampStudent")}</span>
-                <span className="stamp-note">
-                  {studentWhen
-                    ? t("tfe.thesis.stampStudentNote")
-                    : t("tfe.thesis.stampStudentWaiting")}
-                </span>
-              </span>
-              <span className={`stamp-when${studentWhen ? "" : " is-pending"}`}>
-                {studentWhen ?? pending}
-              </span>
-            </li>
-          )}
-          {!agreementComplete ? (
-            <li className="stamp">
-              <span className="stamp-dot stamp-dot-absent" aria-hidden="true">
-                –
-              </span>
-              <span>
-                <span className="stamp-title">{t("tfe.thesis.stampRegistrar")}</span>
-                <span className="stamp-note">{t("tfe.thesis.stampBlocked")}</span>
-              </span>
-              <span className="stamp-when">{notReached}</span>
-            </li>
-          ) : thesis.registrar_rejection ? (
-            <li className="stamp">
-              <span className="stamp-dot stamp-dot-failed" aria-hidden="true">
-                !
-              </span>
-              <span>
-                <span className="stamp-title">{t("tfe.thesis.stampRegistrarRejected")}</span>
-                <span className="stamp-note">
-                  {t("tfe.thesis.stampRegistrarRejectedNote", {
-                    reason: t(
-                      `tfe.registrar.reason.${thesis.registrar_rejection.reason}` as TranslationKey,
-                    ),
-                  })}
-                </span>
-              </span>
-              <span className="stamp-when">{rejectionWhen}</span>
-            </li>
-          ) : (
-            <li className="stamp">
-              <span
-                className={`stamp-dot stamp-dot-${confirmedWhen ? "done" : "waiting"}`}
-                aria-hidden="true"
-              >
-                {confirmedWhen ? "✓" : "•"}
-              </span>
-              <span>
-                <span className="stamp-title">{t("tfe.thesis.stampRegistrar")}</span>
-                <span className="stamp-note">
-                  {confirmedWhen
-                    ? t("tfe.thesis.stampRegistrarNote", {
-                        reference: thesis.registrar_reference ?? "",
-                      })
-                    : t("tfe.thesis.stampRegistrarWaiting")}
-                </span>
-              </span>
-              <span className={`stamp-when${confirmedWhen ? "" : " is-pending"}`}>
-                {confirmedWhen ?? pending}
-              </span>
-            </li>
-          )}
-          {(["Enrolment", "Submission", "Defence"] as const).map((stage) => (
-            <li className="stamp" key={stage}>
-              <span className="stamp-dot stamp-dot-absent" aria-hidden="true">
-                –
-              </span>
-              <span>
-                <span className="stamp-title">
-                  {t(`tfe.thesis.stamp${stage}` as TranslationKey)}
-                </span>
-                <span className="stamp-note">{t("tfe.thesis.stampLaterPhase")}</span>
-              </span>
-              <span className="stamp-when">{notReached}</span>
-            </li>
-          ))}
-        </ul>
+        <ThesisStampList thesis={thesis} />
       </section>
     </>
   );
@@ -543,12 +399,15 @@ export function MyThesisWorkspacePage() {
                 {t("tfe.thesis.supervisors")}
               </p>
               <ul className="plain-list">
-                {thesis.supervisors.map((supervisor) => (
+                {orderedSupervisors(thesis.supervisors).map(({ supervisor, number }) => (
                   <li
                     key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}
                   >
-                    <strong>{t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}</strong> ·{" "}
-                    {supervisor.display_name}
+                    <strong>
+                      {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
+                      {number ? ` ${number}` : ""}
+                    </strong>{" "}
+                    · {supervisor.display_name}
                   </li>
                 ))}
               </ul>

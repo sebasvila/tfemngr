@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 10:</mark> recorded Step 3 of §10: finding 11. <mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1, 2, 3, 4, 5, 6, 7, 8, 12, 14, 15, and 16 implemented, the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, and 16 implemented, the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -31,7 +31,7 @@
 | 8 | Text below the guide minimums | Medium | Implemented |
 | 9 | Row-action emphasis contradicts the guide | Medium | Open |
 | 10 | Disabled controls instead of a state and a reason | Medium | Open |
-| 11 | Thesis stamps and supervisor numbering | Medium | Open |
+| 11 | Thesis stamps and supervisor numbering | Medium | Implemented |
 | 12 | `panel-note` used on paragraphs | Medium | Implemented |
 | 13 | Navigation gaps | Medium | Open |
 | 14 | Success messages are not announced | Medium | Implemented |
@@ -210,6 +210,11 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 - The teacher thesis detail (`ThesisPage.tsx:257-263`) and My theses show inscription as *Pending* before the student has accepted. The guide says such steps read *Not reached*.
 - Supervisor numbering uses the index in the whole list (`ThesisPage.tsx:408-410`), which produces "Co-advisor 2, Co-advisor 3".
 
+**Resolution:**
+- A shared `ThesisStampList` now builds the stamps for both the teacher detail and the student detail: request, approval, student acceptance, inscription, and later phases. A step is *not reached* until its prerequisite exists; a Registrar rejection is shown even if a stale fixture lacks the earlier dates.
+- A shared `orderedSupervisors` sorts supervisors by role and numbers repeats within the same role. Two co-advisors are **Co-advisor 1** and **Co-advisor 2**; the same numbering appears in the student detail and supervision card.
+- Tests cover a teacher detail with two co-advisors, a draft awaiting the student, and the shared stamp order. Existing student-workspace tests continue to pass.
+
 ### 4.8 `panel-note` used on paragraphs (finding 12)
 
 `panel-note` is a panel modifier. On a `<p>` it renders 16 px text on a beige band (`ThesisPage.tsx:329`, `SettingsPage.tsx:147, 212`).
@@ -332,7 +337,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 |---|---|---|---|
 | 1 | 14 + 12 (done) | Quick, low-risk fixes that need no design decision | Small |
 | 2 | 3 + 16 (done) | The only High finding left; both are the same responsive-table problem | Large |
-| 3 | 11 | Correctness of the thesis stage order and supervisor numbering | Small–medium |
+| 3 | 11 (done) | Correctness of the thesis stage order and supervisor numbering | Small–medium |
 | 4 | 10 + 9 | Both change how actions are presented; settle one action model first | Medium |
 | 5 | 13 | Rail and panel-button consistency; needs role decisions | Medium |
 | 6 | 17 | Independent polish items, split into small commits | Large, splittable |
@@ -366,7 +371,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 - Inspect 390, 768, and 980 px with the `tfemngr-hv` stack for each of the five tables.
 - Add CSS/class regression tests for the responsive mode and a real overflow check in the headless browser.
 
-### 10.4 Step 3 — Thesis stamps and supervisor numbering (11)
+### 10.4 Step 3 — Thesis stamps and supervisor numbering (11) — done
 
 - Extract the stage ordering used by the student workspace into a shared helper:
   - approval waits only when it is not recorded;

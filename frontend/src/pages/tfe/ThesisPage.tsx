@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
@@ -9,10 +9,11 @@ import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { ThesisStampList } from "./ThesisStampList";
+import { orderedSupervisors } from "./thesisSupervisors";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
-import { formatSchoolDateTime } from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
 import { english } from "../../i18n/resources";
 
@@ -27,60 +28,16 @@ const THESIS_NOTES: Partial<Record<Thesis["status"], TranslationKey>> = {
   CANCELLED: "tfe.thesis.noteCancelled",
 };
 
-const SUPERVISOR_ORDER: Record<string, number> = {
-  ADVISOR: 0,
-  TUTOR: 0,
-  CO_ADVISOR: 1,
-  EXTERNAL_ADVISOR: 2,
-};
-
-type StampTone = "done" | "waiting" | "absent" | "failed";
-
-type Stamp = {
-  key: string;
-  titleKey: TranslationKey;
-  titleVars?: Record<string, string>;
-  noteKey: TranslationKey;
-  noteVars?: Record<string, string>;
-  when: string | null;
-  tone: StampTone;
-};
-
-const STAMP_DOT: Record<StampTone, string> = {
-  done: "✓",
-  waiting: "•",
-  absent: "–",
-  failed: "!",
-};
-
 function gradeLabel(level: string, t: ReturnType<typeof useI18n>["t"]): string {
   const key = `tfe.degreeLevel.${level}`;
   return Object.hasOwn(english, key) ? t(key as TranslationKey) : level;
-}
-
-function StampRow({ stamp }: { stamp: Stamp }) {
-  const { t } = useI18n();
-  return (
-    <li className="stamp">
-      <span className={`stamp-dot stamp-dot-${stamp.tone}`} aria-hidden="true">
-        {STAMP_DOT[stamp.tone]}
-      </span>
-      <span>
-        <span className="stamp-title">{t(stamp.titleKey, stamp.titleVars)}</span>
-        <span className="stamp-note">{t(stamp.noteKey, stamp.noteVars)}</span>
-      </span>
-      <span className={`stamp-when${stamp.tone === "waiting" ? " is-pending" : ""}`}>
-        {stamp.when ?? t("tfe.thesis.stampNotReached")}
-      </span>
-    </li>
-  );
 }
 
 export function ThesisPage() {
   const { thesisId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const { session } = useAuth();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -192,117 +149,10 @@ export function ThesisPage() {
     return <p className="empty-state">{t("tfe.thesis.notFound")}</p>;
   }
 
-  const formatDate = (value: string | null | undefined) =>
-    value ? formatSchoolDateTime(value, locale) : null;
-  const agreement = thesis.agreement;
-  const approvalStamp: Stamp = ((): Stamp => {
-    if (agreement?.approver_accepted_at) {
-      return {
-        key: "approval",
-        titleKey: "tfe.thesis.stampApproval",
-        noteKey: "tfe.thesis.stampApprovalNote",
-        when: formatDate(agreement.approver_accepted_at),
-        tone: "done",
-      };
-    }
-    return {
-      key: "approval",
-      titleKey: "tfe.thesis.stampApproval",
-      noteKey: "tfe.thesis.stampApprovalWaiting",
-      when: t("tfe.thesis.stampPending"),
-      tone: "waiting",
-    };
-  })();
-  const studentStamp: Stamp = ((): Stamp => {
-    if (agreement?.student_accepted_at) {
-      return {
-        key: "student",
-        titleKey: "tfe.thesis.stampStudent",
-        noteKey: "tfe.thesis.stampStudentNote",
-        when: formatDate(agreement.student_accepted_at),
-        tone: "done",
-      };
-    }
-    return {
-      key: "student",
-      titleKey: "tfe.thesis.stampStudent",
-      noteKey: "tfe.thesis.stampStudentWaiting",
-      when: t("tfe.thesis.stampPending"),
-      tone: "waiting",
-    };
-  })();
-  const registrarStamp: Stamp = ((): Stamp => {
-    if (thesis.registrar_rejection) {
-      return {
-        key: "registrar",
-        titleKey: "tfe.thesis.stampRegistrarRejected",
-        noteKey: "tfe.thesis.stampRegistrarRejectedNote",
-        noteVars: {
-          reason: t(
-            `tfe.registrar.reason.${thesis.registrar_rejection.reason}` as TranslationKey,
-          ),
-        },
-        when: formatDate(thesis.registrar_rejection.rejected_at),
-        tone: "failed",
-      };
-    }
-    if (thesis.registrar_confirmed_at) {
-      return {
-        key: "registrar",
-        titleKey: "tfe.thesis.stampRegistrar",
-        noteKey: "tfe.thesis.stampRegistrarNote",
-        noteVars: { reference: thesis.registrar_reference ?? "" },
-        when: formatDate(thesis.registrar_confirmed_at),
-        tone: "done",
-      };
-    }
-    return {
-      key: "registrar",
-      titleKey: "tfe.thesis.stampRegistrar",
-      noteKey: "tfe.thesis.stampRegistrarWaiting",
-      when: t("tfe.thesis.stampPending"),
-      tone: "waiting",
-    };
-  })();
-  const stamps: Stamp[] = [
-    {
-      key: "request",
-      titleKey: "tfe.thesis.stampRequest",
-      noteKey: "tfe.thesis.stampRequestNote",
-      when: formatDate(thesis.created_at),
-      tone: "done",
-    },
-    approvalStamp,
-    studentStamp,
-    registrarStamp,
-    {
-      key: "enrolment",
-      titleKey: "tfe.thesis.stampEnrolment",
-      noteKey: "tfe.thesis.stampLaterPhase",
-      when: null,
-      tone: "absent",
-    },
-    {
-      key: "submission",
-      titleKey: "tfe.thesis.stampSubmission",
-      noteKey: "tfe.thesis.stampLaterPhase",
-      when: null,
-      tone: "absent",
-    },
-    {
-      key: "defence",
-      titleKey: "tfe.thesis.stampDefence",
-      noteKey: "tfe.thesis.stampLaterPhase",
-      when: null,
-      tone: "absent",
-    },
-  ];
   const noteKey = thesis.registrar_rejection
     ? undefined
     : THESIS_NOTES[thesis.status];
-  const supervisors = [...thesis.supervisors].sort(
-    (left, right) => SUPERVISOR_ORDER[left.role] - SUPERVISOR_ORDER[right.role],
-  );
+  const supervisors = orderedSupervisors(thesis.supervisors);
   const backTarget = studentOwner
     ? { href: `/theses/${thesis.id}/workspace`, labelKey: "nav.myThesis" as const }
     : cameFromAssigned
@@ -415,13 +265,11 @@ export function ThesisPage() {
             <dt>{t("tfe.thesis.modality")}</dt>
             <dd>{t(`tfe.modality.${thesis.modality}` as never)}</dd>
           </div>
-          {supervisors.map((supervisor, index) => (
+          {supervisors.map(({ supervisor, number }) => (
             <div key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
               <dt>
                 {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
-                {supervisors.filter((item) => item.role === supervisor.role).length > 1
-                  ? ` ${index + 1}`
-                  : ""}
+                {number ? ` ${number}` : ""}
               </dt>
               <dd>
                 {supervisor.display_name}
@@ -441,13 +289,7 @@ export function ThesisPage() {
         <p className="panel-kicker" id="thesis-stamps-title">
           {t("tfe.thesis.stampsTitle")}
         </p>
-        <ul className="stamp-list">
-          {stamps.map((stamp) => (
-            <Fragment key={stamp.key}>
-              <StampRow stamp={stamp} />
-            </Fragment>
-          ))}
-        </ul>
+        <ThesisStampList thesis={thesis} />
       </section>
     </div>
   );

@@ -365,8 +365,17 @@ body {
   font-family: var(--sans);
 }
 
-a { color: var(--accent); text-underline-offset: .18em; }
-a:hover { color: var(--accent-strong); }
+/* One link treatment everywhere: the accent colour plus an underline, so a
+   link is recognisable without hovering. Inline links in prose keep the same
+   rule; text inside a link keeps its own weight and size. */
+a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+/* Table titles stay bold and keep the table's ink colour while the underline
+   marks them as links. */
+.cell-link, button.cell-link { color: var(--ink); font-weight: 700; text-decoration-color: var(--line-strong); text-underline-offset: .2em; }
+.cell-link:hover, button.cell-link:hover { color: var(--ink); text-decoration-color: currentColor; }
 h1, h2, h3, h4, h5, h6 { font-family: var(--serif); letter-spacing: -.035em; }
 h1 { margin: 0; font-size: clamp(2rem, 4.5vw, 3.4rem); line-height: 1.02; font-weight: 600; }
 h2 { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.65rem); line-height: 1.08; font-weight: 600; }
@@ -738,6 +747,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .data-table td { font-size: var(--type-table-body); }
 .data-table .status-column { vertical-align: middle; }
 .data-table strong { display: block; color: var(--ink); font-size: var(--type-table-primary); font-weight: var(--weight-strong); line-height: 1.25; }
+.data-table a.cell-link { display: inline-block; font-size: var(--type-table-primary); line-height: 1.25; }
+.data-table button.abstract-preview.cell-link { display: block; font-size: var(--type-table-primary); line-height: 1.25; }
 .data-table tr:hover td { background: var(--row-hover); }
 .data-table tr:focus-within td { background: var(--row-focus); }
 .data-table tr:focus-within td:first-child { box-shadow: inset 3px 0 0 var(--clay); }
@@ -749,7 +760,9 @@ code { font-family: var(--mono); font-size: .9em; }
 .request-topic-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cell-subtitle { display: block; margin-top: 2px; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-body); line-height: 1.4; }
 .abstract-preview { display: -webkit-box; overflow: hidden; width: 100%; margin-top: 2px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--type-table-meta); line-height: 1.4; text-align: left; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.abstract-preview.cell-link { width: auto; max-width: 100%; font-size: var(--type-table-title, 1em); -webkit-line-clamp: 2; }
 .abstract-preview:hover { color: var(--ink-3); text-decoration: underline; }
+a.button, a.button:hover { text-decoration: none; }
 .abstract-preview:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .abstract-confidentiality { display: grid; justify-items: start; gap: .3rem; margin-top: .55rem; }
 

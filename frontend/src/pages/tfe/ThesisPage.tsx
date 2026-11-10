@@ -102,6 +102,7 @@ export function ThesisPage() {
   );
   const isTeacher = Boolean(session?.user.roles.includes("TEACHER"));
   const cameFromAssigned = searchParams.get("from") === "assigned";
+  const cameFromRegistrar = searchParams.get("from") === "registrar";
   const ownEmail = session?.user.email.toLowerCase();
   const studentCanAccept = Boolean(
     thesis &&
@@ -304,9 +305,11 @@ export function ThesisPage() {
     ? { href: `/theses/${thesis.id}/workspace`, labelKey: "nav.myThesis" as const }
     : cameFromAssigned
       ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
-      : isTeacher
-        ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
-        : { href: "/requests", labelKey: "tfe.thesis.back" as const };
+      : cameFromRegistrar
+        ? { href: "/registrar", labelKey: "tfe.thesis.backRegistrar" as const }
+        : isTeacher
+          ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
+          : { href: "/requests", labelKey: "tfe.thesis.back" as const };
 
   return (
     <div className="page-stack thesis-detail">

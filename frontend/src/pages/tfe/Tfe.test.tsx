@@ -1678,6 +1678,48 @@ describe("teacher topic tabs", () => {
     expect(created).toBe(false);
   });
 
+  it("keeps the thesis title as a bold link to the thesis page", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(teacherSession);
+      if (path === "/api/v1/tfe-overview/theses") {
+        return jsonResponse({
+          items: [
+            {
+              id: "thesis-1",
+              title: "Reliable systems",
+              student_name: "Ada Student",
+              student_email: "ada@example.com",
+              degree_codes: ["GINF"],
+              status: "INSCRIBED",
+              modality: "A",
+              your_role: "ADVISOR",
+              supervisors: [],
+              registrar_reference: "REG-1",
+              registrar_confirmed_at: "2026-11-06T10:00:00Z",
+              confidentiality_status: null,
+              embargo_months: null,
+              updated_at: "2026-11-06T10:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <App router={createMemoryRouter(routes, { initialEntries: ["/theses-in-progress"] })} />,
+    );
+
+    const titleLink = await screen.findByRole("link", { name: "Reliable systems" });
+    expect(titleLink).toHaveAttribute("href", "/theses/thesis-1");
+    expect(titleLink).toHaveClass("cell-link");
+  });
+
   it("marks a co-advised thesis as read-only", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = requestOf(input, init);

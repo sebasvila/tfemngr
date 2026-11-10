@@ -121,8 +121,8 @@ export function ThesesInProgressPage() {
               {group.theses.map((thesis: ThesisOverview) => (
                 <tr key={thesis.id}>
                   <td data-label={t("tfe.progress.thesis")}>
-                    <Link to={`/theses/${thesis.id}`}>
-                      <strong>{thesis.title}</strong>
+                    <Link className="cell-link" to={`/theses/${thesis.id}`}>
+                      {thesis.title}
                     </Link>
                     <span className="cell-subtitle">
                       {t(`tfe.modality.${thesis.modality}` as never)}

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
@@ -280,7 +280,9 @@ export function RegistrarPage() {
                   </span>
                 </td>
                 <td data-label={t("tfe.registrar.thesis")}>
-                  <strong>{task.title}</strong>
+                  <Link className="cell-link" to={`/theses/${task.thesis_id}?from=registrar`}>
+                    {task.title}
+                  </Link>
                   <span className="cell-subtitle">
                     {t("tfe.registrar.creditsModality", {
                       credits: task.credits,

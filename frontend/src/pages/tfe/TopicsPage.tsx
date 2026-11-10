@@ -718,7 +718,7 @@ function TeacherTopics() {
                     <tr key={topic.id}>
                       <td data-label={t("tfe.column.topic")}>
                         <button
-                          className="abstract-preview"
+                          className="abstract-preview cell-link"
                           type="button"
                           aria-label={t("tfe.abstract.openNamed", { title: topic.title })}
                           title={t("tfe.abstract.open")}

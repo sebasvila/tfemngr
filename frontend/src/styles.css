@@ -399,7 +399,7 @@ code { font-family: var(--mono); font-size: .9em; }
   background: var(--paper);
 }
 
-.app-shell.is-compact { grid-template-columns: 76px minmax(0, 1fr); }
+.app-shell.is-compact { grid-template-columns: 88px minmax(0, 1fr); }
 
 .public-shell {
   display: flex;
@@ -508,17 +508,19 @@ code { font-family: var(--mono); font-size: .9em; }
   display: grid;
   flex: 1 1 auto;
   align-content: start;
-  gap: 3px;
+  gap: 2px;
   width: 100%;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* Room for the 3 px offset ring at the edges of the scroll area. */
-  margin: -3px;
+  /* Keep the focus ring inside the scroll area without letting scrolled
+     content paint over the account separator. */
+  margin: 0;
   padding: 3px;
 }
 .nav-group-label {
-  margin: 19px 9px 6px;
+  margin: 14px 9px 4px;
   color: #91a7aa;
   font-size: .6875rem;
   font-weight: 800;
@@ -531,8 +533,8 @@ code { font-family: var(--mono); font-size: .9em; }
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 36px;
-  padding: 8px 9px;
+  min-height: 32px;
+  padding: 6px 9px;
   border-radius: 4px;
   color: #c7d3d2;
   font-size: .76rem;
@@ -549,8 +551,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .app-nav.compact svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .app-nav.compact .nav-api-link { margin-top: 10px; border-top: 0; padding-top: 8px; }
 
-.sidebar-bottom { display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; margin-top: auto; padding: 16px 8px 0; border-top: 1px solid rgb(255 253 248 / 12%); }
-.sidebar-account { display: grid; gap: 3px; width: 100%; }
+.sidebar-bottom { position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; margin-top: auto; padding: 14px 8px 0; border-top: 1px solid rgb(255 253 248 / 12%); background: var(--ink); }
+.sidebar-account { display: grid; gap: 3px; width: 100%; overflow-x: hidden; }
 .sidebar-account-label { margin: 0 9px 2px; }
 .sidebar-account.compact { gap: 6px; }
 .sidebar-account.compact .nav-link { flex-direction: column; justify-content: center; gap: 4px; min-height: 44px; padding: 8px 2px; font-size: .6875rem; line-height: 1.15; text-align: center; }

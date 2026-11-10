@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Proposal for review · not scheduled</mark>
+**Status:** <mark class="revision">Implemented</mark>
 **Scope:** Transactional email signature, its storage, its settings screen and the templates it reaches
 **Related:** `backend/modules/notifications/templates.py`, `backend/modules/notifications/dispatcher.py`, `backend/platform/mail.py`, `backend/modules/admin/`
 

@@ -320,3 +320,9 @@ The artifact is a visual prototype, not a production page specification. It demo
 4. Apply the primitives to login, home, people, accounts, reference data, and outbox.
 5. Review each page visually at desktop and mobile widths; discuss page-specific changes separately.
 6. Keep backend contracts and authorization behavior unchanged unless a page requirement explicitly requires an API change.
+
+## 13. Email signature
+
+- The signature is one short plain-text field per language (Catalan and English), edited on the admin settings page beside the topic policy.
+- It is appended at send time after a `--` line and never reaches security mail such as password reset.
+- Use the current closing line as the default so an empty field keeps the existing wordings.

@@ -45,16 +45,14 @@ TEST_MESSAGE_TEMPLATE = EmailTemplate(
             "Aquest és un missatge de prova de OficinaTFE. Si el rebeu, la cua "
             "transaccional i el treballador de correu funcionen correctament.\n\n"
             "Destinatari: {recipient}\n"
-            "Data: {sent_at}\n\n"
-            "Aquest correu forma part de la configuració inicial del sistema."
+            "Data: {sent_at}"
         ),
         EmailLocale.EN: (
             "Hello,\n\n"
             "This is a test message from OficinaTFE. If you receive it, the "
             "transactional outbox and the email worker are working correctly.\n\n"
             "Recipient: {recipient}\n"
-            "Date: {sent_at}\n\n"
-            "This message is part of the initial system verification."
+            "Date: {sent_at}"
         ),
     },
 )
@@ -71,6 +69,7 @@ def render_template(
     locale: EmailLocale,
     variables: dict[str, str],
     sent_at: datetime | None = None,
+    signature: str | None = None,
 ) -> EmailMessage:
     """Render one template version for transport."""
 
@@ -96,10 +95,13 @@ def render_template(
     recipient = render_values.get("recipient")
     if not recipient:
         raise ValueError("the notification recipient is missing")
+    body = body_template.format_map(render_values)
+    if signature and template.key not in SIGNATURE_EXCLUDED_TEMPLATE_KEYS:
+        body = f"{body}\n\n--\n{signature.strip()}"
     return EmailMessage(
         recipient=str(recipient),
         subject=subject_template.format_map(render_values),
-        text_body=body_template.format_map(render_values),
+        text_body=body,
     )
 
 
@@ -136,6 +138,10 @@ PASSWORD_RESET_TEMPLATE = EmailTemplate(
 )
 
 _TEMPLATES[(PASSWORD_RESET_TEMPLATE.key, PASSWORD_RESET_TEMPLATE.version)] = PASSWORD_RESET_TEMPLATE
+
+# Security flows carry no administrator content: a signature would be
+# untrusted text inside a trusted account email.
+SIGNATURE_EXCLUDED_TEMPLATE_KEYS = frozenset({PASSWORD_RESET_TEMPLATE_KEY})
 
 
 def _workflow_template(

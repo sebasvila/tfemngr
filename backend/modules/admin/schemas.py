@@ -18,5 +18,20 @@ class TopicInactivitySettingUpdate(BaseModel):
     version: int = Field(ge=1)
 
 
+class EmailSignatureRead(BaseModel):
+    ca: str
+    en: str
+    max_length: int
+    version: int
+    updated_at: datetime | None
+
+
+class EmailSignatureUpdate(BaseModel):
+    ca: str = Field(max_length=200)
+    en: str = Field(max_length=200)
+    version: int = Field(ge=1)
+
+
 class AdminSettingsRead(BaseModel):
     topic_inactivity: TopicInactivitySettingRead
+    email_signature: EmailSignatureRead | None = None

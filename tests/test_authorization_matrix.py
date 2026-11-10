@@ -233,6 +233,10 @@ def test_phase_one_role_and_object_surface_authorization(
             Role.SUPERUSER,
             Role.CLERK_ADMIN,
         },
+        "/api/v1/admin/settings/email-signature": {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+        },
     }
     for surface, allowed in read_surfaces.items():
         for role, client in role_clients.items():

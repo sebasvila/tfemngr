@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import and_, or_, select
 
 from backend.config import Settings
+from backend.modules.admin.repository import email_signature
 from backend.modules.notifications import repository
 from backend.modules.notifications.contracts import (
     EMAIL_EVENT_SCHEMA_VERSION,
@@ -264,12 +265,15 @@ class OutboxDispatcher:
             )
             return DispatchOutcome(sent=False)
 
+        with self.database.read_session() as session:
+            signature = email_signature(session, payload.locale)
         message = render_template(
             template_key=payload.template_key,
             template_version=payload.template_version,
             locale=EmailLocale(payload.locale),
             variables=payload.variables,
             sent_at=now,
+            signature=signature,
         )
         # Network I/O happens after the claim transaction has committed and
         # before the completion transaction starts.

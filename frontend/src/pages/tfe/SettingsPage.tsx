@@ -11,6 +11,7 @@ import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 
 type TopicInactivity = components["schemas"]["TopicInactivitySettingRead"];
+type EmailSignature = components["schemas"]["EmailSignatureRead"];
 
 export function SettingsPage() {
   const { session } = useAuth();
@@ -28,6 +29,45 @@ export function SettingsPage() {
   });
   const setting: TopicInactivity | undefined = settingQuery.data;
   const currentTerms = terms || (setting ? String(setting.terms) : "");
+
+  const signatureQuery = useQuery({
+    queryKey: ["tfe", "settings", "email-signature"],
+    queryFn: async () => unwrap(await api.GET("/api/v1/admin/settings/email-signature")),
+  });
+  const signature: EmailSignature | undefined = signatureQuery.data;
+  const [signatureCa, setSignatureCa] = useState<string | null>(null);
+  const [signatureEn, setSignatureEn] = useState<string | null>(null);
+  const [signatureBusy, setSignatureBusy] = useState(false);
+  const [signatureError, setSignatureError] = useState<Error | null>(null);
+  const [signatureNotice, setSignatureNotice] = useState<string | null>(null);
+  const caValue = signatureCa ?? signature?.ca ?? "";
+  const enValue = signatureEn ?? signature?.en ?? "";
+  const maxLength = signature?.max_length ?? 200;
+
+  async function saveSignature(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!signature) return;
+    setSignatureBusy(true);
+    setSignatureError(null);
+    setSignatureNotice(null);
+    try {
+      await unwrap(
+        await api.PUT("/api/v1/admin/settings/email-signature", {
+          body: { ca: caValue, en: enValue, version: signature.version },
+        }),
+      );
+      setSignatureNotice(t("tfe.settings.signatureSaved"));
+      setSignatureCa(null);
+      setSignatureEn(null);
+      await queryClient.invalidateQueries({ queryKey: ["tfe", "settings"] });
+    } catch (caught) {
+      setSignatureError(
+        caught instanceof Error ? caught : new LocalizedError(t("tfe.settings.saveFailed")),
+      );
+    } finally {
+      setSignatureBusy(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,6 +147,71 @@ export function SettingsPage() {
               <p className="panel-note">{t("tfe.settings.readOnly")}</p>
             )}
           </>
+        ) : null}
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("tfe.settings.signatureKicker")}</p>
+            <h2>{t("tfe.settings.signatureTitle")}</h2>
+            <p className="panel-note-copy">{t("tfe.settings.signatureLede")}</p>
+          </div>
+        </div>
+        {signatureError ? (
+          <ProblemAlert error={signatureError} message={t("tfe.settings.saveFailed")} />
+        ) : null}
+        {signatureNotice ? <p className="form-success">{signatureNotice}</p> : null}
+        {signatureQuery.isError ? <ProblemAlert error={signatureQuery.error} /> : null}
+        {signatureQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
+        {signature ? (
+          <form className="form-stack" onSubmit={(event) => void saveSignature(event)}>
+            <label>
+              <span>{t("tfe.settings.signatureCa")}</span>
+              <textarea
+                value={caValue}
+                maxLength={maxLength}
+                rows={3}
+                readOnly={!editable}
+                onChange={(event) => setSignatureCa(event.target.value)}
+              />
+              <small className="field-help">
+                {t("tfe.settings.signatureCount", {
+                  used: caValue.length,
+                  max: maxLength,
+                })}
+              </small>
+            </label>
+            <label>
+              <span>{t("tfe.settings.signatureEn")}</span>
+              <textarea
+                value={enValue}
+                maxLength={maxLength}
+                rows={3}
+                readOnly={!editable}
+                onChange={(event) => setSignatureEn(event.target.value)}
+              />
+              <small className="field-help">
+                {t("tfe.settings.signatureCount", {
+                  used: enValue.length,
+                  max: maxLength,
+                })}
+              </small>
+            </label>
+            <div className="abstract-form-preview">
+              <span className="drawer-section-title">{t("tfe.settings.signaturePreview")}</span>
+              <pre className="signature-preview">{`--\n${caValue}`}</pre>
+            </div>
+            <p className="field-help">{t("tfe.settings.signatureHelp")}</p>
+            {editable ? (
+              <div>
+                <button className="button" type="submit" disabled={signatureBusy}>
+                  {signatureBusy ? t("common.saving") : t("common.save")}
+                </button>
+              </div>
+            ) : (
+              <p className="panel-note">{t("tfe.settings.readOnly")}</p>
+            )}
+          </form>
         ) : null}
       </section>
     </div>

@@ -15,6 +15,8 @@ from backend.api.deps import (
 )
 from backend.modules.admin.schemas import (
     AdminSettingsRead,
+    EmailSignatureRead,
+    EmailSignatureUpdate,
     TopicInactivitySettingRead,
     TopicInactivitySettingUpdate,
 )
@@ -70,3 +72,35 @@ def update_topic_inactivity(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> TopicInactivitySettingRead:
     return service.update_topic_inactivity(actor, payload, context)
+
+
+@router.get(
+    "/email-signature",
+    response_model=EmailSignatureRead,
+    summary="Read the workflow email signature",
+)
+def get_email_signature(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.FOUNDATION_SETTINGS_READ)),
+    ],
+    service: Annotated[AdminSettingsService, Depends(get_admin_settings_service)],
+) -> EmailSignatureRead:
+    return service.get_email_signature(actor)
+
+
+@router.put(
+    "/email-signature",
+    response_model=EmailSignatureRead,
+    summary="Update the workflow email signature",
+)
+def update_email_signature(
+    payload: EmailSignatureUpdate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.FOUNDATION_SETTINGS_WRITE)),
+    ],
+    service: Annotated[AdminSettingsService, Depends(get_admin_settings_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> EmailSignatureRead:
+    return service.update_email_signature(actor, payload, context)

@@ -1301,3 +1301,5 @@ a.button, a.button:hover { text-decoration: none; }
 .nav-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: auto; padding: 0 5px; border-radius: 999px; background: var(--clay); color: #fff; font-size: .62rem; font-weight: 800; line-height: 1; }
 .app-nav.compact .nav-link { position: relative; }
 .app-nav.compact .nav-count { position: absolute; top: 4px; right: 4px; margin: 0; min-width: 15px; height: 15px; padding: 0 3px; font-size: .55rem; }
+
+.signature-preview { margin: 6px 0 0; white-space: pre-wrap; font-family: var(--mono); font-size: var(--type-table-meta); color: var(--ink-3); }

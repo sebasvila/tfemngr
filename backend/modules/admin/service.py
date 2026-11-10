@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from backend.modules.admin import repository
 from backend.modules.admin.models import FoundationSetting
 from backend.modules.admin.schemas import (
     AdminSettingsRead,
+    EmailSignatureRead,
+    EmailSignatureUpdate,
     TopicInactivitySettingRead,
     TopicInactivitySettingUpdate,
 )
@@ -17,6 +20,8 @@ from backend.modules.identity.service import Actor, RequestContext
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException
 from backend.shared.time import utc_now
+
+_SIGNATURE_DESCRIPTION = "Institutional signature appended to workflow emails."
 
 _SETTING_DESCRIPTION = (
     "Consecutive academic terms without a request before a published topic returns to draft."
@@ -57,6 +62,34 @@ def _read(setting: FoundationSetting | None) -> TopicInactivitySettingRead:
     )
 
 
+def _normalise_signature(value: str) -> str:
+    lines = [line.rstrip() for line in value.replace("\r\n", "\n").split("\n")]
+    return "\n".join(lines).strip()
+
+
+def _signature(
+    session: Session,
+) -> EmailSignatureRead:
+    repo = repository.SettingRepository(session)
+    rows = {locale: repo.get_by_key(key) for locale, key in repository.EMAIL_SIGNATURE_KEYS.items()}
+    present = [row for row in rows.values() if row is not None]
+    return EmailSignatureRead(
+        ca=(
+            rows["ca"].value.strip()
+            if rows["ca"] is not None and rows["ca"].value.strip()
+            else repository.DEFAULT_EMAIL_SIGNATURES["ca"]
+        ),
+        en=(
+            rows["en"].value.strip()
+            if rows["en"] is not None and rows["en"].value.strip()
+            else repository.DEFAULT_EMAIL_SIGNATURES["en"]
+        ),
+        max_length=repository.EMAIL_SIGNATURE_MAX_LENGTH,
+        version=max((row.version or 1 for row in present), default=1),
+        updated_at=max((row.updated_at for row in present if row.updated_at), default=None),
+    )
+
+
 class AdminSettingsService:
     """Read and update policy settings with explicit permissions."""
 
@@ -78,7 +111,10 @@ class AdminSettingsService:
     def get_settings(self, actor: Actor) -> AdminSettingsRead:
         self._require(actor, Permission.FOUNDATION_SETTINGS_READ)
         with self.database.read_session() as session:
-            return AdminSettingsRead(topic_inactivity=self._topic_inactivity(session))
+            return AdminSettingsRead(
+                topic_inactivity=self._topic_inactivity(session),
+                email_signature=_signature(session),
+            )
 
     def get_topic_inactivity(self, actor: Actor) -> TopicInactivitySettingRead:
         self._require(actor, Permission.FOUNDATION_SETTINGS_READ)
@@ -124,3 +160,61 @@ class AdminSettingsService:
                 after={"terms": payload.terms, "version": setting.version},
             )
             return _read(setting)
+
+    def get_email_signature(self, actor: Actor) -> EmailSignatureRead:
+        self._require(actor, Permission.FOUNDATION_SETTINGS_READ)
+        with self.database.read_session() as session:
+            return _signature(session)
+
+    def update_email_signature(
+        self,
+        actor: Actor,
+        payload: EmailSignatureUpdate,
+        context: RequestContext,
+    ) -> EmailSignatureRead:
+        self._require(actor, Permission.FOUNDATION_SETTINGS_WRITE)
+        values = {
+            "ca": _normalise_signature(payload.ca),
+            "en": _normalise_signature(payload.en),
+        }
+        with self.database.write_session() as session:
+            repo = repository.SettingRepository(session)
+            current = _signature(session)
+            if payload.version != current.version:
+                raise _stale()
+            before = {"ca": current.ca, "en": current.en}
+            for locale, value in values.items():
+                stored = repo.get_by_key(repository.EMAIL_SIGNATURE_KEYS[locale])
+                if stored is None:
+                    repo.create(
+                        key=repository.EMAIL_SIGNATURE_KEYS[locale],
+                        value=value,
+                        description=_SIGNATURE_DESCRIPTION,
+                    )
+                    session.flush()
+                    continue
+                stored.value = value
+                stored.description = _SIGNATURE_DESCRIPTION
+                stored.updated_at = utc_now()
+                # The mapper writes the counter value it loaded, so the bump is
+                # its own statement and the instance is re-read after it.
+                session.execute(
+                    update(FoundationSetting)
+                    .where(FoundationSetting.id == stored.id)
+                    .values(version=FoundationSetting.version + 1)
+                )
+                session.flush()
+                session.expire(stored)
+            session.flush()
+            record_audit(
+                session,
+                action="admin.setting.email_signature.updated",
+                entity_type="admin_setting",
+                entity_id=repository.EMAIL_SIGNATURE_KEYS["ca"],
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after=values,
+            )
+            return _signature(session)

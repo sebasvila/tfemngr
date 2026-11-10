@@ -9,9 +9,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.modules.admin.models import FoundationSetting
+from backend.shared.time import utc_now
 
 TOPIC_INACTIVITY_KEY = "topic.inactivity_terms"
 DEFAULT_TOPIC_INACTIVITY_TERMS = 2
+
+EMAIL_SIGNATURE_MAX_LENGTH = 200
+EMAIL_SIGNATURE_KEYS = {
+    "ca": "email.signature.ca",
+    "en": "email.signature.en",
+}
+DEFAULT_EMAIL_SIGNATURES = {
+    "ca": "Aquest correu forma part de la configuració inicial del sistema.",
+    "en": "This message is part of the initial system verification.",
+}
 
 
 @dataclass(frozen=True)
@@ -47,7 +58,13 @@ class SettingRepository:
         value: str,
         description: str | None = None,
     ) -> FoundationSetting:
-        setting = FoundationSetting(key=key, value=value, description=description)
+        setting = FoundationSetting(
+            key=key,
+            value=value,
+            description=description,
+            version=1,
+            updated_at=utc_now(),
+        )
         self._session.add(setting)
         self._session.flush()
         return setting
@@ -87,3 +104,15 @@ def topic_inactivity_terms(session: Session) -> int:
     except (TypeError, ValueError):
         return DEFAULT_TOPIC_INACTIVITY_TERMS
     return max(1, terms)
+
+
+def email_signature(session: Session, locale: str) -> str:
+    """Return the configured signature for a locale, or its default."""
+
+    key = EMAIL_SIGNATURE_KEYS.get(locale)
+    if key is None:
+        return DEFAULT_EMAIL_SIGNATURES["en"]
+    setting = SettingRepository(session).get_by_key(key)
+    if setting is None or not setting.value.strip():
+        return DEFAULT_EMAIL_SIGNATURES[locale]
+    return setting.value.strip()

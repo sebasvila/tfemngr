@@ -8,6 +8,7 @@ import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { RowMenu } from "../../components/RowMenu";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -297,18 +298,18 @@ export function RequestsPage() {
         </td>
         <td className="row-actions-cell" data-label={t("common.actions")}>
           <div className="row-actions">
+            {isTeacher && request.status === "PENDING" && request.topic_status === "OPEN" ? (
+              <button
+                className="button button-small button-secondary"
+                type="button"
+                disabled={busyId === request.id}
+                onClick={() => void decide(request, "accept")}
+              >
+                {t("tfe.action.accept")}
+              </button>
+            ) : null}
             {isTeacher && request.status === "PENDING" ? (
-              <>
-                {request.topic_status === "OPEN" ? (
-                  <button
-                    className="button button-small"
-                    type="button"
-                    disabled={busyId === request.id}
-                    onClick={() => void decide(request, "accept")}
-                  >
-                    {t("tfe.action.accept")}
-                  </button>
-                ) : null}
+              <RowMenu label={t("common.moreActionsFor", { name: request.student_name })}>
                 <button
                   className="button button-small button-danger"
                   type="button"
@@ -317,17 +318,19 @@ export function RequestsPage() {
                 >
                   {t("tfe.action.reject")}
                 </button>
-              </>
+              </RowMenu>
             ) : null}
             {!teacherView && request.status === "PENDING" ? (
-              <button
-                className="button button-small button-secondary"
-                type="button"
-                disabled={busyId === request.id}
-                onClick={() => setConfirming({ kind: "withdraw", request })}
-              >
-                {t("tfe.requests.withdraw")}
-              </button>
+              <RowMenu label={t("common.moreActionsFor", { name: request.topic_title })}>
+                <button
+                  className="button button-small button-danger"
+                  type="button"
+                  disabled={busyId === request.id}
+                  onClick={() => setConfirming({ kind: "withdraw", request })}
+                >
+                  {t("tfe.requests.withdraw")}
+                </button>
+              </RowMenu>
             ) : null}
             {request.thesis_id ? (
               <Link

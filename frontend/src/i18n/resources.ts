@@ -67,6 +67,7 @@ export const english = {
   "common.disabled": "Disabled",
   "common.edit": "Edit",
   "common.actions": "Actions",
+  "common.moreActionsFor": "More actions for {{name}}",
   "common.enable": "Enable",
   "common.disable": "Disable",
   "common.retry": "Retry",
@@ -997,6 +998,7 @@ export const english = {
   "tfe.form.degrees": "Offered degrees",
   "tfe.form.degreesHint":
     "Choose one or more single degrees, or exactly one double degree. A double-degree topic cannot also include single degrees.",
+  "tfe.form.degreesRequired": "Select at least one degree.",
   "tfe.form.coadvisor": "Co-advisor (optional)",
   "tfe.form.coadvisorInternalGroup": "Internal teacher",
   "tfe.form.coadvisorExternalGroup": "External person",
@@ -1043,7 +1045,12 @@ export const english = {
   "tfe.student.empty": "No published topics are available for your degree.",
   "tfe.student.request": "Request topic",
   "tfe.student.requesting": "Requesting…",
-  "tfe.student.alreadyRequested": "Already requested",
+  "tfe.student.requestWithdrawn": "Withdrawn",
+  "tfe.student.requestPendingReason":
+    "Waiting for the advisor or tutor to decide on your request.",
+  "tfe.student.requestAcceptedReason": "Your request was accepted.",
+  "tfe.student.requestRejectedReason": "The advisor or tutor rejected your request.",
+  "tfe.student.requestWithdrawnReason": "You withdrew this request.",
   "tfe.student.requestSent": "Request sent to the topic advisor or tutor.",
   "tfe.student.confirmRequestTitle": "Request “{{title}}”?",
   "tfe.student.confirmRequestBody":
@@ -1382,6 +1389,7 @@ export const catalan: Record<TranslationKey, string> = {
   "common.disabled": "Desactivat",
   "common.edit": "Edita",
   "common.actions": "Accions",
+  "common.moreActionsFor": "Més accions per a {{name}}",
   "common.enable": "Activa",
   "common.disable": "Desactiva",
   "common.retry": "Reintenta",
@@ -2325,6 +2333,7 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.form.degrees": "Ofertat a les titulacions",
   "tfe.form.degreesHint":
     "Trieu una o més titulacions simples, o exactament un doble grau. Una oferta de doble grau no pot incloure també titulacions simples.",
+  "tfe.form.degreesRequired": "Seleccioneu almenys una titulació.",
   "tfe.form.coadvisor": "Codirector (opcional)",
   "tfe.form.coadvisorInternalGroup": "Professor intern",
   "tfe.form.coadvisorExternalGroup": "Persona externa",
@@ -2371,7 +2380,12 @@ export const catalan: Record<TranslationKey, string> = {
   "tfe.student.empty": "No hi ha ofertes de projecte publicades per a la vostra titulació.",
   "tfe.student.request": "Sol·licitar oferta",
   "tfe.student.requesting": "Enviant…",
-  "tfe.student.alreadyRequested": "Ja sol·licitat",
+  "tfe.student.requestWithdrawn": "Retirada",
+  "tfe.student.requestPendingReason":
+    "Pendent de la decisió del director o tutor.",
+  "tfe.student.requestAcceptedReason": "S'ha acceptat la vostra sol·licitud.",
+  "tfe.student.requestRejectedReason": "El director o tutor ha rebutjat la sol·licitud.",
+  "tfe.student.requestWithdrawnReason": "Heu retirat aquesta sol·licitud.",
   "tfe.student.requestSent": "Sol·licitud enviada al director o tutor de l'oferta.",
   "tfe.student.confirmRequestTitle": "Voleu sol·licitar «{{title}}»?",
   "tfe.student.confirmRequestBody":

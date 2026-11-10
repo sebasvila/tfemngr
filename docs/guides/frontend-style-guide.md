@@ -211,6 +211,8 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Long forms use a clear primary action area; do not rely on a button buried below an unbounded list.
 - <mark class="revision">Validation errors use the shared localized problem renderer. Do not render raw server detail, domain status names, or internal field identifiers as the primary message.</mark>
 - <mark class="revision">Do not render controls for actions that the current state or permissions make impossible. Show the current state and a short reason instead; keep backend validation as the final guard.</mark>
+- <mark class="revision">Read-only settings show the saved values as text, without editable controls, character counters, or editing instructions.</mark>
+- <mark class="revision">Keep the submit action enabled and validate a missing required choice in place, next to the field. Do not leave the button disabled without an adjacent reason.</mark>
 
 <div class="revision">
 

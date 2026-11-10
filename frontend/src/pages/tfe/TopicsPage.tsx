@@ -11,10 +11,12 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
 import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { RowMenu } from "../../components/RowMenu";
 import { useDialogFocus } from "../../components/useDialogFocus";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
 
@@ -31,6 +33,13 @@ const REASONS: ConfidentialityReason[] = [
   "CONFIDENTIAL_INDUSTRY_CONTRACT",
   "INVENTION_OR_PATENT",
 ];
+
+const REQUEST_STATE_REASON: Record<TopicRequest["status"], TranslationKey> = {
+  PENDING: "tfe.student.requestPendingReason",
+  ACCEPTED: "tfe.student.requestAcceptedReason",
+  REJECTED: "tfe.student.requestRejectedReason",
+  CANCELLED: "tfe.student.requestWithdrawnReason",
+};
 
 type TopicFormState = {
   title: string;
@@ -110,12 +119,14 @@ function TopicFormDrawer({
   const [values, setValues] = useState<TopicFormState>(() => initialFormState(draft, options));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [degreeError, setDegreeError] = useState(false);
 
   function setField<K extends keyof TopicFormState>(name: K, value: TopicFormState[K]) {
     setValues((current) => ({ ...current, [name]: value }));
   }
 
   function toggleDegree(degreeId: string) {
+    setDegreeError(false);
     const selectedDegree = options.degrees.find((degree) => degree.id === degreeId);
     if (selectedDegree?.kind === "DOUBLE") {
       setValues((current) => ({
@@ -140,6 +151,10 @@ function TopicFormDrawer({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (values.degree_ids.length === 0) {
+      setDegreeError(true);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -263,7 +278,10 @@ function TopicFormDrawer({
                 </select>
               </label>
             </div>
-            <fieldset className="checkbox-panel">
+            <fieldset
+              className="checkbox-panel"
+              aria-describedby={degreeError ? "topic-degrees-error" : undefined}
+            >
               <legend>{t("tfe.form.degrees")}</legend>
               <div className="checkbox-grid">
                 {options.degrees.map((degree) => (
@@ -281,6 +299,11 @@ function TopicFormDrawer({
                 ))}
               </div>
               <p className="field-help">{t("tfe.form.degreesHint")}</p>
+              {degreeError ? (
+                <p className="field-error" id="topic-degrees-error" role="alert">
+                  {t("tfe.form.degreesRequired")}
+                </p>
+              ) : null}
             </fieldset>
             {values.modality === "A" ? (
               <label>
@@ -347,7 +370,7 @@ function TopicFormDrawer({
             <button className="button button-secondary" type="button" onClick={onClose}>
               {t("common.cancel")}
             </button>
-            <button className="button" type="submit" disabled={busy || values.degree_ids.length === 0}>
+            <button className="button" type="submit" disabled={busy}>
               {busy ? t("common.saving") : draft.kind === "edit" ? t("common.save") : t("tfe.form.create")}
             </button>
           </footer>
@@ -779,7 +802,7 @@ function TeacherTopics() {
                               </button>
                               {canOpen ? (
                                 <button
-                                  className="button button-small"
+                                  className="button button-small button-secondary"
                                   type="button"
                                   onClick={() => void runAction(topic, "open")}
                                   disabled={busyId === topic.id}
@@ -799,14 +822,16 @@ function TeacherTopics() {
                             </>
                           ) : null}
                           {isOwner && topic.status === "OPEN" ? (
-                            <button
-                              className="button button-small button-danger"
-                              type="button"
-                              onClick={() => setDraftTarget(topic)}
-                              disabled={busyId === topic.id}
-                            >
-                              {t("tfe.action.disable")}
-                            </button>
+                            <RowMenu label={t("common.moreActionsFor", { name: topic.title })}>
+                              <button
+                                className="button button-small button-danger"
+                                type="button"
+                                onClick={() => setDraftTarget(topic)}
+                                disabled={busyId === topic.id}
+                              >
+                                {t("tfe.action.disable")}
+                              </button>
+                            </RowMenu>
                           ) : null}
                         </div>
                       </td>
@@ -875,7 +900,7 @@ function TeacherTopics() {
                           {owned &&
                           (thesis?.status === "INSCRIBED" || thesis?.status === "CANCELLED") ? (
                             <button
-                              className="button button-small"
+                              className="button button-small button-secondary"
                               type="button"
                               disabled={!options}
                               onClick={() => reuse(topic)}
@@ -968,10 +993,10 @@ function StudentTopics() {
       ),
   });
   const topics = topicsQuery.data?.items ?? [];
-  const requestedTopics = new Set(
+  const requestByTopic = new Map(
     requests
       .filter((request) => request.closed_reason !== "TOPIC_ASSIGNED_OTHER")
-      .map((request) => request.topic_id),
+      .map((request) => [request.topic_id, request]),
   );
 
   async function requestTopic(topic: Topic) {
@@ -1055,7 +1080,7 @@ function StudentTopics() {
             ]}
           >
             {topics.map((topic) => {
-              const alreadyRequested = requestedTopics.has(topic.id);
+              const previousRequest = requestByTopic.get(topic.id);
               return (
                 <tr key={topic.id}>
                   <td data-label={t("tfe.column.topic")}>
@@ -1082,18 +1107,33 @@ function StudentTopics() {
                     />
                   </td>
                   <td className="row-actions-cell" data-label={t("common.actions")}>
-                    <button
-                      className="button button-small"
-                      type="button"
-                      disabled={alreadyRequested || busyId === topic.id}
-                      onClick={() => setRequestTarget(topic)}
-                    >
-                      {busyId === topic.id
-                        ? t("tfe.student.requesting")
-                        : alreadyRequested
-                          ? t("tfe.student.alreadyRequested")
-                          : t("tfe.student.request")}
-                    </button>
+                    {previousRequest ? (
+                      <span className="status-cell">
+                        {previousRequest.status === "CANCELLED" ? (
+                          <span className="status-badge status-badge-neutral">
+                            {t("tfe.student.requestWithdrawn")}
+                          </span>
+                        ) : (
+                          <StatusBadge status={previousRequest.status} />
+                        )}
+                        <span className="cell-subtitle">
+                          {t(REQUEST_STATE_REASON[previousRequest.status])}
+                        </span>
+                      </span>
+                    ) : (
+                      <div className="row-actions">
+                        <button
+                          className="button button-small button-secondary"
+                          type="button"
+                          disabled={busyId === topic.id}
+                          onClick={() => setRequestTarget(topic)}
+                        >
+                          {busyId === topic.id
+                            ? t("tfe.student.requesting")
+                            : t("tfe.student.request")}
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               );

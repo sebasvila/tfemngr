@@ -164,54 +164,62 @@ export function SettingsPage() {
         {signatureQuery.isError ? <ProblemAlert error={signatureQuery.error} /> : null}
         {signatureQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {signature ? (
-          <form className="form-stack" onSubmit={(event) => void saveSignature(event)}>
-            <label>
-              <span>{t("tfe.settings.signatureCa")}</span>
-              <textarea
-                value={caValue}
-                maxLength={maxLength}
-                rows={3}
-                readOnly={!editable}
-                onChange={(event) => setSignatureCa(event.target.value)}
-              />
-              <small className="field-help">
-                {t("tfe.settings.signatureCount", {
-                  used: caValue.length,
-                  max: maxLength,
-                })}
-              </small>
-            </label>
-            <label>
-              <span>{t("tfe.settings.signatureEn")}</span>
-              <textarea
-                value={enValue}
-                maxLength={maxLength}
-                rows={3}
-                readOnly={!editable}
-                onChange={(event) => setSignatureEn(event.target.value)}
-              />
-              <small className="field-help">
-                {t("tfe.settings.signatureCount", {
-                  used: enValue.length,
-                  max: maxLength,
-                })}
-              </small>
-            </label>
-            <div className="abstract-form-preview">
-              <span className="drawer-section-title">{t("tfe.settings.signaturePreview")}</span>
-              <pre className="signature-preview">{`--\n${caValue}`}</pre>
-            </div>
-            <p className="field-help">{t("tfe.settings.signatureHelp")}</p>
-            {editable ? (
+          editable ? (
+            <form className="form-stack" onSubmit={(event) => void saveSignature(event)}>
+              <label>
+                <span>{t("tfe.settings.signatureCa")}</span>
+                <textarea
+                  value={caValue}
+                  maxLength={maxLength}
+                  rows={3}
+                  onChange={(event) => setSignatureCa(event.target.value)}
+                />
+                <small className="field-help">
+                  {t("tfe.settings.signatureCount", {
+                    used: caValue.length,
+                    max: maxLength,
+                  })}
+                </small>
+              </label>
+              <label>
+                <span>{t("tfe.settings.signatureEn")}</span>
+                <textarea
+                  value={enValue}
+                  maxLength={maxLength}
+                  rows={3}
+                  onChange={(event) => setSignatureEn(event.target.value)}
+                />
+                <small className="field-help">
+                  {t("tfe.settings.signatureCount", {
+                    used: enValue.length,
+                    max: maxLength,
+                  })}
+                </small>
+              </label>
+              <div className="abstract-form-preview">
+                <span className="drawer-section-title">{t("tfe.settings.signaturePreview")}</span>
+                <pre className="signature-preview">{`--\n${caValue}`}</pre>
+              </div>
+              <p className="field-help">{t("tfe.settings.signatureHelp")}</p>
               <div>
                 <button className="button" type="submit" disabled={signatureBusy}>
                   {signatureBusy ? t("common.saving") : t("common.save")}
                 </button>
               </div>
-            ) : (
+            </form>
+          ) : (
+            <div className="form-stack">
+              <div>
+                <p className="drawer-section-title">{t("tfe.settings.signatureCa")}</p>
+                <pre className="signature-preview">{`--\n${caValue}`}</pre>
+              </div>
+              <div>
+                <p className="drawer-section-title">{t("tfe.settings.signatureEn")}</p>
+                <pre className="signature-preview">{`--\n${enValue}`}</pre>
+              </div>
               <p className="panel-note-copy">{t("tfe.settings.readOnly")}</p>
-            )}
-          </form>
+            </div>
+          )
         ) : null}
       </section>
     </div>

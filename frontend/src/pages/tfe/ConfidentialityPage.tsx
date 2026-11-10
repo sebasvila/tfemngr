@@ -177,7 +177,7 @@ export function ConfidentialityPage() {
                 </td>
                 <td className="row-actions-cell" data-label={t("common.actions")}>
                   <button
-                    className="button button-small"
+                    className="button button-small button-secondary"
                     type="button"
                     onClick={() => setSelected(request)}
                   >

@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 10:</mark> recorded Step 3 of §10: finding 11. <mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 11:</mark> recorded Step 4 of §10: findings 9 and 10. <mark class="revision">Revision 10:</mark> recorded Step 3 of §10: finding 11. <mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, and 16 implemented, the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1–12 and 14–16 implemented; findings 13 and 17 open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -29,8 +29,8 @@
 | 6 | Page titles disagree with the rail | Medium | Implemented |
 | 7 | Teachers get the slim student rail | Medium | Implemented |
 | 8 | Text below the guide minimums | Medium | Implemented |
-| 9 | Row-action emphasis contradicts the guide | Medium | Open |
-| 10 | Disabled controls instead of a state and a reason | Medium | Open |
+| 9 | Row-action emphasis contradicts the guide | Medium | Implemented |
+| 10 | Disabled controls instead of a state and a reason | Medium | Implemented |
 | 11 | Thesis stamps and supervisor numbering | Medium | Implemented |
 | 12 | `panel-note` used on paragraphs | Medium | Implemented |
 | 13 | Navigation gaps | Medium | Open |
@@ -199,11 +199,23 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 - Destructive row actions are inline danger buttons: Return to draft, Reject, Disable.
 - The guide reserves blue fill for the page-level primary action and puts destructive actions in the overflow menu.
 
+**Resolution:**
+- Adopted the Directory pattern through a shared `RowMenu`. Non-destructive row actions use the secondary style in My topics (both tabs), the request inbox, the student catalogue, the Registrar's Office, and the confidentiality queue. Publish, Accept, Complete task, Request topic and Review are no longer filled.
+- Return to draft, Reject and Withdraw request now sit in the row overflow menu and keep their shared confirmation dialogs.
+- New topic and the other page-level primary actions keep the filled blue treatment.
+- A test asserts the quiet Publish action and the destructive action inside the row menu.
+
 ### 4.6 Disabled controls instead of a state and a reason (finding 10)
 
 - **Already requested** is a disabled button at 2.4:1 contrast. It is also shown for withdrawn requests, without saying why the topic cannot be requested.
 - The read-only Settings textareas look editable, keep live character counters, and show editing instructions.
 - The create-topic submit button is disabled until a degree is chosen, with no reason given next to it.
+
+**Resolution:**
+- The student catalogue now shows a request state badge and a reason line in place of the disabled button: waiting, accepted, rejected, or a neutral **Withdrawn** with “You withdrew this request.” The backend still blocks a second request after withdrawal.
+- Read-only Settings renders both signatures as text, without textareas, character counters, or editing instructions. The editable form remains superuser-only.
+- Create topic keeps its submit button enabled. Submitting without a degree shows “Select at least one degree.” beside the degree field, and the message clears when a degree is selected.
+- Tests cover the withdrawn catalogue state, the degree validation, and the read-only signature view.
 
 ### 4.7 Thesis stamps and supervisor numbering (finding 11)
 
@@ -339,7 +351,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 | 1 | 14 + 12 (done) | Quick, low-risk fixes that need no design decision | Small |
 | 2 | 3 + 16 (done) | The only High finding left; both are the same responsive-table problem | Large |
 | 3 | 11 (done) | Correctness of the thesis stage order and supervisor numbering | Small–medium |
-| 4 | 10 + 9 | Both change how actions are presented; settle one action model first | Medium |
+| 4 | 10 + 9 (done) | Both change how actions are presented; settle one action model first | Medium |
 | 5 | 13 | Rail and panel-button consistency; needs role decisions | Medium |
 | 6 | 17 | Independent polish items, split into small commits | Large, splittable |
 
@@ -382,7 +394,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 - Number supervisors within their own role, so two co-advisors become “Co-advisor 1” and “Co-advisor 2”, not 2 and 3.
 - Tests: draft without student acceptance shows *not reached* for later stages; two co-advisors are numbered correctly.
 
-### 10.5 Step 4 — Action model (10, 9)
+### 10.5 Step 4 — Action model (10, 9) — done
 
 These need a decision before code.
 

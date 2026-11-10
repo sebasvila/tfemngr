@@ -316,6 +316,45 @@ describe("TFE workspace screens", () => {
     expect(sentNotice).toHaveTextContent("Request sent to the topic advisor or tutor.");
   });
 
+  it("explains a withdrawn request instead of disabling the request action", async () => {
+    const withdrawn = {
+      id: "request-withdrawn",
+      topic_id: "topic-1",
+      topic_title: topic.title,
+      student_id: "student-1",
+      student_name: student.display_name,
+      student_email: student.email,
+      degree_id: "degree-1",
+      degree_code: "GINF",
+      status: "CANCELLED",
+      topic_status: "OPEN",
+      thesis_id: null,
+      version: 2,
+      created_at: topic.created_at,
+      updated_at: topic.updated_at,
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(session);
+      if (path === "/api/v1/topics" && request.method === "GET") {
+        return jsonResponse({ items: [topic], total: 1, limit: 100, offset: 0 });
+      }
+      if (path === "/api/v1/topic-requests" && request.method === "GET") {
+        return jsonResponse({ items: [withdrawn], total: 1, limit: 100, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
+
+    expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
+    expect(screen.getByText("You withdrew this request.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Request topic" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("uses offer terminology on the Catalan student catalogue", async () => {
     const catalanSession = {
       ...session,
@@ -555,10 +594,19 @@ describe("TFE workspace screens", () => {
     await waitFor(() => expect(newTopic).toBeEnabled());
     fireEvent.click(newTopic);
     const dialog = await screen.findByRole("dialog", { name: "Create topic" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Title" }), {
+      target: { value: "New reliable systems" },
+    });
     fireEvent.change(within(dialog).getByRole("textbox", { name: /Abstract/ }), {
       target: { value: "**Important** abstract" },
     });
     expect(within(dialog).getByText("Important").tagName).toBe("STRONG");
+    const create = within(dialog).getByRole("button", { name: "Create topic" });
+    expect(create).toBeEnabled();
+    fireEvent.click(create);
+    expect(
+      await within(dialog).findByText("Select at least one degree."),
+    ).toBeInTheDocument();
     const single = within(dialog).getByRole("checkbox", {
       name: /GINFComputer engineering/,
     });
@@ -566,6 +614,9 @@ describe("TFE workspace screens", () => {
 
     fireEvent.click(double);
     expect(double).toBeChecked();
+    expect(
+      within(dialog).queryByText("Select at least one degree."),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(single);
     expect(single).toBeChecked();
@@ -851,6 +902,7 @@ describe("TFE workspace screens", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
 
+    fireEvent.click(await screen.findByLabelText("More actions for Reliable systems"));
     fireEvent.click(await screen.findByRole("button", { name: "Withdraw request" }));
     let confirm = await screen.findByRole("alertdialog", { name: "Withdraw your request?" });
     expect(
@@ -862,6 +914,7 @@ describe("TFE workspace screens", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(withdrawn).toBe(0);
 
+    fireEvent.click(screen.getByLabelText("More actions for Reliable systems"));
     fireEvent.click(screen.getByRole("button", { name: "Withdraw request" }));
     confirm = await screen.findByRole("alertdialog", { name: "Withdraw your request?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Withdraw request" }));
@@ -956,6 +1009,7 @@ describe("TFE workspace screens", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<App router={createMemoryRouter(routes, { initialEntries: ["/requests"] })} />);
 
+    fireEvent.click(await screen.findByLabelText("More actions for Cesc Student"));
     fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
     const confirm = await screen.findByRole("alertdialog", {
       name: "Reject Cesc Student’s request?",
@@ -1391,6 +1445,56 @@ describe("TFE workspace screens", () => {
       await screen.findByRole("link", { name: "Back to topics" }),
     ).toHaveAttribute("href", "/topics");
   });
+
+  it("shows email signatures as text when the account cannot edit them", async () => {
+    const clerkSession = {
+      ...session,
+      user: {
+        ...student,
+        id: "user-clerk",
+        person_id: "person-clerk",
+        login_id: "clerk",
+        roles: ["CLERK_ADMIN"],
+      },
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = requestOf(input, init);
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/session") return jsonResponse(clerkSession);
+      if (path === "/api/v1/admin/settings/topic-inactivity") {
+        return jsonResponse({
+          terms: 4,
+          version: 1,
+          updated_at: "2026-11-04T09:00:00Z",
+        });
+      }
+      if (path === "/api/v1/admin/settings/email-signature") {
+        return jsonResponse({
+          ca: "Oficina TFE\nUniversitat",
+          en: "TFE Office\nUniversity",
+          max_length: 200,
+          version: 1,
+          updated_at: "2026-11-04T09:00:00Z",
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <App router={createMemoryRouter(routes, { initialEntries: ["/admin/settings"] })} />,
+    );
+
+    expect(await screen.findByText(/Oficina TFE/)).toBeInTheDocument();
+    expect(screen.getByText(/TFE Office/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByText(/of 200 characters/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Changes also apply to emails already queued/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText("This view is read-only for your account.").length,
+    ).toBeGreaterThanOrEqual(1);
+  });
 });
 
 const thesis = {
@@ -1823,6 +1927,29 @@ describe("teacher topic tabs", () => {
     });
   }
 
+  it("keeps row actions quiet and destructive actions in the overflow menu", async () => {
+    const draftTopic = {
+      ...topic,
+      id: "topic-draft",
+      title: "Draft systems",
+      status: "DRAFT",
+    };
+    vi.stubGlobal("fetch", topicsFetch([draftTopic, topic]));
+    render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
+
+    const publish = await screen.findByRole("button", { name: "Publish" });
+    expect(publish).toHaveClass("button-secondary");
+    expect(screen.getByRole("button", { name: "New topic" })).not.toHaveClass(
+      "button-secondary",
+    );
+
+    const menu = screen.getByLabelText("More actions for Reliable systems").closest("details");
+    expect(menu).not.toBeNull();
+    expect(
+      within(menu as HTMLElement).getByRole("button", { name: "Return to draft" }),
+    ).toHaveClass("button-danger");
+  });
+
   it("asks before returning a published topic to draft", async () => {
     let disabled = false;
     const confidentialTopic = {
@@ -1857,6 +1984,7 @@ describe("teacher topic tabs", () => {
     );
     render(<App router={createMemoryRouter(routes, { initialEntries: ["/topics"] })} />);
 
+    fireEvent.click(await screen.findByLabelText("More actions for Reliable systems"));
     fireEvent.click(await screen.findByRole("button", { name: "Return to draft" }));
     const confirm = await screen.findByRole("alertdialog", {
       name: "Return “Reliable systems” to draft?",

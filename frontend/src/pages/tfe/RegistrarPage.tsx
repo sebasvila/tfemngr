@@ -324,7 +324,7 @@ export function RegistrarPage() {
                 <td className="row-actions-cell" data-label={t("common.actions")}>
                   <div className="row-actions">
                     {task.status === "PENDING" ? (
-                      <button className="button button-small" type="button" onClick={() => setSelected(task)}>
+                      <button className="button button-small button-secondary" type="button" onClick={() => setSelected(task)}>
                         {t("tfe.registrar.complete")}
                       </button>
                     ) : null}

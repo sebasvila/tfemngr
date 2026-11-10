@@ -8,6 +8,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { useDialogFocus } from "../components/useDialogFocus";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { sortDirectoryPeople } from "./directoryOrder";
 import { ROLE_LABEL_KEYS } from "../i18n/roles";
 import { formatSchoolDateTime } from "../i18n/format";
 import type { TranslationKey } from "../i18n/resources";
@@ -1053,7 +1054,7 @@ export function DirectoryPage() {
     );
   }
 
-  const people = peopleQuery.data?.items ?? [];
+  const people = sortDirectoryPeople<DirectoryPerson>(peopleQuery.data?.items ?? [], locale);
   const total = peopleQuery.data?.total ?? 0;
   const missingEditProfiles = editing ? missingProfileKinds(editing) : [];
   const editRoleGroups: Array<{

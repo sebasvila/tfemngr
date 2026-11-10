@@ -189,6 +189,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - <mark class="revision">Table type roles: 14 px primary cell, 13 px body, 12 px metadata/chips/controls, 11 px column headers. Use only weights 400, 600, and 700.</mark>
 - <mark class="revision">Table density: 10 px vertical / 12 px horizontal cell padding, 22 px chips and statuses, 32 px row actions, 40 px filter and page controls.</mark>
 - Row actions stay in the final column; destructive actions require confirmation.
+- <mark class="revision">Default a list by the name it displays. A row overflow menu overlays the row; opening it must not move its trigger or reflow the table.</mark>
 - <mark class="revision">Action emphasis: blue fill belongs to the page-level primary action. Row actions use neutral secondary or quiet treatments; destructive actions stay in the overflow menu.</mark>
 - <mark class="revision">When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.</mark>
 - <mark class="revision">Teacher request tables group rows under a topic header; student request tables keep one row per request and make the derived thesis state explicit. Do not mix request state and thesis state in one status badge.</mark>

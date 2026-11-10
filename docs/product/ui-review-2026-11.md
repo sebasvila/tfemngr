@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1 and 2 implemented (§9), finding 4 implemented, the rest open</mark>
+**Status:** <mark class="revision">Review findings · findings 1, 2, and 4 implemented (§9), the rest open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -262,13 +262,14 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 
 ## 9. Resolution record
 
-The two commits that resolved the high-priority findings also own this document.
+The commits that resolved the high-priority findings also own this document.
 
 | Commit | Date | Findings | Delivered |
 |---|---|---|---|
 | `00b5ef5` · **Keep the app shell for students with an active request** | 2026-11-10 | 1 | Removed both `Layout` branches that replaced the shell with a bare card; deleted the orphaned `tfe.myThesis.unavailable` copy from both locales; added the two regression tests for account security and an unknown address; created this review. |
 | `c89f2a6` · **Ask before irreversible actions** | 2026-11-10 | 2 | Added the shared `ConfirmDialog`; confirmed the six actions in §3.2 and the three additional Directory account actions; handed the request confirmation to **My requests**; recorded the dialog rule in the style guide; added the flow and component tests. |
+| `fc43052` · **Keep keyboard focus inside drawers and the mobile menu** | 2026-11-10 | 4 | Added the shared `useDialogFocus`; applied it to every drawer, the one-time password dialog, and the mobile menu; took scrims and the overlay out of the tab order; replaced three focus-ring treatments with one; added the hook, shell, and stylesheet tests. |
 
-**Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files, with no lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. Both commits are frontend-only; neither changes the backend, the database schema, or the API contract.
+**Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files. The focus commit passes the same command with 139 backend tests and 126 frontend tests across 14 files. Neither run shows lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. All three commits are frontend-only; none changes the backend, the database schema, or the API contract.
 
 </div>

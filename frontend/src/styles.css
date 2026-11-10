@@ -1355,10 +1355,8 @@ a.button, a.button:hover { text-decoration: none; }
   .home-system-card .button { min-height: 44px; }
 }
 
-.progress-group + .progress-group { margin-top: 20px; }
-.progress-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line-strong); }
+.progress-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .progress-group-head h3 { margin: 0; font-family: inherit; font-size: .73rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
-.progress-group .table-wrap { margin-top: 6px; }
 
 .nav-link > span:not(.nav-count) { min-width: 0; overflow-wrap: normal; }
 .nav-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: auto; padding: 0 5px; border-radius: 999px; background: var(--clay); color: #fff; font-size: .6875rem; font-weight: 800; line-height: 1; }

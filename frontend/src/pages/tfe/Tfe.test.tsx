@@ -1874,8 +1874,23 @@ describe("thesis agreement screen", () => {
               embargo_months: null,
               updated_at: "2026-11-06T10:00:00Z",
             },
+            {
+              id: "thesis-2",
+              title: "Embedded systems",
+              student_name: "Cesc Student",
+              student_email: "cesc@example.com",
+              degree_codes: ["GINF"],
+              status: "DRAFT",
+              modality: "A",
+              supervisors: [],
+              registrar_reference: null,
+              registrar_confirmed_at: null,
+              confidentiality_status: null,
+              embargo_months: null,
+              updated_at: "2026-11-05T10:00:00Z",
+            },
           ],
-          total: 1,
+          total: 2,
           limit: 100,
           offset: 0,
         });
@@ -1898,7 +1913,15 @@ describe("thesis agreement screen", () => {
       }),
     ).toHaveAttribute("href", "/theses-in-progress");
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByText("Embedded systems")).toBeInTheDocument();
     expect(screen.getByText("student@example.com")).toBeInTheDocument();
+    expect(document.querySelectorAll("table.data-table")).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Waiting for the student" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Inscribed" }),
+    ).toBeInTheDocument();
     expect(requestedScope).toBe("MINE");
   });
 });

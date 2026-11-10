@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 
 import { api } from "../../api/client";
@@ -95,73 +96,79 @@ export function ThesesInProgressPage() {
         {!thesesQuery.isPending && theses.length === 0 ? (
           <p className="empty-state">{t("tfe.progress.empty")}</p>
         ) : null}
-        {groups.map((group) => (
-          <section key={group.ball} className="progress-group" aria-labelledby={`group-${group.ball}`}>
-            <div className="progress-group-head">
-              <h3 id={`group-${group.ball}`}>{t(group.titleKey)}</h3>
-              <span className="muted">{group.theses.length}</span>
-            </div>
-            <ResourceTable
-                responsive
-              headers={[
-                t("tfe.progress.thesis"),
-                t("tfe.progress.student"),
-                t("tfe.progress.degrees"),
-                t("tfe.progress.role"),
-                t("common.status"),
-                t("tfe.progress.inscription"),
-              ]}
-            >
-              {group.theses.map((thesis: ThesisOverview) => (
-                <tr key={thesis.id}>
-                  <td data-label={t("tfe.progress.thesis")}>
-                    <Link className="cell-link" to={`/theses/${thesis.id}`}>
-                      {thesis.title}
-                    </Link>
-                    <span className="cell-subtitle">
-                      {t(`tfe.modality.${thesis.modality}` as never)}
-                    </span>
-                  </td>
-                  <td data-label={t("tfe.progress.student")}>
-                    {thesis.student_name}
-                    <span className="cell-subtitle">
-                      <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
-                    </span>
-                  </td>
-                  <td data-label={t("tfe.progress.degrees")}>
-                    {thesis.degree_codes.join(" · ")}
-                  </td>
-                  <td data-label={t("tfe.progress.role")}>
-                    {thesis.your_role ? (
-                      <span
-                        className={`role-tag${thesis.your_role === "CO_ADVISOR" ? " is-readonly" : ""}`}
-                      >
-                        {t(`tfe.supervisor.${thesis.your_role}` as never)}
-                      </span>
-                    ) : (
-                      <span className="muted">{t("tfe.progress.roleOther")}</span>
-                    )}
-                  </td>
-                  <td data-label={t("common.status")}>
-                    <StatusBadge status={thesis.status} label={t(stageLabel(thesis))} />
-                    {thesis.your_role === "CO_ADVISOR" ? (
-                      <span className="cell-subtitle">{t("tfe.progress.readOnly")}</span>
-                    ) : null}
-                  </td>
-                  <td data-label={t("tfe.progress.inscription")}>
-                    {thesis.registrar_confirmed_at ? (
-                      formatSchoolDateTime(thesis.registrar_confirmed_at, locale)
-                    ) : thesis.registrar_reference ? (
-                      thesis.registrar_reference
-                    ) : (
-                      <span className="muted">{t("tfe.overview.pending")}</span>
-                    )}
-                  </td>
+        {groups.length > 0 ? (
+          <ResourceTable
+            responsive
+            headers={[
+              t("tfe.progress.thesis"),
+              t("tfe.progress.student"),
+              t("tfe.progress.degrees"),
+              t("tfe.progress.role"),
+              t("common.status"),
+              t("tfe.progress.inscription"),
+            ]}
+          >
+            {groups.map((group) => (
+              <Fragment key={group.ball}>
+                <tr className="request-topic-row progress-group-row">
+                  <th colSpan={6} scope="colgroup">
+                    <div className="progress-group-head">
+                      <h3 id={`group-${group.ball}`}>{t(group.titleKey)}</h3>
+                      <span className="muted">{group.theses.length}</span>
+                    </div>
+                  </th>
                 </tr>
-              ))}
-            </ResourceTable>
-          </section>
-        ))}
+                {group.theses.map((thesis: ThesisOverview) => (
+                  <tr key={thesis.id}>
+                    <td data-label={t("tfe.progress.thesis")}>
+                      <Link className="cell-link" to={`/theses/${thesis.id}`}>
+                        {thesis.title}
+                      </Link>
+                      <span className="cell-subtitle">
+                        {t(`tfe.modality.${thesis.modality}` as never)}
+                      </span>
+                    </td>
+                    <td data-label={t("tfe.progress.student")}>
+                      {thesis.student_name}
+                      <span className="cell-subtitle">
+                        <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
+                      </span>
+                    </td>
+                    <td data-label={t("tfe.progress.degrees")}>
+                      {thesis.degree_codes.join(" · ")}
+                    </td>
+                    <td data-label={t("tfe.progress.role")}>
+                      {thesis.your_role ? (
+                        <span
+                          className={`role-tag${thesis.your_role === "CO_ADVISOR" ? " is-readonly" : ""}`}
+                        >
+                          {t(`tfe.supervisor.${thesis.your_role}` as never)}
+                        </span>
+                      ) : (
+                        <span className="muted">{t("tfe.progress.roleOther")}</span>
+                      )}
+                    </td>
+                    <td data-label={t("common.status")}>
+                      <StatusBadge status={thesis.status} label={t(stageLabel(thesis))} />
+                      {thesis.your_role === "CO_ADVISOR" ? (
+                        <span className="cell-subtitle">{t("tfe.progress.readOnly")}</span>
+                      ) : null}
+                    </td>
+                    <td data-label={t("tfe.progress.inscription")}>
+                      {thesis.registrar_confirmed_at ? (
+                        formatSchoolDateTime(thesis.registrar_confirmed_at, locale)
+                      ) : thesis.registrar_reference ? (
+                        thesis.registrar_reference
+                      ) : (
+                        <span className="muted">{t("tfe.overview.pending")}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </Fragment>
+            ))}
+          </ResourceTable>
+        ) : null}
       </section>
     </div>
   );

@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1 executed; A2 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1 and A2 executed; A3 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -237,12 +237,12 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
    - Add a `renderRoute` helper that waits for the lazy route content.
    - Acceptance: no test count loss; at least the new helpers are covered. Done: 173 frontend tests pass across 22 files, including four direct helper tests.
 
-2. **A2. Query keys and topic-request hooks.**
+2. **A2. Query keys and TFE domain hooks — done in `25e0d4a` and `16f7fed`.**
    - Add a typed query-key factory.
    - Implement `useTopicRequests`, `useThesis`, `useTheses`, `useTfeOverview` in the TFE feature.
    - Migrate Home, Layout, Requests, Topics and My thesis to the shared hooks.
    - Remove duplicate `["home", ...]` and `["tfe", ...]` keys for the same endpoints.
-   - Acceptance: one fetch per endpoint/parameters; mutation invalidation updates Home and list views together.
+   - Acceptance: one fetch per endpoint/parameters; mutation invalidation updates Home and list views together. Done: topic requests, thesis, my-thesis, theses, topics, overview, confidentiality and registrar now share typed keys and hooks; 176 tests pass across 23 files.
 
 3. **A3. Typed API cleanup.**
    - Replace local `requestError` and manual `if (!data)` checks with `unwrap`/`unwrapVoid`.

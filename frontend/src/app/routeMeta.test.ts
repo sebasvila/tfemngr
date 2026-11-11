@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+
+import type { Role } from "../auth/session";
+import { makeSession, makeUser } from "../test/fixtures";
+import { canAccess, canSeeNav, ROUTE_META } from "./routeMeta";
+
+function sessionFor(roles: Role[], nextStep: "MFA_SETUP" | null = null) {
+  return makeSession(makeUser({ roles }), { next_step: nextStep });
+}
+
+describe("route access metadata", () => {
+  it("separates public, session and complete-session routes", () => {
+    expect(canAccess(null, ROUTE_META["/login"].access)).toBe(true);
+    expect(canAccess(null, ROUTE_META["/account"].access)).toBe(false);
+    expect(canAccess(sessionFor(["STUDENT"]), ROUTE_META["/account"].access)).toBe(true);
+    expect(
+      canAccess(sessionFor(["STUDENT"], "MFA_SETUP"), ROUTE_META["/account"].access),
+    ).toBe(false);
+  });
+
+  it("enforces role-gated routes", () => {
+    expect(canAccess(sessionFor(["STUDENT"]), ROUTE_META["/topics"].access)).toBe(true);
+    expect(canAccess(sessionFor(["STUDENT"]), ROUTE_META["/admin/people"].access)).toBe(false);
+    expect(canAccess(sessionFor(["SUPERUSER"]), ROUTE_META["/admin/people"].access)).toBe(true);
+    expect(canAccess(sessionFor(["CLERK_PLAIN"]), ROUTE_META["/admin/outbox"].access)).toBe(false);
+    expect(canAccess(sessionFor(["CLERK_ADMIN"]), ROUTE_META["/admin/outbox"].access)).toBe(true);
+  });
+
+  it("keeps oversight and confidentiality visible to the same authorized roles", () => {
+    expect(canSeeNav(sessionFor(["TEACHER"]), ROUTE_META["/overview"])).toBe(true);
+    expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/confidentiality"])).toBe(true);
+    expect(canSeeNav(sessionFor(["SUPERUSER"]), ROUTE_META["/confidentiality"])).toBe(true);
+    expect(canSeeNav(sessionFor(["STUDENT"]), ROUTE_META["/confidentiality"])).toBe(false);
+  });
+
+  it("has a page label for every navigation destination", () => {
+    for (const meta of Object.values(ROUTE_META)) {
+      expect(meta.labelKey).toBeTruthy();
+      if (meta.nav) {
+        expect(meta.nav.group).toBeTruthy();
+      }
+    }
+  });
+});

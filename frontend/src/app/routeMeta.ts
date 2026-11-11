@@ -1,0 +1,209 @@
+import type { SessionState, Role } from "../auth/session";
+import type { TranslationKey } from "../i18n/resources";
+
+export type RouteAccess = "public" | "session" | "complete" | readonly Role[];
+
+export type NavGroup = "workspace" | "tfe" | "oversight" | "admin" | "account";
+
+export type RouteMeta = {
+  path: string;
+  labelKey: TranslationKey;
+  access: RouteAccess;
+  nav?: {
+    group: NavGroup;
+    labelKey?: TranslationKey;
+    roles?: readonly Role[];
+  };
+};
+
+export const ROUTE_META: Record<string, RouteMeta> = {
+  "/": {
+    path: "/",
+    labelKey: "nav.home",
+    access: "public",
+    nav: { group: "workspace" },
+  },
+  "/login": { path: "/login", labelKey: "auth.signIn", access: "public" },
+  "/activate": {
+    path: "/activate",
+    labelKey: "token.activate.title",
+    access: "public",
+  },
+  "/reset-password": {
+    path: "/reset-password",
+    labelKey: "token.reset.title",
+    access: "public",
+  },
+  "/forgot-password": {
+    path: "/forgot-password",
+    labelKey: "forgot.title",
+    access: "public",
+  },
+  "/mfa": { path: "/mfa", labelKey: "mfaVerify.title", access: "session" },
+  "/mfa/setup": {
+    path: "/mfa/setup",
+    labelKey: "mfaSetup.nav",
+    access: "session",
+  },
+  "/account": {
+    path: "/account",
+    labelKey: "nav.account",
+    access: "complete",
+    nav: { group: "account", labelKey: "nav.account" },
+  },
+  "/account/password": {
+    path: "/account/password",
+    labelKey: "nav.password",
+    access: "session",
+  },
+  "/account/mfa": {
+    path: "/account/mfa",
+    labelKey: "nav.account",
+    access: "complete",
+  },
+  "/topics": {
+    path: "/topics",
+    labelKey: "nav.topics",
+    access: ["TEACHER", "STUDENT"],
+    nav: {
+      group: "tfe",
+      labelKey: "nav.topics",
+      roles: ["TEACHER", "STUDENT"],
+    },
+  },
+  "/requests": {
+    path: "/requests",
+    labelKey: "nav.requests",
+    access: ["TEACHER", "STUDENT"],
+    nav: {
+      group: "tfe",
+      labelKey: "nav.requests",
+      roles: ["TEACHER", "STUDENT"],
+    },
+  },
+  "/theses-in-progress": {
+    path: "/theses-in-progress",
+    labelKey: "nav.myTheses",
+    access: ["TEACHER"],
+    nav: { group: "tfe", labelKey: "nav.myTheses", roles: ["TEACHER"] },
+  },
+  "/overview": {
+    path: "/overview",
+    labelKey: "nav.tfeOverview",
+    access: ["TEACHER", "VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"],
+    nav: {
+      group: "oversight",
+      labelKey: "nav.tfeOverview",
+      roles: ["TEACHER", "VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"],
+    },
+  },
+  "/theses/:thesisId/workspace": {
+    path: "/theses/:thesisId/workspace",
+    labelKey: "nav.myThesis",
+    access: ["STUDENT"],
+    nav: { group: "tfe", labelKey: "nav.myThesis", roles: ["STUDENT"] },
+  },
+  "/my-thesis": {
+    path: "/my-thesis",
+    labelKey: "nav.myThesis",
+    access: ["STUDENT"],
+    nav: { group: "tfe", labelKey: "nav.myThesis", roles: ["STUDENT"] },
+  },
+  "/theses/:thesisId": {
+    path: "/theses/:thesisId",
+    labelKey: "nav.thesis",
+    access: ["TEACHER", "STUDENT"],
+  },
+  "/confidentiality": {
+    path: "/confidentiality",
+    labelKey: "nav.confidentiality",
+    access: ["VICEDEAN", "SUPERUSER"],
+    nav: {
+      group: "oversight",
+      labelKey: "nav.confidentiality",
+      roles: ["VICEDEAN", "SUPERUSER"],
+    },
+  },
+  "/registrar": {
+    path: "/registrar",
+    labelKey: "nav.registrar",
+    access: ["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"],
+  },
+  "/admin/settings": {
+    path: "/admin/settings",
+    labelKey: "nav.settings",
+    access: ["SUPERUSER", "CLERK_ADMIN"],
+    nav: {
+      group: "admin",
+      labelKey: "nav.settings",
+      roles: ["SUPERUSER", "CLERK_ADMIN"],
+    },
+  },
+  "/admin/system": {
+    path: "/admin/system",
+    labelKey: "system.title",
+    access: ["SUPERUSER"],
+  },
+  "/admin/users": {
+    path: "/admin/users",
+    labelKey: "nav.directory",
+    access: "public",
+  },
+  "/admin/reference": {
+    path: "/admin/reference",
+    labelKey: "reference.title",
+    access: ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"],
+    nav: {
+      group: "admin",
+      labelKey: "nav.reference",
+      roles: ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"],
+    },
+  },
+  "/admin/people": {
+    path: "/admin/people",
+    labelKey: "directory.title",
+    access: ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"],
+    nav: {
+      group: "admin",
+      labelKey: "nav.directory",
+      roles: ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"],
+    },
+  },
+  "/admin/outbox": {
+    path: "/admin/outbox",
+    labelKey: "outbox.title",
+    access: ["SUPERUSER", "CLERK_ADMIN"],
+    nav: {
+      group: "admin",
+      labelKey: "nav.outbox",
+      roles: ["SUPERUSER", "CLERK_ADMIN"],
+    },
+  },
+};
+
+export function canAccess(
+  session: SessionState | null,
+  access: RouteAccess,
+): boolean {
+  if (access === "public") return true;
+  if (!session) return false;
+  if (access === "session") return true;
+  if (session.next_step) return false;
+  if (access === "complete") return true;
+  return access.some((role) => session.user.roles.includes(role));
+}
+
+export function canSeeNav(
+  session: SessionState | null,
+  meta: RouteMeta,
+): boolean {
+  if (!meta.nav || !session || session.next_step) return false;
+  if (meta.nav.roles && !meta.nav.roles.some((role) => session.user.roles.includes(role))) {
+    return false;
+  }
+  return canAccess(session, meta.access);
+}
+
+export function routeLabelKey(path: string): TranslationKey | undefined {
+  return ROUTE_META[path]?.labelKey;
+}

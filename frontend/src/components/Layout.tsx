@@ -1,46 +1,13 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import {
-  canReadFoundation,
-  canReadSettings,
-  hasAdminRole,
-  isClerk,
-  isSuperuser,
-  isViceDean,
-  nextStepPath,
-  useAuth,
-} from "../auth/session";
+import { isSuperuser, nextStepPath, useAuth } from "../auth/session";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useDialogFocus } from "./useDialogFocus";
 import { useI18n } from "../i18n";
 import { useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
-
-const PAGE_LABELS: Record<string, TranslationKey> = {
-  "/": "nav.home",
-  "/login": "auth.signIn",
-  "/activate": "token.activate.title",
-  "/reset-password": "token.reset.title",
-  "/forgot-password": "forgot.title",
-  "/mfa": "mfaVerify.title",
-  "/mfa/setup": "mfaSetup.nav",
-  "/admin/reference": "reference.title",
-  "/admin/people": "directory.title",
-  "/admin/outbox": "outbox.title",
-  "/admin/settings": "nav.settings",
-  "/admin/system": "system.title",
-  "/topics": "nav.topics",
-  "/requests": "nav.requests",
-  "/theses-in-progress": "nav.myTheses",
-  "/overview": "nav.tfeOverview",
-  "/confidentiality": "nav.confidentiality",
-  "/registrar": "nav.registrar",
-  "/account": "nav.account",
-  "/account/password": "nav.password",
-  "/account/mfa": "nav.account",
-  "/my-thesis": "nav.myThesis",
-};
+import { ROUTE_META, canSeeNav, routeLabelKey } from "../app/routeMeta";
 
 function CompactNavIcon({
   name,
@@ -155,21 +122,19 @@ export function Layout() {
     }
   }
 
-  const admin = session ? hasAdminRole(session.user) : false;
   const superuser = session ? isSuperuser(session.user) : false;
-  const foundationReader = session ? canReadFoundation(session.user) : false;
-  const viceDean = session ? isViceDean(session.user) : false;
-  const clerk = session ? isClerk(session.user) : false;
-  const settingsReader = session ? canReadSettings(session.user) : false;
   const topicWorkspace = Boolean(
     session?.user.roles.some((role) => role === "TEACHER" || role === "STUDENT"),
   );
   const teacherWorkspace = Boolean(session?.user.roles.includes("TEACHER"));
   const studentWorkspace = Boolean(session?.user.roles.includes("STUDENT"));
   const dualWorkspace = teacherWorkspace && studentWorkspace;
-  const overviewReader = Boolean(
-    teacherWorkspace || viceDean || clerk || superuser,
-  );
+  const overviewReader = canSeeNav(session, ROUTE_META["/overview"]);
+  const confidentialityReader = canSeeNav(session, ROUTE_META["/confidentiality"]);
+  const registrarReader = canSeeNav(session, ROUTE_META["/registrar"]);
+  const foundationReader = canSeeNav(session, ROUTE_META["/admin/people"]);
+  const adminReader = canSeeNav(session, ROUTE_META["/admin/outbox"]);
+  const settingsReader = canSeeNav(session, ROUTE_META["/admin/settings"]);
   const requestsLabel = teacherWorkspace ? t("nav.requests") : t("tfe.student.requestsTitle");
   const topicsLabel = dualWorkspace
     ? t("nav.topicsNeutral")
@@ -179,13 +144,9 @@ export function Layout() {
   const stepPath = session ? nextStepPath(session.next_step) : "/";
   const fullSession = Boolean(session && !session.next_step);
   // The slim rail is the student workspace; staff keep the full rail.
-  const compact = Boolean(
-    session &&
-      studentWorkspace &&
-      !teacherWorkspace &&
-      !viceDean &&
-      !foundationReader,
-  );
+  const hasStaffRole =
+    session?.user.roles.some((role) => role !== "STUDENT") ?? false;
+  const compact = Boolean(session && studentWorkspace && !hasStaffRole);
   const securityGate = Boolean(session && location.pathname === "/mfa/setup");
   // The page title follows the rail label, with the two role-sensitive
   // destinations resolved first.
@@ -204,7 +165,7 @@ export function Layout() {
           ? location.pathname.endsWith("/workspace")
             ? "nav.myThesis"
             : "nav.thesis"
-          : PAGE_LABELS[location.pathname] ?? "notFound.title";
+          : routeLabelKey(location.pathname) ?? "notFound.title";
   useEffect(() => {
     document.title = `${t(pageLabel)} · ${t("app.name")}`;
   }, [pageLabel, t]);
@@ -289,28 +250,33 @@ export function Layout() {
         </>
       ) : null}
 
-      {fullSession && overviewReader ? (
+      {fullSession && (overviewReader || confidentialityReader) ? (
         <>
           {!compact ? <p className="nav-group-label">{t("nav.oversightGroup")}</p> : null}
-          <NavLink
-            to="/overview"
-            className={navLink}
-            title={compact ? t("nav.tfeOverview") : undefined}
-          >
-            {compact ? <CompactNavIcon name="topics" /> : null}
-            <span>{t("nav.tfeOverview")}</span>
-          </NavLink>
+          {overviewReader ? (
+            <NavLink
+              to="/overview"
+              className={navLink}
+              title={compact ? t("nav.tfeOverview") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.tfeOverview")}</span>
+            </NavLink>
+          ) : null}
+          {confidentialityReader ? (
+            <NavLink
+              to="/confidentiality"
+              className={navLink}
+              title={compact ? t("nav.confidentiality") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.confidentiality")}</span>
+            </NavLink>
+          ) : null}
         </>
       ) : null}
 
-      {fullSession && viceDean ? (
-        <NavLink to="/confidentiality" className={navLink} title={compact ? t("nav.confidentiality") : undefined}>
-          {compact ? <CompactNavIcon name="topics" /> : null}
-          <span>{t("nav.confidentiality")}</span>
-        </NavLink>
-      ) : null}
-
-      {fullSession && (clerk || superuser) ? (
+      {fullSession && registrarReader ? (
         <NavLink to="/registrar" className={navLink} title={compact ? t("nav.registrar") : undefined}>
           {compact ? <CompactNavIcon name="registrar" /> : null}
           <span>{t("nav.registrar")}</span>
@@ -336,7 +302,7 @@ export function Layout() {
         </>
       ) : null}
 
-      {fullSession && admin ? (
+      {fullSession && adminReader ? (
         <>
           <NavLink to="/admin/outbox" className={navLink}>
             <span>{t("nav.outbox")}</span>

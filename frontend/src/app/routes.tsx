@@ -1,9 +1,8 @@
+import type { ReactNode } from "react";
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 
 import {
-  RequireAdmin,
   RequireCompleteSession,
-  RequireFoundationReader,
   RequireRoles,
   RequireSession,
 } from "../components/RequireAuth";
@@ -34,6 +33,20 @@ import {
   TokenPasswordPage,
   TopicsPage,
 } from "./lazyPages";
+import { ROUTE_META } from "./routeMeta";
+
+function protectedPage(path: string, element: ReactNode): ReactNode {
+  const access = ROUTE_META[path].access;
+  if (access === "public") return element;
+  let node = element;
+  if (Array.isArray(access)) {
+    node = <RequireRoles roles={[...access]}>{node}</RequireRoles>;
+  }
+  if (access === "complete" || Array.isArray(access)) {
+    node = <RequireCompleteSession>{node}</RequireCompleteSession>;
+  }
+  return <RequireSession>{node}</RequireSession>;
+}
 
 export const routes: RouteObject[] = [
   {
@@ -46,220 +59,70 @@ export const routes: RouteObject[] = [
       { path: "activate", element: <TokenPasswordPage mode="activate" /> },
       { path: "reset-password", element: <TokenPasswordPage mode="reset" /> },
       { path: "forgot-password", element: <ForgotPasswordPage /> },
-      {
-        path: "mfa",
-        element: (
-          <RequireSession>
-            <MfaVerifyPage />
-          </RequireSession>
-        ),
-      },
-      {
-        path: "mfa/setup",
-        element: (
-          <RequireSession>
-            <MfaSetupPage />
-          </RequireSession>
-        ),
-      },
-      {
-        path: "account",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <AccountPage />
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
-      },
+      { path: "mfa", element: protectedPage("/mfa", <MfaVerifyPage />) },
+      { path: "mfa/setup", element: protectedPage("/mfa/setup", <MfaSetupPage />) },
+      { path: "account", element: protectedPage("/account", <AccountPage />) },
       {
         path: "account/password",
-        element: (
-          <RequireSession>
-            <AccountPasswordPage />
-          </RequireSession>
-        ),
+        element: protectedPage("/account/password", <AccountPasswordPage />),
       },
       {
         path: "account/mfa",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <Navigate to="/account" replace />
-            </RequireCompleteSession>
-          </RequireSession>
+        element: protectedPage(
+          "/account/mfa",
+          <Navigate to="/account" replace />,
         ),
       },
-      {
-        path: "topics",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["TEACHER", "STUDENT"]}>
-                <TopicsPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
-      },
-      {
-        path: "requests",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["TEACHER", "STUDENT"]}>
-                <RequestsPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
-      },
+      { path: "topics", element: protectedPage("/topics", <TopicsPage />) },
+      { path: "requests", element: protectedPage("/requests", <RequestsPage />) },
       {
         path: "theses-in-progress",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["TEACHER"]}>
-                <ThesesInProgressPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/theses-in-progress", <ThesesInProgressPage />),
       },
-      {
-        path: "overview",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles
-                roles={["TEACHER", "VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"]}
-              >
-                <OverviewPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
-      },
+      { path: "overview", element: protectedPage("/overview", <OverviewPage />) },
       {
         path: "theses/:thesisId/workspace",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["STUDENT"]}>
-                <MyThesisWorkspacePage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
+        element: protectedPage(
+          "/theses/:thesisId/workspace",
+          <MyThesisWorkspacePage />,
         ),
       },
       {
         path: "my-thesis",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["STUDENT"]}>
-                <MyThesisRedirect />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/my-thesis", <MyThesisRedirect />),
       },
       {
         path: "theses/:thesisId",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["TEACHER", "STUDENT"]}>
-                <ThesisPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/theses/:thesisId", <ThesisPage />),
       },
       {
         path: "confidentiality",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["VICEDEAN", "SUPERUSER"]}>
-                <ConfidentialityPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/confidentiality", <ConfidentialityPage />),
       },
-      {
-        path: "registrar",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"]}>
-                <RegistrarPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
-      },
+      { path: "registrar", element: protectedPage("/registrar", <RegistrarPage />) },
       {
         path: "admin/settings",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["SUPERUSER", "CLERK_ADMIN"]}>
-                <SettingsPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/admin/settings", <SettingsPage />),
       },
       {
         path: "admin/system",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireRoles roles={["SUPERUSER"]}>
-                <SystemPage />
-              </RequireRoles>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/admin/system", <SystemPage />),
       },
-      { path: "admin/users", element: <Navigate to="/admin/people" replace /> },
+      {
+        path: "admin/users",
+        element: <Navigate to="/admin/people" replace />,
+      },
       {
         path: "admin/reference",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireFoundationReader>
-                <ReferenceDataPage />
-              </RequireFoundationReader>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/admin/reference", <ReferenceDataPage />),
       },
       {
         path: "admin/people",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireFoundationReader>
-                <DirectoryPage />
-              </RequireFoundationReader>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/admin/people", <DirectoryPage />),
       },
       {
         path: "admin/outbox",
-        element: (
-          <RequireSession>
-            <RequireCompleteSession>
-              <RequireAdmin>
-                <OutboxPage />
-              </RequireAdmin>
-            </RequireCompleteSession>
-          </RequireSession>
-        ),
+        element: protectedPage("/admin/outbox", <OutboxPage />),
       },
       { path: "*", element: <NotFoundPage /> },
     ],

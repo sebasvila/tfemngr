@@ -199,6 +199,18 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(document.title).toBe(`${title} · OficinaTFE`);
   });
 
+  it("shows the confidentiality queue to every authorized oversight role", async () => {
+    for (const role of ["VICEDEAN", "SUPERUSER"] as const) {
+      vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+      const view = renderRoute("/");
+      const nav = await screen.findByRole("navigation", { name: "Primary" });
+      expect(
+        within(nav).getByRole("link", { name: "Confidentiality" }),
+      ).toHaveAttribute("href", "/confidentiality");
+      view.unmount();
+    }
+  });
+
   it("labels the shared topic workspace for a dual role", async () => {
     const dual = sessionFor("TEACHER");
     dual.user.roles = ["TEACHER", "STUDENT"];

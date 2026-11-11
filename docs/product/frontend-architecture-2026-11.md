@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D3 executed; D4 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D4 executed; E1 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -287,10 +287,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
    - <mark class="revision">Extract the Home task and state cards, and cover STUDENT, TEACHER, VICEDEAN and REGISTRAR in one selector test set.</mark>
    - Acceptance: shell tests pass; one Home task test set covers all scopes. <mark class="revision">Done: 204 tests pass across 32 files; shell and Home suites are green; `make check` passes.</mark>
 
-10. **D4. Shared thesis panels.**
-    - Extract work, facts and stamps panels used by teacher and student detail.
-    - Remove duplicated `gradeLabel`.
-    - Acceptance: both thesis detail test suites pass; visual check at 390 and 1440 px.
+10. **D4. Shared thesis panels** — <mark class="revision">done in `e38e488`.</mark>
+    - <mark class="revision">Extract `ThesisWorkPanel`, `ThesisFactsPanel` and `ThesisStampsPanel` into one module reused by teacher and student detail.</mark>
+    - <mark class="revision">Remove the duplicated `gradeLabel` and facts markup while preserving section ids and student-email visibility.</mark>
+    - Acceptance: both thesis detail test suites pass; visual check at 390 and 1440 px. <mark class="revision">Done: 204 tests pass across 32 files; both detail suites and `make check` are green. No browser visual harness is available for the viewport check.</mark>
 
 ### Phase E — Size, style and translations
 

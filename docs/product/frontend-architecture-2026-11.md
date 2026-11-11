@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1 executed; C1 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3, B1 and C1 executed; C2 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -260,10 +260,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
 
 ### Phase C — Shared UI primitives
 
-5. **C1. Drawer primitive.**
-   - Extract scrim, focus, body-scroll lock, header and footer.
-   - Migrate TopicForm, Confidentiality, Abstract, Registrar, Directory create/edit, CrudPanel and temporary-password dialogs.
-   - Acceptance: keyboard/focus tests pass; body scroll is restored after every close.
+5. **C1. Drawer primitive** — <mark class="revision">done in `938d77d` and `84dadb5`.</mark>
+   - <mark class="revision">Extract scrim, focus, body-scroll lock, header, optional form submission and footer into one `Drawer` primitive.</mark>
+   - <mark class="revision">Migrate TopicForm, Confidentiality, Abstract, Registrar, Directory create/edit and CrudPanel. Keep `ConfirmDialog` and the temporary-password dialog as centered dialogs.</mark>
+   - Acceptance: keyboard/focus tests pass; body scroll is restored after every close. <mark class="revision">Done: 186 tests pass across 26 files, including focus, Escape, scroll restoration, footer submission and `beforeForm` placement.</mark>
 
 6. **C2. Tabs and feedback primitives.**
    - Add a shared Tabs component with standard ARIA and keyboard behaviour.

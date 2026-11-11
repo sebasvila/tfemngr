@@ -5,10 +5,13 @@ import { api, isStaleVersionError } from "../api/client";
 import { unwrap, unwrapVoid } from "../api/request";
 import type { components } from "../api/schema";
 import { hasAdminRole, isSuperuser, useAuth, type Role, type UserRead } from "../auth/session";
+import { ActionFeedback } from "../components/ActionFeedback";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Drawer } from "../components/Drawer";
 import { useDialogFocus } from "../components/useDialogFocus";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { Tabs } from "../components/Tabs";
+import { tabPanelProps } from "../components/tabIds";
 import { useI18n } from "../i18n";
 import { sortDirectoryPeople } from "./directoryOrder";
 import { ROLE_LABEL_KEYS } from "../i18n/roles";
@@ -1040,12 +1043,7 @@ export function DirectoryPage() {
 
   return (
     <section className="page-stack">
-      {error ? <ProblemAlert error={error} /> : null}
-      {notice ? (
-        <p className="form-success" role="status">
-          {notice}
-        </p>
-      ) : null}
+      <ActionFeedback error={error} notice={notice} />
       <div className="admin-grid admin-grid-single">
         <article className="panel">
           <div className="panel-heading">
@@ -1323,20 +1321,21 @@ export function DirectoryPage() {
           onSubmit={createPerson}
           wide
           beforeForm={
-            <div className="drawer-tabs" role="tablist" aria-label={t("directory.addTabs")}>
-              {(["identity", "profile", "responsibilities"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  className={`drawer-tab${createTab === tab ? " is-active" : ""}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={createTab === tab}
-                  onClick={() => setCreateTab(tab)}
-                >
-                  {t(`directory.addTab.${tab}` as TranslationKey)}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              id="directory-create"
+              variant="drawer"
+              label={t("directory.addTabs")}
+              value={createTab}
+              onChange={setCreateTab}
+              items={[
+                { value: "identity", label: t("directory.addTab.identity") },
+                { value: "profile", label: t("directory.addTab.profile") },
+                {
+                  value: "responsibilities",
+                  label: t("directory.addTab.responsibilities"),
+                },
+              ]}
+            />
           }
           footer={
             <>
@@ -1364,7 +1363,10 @@ export function DirectoryPage() {
           {error ? <ProblemAlert error={error} /> : null}
 
           {createTab === "identity" ? (
-            <section className="drawer-tab-panel">
+            <section
+              className="drawer-tab-panel"
+              {...tabPanelProps("directory-create", "identity")}
+            >
               <p className="drawer-section-title">{t("directory.sectionIdentity")}</p>
               <div className="form-grid">
                 <label>
@@ -1404,7 +1406,10 @@ export function DirectoryPage() {
           ) : null}
 
           {createTab === "profile" ? (
-            <section className="drawer-tab-panel">
+            <section
+              className="drawer-tab-panel"
+              {...tabPanelProps("directory-create", "profile")}
+            >
               <p className="drawer-section-title">{t("directory.sectionProfile")}</p>
               <label>
                 <span>{t("directory.relationship")}</span>
@@ -1528,7 +1533,10 @@ export function DirectoryPage() {
           ) : null}
 
           {createTab === "responsibilities" ? (
-            <section className="drawer-tab-panel">
+            <section
+              className="drawer-tab-panel"
+              {...tabPanelProps("directory-create", "responsibilities")}
+            >
               <p className="drawer-section-title">{t("directory.optionalResponsibilities")}</p>
               {responsibilityOptions.length > 0 ? (
                 <fieldset className="checkbox-panel field-span">
@@ -1607,20 +1615,21 @@ export function DirectoryPage() {
           onSubmit={savePerson}
           wide
           beforeForm={
-            <div className="drawer-tabs" role="tablist" aria-label={t("directory.editTabs")}>
-              {(["identity", "profiles", "responsibilities"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  className={`drawer-tab${editTab === tab ? " is-active" : ""}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={editTab === tab}
-                  onClick={() => setEditTab(tab)}
-                >
-                  {t(`directory.editTab.${tab}` as TranslationKey)}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              id="directory-edit"
+              variant="drawer"
+              label={t("directory.editTabs")}
+              value={editTab}
+              onChange={setEditTab}
+              items={[
+                { value: "identity", label: t("directory.editTab.identity") },
+                { value: "profiles", label: t("directory.editTab.profiles") },
+                {
+                  value: "responsibilities",
+                  label: t("directory.editTab.responsibilities"),
+                },
+              ]}
+            />
           }
           footer={
             <>
@@ -1641,7 +1650,10 @@ export function DirectoryPage() {
           {error ? <ProblemAlert error={error} /> : null}
 
           {editTab === "identity" ? (
-            <section className="drawer-tab-panel">
+            <section
+              className="drawer-tab-panel"
+              {...tabPanelProps("directory-edit", "identity")}
+            >
               <p className="drawer-section-title">{t("directory.sectionIdentity")}</p>
               <div className="form-grid">
                 <label><span>{t("adminUsers.firstName")}</span><input value={editFirstName} onChange={(event) => setEditFirstName(event.target.value)} /></label>
@@ -1661,7 +1673,10 @@ export function DirectoryPage() {
           ) : null}
 
           {editTab === "profiles" ? (
-            <section className="drawer-tab-panel">
+            <section
+              className="drawer-tab-panel"
+              {...tabPanelProps("directory-edit", "profiles")}
+            >
               <p className="drawer-section-title">{t("directory.profilesFor", { name: editing.display_name })}</p>
               {editing.staff ? (
                 <fieldset className="role-editor">
@@ -1737,7 +1752,10 @@ export function DirectoryPage() {
           ) : null}
 
           {editTab === "responsibilities" ? (
-            <section className="drawer-tab-panel">
+            <section
+              className="drawer-tab-panel"
+              {...tabPanelProps("directory-edit", "responsibilities")}
+            >
               <p className="drawer-section-title">{t("directory.baselineResponsibilities")}</p>
               <div className="role-tags">
                 {baselineRoles(editing, editStatuses).map((role) => <span className="role-tag role-tag-baseline" key={role}>{roleLabel.get(role) ?? t(ROLE_LABEL_KEYS[role])}</span>)}

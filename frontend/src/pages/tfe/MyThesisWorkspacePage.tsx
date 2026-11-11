@@ -6,8 +6,11 @@ import { api } from "../../api/client";
 import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
+import { Tabs } from "../../components/Tabs";
+import { tabPanelProps } from "../../components/tabIds";
 import { useThesis } from "../../features/tfe/queries";
 import { ThesisStampList } from "./ThesisStampList";
 import { orderedSupervisors } from "./thesisSupervisors";
@@ -284,34 +287,28 @@ export function MyThesisWorkspacePage() {
   return (
     <div className="page-stack my-thesis">
       <div className="my-thesis-head">
-        <div className="tab-row" role="tablist" aria-label={t("tfe.myThesis.tabsLabel")}>
-          <button
-            className={`tab-link${tab === "state" ? " is-active" : ""}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === "state"}
-            onClick={() => setSearchParams({})}
-          >
-            {t("tfe.myThesis.stateTab")}
-          </button>
-          <button
-            className={`tab-link${tab === "detail" ? " is-active" : ""}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === "detail"}
-            onClick={() => setSearchParams({ tab: "detail" })}
-          >
-            {t("tfe.myThesis.detailTab")}
-          </button>
-        </div>
+        <Tabs
+          id="my-thesis"
+          label={t("tfe.myThesis.tabsLabel")}
+          value={tab}
+          onChange={(value) =>
+            setSearchParams(value === "detail" ? { tab: "detail" } : {})
+          }
+          items={[
+            { value: "state", label: t("tfe.myThesis.stateTab") },
+            { value: "detail", label: t("tfe.myThesis.detailTab") },
+          ]}
+        />
       </div>
 
-      {error ? <ProblemAlert error={error} message={t("tfe.actionFailed")} /> : null}
+      <ActionFeedback error={error} errorMessage={t("tfe.actionFailed")} />
 
       {tab === "detail" ? (
-        <ThesisDetailTab thesis={thesis} />
+        <div className="page-stack" {...tabPanelProps("my-thesis", "detail")}>
+          <ThesisDetailTab thesis={thesis} />
+        </div>
       ) : (
-        <>
+        <div className="page-stack" {...tabPanelProps("my-thesis", "state")}>
           <section className="panel" aria-labelledby="my-thesis-process-title">
             <p className="panel-kicker" id="my-thesis-process-title">
               {t("tfe.myThesis.processTitle")}
@@ -407,7 +404,7 @@ export function MyThesisWorkspacePage() {
               </ul>
             </section>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

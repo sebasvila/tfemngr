@@ -2,9 +2,11 @@ import { useState } from "react";
 
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfidentialityBadge } from "../../components/ConfidentialityBadge";
-import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
+import { Tabs } from "../../components/Tabs";
+import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
@@ -29,6 +31,7 @@ export function OverviewPage() {
   const topics = topicsQuery.data?.items ?? [];
   const theses = thesesQuery.data?.items ?? [];
   const activeQuery = tab === "theses" ? thesesQuery : topicsQuery;
+  const panelProps = canViewTheses ? tabPanelProps("tfe-overview", tab) : {};
 
   return (
     <div className="page-stack">
@@ -40,163 +43,154 @@ export function OverviewPage() {
           </div>
         </div>
         {canViewTheses ? (
-          <div className="tab-row" role="tablist" aria-label={t("tfe.overview.tabsLabel")}>
-            <button
-              className={`tab-link${tab === "topics" ? " is-active" : ""}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === "topics"}
-              onClick={() => setTab("topics")}
-            >
-              {t("tfe.overview.topicsTab")}
-            </button>
-            <button
-              className={`tab-link${tab === "theses" ? " is-active" : ""}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === "theses"}
-              onClick={() => setTab("theses")}
-            >
-              {t("tfe.overview.thesesTab")}
-            </button>
-          </div>
+          <Tabs
+            id="tfe-overview"
+            label={t("tfe.overview.tabsLabel")}
+            value={tab}
+            onChange={setTab}
+            items={[
+              { value: "topics", label: t("tfe.overview.topicsTab") },
+              { value: "theses", label: t("tfe.overview.thesesTab") },
+            ]}
+          />
         ) : null}
-        {activeQuery.isError ? (
-          <ProblemAlert error={activeQuery.error} message={t("tfe.overview.loadFailed")} />
-        ) : null}
-        {activeQuery.isPending ? (
-          <p className="loading-line">{t("common.loading")}</p>
-        ) : null}
+        <ActionFeedback
+          error={activeQuery.isError ? activeQuery.error : null}
+          errorMessage={t("tfe.overview.loadFailed")}
+          busy={activeQuery.isPending}
+        />
 
-        {tab === "topics" ? (
-          <>
-            {!topicsQuery.isPending && topics.length === 0 ? (
-              <p className="empty-state">{t("tfe.overview.topicsEmpty")}</p>
-            ) : null}
-            {topics.length > 0 ? (
-              <ResourceTable
-                responsive
-                headers={[
-                  t("tfe.overview.topic"),
-                  t("tfe.overview.owner"),
-                  t("tfe.overview.degrees"),
-                  t("common.status"),
-                  t("tfe.overview.student"),
-                  t("tfe.overview.thesis"),
-                  t("tfe.overview.confidentiality"),
-                ]}
-              >
-                {topics.map((topic: TopicOverview) => (
-                  <tr key={topic.id}>
-                    <td data-label={t("tfe.overview.topic")}>
-                      <strong>{topic.title}</strong>
-                      <span className="cell-subtitle">
-                        {topic.main_area_name} ·{" "}
-                        {t(`tfe.modality.${topic.modality}` as never)}
-                      </span>
-                    </td>
-                    <td data-label={t("tfe.overview.owner")}>{topic.owner_name}</td>
-                    <td data-label={t("tfe.overview.degrees")}>
-                      {topic.degree_codes.join(" · ")}
-                    </td>
-                    <td data-label={t("common.status")}>
-                      <StatusBadge status={topic.status} />
-                    </td>
-                    <td data-label={t("tfe.overview.student")}>
-                      {topic.assigned_student_name ?? (
-                        <span className="muted">{t("common.none")}</span>
-                      )}
-                    </td>
-                    <td data-label={t("tfe.overview.thesis")}>
-                      {topic.thesis_status ? (
-                        <StatusBadge status={topic.thesis_status} />
-                      ) : (
-                        <span className="muted">{t("tfe.overview.noThesis")}</span>
-                      )}
-                    </td>
-                    <td data-label={t("tfe.overview.confidentiality")}>
-                      <ConfidentialityBadge
-                        status={topic.confidentiality_status}
-                        months={topic.embargo_months}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </ResourceTable>
-            ) : null}
-          </>
-        ) : (
-          <>
-            {!thesesQuery.isPending && theses.length === 0 ? (
-              <p className="empty-state">{t("tfe.overview.thesesEmpty")}</p>
-            ) : null}
-            {theses.length > 0 ? (
-              <ResourceTable
-                responsive
-                headers={[
-                  t("tfe.overview.thesis"),
-                  t("tfe.overview.student"),
-                  t("tfe.overview.degrees"),
-                  t("common.status"),
-                  t("tfe.overview.supervision"),
-                  t("tfe.overview.inscription"),
-                  t("tfe.overview.confidentiality"),
-                ]}
-              >
-                {theses.map((thesis: ThesisOverview) => (
-                  <tr key={thesis.id}>
-                    <td data-label={t("tfe.overview.thesis")}>
-                      <strong>{thesis.title}</strong>
-                    </td>
-                    <td data-label={t("tfe.overview.student")}>{thesis.student_name}</td>
-                    <td data-label={t("tfe.overview.degrees")}>
-                      {thesis.degree_codes.join(" · ")}
-                    </td>
-                    <td data-label={t("common.status")}>
-                      <StatusBadge status={thesis.status} />
-                    </td>
-                    <td data-label={t("tfe.overview.supervision")}>
-                      {thesis.supervisors.map((supervisor) => (
-                        <span
-                          className="cell-subtitle"
-                          key={`${supervisor.role}-${supervisor.display_name}`}
-                        >
-                          {t(`tfe.supervisor.${supervisor.role}` as never)}:{" "}
-                          {supervisor.display_name}
-                          {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
+        <div {...panelProps}>
+          {tab === "topics" ? (
+            <>
+              {!topicsQuery.isPending && topics.length === 0 ? (
+                <p className="empty-state">{t("tfe.overview.topicsEmpty")}</p>
+              ) : null}
+              {topics.length > 0 ? (
+                <ResourceTable
+                  responsive
+                  headers={[
+                    t("tfe.overview.topic"),
+                    t("tfe.overview.owner"),
+                    t("tfe.overview.degrees"),
+                    t("common.status"),
+                    t("tfe.overview.student"),
+                    t("tfe.overview.thesis"),
+                    t("tfe.overview.confidentiality"),
+                  ]}
+                >
+                  {topics.map((topic: TopicOverview) => (
+                    <tr key={topic.id}>
+                      <td data-label={t("tfe.overview.topic")}>
+                        <strong>{topic.title}</strong>
+                        <span className="cell-subtitle">
+                          {topic.main_area_name} ·{" "}
+                          {t(`tfe.modality.${topic.modality}` as never)}
                         </span>
-                      ))}
-                    </td>
-                    <td data-label={t("tfe.overview.inscription")}>
-                      {thesis.registrar_confirmed_at ? (
-                        <>
-                          <span>
-                            {formatSchoolDateTime(thesis.registrar_confirmed_at, locale)}
+                      </td>
+                      <td data-label={t("tfe.overview.owner")}>{topic.owner_name}</td>
+                      <td data-label={t("tfe.overview.degrees")}>
+                        {topic.degree_codes.join(" · ")}
+                      </td>
+                      <td data-label={t("common.status")}>
+                        <StatusBadge status={topic.status} />
+                      </td>
+                      <td data-label={t("tfe.overview.student")}>
+                        {topic.assigned_student_name ?? (
+                          <span className="muted">{t("common.none")}</span>
+                        )}
+                      </td>
+                      <td data-label={t("tfe.overview.thesis")}>
+                        {topic.thesis_status ? (
+                          <StatusBadge status={topic.thesis_status} />
+                        ) : (
+                          <span className="muted">{t("tfe.overview.noThesis")}</span>
+                        )}
+                      </td>
+                      <td data-label={t("tfe.overview.confidentiality")}>
+                        <ConfidentialityBadge
+                          status={topic.confidentiality_status}
+                          months={topic.embargo_months}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </ResourceTable>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {!thesesQuery.isPending && theses.length === 0 ? (
+                <p className="empty-state">{t("tfe.overview.thesesEmpty")}</p>
+              ) : null}
+              {theses.length > 0 ? (
+                <ResourceTable
+                  responsive
+                  headers={[
+                    t("tfe.overview.thesis"),
+                    t("tfe.overview.student"),
+                    t("tfe.overview.degrees"),
+                    t("common.status"),
+                    t("tfe.overview.supervision"),
+                    t("tfe.overview.inscription"),
+                    t("tfe.overview.confidentiality"),
+                  ]}
+                >
+                  {theses.map((thesis: ThesisOverview) => (
+                    <tr key={thesis.id}>
+                      <td data-label={t("tfe.overview.thesis")}>
+                        <strong>{thesis.title}</strong>
+                      </td>
+                      <td data-label={t("tfe.overview.student")}>{thesis.student_name}</td>
+                      <td data-label={t("tfe.overview.degrees")}>
+                        {thesis.degree_codes.join(" · ")}
+                      </td>
+                      <td data-label={t("common.status")}>
+                        <StatusBadge status={thesis.status} />
+                      </td>
+                      <td data-label={t("tfe.overview.supervision")}>
+                        {thesis.supervisors.map((supervisor) => (
+                          <span
+                            className="cell-subtitle"
+                            key={`${supervisor.role}-${supervisor.display_name}`}
+                          >
+                            {t(`tfe.supervisor.${supervisor.role}` as never)}:{" "}
+                            {supervisor.display_name}
+                            {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
                           </span>
-                          {thesis.registrar_reference ? (
-                            <span className="cell-subtitle">
-                              {thesis.registrar_reference}
+                        ))}
+                      </td>
+                      <td data-label={t("tfe.overview.inscription")}>
+                        {thesis.registrar_confirmed_at ? (
+                          <>
+                            <span>
+                              {formatSchoolDateTime(thesis.registrar_confirmed_at, locale)}
                             </span>
-                          ) : null}
-                        </>
-                      ) : thesis.registrar_reference ? (
-                        <span className="cell-subtitle">{thesis.registrar_reference}</span>
-                      ) : (
-                        <span className="muted">{t("tfe.overview.pending")}</span>
-                      )}
-                    </td>
-                    <td data-label={t("tfe.overview.confidentiality")}>
-                      <ConfidentialityBadge
-                        status={thesis.confidentiality_status}
-                        months={thesis.embargo_months}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </ResourceTable>
-            ) : null}
-          </>
-        )}
+                            {thesis.registrar_reference ? (
+                              <span className="cell-subtitle">
+                                {thesis.registrar_reference}
+                              </span>
+                            ) : null}
+                          </>
+                        ) : thesis.registrar_reference ? (
+                          <span className="cell-subtitle">{thesis.registrar_reference}</span>
+                        ) : (
+                          <span className="muted">{t("tfe.overview.pending")}</span>
+                        )}
+                      </td>
+                      <td data-label={t("tfe.overview.confidentiality")}>
+                        <ConfidentialityBadge
+                          status={thesis.confidentiality_status}
+                          months={thesis.embargo_months}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </ResourceTable>
+              ) : null}
+            </>
+          )}
+        </div>
       </section>
     </div>
   );

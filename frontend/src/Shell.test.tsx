@@ -234,7 +234,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     const studentTab = screen.getByRole("tab", { name: "Catalogue" });
     expect(teacherTab).toHaveAttribute("aria-controls", "topics-workspace-panel");
     expect(studentTab).toHaveAttribute("aria-controls", "topics-workspace-panel");
-    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+    expect(screen.getByRole("tabpanel", { name: "My topics" })).toHaveAttribute(
       "aria-labelledby",
       "topics-tab-teacher",
     );
@@ -242,7 +242,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     fireEvent.keyDown(teacherTab, { key: "ArrowRight" });
     expect(studentTab).toHaveAttribute("aria-selected", "true");
     expect(studentTab).toHaveFocus();
-    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+    expect(screen.getByRole("tabpanel", { name: "Catalogue" })).toHaveAttribute(
       "aria-labelledby",
       "topics-tab-student",
     );

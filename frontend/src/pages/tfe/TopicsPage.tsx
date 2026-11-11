@@ -1,11 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfidentialityBadge } from "../../components/ConfidentialityBadge";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
@@ -14,6 +15,8 @@ import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowMenu } from "../../components/RowMenu";
 import { StatusBadge } from "../../components/StatusBadge";
+import { Tabs } from "../../components/Tabs";
+import { tabPanelProps } from "../../components/tabIds";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import {
@@ -638,37 +641,46 @@ function TeacherTopics() {
             </button>
           </div>
         </div>
-        <div className="tab-row" role="tablist" aria-label={t("tfe.teacher.tabsLabel")}>
-          <button
-            className={`tab-link${tab === "offers" ? " is-active" : ""}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === "offers"}
-            onClick={() => setTab("offers")}
-          >
-            {t("tfe.topic.tabOffers")}{" "}
-            <span className="muted">{t("tfe.topic.offersCount", { count: offers.length })}</span>
-          </button>
-          <button
-            className={`tab-link${tab === "assigned" ? " is-active" : ""}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === "assigned"}
-            onClick={() => setTab("assigned")}
-          >
-            {t("tfe.topic.tabAssigned")}{" "}
-            <span className="muted">
-              {t("tfe.topic.assignedCount", { count: assignedTopics.length })}
-            </span>
-          </button>
-        </div>
-        {error ? <ProblemAlert error={error} message={t("tfe.actionFailed")} /> : null}
+        <Tabs
+          id="teacher-topics"
+          label={t("tfe.teacher.tabsLabel")}
+          value={tab}
+          onChange={setTab}
+          items={[
+            {
+              value: "offers",
+              label: (
+                <>
+                  {t("tfe.topic.tabOffers")}{" "}
+                  <span className="muted">
+                    {t("tfe.topic.offersCount", { count: offers.length })}
+                  </span>
+                </>
+              ),
+            },
+            {
+              value: "assigned",
+              label: (
+                <>
+                  {t("tfe.topic.tabAssigned")}{" "}
+                  <span className="muted">
+                    {t("tfe.topic.assignedCount", { count: assignedTopics.length })}
+                  </span>
+                </>
+              ),
+            },
+          ]}
+        />
+        <ActionFeedback
+          error={error}
+          errorMessage={t("tfe.actionFailed")}
+          notice={notice}
+          busy={topicsQuery.isPending}
+        />
         {topicsQuery.isError ? <ProblemAlert error={topicsQuery.error} /> : null}
-        {notice ? <p className="form-success" role="status">{notice}</p> : null}
-        {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
 
         {tab === "offers" ? (
-          <>
+          <div {...tabPanelProps("teacher-topics", "offers")}>
             {!topicsQuery.isPending && offers.length === 0 ? (
               <p className="empty-state">{t("tfe.teacher.empty")}</p>
             ) : null}
@@ -787,9 +799,9 @@ function TeacherTopics() {
             {offers.length > 0 ? (
               <p className="panel-note-copy">{t("tfe.topic.assignedHint")}</p>
             ) : null}
-          </>
+          </div>
         ) : (
-          <>
+          <div {...tabPanelProps("teacher-topics", "assigned")}>
             <p className="panel-note-copy">{t("tfe.topic.assignedLede")}</p>
             {!topicsQuery.isPending && assignedTopics.length === 0 ? (
               <p className="empty-state">{t("tfe.topic.assignedEmpty")}</p>
@@ -859,7 +871,7 @@ function TeacherTopics() {
                 })}
               </ResourceTable>
             ) : null}
-          </>
+          </div>
         )}
       </section>
       {draft !== undefined && options ? (
@@ -986,11 +998,12 @@ function StudentTopics() {
             <p className="panel-note-copy">{t("tfe.student.lede")}</p>
           </div>
         </div>
-        {error ? (
-          <ProblemAlert error={error} message={t("tfe.student.requestFailed")} />
-        ) : null}
-        {notice ? <p className="form-success" role="status">{notice}</p> : null}
-        {topicsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
+        <ActionFeedback
+          error={error}
+          errorMessage={t("tfe.student.requestFailed")}
+          notice={notice}
+          busy={topicsQuery.isPending}
+        />
         {!topicsQuery.isPending && topics.length === 0 ? (
           <p className="empty-state">{t("tfe.student.empty")}</p>
         ) : null}
@@ -1094,29 +1107,6 @@ export function TopicsPage() {
   const canManage = roles.includes("TEACHER");
   const canRequest = roles.includes("STUDENT");
   const [mode, setMode] = useState<Mode>(canManage ? "teacher" : "student");
-  const teacherTabRef = useRef<HTMLButtonElement>(null);
-  const studentTabRef = useRef<HTMLButtonElement>(null);
-  const tabRefs = { teacher: teacherTabRef, student: studentTabRef };
-
-  function selectMode(next: Mode) {
-    setMode(next);
-    tabRefs[next].current?.focus();
-  }
-
-  function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    if (event.key === "Home") {
-      selectMode("teacher");
-      return;
-    }
-    if (event.key === "End") {
-      selectMode("student");
-      return;
-    }
-    // Two tabs, so either arrow wraps to the other one.
-    selectMode(mode === "teacher" ? "student" : "teacher");
-  }
 
   if (!canManage && !canRequest) {
     return <p className="empty-state">{t("forbidden.detail")}</p>;
@@ -1126,44 +1116,21 @@ export function TopicsPage() {
   return (
     <div className="page-stack">
       {canManage && canRequest ? (
-        <div
-          className="workspace-switcher"
-          role="tablist"
-          aria-label={t("tfe.workspace")}
-          onKeyDown={onTabKeyDown}
-        >
-          <button
-            ref={teacherTabRef}
-            id="topics-tab-teacher"
-            type="button"
-            role="tab"
-            aria-selected={mode === "teacher"}
-            aria-controls="topics-workspace-panel"
-            tabIndex={mode === "teacher" ? 0 : -1}
-            onClick={() => setMode("teacher")}
-          >
-            {t("tfe.mode.teacher")}
-          </button>
-          <button
-            ref={studentTabRef}
-            id="topics-tab-student"
-            type="button"
-            role="tab"
-            aria-selected={mode === "student"}
-            aria-controls="topics-workspace-panel"
-            tabIndex={mode === "student" ? 0 : -1}
-            onClick={() => setMode("student")}
-          >
-            {t("tfe.mode.student")}
-          </button>
-        </div>
+        <Tabs
+          id="topics"
+          label={t("tfe.workspace")}
+          value={mode}
+          onChange={setMode}
+          panelId="topics-workspace-panel"
+          variant="switcher"
+          items={[
+            { value: "teacher", label: t("tfe.mode.teacher") },
+            { value: "student", label: t("tfe.mode.student") },
+          ]}
+        />
       ) : null}
       {canManage && canRequest ? (
-        <div
-          id="topics-workspace-panel"
-          role="tabpanel"
-          aria-labelledby={`topics-tab-${mode}`}
-        >
+        <div {...tabPanelProps("topics", mode, "topics-workspace-panel")}>
           {workspace}
         </div>
       ) : (

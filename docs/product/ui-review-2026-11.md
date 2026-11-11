@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 13:</mark> tightened the text rail, pinned its account separator and widened the compact rail. <mark class="revision">Revision 12:</mark> recorded Step 5 of §10: finding 13. <mark class="revision">Revision 11:</mark> recorded Step 4 of §10: findings 9 and 10. <mark class="revision">Revision 10:</mark> recorded Step 3 of §10: finding 11. <mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 14:</mark> recorded Step 6 items 1–9, deferred the bundle split, and resolved the page-title size conflict. <mark class="revision">Revision 13:</mark> tightened the text rail, pinned its account separator and widened the compact rail. <mark class="revision">Revision 12:</mark> recorded Step 5 of §10: finding 13. <mark class="revision">Revision 11:</mark> recorded Step 4 of §10: findings 9 and 10. <mark class="revision">Revision 10:</mark> recorded Step 3 of §10: finding 11. <mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1–16 implemented; finding 17 open</mark>
+**Status:** <mark class="revision">Review findings · findings 1–16 implemented; finding 17 partially implemented, with the bundle split still open</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -37,7 +37,7 @@
 | 14 | Success messages are not announced | Medium | Implemented |
 | 15 | Developer and demo copy in the UI | Medium | Implemented |
 | 16 | Mobile record cards are mechanical | Medium | Implemented |
-| 17 | Polish items | Low | Open |
+| 17 | Polish items | Low | Partially implemented |
 
 ## 3. High priority
 
@@ -302,6 +302,18 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 - **Teacher/student tabs:** the `workspace-switcher` class has no CSS, and the tabs lack `aria-controls` and arrow-key handling.
 - **Bundle size:** the main bundle is 846 kB, with no route-level code splitting.
 
+**Resolution (items 1–9):**
+- **Badges and tones:** **Assigned** is neutral, and counts, page ranges and page sizes use neutral chips in the Directory, outbox and reference data.
+- **Greeting and public pages:** the Catalan greeting follows the school hour (Bon dia, Bona tarda, Bon vespre); English stays neutral. The public account actions are pushed to the far side at every width, and the duplicate sign-in link is gone from the login route.
+- **Mobile menu:** the trigger reads **Menu / Menú** and measures 44 px; the close control reads **Close menu / Tanca el menú**.
+- **Empty columns:** the pending teacher inbox no longer carries a Thesis column. A closed request without a thesis reads **Closed — no thesis**, and the Registrar columns are labelled **Task status** and **Thesis status**.
+- **My theses:** one table holds all groups, with group-header rows and aligned columns.
+- **Directory:** rows sort by the displayed name, and the row menu overlays the table without moving its trigger.
+- **Time zone:** the shared school time zone is `Europe/Madrid`; the hard-coded duplicate is gone.
+- **ProblemAlert:** the stable code and trace ID sit inside a collapsed **Technical details for support** disclosure; raw detail remains optional.
+- **Workspace switcher:** the dual-role switcher is a real tablist with `aria-controls`, a roving tab stop, Left/Right wrapping, Home/End, focus movement, and a quiet selected style.
+- **Remaining:** item 10, bundle size, is deferred to a separate performance change with before-and-after measurements.
+
 ## 6. What already works
 
 - Tokens, typography, and the table density roles are applied consistently on most screens.
@@ -311,9 +323,10 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 - The signed-in user's own email is suppressed in contact columns, as the guide requires.
 - The `lang` attribute follows the selected locale.
 
-## 7. Style guide conflicts to settle
+## 7. Style guide conflicts — resolved
 
-- §5 sets the page title at 30–46 px. §8 makes the top-bar `h1` the single page title, and that title is rendered at about 17 px.
+- §5 set the page title at 30–46 px. §8 makes the top-bar `h1` the single page title, and that title is rendered at about 17 px.
+- **Resolution:** §5 now defines the top-bar shell title at 17–20 px, sans and one line, as the single `h1`. The 30–46 px desktop and 26–30 px mobile serif sizes are reserved for in-page display headings such as a public landing or empty state.
 
 ## 8. Suggested order
 
@@ -344,8 +357,18 @@ The commits that resolved the review findings also own this document.
 | `abd095c` · **Give row actions one emphasis and explain unavailable actions** | 2026-11-10 | 9, 10 | Added a shared `RowMenu`; made non-destructive row actions secondary and moved destructive ones into the overflow menu; replaced the disabled request action with a state badge and reason; rendered read-only signatures as text; validated the missing degree in place; added action-model, withdrawal, validation and read-only tests. |
 | `39d0bc1` · **Group oversight and account navigation in the rail** | 2026-11-11 | 13 | Moved TFE overview into Oversight for every authorized role; moved Security and Password into an Account landmark above the user card; removed panel actions that repeated the rail; introduced the neutral dual-role Topics entry; added role-rail, dual-role and duplicate-action tests. |
 | `ff06421` · **Tighten the rail and stop compact overflow** | 2026-11-11 | 13 follow-up | Reduced text-rail row height and group spacing; pinned the account separator above scrolled content; widened the compact rail to 88 px and hid horizontal overflow; added a navigation geometry test. |
+| `ebceb95` · **Use neutral tones for assigned states and counts** | 2026-11-11 | 17.1 | Treated **Assigned** as neutral; rendered page ranges and page sizes as neutral chips; added a `StatusBadge` tone test. |
+| `0a9909f` · **Greet by school time and tidy the public header** | 2026-11-11 | 17.2 | Added Catalan morning, afternoon and evening greetings; kept English neutral; pushed public account actions to the far side; removed the duplicate login-route sign-in link; added greeting, header and login tests. |
+| `4964692` · **Name the mobile menu and raise its trigger** | 2026-11-11 | 17.3 | Renamed the trigger to **Menu / Menú** and the close control to **Close menu / Tanca el menú**; raised the trigger to 44 px; updated the focus test. |
+| `23f593e` · **Remove empty request columns and clarify task state** | 2026-11-11 | 17.4 | Removed the Thesis column from the pending teacher inbox; rendered a closed request without a thesis as **Closed — no thesis**; labelled Registrar columns **Task status** and **Thesis status**. |
+| `09fd1fd` · **Align My theses in one grouped table** | 2026-11-11 | 17.5 | Merged the next-action groups into one table with group-header rows; kept columns aligned; added a two-group test. |
+| `7b672e0` · **Sort the Directory and overlay its row menu** | 2026-11-11 | 17.6 | Sorted rows by the displayed name; overlaid the row menu without moving its trigger; added order and overlay tests. |
+| `5d6675b` · **Use the Manresa time zone everywhere** | 2026-11-11 | 17.7 | Changed the shared time zone to `Europe/Madrid`; removed the hard-coded duplicate; covered winter and summer offsets. |
+| `7261d8a` · **Put problem diagnostics behind a disclosure** | 2026-11-11 | 17.8 | Collapsed the stable code and trace ID into **Technical details for support**; kept raw detail optional; updated the component test and diagnostics policy. |
+| `2401e75` · **Give the workspace switcher real tab semantics** | 2026-11-11 | 17.9 | Connected both tabs to one panel; added roving tab stop, arrow/Home/End keys and focus movement; styled the selected tab quietly; extended the dual-role test. |
+| `59b0491` · **Separate shell and display heading sizes** | 2026-11-11 | §7 | Defined the 17–20 px shell `h1` separately from the 30–46 px desktop and 26–30 px mobile display headings, closing the style-guide conflict. |
 
-**Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files. The focus commit passes with 139/126 across 14 files. The title commit passes with 139/132 across 14 files. The rail commit passes with 139/133 across 14 files. The type and copy commit passes with 139/135 across 14 files. The notice commit passes with 139/135 across 14 files. The responsive commit passes with 139/138 across 15 files. The stamp commit passes with 139/139 across 15 files. The action commit passes with 139/142 across 15 files. The navigation commit passes with 139/153 across 15 files. The rail-fix commit passes with 139/156 across 16 files. None of the runs shows lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. All twelve commits are frontend-only; none changes the backend, the database schema, or the API contract.
+**Verification:** a clean `make check` on `c89f2a6` passes with 139 backend tests and 123 frontend tests across 13 files. The focus commit passes with 139/126 across 14 files. The title commit passes with 139/132 across 14 files. The rail commit passes with 139/133 across 14 files. The type and copy commit passes with 139/135 across 14 files. The notice commit passes with 139/135 across 14 files. The responsive commit passes with 139/138 across 15 files. The stamp commit passes with 139/139 across 15 files. The action commit passes with 139/142 across 15 files. The navigation commit passes with 139/153 across 15 files. The rail-fix commit passes with 139/156 across 16 files. The Step 6 item commits pass with 139/167 across 21 files. None of the runs shows lint, type, or OpenAPI drift. The review itself was made against a separate `tfemngr-hv` stack. The frontend commits change no backend code, database schema, or API contract; the final guide commit only separates the shell and display title sizes.
 
 </div>
 
@@ -365,7 +388,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 | 3 | 11 (done) | Correctness of the thesis stage order and supervisor numbering | Small–medium |
 | 4 | 10 + 9 (done) | Both change how actions are presented; settle one action model first | Medium |
 | 5 | 13 (done) | Rail and panel-button consistency; needs role decisions | Medium |
-| 6 | 17 | Independent polish items, split into small commits | Large, splittable |
+| 6 | 17 (items 1–9 done; item 10 pending) | Independent polish items, split into small commits | Large, splittable |
 
 ### 10.2 Step 1 — Announcements and paragraph semantics (14, 12) — done
 
@@ -429,7 +452,7 @@ These need a decision before code.
 - Revisit the dual-role `/topics` title and mode: one rail entry cannot mean both catalogue and teacher offers.
 - Tests: clerk, vice-dean, teacher, and student rails; no duplicate panel action.
 
-### 10.7 Step 6 — Polish (17), split into small commits
+### 10.7 Step 6 — Polish (17), split into small commits — items 1–9 done
 
 1. **Badges and tones:** Assigned uses a neutral or positive tone, not pending; counts and page sizes use a neutral chip, not a pending badge.
 2. **Greeting and public pages:** time-aware Catalan greeting (Bon dia / Bona tarda / Bon vespre) or neutral copy; fix the public header's space-between layout; remove the duplicate sign-in button on the login route.
@@ -444,9 +467,11 @@ These need a decision before code.
 
 Recheck each sub-item first: the My theses heading is already fixed, and some badge and count styles may have changed during the type pass.
 
+**Status:** items 1–9 are implemented; item 10 is deferred to a separate performance commit.
+
 ### 10.8 Documentation to settle
 
-- **Page title size:** §5 says 30–46 px, while §8 makes the top-bar `h1` the page title at about 17 px. Decide whether the top bar grows or §5 distinguishes the shell title from in-page display headings. The recommendation is to correct §5.
+- **Page title size (resolved):** §5 now defines the 17–20 px shell `h1` separately from the 30–46 px in-page display headings.
 - Mark each finding implemented with its resolution and add the commit to §9, as with the previous steps.
 
 ### 10.9 Verification per step

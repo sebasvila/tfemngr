@@ -7,17 +7,18 @@ import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { MarkdownText } from "../../components/MarkdownText";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { tfeKeys } from "../../features/tfe/queryKeys";
-import { useThesis } from "../../features/tfe/queries";
-import { ThesisStampList } from "./ThesisStampList";
-import { orderedSupervisors } from "./thesisSupervisors";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
+import { tfeKeys } from "../../features/tfe/queryKeys";
+import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
-import { english } from "../../i18n/resources";
+import {
+  ThesisFactsPanel,
+  ThesisStampsPanel,
+  ThesisWorkPanel,
+} from "./ThesisPanels";
 
 type Thesis = components["schemas"]["ThesisRead"];
 
@@ -29,11 +30,6 @@ const THESIS_NOTES: Partial<Record<Thesis["status"], TranslationKey>> = {
   REGISTRAR_INSCRIPTION_REJECTED: "tfe.thesis.noteRejectedRegistrar",
   CANCELLED: "tfe.thesis.noteCancelled",
 };
-
-function gradeLabel(level: string, t: ReturnType<typeof useI18n>["t"]): string {
-  const key = `tfe.degreeLevel.${level}`;
-  return Object.hasOwn(english, key) ? t(key as TranslationKey) : level;
-}
 
 export function ThesisPage() {
   const { thesisId = "" } = useParams();
@@ -55,7 +51,6 @@ export function ThesisPage() {
   const isTeacher = Boolean(session?.user.roles.includes("TEACHER"));
   const cameFromAssigned = searchParams.get("from") === "assigned";
   const cameFromRegistrar = searchParams.get("from") === "registrar";
-  const ownEmail = session?.user.email.toLowerCase();
   const studentCanAccept = Boolean(
     thesis &&
       thesis.status === "DRAFT" &&
@@ -142,7 +137,6 @@ export function ThesisPage() {
   const noteKey = thesis.registrar_rejection
     ? undefined
     : THESIS_NOTES[thesis.status];
-  const supervisors = orderedSupervisors(thesis.supervisors);
   const backTarget = studentOwner
     ? { href: `/theses/${thesis.id}/workspace`, labelKey: "nav.myThesis" as const }
     : cameFromAssigned
@@ -209,78 +203,13 @@ export function ThesisPage() {
         ) : null}
       </section>
 
-      <section className="panel" aria-labelledby="thesis-work-title">
-        <p className="panel-kicker">{t("tfe.thesis.workTitle")}</p>
-        <h2 id="thesis-work-title">{thesis.title}</h2>
-        <p className="thesis-abstract-label">{t("tfe.thesis.abstract")}</p>
-        <MarkdownText source={thesis.abstract} className="markdown-body thesis-abstract" />
-      </section>
-
-      <section className="panel" aria-labelledby="thesis-facts-title">
-        <p className="panel-kicker" id="thesis-facts-title">
-          {t("tfe.thesis.factsTitle")}
-        </p>
-        <dl className="thesis-facts">
-          <div>
-            <dt>{t("tfe.thesis.student")}</dt>
-            <dd>
-              {thesis.student_name}
-              {!studentOwner &&
-              thesis.student_email &&
-              thesis.student_email.toLowerCase() !== ownEmail ? (
-                <span className="thesis-fact-sub">
-                  <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
-                </span>
-              ) : null}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("tfe.thesis.degrees")}</dt>
-            <dd>
-              {thesis.degrees
-                .map((degree) => `${degree.code} · ${degree.name}`)
-                .join(" · ")}
-              {thesis.degrees.length === 1 ? (
-                <span className="thesis-fact-sub">
-                  {gradeLabel(thesis.degrees[0].level, t)}
-                </span>
-              ) : null}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("tfe.thesis.credits")}</dt>
-            <dd>{t("tfe.thesis.creditsValue", { count: thesis.credits })}</dd>
-          </div>
-          <div>
-            <dt>{t("tfe.thesis.modality")}</dt>
-            <dd>{t(`tfe.modality.${thesis.modality}` as never)}</dd>
-          </div>
-          {supervisors.map(({ supervisor, number }) => (
-            <div key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
-              <dt>
-                {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
-                {number ? ` ${number}` : ""}
-              </dt>
-              <dd>
-                {supervisor.display_name}
-                {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
-                {supervisor.email && supervisor.email.toLowerCase() !== ownEmail ? (
-                  <span className="thesis-fact-sub">
-                    <a href={`mailto:${supervisor.email}`}>{supervisor.email}</a>
-                  </span>
-                ) : null}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="panel" aria-labelledby="thesis-stamps-title">
-        <p className="panel-kicker" id="thesis-stamps-title">
-          {t("tfe.thesis.stampsTitle")}
-        </p>
-        <ThesisStampList thesis={thesis} />
-      </section>
+      <ThesisWorkPanel thesis={thesis} titleId="thesis-work-title" />
+      <ThesisFactsPanel
+        thesis={thesis}
+        titleId="thesis-facts-title"
+        showStudentEmail={!studentOwner}
+      />
+      <ThesisStampsPanel thesis={thesis} titleId="thesis-stamps-title" />
     </div>
   );
 }

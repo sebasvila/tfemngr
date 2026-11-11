@@ -5,14 +5,16 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
-import { useAuth } from "../../auth/session";
 import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { MarkdownText } from "../../components/MarkdownText";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
 import { useThesis } from "../../features/tfe/queries";
-import { ThesisStampList } from "./ThesisStampList";
+import {
+  ThesisFactsPanel,
+  ThesisStampsPanel,
+  ThesisWorkPanel,
+} from "./ThesisPanels";
 import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
@@ -23,7 +25,6 @@ import {
   SCHOOL_TIMEZONE,
 } from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
-import { english } from "../../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
 
@@ -34,76 +35,15 @@ type NextAction = {
 };
 
 function ThesisDetailTab({ thesis }: { thesis: Thesis }) {
-  const { t } = useI18n();
-  const { session } = useAuth();
-  const ownEmail = session?.user.email.toLowerCase();
-  const gradeLabel = (level: string) => {
-    const key = `tfe.degreeLevel.${level}`;
-    return Object.hasOwn(english, key) ? t(key as TranslationKey) : level;
-  };
-  const supervisors = orderedSupervisors(thesis.supervisors);
-
   return (
     <>
-      <section className="panel" aria-labelledby="my-thesis-work-title">
-        <p className="panel-kicker">{t("tfe.thesis.workTitle")}</p>
-        <h2 id="my-thesis-work-title">{thesis.title}</h2>
-        <p className="thesis-abstract-label">{t("tfe.thesis.abstract")}</p>
-        <MarkdownText source={thesis.abstract} className="markdown-body thesis-abstract" />
-      </section>
-
-      <section className="panel" aria-labelledby="my-thesis-facts-title">
-        <p className="panel-kicker" id="my-thesis-facts-title">
-          {t("tfe.thesis.factsTitle")}
-        </p>
-        <dl className="thesis-facts">
-          <div>
-            <dt>{t("tfe.thesis.student")}</dt>
-            <dd>{thesis.student_name}</dd>
-          </div>
-          <div>
-            <dt>{t("tfe.thesis.degrees")}</dt>
-            <dd>
-              {thesis.degrees.map((degree) => `${degree.code} · ${degree.name}`).join(" · ")}
-              {thesis.degrees.length === 1 ? (
-                <span className="thesis-fact-sub">{gradeLabel(thesis.degrees[0].level)}</span>
-              ) : null}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("tfe.thesis.credits")}</dt>
-            <dd>{t("tfe.thesis.creditsValue", { count: thesis.credits })}</dd>
-          </div>
-          <div>
-            <dt>{t("tfe.thesis.modality")}</dt>
-            <dd>{t(`tfe.modality.${thesis.modality}` as never)}</dd>
-          </div>
-          {supervisors.map(({ supervisor, number }) => (
-            <div key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}>
-              <dt>
-                {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
-                {number ? ` ${number}` : ""}
-              </dt>
-              <dd>
-                {supervisor.display_name}
-                {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
-                {supervisor.email && supervisor.email.toLowerCase() !== ownEmail ? (
-                  <span className="thesis-fact-sub">
-                    <a href={`mailto:${supervisor.email}`}>{supervisor.email}</a>
-                  </span>
-                ) : null}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="panel" aria-labelledby="my-thesis-stamps-title">
-        <p className="panel-kicker" id="my-thesis-stamps-title">
-          {t("tfe.thesis.stampsTitle")}
-        </p>
-        <ThesisStampList thesis={thesis} />
-      </section>
+      <ThesisWorkPanel thesis={thesis} titleId="my-thesis-work-title" />
+      <ThesisFactsPanel
+        thesis={thesis}
+        titleId="my-thesis-facts-title"
+        showStudentEmail={false}
+      />
+      <ThesisStampsPanel thesis={thesis} titleId="my-thesis-stamps-title" />
     </>
   );
 }

@@ -1,0 +1,295 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+  makeDirectoryPerson,
+  makeSession,
+  makeThesis,
+  makeTopic,
+  makeTopicRequest,
+  makeUser,
+} from "../../src/test/fixtures";
+
+const list = (items: unknown[] = []) => ({
+  items,
+  total: items.length,
+  limit: 100,
+  offset: 0,
+});
+
+function sessionFor(role: string) {
+  return makeSession(
+    makeUser({
+      roles: [role as never],
+      mfa_enabled: true,
+      mfa_required: true,
+    }),
+    { expires_at: "2026-12-01T08:00:00Z" },
+  );
+}
+
+const topic = makeTopic({
+  owner_teacher_id: "teacher-1",
+  owner_name: "Terry Teacher",
+  owner_email: "teacher@example.com",
+  status: "OPEN",
+});
+
+const topicOptions = {
+  areas: [{ id: "area-1", code: "CS", name: "Computer Science" }],
+  coadvisor_teachers: [],
+  current_teacher_id: "teacher-1",
+  degrees: [
+    {
+      id: "degree-1",
+      code: "GINF",
+      name: "Computer Engineering",
+      level: "UNDERGRADUATE",
+      kind: "SINGLE",
+      tfe_credits: 12,
+    },
+  ],
+  external_persons: [],
+};
+
+const directoryPerson = makeDirectoryPerson({
+  id: "person-ada",
+  first_name: "Ada",
+  last_name: "Lovelace",
+  display_name: "Ada Lovelace",
+  email: "ada@example.com",
+  profiles: [{ kind: "TEACHER", status: "ACTIVE", version: 1 }],
+  teacher: {
+    id: "teacher-ada",
+    department: null,
+    employee_id: null,
+    full_time: true,
+    area_ids: [],
+    degree_ids: [],
+    status: "ACTIVE",
+    version: 1,
+  },
+});
+
+const thesis = makeThesis();
+const acceptedRequest = makeTopicRequest({
+  status: "ACCEPTED",
+  thesis_id: thesis.id,
+  topic_title: thesis.title,
+});
+
+const confidentiality = {
+  created_at: "2026-11-01T10:00:00Z",
+  decided_at: null,
+  decision_note: null,
+  id: "confidentiality-1",
+  justification: "A confidential contract requires a bounded embargo.",
+  owner_name: "Terry Teacher",
+  reason: "CONFIDENTIAL_INDUSTRY_CONTRACT",
+  status: "PENDING",
+  topic_id: "topic-2",
+  topic_title: "Industrial systems",
+  updated_at: "2026-11-01T10:00:00Z",
+  version: 1,
+  window_months: 12,
+};
+
+const registrarTask = {
+  academic_year_code: "2026-27",
+  academic_year_id: "year-1",
+  approver_name: "Terry Teacher",
+  completed_at: null,
+  completed_by_user_id: null,
+  confidentiality_status: null,
+  created_at: "2026-11-02T10:00:00Z",
+  credits: 18,
+  degree_codes: ["MINF"],
+  external_reference: null,
+  id: "registrar-1",
+  modality: "A",
+  notes: null,
+  rejection_reason: null,
+  status: "PENDING",
+  student_name: "Ada Student",
+  student_registrar_user_id: "REG-1",
+  task_type: "THESIS_INSCRIPTION",
+  thesis_id: "thesis-1",
+  thesis_status: "PENDING_REGISTRAR_INSCRIPTION",
+  title: "Reliable systems",
+  updated_at: "2026-11-02T10:00:00Z",
+  version: 1,
+};
+
+async function installApi(
+  page: Page,
+  session: ReturnType<typeof sessionFor> | null,
+  data: Record<string, unknown> = {},
+) {
+  await page.route("**/api/v1/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/api/v1/auth/session") {
+      if (session) {
+        await route.fulfill({ json: session });
+      } else {
+        await route.fulfill({
+          status: 401,
+          json: {
+            type: "urn:tfemngr:auth",
+            title: "Unauthorized",
+            status: 401,
+            detail: "Authentication required.",
+            code: "UNAUTHORIZED",
+            trace_id: "visual",
+          },
+        });
+      }
+      return;
+    }
+    if (Object.hasOwn(data, pathname)) {
+      await route.fulfill({ json: data[pathname] });
+      return;
+    }
+    if (pathname === "/api/v1/topics/form-options") {
+      await route.fulfill({ json: topicOptions });
+      return;
+    }
+    if (pathname === "/api/v1/admin/roles") {
+      await route.fulfill({ json: { roles: [] } });
+      return;
+    }
+    if (
+      [
+        "/api/v1/topic-requests",
+        "/api/v1/topics",
+        "/api/v1/confidentiality-requests",
+        "/api/v1/registrar/tasks",
+        "/api/v1/academic-years",
+        "/api/v1/admin/people",
+        "/api/v1/degrees",
+        "/api/v1/knowledge-areas",
+        "/api/v1/tfe-overview/theses",
+      ].includes(pathname)
+    ) {
+      await route.fulfill({ json: list() });
+      return;
+    }
+    await route.fulfill({ status: 404, json: {} });
+  });
+}
+
+async function capture(page: Page, testInfo: TestInfo, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({
+    content:
+      "* { animation: none !important; transition: none !important; caret-color: transparent !important; }",
+  });
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  const directory = join(
+    process.cwd(),
+    "..",
+    "artifacts",
+    "visual",
+    "screens",
+    testInfo.project.name,
+  );
+  mkdirSync(directory, { recursive: true });
+  await page.screenshot({
+    path: join(directory, `${name}.png`),
+    fullPage: true,
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+  });
+});
+
+test("home", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/topic-requests": list(),
+    "/api/v1/topics": list([topic]),
+    "/api/v1/tfe-overview/theses": list(),
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await capture(page, testInfo, "home");
+});
+
+test("topics and the lazy topic drawer", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/topics": list([topic]),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto("/topics");
+  await expect(page.getByRole("tab", { name: /Offers/ })).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await capture(page, testInfo, "topics");
+
+  await page.getByRole("button", { name: "New topic" }).click();
+  await expect(page.getByRole("dialog", { name: "Create topic" })).toBeVisible();
+  await capture(page, testInfo, "topics-create-drawer");
+});
+
+test("directory and the lazy create drawer", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/admin/people": list([directoryPerson]),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto("/admin/people");
+  await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
+  await expect(page.getByText("Ada Lovelace")).toBeVisible();
+  await capture(page, testInfo, "directory");
+
+  await page.getByRole("button", { name: "Add person" }).click();
+  await expect(page.getByRole("dialog", { name: "Add person" })).toBeVisible();
+  await capture(page, testInfo, "directory-create-drawer");
+});
+
+test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("STUDENT"), {
+    "/api/v1/topic-requests": list([acceptedRequest]),
+    [`/api/v1/theses/${thesis.id}`]: thesis,
+  });
+  await page.goto(`/theses/${thesis.id}/workspace`);
+  await expect(page.getByRole("tab", { name: "State and actions" })).toBeVisible();
+  await capture(page, testInfo, "my-thesis-state");
+
+  await page.getByRole("tab", { name: "Detail" }).click();
+  await expect(page.getByRole("heading", { name: thesis.title })).toBeVisible();
+  await capture(page, testInfo, "my-thesis-detail");
+});
+
+test("confidentiality queue", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/confidentiality-requests": list([confidentiality]),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto("/confidentiality");
+  await expect(page.getByText("Industrial systems")).toBeVisible();
+  await capture(page, testInfo, "confidentiality");
+});
+
+test("registrar queue", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("CLERK_PLAIN"), {
+    "/api/v1/registrar/tasks": list([registrarTask]),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto("/registrar");
+  await expect(page.getByText("Reliable systems").first()).toBeVisible();
+  await capture(page, testInfo, "registrar");
+});
+
+test("public login", async ({ page }, testInfo) => {
+  await installApi(page, null);
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await capture(page, testInfo, "login");
+});

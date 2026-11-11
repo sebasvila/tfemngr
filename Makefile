@@ -26,7 +26,7 @@ ARCHITECTURE_OUTPUT_DIR ?= build
 
 .PHONY: help install migrate seed bootstrap backend-run worker-run lint format typecheck test \
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
-	frontend-typecheck frontend-test docker-build up down logs backup backup-verify e2e-smoke \
+	frontend-typecheck frontend-test visual visual-install docker-build up down logs backup backup-verify e2e-smoke \
 	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
 	dev-accounts dev-reset dev-reset-data human-verify-up human-verify-continue \
 	human-verify-accounts human-verify-fixture human-verify-logs human-verify-down \
@@ -52,6 +52,8 @@ help:
 		'  frontend-install    Install frontend dependencies from the lockfile' \
 		'  frontend-dev        Run the Vite development server' \
 		'  frontend-build      Build the production SPA' \
+		'  visual              Run the Playwright visual checks' \
+		'  visual-install      Install the Playwright Chromium browser' \
 		'  docker-build        Build the Compose images' \
 		'  up                  Start the development Compose stack, including Mailpit' \
 		'  down                Stop the Compose stack' \
@@ -155,6 +157,12 @@ frontend-typecheck:
 
 frontend-test:
 	npm --prefix frontend run test
+
+visual:
+	npm --prefix frontend run visual
+
+visual-install:
+	cd frontend && npx playwright install chromium
 
 docker-build:
 	$(COMPOSE) build

@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">A1–E4 execution complete; final audit found residual API-client and test-stub work</mark>
+**Status:** <mark class="revision">A1–E4 execution complete; final audit recorded; Playwright visual checks added</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -286,7 +286,7 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
 10. **D4. Shared thesis panels** — <mark class="revision">done in `e38e488`.</mark>
     - <mark class="revision">Extract `ThesisWorkPanel`, `ThesisFactsPanel` and `ThesisStampsPanel` into one module reused by teacher and student detail.</mark>
     - <mark class="revision">Remove the duplicated `gradeLabel` and facts markup while preserving section ids and student-email visibility.</mark>
-    - Acceptance: both thesis detail test suites pass; visual check at 390 and 1440 px. <mark class="revision">Done: 204 tests pass across 32 files; both detail suites and `make check` are green. No browser visual harness is available for the viewport check.</mark>
+    - Acceptance: both thesis detail test suites pass; visual check at 390 and 1440 px. <mark class="revision">Done: 204 tests pass across 32 files; both detail suites and `make check` are green. Playwright now covers the detail views at 390 and 1440 px.</mark>
 
 ### Phase E — Size, style and translations
 
@@ -299,7 +299,7 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
 12. **E2. CSS structure** — <mark class="revision">done in `2aa48a8`.</mark>
     - <mark class="revision">Split `styles.css` into tokens, base, shell, components, features and responsive files behind one `@layer` order.</mark>
     - <mark class="revision">Remove the legacy 299-line block after migrating the still-needed base declarations.</mark>
-    - <mark class="revision">Keep global design tokens and no CSS-in-JS. Done: CSS 62.47→60.36 kB raw (12.01→11.70 kB gzip); 207 tests pass across 33 files. No browser visual harness is available for the viewport check.</mark>
+    - <mark class="revision">Keep global design tokens and no CSS-in-JS. Done: CSS 62.47→60.36 kB raw (12.01→11.70 kB gzip); 207 tests pass across 33 files. Playwright covers the layered layout at 390 and 1440 px.</mark>
 
 13. **E3. Translation structure and locale size** — <mark class="revision">done in `94ae897`.</mark>
     - <mark class="revision">Split English and Catalan into `messages/{en,ca}/{shell,identity,tfe,foundation}.ts` with a merged catalogue per locale.</mark>
@@ -365,6 +365,7 @@ The refactor is complete when:
 - The initial graph is **532.5 kB raw / 157.6 kB gzip** (entry plus i18n and JSX runtime), below the implemented route-splitting baseline of 545.7 / 159.9 and well below the original 857.3 / 236.3. CSS is 60.36 / 11.70 kB.
 - The performance document records the deferred renderer and on-demand drawer measurements in §4.4.
 - Final `make check`: 211 frontend tests across 35 files and 139 backend tests pass, with lint, typecheck, API drift and builds green.
+- <mark class="revision">Playwright with Chromium is installed locally and by the Debian bootstrap. `make visual` runs 14 checks across 7 scenarios at 390 and 1440 px and writes screenshots to `artifacts/visual/screens/`; it also asserts that no horizontal overflow is present.</mark>
 
 ### 9.2 Residual gaps
 
@@ -372,6 +373,6 @@ The refactor is complete when:
 - **Not met:** seven auth/security checks still branch on `response.ok` or `!data` rather than using the shared unwrap path.
 - **Partially met:** shared fixtures and the mock router are in place, but 84 manual fetch handlers remain across the test suite. The “93 URL stubs” goal is not fully retired.
 - Active-locale loading was measured and deferred; both locales still load at startup.
-- The 390/1440 px visual checks for the later layout/CSS/error-boundary steps were not automated because the repository has no browser visual harness.
+- The visual suite covers the main routes and the two large drawers; it does not yet compare screenshots against committed baselines.
 
 </div>

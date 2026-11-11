@@ -16,7 +16,9 @@
     "api:generate": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts",
     "api:check": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts --check",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "visual": "playwright test",
+    "visual:install": "playwright install chromium"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.5",
@@ -32,6 +34,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",

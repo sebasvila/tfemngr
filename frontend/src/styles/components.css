@@ -242,6 +242,7 @@ a.button, a.button:hover { text-decoration: none; }
 /* Directory drawer and compact row actions ------------------------------- */
 
 .panel-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.panel-heading-actions .button { white-space: nowrap; }
 .drawer-layer { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: flex-end; background: transparent; }
 .drawer-scrim { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; border: 0; background: rgb(19 37 44 / 38%); cursor: default; }
 .drawer { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(30rem, 100%); max-width: 100vw; height: 100dvh; border-left: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow); animation: drawer-in 160ms ease-out; }

@@ -68,6 +68,7 @@ Options:
   --with-project  After installing host tools, run:
                     make install
                     make frontend-install
+                    make visual-install
   -h, --help      Show this help.
 
 The script installs Debian packages with apt, then installs Node.js 24.22.1
@@ -281,6 +282,16 @@ install_playwright() {
     npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
 }
 
+install_frontend_playwright() {
+  if [ ! -d "$ROOT_DIR/frontend/node_modules/@playwright/test" ]; then
+    warn "frontend Playwright is not installed; run make frontend-install first."
+    return
+  fi
+
+  log "Installing Playwright Chromium for frontend visual checks..."
+  (cd "$ROOT_DIR/frontend" && npx playwright install chromium)
+}
+
 configure_docker() {
   if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     sudo systemctl enable --now docker ||
@@ -476,6 +487,7 @@ main() {
     log "Installing Python and frontend project dependencies..."
     make -C "$ROOT_DIR" install
     make -C "$ROOT_DIR" frontend-install
+    install_frontend_playwright
   fi
 
   cat <<'EOF'
@@ -485,6 +497,7 @@ Bootstrap complete.
 Next steps:
   make install                 # if you did not use --with-project
   make frontend-install        # if you did not use --with-project
+  make visual-install          # if you did not use --with-project
   make migrate
   make seed
   make bootstrap EMAIL=admin@example.com NAME='System administrator'

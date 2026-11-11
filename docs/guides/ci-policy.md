@@ -59,6 +59,7 @@ Future CI changes must preserve these rules:
 ## 4. Local verification
 
 - Run `make check` before pushing code. It is still the full local gate for lint, type check, tests, generated contracts, and the production frontend build.
+- <mark class="revision">Run `make visual-install` once and `make visual` when a change affects layout, drawers, tabs or feedback. It runs Playwright/Chromium at 390 and 1440 px and writes screenshots to `artifacts/visual/`; it is not part of the fast `make check` lane.</mark>
 - Do not run the Compose stack before every push. Use `make up` when the running environment needs the change.
 - Use `gh run watch --exit-status` only when a result is needed immediately. Otherwise rely on GitHub notifications for the integration lane.
 - If a fast-lane check fails, fix it before starting unrelated work. If only the integration lane fails, keep the fast lane result and address the container failure separately.

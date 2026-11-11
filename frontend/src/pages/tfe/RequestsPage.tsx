@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { CountChip } from "../../components/CountChip";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowMenu } from "../../components/RowMenu";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -31,7 +32,6 @@ const REQUEST_ORDER: Record<TopicRequest["status"], number> = {
 type TopicGroup = {
   topicId: string;
   topicTitle: string;
-  topicStatus: TopicRequest["topic_status"];
   requests: TopicRequest[];
   latest: string;
   oldestPending: string | null;
@@ -60,7 +60,6 @@ function groupRequests(requests: TopicRequest[]): TopicGroup[] {
       groups.set(request.topic_id, {
         topicId: request.topic_id,
         topicTitle: request.topic_title,
-        topicStatus: request.topic_status,
         requests: [request],
         latest: request.updated_at,
         oldestPending: request.status === "PENDING" ? request.created_at : null,
@@ -194,7 +193,10 @@ export function RequestsPage() {
   const requests = historyMode
     ? allRequests
     : teacherView
-      ? allRequests.filter((request) => request.status === "PENDING")
+      ? allRequests.filter(
+          (request) =>
+            request.status === "PENDING" && request.topic_status === "OPEN",
+        )
       : allRequests;
   const requestGroups = teacherView ? groupRequests(requests) : [];
   const headers = teacherView
@@ -410,14 +412,7 @@ export function RequestsPage() {
                       <th colSpan={headers.length} scope="colgroup">
                         <div className="request-topic-heading">
                           <strong>{group.topicTitle}</strong>
-                          <div className="request-topic-meta">
-                            <StatusBadge status={group.topicStatus} />
-                            <span className="muted">
-                              {t("tfe.requests.requestCount", {
-                                count: group.requests.length,
-                              })}
-                            </span>
-                          </div>
+                          <CountChip count={group.requests.length} />
                         </div>
                       </th>
                     </tr>

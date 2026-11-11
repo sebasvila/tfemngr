@@ -272,7 +272,12 @@ describe("TFE request workflows", () => {
     expect(await screen.findByText("Embedded systems")).toBeInTheDocument();
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.queryByText("Closed")).not.toBeInTheDocument();
-    expect(screen.getByText("Requests: 1")).toBeInTheDocument();
+    expect(screen.queryByText("Published")).not.toBeInTheDocument();
+    const groupHeader = screen.getByText("Embedded systems").closest("tr");
+    expect(groupHeader).not.toBeNull();
+    expect(within(groupHeader as HTMLElement).getByText("1")).toHaveClass(
+      "count-chip",
+    );
     expect(
       screen.getByRole("columnheader", { name: "Requested" }),
     ).toBeInTheDocument();
@@ -362,6 +367,7 @@ describe("TFE request workflows", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText(/History of/)).toBeInTheDocument();
     expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.queryByText("Assigned")).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Back to assigned offers" }),
     ).toHaveAttribute("href", "/topics?tab=assigned");
@@ -457,7 +463,7 @@ describe("TFE request workflows", () => {
     );
   });
 
-  it("does not offer acceptance while the topic is assigned", async () => {
+  it("keeps assigned-topic requests out of the published inbox", async () => {
     installTfe(teacherSession, [
       listRoute("/api/v1/topic-requests", [
         makeTopicRequest({
@@ -472,10 +478,14 @@ describe("TFE request workflows", () => {
     renderTfe("/requests");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Request inbox" })).toBeInTheDocument();
-    expect(await screen.findByText("Topic assigned to another student")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Student" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "All caught up" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Topic assigned to another student"),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
   });
 
   it("leaves the topics destination to the rail in My requests", async () => {

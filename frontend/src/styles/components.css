@@ -197,9 +197,8 @@
 .data-table .request-topic-row th { padding: var(--row-cell-pad-y) 12px; border-top: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font-size: var(--type-table-body); letter-spacing: 0; text-transform: none; }
 .data-table .request-topic-row:first-child th { border-top: 0; }
 .data-table .request-topic-row:hover th { background: var(--surface-2); }
-.request-topic-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.request-topic-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 8px; }
 .request-topic-heading strong { display: block; font-family: var(--serif); font-size: 1rem; letter-spacing: -.02em; }
-.request-topic-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cell-subtitle { display: block; margin-top: 2px; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-body); line-height: 1.4; }
 /* A link inside muted secondary text keeps its own colour and underline. */
 .cell-subtitle a, .thesis-fact-sub a, .panel-footnote a, .field-help a { color: var(--accent); font-weight: var(--weight-body); }

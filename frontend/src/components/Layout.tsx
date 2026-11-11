@@ -7,6 +7,7 @@ import { useI18n } from "../i18n";
 import { useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 import { ROUTE_META, canSeeNav, routeLabelKey } from "../app/routeMeta";
+import { PageErrorBoundary } from "./PageErrorBoundary";
 import { AppTopbar } from "./layout/AppTopbar";
 import { AuthenticatedSidebar } from "./layout/AuthenticatedSidebar";
 import { PublicShell } from "./layout/PublicShell";
@@ -173,15 +174,17 @@ export function Layout() {
   };
 
   const routeContent = (
-    <Suspense
-      fallback={
-        <p className="loading-line" role="status">
-          {t("common.loading")}
-        </p>
-      }
-    >
-      <Outlet />
-    </Suspense>
+    <PageErrorBoundary key={location.key}>
+      <Suspense
+        fallback={
+          <p className="loading-line" role="status">
+            {t("common.loading")}
+          </p>
+        }
+      >
+        <Outlet />
+      </Suspense>
+    </PageErrorBoundary>
   );
 
   if (session && securityGate) {

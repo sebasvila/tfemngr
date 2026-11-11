@@ -120,7 +120,7 @@ describe("Identity screens", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Password" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Current password")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Current password")).toBeInTheDocument();
   });
 
   it("sends required MFA setup to a dedicated three-step flow", async () => {

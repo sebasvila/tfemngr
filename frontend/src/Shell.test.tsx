@@ -1,8 +1,11 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as axe from "axe-core";
+import { createMemoryRouter, type RouteObject } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import App from "./App";
+import { routes } from "./app/routes";
 import type { Role } from "./auth/session";
 import { catalan, english } from "./i18n/resources";
 import { makeSession, makeUser } from "./test/fixtures";
@@ -94,6 +97,10 @@ function isButtonNamed(name: string) {
   return (element: Element | null) =>
     element instanceof HTMLButtonElement &&
     element.textContent?.trim().replace(/^\+\s*/, "") === name;
+}
+
+function BrokenPage(): never {
+  throw new Error("Failed to fetch dynamically imported module");
 }
 
 describe("WP6 role shell, locale switching, keyboard, and accessibility", () => {
@@ -352,6 +359,42 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     vi.stubGlobal("fetch", installShellFetch(null));
     renderRoute("/missing-page");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  });
+
+  it("keeps the rail when a page render or chunk load fails", async () => {
+    vi.stubGlobal("fetch", installShellFetch(sessionFor("TEACHER")));
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const root = routes[0];
+    const brokenRoutes: RouteObject[] = [
+      {
+        path: root.path,
+        element: root.element,
+        errorElement: root.errorElement,
+        children: root.children?.map((child) =>
+          child.path === "topics"
+            ? { ...child, element: <BrokenPage /> }
+            : child,
+        ),
+      },
+    ];
+    const router = createMemoryRouter(brokenRoutes, {
+      initialEntries: ["/topics"],
+    });
+    render(<App router={router} />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "The page could not be loaded",
+      }),
+    ).toBeInTheDocument();
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: "My topics" })).toHaveAttribute(
+      "href",
+      "/topics",
+    );
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
+    error.mockRestore();
   });
 
   it("gives plain clerks read-only foundation access", async () => {

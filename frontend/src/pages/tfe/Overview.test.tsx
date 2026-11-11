@@ -1,57 +1,25 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { createMemoryRouter } from "react-router-dom";
+import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import App from "../../App";
-import { routes } from "../../app/routes";
+import type { Role } from "../../auth/session";
+import { appRoutes, listRoute } from "../../test/api";
+import { makeSession, makeUser } from "../../test/fixtures";
+import { installFetchMock } from "../../test/http";
+import { renderRoute } from "../../test/renderRoute";
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-function requestOf(input: RequestInfo | URL, init?: RequestInit): Request {
-  return input instanceof Request ? input : new Request(String(input), init);
-}
-
-function userFor(roles: string[]) {
-  return {
-    id: "user-overview",
-    person_id: "person-overview",
-    login_id: "overview",
-    first_name: "Terry",
-    last_name: "Teacher",
-    display_name: "Terry Teacher",
-    email: "terry.teacher@example.com",
-    id_card_number: null,
-    registrar_user_id: null,
-    locale: "en",
-    status: "ACTIVE",
-    roles,
-    role_grants: roles.map((role) => ({ role, degree_ids: [] })),
-    version: 1,
-    person_version: 1,
-    must_change_password: false,
-    mfa_enabled: false,
-    mfa_required: false,
-    disabled_reason: null,
-    disabled_at: null,
-    access_expires_at: null,
-    last_login_at: null,
-    created_at: "2026-10-25T19:00:00Z",
-    updated_at: "2026-10-25T19:00:00Z",
-  };
-}
-
-function sessionFor(roles: string[]) {
-  return {
-    user: userFor(roles),
-    next_step: null,
-    csrf_token: "csrf-token",
-    expires_at: "2026-10-26T08:00:00Z",
-  };
+function sessionFor(roles: Role[]) {
+  return makeSession(
+    makeUser({
+      id: "user-overview",
+      person_id: "person-overview",
+      login_id: "overview",
+      first_name: "Terry",
+      last_name: "Teacher",
+      display_name: "Terry Teacher",
+      email: "terry.teacher@example.com",
+      roles,
+    }),
+  );
 }
 
 const topics = [
@@ -109,11 +77,6 @@ const theses = [
   },
 ];
 
-function renderOverview() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/overview"] });
-  return render(<App router={router} />);
-}
-
 describe("TFE overview", () => {
   beforeEach(() => {
     window.localStorage.setItem("tfemngr.locale", "en");
@@ -127,18 +90,13 @@ describe("TFE overview", () => {
   });
 
   it("shows the read-only topic overview to a plain teacher without contact emails", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") return jsonResponse(sessionFor(["TEACHER"]));
-      if (path === "/api/v1/tfe-overview/topics") {
-        return jsonResponse({ items: topics, total: 2, limit: 100, offset: 0 });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    installFetchMock(
+      appRoutes(sessionFor(["TEACHER"]), [
+        listRoute("/api/v1/tfe-overview/topics", topics),
+      ]),
+    );
 
-    renderOverview();
+    renderRoute("/overview");
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "TFE overview" }),
@@ -153,23 +111,14 @@ describe("TFE overview", () => {
   });
 
   it("shows the thesis overview tab to the vice-dean", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor(["VICEDEAN", "TEACHER"]));
-      }
-      if (path === "/api/v1/tfe-overview/topics") {
-        return jsonResponse({ items: topics, total: 2, limit: 100, offset: 0 });
-      }
-      if (path === "/api/v1/tfe-overview/theses") {
-        return jsonResponse({ items: theses, total: 1, limit: 100, offset: 0 });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        listRoute("/api/v1/tfe-overview/topics", topics),
+        listRoute("/api/v1/tfe-overview/theses", theses),
+      ]),
+    );
 
-    renderOverview();
+    renderRoute("/overview");
 
     fireEvent.click(await screen.findByRole("tab", { name: "Theses" }));
 
@@ -179,15 +128,9 @@ describe("TFE overview", () => {
   });
 
   it("denies the overview to students", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") return jsonResponse(sessionFor(["STUDENT"]));
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    installFetchMock(appRoutes(sessionFor(["STUDENT"])));
 
-    renderOverview();
+    renderRoute("/overview");
 
     expect(
       await screen.findByRole("heading", { name: "Not available for this account" }),

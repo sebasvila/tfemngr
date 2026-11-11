@@ -8,8 +8,20 @@ import App from "./App";
 import { routes } from "./app/routes";
 import type { Role } from "./auth/session";
 import { catalan, english } from "./i18n/resources";
-import { makeSession, makeUser } from "./test/fixtures";
-import { createFetchMock, jsonResponse, requestOf, route } from "./test/http";
+import { listRoute } from "./test/api";
+import {
+  makeAcademicYear,
+  makeSession,
+  makeUser,
+} from "./test/fixtures";
+import {
+  emptyList as emptyListPayload,
+  installFetchMock,
+  jsonResponse,
+  requestOf,
+  route,
+  type MockRoute,
+} from "./test/http";
 import { renderRoute } from "./test/renderRoute";
 
 const readiness = {
@@ -58,10 +70,12 @@ function sessionFor(role: Role, locale: "ca" | "en" = "en") {
   });
 }
 
-function installShellFetch(session: unknown | null) {
-  const emptyList = () =>
-    jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-  return createFetchMock([
+function installShellFetch(
+  session: unknown | null,
+  extraRoutes: MockRoute[] = [],
+) {
+  const emptyList = () => jsonResponse(emptyListPayload());
+  return installFetchMock([
     route("GET", "/api/v1/auth/session", () =>
       session ? jsonResponse(session) : jsonResponse({}, 401),
     ),
@@ -71,6 +85,7 @@ function installShellFetch(session: unknown | null) {
     route("GET", "/api/v1/topics", emptyList),
     route("GET", "/api/v1/confidentiality-requests", emptyList),
     route("GET", "/api/v1/registrar/tasks", emptyList),
+    ...extraRoutes,
   ]);
 }
 
@@ -126,7 +141,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   ] as const)(
     "renders the %s home and navigation",
     async (role, allowedLinks) => {
-      vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+      installShellFetch(sessionFor(role));
       renderRoute("/");
 
       expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
@@ -166,7 +181,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   ] as const)(
     "groups the overview and account links for %s",
     async (role, seesOverview) => {
-      vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+      installShellFetch(sessionFor(role));
       renderRoute("/");
 
       const nav = await screen.findByRole("navigation", { name: "Primary" });
@@ -199,7 +214,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     ["TEACHER", "/account", "Account"],
     ["TEACHER", "/account/password", "Password"],
   ] as const)("titles %s %s from the rail label", async (role, path, title) => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+    installShellFetch(sessionFor(role));
     renderRoute(path);
 
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
@@ -208,7 +223,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
   it("shows the confidentiality queue to every authorized oversight role", async () => {
     for (const role of ["VICEDEAN", "SUPERUSER"] as const) {
-      vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));
+      installShellFetch(sessionFor(role));
       const view = renderRoute("/");
       const nav = await screen.findByRole("navigation", { name: "Primary" });
       expect(
@@ -221,7 +236,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   it("labels the shared topic workspace for a dual role", async () => {
     const dual = sessionFor("TEACHER");
     dual.user.roles = ["TEACHER", "STUDENT"];
-    vi.stubGlobal("fetch", installShellFetch(dual));
+    installShellFetch(dual);
     renderRoute("/topics");
 
     expect(
@@ -259,26 +274,26 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("gives staff the full rail and students the slim rail", async () => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("TEACHER")));
+    installShellFetch(sessionFor("TEACHER"));
     const teacher = renderRoute("/");
     await screen.findByRole("heading", { name: "Home" });
     expect(document.querySelector(".app-shell")).not.toHaveClass("is-compact");
     teacher.unmount();
 
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("VICEDEAN")));
+    installShellFetch(sessionFor("VICEDEAN"));
     const viceDean = renderRoute("/");
     await screen.findByRole("heading", { name: "Home" });
     expect(document.querySelector(".app-shell")).not.toHaveClass("is-compact");
     viceDean.unmount();
 
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));
+    installShellFetch(sessionFor("STUDENT"));
     renderRoute("/");
     await screen.findByRole("heading", { name: "Home" });
     expect(document.querySelector(".app-shell")).toHaveClass("is-compact");
   });
 
   it("titles an unknown address and keeps a single h1", async () => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));
+    installShellFetch(sessionFor("STUDENT"));
     renderRoute("/no-such-page");
 
     // Wait for the authenticated shell before asserting the single top-bar h1.
@@ -295,7 +310,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("keeps a single sign-in action on the login page", async () => {
-    vi.stubGlobal("fetch", installShellFetch(null));
+    installShellFetch(null);
     renderRoute("/login");
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
@@ -304,7 +319,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("keeps operator-only bootstrap copy off the sign-in page", async () => {
-    vi.stubGlobal("fetch", installShellFetch(null));
+    installShellFetch(null);
     renderRoute("/login");
 
     expect(await screen.findByText(/authenticator app/)).toBeInTheDocument();
@@ -313,7 +328,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("moves focus into the mobile menu and returns it on Escape", async () => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("TEACHER")));
+    installShellFetch(sessionFor("TEACHER"));
     renderRoute("/");
 
     await screen.findByRole("heading", { name: "Home" });
@@ -330,7 +345,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("keeps runtime status off the home page and exposes it to superusers", async () => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER")));
+    installShellFetch(sessionFor("SUPERUSER"));
     const home = renderRoute("/");
 
     expect(await screen.findByRole("link", { name: "View status" })).toHaveAttribute(
@@ -349,20 +364,20 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("shows forbidden and not-found states", async () => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("STUDENT")));
+    installShellFetch(sessionFor("STUDENT"));
     const forbidden = renderRoute("/admin/users");
     expect(
       await screen.findByRole("heading", { name: "Not available for this account" }),
     ).toBeInTheDocument();
     forbidden.unmount();
 
-    vi.stubGlobal("fetch", installShellFetch(null));
+    installShellFetch(null);
     renderRoute("/missing-page");
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 
   it("keeps the rail when a page render or chunk load fails", async () => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("TEACHER")));
+    installShellFetch(sessionFor("TEACHER"));
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const root = routes[0];
     const brokenRoutes: RouteObject[] = [
@@ -398,44 +413,10 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("gives plain clerks read-only foundation access", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor("CLERK_PLAIN"));
-      }
-      if (path === "/api/v1/academic-years") {
-        return jsonResponse({
-          items: [
-            {
-              id: "year-1",
-              code: "2026-2027",
-              name: "Academic year 2026-2027",
-              starts_on: "2026-09-01",
-              ends_on: "2027-08-31",
-              status: "ACTIVE",
-              version: 1,
-              created_at: "2026-10-26T14:00:00Z",
-              updated_at: "2026-10-26T14:00:00Z",
-            },
-          ],
-          total: 1,
-          limit: 100,
-          offset: 0,
-        });
-      }
-      if (path === "/api/v1/terms") {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      if (path === "/health/ready") {
-        return jsonResponse(readiness);
-      }
-      if (path === "/api/v1/system/info") {
-        return jsonResponse(systemInfo);
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    installShellFetch(sessionFor("CLERK_PLAIN"), [
+      listRoute("/api/v1/academic-years", [makeAcademicYear()], 100),
+      listRoute("/api/v1/terms"),
+    ]);
 
     renderRoute("/admin/reference");
     expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
@@ -457,7 +438,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("restores the saved account locale after sign-in", async () => {
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER", "ca")));
+    installShellFetch(sessionFor("SUPERUSER", "ca"));
     renderRoute("/");
 
     expect(
@@ -471,25 +452,12 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
   it("switches locale, persists it, and calls the account preference endpoint", async () => {
     let patchBody: unknown = null;
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor("SUPERUSER", "en"));
-      }
-      if (path === "/api/v1/auth/preferences") {
+    installShellFetch(sessionFor("SUPERUSER", "en"), [
+      route("PATCH", "/api/v1/auth/preferences", async (request) => {
         patchBody = await request.clone().json();
         return jsonResponse(sessionFor("SUPERUSER", "ca"));
-      }
-      if (path === "/health/ready") {
-        return jsonResponse(readiness);
-      }
-      if (path === "/api/v1/system/info") {
-        return jsonResponse(systemInfo);
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+      }),
+    ]);
 
     renderRoute("/");
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
@@ -508,13 +476,8 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
   it("shows an actionable language error and clears it on retry", async () => {
     let failPreference = true;
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor("SUPERUSER", "en"));
-      }
-      if (path === "/api/v1/auth/preferences") {
+    installShellFetch(sessionFor("SUPERUSER", "en"), [
+      route("PATCH", "/api/v1/auth/preferences", () => {
         if (failPreference) {
           return jsonResponse(
             {
@@ -531,18 +494,8 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
           );
         }
         return jsonResponse(sessionFor("SUPERUSER", "ca"));
-      }
-      if (
-        path === "/api/v1/topic-requests" ||
-        path === "/api/v1/topics" ||
-        path === "/api/v1/confidentiality-requests" ||
-        path === "/api/v1/registrar/tasks"
-      ) {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+      }),
+    ]);
 
     renderRoute("/");
     expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
@@ -563,7 +516,6 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
   it("persists an anonymous locale change without calling the API", async () => {
     const fetchMock = installShellFetch(null);
-    vi.stubGlobal("fetch", fetchMock);
     renderRoute("/login");
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
@@ -580,7 +532,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("shows a translated client-side form error", async () => {
-    vi.stubGlobal("fetch", installShellFetch(null));
+    installShellFetch(null);
     renderRoute("/activate");
 
     expect(await screen.findByRole("heading", { name: "Activate account" })).toBeInTheDocument();
@@ -603,25 +555,12 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   it("supports a keyboard-only login flow", { timeout: 20_000 }, async () => {
     const user = userEvent.setup();
     let loginBody: unknown = null;
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") {
-        return jsonResponse({}, 401);
-      }
-      if (path === "/api/v1/auth/login") {
+    installShellFetch(null, [
+      route("POST", "/api/v1/auth/login", async (request) => {
         loginBody = await request.clone().json();
         return jsonResponse(sessionFor("SUPERUSER"));
-      }
-      if (path === "/health/ready") {
-        return jsonResponse(readiness);
-      }
-      if (path === "/api/v1/system/info") {
-        return jsonResponse(systemInfo);
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+      }),
+    ]);
     renderRoute("/login");
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
@@ -645,22 +584,13 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   it("supports a keyboard-only foundation create flow", { timeout: 20_000 }, async () => {
     const user = userEvent.setup();
     let degreeBody: unknown = null;
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor("SUPERUSER"));
-      }
-      if (path === "/api/v1/academic-years") {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      if (path === "/api/v1/terms") {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      if (path === "/api/v1/degrees" && request.method === "GET") {
-        return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-      }
-      if (path === "/api/v1/degrees" && request.method === "POST") {
+    installShellFetch(sessionFor("SUPERUSER"), [
+      listRoute("/api/v1/academic-years"),
+      listRoute("/api/v1/terms"),
+      route("GET", "/api/v1/degrees", () =>
+        jsonResponse({ items: [], total: 0, limit: 25, offset: 0 }),
+      ),
+      route("POST", "/api/v1/degrees", async (request) => {
         degreeBody = await request.clone().json();
         return jsonResponse({
           id: "degree-keyboard",
@@ -675,16 +605,8 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
           created_at: "2026-10-26T16:00:00Z",
           updated_at: "2026-10-26T16:00:00Z",
         });
-      }
-      if (path === "/health/ready") {
-        return jsonResponse(readiness);
-      }
-      if (path === "/api/v1/system/info") {
-        return jsonResponse(systemInfo);
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+      }),
+    ]);
     renderRoute("/admin/reference");
 
     expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
@@ -715,7 +637,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   });
 
   it("passes an accessibility smoke check on login and reference data", { timeout: 30_000 }, async () => {
-    vi.stubGlobal("fetch", installShellFetch(null));
+    installShellFetch(null);
     const login = renderRoute("/login");
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     const loginResults = await axe.run(login.container, {
@@ -724,7 +646,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(loginResults.violations).toEqual([]);
     login.unmount();
 
-    vi.stubGlobal("fetch", installShellFetch(sessionFor("SUPERUSER")));
+    installShellFetch(sessionFor("SUPERUSER"));
     const reference = renderRoute("/admin/reference");
     expect(await screen.findByRole("heading", { name: "Reference data" })).toBeInTheDocument();
     const referenceResults = await axe.run(reference.container, {

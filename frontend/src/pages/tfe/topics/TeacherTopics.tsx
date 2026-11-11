@@ -1,0 +1,468 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+
+import { api } from "../../../api/client";
+import { unwrap } from "../../../api/request";
+import { ActionFeedback } from "../../../components/ActionFeedback";
+import { ConfidentialityBadge } from "../../../components/ConfidentialityBadge";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
+import { ProblemAlert } from "../../../components/ProblemAlert";
+import { RowMenu } from "../../../components/RowMenu";
+import { StatusBadge } from "../../../components/StatusBadge";
+import { Tabs } from "../../../components/Tabs";
+import { tabPanelProps } from "../../../components/tabIds";
+import { LocalizedError } from "../../../errors";
+import {
+  useTopicFormOptions,
+  useTopics,
+} from "../../../features/tfe/queries";
+import { useI18n } from "../../../i18n";
+import { formatSchoolDateTime } from "../../../i18n/format";
+import { ResourceTable } from "../../foundation/shared";
+import { AbstractDrawer } from "./AbstractDrawer";
+import { ConfidentialityDrawer } from "./ConfidentialityDrawer";
+import { TopicFormDrawer } from "./TopicFormDrawer";
+import { TopicSupervisors } from "./TopicSupervisors";
+import type { TopicDraft } from "./topicForm";
+import type { Topic } from "./topicTypes";
+
+export function TeacherTopics() {
+  const { t, locale } = useI18n();
+  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<"offers" | "assigned">(
+    searchParams.get("tab") === "assigned" ? "assigned" : "offers",
+  );
+  const [draft, setDraft] = useState<TopicDraft | undefined>(undefined);
+  const [confidentialityTopic, setConfidentialityTopic] =
+    useState<Topic | null>(null);
+  const [abstractTopic, setAbstractTopic] = useState<Topic | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [draftTarget, setDraftTarget] = useState<Topic | null>(null);
+
+  const optionsQuery = useTopicFormOptions();
+  const topicsQuery = useTopics();
+  const topics = topicsQuery.data?.items ?? [];
+  const options = optionsQuery.data;
+  const assignedTopics = topics.filter(
+    (topic) => topic.status === "ASSIGNED",
+  );
+  const offers = topics.filter((topic) => topic.status !== "ASSIGNED");
+
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: ["tfe"] });
+  }
+
+  async function runAction(topic: Topic, path: "open" | "disable") {
+    setBusyId(topic.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await unwrap(
+        await api.POST(
+          path === "open"
+            ? "/api/v1/topics/{topic_id}/open"
+            : "/api/v1/topics/{topic_id}/disable",
+          { params: { path: { topic_id: topic.id } } },
+        ),
+      );
+      setNotice(
+        t(path === "open" ? "tfe.notice.opened" : "tfe.notice.disabled"),
+      );
+      await refresh();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught
+          : new LocalizedError(t("tfe.actionFailed")),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function reuse(topic: Topic) {
+    setError(null);
+    setNotice(t("tfe.topic.reused"));
+    setDraft({ kind: "prefill", topic });
+  }
+
+  function thesisStage(topic: Topic) {
+    const thesis = topic.thesis;
+    if (!thesis) return null;
+    if (thesis.status === "CANCELLED") {
+      return (
+        <>
+          <StatusBadge status="CANCELLED" />
+          {thesis.registrar_rejection_reason ? (
+            <span className="cell-subtitle">
+              {t(
+                `tfe.registrar.reason.${thesis.registrar_rejection_reason}` as never,
+              )}
+            </span>
+          ) : null}
+        </>
+      );
+    }
+    const stageLabel = {
+      DRAFT: "tfe.topic.stageDraft",
+      AGREED: "tfe.topic.stagePending",
+      PENDING_REGISTRAR_INSCRIPTION: "tfe.topic.stagePending",
+      INSCRIBED: "tfe.topic.stageInscribed",
+      REGISTRAR_INSCRIPTION_REJECTED: "tfe.topic.stagePending",
+      CANCELLED: "tfe.topic.stageCancelled",
+    }[thesis.status];
+    return (
+      <StatusBadge
+        status={thesis.status}
+        label={stageLabel ? t(stageLabel as never) : undefined}
+      />
+    );
+  }
+
+  return (
+    <div className="page-stack">
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("tfe.teacher.kicker")}</p>
+            <p className="panel-note-copy">{t("tfe.teacher.lede")}</p>
+          </div>
+          <div className="panel-heading-actions">
+            <button
+              className="button"
+              type="button"
+              disabled={!options}
+              onClick={() => setDraft({ kind: "new" })}
+            >
+              {t("tfe.teacher.create")}
+            </button>
+          </div>
+        </div>
+        <Tabs
+          id="teacher-topics"
+          label={t("tfe.teacher.tabsLabel")}
+          value={tab}
+          onChange={setTab}
+          items={[
+            {
+              value: "offers",
+              label: (
+                <>
+                  {t("tfe.topic.tabOffers")}{" "}
+                  <span className="muted">
+                    {t("tfe.topic.offersCount", { count: offers.length })}
+                  </span>
+                </>
+              ),
+            },
+            {
+              value: "assigned",
+              label: (
+                <>
+                  {t("tfe.topic.tabAssigned")}{" "}
+                  <span className="muted">
+                    {t("tfe.topic.assignedCount", {
+                      count: assignedTopics.length,
+                    })}
+                  </span>
+                </>
+              ),
+            },
+          ]}
+        />
+        <ActionFeedback
+          error={error}
+          errorMessage={t("tfe.actionFailed")}
+          notice={notice}
+          busy={topicsQuery.isPending}
+        />
+        {topicsQuery.isError ? (
+          <ProblemAlert error={topicsQuery.error} />
+        ) : null}
+
+        {tab === "offers" ? (
+          <div {...tabPanelProps("teacher-topics", "offers")}>
+            {!topicsQuery.isPending && offers.length === 0 ? (
+              <p className="empty-state">{t("tfe.teacher.empty")}</p>
+            ) : null}
+            {offers.length > 0 ? (
+              <ResourceTable
+                responsive
+                headers={[
+                  t("tfe.column.topic"),
+                  t("tfe.column.modality"),
+                  t("tfe.column.degrees"),
+                  t("tfe.column.status"),
+                  t("tfe.column.confidentiality"),
+                  t("common.actions"),
+                ]}
+              >
+                {offers.map((topic) => {
+                  const isOwner =
+                    options?.current_teacher_id === topic.owner_teacher_id;
+                  const confidentiality = topic.confidentiality?.status;
+                  const canOpen =
+                    isOwner &&
+                    topic.status === "DRAFT" &&
+                    confidentiality !== "PENDING";
+                  const canRequestConfidentiality =
+                    isOwner &&
+                    topic.status === "DRAFT" &&
+                    confidentiality !== "PENDING" &&
+                    confidentiality !== "APPROVED";
+                  return (
+                    <tr key={topic.id}>
+                      <td data-label={t("tfe.column.topic")}>
+                        <button
+                          className="abstract-preview cell-link"
+                          type="button"
+                          aria-label={t("tfe.abstract.openNamed", {
+                            title: topic.title,
+                          })}
+                          title={t("tfe.abstract.open")}
+                          onClick={() => setAbstractTopic(topic)}
+                        >
+                          {topic.title}
+                        </button>
+                        <TopicSupervisors topic={topic} />
+                        {!isOwner ? (
+                          <span className="cell-subtitle">
+                            {t("tfe.teacher.readOnly")}
+                          </span>
+                        ) : null}
+                        {topic.last_interest_at ? (
+                          <span className="cell-subtitle">
+                            {t("tfe.topic.lastInterest", {
+                              date: formatSchoolDateTime(
+                                topic.last_interest_at,
+                                locale,
+                              ),
+                            })}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td data-label={t("tfe.column.modality")}>
+                        {t(`tfe.modality.${topic.modality}` as never)}
+                      </td>
+                      <td data-label={t("tfe.column.degrees")}>
+                        {topic.degrees
+                          .map((degree) => degree.code)
+                          .join(" · ")}
+                      </td>
+                      <td data-label={t("tfe.column.status")}>
+                        <StatusBadge status={topic.status} />
+                      </td>
+                      <td data-label={t("tfe.column.confidentiality")}>
+                        <ConfidentialityBadge
+                          status={topic.confidentiality?.status ?? null}
+                          months={
+                            topic.confidentiality?.window_months ?? null
+                          }
+                        />
+                      </td>
+                      <td
+                        className="row-actions-cell"
+                        data-label={t("common.actions")}
+                      >
+                        <div className="row-actions">
+                          {isOwner && topic.status === "DRAFT" ? (
+                            <>
+                              <button
+                                className="button button-small button-secondary"
+                                type="button"
+                                onClick={() =>
+                                  setDraft({ kind: "edit", topic })
+                                }
+                              >
+                                {t("tfe.action.edit")}
+                              </button>
+                              {canOpen ? (
+                                <button
+                                  className="button button-small button-secondary"
+                                  type="button"
+                                  onClick={() =>
+                                    void runAction(topic, "open")
+                                  }
+                                  disabled={busyId === topic.id}
+                                >
+                                  {t("tfe.action.open")}
+                                </button>
+                              ) : null}
+                              {canRequestConfidentiality ? (
+                                <button
+                                  className="button button-small button-secondary"
+                                  type="button"
+                                  onClick={() =>
+                                    setConfidentialityTopic(topic)
+                                  }
+                                >
+                                  {t("tfe.action.confidentiality")}
+                                </button>
+                              ) : null}
+                            </>
+                          ) : null}
+                          {isOwner && topic.status === "OPEN" ? (
+                            <RowMenu
+                              label={t("common.moreActionsFor", {
+                                name: topic.title,
+                              })}
+                            >
+                              <button
+                                className="button button-small button-danger"
+                                type="button"
+                                onClick={() => setDraftTarget(topic)}
+                                disabled={busyId === topic.id}
+                              >
+                                {t("tfe.action.disable")}
+                              </button>
+                            </RowMenu>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </ResourceTable>
+            ) : null}
+            {offers.length > 0 ? (
+              <p className="panel-note-copy">
+                {t("tfe.topic.assignedHint")}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <div {...tabPanelProps("teacher-topics", "assigned")}>
+            <p className="panel-note-copy">{t("tfe.topic.assignedLede")}</p>
+            {!topicsQuery.isPending && assignedTopics.length === 0 ? (
+              <p className="empty-state">{t("tfe.topic.assignedEmpty")}</p>
+            ) : null}
+            {assignedTopics.length > 0 ? (
+              <ResourceTable
+                responsive
+                headers={[
+                  t("tfe.column.topic"),
+                  t("tfe.topic.assignedStudent"),
+                  t("tfe.topic.stage"),
+                  t("common.actions"),
+                ]}
+              >
+                {assignedTopics.map((topic) => {
+                  const thesis = topic.thesis;
+                  const owned =
+                    options?.current_teacher_id === topic.owner_teacher_id;
+                  return (
+                    <tr key={topic.id}>
+                      <td data-label={t("tfe.column.topic")}>
+                        <strong>{topic.title}</strong>
+                        <span className="cell-subtitle">
+                          {topic.degrees
+                            .map((degree) => degree.code)
+                            .join(" · ")}
+                        </span>
+                      </td>
+                      <td data-label={t("tfe.topic.assignedStudent")}>
+                        {thesis?.student_name ?? (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td data-label={t("tfe.topic.stage")}>
+                        {thesisStage(topic) ?? (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                      <td
+                        className="row-actions-cell"
+                        data-label={t("common.actions")}
+                      >
+                        <div className="row-actions">
+                          {thesis ? (
+                            <Link
+                              className="button button-small button-secondary"
+                              to={`/theses/${thesis.id}?from=assigned`}
+                            >
+                              {thesis.status === "CANCELLED"
+                                ? t("tfe.requests.viewRejectedThesis")
+                                : t("tfe.student.openThesis")}
+                            </Link>
+                          ) : null}
+                          {owned ? (
+                            <Link
+                              className="button button-small button-secondary"
+                              to={`/requests?topic=${topic.id}`}
+                            >
+                              {t("tfe.topic.requests")}
+                            </Link>
+                          ) : null}
+                          {owned &&
+                          (thesis?.status === "INSCRIBED" ||
+                            thesis?.status === "CANCELLED") ? (
+                            <button
+                              className="button button-small button-secondary"
+                              type="button"
+                              disabled={!options}
+                              onClick={() => reuse(topic)}
+                            >
+                              {t("tfe.topic.reuse")}
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </ResourceTable>
+            ) : null}
+          </div>
+        )}
+      </section>
+      {draft !== undefined && options ? (
+        <TopicFormDrawer
+          key={draft.kind === "edit" ? draft.topic.id : "new-topic"}
+          draft={draft}
+          options={options}
+          onClose={() => setDraft(undefined)}
+          onSaved={refresh}
+        />
+      ) : null}
+      {confidentialityTopic ? (
+        <ConfidentialityDrawer
+          topic={confidentialityTopic}
+          onClose={() => {
+            setConfidentialityTopic(null);
+          }}
+          onSaved={refresh}
+        />
+      ) : null}
+      {abstractTopic ? (
+        <AbstractDrawer
+          topic={abstractTopic}
+          onClose={() => setAbstractTopic(null)}
+        />
+      ) : null}
+      {draftTarget ? (
+        <ConfirmDialog
+          title={t("tfe.topic.confirmDraftTitle", {
+            title: draftTarget.title,
+          })}
+          description={
+            draftTarget.confidentiality?.status === "APPROVED"
+              ? `${t("tfe.topic.confirmDraftBody")} ${t("tfe.topic.confirmDraftConfidentiality")}`
+              : t("tfe.topic.confirmDraftBody")
+          }
+          confirmLabel={t("tfe.action.disable")}
+          busy={busyId === draftTarget.id}
+          onCancel={() => setDraftTarget(null)}
+          onConfirm={() => {
+            void runAction(draftTarget, "disable").finally(() =>
+              setDraftTarget(null),
+            );
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

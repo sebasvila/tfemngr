@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–C2 executed; D1 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D1 executed; D2 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -272,10 +272,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
 
 ### Phase D — Page decomposition
 
-7. **D1. Directory split.**
-   - Extract pure rules, filters, list table, create drawer, edit drawer and account-action dialog.
-   - Replace the global Escape/body-scroll effects with the Drawer primitive.
-   - Acceptance: no behaviour change; the existing Directory tests pass; new unit tests cover extracted rules.
+7. **D1. Directory split** — <mark class="revision">done in `cd7020d`.</mark>
+   - <mark class="revision">Extract pure rules, filters, list table, create/edit drawers and account dialogs into `pages/directory/`.</mark>
+   - <mark class="revision">Keep the page as the query and action-state orchestrator. Side drawers use the shared `Drawer`; the remaining centered dialogs keep the page-level scroll lock.</mark>
+   - Acceptance: no behaviour change; the existing Directory tests pass; new unit tests cover extracted rules. <mark class="revision">Done: 197 tests pass across 29 files, including the new directory-rule suite; `make check` is green.</mark>
 
 8. **D2. Topics split.**
    - Extract teacher/student views and the three drawers.

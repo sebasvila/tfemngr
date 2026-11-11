@@ -151,6 +151,17 @@ describe("teacher topic tabs", () => {
     );
   });
 
+  it("keeps neutral row actions distinct from the row hover", () => {
+    const css = readStyles();
+    expect(css).toMatch(/--control-hover: var\(--paper-2\);/);
+    expect(css).toMatch(
+      /\.button-secondary:hover \{[^}]*background: var\(--control-hover\);/,
+    );
+    expect(css).not.toMatch(
+      /\.button-secondary:hover \{[^}]*background: var\(--surface-2\)/,
+    );
+  });
+
   it("opens a teacher's offer abstract from the title", async () => {
     installTeacherTopics([{ ...topic, abstract: "Full abstract text." }]);
     renderTfe("/topics");

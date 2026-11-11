@@ -54,6 +54,8 @@
   --table-chip-height: 22px;
   --row-hover: #f8f2e5;
   --row-focus: #f1e5d1;
+  --control-hover: var(--paper-2);
+  --control-hover-border: var(--muted);
   --chip-line: #c9c0ae;
   font-family: var(--sans);
   color: var(--ink);

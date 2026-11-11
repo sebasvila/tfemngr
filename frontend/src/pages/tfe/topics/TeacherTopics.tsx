@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { api } from "../../../api/client";
@@ -20,12 +20,26 @@ import {
 import { useI18n } from "../../../i18n";
 import { formatSchoolDateTime } from "../../../i18n/format";
 import { ResourceTable } from "../../foundation/shared";
-import { AbstractDrawer } from "./AbstractDrawer";
-import { ConfidentialityDrawer } from "./ConfidentialityDrawer";
-import { TopicFormDrawer } from "./TopicFormDrawer";
+import { DrawerBoundary } from "./DrawerBoundary";
 import { TopicSupervisors } from "./TopicSupervisors";
 import type { TopicDraft } from "./topicForm";
 import type { Topic } from "./topicTypes";
+
+const AbstractDrawer = lazy(() =>
+  import("./AbstractDrawer").then((module) => ({
+    default: module.AbstractDrawer,
+  })),
+);
+const ConfidentialityDrawer = lazy(() =>
+  import("./ConfidentialityDrawer").then((module) => ({
+    default: module.ConfidentialityDrawer,
+  })),
+);
+const TopicFormDrawer = lazy(() =>
+  import("./TopicFormDrawer").then((module) => ({
+    default: module.TopicFormDrawer,
+  })),
+);
 
 export function TeacherTopics() {
   const { t, locale } = useI18n();
@@ -420,28 +434,34 @@ export function TeacherTopics() {
         )}
       </section>
       {draft !== undefined && options ? (
-        <TopicFormDrawer
-          key={draft.kind === "edit" ? draft.topic.id : "new-topic"}
-          draft={draft}
-          options={options}
-          onClose={() => setDraft(undefined)}
-          onSaved={refresh}
-        />
+        <DrawerBoundary>
+          <TopicFormDrawer
+            key={draft.kind === "edit" ? draft.topic.id : "new-topic"}
+            draft={draft}
+            options={options}
+            onClose={() => setDraft(undefined)}
+            onSaved={refresh}
+          />
+        </DrawerBoundary>
       ) : null}
       {confidentialityTopic ? (
-        <ConfidentialityDrawer
-          topic={confidentialityTopic}
-          onClose={() => {
-            setConfidentialityTopic(null);
-          }}
-          onSaved={refresh}
-        />
+        <DrawerBoundary>
+          <ConfidentialityDrawer
+            topic={confidentialityTopic}
+            onClose={() => {
+              setConfidentialityTopic(null);
+            }}
+            onSaved={refresh}
+          />
+        </DrawerBoundary>
       ) : null}
       {abstractTopic ? (
-        <AbstractDrawer
-          topic={abstractTopic}
-          onClose={() => setAbstractTopic(null)}
-        />
+        <DrawerBoundary>
+          <AbstractDrawer
+            topic={abstractTopic}
+            onClose={() => setAbstractTopic(null)}
+          />
+        </DrawerBoundary>
       ) : null}
       {draftTarget ? (
         <ConfirmDialog

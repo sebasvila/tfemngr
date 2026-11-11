@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 
 import { api, isStaleVersionError } from "../api/client";
 import { unwrap, unwrapVoid } from "../api/request";
@@ -10,8 +10,6 @@ import { useI18n } from "../i18n";
 import { ROLE_LABEL_KEYS } from "../i18n/roles";
 import { sortDirectoryPeople } from "./directoryOrder";
 import { DirectoryAccountDialogs } from "./directory/DirectoryAccountDialogs";
-import { DirectoryCreateDrawer } from "./directory/DirectoryCreateDrawer";
-import { DirectoryEditDrawer } from "./directory/DirectoryEditDrawer";
 import { DirectoryFilters } from "./directory/DirectoryFilters";
 import { DirectoryTable } from "./directory/DirectoryTable";
 import {
@@ -22,6 +20,18 @@ import {
   type DisabledReason,
   type PersonRelationship,
 } from "./directory/directoryRules";
+
+const DirectoryCreateDrawer = lazy(() =>
+  import("./directory/DirectoryCreateDrawer").then((module) => ({
+    default: module.DirectoryCreateDrawer,
+  })),
+);
+
+const DirectoryEditDrawer = lazy(() =>
+  import("./directory/DirectoryEditDrawer").then((module) => ({
+    default: module.DirectoryEditDrawer,
+  })),
+);
 
 export function DirectoryPage() {
   const { session } = useAuth();
@@ -453,39 +463,55 @@ export function DirectoryPage() {
       </div>
 
       {createOpen && canManage ? (
-        <DirectoryCreateDrawer
-          degrees={degrees}
-          areas={areas}
-          roleOptions={roleOptions}
-          busy={busy}
-          setBusy={setBusy}
-          error={error}
-          setError={setError}
-          setNotice={setNotice}
-          onClose={() => setCreateOpen(false)}
-          onCreated={handleCreated}
-        />
+        <Suspense
+          fallback={
+            <p className="loading-line" role="status">
+              {t("common.loading")}
+            </p>
+          }
+        >
+          <DirectoryCreateDrawer
+            degrees={degrees}
+            areas={areas}
+            roleOptions={roleOptions}
+            busy={busy}
+            setBusy={setBusy}
+            error={error}
+            setError={setError}
+            setNotice={setNotice}
+            onClose={() => setCreateOpen(false)}
+            onCreated={handleCreated}
+          />
+        </Suspense>
       ) : null}
 
       {editing ? (
-        <DirectoryEditDrawer
-          key={editing.id}
-          person={editing}
-          degrees={degrees}
-          areas={areas}
-          roleOptions={roleOptions}
-          roleLabel={roleLabel}
-          busy={busy}
-          setBusy={setBusy}
-          error={error}
-          setError={setError}
-          setNotice={setNotice}
-          onClose={() => setEditing(null)}
-          onSaved={handleEditSaved}
-          onProfileAdded={handleProfileAdded}
-          onStale={handleEditStale}
-          onRefresh={refresh}
-        />
+        <Suspense
+          fallback={
+            <p className="loading-line" role="status">
+              {t("common.loading")}
+            </p>
+          }
+        >
+          <DirectoryEditDrawer
+            key={editing.id}
+            person={editing}
+            degrees={degrees}
+            areas={areas}
+            roleOptions={roleOptions}
+            roleLabel={roleLabel}
+            busy={busy}
+            setBusy={setBusy}
+            error={error}
+            setError={setError}
+            setNotice={setNotice}
+            onClose={() => setEditing(null)}
+            onSaved={handleEditSaved}
+            onProfileAdded={handleProfileAdded}
+            onStale={handleEditStale}
+            onRefresh={refresh}
+          />
+        </Suspense>
       ) : null}
 
       <DirectoryAccountDialogs

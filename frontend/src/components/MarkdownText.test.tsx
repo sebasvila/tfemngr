@@ -5,7 +5,7 @@ import { MarkdownText } from "./MarkdownText";
 import { markdownExcerpt } from "./markdown";
 
 describe("MarkdownText", () => {
-  it("renders the restricted markdown subset safely", () => {
+  it("renders the restricted markdown subset safely", async () => {
     render(
       <MarkdownText
         source={
@@ -14,6 +14,7 @@ describe("MarkdownText", () => {
       />,
     );
 
+    await screen.findByText("bold");
     expect(screen.getByText("bold").tagName).toBe("STRONG");
     expect(screen.getByText("italic").tagName).toBe("EM");
     expect(screen.getByText("code").tagName).toBe("CODE");
@@ -29,13 +30,14 @@ describe("MarkdownText", () => {
     );
   });
 
-  it("drops raw HTML and unsafe links", () => {
+  it("drops raw HTML and unsafe links", async () => {
     render(
       <MarkdownText
         source={'<script>alert("x")</script>\n\n[Unsafe](javascript:alert(1))'}
       />,
     );
 
+    await screen.findByText("Unsafe");
     expect(screen.queryByText(/alert/)).not.toBeInTheDocument();
     expect(screen.getByText("Unsafe").closest("a")?.getAttribute("href")).not.toBe(
       "javascript:alert(1)",
@@ -49,9 +51,10 @@ describe("MarkdownText", () => {
     expect(container.querySelector(".katex-display")).toBeNull();
   });
 
-  it("leaves display math literal when only inline math is supported", () => {
+  it("leaves display math literal when only inline math is supported", async () => {
     const { container } = render(<MarkdownText source={"$$\nx^2\n$$"} />);
 
+    await waitFor(() => expect(container.textContent).toContain("$$"));
     expect(container.querySelector(".katex")).toBeNull();
   });
 

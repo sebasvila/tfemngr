@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, useState } from "react";
 import { Navigate } from "react-router-dom";
 
 import { api } from "../../../api/client";
@@ -17,7 +17,7 @@ import {
 } from "../../../features/tfe/queries";
 import { useI18n } from "../../../i18n";
 import { ResourceTable } from "../../foundation/shared";
-import { AbstractDrawer } from "./AbstractDrawer";
+import { DrawerBoundary } from "./DrawerBoundary";
 import {
   REQUEST_STATE_REASON,
   findActiveRequest,
@@ -25,6 +25,12 @@ import {
 } from "./requestState";
 import { TopicSupervisors } from "./TopicSupervisors";
 import type { Topic, TopicRequest } from "./topicTypes";
+
+const AbstractDrawer = lazy(() =>
+  import("./AbstractDrawer").then((module) => ({
+    default: module.AbstractDrawer,
+  })),
+);
 
 export function StudentTopics() {
   const { t } = useI18n();
@@ -201,10 +207,12 @@ export function StudentTopics() {
         ) : null}
       </section>
       {abstractTopic ? (
-        <AbstractDrawer
-          topic={abstractTopic}
-          onClose={() => setAbstractTopic(null)}
-        />
+        <DrawerBoundary>
+          <AbstractDrawer
+            topic={abstractTopic}
+            onClose={() => setAbstractTopic(null)}
+          />
+        </DrawerBoundary>
       ) : null}
       {requestTarget ? (
         <ConfirmDialog

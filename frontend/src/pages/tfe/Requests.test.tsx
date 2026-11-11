@@ -368,9 +368,10 @@ describe("TFE request workflows", () => {
     expect(await screen.findByText(/History of/)).toBeInTheDocument();
     expect(screen.getByText("Reliable systems")).toBeInTheDocument();
     expect(screen.queryByText("Assigned")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Back to assigned offers" }),
-    ).toHaveAttribute("href", "/topics?tab=assigned");
+    const back = screen.getByRole("link", { name: "Back to assigned offers" });
+    expect(back).toHaveAttribute("href", "/topics?tab=assigned");
+    expect(back).toHaveClass("button", "button-small", "button-secondary");
+    expect(back.closest(".panel-heading-actions")).not.toBeNull();
     expect(
       screen.queryByRole("link", { name: "Show the whole inbox" }),
     ).not.toBeInTheDocument();

@@ -382,12 +382,17 @@ export function RequestsPage() {
                   ? t("tfe.requests.teacherLede")
                   : t("tfe.requests.studentLede")}
             </p>
-            {historyMode ? (
-              <Link className="cell-subtitle" to="/topics?tab=assigned">
+          </div>
+          {historyMode ? (
+            <div className="panel-heading-actions">
+              <Link
+                className="button button-small button-secondary"
+                to="/topics?tab=assigned"
+              >
                 {t("tfe.requests.backAssigned")}
               </Link>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
         {error ? <ProblemAlert error={error} message={t("tfe.requests.actionFailed")} /> : null}
         {requestsQuery.isError ? <ProblemAlert error={requestsQuery.error} /> : null}

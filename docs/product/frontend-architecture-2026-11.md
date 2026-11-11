@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 executed; B1 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1 executed; C1 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -252,11 +252,11 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
 
 ### Phase B — Access and route manifest
 
-4. **B1. Route/navigation/access manifest.**
+4. **B1. Route/navigation/access manifest — done in `ba1f013` and `dae715d`.**
    - Define path, label key, roles, nav group and lazy component in one place.
    - Generate route guards, page titles and rail entries.
    - Fix the `SUPERUSER` confidentiality navigation mismatch.
-   - Acceptance: a role/path matrix test covers every nav entry; adding a route is one registration.
+   - Acceptance: a role/path matrix test covers every nav entry; adding a route is one registration. Done: route guards, page labels and rail access come from `routeMeta`; the superuser confidentiality link is fixed; 183 tests pass across 25 files.
 
 ### Phase C — Shared UI primitives
 

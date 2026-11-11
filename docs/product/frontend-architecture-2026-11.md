@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E4 executed; final audit next</mark>
+**Status:** <mark class="revision">A1–E4 execution complete; final audit found residual API-client and test-stub work</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -351,3 +351,27 @@ The refactor is complete when:
 - tests use shared factories and a mock server rather than 93 URL stubs;
 - the initial bundle has not regressed, and the performance document records the measured route-chunk changes;
 - `make check` remains green after every committed step.
+
+## 9. Final audit
+
+<div class="revision">
+
+### 9.1 Passed
+
+- Home, Layout, Requests, Topics and My thesis share the typed TFE query layer.
+- `routeMeta` drives route access, page titles and rail visibility.
+- All tablists use `Tabs`; all side drawers use `Drawer`. `ConfirmDialog` and the temporary-password dialog remain intentionally centered.
+- Directory, Topics and Layout are split into focused modules.
+- The initial graph is **532.5 kB raw / 157.6 kB gzip** (entry plus i18n and JSX runtime), below the implemented route-splitting baseline of 545.7 / 159.9 and well below the original 857.3 / 236.3. CSS is 60.36 / 11.70 kB.
+- The performance document records the deferred renderer and on-demand drawer measurements in §4.4.
+- Final `make check`: 211 frontend tests across 35 files and 139 backend tests pass, with lint, typecheck, API drift and builds green.
+
+### 9.2 Residual gaps
+
+- **Not met:** pages still contain 36 direct `api.*("/api/v1/...")` calls. They are typed and unwrapped, but endpoint strings have not moved into feature API modules.
+- **Not met:** seven auth/security checks still branch on `response.ok` or `!data` rather than using the shared unwrap path.
+- **Partially met:** shared fixtures and the mock router are in place, but 84 manual fetch handlers remain across the test suite. The “93 URL stubs” goal is not fully retired.
+- Active-locale loading was measured and deferred; both locales still load at startup.
+- The 390/1440 px visual checks for the later layout/CSS/error-boundary steps were not automated because the repository has no browser visual harness.
+
+</div>

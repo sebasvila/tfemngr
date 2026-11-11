@@ -54,7 +54,7 @@ export function MfaSetupPage() {
   if (step !== "done" && session.next_step !== "MFA_SETUP") {
     return (
       <Navigate
-        to={session.next_step ? nextStepPath(session.next_step, returnTo) : "/account/mfa"}
+        to={session.next_step ? nextStepPath(session.next_step, returnTo) : "/account"}
         replace
       />
     );

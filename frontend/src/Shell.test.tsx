@@ -164,11 +164,11 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       }
       const accountNav = screen.getByRole("navigation", { name: "Account" });
       expect(
-        within(accountNav).getByRole("link", { name: "Security" }),
-      ).toBeInTheDocument();
+        within(accountNav).getByRole("link", { name: "Account" }),
+      ).toHaveAttribute("href", "/account");
       expect(
-        within(accountNav).getByRole("link", { name: "Password" }),
-      ).toBeInTheDocument();
+        within(accountNav).queryByRole("link", { name: "Password" }),
+      ).not.toBeInTheDocument();
       if (role === "SUPERUSER") {
         expect(within(nav).getByRole("link", { name: "API reference" })).toBeInTheDocument();
       } else {
@@ -202,15 +202,12 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       }
 
       const accountNav = screen.getByRole("navigation", { name: "Account" });
-      const security = within(accountNav).getByRole("link", { name: "Security" });
-      const password = within(accountNav).getByRole("link", { name: "Password" });
-      expect(security).toHaveAttribute("href", "/account/mfa");
-      expect(password).toHaveAttribute("href", "/account/password");
-
-      const compact = document.querySelector(".app-shell")?.classList.contains("is-compact");
-      if (!compact) {
-        expect(within(accountNav).getByText("Account")).toBeInTheDocument();
-      }
+      expect(
+        within(accountNav).getByRole("link", { name: "Account" }),
+      ).toHaveAttribute("href", "/account");
+      expect(
+        within(accountNav).queryByRole("link", { name: "Password" }),
+      ).not.toBeInTheDocument();
     },
   );
 
@@ -221,6 +218,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     ["TEACHER", "/topics", "My topics"],
     ["TEACHER", "/theses-in-progress", "My theses"],
     ["TEACHER", "/overview", "TFE overview"],
+    ["TEACHER", "/account", "Account"],
     ["TEACHER", "/account/password", "Password"],
   ] as const)("titles %s %s from the rail label", async (role, path, title) => {
     vi.stubGlobal("fetch", installShellFetch(sessionFor(role)));

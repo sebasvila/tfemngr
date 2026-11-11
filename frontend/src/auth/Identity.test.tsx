@@ -244,7 +244,7 @@ describe("Identity screens", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the account security page unavailable until MFA setup is complete", async () => {
+  it("keeps the account page unavailable until MFA setup is complete", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -254,7 +254,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account/mfa");
+    renderPath("/account");
 
     expect(
       await screen.findByRole("heading", {
@@ -264,7 +264,28 @@ describe("Identity screens", () => {
     expect(screen.queryByRole("heading", { name: "E2E Clerk" })).not.toBeInTheDocument();
   });
 
-  it("shows enabled profiles and roles on the security page", async () => {
+  it("shows enabled profiles and roles on the account page", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const request = requestOf(input);
+        if (request.url.endsWith("/api/v1/auth/session")) return jsonResponse(session);
+        return jsonResponse({}, 404);
+      }),
+    );
+
+    renderPath("/account");
+
+    expect(await screen.findByRole("heading", { name: "Administrator" })).toBeInTheDocument();
+    expect(screen.getByText("admin@example.com")).toBeInTheDocument();
+    expect(screen.getAllByText("Administrator").length).toBeGreaterThan(0);
+    expect(screen.getByText("Enabled profiles")).toBeInTheDocument();
+    expect(screen.getByText("Enabled roles")).toBeInTheDocument();
+    expect(screen.getAllByText("Staff").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Superuser").length).toBeGreaterThan(0);
+  });
+
+  it("sends the old account MFA address to Account", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
@@ -276,13 +297,9 @@ describe("Identity screens", () => {
 
     renderPath("/account/mfa");
 
+    expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Administrator" })).toBeInTheDocument();
-    expect(screen.getByText("admin@example.com")).toBeInTheDocument();
-    expect(screen.getAllByText("Administrator").length).toBeGreaterThan(0);
-    expect(screen.getByText("Enabled profiles")).toBeInTheDocument();
-    expect(screen.getByText("Enabled roles")).toBeInTheDocument();
-    expect(screen.getAllByText("Staff").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Superuser").length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { name: "Password" })).toBeInTheDocument();
   });
 
   it("does not show MFA recovery when MFA is not used", async () => {
@@ -307,7 +324,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account/mfa");
+    renderPath("/account");
 
     expect(await screen.findByRole("heading", { name: "Teacher" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Password" })).toBeInTheDocument();
@@ -344,7 +361,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account/mfa");
+    renderPath("/account");
 
     expect(await screen.findByRole("heading", { name: "Student" })).toBeInTheDocument();
     expect(screen.getByText("Degree")).toBeInTheDocument();

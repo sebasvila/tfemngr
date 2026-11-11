@@ -38,15 +38,16 @@ const PAGE_LABELS: Record<string, TranslationKey> = {
   "/overview": "nav.tfeOverview",
   "/confidentiality": "nav.confidentiality",
   "/registrar": "nav.registrar",
+  "/account": "nav.account",
   "/account/password": "nav.password",
-  "/account/mfa": "nav.security",
+  "/account/mfa": "nav.account",
   "/my-thesis": "nav.myThesis",
 };
 
 function CompactNavIcon({
   name,
 }: {
-  name: "home" | "security" | "topics" | "thesis" | "requests" | "registrar" | "settings";
+  name: "home" | "account" | "topics" | "thesis" | "requests" | "registrar" | "settings";
 }) {
   if (name === "home") {
     return (
@@ -56,11 +57,11 @@ function CompactNavIcon({
       </svg>
     );
   }
-  if (name === "security") {
+  if (name === "account") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3 5 6v5c0 4.3 2.8 8.2 7 10 4.2-1.8 7-5.7 7-10V6z" />
-        <path d="m9 12 2 2 4-4" />
+        <circle cx="12" cy="8" r="3" />
+        <path d="M5 21c.7-3.2 3.1-5 7-5s6.3 1.8 7 5" />
       </svg>
     );
   }
@@ -508,28 +509,15 @@ export function Layout() {
           {session ? (
             <nav
               className={`sidebar-account${compact ? " compact" : ""}`}
-              aria-label={t("nav.accountGroup")}
+              aria-label={t("nav.account")}
             >
-              {!compact ? (
-                <p className="nav-group-label sidebar-account-label">
-                  {t("nav.accountGroup")}
-                </p>
-              ) : null}
               <NavLink
-                to="/account/mfa"
+                to="/account"
                 className={navLink}
-                title={compact ? t("nav.security") : undefined}
+                title={compact ? t("nav.account") : undefined}
               >
-                {compact ? <CompactNavIcon name="security" /> : null}
-                <span>{t("nav.security")}</span>
-              </NavLink>
-              <NavLink
-                to="/account/password"
-                className={navLink}
-                title={compact ? t("nav.password") : undefined}
-              >
-                {compact ? <CompactNavIcon name="security" /> : null}
-                <span>{t("nav.password")}</span>
+                {compact ? <CompactNavIcon name="account" /> : null}
+                <span>{t("nav.account")}</span>
               </NavLink>
             </nav>
           ) : null}

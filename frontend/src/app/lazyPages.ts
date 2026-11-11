@@ -1,7 +1,7 @@
 import { lazy } from "react";
 
-export const AccountMfaPage = lazy(() =>
-  import("../pages/AccountMfaPage").then((module) => ({ default: module.AccountMfaPage })),
+export const AccountPage = lazy(() =>
+  import("../pages/AccountPage").then((module) => ({ default: module.AccountPage })),
 );
 export const AccountPasswordPage = lazy(() =>
   import("../pages/AccountPasswordPage").then((module) => ({ default: module.AccountPasswordPage })),

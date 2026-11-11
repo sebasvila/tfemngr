@@ -12,7 +12,7 @@ const STATUS_KEYS: Record<UserRead["status"], TranslationKey> = {
   DISABLED: "userStatus.DISABLED",
 };
 
-export function AccountMfaPage() {
+export function AccountPage() {
   const { session } = useAuth();
   const { t, locale } = useI18n();
 

@@ -137,7 +137,7 @@ Rules:
 - Dark ink surface with light text.
 - <mark class="revision">Navigation rows are 32 px high at pointer widths and 44 px on touch. Keep the account separator pinned above the scrolling list so scrolled labels never paint over it.</mark>
 - Group labels in small uppercase text.
-- <mark class="revision">Rail groups run **Workspace**, **My TFE**, **Oversight**, **Administration sections**, then **Account**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. **Security** and **Password** sit in **Account / Compte** above the user card, never under Administration sections.</mark>
+- <mark class="revision">Rail groups run **Workspace**, **My TFE**, **Oversight**, then **Administration sections**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. A single **Account / Compte** link sits above the identity block, never under Administration sections. Do not add a separate Password link or an Account group label.</mark>
 - <mark class="revision">A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.</mark>
 - Active item uses a quiet highlight and a 2 px light-blue edge.
 - Page top bar: breadcrumb, current academic context, account avatar.
@@ -147,10 +147,11 @@ Rules:
 
 - <mark class="revision">Slim rail, 88 px, so 11 px labels fit without a horizontal scrollbar. Keep horizontal overflow hidden in the rail and account group.</mark>
 - Logo only at the top.
-- <mark class="revision">Primary entries: **Home**; **My thesis** once a thesis exists, otherwise **Topics catalogue** while the student may still request; **My requests**; and **Security** / **Password** in the account area.</mark>
+- <mark class="revision">Primary entries: **Home**; **My thesis** once a thesis exists, otherwise **Topics catalogue** while the student may still request; **My requests**; and one **Account** entry in the compact icon-and-label pattern.</mark>
 - Icon plus short label; the full label is available through `title`. Never break a word to make it fit.
 - No administrative groups, no “El meu espai” heading, no secondary card in the rail.
 - Account avatar at the bottom.
+- <mark class="revision">The Account page lives at `/account`; `/account/mfa` redirects there. Password change stays at `/account/password` and is reached from the password card, not from the rail.</mark>
 
 ### Mobile
 

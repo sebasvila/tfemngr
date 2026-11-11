@@ -13,7 +13,7 @@ import { LoginPage } from "../pages/LoginPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import {
-  AccountMfaPage,
+  AccountPage,
   AccountPasswordPage,
   ConfidentialityPage,
   DirectoryPage,
@@ -63,6 +63,16 @@ export const routes: RouteObject[] = [
         ),
       },
       {
+        path: "account",
+        element: (
+          <RequireSession>
+            <RequireCompleteSession>
+              <AccountPage />
+            </RequireCompleteSession>
+          </RequireSession>
+        ),
+      },
+      {
         path: "account/password",
         element: (
           <RequireSession>
@@ -75,7 +85,7 @@ export const routes: RouteObject[] = [
         element: (
           <RequireSession>
             <RequireCompleteSession>
-              <AccountMfaPage />
+              <Navigate to="/account" replace />
             </RequireCompleteSession>
           </RequireSession>
         ),

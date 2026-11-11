@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
+import { readStyles } from "../../test/styles";
+
 describe("responsive TFE layout", () => {
-  const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+  const css = readStyles();
 
   it("switches dense TFE tables to cards at the tablet breakpoint", () => {
     expect(css).toMatch(/@media \(min-width: 761px\) and \(max-width: 980px\)/);

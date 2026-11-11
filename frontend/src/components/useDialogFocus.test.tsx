@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { describe, expect, it } from "vitest";
 
+import { readStyles } from "../test/styles";
 import { useDialogFocus } from "./useDialogFocus";
 
 function DrawerHarness() {
@@ -53,13 +53,13 @@ describe("useDialogFocus", () => {
   });
 
   it("keeps interface text at or above 11 px", () => {
-    const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    const css = readStyles();
     expect(css).not.toMatch(/font-size: \.(?:5\d|6[0-7])\d*rem/);
     expect(css).toMatch(/@media \(max-width: 760px\)[\s\S]*font-size: 16px/);
   });
 
   it("uses one 3 px focus ring, with a light variant on the dark rail", () => {
-    const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    const css = readStyles();
     expect(css).toMatch(/--focus-ring: var\(--clay\)/);
     expect(css).toMatch(/outline: 3px solid var\(--focus-ring\)/);
     expect(css).toMatch(/outline-offset: 3px/);

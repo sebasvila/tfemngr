@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
+import { readStyles } from "./test/styles";
+
 describe("navigation rail layout", () => {
-  const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+  const css = readStyles();
 
   it("keeps the mobile menu trigger at the touch target", () => {
     expect(css).toMatch(/\.mobile-menu-button \{[^}]*width: 44px;[^}]*height: 44px;/);

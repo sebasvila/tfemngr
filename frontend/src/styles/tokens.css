@@ -1,0 +1,64 @@
+@layer tokens {
+:root {
+  color-scheme: light;
+  --ink: #13252c;
+  --ink-2: #213841;
+  --ink-3: #38515a;
+  --paper: #f2eee4;
+  --paper-2: #e8e2d5;
+  --surface: #fffdf8;
+  --surface-2: #f8f4ea;
+  --line: #d7d0c1;
+  --line-strong: #bdb5a3;
+  --muted: #647078;
+  --corporate: #0077c8;
+  --accent: #005a9c;
+  --accent-strong: #00446f;
+  --accent-soft: #dceefc;
+  --clay: #a44a2a;
+  --clay-soft: #f4e3da;
+  --focus-ring: var(--clay);
+  --ok: #2e6b4f;
+  --ok-bg: #e1efe7;
+  --error: #8b2f3d;
+  --error-bg: #f8e3e6;
+  --pending: #84621d;
+  --pending-bg: #f8eed8;
+  /* The guide names these roles; alias them to the single scale above. */
+  --amber: var(--pending);
+  --amber-soft: var(--pending-bg);
+  --ok-soft: var(--ok-bg);
+  --danger-soft: var(--error-bg);
+  --accent-dark: var(--accent-strong);
+  --panel: var(--surface);
+  --shadow: 0 18px 44px rgb(19 37 44 / 8%);
+  --soft-shadow: 0 8px 24px rgb(19 37 44 / 6%);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --type-table-primary: 14px;
+  --type-table-body: 13px;
+  --type-table-meta: 12px;
+  --type-table-header: 11px;
+  --type-table-chip: 12px;
+  --type-table-control: 12px;
+  --weight-body: 400;
+  --weight-label: 600;
+  --weight-strong: 700;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --pad-control-sm: 12px;
+  --pad-control-md: 16px;
+  --pad-chip: 8px;
+  --row-cell-pad-y: 10px;
+  --table-chip-height: 22px;
+  --row-hover: #f8f2e5;
+  --row-focus: #f1e5d1;
+  --chip-line: #c9c0ae;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+}

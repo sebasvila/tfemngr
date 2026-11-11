@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +7,7 @@ import { routes } from "../../app/routes";
 import { translate } from "../../i18n";
 import { makeSession, makeThesis, makeTopic, makeUser } from "../../test/fixtures";
 import { jsonResponse, requestOf } from "../../test/http";
+import { readStyles } from "../../test/styles";
 
 const student = makeUser({ role_grants: [] });
 
@@ -1955,7 +1954,7 @@ describe("teacher topic tabs", () => {
     const email = await screen.findByRole("link", { name: "co@example.com" });
     expect(email.parentElement).toHaveClass("cell-subtitle");
 
-    const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
+    const css = readStyles();
     expect(css).toMatch(
       /a \{[^}]*text-decoration: underline;[^}]*\}/,
     );

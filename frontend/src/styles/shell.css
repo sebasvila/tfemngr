@@ -1,0 +1,258 @@
+@layer shell {
+.brand-name,
+.brand-subtitle {
+  margin: 0;
+}
+
+.header-account {
+  font-weight: 650;
+}
+
+.locale-error {
+  font-weight: 600;
+  white-space: normal;
+}
+
+/* Shell ------------------------------------------------------------------ */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.app-shell.is-compact { grid-template-columns: 88px minmax(0, 1fr); }
+
+.public-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.public-header {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 66px;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--line);
+  background: rgb(255 253 248 / 88%);
+  backdrop-filter: blur(12px);
+}
+
+.public-main {
+  flex: 1;
+  width: min(100% - 48px, 1240px);
+  margin: 0 auto;
+  padding: 34px 0 52px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand:hover { color: var(--ink); }
+.upc-logo { display: block; flex: none; width: 34px; height: 34px; object-fit: contain; }
+.brand > span { display: grid; gap: 1px; }
+.brand-name { display: block; font-size: .87rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+.brand-subtitle { display: block; color: var(--muted); font-size: .6875rem; font-weight: 650; letter-spacing: .06em; line-height: 1.2; text-transform: uppercase; }
+
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: .78rem;
+  white-space: nowrap;
+}
+
+.mobile-menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.1rem;
+}
+
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding: 18px 12px 14px;
+  background: var(--ink);
+  color: var(--surface);
+  --focus-ring: var(--paper);
+}
+
+.app-sidebar.compact { padding: 16px 8px 14px; align-items: center; }
+
+.sidebar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 0 8px 26px; }
+.app-sidebar .brand { color: var(--surface); }
+.app-sidebar .brand:hover { color: var(--surface); }
+.app-sidebar .brand > span { display: grid; gap: 2px; }
+.app-sidebar .brand-name { color: var(--surface); font-size: .83rem; }
+.app-sidebar .brand-subtitle { color: #9fb3b8; font-size: .6875rem; }
+.app-sidebar.compact .sidebar-head { width: 100%; justify-content: center; padding: 0 0 22px; }
+.app-sidebar.compact .upc-logo { width: 34px; height: 34px; }
+
+.sidebar-close {
+  display: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgb(255 253 248 / 18%);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--surface);
+  font-size: 1.15rem;
+}
+
+.app-nav {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Keep the focus ring inside the scroll area without letting scrolled
+     content paint over the account separator. */
+  margin: 0;
+  padding: 3px;
+}
+.nav-group-label {
+  margin: 14px 9px 4px;
+  color: #91a7aa;
+  font-size: .6875rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.nav-group-label:first-child { margin-top: 0; }
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 4px;
+  color: #c7d3d2;
+  font-size: .76rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.nav-link:hover { background: rgb(255 253 248 / 8%); color: var(--surface); }
+.nav-link.is-active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+.nav-api-link { margin-top: 18px; border-top: 1px solid rgb(255 253 248 / 12%); border-radius: 0; padding-top: 14px; }
+
+.app-nav.compact { justify-items: stretch; gap: 6px; }
+.app-nav.compact .nav-link { flex-direction: column; justify-content: center; gap: 4px; min-height: 54px; padding: 8px 2px; font-size: .6875rem; line-height: 1.15; text-align: center; }
+.app-nav.compact .nav-link > span:last-child { overflow-wrap: normal; }
+.app-nav.compact svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.app-nav.compact .nav-api-link { margin-top: 10px; border-top: 0; padding-top: 8px; }
+
+.sidebar-bottom { position: relative; z-index: 1; display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; margin-top: auto; padding: 14px 8px 0; border-top: 1px solid rgb(255 253 248 / 12%); background: var(--ink); }
+.sidebar-account { display: grid; gap: 3px; width: 100%; padding-bottom: 7px; border-bottom: 1px solid rgb(255 253 248 / 12%); overflow-x: hidden; }
+.sidebar-account.compact { gap: 6px; }
+.sidebar-account.compact .nav-link { flex-direction: column; justify-content: center; gap: 4px; min-height: 44px; padding: 8px 2px; font-size: .6875rem; line-height: 1.15; text-align: center; }
+.sidebar-account.compact svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar-user { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
+.sidebar-user > span:last-child { display: grid; min-width: 0; gap: 2px; }
+.sidebar-user strong { overflow: hidden; color: var(--surface); font-size: .75rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-user small { overflow: hidden; color: #9fb3b8; font-size: .6875rem; text-overflow: ellipsis; white-space: nowrap; }
+.avatar, .topbar-avatar { display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .6rem; font-weight: 800; }
+.avatar { width: 28px; height: 28px; }
+.topbar-avatar { width: 28px; height: 28px; }
+.sidebar-signout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 30px;
+  min-height: 32px;
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #aebfbe;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 700;
+}
+.sidebar-signout:hover { border-color: rgb(255 253 248 / 16%); color: var(--surface); }
+.app-sidebar.compact .sidebar-bottom { align-items: center; padding: 14px 0 0; }
+.app-sidebar.compact .sidebar-signout { width: 28px; min-height: 28px; }
+
+.app-main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 0 30px;
+  border-top: 2px solid var(--corporate);
+  border-bottom: 1px solid var(--line);
+  background: rgb(255 253 248 / 88%);
+  backdrop-filter: blur(12px);
+}
+.topbar-leading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.breadcrumb { display: flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.breadcrumb i { font-style: normal; color: var(--line-strong); }
+.breadcrumb strong { color: var(--ink); font-weight: 700; }
+.topbar-title { margin: 0; font-family: var(--serif); font-size: 1.05rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.1; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.mobile-brand { display: none; align-items: center; gap: 7px; color: var(--ink); font-size: .77rem; font-weight: 800; text-decoration: none; }
+.mobile-brand:hover { color: var(--ink); }
+.mobile-brand .upc-logo { width: 28px; height: 28px; }
+
+.main-content {
+  flex: 1;
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 24px 32px 46px;
+}
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 16px 32px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .75rem;
+}
+.site-footer p { margin: 0; }
+.header-error { width: min(100% - 64px, 1240px); margin: 0 auto; padding: .7rem 0; color: var(--error); font-size: .78rem; }
+.nav-overlay { display: none; }
+.skip-link { z-index: 100; }
+}

@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3, B1 and C1 executed; C2 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–C2 executed; D1 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -265,11 +265,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
    - <mark class="revision">Migrate TopicForm, Confidentiality, Abstract, Registrar, Directory create/edit and CrudPanel. Keep `ConfirmDialog` and the temporary-password dialog as centered dialogs.</mark>
    - Acceptance: keyboard/focus tests pass; body scroll is restored after every close. <mark class="revision">Done: 186 tests pass across 26 files, including focus, Escape, scroll restoration, footer submission and `beforeForm` placement.</mark>
 
-6. **C2. Tabs and feedback primitives.**
-   - Add a shared Tabs component with standard ARIA and keyboard behaviour.
-   - Add a shared `ActionFeedback` for busy/error/success and notices.
-   - Migrate teacher tabs, Directory tabs, My thesis tabs and Overview tabs.
-   - Acceptance: each tablist has `aria-controls`, one tab stop and arrow/Home/End tests.
+6. **C2. Tabs and feedback primitives** — <mark class="revision">done in `3fb71b4`.</mark>
+   - <mark class="revision">Add a shared `Tabs` with `aria-controls`, one roving tab stop, arrows and Home/End; migrate teacher, workspace switcher, Directory, My thesis and Overview tabs.</mark>
+   - <mark class="revision">Add a shared `ActionFeedback` for busy/error/success and notices, and use it on the migrated pages.</mark>
+   - Acceptance: each tablist has `aria-controls`, one tab stop and arrow/Home/End tests. <mark class="revision">Done: 191 tests pass across 28 files, including ARIA, wrap-around, Home/End and feedback-state coverage.</mark>
 
 ### Phase D — Page decomposition
 

@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Phase 1 route splitting, phase 2 asset caching and HTTP/2 implemented; vendor chunk groups deferred</mark>
+**Status:** <mark class="revision">Phase 1 route splitting, phase 2 asset caching and HTTP/2 implemented; vendor chunk groups evaluated but not yet implemented</mark>
 **Scope:** The production JavaScript entry bundle, route chunks and the timing of page-module loading
 **Related:** `docs/product/ui-review-2026-11.md`, `frontend/src/app/routes.tsx`, `frontend/src/components/Layout.tsx`, `frontend/vite.config.ts`, `deploy/nginx.conf`
 
@@ -203,14 +203,41 @@ vendor-chunk decision. The delivery smoke opens a TLS socket with both ALPN
 protocols and asserts that nginx selects `h2`; the nginx security test asserts
 that `http2 on;` stays in the configuration.</mark>
 
-## 9. Deferred work
+## 9. Vendor chunking evaluation
+
+<mark class="revision">With HTTP/2 enabled, the request-count penalty of vendor
+splitting is small. The measured variants are:</mark>
+
+| Variant | Initial gzip | App entry gzip | Initial requests | Largest chunk |
+|---|---:|---:|---:|---:|
+| Current | 159.9 kB | 116.4 kB | 3 | 385.5 kB |
+| React only | 160.0 kB | 52.0 kB | 4 | 218.8 kB |
+| React + router + query, automatic translations | 161.5 kB | 15.8 kB | 6 | 218.8 kB |
+| React + router + query + explicit translations | 161.2 kB | 15.8 kB | 7 | 218.8 kB |
+| Single initial-vendor chunk + translations | 160.3 kB | 15.8 kB | 5 | 334.0 kB |
+
+All variants have effectively the same first-load transfer. Vendor splitting is
+therefore a deploy-time cache optimisation: an app-only deployment re-downloads
+the 15.8 kB entry instead of 116.4 kB, saving about 100 kB gzip while the stable
+vendor chunks remain cached.
+
+<mark class="revision">The recommended shape is **React + router + query groups,
+leaving translations in the automatic i18n chunk**. It has six initial requests,
+which HTTP/2 multiplexes comfortably, keeps the largest chunk at 218.8 kB, and
+avoids the awkward extra translation chunk produced by an explicit i18n group.
+The single-vendor variant has one fewer request but makes every dependency
+update invalidate the whole 334 kB vendor chunk.</mark>
+
+<mark class="revision">This evaluation does not change the current build. The
+vendor groups remain deferred until the next performance change.</mark>
+
+## 10. Deferred work
 
 The following work is deliberately outside this change:
 
-- **Vendor chunk groups.** Splitting React and the translation resources into
-  stable vendor chunks would bring the entry to about 163 kB, but it does not
-  reduce first-load bytes. It improves caching and keeps chunks below the warning
-  threshold. It adds initial requests and needs its own measurement.
+- **Vendor chunk groups.** The evaluated React / router / query split is
+  recommended in §9 and still needs its own implementation and production
+  measurement.
 - **Caddy parity.** The alternative proxy configuration still needs the same
   cache policy if it remains supported.
 - **Locale-specific translation chunks.** Loading only the active locale could

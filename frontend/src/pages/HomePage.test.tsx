@@ -1,57 +1,44 @@
-import { render, screen } from "@testing-library/react";
-import { createMemoryRouter } from "react-router-dom";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import App from "../App";
-import { routes } from "../app/routes";
+import type { Role } from "../auth/session";
+import { appRoutes, listRoute } from "../test/api";
+import { makeSession, makeUser } from "../test/fixtures";
+import {
+  installFetchMock,
+  jsonResponse,
+  requestOf,
+  route,
+  type MockRoute,
+} from "../test/http";
+import { renderRoute } from "../test/renderRoute";
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+function sessionFor(roles: Role[], firstName = "Marc", personId = "person-marc") {
+  return makeSession(
+    makeUser({
+      id: `user-${personId}`,
+      person_id: personId,
+      login_id: personId,
+      first_name: firstName,
+      last_name: "Test",
+      display_name: `${firstName} Test`,
+      email: `${personId}@example.com`,
+      roles,
+    }),
+  );
 }
 
-function requestOf(input: RequestInfo | URL, init?: RequestInit): Request {
-  return input instanceof Request ? input : new Request(String(input), init);
-}
-
-function userFor(roles: string[], firstName: string, personId: string) {
-  return {
-    id: `user-${personId}`,
-    person_id: personId,
-    login_id: personId,
-    first_name: firstName,
-    last_name: "Test",
-    display_name: `${firstName} Test`,
-    email: `${personId}@example.com`,
-    id_card_number: null,
-    registrar_user_id: null,
-    locale: "en",
-    status: "ACTIVE",
-    roles,
-    role_grants: roles.map((role) => ({ role, degree_ids: [] })),
-    version: 1,
-    person_version: 1,
-    must_change_password: false,
-    mfa_enabled: false,
-    mfa_required: false,
-    disabled_reason: null,
-    disabled_at: null,
-    access_expires_at: null,
-    last_login_at: null,
-    created_at: "2026-10-25T19:00:00Z",
-    updated_at: "2026-10-25T19:00:00Z",
-  };
-}
-
-function sessionFor(roles: string[], firstName = "Marc", personId = "person-marc") {
-  return {
-    user: userFor(roles, firstName, personId),
-    next_step: null,
-    csrf_token: "csrf-token",
-    expires_at: "2026-10-26T08:00:00Z",
-  };
+function installHome(session: unknown, extraRoutes: MockRoute[] = []) {
+  return installFetchMock(
+    appRoutes(session, [
+      ...extraRoutes,
+      listRoute("/api/v1/topic-requests"),
+      listRoute("/api/v1/topics"),
+      listRoute("/api/v1/confidentiality-requests"),
+      listRoute("/api/v1/registrar/tasks"),
+      listRoute("/api/v1/tfe-overview/theses"),
+    ]),
+  );
 }
 
 const thesis = {
@@ -128,11 +115,6 @@ const pendingRequest = {
   thesis_id: null,
 };
 
-function renderHome() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/"] });
-  return render(<App router={router} />);
-}
-
 describe("action-first home", () => {
   beforeEach(() => {
     window.localStorage.setItem("tfemngr.locale", "en");
@@ -146,25 +128,20 @@ describe("action-first home", () => {
   });
 
   it("shows the student agreement as the primary action", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") return jsonResponse(sessionFor(["STUDENT"]));
-      if (url.pathname === "/api/v1/topic-requests") {
-        expect(url.searchParams.get("workspace")).toBe("STUDENT");
+    installHome(sessionFor(["STUDENT"]), [
+      route("GET", "/api/v1/topic-requests", (request) => {
+        expect(new URL(request.url).searchParams.get("workspace")).toBe("STUDENT");
         return jsonResponse({
           items: [acceptedRequest],
           total: 1,
           limit: 100,
           offset: 0,
         });
-      }
-      if (url.pathname === "/api/v1/theses/thesis-1") return jsonResponse(thesis);
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+      }),
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByText("Hello, Marc")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Awaiting your action" })).toBeInTheDocument();
@@ -177,33 +154,28 @@ describe("action-first home", () => {
   });
 
   it("shows a pending inscription as context rather than an action", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") return jsonResponse(sessionFor(["STUDENT"]));
-      if (url.pathname === "/api/v1/topic-requests") {
-        return jsonResponse({
+    installHome(sessionFor(["STUDENT"]), [
+      route("GET", "/api/v1/topic-requests", () =>
+        jsonResponse({
           items: [acceptedRequest],
           total: 1,
           limit: 100,
           offset: 0,
-        });
-      }
-      if (url.pathname === "/api/v1/theses/thesis-1") {
-        return jsonResponse({
+        }),
+      ),
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse({
           ...thesis,
           status: "PENDING_REGISTRAR_INSCRIPTION",
           agreement: {
             ...thesis.agreement,
             student_accepted_at: "2026-11-04T17:00:00Z",
           },
-        });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+        }),
+      ),
+    ]);
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByRole("heading", { name: "Pending inscription" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View thesis" })).toHaveAttribute(
@@ -215,12 +187,9 @@ describe("action-first home", () => {
   });
 
   it("links a rejected inscription to the cancelled thesis", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") return jsonResponse(sessionFor(["STUDENT"]));
-      if (url.pathname === "/api/v1/topic-requests") {
-        return jsonResponse({
+    installHome(sessionFor(["STUDENT"]), [
+      route("GET", "/api/v1/topic-requests", () =>
+        jsonResponse({
           items: [
             {
               ...pendingRequest,
@@ -231,10 +200,10 @@ describe("action-first home", () => {
           total: 1,
           limit: 100,
           offset: 0,
-        });
-      }
-      if (url.pathname === "/api/v1/theses/thesis-1") {
-        return jsonResponse({
+        }),
+      ),
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse({
           ...thesis,
           status: "CANCELLED",
           registrar_rejection: {
@@ -243,13 +212,11 @@ describe("action-first home", () => {
             external_reference: "REG-REJECT-1",
             rejected_at: "2026-11-04T18:00:00Z",
           },
-        });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+        }),
+      ),
+    ]);
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByRole("heading", { name: "Inscription rejected" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View thesis" })).toHaveAttribute(
@@ -260,18 +227,9 @@ describe("action-first home", () => {
   });
 
   it("guides a student without a thesis to the published catalogue", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") return jsonResponse(sessionFor(["STUDENT"]));
-      if (url.pathname === "/api/v1/topic-requests") {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    installHome(sessionFor(["STUDENT"]));
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByRole("heading", { name: "Find your topic" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Explore published topics" })).toHaveAttribute(
@@ -286,23 +244,18 @@ describe("action-first home", () => {
       student_name: "Laia Ferrer",
       degree_code: "MINF",
     };
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor(["TEACHER", "VICEDEAN"], "Jordi", "person-jordi"));
-      }
-      if (url.pathname === "/api/v1/topic-requests") {
-        expect(url.searchParams.get("workspace")).toBe("TEACHER");
+    installHome(sessionFor(["TEACHER", "VICEDEAN"], "Jordi", "person-jordi"), [
+      route("GET", "/api/v1/topic-requests", (request) => {
+        expect(new URL(request.url).searchParams.get("workspace")).toBe("TEACHER");
         return jsonResponse({
           items: [pendingTeacherRequest, acceptedRequest],
           total: 2,
           limit: 100,
           offset: 0,
         });
-      }
-      if (url.pathname === "/api/v1/topics") {
-        return jsonResponse({
+      }),
+      route("GET", "/api/v1/topics", () =>
+        jsonResponse({
           items: [
             { ...thesis, id: "topic-open", status: "OPEN" },
             { ...thesis, id: "topic-draft", status: "DRAFT" },
@@ -310,13 +263,10 @@ describe("action-first home", () => {
           total: 2,
           limit: 100,
           offset: 0,
-        });
-      }
-      if (url.pathname === "/api/v1/tfe-overview/theses") {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      if (url.pathname === "/api/v1/confidentiality-requests") {
-        return jsonResponse({
+        }),
+      ),
+      route("GET", "/api/v1/confidentiality-requests", () =>
+        jsonResponse({
           items: [
             {
               id: "confidentiality-1",
@@ -337,13 +287,11 @@ describe("action-first home", () => {
           total: 1,
           limit: 100,
           offset: 0,
-        });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+        }),
+      ),
+    ]);
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByText("Hello, Jordi")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Awaiting your action" })).toBeInTheDocument();
@@ -376,31 +324,45 @@ describe("action-first home", () => {
       embargo_months: null,
       updated_at: "2026-11-04T09:00:00Z",
     };
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor(["TEACHER"], "Jordi", "person-jordi"));
-      }
-      if (url.pathname === "/api/v1/topic-requests") {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      if (url.pathname === "/api/v1/topics") {
-        return jsonResponse({
+    installHome(sessionFor(["TEACHER"], "Jordi", "person-jordi"), [
+      route("GET", "/api/v1/topics", () =>
+        jsonResponse({
           items: [{ ...thesis, id: "topic-open", status: "OPEN" }],
           total: 1,
           limit: 100,
           offset: 0,
-        });
-      }
-      if (url.pathname === "/api/v1/tfe-overview/theses") {
-        return jsonResponse({ items: [thesis], total: 1, limit: 100, offset: 0 });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+        }),
+      ),
+      route("GET", "/api/v1/tfe-overview/theses", () =>
+        jsonResponse({
+          items: [
+            {
+              id: "thesis-1",
+              title: "Sistemes fiables",
+              student_name: "Ada Student",
+              student_email: "ada@example.com",
+              degree_codes: ["GINF"],
+              status: "DRAFT",
+              modality: "A",
+              your_role: "ADVISOR",
+              student_accepted_at: null,
+              approver_accepted_at: "2026-11-04T09:00:00Z",
+              supervisors: [],
+              registrar_reference: null,
+              registrar_confirmed_at: null,
+              confidentiality_status: null,
+              embargo_months: null,
+              updated_at: "2026-11-04T09:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        }),
+      ),
+    ]);
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByText("Hello, Jordi")).toBeInTheDocument();
     expect(screen.queryByText("Agreement awaiting your acceptance")).not.toBeInTheDocument();
@@ -412,80 +374,66 @@ describe("action-first home", () => {
       id: `request-${index + 1}`,
       topic_title: `Pending topic ${index + 1}`,
     }));
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor(["TEACHER"], "Jordi", "person-jordi"));
-      }
-      if (url.pathname === "/api/v1/topic-requests") {
-        return jsonResponse({
+    installHome(sessionFor(["TEACHER"], "Jordi", "person-jordi"), [
+      route("GET", "/api/v1/topic-requests", () =>
+        jsonResponse({
           items: requests,
           total: requests.length,
           limit: 100,
           offset: 0,
-        });
-      }
-      if (url.pathname === "/api/v1/topics") {
-        return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+        }),
+      ),
+    ]);
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByText("+1 more action")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Review request" })).toHaveLength(3);
   });
 
   it("shows pending registrar work without runtime status", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor(["CLERK_PLAIN"], "Clara", "person-clara"));
-      }
-      if (url.pathname === "/api/v1/registrar/tasks") {
-        expect(url.searchParams.get("status")).toBe("PENDING");
-        return jsonResponse({
-          items: [
-            {
-              id: "task-1",
-              thesis_id: "thesis-1",
-              task_type: "THESIS_INSCRIPTION",
-              status: "PENDING",
-              title: "Proves en IA",
-              student_name: "Marc Test",
-              student_registrar_user_id: "REG-1",
-              degree_codes: ["MINF"],
-              modality: "A",
-              credits: 18,
-              approver_name: "Jordi Serra",
-              confidentiality_status: null,
-              academic_year_id: "year-1",
-              academic_year_code: "2026-2027",
-              external_reference: null,
-              rejection_reason: null,
-              notes: null,
-              completed_by_user_id: null,
-              completed_at: null,
-              thesis_status: "PENDING_REGISTRAR_INSCRIPTION",
-              created_at: "2026-11-04T15:00:00Z",
-              updated_at: "2026-11-04T15:00:00Z",
-              version: 1,
-            },
-          ],
-          total: 1,
-          limit: 100,
-          offset: 0,
-        });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = installHome(
+      sessionFor(["CLERK_PLAIN"], "Clara", "person-clara"),
+      [
+        route("GET", "/api/v1/registrar/tasks", (request) => {
+          expect(new URL(request.url).searchParams.get("status")).toBe("PENDING");
+          return jsonResponse({
+            items: [
+              {
+                id: "task-1",
+                thesis_id: "thesis-1",
+                task_type: "THESIS_INSCRIPTION",
+                status: "PENDING",
+                title: "Proves en IA",
+                student_name: "Marc Test",
+                student_registrar_user_id: "REG-1",
+                degree_codes: ["MINF"],
+                modality: "A",
+                credits: 18,
+                approver_name: "Jordi Serra",
+                confidentiality_status: null,
+                academic_year_id: "year-1",
+                academic_year_code: "2026-2027",
+                external_reference: null,
+                rejection_reason: null,
+                notes: null,
+                completed_by_user_id: null,
+                completed_at: null,
+                thesis_status: "PENDING_REGISTRAR_INSCRIPTION",
+                created_at: "2026-11-04T15:00:00Z",
+                updated_at: "2026-11-04T15:00:00Z",
+                version: 1,
+              },
+            ],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          });
+        }),
+      ],
+    );
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByRole("link", { name: "Record outcome" })).toHaveAttribute(
       "href",
@@ -499,26 +447,17 @@ describe("action-first home", () => {
   });
 
   it("does not offer a correction action for rejected registrar tasks", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor(["CLERK_ADMIN"], "Cora", "person-cora"));
-      }
-      if (url.pathname === "/api/v1/registrar/tasks") {
-        expect(url.searchParams.get("status")).not.toBe("FAILED");
-        return jsonResponse({
-          items: [],
-          total: 0,
-          limit: 100,
-          offset: 0,
-        });
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = installHome(
+      sessionFor(["CLERK_ADMIN"], "Cora", "person-cora"),
+      [
+        route("GET", "/api/v1/registrar/tasks", (request) => {
+          expect(new URL(request.url).searchParams.get("status")).not.toBe("FAILED");
+          return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
+        }),
+      ],
+    );
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByRole("heading", { name: "All caught up" })).toBeInTheDocument();
     expect(screen.queryByText("Correction pending")).not.toBeInTheDocument();
@@ -535,17 +474,9 @@ describe("action-first home", () => {
   });
 
   it("leaves runtime status as a secondary link for superusers", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = requestOf(input, init);
-      const url = new URL(request.url);
-      if (url.pathname === "/api/v1/auth/session") {
-        return jsonResponse(sessionFor(["SUPERUSER"], "Admin", "person-admin"));
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    installHome(sessionFor(["SUPERUSER"], "Admin", "person-admin"));
 
-    renderHome();
+    renderRoute("/");
 
     expect(await screen.findByRole("heading", { name: "All caught up" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View status" })).toHaveAttribute(

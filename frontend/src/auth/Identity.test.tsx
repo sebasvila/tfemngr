@@ -2,19 +2,16 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeSession, makeUser } from "../test/fixtures";
-import { jsonResponse, requestOf } from "../test/http";
+import { appRoutes, listRoute, unauthorizedProblem } from "../test/api";
+import {
+  installFetchMock,
+  jsonResponse,
+  route,
+  type MockRoute,
+} from "../test/http";
 import { renderRoute } from "../test/renderRoute";
 
-const unauthorized = {
-  type: "urn:tfemngr:problem:not-authenticated",
-  title: "Unauthorized",
-  status: 401,
-  detail: "Sign in to continue.",
-  instance: "/api/v1/auth/session",
-  code: "NOT_AUTHENTICATED",
-  trace_id: "trace-auth-1",
-  errors: [],
-};
+const unauthorized = unauthorizedProblem;
 
 const adminUser = makeUser({
   id: "user-admin",
@@ -77,6 +74,21 @@ const roles = {
   ],
 };
 
+function installDirectory(
+  people: unknown[],
+  extraRoutes: MockRoute[] = [],
+) {
+  return installFetchMock(
+    appRoutes(session, [
+      ...extraRoutes,
+      listRoute("/api/v1/admin/people", people, 25),
+      route("GET", "/api/v1/admin/roles", () => jsonResponse(roles)),
+      listRoute("/api/v1/degrees", [], 25),
+      listRoute("/api/v1/knowledge-areas", [], 25),
+    ]),
+  );
+}
+
 describe("Identity screens", () => {
   beforeEach(() => {
     window.localStorage.setItem("tfemngr.locale", "en");
@@ -90,22 +102,18 @@ describe("Identity screens", () => {
   });
 
   it("signs in and sends the account to the required password step", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const request = requestOf(input);
-      if (request.url.endsWith("/api/v1/auth/session")) {
-        return jsonResponse(unauthorized, 401);
-      }
-      if (request.url.endsWith("/api/v1/auth/login")) {
-        const body = await request.clone().json();
-        expect(body).toEqual({
-          login_id: "admin",
-          password: "Initial-Horse-Battery-9",
-        });
-        return jsonResponse(nextStepSession);
-      }
-      return jsonResponse({}, 404);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    installFetchMock(
+      appRoutes(null, [
+        route("POST", "/api/v1/auth/login", async (request) => {
+          const body = await request.clone().json();
+          expect(body).toEqual({
+            login_id: "admin",
+            password: "Initial-Horse-Battery-9",
+          });
+          return jsonResponse(nextStepSession);
+        }),
+      ]),
+    );
 
     renderRoute("/login");
 
@@ -125,38 +133,31 @@ describe("Identity screens", () => {
 
   it("sends required MFA setup to a dedicated three-step flow", async () => {
     let enabledCode = "";
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(unauthorized, 401);
-        if (pathname === "/api/v1/auth/login") return jsonResponse(mfaSetupSession);
-        if (pathname === "/api/v1/auth/mfa/setup") {
-          return jsonResponse({
+    installFetchMock(
+      appRoutes(null, [
+        route("POST", "/api/v1/auth/login", () => jsonResponse(mfaSetupSession)),
+        route("POST", "/api/v1/auth/mfa/setup", () =>
+          jsonResponse({
             secret: "JBSWY3DPEHPK3PXP",
-            otpauth_uri: "otpauth://totp/OficinaTFE:clerk.e2e?secret=JBSWY3DPEHPK3PXP",
-          });
-        }
-        if (pathname === "/api/v1/auth/mfa/enable") {
+            otpauth_uri:
+              "otpauth://totp/OficinaTFE:clerk.e2e?secret=JBSWY3DPEHPK3PXP",
+          }),
+        ),
+        route("POST", "/api/v1/auth/mfa/enable", async (request) => {
           enabledCode = ((await request.clone().json()) as { code: string }).code;
           return jsonResponse({
             ...session,
             user: { ...mfaSetupUser, mfa_enabled: true },
             next_step: null,
           });
-        }
-        if (
-          pathname === "/api/v1/topic-requests" ||
-          pathname === "/api/v1/topics" ||
-          pathname === "/api/v1/confidentiality-requests" ||
-          pathname === "/api/v1/registrar/tasks"
-        ) {
-          return jsonResponse({ items: [], total: 0, limit: 100, offset: 0 });
-        }
-        return jsonResponse({}, 404);
-      }),
+        }),
+        listRoute("/api/v1/topic-requests"),
+        listRoute("/api/v1/topics"),
+        listRoute("/api/v1/confidentiality-requests"),
+        listRoute("/api/v1/registrar/tasks"),
+      ]),
     );
+
 
     renderRoute("/login");
 
@@ -211,14 +212,8 @@ describe("Identity screens", () => {
   });
 
   it("keeps the account page unavailable until MFA setup is complete", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        if (request.url.endsWith("/api/v1/auth/session")) return jsonResponse(mfaSetupSession);
-        return jsonResponse({}, 404);
-      }),
-    );
+    installFetchMock(appRoutes(mfaSetupSession));
+
 
     renderRoute("/account");
 
@@ -231,14 +226,8 @@ describe("Identity screens", () => {
   });
 
   it("shows enabled profiles and roles on the account page", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        if (request.url.endsWith("/api/v1/auth/session")) return jsonResponse(session);
-        return jsonResponse({}, 404);
-      }),
-    );
+    installFetchMock(appRoutes(session));
+
 
     renderRoute("/account");
 
@@ -252,14 +241,8 @@ describe("Identity screens", () => {
   });
 
   it("sends the old account MFA address to Account", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        if (request.url.endsWith("/api/v1/auth/session")) return jsonResponse(session);
-        return jsonResponse({}, 404);
-      }),
-    );
+    installFetchMock(appRoutes(session));
+
 
     renderRoute("/account/mfa");
 
@@ -269,26 +252,20 @@ describe("Identity screens", () => {
   });
 
   it("does not show MFA recovery when MFA is not used", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        if (request.url.endsWith("/api/v1/auth/session")) {
-          return jsonResponse({
-            ...session,
-            user: {
-              ...adminUser,
-              display_name: "Teacher",
-              roles: ["TEACHER"],
-              role_grants: [{ role: "TEACHER", degree_ids: [] }],
-              mfa_enabled: false,
-              mfa_required: false,
-            },
-          });
-        }
-        return jsonResponse({}, 404);
+    installFetchMock(
+      appRoutes({
+        ...session,
+        user: {
+          ...adminUser,
+          display_name: "Teacher",
+          roles: ["TEACHER"],
+          role_grants: [{ role: "TEACHER", degree_ids: [] }],
+          mfa_enabled: false,
+          mfa_required: false,
+        },
       }),
     );
+
 
     renderRoute("/account");
 
@@ -301,31 +278,25 @@ describe("Identity screens", () => {
   });
 
   it("does not mention MFA for student-only accounts", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        if (request.url.endsWith("/api/v1/auth/session")) {
-          return jsonResponse({
-            ...session,
-            user: {
-              ...adminUser,
-              display_name: "Student",
-              roles: ["STUDENT"],
-              role_grants: [{ role: "STUDENT", degree_ids: [] }],
-              student_degree: {
-                id: "degree-ginf",
-                code: "GINF",
-                name: "Degree in Computer Engineering",
-              },
-              mfa_enabled: false,
-              mfa_required: false,
-            },
-          });
-        }
-        return jsonResponse({}, 404);
+    installFetchMock(
+      appRoutes({
+        ...session,
+        user: {
+          ...adminUser,
+          display_name: "Student",
+          roles: ["STUDENT"],
+          role_grants: [{ role: "STUDENT", degree_ids: [] }],
+          student_degree: {
+            id: "degree-ginf",
+            code: "GINF",
+            name: "Degree in Computer Engineering",
+          },
+          mfa_enabled: false,
+          mfa_required: false,
+        },
       }),
     );
+
 
     renderRoute("/account");
 
@@ -341,16 +312,8 @@ describe("Identity screens", () => {
   });
 
   it("sends unauthenticated visitors from administration to sign in", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        if (request.url.endsWith("/api/v1/auth/session")) {
-          return jsonResponse(unauthorized, 401);
-        }
-        return jsonResponse({}, 404);
-      }),
-    );
+    installFetchMock(appRoutes(null));
+
 
     renderRoute("/admin/users");
 
@@ -395,26 +358,21 @@ describe("Identity screens", () => {
         version: 4,
       },
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
-        if (pathname === "/api/v1/auth/logout") return jsonResponse(unauthorized, 401);
-        if (pathname === "/api/v1/admin/people") {
-          return jsonResponse({ items: [directoryPerson], total: 1, limit: 25, offset: 0 });
-        }
-        if (pathname.endsWith("/temporary-password")) {
-          return jsonResponse({ temporary_password: "Tmp-Test-2026!Aa", must_change_password: true });
-        }
-        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
-        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        return jsonResponse({}, 404);
-      }),
-    );
+    installDirectory([directoryPerson], [
+      route("POST", "/api/v1/auth/logout", () =>
+        jsonResponse(unauthorized, 401),
+      ),
+      route(
+        "POST",
+        /^\/api\/v1\/admin\/people\/[^/]+\/temporary-password$/,
+        () =>
+          jsonResponse({
+            temporary_password: "Tmp-Test-2026!Aa",
+            must_change_password: true,
+          }),
+      ),
+    ]);
+
 
     renderRoute("/admin/people");
 
@@ -506,22 +464,8 @@ describe("Identity screens", () => {
         version: 1,
       },
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
-        if (pathname === "/api/v1/admin/people") {
-          return jsonResponse({ items: [pendingMfaPerson], total: 1, limit: 25, offset: 0 });
-        }
-        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
-        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        return jsonResponse({}, 404);
-      }),
-    );
+    installDirectory([pendingMfaPerson]);
+
 
     renderRoute("/admin/people");
     const row = (await screen.findByText("Pending MFA")).closest("tr");
@@ -586,22 +530,8 @@ describe("Identity screens", () => {
         version: 1,
       },
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
-        if (pathname === "/api/v1/admin/people") {
-          return jsonResponse({ items: [staffAdminPerson], total: 1, limit: 25, offset: 0 });
-        }
-        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
-        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        return jsonResponse({}, 404);
-      }),
-    );
+    installDirectory([staffAdminPerson]);
+
 
     renderRoute("/admin/people");
     expect(await screen.findByText("Staff Admin")).toBeInTheDocument();
@@ -644,22 +574,8 @@ describe("Identity screens", () => {
       effective_roles: [],
       account: null,
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
-        if (pathname === "/api/v1/admin/people") {
-          return jsonResponse({ items: [externalPerson], total: 1, limit: 25, offset: 0 });
-        }
-        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
-        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        return jsonResponse({}, 404);
-      }),
-    );
+    installDirectory([externalPerson]);
+
 
     renderRoute("/admin/people");
     expect(await screen.findByText("Elena Bosch")).toBeInTheDocument();
@@ -703,22 +619,8 @@ describe("Identity screens", () => {
       effective_roles: [],
       account: null,
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
-        if (pathname === "/api/v1/admin/people") {
-          return jsonResponse({ items: [teacherPerson], total: 1, limit: 25, offset: 0 });
-        }
-        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
-        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        return jsonResponse({}, 404);
-      }),
-    );
+    installDirectory([teacherPerson]);
+
 
     renderRoute("/admin/people");
     expect(await screen.findByText("Teresa Vidal")).toBeInTheDocument();
@@ -776,22 +678,8 @@ describe("Identity screens", () => {
       effective_roles: [],
       account: null,
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
-        if (pathname === "/api/v1/admin/people") {
-          return jsonResponse({ items: [staffTeacherPerson], total: 1, limit: 25, offset: 0 });
-        }
-        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
-        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        return jsonResponse({}, 404);
-      }),
-    );
+    installDirectory([staffTeacherPerson]);
+
 
     renderRoute("/admin/people");
     expect(await screen.findByText("Add Teacher")).toBeInTheDocument();
@@ -816,43 +704,30 @@ describe("Identity screens", () => {
   it("creates a person and account from the directory", async () => {
     let createRequest: Request | null = null;
     let createBody: Record<string, unknown> | null = null;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        const request = requestOf(input);
-        const pathname = new URL(request.url).pathname;
-        if (pathname === "/api/v1/auth/session") return jsonResponse(session);
-        if (pathname === "/api/v1/admin/roles") return jsonResponse(roles);
-        if (pathname === "/api/v1/degrees" || pathname === "/api/v1/knowledge-areas") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        if (pathname === "/api/v1/admin/people" && request.method === "GET") {
-          return jsonResponse({ items: [], total: 0, limit: 25, offset: 0 });
-        }
-        if (pathname === "/api/v1/admin/people" && request.method === "POST") {
-          createRequest = request.clone();
-          createBody = (await request.clone().json()) as Record<string, unknown>;
-          return jsonResponse(
-            {
-              id: "person-new",
-              first_name: "New",
-              last_name: "Person",
-              display_name: "New Person",
-              email: "new@example.com",
-              id_card_number: null,
-              version: 1,
-              access_visible: true,
-              teacher: {},
-              student: null,
-              external: null,
-              account: null,
-            },
-            201,
-          );
-        }
-        return jsonResponse({}, 404);
+    installDirectory([], [
+      route("POST", "/api/v1/admin/people", async (request) => {
+        createRequest = request.clone();
+        createBody = (await request.clone().json()) as Record<string, unknown>;
+        return jsonResponse(
+          {
+            id: "person-new",
+            first_name: "New",
+            last_name: "Person",
+            display_name: "New Person",
+            email: "new@example.com",
+            id_card_number: null,
+            version: 1,
+            access_visible: true,
+            teacher: {},
+            student: null,
+            external: null,
+            account: null,
+          },
+          201,
+        );
       }),
-    );
+    ]);
+
 
     renderRoute("/admin/people");
 

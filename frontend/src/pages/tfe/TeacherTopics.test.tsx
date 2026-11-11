@@ -127,6 +127,10 @@ describe("teacher topic tabs", () => {
       "href",
       "/theses/thesis-2?from=assigned",
     );
+    expect(screen.getByRole("link", { name: "Requests" })).toHaveAttribute(
+      "href",
+      "/topics/assigned/requests?topic=topic-2",
+    );
   });
 
   it("underlines every inline link, including muted ones", async () => {

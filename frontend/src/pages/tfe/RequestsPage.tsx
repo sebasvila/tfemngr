@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
@@ -154,35 +154,46 @@ export function RequestsPage() {
     kind: "reject" | "withdraw";
     request: TopicRequest;
   } | null>(null);
-  const [topicFilter, setTopicFilter] = useState<string | null>(null);
   const roles = session?.user.roles ?? [];
   const ownEmail = session?.user.email.toLowerCase();
   const isTeacher = session ? isTeacherRole(roles) : false;
   const isStudent = roles.includes("STUDENT");
   const teacherView = isTeacher || !isStudent;
+  const requestedTopic = new URLSearchParams(location.search).get("topic");
+  const legacyHistory =
+    location.pathname === "/requests" && Boolean(requestedTopic) && isTeacher;
+  const historyMode =
+    location.pathname === "/topics/assigned/requests" || legacyHistory;
+  const topicFilter = historyMode ? requestedTopic : null;
 
-  const requestsQuery = useTopicRequests(isTeacher ? "TEACHER" : "STUDENT");
+  const requestsQuery = useTopicRequests(isTeacher ? "TEACHER" : "STUDENT", {
+    topicId: topicFilter ?? undefined,
+  });
   const allRequests = requestsQuery.data?.items ?? [];
-  useEffect(() => {
-    const topic = new URLSearchParams(location.search).get("topic");
-    setTopicFilter(topic);
-  }, [location.search]);
   // The catalogue hands over its confirmation; drop it so a reload does not repeat it.
   useEffect(() => {
     if ((location.state as { notice?: string } | null)?.notice) {
       navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
     }
   }, [location.pathname, location.search, location.state, navigate]);
+  if (legacyHistory && requestedTopic) {
+    return (
+      <Navigate
+        to={`/topics/assigned/requests?topic=${encodeURIComponent(requestedTopic)}`}
+        replace
+      />
+    );
+  }
   const pendingDecisions = allRequests.filter(
     (request) => request.status === "PENDING" && request.topic_status === "OPEN",
   ).length;
   // The teacher inbox is a queue: decided requests belong to their assigned
-  // topic and leave it. Students always see every request of their own, and an
-  // explicit topic filter is the history of that offer.
-  const requests = !topicFilter && teacherView
-    ? allRequests.filter((request) => request.status === "PENDING")
-    : topicFilter
-      ? allRequests.filter((request) => request.topic_id === topicFilter)
+  // topic and leave it. The nested history view is scoped to one topic by the
+  // query and keeps every request, whatever its state.
+  const requests = historyMode
+    ? allRequests
+    : teacherView
+      ? allRequests.filter((request) => request.status === "PENDING")
       : allRequests;
   const requestGroups = teacherView ? groupRequests(requests) : [];
   const headers = teacherView
@@ -317,7 +328,7 @@ export function RequestsPage() {
                 </button>
               </RowMenu>
             ) : null}
-            {request.thesis_id ? (
+            {request.thesis_id && !(teacherView && historyMode) ? (
               <Link
                 className="button button-small button-secondary"
                 to={
@@ -358,9 +369,9 @@ export function RequestsPage() {
                   ? t("tfe.requests.teacherLede")
                   : t("tfe.requests.studentLede")}
             </p>
-            {topicFilter ? (
-              <Link className="cell-subtitle" to="/requests">
-                {t("tfe.requests.clearTopicFilter")}
+            {historyMode ? (
+              <Link className="cell-subtitle" to="/topics?tab=assigned">
+                {t("tfe.requests.backAssigned")}
               </Link>
             ) : null}
           </div>

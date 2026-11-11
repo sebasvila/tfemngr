@@ -10,14 +10,17 @@ export type ThesisProgressScope = components["schemas"]["ThesisProgressScope"];
 export type TopicRequestWorkspace = "STUDENT" | "TEACHER";
 
 type PageOptions = { limit?: number; offset?: number };
+type TopicRequestOptions = PageOptions & { topicId?: string };
 
 export async function listTopicRequests(
   workspace: TopicRequestWorkspace,
-  { limit = 100, offset = 0 }: PageOptions = {},
+  { limit = 100, offset = 0, topicId }: TopicRequestOptions = {},
 ) {
   return unwrap(
     await api.GET("/api/v1/topic-requests", {
-      params: { query: { workspace, limit, offset } },
+      params: {
+        query: { workspace, limit, offset, topic_id: topicId },
+      },
     }),
   );
 }

@@ -106,7 +106,9 @@ export function Layout() {
         ? teacherWorkspace
           ? "nav.requests"
           : "tfe.student.requestsTitle"
-        : location.pathname.startsWith("/theses/")
+        : location.pathname === "/topics/assigned/requests"
+          ? "tfe.requests.historyTitle"
+          : location.pathname.startsWith("/theses/")
           ? location.pathname.endsWith("/workspace")
             ? "nav.myThesis"
             : "nav.thesis"

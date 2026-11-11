@@ -74,6 +74,10 @@ export const routes: RouteObject[] = [
         ),
       },
       { path: "topics", element: protectedPage("/topics", <TopicsPage />) },
+      {
+        path: "topics/assigned/requests",
+        element: protectedPage("/topics/assigned/requests", <RequestsPage />),
+      },
       { path: "requests", element: protectedPage("/requests", <RequestsPage />) },
       {
         path: "theses-in-progress",

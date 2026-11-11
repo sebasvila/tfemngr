@@ -24,14 +24,16 @@ type QueryOptions = {
   offset?: number;
 };
 
+type TopicRequestQueryOptions = QueryOptions & { topicId?: string };
+
 export function useTopicRequests(
   workspace: TopicRequestWorkspace,
-  { enabled = true, limit = 100, offset = 0 }: QueryOptions = {},
+  { enabled = true, limit = 100, offset = 0, topicId }: TopicRequestQueryOptions = {},
 ) {
   return useQuery({
-    queryKey: tfeKeys.topicRequests(workspace, limit, offset),
+    queryKey: tfeKeys.topicRequests(workspace, limit, offset, topicId),
     enabled,
-    queryFn: () => listTopicRequests(workspace, { limit, offset }),
+    queryFn: () => listTopicRequests(workspace, { limit, offset, topicId }),
   });
 }
 

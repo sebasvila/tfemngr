@@ -9,8 +9,22 @@ const tfeRoot = ["tfe"] as const;
 export const tfeKeys = {
   all: tfeRoot,
   topicRequestsAll: [...tfeRoot, "topic-requests"] as const,
-  topicRequests: (workspace: "STUDENT" | "TEACHER", limit = 100, offset = 0) =>
-    [...tfeRoot, "topic-requests", workspace, limit, offset] as const,
+  topicRequests: (
+    workspace: "STUDENT" | "TEACHER",
+    limit = 100,
+    offset = 0,
+    topicId?: string,
+  ) =>
+    topicId === undefined
+      ? ([...tfeRoot, "topic-requests", workspace, limit, offset] as const)
+      : ([
+          ...tfeRoot,
+          "topic-requests",
+          workspace,
+          limit,
+          offset,
+          topicId,
+        ] as const),
   thesisAll: [...tfeRoot, "thesis"] as const,
   thesis: (thesisId: string) => [...tfeRoot, "thesis", thesisId] as const,
   myThesis: [...tfeRoot, "my-thesis"] as const,

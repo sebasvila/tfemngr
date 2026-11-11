@@ -409,7 +409,7 @@ export function TeacherTopics() {
                           {owned ? (
                             <Link
                               className="button button-small button-secondary"
-                              to={`/requests?topic=${topic.id}`}
+                              to={`/topics/assigned/requests?topic=${topic.id}`}
                             >
                               {t("tfe.topic.requests")}
                             </Link>

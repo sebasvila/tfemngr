@@ -81,6 +81,11 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       roles: ["TEACHER", "STUDENT"],
     },
   },
+  "/topics/assigned/requests": {
+    path: "/topics/assigned/requests",
+    labelKey: "tfe.requests.historyTitle",
+    access: ["TEACHER"],
+  },
   "/theses-in-progress": {
     path: "/theses-in-progress",
     labelKey: "nav.myTheses",

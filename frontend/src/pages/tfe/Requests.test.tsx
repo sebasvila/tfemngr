@@ -329,7 +329,52 @@ describe("TFE request workflows", () => {
     ).toHaveAttribute("href", "/topics");
   });
 
-  it("filters the inbox to one topic from the assigned tab link", async () => {
+  it("opens one topic's request history under My topics", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/topic-requests", (request) => {
+        expect(new URL(request.url).searchParams.get("topic_id")).toBe("topic-1");
+        return jsonResponse({
+          items: [
+            makeTopicRequest({
+              status: "ACCEPTED",
+              topic_status: "ASSIGNED",
+              thesis_id: "thesis-1",
+              thesis_status: "INSCRIBED",
+              topic_title: "Reliable systems",
+              student_name: "Ada Student",
+              student_email: "ada@example.com",
+            }),
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        });
+      }),
+    ]);
+    const { router } = renderTfe("/topics/assigned/requests?topic=topic-1");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Request history" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/History of/)).toBeInTheDocument();
+    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to assigned offers" }),
+    ).toHaveAttribute("href", "/topics?tab=assigned");
+    expect(
+      screen.queryByRole("link", { name: "Show the whole inbox" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Open thesis" }),
+    ).not.toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: "My topics" })).toHaveClass(
+      "is-active",
+    );
+    expect(router.state.location.pathname).toBe("/topics/assigned/requests");
+  });
+
+  it("redirects the old topic-filtered inbox link to the history route", async () => {
     installTfe(teacherSession, [
       listRoute("/api/v1/topic-requests", [
         makeTopicRequest({
@@ -341,27 +386,17 @@ describe("TFE request workflows", () => {
           student_name: "Ada Student",
           student_email: "ada@example.com",
         }),
-        makeTopicRequest({
-          id: "request-2",
-          status: "PENDING",
-          topic_id: "topic-2",
-          topic_title: "Embedded systems",
-          student_name: "Cesc Student",
-          student_email: "cesc@example.com",
-          created_at: "2026-11-05T09:00:00Z",
-          updated_at: "2026-11-05T09:00:00Z",
-        }),
       ]),
     ]);
-    renderTfe("/requests?topic=topic-1");
+    const { router } = renderTfe("/requests?topic=topic-1");
 
-    expect(await screen.findByText(/History of/)).toBeInTheDocument();
-    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
-    expect(screen.queryByText("Embedded systems")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Show the whole inbox" })).toHaveAttribute(
-      "href",
-      "/requests",
-    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Request history" }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/topics/assigned/requests");
+      expect(router.state.location.search).toBe("?topic=topic-1");
+    });
   });
 
   it("shows a closed assigned-other request to the student", async () => {

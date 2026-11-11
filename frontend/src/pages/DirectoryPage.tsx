@@ -1,11 +1,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 
-import { api, isStaleVersionError } from "../api/client";
-import { unwrap, unwrapVoid } from "../api/request";
+import { isStaleVersionError } from "../api/client";
 import { hasAdminRole, isSuperuser, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { LocalizedError } from "../errors";
+import {
+  disableAccess,
+  enableAccess,
+  issueTemporaryPassword,
+  listDirectoryAreas,
+  listDirectoryDegrees,
+  listDirectoryPeople,
+  listDirectoryRoles,
+  resetUserMfa,
+  sendFirstLogin as sendFirstLoginRequest,
+  setMfaRequirement as setMfaRequirementRequest,
+} from "../features/directory/api";
 import { useI18n } from "../i18n";
 import { ROLE_LABEL_KEYS } from "../i18n/roles";
 import { sortDirectoryPeople } from "./directoryOrder";
@@ -73,55 +84,30 @@ export function DirectoryPage() {
       stateFilter,
       offset,
     ],
-    queryFn: async () => {
-      const data = await unwrap(
-        await api.GET("/api/v1/admin/people", {
-          params: {
-            query: {
-              search: search || undefined,
-              relationship: relationshipFilter || undefined,
-              state: stateFilter || undefined,
-              limit: PAGE_SIZE,
-              offset,
-            },
-          },
-        }),
-      );
-      return data;
-    },
+    queryFn: () =>
+      listDirectoryPeople({
+        search,
+        relationship: relationshipFilter,
+        state: stateFilter,
+        limit: PAGE_SIZE,
+        offset,
+      }),
   });
 
   const degreesQuery = useQuery({
     queryKey: ["reference", "degrees", "directory"],
-    queryFn: async () => {
-      const data = await unwrap(
-        await api.GET("/api/v1/degrees", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      );
-      return data;
-    },
+    queryFn: () => listDirectoryDegrees(),
   });
 
   const areasQuery = useQuery({
     queryKey: ["reference", "knowledge-areas", "directory"],
-    queryFn: async () => {
-      const data = await unwrap(
-        await api.GET("/api/v1/knowledge-areas", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      );
-      return data;
-    },
+    queryFn: () => listDirectoryAreas(),
   });
 
   const rolesQuery = useQuery({
     queryKey: ["admin", "roles", "directory"],
     enabled: canManage,
-    queryFn: async () => {
-      const data = await unwrap(await api.GET("/api/v1/admin/roles"));
-      return data;
-    },
+    queryFn: listDirectoryRoles,
   });
 
   // The side drawers own their scroll lock; these page-level dialogs do not.
@@ -207,11 +193,7 @@ export function DirectoryPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrapVoid(
-        await api.POST("/api/v1/admin/people/{person_id}/first-login", {
-          params: { path: { person_id: person.id } },
-        }),
-      );
+      await sendFirstLoginRequest(person.id);
       setNotice(
         t("directory.firstLoginSent", { email: person.email ?? "" }),
       );
@@ -235,18 +217,13 @@ export function DirectoryPage() {
     setError(null);
     setNotice(null);
     try {
-      const path = enabled
-        ? "/api/v1/admin/people/{person_id}/access/enable"
-        : "/api/v1/admin/people/{person_id}/access/disable";
-      const body = enabled
-        ? { version: person.account.version, mode: "FIRST_LOGIN" as const }
-        : { reason: disableReason, version: person.account.version };
-      const data = await unwrap(
-        await api.POST(path, {
-          params: { path: { person_id: person.id } },
-          body,
-        }),
-      );
+      const data = enabled
+        ? await enableAccess(person.id, person.account.version)
+        : await disableAccess(
+            person.id,
+            disableReason,
+            person.account.version,
+          );
       setNotice(
         enabled
           ? t("directory.accessEnabled", { email: data.email ?? "" })
@@ -281,12 +258,7 @@ export function DirectoryPage() {
     setNotice(null);
     setTemporaryPassword(null);
     try {
-      const data = await unwrap(
-        await api.POST(
-          "/api/v1/admin/people/{person_id}/temporary-password",
-          { params: { path: { person_id: person.id } } },
-        ),
-      );
+      const data = await issueTemporaryPassword(person.id);
       setTemporaryPassword({
         email: person.email ?? "",
         password: data.temporary_password,
@@ -308,11 +280,7 @@ export function DirectoryPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrapVoid(
-        await api.POST("/api/v1/admin/users/{user_id}/reset-mfa", {
-          params: { path: { user_id: person.account.user_id } },
-        }),
-      );
+      await resetUserMfa(person.account.user_id);
       setNotice(
         t("directory.mfaReset", { email: person.email ?? "" }),
       );
@@ -337,11 +305,10 @@ export function DirectoryPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrapVoid(
-        await api.PUT("/api/v1/admin/people/{person_id}/mfa-requirement", {
-          params: { path: { person_id: person.id } },
-          body: { required, version: person.account.version },
-        }),
+      await setMfaRequirementRequest(
+        person.id,
+        required,
+        person.account.version,
       );
       setNotice(
         required

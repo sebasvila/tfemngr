@@ -1,15 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
-import { api } from "../api/client";
-import { unwrap, unwrapVoid } from "../api/request";
 import type { components } from "../api/schema";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { LocalizedError } from "../errors";
+import {
+  listOutboxEvents,
+  queueTestEmail as queueTestEmailRequest,
+  retryOutboxEvent,
+} from "../features/outbox/api";
 import { useI18n } from "../i18n";
 import { formatSchoolDateTime } from "../i18n/format";
 import type { TranslationKey } from "../i18n/resources";
 import { Pagination, ResourceTable } from "./foundation/shared";
-import { LocalizedError } from "../errors";
 
 type OutboxEvent = components["schemas"]["OutboxEventRead"];
 type OutboxEventList = components["schemas"]["OutboxEventList"];
@@ -53,18 +56,12 @@ export function OutboxPage() {
 
   const eventsQuery = useQuery({
     queryKey: ["admin", "outbox", statusFilter, offset],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/admin/outbox/events", {
-          params: {
-            query: {
-              status: statusFilter || undefined,
-              limit: PAGE_SIZE,
-              offset,
-            },
-          },
-        }),
-      ),
+    queryFn: () =>
+      listOutboxEvents({
+        status: statusFilter,
+        limit: PAGE_SIZE,
+        offset,
+      }),
     refetchInterval: 5_000,
   });
 
@@ -85,11 +82,7 @@ export function OutboxPage() {
     setError(null);
     setNotice(null);
     try {
-      const data = await unwrap(
-        await api.POST("/api/v1/admin/outbox/test-email", {
-          body: { recipient: recipient.trim(), locale: emailLocale },
-        }),
-      );
+      const data = await queueTestEmailRequest(recipient, emailLocale);
       setNotice(
         data.deduplicated
           ? t("outbox.deduplicated", { id: data.event.id })
@@ -109,11 +102,7 @@ export function OutboxPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrapVoid(
-        await api.POST("/api/v1/admin/outbox/events/{event_id}/retry", {
-          params: { path: { event_id: event.id } },
-        }),
-      );
+      await retryOutboxEvent(event.id);
       setNotice(t("outbox.retried", { id: event.id }));
       await refresh();
     } catch (caught) {

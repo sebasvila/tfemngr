@@ -1,11 +1,10 @@
 import { type FormEvent, useState } from "react";
 
-import { api } from "../../../api/client";
-import { unwrap } from "../../../api/request";
 import { Drawer } from "../../../components/Drawer";
 import { MarkdownText } from "../../../components/MarkdownText";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { LocalizedError } from "../../../errors";
+import { createTopic, updateTopic } from "../../../features/tfe/api";
 import { useI18n } from "../../../i18n";
 import {
   buildTopicFormBody,
@@ -81,14 +80,12 @@ export function TopicFormDrawer({
     try {
       const body = buildTopicFormBody(values);
       if (draft.kind === "edit") {
-        await unwrap(
-          await api.PATCH("/api/v1/topics/{topic_id}", {
-            params: { path: { topic_id: draft.topic.id } },
-            body: { ...body, version: draft.topic.version },
-          }),
-        );
+        await updateTopic(draft.topic.id, {
+          ...body,
+          version: draft.topic.version,
+        });
       } else {
-        await unwrap(await api.POST("/api/v1/topics", { body }));
+        await createTopic(body);
       }
       await onSaved();
       onClose();

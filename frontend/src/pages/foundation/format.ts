@@ -1,4 +1,4 @@
-import type { RecordStatus } from "./api";
+import type { RecordStatus } from "../../features/foundation/api";
 
 export function toDateTimeInput(value: unknown): string {
   if (typeof value !== "string" || !value) {

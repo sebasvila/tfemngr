@@ -1,12 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
+import { decideConfidentialityRequest } from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import { CONFIDENTIALITY_REASON_KEYS } from "../../i18n/labels";
 import { useConfidentialityRequests } from "../../features/tfe/queries";
@@ -33,12 +32,11 @@ function ConfidentialityDecisionDrawer({
     setBusy(true);
     setError(null);
     try {
-      await unwrap(
-        await api.POST("/api/v1/confidentiality-requests/{request_id}/decide", {
-          params: { path: { request_id: request.id } },
-          body: { decision, note: note.trim() || null, version: request.version },
-        }),
-      );
+      await decideConfidentialityRequest(request.id, {
+        decision,
+        note: note.trim() || null,
+        version: request.version,
+      });
       await onSaved();
       onClose();
     } catch (caught) {

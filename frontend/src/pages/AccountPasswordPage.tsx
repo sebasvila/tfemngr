@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
-import { nextStepPath, safeNextPath, useAuth, type SessionState } from "../auth/session";
+import { nextStepPath, safeNextPath, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { useI18n } from "../i18n";
 import { LocalizedError } from "../errors";
+import { changePassword } from "../features/auth/api";
+import { useI18n } from "../i18n";
 
 export function AccountPasswordPage() {
   const { session, setSession } = useAuth();
@@ -41,22 +41,7 @@ export function AccountPasswordPage() {
     const wasRequired = session?.user.must_change_password ?? false;
     setBusy(true);
     try {
-      const { data, error: problem, response } = await api.POST(
-        "/api/v1/auth/change-password",
-        {
-          body: {
-            current_password: currentPassword,
-            new_password: newPassword,
-          },
-        },
-      );
-      if (!data) {
-        throw new ApiRequestError(
-          response.status,
-          isApiProblem(problem) ? problem : undefined,
-        );
-      }
-      const updated: SessionState = data;
+      const updated = await changePassword(currentPassword, newPassword);
       setSession(updated);
       setCurrentPassword("");
       setNewPassword("");

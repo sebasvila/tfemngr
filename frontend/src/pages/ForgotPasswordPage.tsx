@@ -1,10 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { useI18n } from "../i18n";
 import { LocalizedError } from "../errors";
+import { requestPasswordReset } from "../features/auth/api";
+import { useI18n } from "../i18n";
 
 export function ForgotPasswordPage() {
   const { t } = useI18n();
@@ -18,16 +18,7 @@ export function ForgotPasswordPage() {
     setBusy(true);
     setError(null);
     try {
-      const { error: problem, response } = await api.POST(
-        "/api/v1/auth/password-reset/request",
-        { body: { identifier } },
-      );
-      if (!response.ok) {
-        throw new ApiRequestError(
-          response.status,
-          isApiProblem(problem) ? problem : undefined,
-        );
-      }
+      await requestPasswordReset(identifier);
       setSent(true);
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("forgot.failed")));

@@ -1,10 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { useI18n } from "../i18n";
 import { LocalizedError } from "../errors";
+import { activateAccount, resetPassword } from "../features/auth/api";
+import { useI18n } from "../i18n";
 
 type Mode = "activate" | "reset";
 
@@ -42,26 +42,10 @@ export function TokenPasswordPage({ mode }: { mode: Mode }) {
     }
     setBusy(true);
     try {
-      let ok = false;
-      let status = 500;
-      let problem: unknown;
       if (mode === "activate") {
-        const result = await api.POST("/api/v1/auth/activate", {
-          body: { token, password },
-        });
-        ok = result.response.ok;
-        status = result.response.status;
-        problem = result.error;
+        await activateAccount(token, password);
       } else {
-        const result = await api.POST("/api/v1/auth/reset-password", {
-          body: { token, new_password: password },
-        });
-        ok = result.response.ok;
-        status = result.response.status;
-        problem = result.error;
-      }
-      if (!ok) {
-        throw new ApiRequestError(status, isApiProblem(problem) ? problem : undefined);
+        await resetPassword(token, password);
       }
       setSuccess(true);
       setPassword("");

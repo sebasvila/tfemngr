@@ -1,13 +1,22 @@
 import { type FormEvent, useState } from "react";
 
-import { api, isStaleVersionError } from "../../api/client";
-import { unwrap } from "../../api/request";
+import { isStaleVersionError } from "../../api/client";
 import type { Role } from "../../auth/session";
 import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
 import { LocalizedError } from "../../errors";
+import {
+  addPersonProfile,
+  changeProfileStatus,
+  replacePersonRoles,
+  updateExternalPerson,
+  updatePerson,
+  updateStaffProfile,
+  updateStudent,
+  updateTeacher,
+} from "../../features/directory/api";
 import { useI18n } from "../../i18n";
 import { ROLE_DESCRIPTION_KEYS } from "../../i18n/labels";
 import { ROLE_LABEL_KEYS } from "../../i18n/roles";
@@ -412,80 +421,50 @@ export function DirectoryEditDrawer({
     );
     try {
       if (identityChanged()) {
-        const data = await unwrap(
-          await api.PATCH("/api/v1/admin/people/{person_id}", {
-            params: { path: { person_id: person.id } },
-            body: {
-              first_name: editFirstName,
-              last_name: editLastName,
-              email: editEmail,
-              id_card_number: editIdCard,
-              version: editVersion,
-            },
-          }),
-        );
-        current = data;
+        current = await updatePerson(person.id, {
+          first_name: editFirstName,
+          last_name: editLastName,
+          email: editEmail,
+          id_card_number: editIdCard,
+          version: editVersion,
+        });
       }
 
       if (person.staff && profileChanged("STAFF")) {
-        const data = await unwrap(
-          await api.PATCH(
-            "/api/v1/admin/people/{person_id}/profiles/STAFF",
-            {
-              params: { path: { person_id: person.id } },
-              body: {
-                position: editStaffPosition || null,
-                organisational_unit: editStaffUnit || null,
-                employee_id: editStaffEmployeeId || null,
-                version: person.staff.version,
-              },
-            },
-          ),
-        );
-        current = data;
+        current = await updateStaffProfile(person.id, {
+          position: editStaffPosition || null,
+          organisational_unit: editStaffUnit || null,
+          employee_id: editStaffEmployeeId || null,
+          version: person.staff.version,
+        });
         if (current.staff) versions.set("STAFF", current.staff.version);
       }
 
       if (person.teacher && profileChanged("TEACHER")) {
-        const data = await unwrap(
-          await api.PATCH("/api/v1/teachers/{teacher_id}", {
-            params: { path: { teacher_id: person.teacher.id } },
-            body: {
-              full_time: editFullTime,
-              area_ids: editAreaIds,
-              degree_ids: editDegreeIds,
-              version: person.teacher.version,
-            },
-          }),
-        );
+        const data = await updateTeacher(person.teacher.id, {
+          full_time: editFullTime,
+          area_ids: editAreaIds,
+          degree_ids: editDegreeIds,
+          version: person.teacher.version,
+        });
         versions.set("TEACHER", data.version);
       }
 
       if (person.student && profileChanged("STUDENT")) {
-        const data = await unwrap(
-          await api.PATCH("/api/v1/students/{student_id}", {
-            params: { path: { student_id: person.student.id } },
-            body: {
-              registrar_user_id: editRegistrar || null,
-              degree_id: editStudentDegree,
-              version: person.student.version,
-            },
-          }),
-        );
+        const data = await updateStudent(person.student.id, {
+          registrar_user_id: editRegistrar || null,
+          degree_id: editStudentDegree,
+          version: person.student.version,
+        });
         versions.set("STUDENT", data.version);
       }
 
       if (person.external && profileChanged("EXTERNAL")) {
-        const data = await unwrap(
-          await api.PATCH("/api/v1/external-persons/{person_id}", {
-            params: { path: { person_id: person.external.id } },
-            body: {
-              organisation: editOrganisation || null,
-              notes: editNotes || null,
-              version: person.external.version,
-            },
-          }),
-        );
+        const data = await updateExternalPerson(person.external.id, {
+          organisation: editOrganisation || null,
+          notes: editNotes || null,
+          version: person.external.version,
+        });
         versions.set("EXTERNAL", data.version);
       }
 
@@ -504,20 +483,12 @@ export function DirectoryEditDrawer({
           (item) => item.kind === kind,
         );
         if (!desired || !profile) continue;
-        const data = await unwrap(
-          await api.POST(
-            desired === "ACTIVE"
-              ? "/api/v1/admin/people/{person_id}/profiles/{kind}/enable"
-              : "/api/v1/admin/people/{person_id}/profiles/{kind}/disable",
-            {
-              params: { path: { person_id: person.id, kind } },
-              body: {
-                version: versions.get(kind) ?? profile.version,
-              },
-            },
-          ),
+        current = await changeProfileStatus(
+          person.id,
+          kind,
+          desired,
+          versions.get(kind) ?? profile.version,
         );
-        current = data;
         for (const updated of current.profiles ?? []) {
           versions.set(updated.kind, updated.version);
         }
@@ -529,16 +500,10 @@ export function DirectoryEditDrawer({
           degree_ids:
             role === "DEGREE_COORDINATOR" ? (editScopes[role] ?? []) : [],
         }));
-        const data = await unwrap(
-          await api.PUT("/api/v1/admin/people/{person_id}/roles", {
-            params: { path: { person_id: person.id } },
-            body: {
-              grants,
-              version: current.account.version ?? editAccountVersion,
-            },
-          }),
-        );
-        current = data;
+        current = await replacePersonRoles(person.id, {
+          grants,
+          version: current.account.version ?? editAccountVersion,
+        });
       }
 
       await onSaved(current.display_name);
@@ -582,12 +547,7 @@ export function DirectoryEditDrawer({
       if (addKind === "EXTERNAL") {
         body.external = { organisation: addOrganisation, status: "ACTIVE" };
       }
-      const data = await unwrap(
-        await api.POST("/api/v1/admin/people/{person_id}/profiles", {
-          params: { path: { person_id: person.id } },
-          body,
-        }),
-      );
+      const data = await addPersonProfile(person.id, body);
       await onProfileAdded(data.display_name);
     } catch (caught) {
       const next =

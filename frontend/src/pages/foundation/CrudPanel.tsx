@@ -14,7 +14,7 @@ import {
   type ListResponse,
   type RecordStatus,
   updateResource,
-} from "./api";
+} from "../../features/foundation/api";
 import { Pagination, ResourceTable } from "./shared";
 import { LocalizedError } from "../../errors";
 

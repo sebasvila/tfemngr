@@ -2,8 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -11,6 +9,11 @@ import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowMenu } from "../../components/RowMenu";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
+import {
+  acceptTopicRequest,
+  rejectTopicRequest,
+  withdrawTopicRequest,
+} from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import { useTopicRequests } from "../../features/tfe/queries";
 import { ResourceTable } from "../foundation/shared";
@@ -202,14 +205,11 @@ export function RequestsPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrap(
-        await api.POST(
-          decision === "accept"
-            ? "/api/v1/topic-requests/{request_id}/accept"
-            : "/api/v1/topic-requests/{request_id}/reject",
-          { params: { path: { request_id: request.id } } },
-        ),
-      );
+      if (decision === "accept") {
+        await acceptTopicRequest(request.id);
+      } else {
+        await rejectTopicRequest(request.id);
+      }
       setNotice(t(decision === "accept" ? "tfe.requests.accepted" : "tfe.requests.rejected"));
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
     } catch (caught) {
@@ -224,11 +224,7 @@ export function RequestsPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrap(
-        await api.POST("/api/v1/topic-requests/{request_id}/withdraw", {
-          params: { path: { request_id: request.id } },
-        }),
-      );
+      await withdrawTopicRequest(request.id);
       setNotice(t("tfe.requests.withdrawn"));
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
     } catch (caught) {

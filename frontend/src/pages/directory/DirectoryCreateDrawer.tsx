@@ -1,12 +1,11 @@
 import { type FormEvent, useState } from "react";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
 import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
 import { LocalizedError } from "../../errors";
+import { createPerson as createPersonRequest } from "../../features/directory/api";
 import { useI18n } from "../../i18n";
 import { ROLE_DESCRIPTION_KEYS } from "../../i18n/labels";
 import { ROLE_LABEL_KEYS } from "../../i18n/roles";
@@ -119,53 +118,49 @@ export function DirectoryCreateDrawer({
         degree_ids:
           role === "DEGREE_COORDINATOR" ? (roleScopes[role] ?? []) : [],
       }));
-      const data = await unwrap(
-        await api.POST("/api/v1/admin/people", {
-          body: {
-            first_name: firstName,
-            last_name: lastName,
-            email,
-            id_card_number: idCard || undefined,
-            relationship,
-            login_id: loginId || undefined,
-            access_roles: grants,
-            staff:
-              relationship === "STAFF"
-                ? {
-                    position: staffPosition || undefined,
-                    organisational_unit: staffUnit || undefined,
-                    employee_id: staffEmployeeId || undefined,
-                    status: "ACTIVE",
-                  }
-                : undefined,
-            teacher:
-              relationship === "TEACHER"
-                ? {
-                    full_time: fullTime,
-                    area_ids: areaIds,
-                    degree_ids: degreeIds,
-                    status: "ACTIVE",
-                  }
-                : undefined,
-            student:
-              relationship === "STUDENT"
-                ? {
-                    registrar_user_id: registrar,
-                    degree_id: studentDegree,
-                    status: "ACTIVE",
-                  }
-                : undefined,
-            external:
-              relationship === "EXTERNAL"
-                ? {
-                    organisation,
-                    notes: notes || undefined,
-                    status: "ACTIVE",
-                  }
-                : undefined,
-          },
-        }),
-      );
+      const data = await createPersonRequest({
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        id_card_number: idCard || undefined,
+        relationship,
+        login_id: loginId || undefined,
+        access_roles: grants,
+        staff:
+          relationship === "STAFF"
+            ? {
+                position: staffPosition || undefined,
+                organisational_unit: staffUnit || undefined,
+                employee_id: staffEmployeeId || undefined,
+                status: "ACTIVE",
+              }
+            : undefined,
+        teacher:
+          relationship === "TEACHER"
+            ? {
+                full_time: fullTime,
+                area_ids: areaIds,
+                degree_ids: degreeIds,
+                status: "ACTIVE",
+              }
+            : undefined,
+        student:
+          relationship === "STUDENT"
+            ? {
+                registrar_user_id: registrar,
+                degree_id: studentDegree,
+                status: "ACTIVE",
+              }
+            : undefined,
+        external:
+          relationship === "EXTERNAL"
+            ? {
+                organisation,
+                notes: notes || undefined,
+                status: "ACTIVE",
+              }
+            : undefined,
+      });
       await onCreated(data.email ?? email);
     } catch (caught) {
       setError(

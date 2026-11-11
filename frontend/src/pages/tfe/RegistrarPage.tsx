@@ -2,13 +2,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { Drawer } from "../../components/Drawer";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
+import { completeRegistrarTask } from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import {
   MODALITY_KEYS,
@@ -68,19 +67,14 @@ function RegistrarCompleteDrawer({
     setBusy(true);
     setError(null);
     try {
-      await unwrap(
-        await api.POST("/api/v1/registrar/tasks/{task_id}/complete", {
-          params: { path: { task_id: task.id } },
-          body: {
-            outcome,
-            academic_year_id: academicYearId,
-            external_reference: externalReference.trim(),
-            rejection_reason: outcome === "REJECTED" ? rejectionReason : null,
-            notes: notes.trim() || null,
-            version: task.version,
-          },
-        }),
-      );
+      await completeRegistrarTask(task.id, {
+        outcome,
+        academic_year_id: academicYearId,
+        external_reference: externalReference.trim(),
+        rejection_reason: outcome === "REJECTED" ? rejectionReason : null,
+        notes: notes.trim() || null,
+        version: task.version,
+      });
       await onSaved();
       onClose();
     } catch (caught) {

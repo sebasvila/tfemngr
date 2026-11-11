@@ -1,5 +1,5 @@
 import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
+import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 
 type ThesisRead = components["schemas"]["ThesisRead"];
@@ -98,5 +98,147 @@ export async function listAcademicYears({
     await api.GET("/api/v1/academic-years", {
       params: { query: { limit, offset } },
     }),
+  );
+}
+
+export async function openTopic(topicId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/topics/{topic_id}/open", {
+      params: { path: { topic_id: topicId } },
+    }),
+  );
+}
+
+export async function disableTopic(topicId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/topics/{topic_id}/disable", {
+      params: { path: { topic_id: topicId } },
+    }),
+  );
+}
+
+export async function requestTopic(topicId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/topics/{topic_id}/requests", {
+      params: { path: { topic_id: topicId } },
+    }),
+  );
+}
+
+export async function createTopic(
+  body: components["schemas"]["TopicCreate"],
+) {
+  return unwrap(await api.POST("/api/v1/topics", { body }));
+}
+
+export async function updateTopic(
+  topicId: string,
+  body: components["schemas"]["TopicUpdate"],
+) {
+  return unwrap(
+    await api.PATCH("/api/v1/topics/{topic_id}", {
+      params: { path: { topic_id: topicId } },
+      body,
+    }),
+  );
+}
+
+export async function createConfidentialityRequest(
+  topicId: string,
+  body: components["schemas"]["ConfidentialityRequestCreate"],
+): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/topics/{topic_id}/confidentiality-requests", {
+      params: { path: { topic_id: topicId } },
+      body,
+    }),
+  );
+}
+
+export async function decideConfidentialityRequest(
+  requestId: string,
+  body: components["schemas"]["ConfidentialityDecision"],
+): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/confidentiality-requests/{request_id}/decide", {
+      params: { path: { request_id: requestId } },
+      body,
+    }),
+  );
+}
+
+export async function completeRegistrarTask(
+  taskId: string,
+  body: components["schemas"]["RegistrarTaskComplete"],
+): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/registrar/tasks/{task_id}/complete", {
+      params: { path: { task_id: taskId } },
+      body,
+    }),
+  );
+}
+
+export async function acceptThesisAgreement(thesisId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/theses/{thesis_id}/agreement/accept", {
+      params: { path: { thesis_id: thesisId } },
+    }),
+  );
+}
+
+export async function rejectThesis(thesisId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/theses/{thesis_id}/reject", {
+      params: { path: { thesis_id: thesisId } },
+    }),
+  );
+}
+
+export async function acceptTopicRequest(requestId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/topic-requests/{request_id}/accept", {
+      params: { path: { request_id: requestId } },
+    }),
+  );
+}
+
+export async function rejectTopicRequest(requestId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/topic-requests/{request_id}/reject", {
+      params: { path: { request_id: requestId } },
+    }),
+  );
+}
+
+export async function withdrawTopicRequest(requestId: string): Promise<void> {
+  await unwrapVoid(
+    await api.POST("/api/v1/topic-requests/{request_id}/withdraw", {
+      params: { path: { request_id: requestId } },
+    }),
+  );
+}
+
+export async function getTopicInactivitySetting() {
+  return unwrap(await api.GET("/api/v1/admin/settings/topic-inactivity"));
+}
+
+export async function updateTopicInactivitySetting(
+  body: components["schemas"]["TopicInactivitySettingUpdate"],
+) {
+  return unwrap(
+    await api.PUT("/api/v1/admin/settings/topic-inactivity", { body }),
+  );
+}
+
+export async function getEmailSignature() {
+  return unwrap(await api.GET("/api/v1/admin/settings/email-signature"));
+}
+
+export async function updateEmailSignature(
+  body: components["schemas"]["EmailSignatureUpdate"],
+) {
+  return unwrap(
+    await api.PUT("/api/v1/admin/settings/email-signature", { body }),
   );
 }

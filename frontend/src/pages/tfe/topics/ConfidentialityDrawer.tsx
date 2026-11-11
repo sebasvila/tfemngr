@@ -1,10 +1,9 @@
 import { type FormEvent, useState } from "react";
 
-import { api } from "../../../api/client";
-import { unwrap } from "../../../api/request";
 import { Drawer } from "../../../components/Drawer";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { LocalizedError } from "../../../errors";
+import { createConfidentialityRequest } from "../../../features/tfe/api";
 import { useI18n } from "../../../i18n";
 import { CONFIDENTIALITY_REASON_KEYS } from "../../../i18n/labels";
 import type { ConfidentialityReason, Topic } from "./topicTypes";
@@ -37,15 +36,10 @@ export function ConfidentialityDrawer({
     setBusy(true);
     setError(null);
     try {
-      await unwrap(
-        await api.POST(
-          "/api/v1/topics/{topic_id}/confidentiality-requests",
-          {
-            params: { path: { topic_id: topic.id } },
-            body: { reason, justification: justification.trim() },
-          },
-        ),
-      );
+      await createConfidentialityRequest(topic.id, {
+        reason,
+        justification: justification.trim(),
+      });
       await onSaved();
       onClose();
     } catch (caught) {

@@ -2,23 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { api } from "../api/client";
-import { unwrap } from "../api/request";
-import type { components } from "../api/schema";
 import { ProblemAlert } from "../components/ProblemAlert";
+import {
+  getReadiness,
+  getSystemInfo,
+  SYSTEM_INFO_URL,
+} from "../features/system/api";
 import { useI18n } from "../i18n";
 import { formatSchoolTime } from "../i18n/format";
-
-type Readiness = components["schemas"]["ReadinessResponse"];
-type SystemInfo = components["schemas"]["SystemInfo"];
-
-async function fetchReadiness(): Promise<Readiness> {
-  return unwrap(await api.GET("/health/ready"));
-}
-
-async function fetchSystemInfo(): Promise<SystemInfo> {
-  return unwrap(await api.GET("/api/v1/system/info"));
-}
 
 function RuntimeBadge({ tone, children }: { tone: "ok" | "error" | "pending"; children: ReactNode }) {
   return <span className={`status-badge status-badge-${tone}`}>{children}</span>;
@@ -40,11 +31,11 @@ export function SystemPage() {
   const { t, locale } = useI18n();
   const readiness = useQuery({
     queryKey: ["health", "ready"],
-    queryFn: fetchReadiness,
+    queryFn: getReadiness,
   });
   const info = useQuery({
     queryKey: ["system", "info"],
-    queryFn: fetchSystemInfo,
+    queryFn: getSystemInfo,
   });
 
   return (
@@ -131,7 +122,7 @@ export function SystemPage() {
           </div>
 
           <p className="panel-footnote">
-            <a href="/api/v1/system/info">{t("home.openVersion")}</a>
+            <a href={SYSTEM_INFO_URL}>{t("home.openVersion")}</a>
           </p>
         </article>
       </section>

@@ -7,7 +7,10 @@ import { useI18n } from "../../i18n";
 import { formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
 import { CrudPanel, type ResourceConfig } from "./CrudPanel";
 import { asArray, asString, type FormValues } from "./form";
-import { fetchResourceList } from "./api";
+import {
+  FOUNDATION_ENDPOINTS,
+  fetchResourceList,
+} from "../../features/foundation/api";
 import { toDateTimeInput } from "./format";
 
 type AcademicYear = components["schemas"]["AcademicYearRead"];
@@ -42,15 +45,15 @@ export function ReferenceDataPage() {
   const yearsQuery = useQuery({
     queryKey: ["reference", "academic-years", "options"],
     queryFn: () =>
-      fetchResourceList<AcademicYear>("/api/v1/academic-years", { limit: 100, offset: 0 }),
+      fetchResourceList<AcademicYear>(FOUNDATION_ENDPOINTS.academicYears, { limit: 100, offset: 0 }),
   });
   const termsQuery = useQuery({
     queryKey: ["reference", "terms", "options"],
-    queryFn: () => fetchResourceList<Term>("/api/v1/terms", { limit: 100, offset: 0 }),
+    queryFn: () => fetchResourceList<Term>(FOUNDATION_ENDPOINTS.terms, { limit: 100, offset: 0 }),
   });
   const degreesQuery = useQuery({
     queryKey: ["reference", "degrees", "options"],
-    queryFn: () => fetchResourceList<Degree>("/api/v1/degrees", { limit: 100, offset: 0 }),
+    queryFn: () => fetchResourceList<Degree>(FOUNDATION_ENDPOINTS.degrees, { limit: 100, offset: 0 }),
   });
   const years = yearsQuery.data?.items ?? [];
   const terms = termsQuery.data?.items ?? [];
@@ -82,7 +85,7 @@ export function ReferenceDataPage() {
     title: t("reference.year.title"),
     singular: t("reference.year.singular"),
     description: t("reference.year.description"),
-    endpoint: "/api/v1/academic-years",
+    endpoint: FOUNDATION_ENDPOINTS.academicYears,
     fields: [
       {
         name: "code",
@@ -139,7 +142,7 @@ export function ReferenceDataPage() {
     title: t("reference.term.title"),
     singular: t("reference.term.singular"),
     description: t("reference.term.description"),
-    endpoint: "/api/v1/terms",
+    endpoint: FOUNDATION_ENDPOINTS.terms,
     fields: [
       {
         name: "academic_year_id",
@@ -258,7 +261,7 @@ export function ReferenceDataPage() {
     title: t("reference.degree.title"),
     singular: t("reference.degree.singular"),
     description: t("reference.degree.description"),
-    endpoint: "/api/v1/degrees",
+    endpoint: FOUNDATION_ENDPOINTS.degrees,
     fields: [
       {
         name: "code",
@@ -412,7 +415,7 @@ export function ReferenceDataPage() {
     title: t("reference.area.title"),
     singular: t("reference.area.singular"),
     description: t("reference.area.description"),
-    endpoint: "/api/v1/knowledge-areas",
+    endpoint: FOUNDATION_ENDPOINTS.areas,
     fields: [
       {
         name: "code",
@@ -469,7 +472,7 @@ export function ReferenceDataPage() {
     title: t("reference.call.title"),
     singular: t("reference.call.singular"),
     description: t("reference.call.description"),
-    endpoint: "/api/v1/defence-calls",
+    endpoint: FOUNDATION_ENDPOINTS.defenceCalls,
     fields: [
       {
         name: "term_id",

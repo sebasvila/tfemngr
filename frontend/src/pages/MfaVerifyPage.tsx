@@ -1,11 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { nextStepPath, safeNextPath, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { useI18n } from "../i18n";
 import { LocalizedError } from "../errors";
+import { verifyMfa } from "../features/auth/api";
+import { useI18n } from "../i18n";
 
 export function MfaVerifyPage() {
   const { session, setSession } = useAuth();
@@ -29,12 +29,7 @@ export function MfaVerifyPage() {
     setBusy(true);
     setError(null);
     try {
-      const { data, error: problem, response } = await api.POST("/api/v1/auth/mfa/verify", {
-        body: { code },
-      });
-      if (!data) {
-        throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
-      }
+      const data = await verifyMfa(code);
       setSession(data);
       navigate(nextStepPath(data.next_step, next), { replace: true });
     } catch (caught) {

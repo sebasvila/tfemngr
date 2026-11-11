@@ -1,6 +1,14 @@
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 
+export const FOUNDATION_ENDPOINTS = {
+  academicYears: "/api/v1/academic-years",
+  terms: "/api/v1/terms",
+  degrees: "/api/v1/degrees",
+  areas: "/api/v1/knowledge-areas",
+  defenceCalls: "/api/v1/defence-calls",
+} as const;
+
 export type RecordStatus = "ACTIVE" | "DISABLED";
 
 export type ListResponse<T> = {

@@ -2,10 +2,13 @@ import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
 import { nextStepPath, safeNextPath, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { LocalizedError } from "../errors";
+import {
+  enableMfa as enableMfaRequest,
+  startMfaSetup,
+} from "../features/auth/api";
 import { useI18n } from "../i18n";
 
 type SetupStep = "prepare" | "connect" | "verify" | "done";
@@ -73,10 +76,7 @@ export function MfaSetupPage() {
     setError(null);
     setCopyState("idle");
     try {
-      const { data, error: problem, response } = await api.POST("/api/v1/auth/mfa/setup");
-      if (!data) {
-        throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
-      }
+      const data = await startMfaSetup();
       setMaterial({ secret: data.secret, uri: data.otpauth_uri });
       goToStep("connect");
     } catch (caught) {
@@ -91,12 +91,7 @@ export function MfaSetupPage() {
     setBusy(true);
     setError(null);
     try {
-      const { data, error: problem, response } = await api.POST("/api/v1/auth/mfa/enable", {
-        body: { code },
-      });
-      if (!data) {
-        throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
-      }
+      const data = await enableMfaRequest(code);
       setSession(data);
       setMaterial(null);
       setCode("");

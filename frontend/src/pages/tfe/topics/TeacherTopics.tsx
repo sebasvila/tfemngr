@@ -2,8 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { lazy, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import { api } from "../../../api/client";
-import { unwrap } from "../../../api/request";
 import { ActionFeedback } from "../../../components/ActionFeedback";
 import { ConfidentialityBadge } from "../../../components/ConfidentialityBadge";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
@@ -13,6 +11,7 @@ import { StatusBadge } from "../../../components/StatusBadge";
 import { Tabs } from "../../../components/Tabs";
 import { tabPanelProps } from "../../../components/tabIds";
 import { LocalizedError } from "../../../errors";
+import { disableTopic, openTopic } from "../../../features/tfe/api";
 import {
   useTopicFormOptions,
   useTopics,
@@ -89,14 +88,11 @@ export function TeacherTopics() {
     setError(null);
     setNotice(null);
     try {
-      await unwrap(
-        await api.POST(
-          path === "open"
-            ? "/api/v1/topics/{topic_id}/open"
-            : "/api/v1/topics/{topic_id}/disable",
-          { params: { path: { topic_id: topic.id } } },
-        ),
-      );
+      if (path === "open") {
+        await openTopic(topic.id);
+      } else {
+        await disableTopic(topic.id);
+      }
       setNotice(
         t(path === "open" ? "tfe.notice.opened" : "tfe.notice.disabled"),
       );

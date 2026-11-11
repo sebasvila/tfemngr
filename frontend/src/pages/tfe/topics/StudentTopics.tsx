@@ -2,8 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { lazy, useState } from "react";
 import { Navigate } from "react-router-dom";
 
-import { api } from "../../../api/client";
-import { unwrap } from "../../../api/request";
 import { ActionFeedback } from "../../../components/ActionFeedback";
 import { ConfidentialityBadge } from "../../../components/ConfidentialityBadge";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
@@ -11,6 +9,7 @@ import { markdownExcerpt } from "../../../components/markdown";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { StatusBadge } from "../../../components/StatusBadge";
 import { LocalizedError } from "../../../errors";
+import { requestTopic as requestTopicRequest } from "../../../features/tfe/api";
 import {
   useStudentTopics,
   useTopicRequests,
@@ -57,11 +56,7 @@ export function StudentTopics() {
     setError(null);
     setNotice(null);
     try {
-      await unwrap(
-        await api.POST("/api/v1/topics/{topic_id}/requests", {
-          params: { path: { topic_id: topic.id } },
-        }),
-      );
+      await requestTopicRequest(topic.id);
       setNotice(t("tfe.student.requestSent"));
       setRequestSent(true);
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });

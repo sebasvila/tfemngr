@@ -1,12 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { isSuperuser, useAuth } from "../../auth/session";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
+import {
+  getEmailSignature,
+  getTopicInactivitySetting,
+  updateEmailSignature,
+  updateTopicInactivitySetting,
+} from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 
@@ -24,15 +28,14 @@ export function SettingsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const settingQuery = useQuery({
     queryKey: ["tfe", "settings", "topic-inactivity"],
-    queryFn: async () =>
-      unwrap(await api.GET("/api/v1/admin/settings/topic-inactivity")),
+    queryFn: getTopicInactivitySetting,
   });
   const setting: TopicInactivity | undefined = settingQuery.data;
   const currentTerms = terms || (setting ? String(setting.terms) : "");
 
   const signatureQuery = useQuery({
     queryKey: ["tfe", "settings", "email-signature"],
-    queryFn: async () => unwrap(await api.GET("/api/v1/admin/settings/email-signature")),
+    queryFn: getEmailSignature,
   });
   const signature: EmailSignature | undefined = signatureQuery.data;
   const [signatureCa, setSignatureCa] = useState<string | null>(null);
@@ -51,11 +54,11 @@ export function SettingsPage() {
     setSignatureError(null);
     setSignatureNotice(null);
     try {
-      await unwrap(
-        await api.PUT("/api/v1/admin/settings/email-signature", {
-          body: { ca: caValue, en: enValue, version: signature.version },
-        }),
-      );
+      await updateEmailSignature({
+        ca: caValue,
+        en: enValue,
+        version: signature.version,
+      });
       setSignatureNotice(t("tfe.settings.signatureSaved"));
       setSignatureCa(null);
       setSignatureEn(null);
@@ -76,11 +79,10 @@ export function SettingsPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrap(
-        await api.PUT("/api/v1/admin/settings/topic-inactivity", {
-          body: { terms: Number(currentTerms), version: setting.version },
-        }),
-      );
+      await updateTopicInactivitySetting({
+        terms: Number(currentTerms),
+        version: setting.version,
+      });
       setNotice(t("tfe.settings.saved"));
       setTerms("");
       await queryClient.invalidateQueries({ queryKey: ["tfe", "settings"] });

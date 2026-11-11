@@ -2,14 +2,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { api } from "../../api/client";
-import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
+import {
+  acceptThesisAgreement,
+  rejectThesis,
+} from "../../features/tfe/api";
 import { tfeKeys } from "../../features/tfe/queryKeys";
 import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
@@ -65,11 +67,7 @@ export function ThesisPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrap(
-        await api.POST("/api/v1/theses/{thesis_id}/agreement/accept", {
-          params: { path: { thesis_id: thesis.id } },
-        }),
-      );
+      await acceptThesisAgreement(thesis.id);
       setNotice(t("tfe.thesis.accepted"));
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
     } catch (caught) {
@@ -85,11 +83,7 @@ export function ThesisPage() {
     setError(null);
     setNotice(null);
     try {
-      await unwrapVoid(
-        await api.POST("/api/v1/theses/{thesis_id}/reject", {
-          params: { path: { thesis_id: thesis.id } },
-        }),
-      );
+      await rejectThesis(thesis.id);
       setRejected(true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["tfe", "topics"] }),

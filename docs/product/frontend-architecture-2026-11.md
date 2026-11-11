@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E2 executed; E3 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E3 executed; E4 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -150,15 +150,11 @@ This produces inconsistent feedback and makes every new action repeat the same c
 
 **Recommendation:** a small `useApiAction`/`useApiMutation` wrapper for the common case: busy state, localized error, success copy, declared domain invalidation. Keep bespoke handling for stale-version and multi-step workflows.
 
-### 3.8 Dynamic translation keys and backend-message coupling
+### 3.8 <mark class="revision">Translation keys</mark>
 
-There are about 20 `as never` translation calls and 14 `as TranslationKey` casts. More importantly, `i18n/problems.ts` maps exact English backend sentences to translation keys. A backend copy change can silently degrade a field message.
+<mark class="revision">There were about 20 `as never` translation calls and 14 `as TranslationKey` casts. E3 replaced them with typed label maps in `i18n/labels.ts`. The backend field-message coupling in `i18n/problems.ts` remains.</mark>
 
-**Recommendation:**
-
-- Use typed `Record<Enum, TranslationKey>` maps for modality, supervisor, status and reason labels.
-- Ask the backend for stable field-error codes and parameters instead of matching English prose.
-- Keep the existing field-label map.
+<mark class="revision">**Remaining:** ask the backend for stable field-error codes and parameters instead of matching English prose, and keep the existing field-label map.</mark>
 
 ### 3.9 <mark class="revision">CSS layers</mark>
 
@@ -305,10 +301,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
     - <mark class="revision">Remove the legacy 299-line block after migrating the still-needed base declarations.</mark>
     - <mark class="revision">Keep global design tokens and no CSS-in-JS. Done: CSS 62.47→60.36 kB raw (12.01→11.70 kB gzip); 207 tests pass across 33 files. No browser visual harness is available for the viewport check.</mark>
 
-13. **E3. Translation structure and locale size.**
-    - Split `resources.ts` by domain and locale for maintainability.
-    - If size still matters, load only the active locale and measure startup impact.
-    - Replace dynamic translation casts with typed enum maps.
+13. **E3. Translation structure and locale size** — <mark class="revision">done in `94ae897`.</mark>
+    - <mark class="revision">Split English and Catalan into `messages/{en,ca}/{shell,identity,tfe,foundation}.ts` with a merged catalogue per locale.</mark>
+    - <mark class="revision">Replace every dynamic translation cast with typed maps in `i18n/labels.ts`; unknown statuses fall back to `status.unknown`.</mark>
+    - <mark class="revision">Measured the i18n chunk at 151.03 kB raw / 40.38 kB gzip; each locale source is about 73–80 kB raw / 18–19 kB gzip. Loading only the active locale was deferred: it needs an async provider and adds a startup request, and both locales remain loaded.</mark>
 
 14. **E4. Route-level error handling.**
     - Add a page-level error boundary inside the shell with retry/reload for chunk failures.

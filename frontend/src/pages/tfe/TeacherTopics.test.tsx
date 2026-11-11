@@ -1,0 +1,316 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { translate } from "../../i18n";
+import { jsonResponse, route } from "../../test/http";
+import { readStyles } from "../../test/styles";
+import {
+  installTeacherTopics,
+  installTfe,
+  renderTfe,
+  teacherSession,
+  topic,
+} from "./testSupport";
+
+describe("teacher topic tabs", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+
+  const assignedTopic = {
+    ...topic,
+    id: "topic-2",
+    title: "Predictive maintenance",
+    status: "ASSIGNED",
+    thesis: {
+      id: "thesis-2",
+      student_name: "Ada Student",
+      degree_codes: ["GINF"],
+      status: "INSCRIBED",
+      registrar_reference: "REG-7",
+      registrar_confirmed_at: "2026-11-06T10:00:00Z",
+      registrar_rejection_reason: null,
+      registrar_rejected_at: null,
+    },
+  };
+
+  it("keeps row actions quiet and destructive actions in the overflow menu", async () => {
+    const draftTopic = {
+      ...topic,
+      id: "topic-draft",
+      title: "Draft systems",
+      status: "DRAFT",
+    };
+    installTeacherTopics([draftTopic, topic]);
+    renderTfe("/topics");
+
+    const publish = await screen.findByRole("button", { name: "Publish" });
+    expect(publish).toHaveClass("button-secondary");
+    expect(screen.getByRole("button", { name: "New topic" })).not.toHaveClass(
+      "button-secondary",
+    );
+
+    const menu = screen.getByLabelText("More actions for Reliable systems").closest("details");
+    expect(menu).not.toBeNull();
+    expect(
+      within(menu as HTMLElement).getByRole("button", { name: "Return to draft" }),
+    ).toHaveClass("button-danger");
+  });
+
+  it("asks before returning a published topic to draft", async () => {
+    let disabled = false;
+    const confidentialTopic = {
+      ...topic,
+      confidentiality: {
+        id: "confidentiality-1",
+        topic_id: "topic-1",
+        topic_title: topic.title,
+        owner_name: "Terry Teacher",
+        reason: "CONFIDENTIAL_INDUSTRY_CONTRACT",
+        justification: "The contract requires restricted access.",
+        status: "APPROVED",
+        window_months: 24,
+        decision_note: null,
+        decided_at: "2026-11-05T10:00:00Z",
+        version: 1,
+        created_at: "2026-11-04T10:00:00Z",
+        updated_at: "2026-11-05T10:00:00Z",
+      },
+    };
+    installTeacherTopics([confidentialTopic], [
+      route("POST", "/api/v1/topics/topic-1/disable", () => {
+        disabled = true;
+        return jsonResponse({ ...confidentialTopic, status: "DRAFT" });
+      }),
+    ]);
+    renderTfe("/topics");
+
+    fireEvent.click(await screen.findByLabelText("More actions for Reliable systems"));
+    fireEvent.click(await screen.findByRole("button", { name: "Return to draft" }));
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Return “Reliable systems” to draft?",
+    });
+    expect(
+      within(confirm).getByText(
+        "The topic stops being published. Pending requests are cancelled and their students are notified. The approved confidentiality is withdrawn; request it again before publishing.",
+      ),
+    ).toBeInTheDocument();
+    expect(disabled).toBe(false);
+    fireEvent.click(within(confirm).getByRole("button", { name: "Return to draft" }));
+    await waitFor(() => expect(disabled).toBe(true));
+    expect(await screen.findByText("Topic returned to draft.")).toBeInTheDocument();
+  });
+
+  it("separates assigned offers from the offers tab", async () => {
+    installTeacherTopics([topic, assignedTopic]);
+    renderTfe("/topics");
+
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(document.querySelector(".table-wrap-responsive")).toBeInTheDocument();
+    expect(document.querySelector("td.row-actions-cell")).toBeInTheDocument();
+    expect(screen.queryByText("Predictive maintenance")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Assigned/ }));
+
+    expect(await screen.findByText("Predictive maintenance")).toBeInTheDocument();
+    expect(screen.getByText("Ada Student")).toBeInTheDocument();
+    expect(screen.getByText("Inscribed")).toBeInTheDocument();
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-2?from=assigned",
+    );
+  });
+
+  it("underlines every inline link, including muted ones", async () => {
+    installTeacherTopics([{ ...topic, owner_email: "co@example.com" }]);
+    renderTfe("/topics");
+
+    // jsdom does not load the stylesheet, so the rule is asserted against the
+    // stylesheet itself and the markup that it must reach.
+    const email = await screen.findByRole("link", { name: "co@example.com" });
+    expect(email.parentElement).toHaveClass("cell-subtitle");
+
+    const css = readStyles();
+    expect(css).toMatch(
+      /a \{[^}]*text-decoration: underline;[^}]*\}/,
+    );
+    expect(css).toMatch(
+      /\.cell-subtitle a,\s*\.thesis-fact-sub a,[^{]*\{[^}]*color: var\(--accent\);/,
+    );
+  });
+
+  it("opens a teacher's offer abstract from the title", async () => {
+    installTeacherTopics([{ ...topic, abstract: "Full abstract text." }]);
+    renderTfe("/topics");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open full abstract for Reliable systems" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Full abstract text.")).toBeInTheDocument();
+  });
+
+  it("shows the tab counts in parentheses in Catalan", () => {
+    for (const locale of ["en", "ca"] as const) {
+      expect(translate(locale, "tfe.topic.offersCount", { count: 3 })).toBe("(3)");
+      expect(translate(locale, "tfe.topic.assignedCount", { count: 2 })).toBe("(2)");
+    }
+  });
+
+  it("returns to the assigned tab when the thesis was opened from there", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-2", () =>
+        jsonResponse({
+          id: "thesis-2",
+          student_id: "student-1",
+          student_person_id: "person-student",
+          student_name: "Ada Student",
+          student_email: "ada@example.com",
+          source_topic_id: "topic-2",
+          degree_id: "degree-1",
+          status: "PENDING_REGISTRAR_INSCRIPTION",
+          title: "Predictive maintenance",
+          abstract: "An abstract.",
+          modality: "A",
+          main_area_id: "area-1",
+          secondary_area_id: null,
+          credits: 12,
+          registrar_reference: null,
+          degrees: [],
+          supervisors: [],
+          your_role: { role: "ADVISOR", can_act: true },
+          agreement: null,
+          registrar_confirmed_at: null,
+          registrar_rejection: null,
+          version: 1,
+          created_at: "2026-11-04T09:00:00Z",
+          updated_at: "2026-11-04T09:00:00Z",
+        }),
+      ),
+    ]);
+    renderTfe("/theses/thesis-2?from=assigned");
+
+    expect(
+      await screen.findByRole("link", { name: "Back to assigned offers" }),
+    ).toHaveAttribute("href", "/topics?tab=assigned");
+  });
+
+  it("prefills the new-offer form from an inscribed offer without creating it", async () => {
+    let created = false;
+    installTeacherTopics([assignedTopic], [
+      route("POST", "/api/v1/topics", () => {
+        created = true;
+        return jsonResponse(topic, 201);
+      }),
+    ]);
+    renderTfe("/topics");
+
+    await screen.findByRole("heading", { level: 1, name: "My topics" });
+    fireEvent.click(screen.getByRole("tab", { name: /Assigned/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reuse as new offer" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Create topic" });
+    expect(
+      within(dialog).getByRole("textbox", { name: /Title/ }),
+    ).toHaveValue("Predictive maintenance");
+    expect(created).toBe(false);
+  });
+
+  it("keeps the thesis title as a bold link to the thesis page", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/tfe-overview/theses", () =>
+        jsonResponse({
+          items: [
+            {
+              id: "thesis-1",
+              title: "Reliable systems",
+              student_name: "Ada Student",
+              student_email: "ada@example.com",
+              degree_codes: ["GINF"],
+              status: "INSCRIBED",
+              modality: "A",
+              your_role: "ADVISOR",
+              supervisors: [],
+              registrar_reference: "REG-1",
+              registrar_confirmed_at: "2026-11-06T10:00:00Z",
+              confidentiality_status: null,
+              embargo_months: null,
+              updated_at: "2026-11-06T10:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        }),
+      ),
+    ]);
+    renderTfe("/theses-in-progress");
+
+    const titleLink = await screen.findByRole("link", { name: "Reliable systems" });
+    expect(titleLink).toHaveAttribute("href", "/theses/thesis-1");
+    expect(titleLink).toHaveClass("cell-link");
+  });
+
+  it("keeps the empty My theses heading free of a duplicate topics action", async () => {
+    installTfe(teacherSession);
+    renderTfe("/theses-in-progress");
+
+    expect(
+      await screen.findByText("You have no theses. Inscribed theses appear here."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Back to topics" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", {
+        name: "My topics",
+      }),
+    ).toHaveAttribute("href", "/topics");
+  });
+
+  it("marks a co-advised thesis as read-only", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/tfe-overview/theses", () =>
+        jsonResponse({
+          items: [
+            {
+              id: "thesis-3",
+              title: "Urban mobility",
+              student_name: "Eli Student",
+              student_email: "eli@example.com",
+              degree_codes: ["DDST"],
+              status: "INSCRIBED",
+              modality: "A",
+              your_role: "CO_ADVISOR",
+              supervisors: [],
+              registrar_reference: "REG-9",
+              registrar_confirmed_at: "2026-11-06T10:00:00Z",
+              confidentiality_status: null,
+              embargo_months: null,
+              updated_at: "2026-11-06T10:00:00Z",
+            },
+          ],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        }),
+      ),
+    ]);
+    renderTfe("/theses-in-progress");
+
+    expect(await screen.findByText("Co-advisor")).toBeInTheDocument();
+    expect(screen.getByText("Co-advisor view — read only")).toBeInTheDocument();
+    expect(screen.getByText(/1 as co-advisor, read only/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Inscribed", level: 3 })).toBeInTheDocument();
+  });
+});
+

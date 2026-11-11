@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; execution not started</mark>
+**Status:** <mark class="revision">Analysis complete; A1 executed; A2 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -231,11 +231,11 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
 
 ### Phase A — Data foundation (no visual changes)
 
-1. **A1. Shared test factories and mock-fetch router.**
+1. **A1. Shared test factories and mock-fetch router — done in `633a16e`.**
    - Add `frontend/src/test/factories.ts` and `frontend/src/test/mockServer.ts`.
    - Migrate the most repetitive fixtures in `Tfe.test.tsx`, `Shell.test.tsx` and `Identity.test.tsx`.
    - Add a `renderRoute` helper that waits for the lazy route content.
-   - Acceptance: no test count loss; at least the new helpers are covered.
+   - Acceptance: no test count loss; at least the new helpers are covered. Done: 173 frontend tests pass across 22 files, including four direct helper tests.
 
 2. **A2. Query keys and topic-request hooks.**
    - Add a typed query-key factory.

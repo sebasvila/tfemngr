@@ -409,6 +409,16 @@ describe("TFE request workflows", () => {
     });
   });
 
+  it("returns to the assigned tab when request history has no topic", async () => {
+    installTfe(teacherSession);
+    const { router } = renderTfe("/topics/assigned/requests");
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/topics");
+      expect(router.state.location.search).toBe("?tab=assigned");
+    });
+  });
+
   it("shows a closed assigned-other request to the student", async () => {
     installTfe(session, [
       listRoute("/api/v1/topic-requests", [

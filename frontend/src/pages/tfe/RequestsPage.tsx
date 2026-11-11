@@ -184,6 +184,9 @@ export function RequestsPage() {
       />
     );
   }
+  if (historyMode && !requestedTopic) {
+    return <Navigate to="/topics?tab=assigned" replace />;
+  }
   const pendingDecisions = allRequests.filter(
     (request) => request.status === "PENDING" && request.topic_status === "OPEN",
   ).length;

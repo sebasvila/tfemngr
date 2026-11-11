@@ -358,7 +358,7 @@ describe("TFE workspace screens", () => {
     fireEvent.click(trigger);
 
     const dialog = await screen.findByRole("dialog", { name: "Reliable systems" });
-    expect(within(dialog).getByText("formatted").tagName).toBe("STRONG");
+    expect((await within(dialog).findByText("formatted")).tagName).toBe("STRONG");
     expect(within(dialog).getByText("first point").tagName).toBe("LI");
     expect(within(dialog).getByText("second point").tagName).toBe("LI");
   });
@@ -534,7 +534,7 @@ describe("TFE workspace screens", () => {
     fireEvent.change(within(dialog).getByRole("textbox", { name: /Abstract/ }), {
       target: { value: "**Important** abstract" },
     });
-    expect(within(dialog).getByText("Important").tagName).toBe("STRONG");
+    expect((await within(dialog).findByText("Important")).tagName).toBe("STRONG");
     const create = within(dialog).getByRole("button", { name: "Create topic" });
     expect(create).toBeEnabled();
     fireEvent.click(create);

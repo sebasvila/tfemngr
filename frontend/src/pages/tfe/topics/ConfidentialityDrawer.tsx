@@ -6,6 +6,7 @@ import { Drawer } from "../../../components/Drawer";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { LocalizedError } from "../../../errors";
 import { useI18n } from "../../../i18n";
+import { CONFIDENTIALITY_REASON_KEYS } from "../../../i18n/labels";
 import type { ConfidentialityReason, Topic } from "./topicTypes";
 
 const REASONS: ConfidentialityReason[] = [
@@ -96,7 +97,7 @@ export function ConfidentialityDrawer({
         >
           {REASONS.map((value) => (
             <option key={value} value={value}>
-              {t(`tfe.confidentiality.reason.${value}` as never)}
+              {t(CONFIDENTIALITY_REASON_KEYS[value])}
             </option>
           ))}
         </select>

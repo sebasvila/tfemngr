@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
+import { MODALITY_KEYS } from "../i18n/labels";
 import { greetingKey } from "./homeGreeting";
 import { StateCard, TaskCard } from "./home/HomeCards";
 import { useHomeView } from "./home/useHomeView";
@@ -101,7 +102,7 @@ export function HomePage() {
           <div className="home-summary-grid">
             <div>
               <span>{t("tfe.thesis.modality")}</span>
-              <strong>{t(`tfe.modality.${studentThesis.modality}` as never)}</strong>
+              <strong>{t(MODALITY_KEYS[studentThesis.modality])}</strong>
             </div>
             <div>
               <span>{t("tfe.thesis.degrees")}</span>

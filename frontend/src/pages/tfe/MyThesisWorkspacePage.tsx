@@ -19,6 +19,7 @@ import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import { SUPERVISOR_KEYS } from "../../i18n/labels";
 import {
   formatSchoolDateTime,
   intlLocale,
@@ -335,7 +336,7 @@ export function MyThesisWorkspacePage() {
                     key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}
                   >
                     <strong>
-                      {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
+                      {t(SUPERVISOR_KEYS[supervisor.role])}
                       {number ? ` ${number}` : ""}
                     </strong>{" "}
                     · {supervisor.display_name}

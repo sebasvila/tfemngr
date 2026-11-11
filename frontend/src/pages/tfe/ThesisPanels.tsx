@@ -2,8 +2,11 @@ import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { MarkdownText } from "../../components/MarkdownText";
 import { useI18n } from "../../i18n";
-import type { TranslationKey } from "../../i18n";
-import { english } from "../../i18n/resources";
+import {
+  DEGREE_LEVEL_KEYS,
+  MODALITY_KEYS,
+  SUPERVISOR_KEYS,
+} from "../../i18n/labels";
 import { ThesisStampList } from "./ThesisStampList";
 import { orderedSupervisors } from "./thesisSupervisors";
 
@@ -13,8 +16,8 @@ function gradeLabel(
   level: string,
   t: ReturnType<typeof useI18n>["t"],
 ): string {
-  const key = `tfe.degreeLevel.${level}`;
-  return Object.hasOwn(english, key) ? t(key as TranslationKey) : level;
+  const key = DEGREE_LEVEL_KEYS[level];
+  return key ? t(key) : level;
 }
 
 export function ThesisWorkPanel({
@@ -92,14 +95,14 @@ export function ThesisFactsPanel({
         </div>
         <div>
           <dt>{t("tfe.thesis.modality")}</dt>
-          <dd>{t(`tfe.modality.${thesis.modality}` as never)}</dd>
+          <dd>{t(MODALITY_KEYS[thesis.modality])}</dd>
         </div>
         {supervisors.map(({ supervisor, number }) => (
           <div
             key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}
           >
             <dt>
-              {t(`tfe.supervisor.${supervisor.role}` as TranslationKey)}
+              {t(SUPERVISOR_KEYS[supervisor.role])}
               {number ? ` ${number}` : ""}
             </dt>
             <dd>

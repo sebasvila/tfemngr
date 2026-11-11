@@ -8,6 +8,7 @@ import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import { CONFIDENTIALITY_REASON_KEYS } from "../../i18n/labels";
 import { useConfidentialityRequests } from "../../features/tfe/queries";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
@@ -87,7 +88,7 @@ function ConfidentialityDecisionDrawer({
         </div>
         <div>
           <dt>{t("tfe.confidentiality.reason")}</dt>
-          <dd>{t(`tfe.confidentiality.reason.${request.reason}` as never)}</dd>
+          <dd>{t(CONFIDENTIALITY_REASON_KEYS[request.reason])}</dd>
         </div>
         <div>
           <dt>{t("tfe.confidentiality.requested")}</dt>
@@ -148,7 +149,7 @@ export function ConfidentialityPage() {
                 </td>
                 <td data-label={t("tfe.confidentiality.owner")}>{request.owner_name}</td>
                 <td data-label={t("tfe.confidentiality.reason")}>
-                  {t(`tfe.confidentiality.reason.${request.reason}` as never)}
+                  {t(CONFIDENTIALITY_REASON_KEYS[request.reason])}
                 </td>
                 <td data-label={t("tfe.confidentiality.requested")}>
                   {formatSchoolDateTime(request.created_at, locale)}

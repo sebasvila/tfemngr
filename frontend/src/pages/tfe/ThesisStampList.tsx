@@ -1,5 +1,6 @@
 import type { components } from "../../api/schema";
 import { useI18n } from "../../i18n";
+import { REGISTRAR_REASON_KEYS } from "../../i18n/labels";
 import { formatSchoolDateTime } from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
 
@@ -92,7 +93,7 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
           noteKey: "tfe.thesis.stampRegistrarRejectedNote",
           noteVars: {
             reason: t(
-              `tfe.registrar.reason.${thesis.registrar_rejection.reason}` as TranslationKey,
+              REGISTRAR_REASON_KEYS[thesis.registrar_rejection.reason],
             ),
           },
           when: formatDate(thesis.registrar_rejection.rejected_at),

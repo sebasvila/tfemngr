@@ -16,6 +16,7 @@ import {
   useTopicRequests,
 } from "../../../features/tfe/queries";
 import { useI18n } from "../../../i18n";
+import { MODALITY_KEYS } from "../../../i18n/labels";
 import { ResourceTable } from "../../foundation/shared";
 import { DrawerBoundary } from "./DrawerBoundary";
 import {
@@ -157,7 +158,7 @@ export function StudentTopics() {
                     </button>
                   </td>
                   <td data-label={t("tfe.column.modality")}>
-                    {t(`tfe.modality.${topic.modality}` as never)}
+                    {t(MODALITY_KEYS[topic.modality])}
                   </td>
                   <td data-label={t("tfe.column.degrees")}>
                     {topic.degrees.map((degree) => degree.code).join(" · ")}

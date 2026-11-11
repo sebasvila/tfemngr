@@ -8,6 +8,7 @@ import { StatusBadge } from "../../components/StatusBadge";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
+import { MODALITY_KEYS, SUPERVISOR_KEYS } from "../../i18n/labels";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
 import { ResourceTable } from "../foundation/shared";
@@ -85,7 +86,7 @@ export function OverviewPage() {
                         <strong>{topic.title}</strong>
                         <span className="cell-subtitle">
                           {topic.main_area_name} ·{" "}
-                          {t(`tfe.modality.${topic.modality}` as never)}
+                          {t(MODALITY_KEYS[topic.modality])}
                         </span>
                       </td>
                       <td data-label={t("tfe.overview.owner")}>{topic.owner_name}</td>
@@ -154,7 +155,7 @@ export function OverviewPage() {
                             className="cell-subtitle"
                             key={`${supervisor.role}-${supervisor.display_name}`}
                           >
-                            {t(`tfe.supervisor.${supervisor.role}` as never)}:{" "}
+                            {t(SUPERVISOR_KEYS[supervisor.role])}:{" "}
                             {supervisor.display_name}
                             {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
                           </span>

@@ -9,6 +9,7 @@ import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import { ROLE_DESCRIPTION_KEYS } from "../../i18n/labels";
 import { ROLE_LABEL_KEYS } from "../../i18n/roles";
 import type { TranslationKey } from "../../i18n/resources";
 import {
@@ -1051,11 +1052,7 @@ export function DirectoryEditDrawer({
                         />
                         <span>
                           {t(ROLE_LABEL_KEYS[option.value])}
-                          <small>
-                            {t(
-                              `role.${option.value}.description` as TranslationKey,
-                            )}
-                          </small>
+                          <small>{t(ROLE_DESCRIPTION_KEYS[option.value])}</small>
                         </span>
                       </label>
                     ))}

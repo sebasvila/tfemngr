@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import { enabledProfiles, useAuth, type UserRead } from "../auth/session";
 import { useI18n } from "../i18n";
+import { LANGUAGE_KEYS } from "../i18n/labels";
 import { formatSchoolDateTime } from "../i18n/format";
 import { PROFILE_LABEL_KEYS, ROLE_LABEL_KEYS } from "../i18n/roles";
 import type { TranslationKey } from "../i18n/resources";
@@ -105,7 +106,7 @@ export function AccountPage() {
           </div>
           <div>
             <dt>{t("security.locale")}</dt>
-            <dd>{t(`language.${session.user.locale}` as TranslationKey)}</dd>
+            <dd>{t(LANGUAGE_KEYS[session.user.locale])}</dd>
           </div>
           {mfaEligible ? (
             <div>

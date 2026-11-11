@@ -18,7 +18,12 @@ import {
   useTopics,
 } from "../../../features/tfe/queries";
 import { useI18n } from "../../../i18n";
+import type { TranslationKey } from "../../../i18n";
 import { formatSchoolDateTime } from "../../../i18n/format";
+import {
+  MODALITY_KEYS,
+  REGISTRAR_REASON_KEYS,
+} from "../../../i18n/labels";
 import { ResourceTable } from "../../foundation/shared";
 import { DrawerBoundary } from "./DrawerBoundary";
 import { TopicSupervisors } from "./TopicSupervisors";
@@ -40,6 +45,15 @@ const TopicFormDrawer = lazy(() =>
     default: module.TopicFormDrawer,
   })),
 );
+
+const STAGE_LABELS: Record<string, TranslationKey> = {
+  DRAFT: "tfe.topic.stageDraft",
+  AGREED: "tfe.topic.stagePending",
+  PENDING_REGISTRAR_INSCRIPTION: "tfe.topic.stagePending",
+  INSCRIBED: "tfe.topic.stageInscribed",
+  REGISTRAR_INSCRIPTION_REJECTED: "tfe.topic.stagePending",
+  CANCELLED: "tfe.topic.stageCancelled",
+};
 
 export function TeacherTopics() {
   const { t, locale } = useI18n();
@@ -114,25 +128,18 @@ export function TeacherTopics() {
           {thesis.registrar_rejection_reason ? (
             <span className="cell-subtitle">
               {t(
-                `tfe.registrar.reason.${thesis.registrar_rejection_reason}` as never,
+                REGISTRAR_REASON_KEYS[thesis.registrar_rejection_reason],
               )}
             </span>
           ) : null}
         </>
       );
     }
-    const stageLabel = {
-      DRAFT: "tfe.topic.stageDraft",
-      AGREED: "tfe.topic.stagePending",
-      PENDING_REGISTRAR_INSCRIPTION: "tfe.topic.stagePending",
-      INSCRIBED: "tfe.topic.stageInscribed",
-      REGISTRAR_INSCRIPTION_REJECTED: "tfe.topic.stagePending",
-      CANCELLED: "tfe.topic.stageCancelled",
-    }[thesis.status];
+    const stageLabel = STAGE_LABELS[thesis.status];
     return (
       <StatusBadge
         status={thesis.status}
-        label={stageLabel ? t(stageLabel as never) : undefined}
+        label={stageLabel ? t(stageLabel) : undefined}
       />
     );
   }
@@ -260,7 +267,7 @@ export function TeacherTopics() {
                         ) : null}
                       </td>
                       <td data-label={t("tfe.column.modality")}>
-                        {t(`tfe.modality.${topic.modality}` as never)}
+                        {t(MODALITY_KEYS[topic.modality])}
                       </td>
                       <td data-label={t("tfe.column.degrees")}>
                         {topic.degrees

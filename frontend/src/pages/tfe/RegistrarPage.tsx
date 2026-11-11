@@ -10,6 +10,11 @@ import { Drawer } from "../../components/Drawer";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import {
+  MODALITY_KEYS,
+  REGISTRAR_REASON_KEYS,
+  statusKey,
+} from "../../i18n/labels";
 import { useAcademicYears, useRegistrarTasks } from "../../features/tfe/queries";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
@@ -162,7 +167,7 @@ function RegistrarCompleteDrawer({
           >
             {REJECTION_REASONS.map((reason) => (
               <option key={reason} value={reason}>
-                {t(`tfe.registrar.reason.${reason}` as never)}
+                {t(REGISTRAR_REASON_KEYS[reason])}
               </option>
             ))}
           </select>
@@ -217,7 +222,7 @@ export function RegistrarPage() {
               >
                 {STATUS_FILTERS.map((status) => (
                   <option key={status || "all"} value={status}>
-                    {status ? t(`status.${status}` as never) : t("common.allStatuses")}
+                    {status ? t(statusKey(status)) : t("common.allStatuses")}
                   </option>
                 ))}
               </select>
@@ -257,7 +262,7 @@ export function RegistrarPage() {
                   <span className="cell-subtitle">
                     {t("tfe.registrar.creditsModality", {
                       credits: task.credits,
-                      modality: t(`tfe.modality.${task.modality}` as never),
+                      modality: t(MODALITY_KEYS[task.modality]),
                     })}
                   </span>
                 </td>
@@ -280,7 +285,7 @@ export function RegistrarPage() {
                   ) : null}
                   {task.rejection_reason ? (
                     <span className="cell-subtitle">
-                      {t(`tfe.registrar.reason.${task.rejection_reason}` as never)}
+                      {t(REGISTRAR_REASON_KEYS[task.rejection_reason])}
                     </span>
                   ) : null}
                 </td>

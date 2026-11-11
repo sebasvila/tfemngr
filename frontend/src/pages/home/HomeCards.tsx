@@ -1,12 +1,9 @@
 import { Link } from "react-router-dom";
 
 import { useI18n } from "../../i18n";
+import { HOME_SCOPE_KEYS } from "../../i18n/labels";
 import type { TranslationKey } from "../../i18n/resources";
-import type { HomeScope, HomeStateCard, HomeTask } from "./homeView";
-
-function scopeLabelKey(scope: HomeScope): TranslationKey {
-  return `home.scope.${scope}` as TranslationKey;
-}
+import type { HomeStateCard, HomeTask } from "./homeView";
 
 function StateIcon({ kind }: { kind: HomeStateCard["icon"] }) {
   if (kind === "check") {
@@ -59,7 +56,7 @@ export function TaskCard({
           <span>{t(kindKey)}</span>
           {showScope ? (
             <span className="home-scope-chip">
-              {t(scopeLabelKey(task.scope))}
+              {t(HOME_SCOPE_KEYS[task.scope])}
             </span>
           ) : null}
         </div>

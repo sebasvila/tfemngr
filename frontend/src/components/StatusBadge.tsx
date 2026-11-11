@@ -1,5 +1,5 @@
 import { useI18n } from "../i18n";
-import type { TranslationKey } from "../i18n/resources";
+import { statusKey } from "../i18n/labels";
 
 const ERROR_STATUSES = new Set([
   "REJECTED",
@@ -43,6 +43,6 @@ export function StatusBadge({
   label?: string;
 }) {
   const { t } = useI18n();
-  const text = label ?? t(`status.${status}` as TranslationKey);
+  const text = label ?? t(statusKey(status));
   return <span className={`status-badge ${tone(status)}`}>{text}</span>;
 }

@@ -5,6 +5,7 @@ import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
+import { MODALITY_KEYS, SUPERVISOR_KEYS } from "../../i18n/labels";
 import type { TranslationKey } from "../../i18n/resources";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { useTheses } from "../../features/tfe/queries";
@@ -115,7 +116,7 @@ export function ThesesInProgressPage() {
                         {thesis.title}
                       </Link>
                       <span className="cell-subtitle">
-                        {t(`tfe.modality.${thesis.modality}` as never)}
+                        {t(MODALITY_KEYS[thesis.modality])}
                       </span>
                     </td>
                     <td data-label={t("tfe.progress.student")}>
@@ -132,7 +133,7 @@ export function ThesesInProgressPage() {
                         <span
                           className={`role-tag${thesis.your_role === "CO_ADVISOR" ? " is-readonly" : ""}`}
                         >
-                          {t(`tfe.supervisor.${thesis.your_role}` as never)}
+                          {t(SUPERVISOR_KEYS[thesis.your_role])}
                         </span>
                       ) : (
                         <span className="muted">{t("tfe.progress.roleOther")}</span>

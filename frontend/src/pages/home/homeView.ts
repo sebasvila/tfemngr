@@ -1,5 +1,10 @@
 import type { components } from "../../api/schema";
 import type { I18nContextValue } from "../../i18n/I18nContext";
+import {
+  CONFIDENTIALITY_REASON_KEYS,
+  MODALITY_KEYS,
+  type HomeScope,
+} from "../../i18n/labels";
 import type { TranslationKey } from "../../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
@@ -8,8 +13,6 @@ type Topic = components["schemas"]["TopicRead"];
 type TopicRequest = components["schemas"]["TopicRequestRead"];
 type Confidentiality = components["schemas"]["ConfidentialityRead"];
 type RegistrarTask = components["schemas"]["RegistrarTaskRead"];
-
-export type HomeScope = "STUDENT" | "TEACHER" | "VICEDEAN" | "REGISTRAR";
 
 export type HomeTask = {
   id: string;
@@ -107,7 +110,7 @@ export function buildHomeView({
         title: studentThesis.title,
         meta: [
           thesisDegreeCodes(studentThesis),
-          t(`tfe.modality.${studentThesis.modality}` as never),
+          t(MODALITY_KEYS[studentThesis.modality]),
         ]
           .filter(Boolean)
           .join(" · "),
@@ -161,7 +164,7 @@ export function buildHomeView({
       scope: "VICEDEAN",
       title: request.topic_title,
       meta: `${request.owner_name} · ${t(
-        `tfe.confidentiality.reason.${request.reason}` as TranslationKey,
+        CONFIDENTIALITY_REASON_KEYS[request.reason],
       )}`,
       statusKey: "home.status.confidentiality",
       actionKey: "home.action.reviewConfidentiality",

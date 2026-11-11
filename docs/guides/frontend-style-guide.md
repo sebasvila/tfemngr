@@ -113,7 +113,7 @@ Rules:
 - **Mono:** identifiers, schema revisions, tokens, and code:
   `"SFMono-Regular", Consolas, "Liberation Mono", monospace`.
 - Body text: 15 px / 1.55.
-- Page title: 30–46 px desktop, 26–30 px mobile, serif, tight but readable line-height.
+- <mark class="revision">Shell page title: 17–20 px in the top bar, sans, one line, and the single `h1`. In-page display headings, such as a public landing or an empty state, use 30–46 px on desktop and 26–30 px on mobile in the serif face.</mark>
 - Table body: 13 px minimum in production; metadata and labels 11–12 px with adequate contrast. Never set interface text below 11 px; continuous text stays at 12 px or above. Form controls use 16 px on mobile so iOS Safari does not zoom on focus.
 - Do not use continuous text below 12 px.
 - Use uppercase labels sparingly: 10–11 px, letter-spaced, for section kickers and table headers.

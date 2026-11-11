@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D2 executed; D3 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D3 executed; D4 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -282,9 +282,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
    - <mark class="revision">Move form conversion and request-state helpers into typed modules with unit tests.</mark>
    - Acceptance: the route chunk is measured before and after; no lost actions. <mark class="revision">Done: 22.41→22.31 kB raw and 5.67→5.69 kB gzip; 202 tests pass across 31 files; `make check` is green.</mark>
 
-9. **D3. Layout and Home split.**
-   - Extract navigation/topbar/public shell; move Home task derivation into a hook and pure selector.
-   - Acceptance: shell tests pass; one Home task test set covers all scopes.
+9. **D3. Layout and Home split** — <mark class="revision">done in `5039c9a`.</mark>
+   - <mark class="revision">Extract navigation, sidebar, topbar and the public/security shells; move Home derivation into `buildHomeView` and `useHomeView`.</mark>
+   - <mark class="revision">Extract the Home task and state cards, and cover STUDENT, TEACHER, VICEDEAN and REGISTRAR in one selector test set.</mark>
+   - Acceptance: shell tests pass; one Home task test set covers all scopes. <mark class="revision">Done: 204 tests pass across 32 files; shell and Home suites are green; `make check` passes.</mark>
 
 10. **D4. Shared thesis panels.**
     - Extract work, facts and stamps panels used by teacher and student detail.

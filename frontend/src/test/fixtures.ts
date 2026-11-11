@@ -3,6 +3,7 @@ import type { components } from "../api/schema";
 type UserRead = components["schemas"]["UserRead"];
 type SessionState = components["schemas"]["SessionState"];
 type Role = components["schemas"]["Role"];
+type DirectoryPersonRead = components["schemas"]["DirectoryPersonRead"];
 type TopicRead = components["schemas"]["TopicRead"];
 type TopicRequestRead = components["schemas"]["TopicRequestRead"];
 type ThesisRead = components["schemas"]["ThesisRead"];
@@ -74,6 +75,29 @@ export function makeSession(
     expires_at: "2026-10-26T08:00:00Z",
     ...overrides,
   };
+}
+
+const directoryPersonDefaults: DirectoryPersonRead = {
+  id: "person-directory",
+  first_name: "Dana",
+  last_name: "Directory",
+  display_name: "Dana Directory",
+  email: "dana@example.com",
+  id_card_number: null,
+  access_visible: true,
+  profiles: [],
+  staff: null,
+  teacher: null,
+  student: null,
+  external: null,
+  account: null,
+  version: 1,
+};
+
+export function makeDirectoryPerson(
+  overrides: Partial<DirectoryPersonRead> = {},
+): DirectoryPersonRead {
+  return { ...directoryPersonDefaults, ...overrides };
 }
 
 const topicDefaults: TopicRead = {

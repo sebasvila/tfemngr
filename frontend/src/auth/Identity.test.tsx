@@ -1,16 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createMemoryRouter } from "react-router-dom";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import App from "../App";
-import { routes } from "../app/routes";
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
+import { makeSession, makeUser } from "../test/fixtures";
+import { jsonResponse, requestOf } from "../test/http";
+import { renderRoute } from "../test/renderRoute";
 
 const unauthorized = {
   type: "urn:tfemngr:problem:not-authenticated",
@@ -23,65 +16,47 @@ const unauthorized = {
   errors: [],
 };
 
-const adminUser = {
+const adminUser = makeUser({
   id: "user-admin",
   person_id: "person-admin",
   login_id: "admin",
   first_name: "Admin",
   last_name: "Istrator",
-  email: "admin@example.com",
-  id_card_number: null,
-  registrar_user_id: null,
   display_name: "Administrator",
-  locale: "en",
-  status: "ACTIVE",
+  email: "admin@example.com",
   roles: ["SUPERUSER"],
-  role_grants: [{ role: "SUPERUSER", degree_ids: [] }],
   version: 4,
-  person_version: 1,
-  must_change_password: false,
   mfa_enabled: true,
   mfa_required: true,
   last_login_at: "2026-10-25T20:00:00Z",
   created_at: "2026-10-25T19:00:00Z",
   updated_at: "2026-10-25T20:00:00Z",
-};
+});
 
-const session = {
-  user: adminUser,
-  next_step: null,
-  csrf_token: "csrf-token",
-  expires_at: "2026-10-26T08:00:00Z",
-};
+const session = makeSession(adminUser);
 
-const nextStepSession = {
-  ...session,
-  user: { ...adminUser, must_change_password: true },
-  next_step: "CHANGE_PASSWORD",
-};
+const nextStepSession = makeSession(
+  { ...adminUser, must_change_password: true },
+  { next_step: "CHANGE_PASSWORD" },
+);
 
-const mfaSetupUser = {
-  ...adminUser,
+const mfaSetupUser = makeUser({
   id: "user-mfa-setup",
+  person_id: "person-mfa-setup",
   login_id: "clerk.e2e",
   first_name: "E2E",
   last_name: "Clerk",
   display_name: "E2E Clerk",
   email: "clerk.e2e@example.com",
   roles: ["CLERK_ADMIN", "CLERK_PLAIN"],
-  role_grants: [
-    { role: "CLERK_ADMIN", degree_ids: [] },
-    { role: "CLERK_PLAIN", degree_ids: [] },
-  ],
   mfa_enabled: false,
   mfa_required: true,
-};
+  last_login_at: "2026-10-25T20:00:00Z",
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T20:00:00Z",
+});
 
-const mfaSetupSession = {
-  ...session,
-  user: mfaSetupUser,
-  next_step: "MFA_SETUP",
-};
+const mfaSetupSession = makeSession(mfaSetupUser, { next_step: "MFA_SETUP" });
 
 const roles = {
   roles: [
@@ -101,15 +76,6 @@ const roles = {
     },
   ],
 };
-
-function renderPath(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  return render(<App router={router} />);
-}
-
-function requestOf(input: RequestInfo | URL): Request {
-  return input instanceof Request ? input : new Request(String(input));
-}
 
 describe("Identity screens", () => {
   beforeEach(() => {
@@ -141,7 +107,7 @@ describe("Identity screens", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    renderPath("/login");
+    renderRoute("/login");
 
     fireEvent.change(screen.getByLabelText("User ID"), {
       target: { value: "admin" },
@@ -192,7 +158,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/login");
+    renderRoute("/login");
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("User ID"), {
@@ -254,7 +220,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account");
+    renderRoute("/account");
 
     expect(
       await screen.findByRole("heading", {
@@ -274,7 +240,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account");
+    renderRoute("/account");
 
     expect(await screen.findByRole("heading", { name: "Administrator" })).toBeInTheDocument();
     expect(screen.getByText("admin@example.com")).toBeInTheDocument();
@@ -295,7 +261,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account/mfa");
+    renderRoute("/account/mfa");
 
     expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Administrator" })).toBeInTheDocument();
@@ -324,7 +290,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account");
+    renderRoute("/account");
 
     expect(await screen.findByRole("heading", { name: "Teacher" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Password" })).toBeInTheDocument();
@@ -361,7 +327,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/account");
+    renderRoute("/account");
 
     expect(await screen.findByRole("heading", { name: "Student" })).toBeInTheDocument();
     expect(screen.getByText("Degree")).toBeInTheDocument();
@@ -386,7 +352,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/users");
+    renderRoute("/admin/users");
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
   });
@@ -450,7 +416,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/people");
+    renderRoute("/admin/people");
 
     expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
     expect(await screen.findByText("admin@example.com")).toBeInTheDocument();
@@ -557,7 +523,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/people");
+    renderRoute("/admin/people");
     const row = (await screen.findByText("Pending MFA")).closest("tr");
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText("MFA setup pending")).toBeInTheDocument();
@@ -637,7 +603,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/people");
+    renderRoute("/admin/people");
     expect(await screen.findByText("Staff Admin")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const editDialog = await screen.findByRole("dialog", { name: "Edit Staff Admin" });
@@ -695,7 +661,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/people");
+    renderRoute("/admin/people");
     expect(await screen.findByText("Elena Bosch")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     await waitFor(() => expect(document.body.style.overflow).toBe("hidden"));
@@ -754,7 +720,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/people");
+    renderRoute("/admin/people");
     expect(await screen.findByText("Teresa Vidal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const editDialog = await screen.findByRole("dialog", { name: "Edit Teresa Vidal" });
@@ -827,7 +793,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/people");
+    renderRoute("/admin/people");
     expect(await screen.findByText("Add Teacher")).toBeInTheDocument();
     const row = screen.getByText("Add Teacher").closest("tr");
     expect(row).not.toBeNull();
@@ -888,7 +854,7 @@ describe("Identity screens", () => {
       }),
     );
 
-    renderPath("/admin/people");
+    renderRoute("/admin/people");
 
     expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
     expect(screen.queryByLabelText("First name")).not.toBeInTheDocument();

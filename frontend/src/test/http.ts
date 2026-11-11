@@ -34,6 +34,32 @@ export function route(
   return { method, path, handler };
 }
 
+/** Match a path regardless of the HTTP method. */
+export function anyRoute(
+  path: string | RegExp,
+  handler: MockHandler,
+): MockRoute {
+  return { path, handler };
+}
+
+export function emptyList(items: unknown[] = [], limit = 100) {
+  return {
+    items,
+    total: items.length,
+    limit,
+    offset: 0,
+  };
+}
+
+export function installFetchMock(
+  routes: MockRoute[],
+  fallback?: MockFallback,
+) {
+  const mock = createFetchMock(routes, fallback);
+  vi.stubGlobal("fetch", mock);
+  return mock;
+}
+
 export function createFetchMock(
   routes: MockRoute[],
   fallback: MockFallback = () => jsonResponse({}, 404),

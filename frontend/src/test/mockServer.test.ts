@@ -7,7 +7,7 @@ import {
   makeTopicRequest,
   makeUser,
 } from "./fixtures";
-import { createFetchMock, jsonResponse, route } from "./http";
+import { anyRoute, createFetchMock, emptyList, jsonResponse, route } from "./http";
 
 describe("test fixtures", () => {
   it("derives role grants from the requested roles", () => {
@@ -57,5 +57,23 @@ describe("mock fetch server", () => {
     const response = await fetchMock("http://localhost/missing");
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ fallback: true });
+  });
+
+  it("matches any method and builds empty list payloads", async () => {
+    const fetchMock = createFetchMock([
+      anyRoute("/api/v1/items", () => jsonResponse(emptyList())),
+    ]);
+    for (const method of ["GET", "POST"]) {
+      const response = await fetchMock("http://localhost/api/v1/items", {
+        method,
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        items: [],
+        total: 0,
+        limit: 100,
+        offset: 0,
+      });
+    }
   });
 });

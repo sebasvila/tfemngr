@@ -273,6 +273,10 @@ describe("TFE request workflows", () => {
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.queryByText("Closed")).not.toBeInTheDocument();
     expect(screen.getByText("Requests: 1")).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Requested" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("25 Oct 2026, 20:00")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument();
   });
 
@@ -419,6 +423,10 @@ describe("TFE request workflows", () => {
     expect(screen.getByText("Closed — no thesis")).toBeInTheDocument();
     expect(screen.queryByText("No thesis yet")).not.toBeInTheDocument();
     expect(screen.getByText("Topic assigned to another student")).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Requested" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("25 Oct 2026, 20:00")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Withdraw request" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: student.email })).not.toBeInTheDocument();
   });

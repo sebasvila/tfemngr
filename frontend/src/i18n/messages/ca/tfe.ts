@@ -307,6 +307,7 @@ export const tfe = {
   "tfe.requests.student": "Estudiant",
   "tfe.requests.degree": "Titulació",
   "tfe.requests.request": "Sol·licitud",
+  "tfe.requests.requested": "Sol·licitada",
   "tfe.requests.thesis": "Treball",
   "tfe.requests.requestCount": "Sol·licituds: {{count}}",
   "tfe.requests.noThesis": "Sense treball encara",

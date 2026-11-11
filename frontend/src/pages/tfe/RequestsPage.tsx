@@ -15,6 +15,7 @@ import {
   withdrawTopicRequest,
 } from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
+import { formatSchoolDateTime } from "../../i18n/format";
 import { useTopicRequests } from "../../features/tfe/queries";
 import { ResourceTable } from "../foundation/shared";
 
@@ -139,7 +140,7 @@ function ThesisCell({
 
 export function RequestsPage() {
   const { session } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -201,12 +202,14 @@ export function RequestsPage() {
         t("tfe.requests.student"),
         t("tfe.requests.degree"),
         t("tfe.requests.request"),
+        t("tfe.requests.requested"),
         t("common.actions"),
       ]
     : [
         t("tfe.requests.topic"),
         t("tfe.requests.degree"),
         t("tfe.requests.request"),
+        t("tfe.requests.requested"),
         t("tfe.requests.thesis"),
         t("common.actions"),
       ];
@@ -286,6 +289,11 @@ export function RequestsPage() {
           {assignedOther ? (
             <span className="cell-subtitle">{t("tfe.requests.topicAssigned")}</span>
           ) : null}
+        </td>
+        <td data-label={t("tfe.requests.requested")}>
+          <time dateTime={request.created_at}>
+            {formatSchoolDateTime(request.created_at, locale)}
+          </time>
         </td>
         {!teacherView ? (
           <td data-label={t("tfe.requests.thesis")}>

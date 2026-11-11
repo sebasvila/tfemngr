@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
@@ -1165,34 +1165,81 @@ export function TopicsPage() {
   const canManage = roles.includes("TEACHER");
   const canRequest = roles.includes("STUDENT");
   const [mode, setMode] = useState<Mode>(canManage ? "teacher" : "student");
+  const teacherTabRef = useRef<HTMLButtonElement>(null);
+  const studentTabRef = useRef<HTMLButtonElement>(null);
+  const tabRefs = { teacher: teacherTabRef, student: studentTabRef };
+
+  function selectMode(next: Mode) {
+    setMode(next);
+    tabRefs[next].current?.focus();
+  }
+
+  function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === "Home") {
+      selectMode("teacher");
+      return;
+    }
+    if (event.key === "End") {
+      selectMode("student");
+      return;
+    }
+    // Two tabs, so either arrow wraps to the other one.
+    selectMode(mode === "teacher" ? "student" : "teacher");
+  }
+
   if (!canManage && !canRequest) {
     return <p className="empty-state">{t("forbidden.detail")}</p>;
   }
+  const workspace =
+    mode === "teacher" && canManage ? <TeacherTopics /> : <StudentTopics />;
   return (
     <div className="page-stack">
       {canManage && canRequest ? (
-        <div className="workspace-switcher" role="tablist" aria-label={t("tfe.workspace")}>
+        <div
+          className="workspace-switcher"
+          role="tablist"
+          aria-label={t("tfe.workspace")}
+          onKeyDown={onTabKeyDown}
+        >
           <button
-            className={`button button-small ${mode === "teacher" ? "" : "button-secondary"}`}
+            ref={teacherTabRef}
+            id="topics-tab-teacher"
             type="button"
             role="tab"
             aria-selected={mode === "teacher"}
+            aria-controls="topics-workspace-panel"
+            tabIndex={mode === "teacher" ? 0 : -1}
             onClick={() => setMode("teacher")}
           >
             {t("tfe.mode.teacher")}
           </button>
           <button
-            className={`button button-small ${mode === "student" ? "" : "button-secondary"}`}
+            ref={studentTabRef}
+            id="topics-tab-student"
             type="button"
             role="tab"
             aria-selected={mode === "student"}
+            aria-controls="topics-workspace-panel"
+            tabIndex={mode === "student" ? 0 : -1}
             onClick={() => setMode("student")}
           >
             {t("tfe.mode.student")}
           </button>
         </div>
       ) : null}
-      {mode === "teacher" && canManage ? <TeacherTopics /> : <StudentTopics />}
+      {canManage && canRequest ? (
+        <div
+          id="topics-workspace-panel"
+          role="tabpanel"
+          aria-labelledby={`topics-tab-${mode}`}
+        >
+          {workspace}
+        </div>
+      ) : (
+        workspace
+      )}
     </div>
   );
 }

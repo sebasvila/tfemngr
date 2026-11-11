@@ -170,6 +170,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 - The current page title belongs in the application top bar as the single `h1`; the rail provides global navigation. The document title mirrors it as `<page title> · OficinaTFE`, in the active language.
 - Do not repeat the rail's first-level navigation as a tab row. Keep only the second-level tabs that select a sub-view, such as teacher/student/external or year/term/degree.
+- <mark class="revision">The dual-role teacher/student switcher is a real tablist: each tab names the shared panel with `aria-controls`, only the active tab is in the tab order, Left/Right wrap, Home/End jump, and the selected tab uses a quiet surface rather than the page-primary fill.</mark>
 - Do not add a hero, kicker, and description above every operational page. Start with the work: filters, tabs, table, form, or empty state.
 - Use a compact context line only when it changes the user's decision; omit descriptions that merely restate the page title.
 - Primary actions belong near the object they affect; on mobile they follow the data rather than preceding it.

@@ -249,8 +249,25 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(
       within(nav).queryByRole("link", { name: "Topics catalogue" }),
     ).not.toBeInTheDocument();
-    expect(await screen.findByRole("tab", { name: "My topics" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Catalogue" })).toBeInTheDocument();
+    const teacherTab = await screen.findByRole("tab", { name: "My topics" });
+    const studentTab = screen.getByRole("tab", { name: "Catalogue" });
+    expect(teacherTab).toHaveAttribute("aria-controls", "topics-workspace-panel");
+    expect(studentTab).toHaveAttribute("aria-controls", "topics-workspace-panel");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "topics-tab-teacher",
+    );
+    teacherTab.focus();
+    fireEvent.keyDown(teacherTab, { key: "ArrowRight" });
+    expect(studentTab).toHaveAttribute("aria-selected", "true");
+    expect(studentTab).toHaveFocus();
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "topics-tab-student",
+    );
+    fireEvent.keyDown(studentTab, { key: "Home" });
+    expect(teacherTab).toHaveAttribute("aria-selected", "true");
+    expect(teacherTab).toHaveFocus();
   });
 
   it("gives staff the full rail and students the slim rail", async () => {

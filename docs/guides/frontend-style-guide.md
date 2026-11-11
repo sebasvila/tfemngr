@@ -260,7 +260,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 ### Status and metadata
 
 - <mark class="revision">Status is a small badge with text, a subtle tinted background, and a fine border. Do not add decorative status dots.</mark>
-- <mark class="revision">Counts, page ranges and page sizes use a neutral chip. **Assigned** is a neutral state; the pending tone is reserved for work still waiting.</mark>
+- <mark class="revision">Counts, page ranges and page sizes use the shared neutral `CountChip`. **Assigned** is a neutral state; the pending tone is reserved for work still waiting.</mark>
 - Role scopes use short text chips, for example `Coordinadora · GINF · MINF`.
 - Technical identifiers use mono and secondary colour.
 - Never render the optimistic-concurrency `version` in user-facing tables or forms. It is an implementation detail: keep it in React state and API payloads, and surface conflicts through the localized stale-version message.

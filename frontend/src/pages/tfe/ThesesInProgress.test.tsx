@@ -83,6 +83,13 @@ describe("teacher theses in progress", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "Inscribed" }),
     ).toBeInTheDocument();
+    const inscribedGroup = screen
+      .getByRole("heading", { level: 3, name: "Inscribed" })
+      .closest("tr");
+    expect(inscribedGroup).not.toBeNull();
+    expect(within(inscribedGroup as HTMLElement).getByText("1")).toHaveClass(
+      "count-chip",
+    );
     expect(requestedScope).toBe("MINE");
   });
 });

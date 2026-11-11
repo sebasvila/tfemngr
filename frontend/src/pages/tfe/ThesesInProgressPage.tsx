@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Link } from "react-router-dom";
 
 import type { components } from "../../api/schema";
+import { CountChip } from "../../components/CountChip";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
@@ -105,7 +106,7 @@ export function ThesesInProgressPage() {
                   <th colSpan={6} scope="colgroup">
                     <div className="progress-group-head">
                       <h3 id={`group-${group.ball}`}>{t(group.titleKey)}</h3>
-                      <span className="muted">{group.theses.length}</span>
+                      <CountChip count={group.theses.length} />
                     </div>
                   </th>
                 </tr>

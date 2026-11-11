@@ -87,6 +87,7 @@
 .status-badge-error { border-color: #d9aab1; background: var(--error-bg); color: var(--error); }
 .status-badge-pending { border-color: #dcc78e; background: var(--pending-bg); color: var(--pending); }
 .status-badge-neutral { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+.count-chip { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-3); font-size: .6875rem; font-weight: 800; line-height: 1; }
 .facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: .62rem 0; border-top: 1px solid var(--line); }
 .facts .fact-block { display: grid; gap: .4rem; }
 .facts .fact-block dd { text-align: left; }

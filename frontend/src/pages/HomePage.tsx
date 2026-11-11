@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { CountChip } from "../components/CountChip";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { MODALITY_KEYS } from "../i18n/labels";
@@ -52,7 +53,7 @@ export function HomePage() {
         <section className="home-section" aria-labelledby="home-pending-title">
           <div className="home-section-line">
             <h2 id="home-pending-title">{t("home.pendingTitle")}</h2>
-            <span className="home-count">{view.tasks.length}</span>
+            <CountChip count={view.tasks.length} />
           </div>
           <div className="home-task-list">
             {view.visibleTasks.map((task, index) => (

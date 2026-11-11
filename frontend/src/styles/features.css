@@ -199,7 +199,7 @@
 .home-section + .home-section, .home-state-card + .home-section, .home-section + .home-state-card, .home-state-card + .home-state-card, .home-system-card, .home-summary-grid + .home-section { margin-top: 22px; }
 .home-section-line { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
 .home-section-line h2 { margin: 0; font-family: var(--sans); font-size: .6875rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.home-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--clay-soft); color: var(--clay); font-size: .6875rem; font-weight: 800; }
+
 .home-quiet-link { margin-left: auto; font-size: .75rem; font-weight: 650; }
 .home-task-list { display: grid; gap: 8px; }
 .home-task-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; padding: 16px 17px; border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: 5px; background: var(--surface); box-shadow: var(--soft-shadow); }
@@ -233,7 +233,7 @@
 .page-intro { max-width: 760px; margin: 0 0 4px; font-size: .84rem; line-height: 1.6; }
 
 
-.progress-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.progress-group-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
 .progress-group-head h3 { margin: 0; font-family: inherit; font-size: .73rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 
 .nav-link > span:not(.nav-count) { min-width: 0; overflow-wrap: normal; }

@@ -279,6 +279,48 @@
       .recovery strong { display: block; font-size: 9px; color: var(--ink); }
       .recovery p { margin: 2px 0 0; font-size: 9px; }
 
+      .compact-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px; padding: 8px 0 4px; }
+      .compact-option { width: 150px; }
+      .compact-option h3 { margin: 0 0 3px; font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .compact-option p { margin: 0 0 10px; font-size: 11px; line-height: 1.5; }
+      .compact-rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 88px;
+        min-height: 620px;
+        padding: 16px 8px 14px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: var(--surface);
+        box-shadow: var(--soft-shadow);
+      }
+      .compact-brand img { display: block; width: 30px; height: 30px; object-fit: contain; }
+      .compact-nav { display: grid; gap: 6px; width: 100%; margin-top: 22px; }
+      .compact-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        width: 100%;
+        min-height: 54px;
+        padding: 7px 2px;
+        border-radius: 4px;
+        color: #c7d3d2;
+        font-size: 9px;
+        font-weight: 650;
+        line-height: 1.15;
+        text-align: center;
+      }
+      .compact-link.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .compact-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .compact-bottom { display: grid; justify-items: center; gap: 8px; width: 100%; margin-top: auto; padding-top: 13px; border-top: 1px solid rgb(255 253 248 / 14%); }
+      .compact-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 9px; font-weight: 800; }
+      .compact-signout { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid rgb(255 253 248 / 16%); border-radius: 4px; background: transparent; color: #c7d3d2; font-size: 11px; }
+      .compact-note { margin: 10px 0 0; color: var(--ink-3); font-size: 11px; line-height: 1.55; }
+      .compact-note strong { color: var(--ink); }
+
       .matrix { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; background: rgb(255 253 248 / 60%); }
       .matrix th { padding: 9px 11px; border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
       .matrix td { padding: 10px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -344,8 +386,10 @@
               Rename Security to Account and drop the separate Password link.
               Keep the Account page almost as it is: the account summary panel,
               password card and authenticator card remain the substance of the
-              page. Only the rail footer changes: one normal Account link, then a
-              separate identity block and Sign out.
+              page, and <code>/account</code> becomes canonical. The wide rail
+              gets one normal Account link, then a separate identity block and
+              Sign out. The compact rail gets one Account entry using the same
+              icon-and-label pattern as its neighbours.
             </p>
           </div>
           <aside class="hero-note">
@@ -555,14 +599,103 @@
           </div>
           <div class="notes">
             <p class="note"><strong>Unchanged:</strong> the account summary is still the first panel and keeps the login ID, profiles, roles, degree/record, language, MFA state, last sign-in and creation date.</p>
-            <p class="note"><strong>Changed:</strong> only the page title and the rail label become Account. The password card remains inside the page, pointed to by its own action.</p>
+            <p class="note"><strong>Changed:</strong> the page title and rail label become Account, and <code>/account</code> becomes the canonical URL. <code>/account/mfa</code> redirects there; <code>/account/password</code> stays as the password-change subroute. The password card remains inside the page.</p>
           </div>
+        </section>
+
+        <section class="section" aria-labelledby="compact-title">
+          <div class="section-head">
+            <div>
+              <span class="section-number">04</span>
+              <h2 id="compact-title">Compact rail</h2>
+            </div>
+            <p>
+              The 88 px rail keeps the same icon-and-label pattern as the other
+              compact entries. Account replaces Security and Password with one
+              entry; the avatar and sign-out stay at the bottom.
+            </p>
+          </div>
+
+          <div class="compact-grid">
+            <article class="compact-option">
+              <h3>Current</h3>
+              <p>Two account entries share the compact rail.</p>
+              <div class="compact-rail" aria-label="Current compact rail preview">
+                <div class="compact-brand"><img src="assets/upc-logo.svg" alt="" /></div>
+                <div class="compact-nav">
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+                    Home
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
+                    My thesis
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 4v16"/></svg>
+                    Topics catalogue
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg>
+                    My requests
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.3 2.8 8.2 7 10 4.2-1.8 7-5.7 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+                    Security
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="3"/><path d="M12 12h8M17 12v3M20 12v2"/></svg>
+                    Password
+                  </span>
+                </div>
+                <div class="compact-bottom">
+                  <span class="compact-avatar">TT</span>
+                  <button class="compact-signout" type="button" aria-label="Sign out">↪</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="compact-option">
+              <h3>Proposed</h3>
+              <p>One Account entry, same treatment as the neighboring entries.</p>
+              <div class="compact-rail" aria-label="Proposed compact rail preview">
+                <div class="compact-brand"><img src="assets/upc-logo.svg" alt="" /></div>
+                <div class="compact-nav">
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+                    Home
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
+                    My thesis
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 4v16"/></svg>
+                    Topics catalogue
+                  </span>
+                  <span class="compact-link">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg>
+                    My requests
+                  </span>
+                  <span class="compact-link active">
+                    <svg class="compact-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21c.7-3.2 3.1-5 7-5s6.3 1.8 7 5"/></svg>
+                    Account
+                  </span>
+                </div>
+                <div class="compact-bottom">
+                  <span class="compact-avatar">TT</span>
+                  <button class="compact-signout" type="button" aria-label="Sign out">↪</button>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="compact-note"><strong>Compact criteria:</strong> Account is one ordinary icon-and-label entry. It has no arrow, no special card and no separate Password entry. The avatar and sign-out remain the final session controls.</p>
         </section>
 
         <section class="section" aria-labelledby="decision-title">
           <div class="section-head">
             <div>
-              <span class="section-number">04</span>
+              <span class="section-number">05</span>
               <h2 id="decision-title">What changes and what stays</h2>
             </div>
           </div>
@@ -571,9 +704,11 @@
             <tbody>
               <tr><td><strong>Rail destination</strong></td><td>Security + Password</td><td>Account only</td></tr>
               <tr><td><strong>Rail styling</strong></td><td>Two special links under an Account label</td><td>One normal link; no icon or arrow</td></tr>
+              <tr><td><strong>Compact rail</strong></td><td>Security and Password icons</td><td>One Account icon with the normal compact icon-and-label treatment</td></tr>
               <tr><td><strong>Footer</strong></td><td>Links, identity and Sign out in one block</td><td>Navigation, divider, identity block, Sign out</td></tr>
               <tr><td><strong>Page</strong></td><td>Security page with account summary, password and MFA cards</td><td>Same page and panels; title and rail label become Account</td></tr>
               <tr><td><strong>Password entry</strong></td><td>Separate rail link</td><td>Only the password card action inside Account</td></tr>
+              <tr><td><strong>Route</strong></td><td><code>/account/mfa</code></td><td><code>/account</code> canonical; <code>/account/mfa</code> redirects; <code>/account/password</code> stays as the password subroute</td></tr>
             </tbody>
           </table>
           <div class="recommendation">
@@ -583,8 +718,9 @@
               <p>
                 Rename Security to <strong>Account</strong>, remove Password from
                 the rail, and render Account as a normal nav link above a separate
-                identity/sign-out block. Keep the current account summary panel
-                and the password/MFA cards in the page.
+                identity/sign-out block. Make <code>/account</code> canonical with
+                <code>/account/mfa</code> redirecting to it. Keep the current account
+                summary panel and the password/MFA cards in the page.
               </p>
             </div>
           </div>
@@ -593,15 +729,15 @@
         <section class="section" aria-labelledby="open-title">
           <div class="section-head">
             <div>
-              <span class="section-number">05</span>
-              <h2 id="open-title">Open questions</h2>
+              <span class="section-number">06</span>
+              <h2 id="open-title">Decisions recorded</h2>
             </div>
           </div>
           <ul class="open-list">
-            <li><strong>Route:</strong> make <code>/account</code> canonical and redirect <code>/account/mfa</code>, or keep the current URL and change only the label?</li>
+            <li><strong>Route:</strong> <code>/account</code> is canonical. <code>/account/mfa</code> redirects to it; <code>/account/password</code> remains the password-change subroute linked from the Account page.</li>
             <li><strong>Page title:</strong> Account / Compte, while the summary panel keeps its current “Account” kicker.</li>
-            <li><strong>Compact rail:</strong> show the same single Account icon used for other compact entries; no special treatment.</li>
-            <li><strong>Sign out:</strong> keep it under the identity block, or align it as a quiet control on the identity row?</li>
+            <li><strong>Compact rail:</strong> one Account entry with the normal compact icon-and-label treatment. No arrow and no special card.</li>
+            <li><strong>Sign out:</strong> stays below the identity block, as it was.</li>
           </ul>
         </section>
       </main>

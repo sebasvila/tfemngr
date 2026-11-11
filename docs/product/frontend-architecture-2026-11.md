@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">A1–E4 complete; post-audit API boundary complete; residual test-mock cleanup remains</mark>
+**Status:** <mark class="revision">A1–E4 complete; post-audit API boundary and test-mock cleanup complete</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -364,13 +364,13 @@ The refactor is complete when:
 - Directory, Topics and Layout are split into focused modules.
 - The initial graph is **532.3 kB raw / 157.7 kB gzip** (entry plus i18n and JSX runtime), below the implemented route-splitting baseline of 545.7 / 159.9 and well below the original 857.3 / 236.3. CSS is 60.58 / 11.73 kB.
 - The performance document records the deferred renderer and on-demand drawer measurements in §4.4.
-- Final `make check`: 211 frontend tests across 35 files and 139 backend tests pass, with lint, typecheck, API drift and builds green.
+- Final `make check`: <mark class="revision">214 frontend tests across 41 files</mark> and 139 backend tests pass, with lint, typecheck, API drift and builds green.
 - <mark class="revision">Playwright with Chromium is installed locally and by the Debian bootstrap. `make visual` runs 14 checks across 7 scenarios at 390 and 1440 px and writes screenshots to `artifacts/visual/screens/`; it also asserts that no horizontal overflow is present.</mark>
 - <mark class="revision">Post-audit A4 moved every page/component/auth endpoint into feature API modules. Pages and components now contain no direct `api.*` calls, no `/api/v1/...` strings and no manual response checks.</mark>
+- <mark class="revision">Post-audit test cleanup removed every manual fetch branch. The suite now installs shared mock routes and fixtures through `src/test/http.ts`, `src/test/api.ts` and `src/test/fixtures.ts`; the TFE tests are split into feature files.</mark>
 
-### 9.2 Residual gaps
+### 9.2 Remaining optional work
 
-- **Partially met:** shared fixtures and the mock router are in place, but 84 manual fetch handlers remain across the test suite. The “93 URL stubs” goal is not fully retired.
 - Active-locale loading was measured and deferred; both locales still load at startup.
 - The visual suite covers the main routes and the two large drawers; it does not yet compare screenshots against committed baselines.
 

@@ -97,6 +97,18 @@ describe("student My thesis workspace", () => {
     expect(await screen.findByText("Request accepted")).toBeInTheDocument();
   });
 
+  it("renders the agreement actions at the same control height", async () => {
+    installBase();
+    renderRoute("/theses/thesis-1/workspace");
+
+    const accept = await screen.findByRole("button", { name: "Accept agreement" });
+    const reject = screen.getByRole("button", { name: "Reject thesis" });
+    expect(accept).toHaveClass("button");
+    expect(accept).not.toHaveClass("button-small");
+    expect(reject).toHaveClass("button", "button-danger");
+    expect(reject).not.toHaveClass("button-small");
+  });
+
   it("does not mark inscription as pending before the agreement is complete", async () => {
     installBase();
 

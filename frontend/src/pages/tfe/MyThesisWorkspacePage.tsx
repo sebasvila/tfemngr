@@ -271,7 +271,7 @@ export function MyThesisWorkspacePage() {
                   {busy ? t("common.working") : t("tfe.thesis.accept")}
                 </button>
                 <button
-                  className="button button-danger button-small"
+                  className="button button-danger"
                   type="button"
                   disabled={busy}
                   onClick={() => setConfirmingReject(true)}

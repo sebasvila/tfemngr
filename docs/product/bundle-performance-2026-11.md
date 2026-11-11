@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Phase 1 route splitting, phase 2 asset caching and HTTP/2 implemented; vendor chunk groups evaluated but not yet implemented</mark>
+**Status:** <mark class="revision">Phase 1 route splitting, phase 2 asset caching and HTTP/2 implemented; Markdown rendering and large drawers load on demand; vendor chunk groups evaluated but not yet implemented</mark>
 **Scope:** The production JavaScript entry bundle, route chunks and the timing of page-module loading
 **Related:** `docs/product/ui-review-2026-11.md`, `frontend/src/app/routes.tsx`, `frontend/src/components/Layout.tsx`, `frontend/vite.config.ts`, `deploy/nginx.conf`
 
@@ -134,6 +134,40 @@ gzip). No initial chunk exceeds the 500 kB warning threshold.
 The largest route chunks remain Directory (46.3 kB raw / 9.6 kB gzip), Topics
 (25.8 kB / 6.1 kB gzip), Reference data (22.7 kB / 5.8 kB gzip) and MFA setup
 (22.5 kB / 7.8 kB gzip). `MarkdownText` and `MathMarkdownText` remain lazy.
+
+<mark class="revision">See §4.4 for the later deferred-renderer and on-demand-drawer measurements.</mark>
+
+<div class="revision">
+
+### 4.4 Deferred renderer and drawers
+
+The later frontend refactor kept the Markdown renderer out of `MarkdownText`
+until a Markdown view renders, and moved the largest Directory and Topics
+drawers behind `React.lazy`. Values are kB raw / gzip from the production build
+at `8bc45b0`; “on open” assets are requested only when the user opens the
+drawer.
+
+| Asset | Before | After | Loading |
+|---|---:|---:|---|
+| Directory route | 46.13 / 10.28 | 21.30 / 5.96 | route |
+| Directory create drawer | — | 8.98 / 2.43 | on open |
+| Directory edit drawer | — | 17.76 / 4.37 | on open |
+| Topics route | 22.31 / 5.69 | 14.88 / 4.03 | route |
+| Topic form drawer | — | 6.70 / 1.94 | on open |
+| Confidentiality drawer | — | 1.89 / 0.90 | on open |
+| Abstract drawer | — | 0.76 / 0.43 | on open |
+| `MarkdownText` | 118.74 / 36.09 | 1.13 / 0.52 | when imported |
+| `MarkdownRenderer` | — | 118.14 / 35.82 | when Markdown renders |
+| `MathMarkdownText` | 274.87 / 83.53 | 274.89 / 83.53 | inline math |
+| Initial entry | 369.43 / 112.87 | 369.60 / 112.93 | startup |
+
+The Directory and Topics route chunks shrink by roughly 25 kB and 7 kB raw
+respectively. The 118 kB renderer is no longer requested by pages that only
+show topic tables or a closed drawer, and the initial entry is effectively
+unchanged. Thesis detail and My thesis stay within 0.1 kB of their previous
+route chunks.
+
+</div>
 
 ## 5. Decision
 

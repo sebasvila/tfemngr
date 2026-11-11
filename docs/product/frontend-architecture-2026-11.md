@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D4 executed; E1 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E1 executed; E2 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -294,10 +294,11 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
 
 ### Phase E — Size, style and translations
 
-11. **E1. Lazy Markdown renderer and large drawers.**
-    - Defer `MarkdownText` renderer loading until a Markdown view is visible.
-    - Lazy-load Directory and Topics drawers where measurement justifies it.
-    - Record route-chunk changes in the performance document.
+11. **E1. Lazy Markdown renderer and large drawers** — <mark class="revision">done in `8bc45b0`.</mark>
+    - <mark class="revision">Defer `MarkdownRenderer` behind `MarkdownText`; keep `MathMarkdownText` lazy.</mark>
+    - <mark class="revision">Lazy-load the Directory create/edit and Topics form/confidentiality/abstract drawers behind `Suspense`.</mark>
+    - <mark class="revision">Record the measured route-chunk changes in `docs/product/bundle-performance-2026-11.md`.</mark>
+    - <mark class="revision">Done: Directory 46.13→21.30 kB raw (10.28→5.96 kB gzip), Topics 22.31→14.88 kB (5.69→4.03 kB), and `MarkdownText` 118.74→1.13 kB with a 118.14 kB renderer loaded on demand.</mark>
 
 12. **E2. CSS structure.**
     - Split `styles.css` into token/base/shell/component/feature files.

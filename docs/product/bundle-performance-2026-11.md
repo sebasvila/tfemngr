@@ -1,0 +1,160 @@
+# Bundle performance: route splitting
+
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This document records the bundle measurement, the chosen route-splitting design and the deferred caching work. It is the reference for the performance item in the November UI review.
+
+</div>
+
+**Status:** <mark class="revision">Accepted; implementation follows this document</mark>
+**Scope:** The production JavaScript entry bundle, route chunks and the timing of page-module loading
+**Related:** `docs/product/ui-review-2026-11.md`, `frontend/src/app/routes.tsx`, `frontend/src/components/Layout.tsx`, `frontend/vite.config.ts`, `deploy/nginx.conf`
+
+## 1. Question
+
+The production entry bundle is 857 kB minified. Only one route is visible at a
+time, but every page module is imported by `routes.tsx`, so every visitor
+downloads and parses the whole administrative and TFE application before the
+first screen appears. Can route-level code splitting remove that cost without
+making ordinary navigation noticeably slower?
+
+## 2. Baseline
+
+The measurement is the production build at the start of this work:
+
+```sh
+cd frontend
+npm run build
+```
+
+| Asset | Raw | Gzip | Brotli |
+|---|---:|---:|---:|
+| Entry JavaScript | 857.3 kB | 236.3 kB | 193.4 kB |
+| Entry CSS | 62.5 kB | 12.0 kB | 10.4 kB |
+| `MathMarkdownText` | 274.8 kB | 83.5 kB | 83.5 kB |
+
+`MathMarkdownText` is already a lazy chunk and is requested only when an abstract
+contains inline math. KaTeX fonts are already emitted as separate assets. They
+are not part of the first-load problem.
+
+The entry still triggers Vite's 500 kB chunk warning.
+
+## 3. Why the entry is large
+
+All 24 page modules are imported eagerly by `routes.tsx`. The entry therefore
+contains the React runtime, the router, TanStack Query, both translation
+resources, the application shell, every shared component and every page.
+
+A disposable vendor-group build shows the approximate composition of the
+current entry:
+
+| Part | Raw |
+|---|---:|
+| React and React DOM | ~219 kB |
+| Translation resources | ~141 kB |
+| React Router | ~92 kB |
+| TanStack Query | ~23 kB |
+| Shell and shared components | ~49 kB |
+| Page modules | the remainder |
+
+The translation resource is about 36 kB gzip and is required at startup. Route
+splitting cannot remove it. It can remove the page code from the first load.
+
+## 4. Prototype
+
+A disposable copy of the frontend converted the page imports to `React.lazy`
+and added a `Suspense` boundary around the route content inside `Layout`. Only
+the lazy routes were changed; the API and backend were untouched.
+
+### 4.1 Recommended shape
+
+Keep these modules eager:
+
+- `Layout`, the route guards and the router
+- `HomePage`, because `/` is the first destination for both authenticated and
+  anonymous visitors
+- `LoginPage`, because it is the first screen of the sign-in flow
+- `NotFoundPage`, because it is tiny and avoids a chunk for unknown addresses
+- `RouteErrorPage`, because it renders outside the layout's `Suspense` boundary
+
+Lazy-load the other 20 page modules: the account and MFA flows, the TFE pages,
+and the foundation and administration pages.
+
+### 4.2 Prototype result
+
+The prototype lazily loaded every page except Home and Login. Keeping the 404 and
+route-error modules eager will add roughly 1.5 kB raw to the entry and remove
+their two tiny chunks; the final measurement will record the exact result.
+
+| Metric | Baseline | Prototype | Change |
+|---|---:|---:|---:|
+| Initial JavaScript raw | 857.3 kB | 544.9 kB | −36% |
+| Initial JavaScript gzip | 236.3 kB | 161.2 kB | −32% |
+| Initial JavaScript brotli | 193.4 kB | 135.1 kB | −30% |
+
+The initial module graph becomes three JavaScript files: the entry, the shared
+i18n chunk and the JSX runtime. Home and Login are inside the entry, so `/` and
+`/login` do not need an extra page request.
+
+The largest page chunks in the prototype were:
+
+| Page | Raw | Gzip |
+|---|---:|---:|
+| Directory | 46.3 kB | 9.6 kB |
+| Topics | 25.8 kB | 6.1 kB |
+| Reference data | 22.7 kB | 5.8 kB |
+| MFA setup | 22.5 kB | 7.8 kB |
+| Requests | 9.1 kB | 2.8 kB |
+| My thesis workspace | 9.4 kB | 2.6 kB |
+| Registrar's Office | 7.7 kB | 2.3 kB |
+| Thesis detail | 6.8 kB | 2.2 kB |
+
+`MarkdownText` becomes a shared lazy chunk of 118.7 kB raw / 36.1 kB gzip. It is
+requested only by pages that render Markdown, not by Home or the shell.
+
+If Home is made lazy as well, the initial gzip falls to 157.8 kB, but `/` needs
+one extra request. That is not the chosen shape: the first screen and the
+sign-in form should not wait for a second round trip.
+
+## 5. Decision
+
+1. Keep the shell, Home, Login, the not-found page and the route error page
+   eager.
+2. Convert the other 20 page modules to named `React.lazy` imports in
+   `routes.tsx`.
+3. Put a `Suspense` boundary around `<Outlet />` in every `Layout` branch, with
+   a localized `role="status"` loading line. The shell remains visible while a
+   route chunk loads.
+4. Do not add route prefetching or vendor chunk groups in this change. The largest
+   page chunk is under 10 kB gzip, so an ordinary first navigation should be
+   acceptable.
+5. Update the two tests that assert synchronously before a lazy page resolves.
+
+## 6. Verification
+
+- Rebuild and compare the initial entry and the route chunks using the same
+  method as §2.
+- Confirm that no initial chunk exceeds the 500 kB warning threshold.
+- Confirm that `/`, `/login`, `/topics`, `/admin/people` and a thesis detail
+  render the shell immediately and then the page content.
+- Run `make check`: frontend lint, types, tests, backend tests, OpenAPI drift and
+  the production build.
+- Record the actual before-and-after numbers in this document and in the UI
+  review resolution record.
+
+## 7. Deferred work
+
+The following work is deliberately outside this change:
+
+- **Vendor chunk groups.** Splitting React and the translation resources into
+  stable vendor chunks would bring the entry to about 163 kB, but it does not
+  reduce first-load bytes. It improves caching and keeps chunks below the warning
+  threshold. It adds initial requests and needs its own measurement.
+- **Asset caching.** `deploy/nginx.conf` has gzip but no explicit immutable cache
+  policy for hashed assets under `/assets/`, and no no-cache policy for
+  `index.html`. Vendor chunking only pays off with that policy.
+- **Locale-specific translation chunks.** Loading only the active locale could
+  remove roughly half of the 36 kB gzip translation payload, but it adds
+  complexity to the provider and the translation parity checks.
+- **Route prefetching.** Prefetch on rail hover or focus can be added later if
+  measurements show a navigation delay.

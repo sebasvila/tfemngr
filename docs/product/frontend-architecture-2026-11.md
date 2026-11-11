@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D1 executed; D2 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–D2 executed; D3 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -277,10 +277,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
    - <mark class="revision">Keep the page as the query and action-state orchestrator. Side drawers use the shared `Drawer`; the remaining centered dialogs keep the page-level scroll lock.</mark>
    - Acceptance: no behaviour change; the existing Directory tests pass; new unit tests cover extracted rules. <mark class="revision">Done: 197 tests pass across 29 files, including the new directory-rule suite; `make check` is green.</mark>
 
-8. **D2. Topics split.**
-   - Extract teacher/student views and the three drawers.
-   - Move form conversion and request-state helpers into typed modules.
-   - Acceptance: the route chunk is measured before and after; no lost actions.
+8. **D2. Topics split** — <mark class="revision">done in `2d089f6`.</mark>
+   - <mark class="revision">Extract teacher/student views and the form, confidentiality and abstract drawers into `pages/tfe/topics/`.</mark>
+   - <mark class="revision">Move form conversion and request-state helpers into typed modules with unit tests.</mark>
+   - Acceptance: the route chunk is measured before and after; no lost actions. <mark class="revision">Done: 22.41→22.31 kB raw and 5.67→5.69 kB gzip; 202 tests pass across 31 files; `make check` is green.</mark>
 
 9. **D3. Layout and Home split.**
    - Extract navigation/topbar/public shell; move Home task derivation into a hook and pure selector.

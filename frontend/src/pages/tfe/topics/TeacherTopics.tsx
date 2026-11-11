@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { ActionFeedback } from "../../../components/ActionFeedback";
 import { ConfidentialityBadge } from "../../../components/ConfidentialityBadge";
+import { CountChip } from "../../../components/CountChip";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { RowMenu } from "../../../components/RowMenu";
@@ -169,10 +170,7 @@ export function TeacherTopics() {
               value: "offers",
               label: (
                 <>
-                  {t("tfe.topic.tabOffers")}{" "}
-                  <span className="muted">
-                    {t("tfe.topic.offersCount", { count: offers.length })}
-                  </span>
+                  {t("tfe.topic.tabOffers")} <CountChip count={offers.length} />
                 </>
               ),
             },
@@ -181,11 +179,7 @@ export function TeacherTopics() {
               label: (
                 <>
                   {t("tfe.topic.tabAssigned")}{" "}
-                  <span className="muted">
-                    {t("tfe.topic.assignedCount", {
-                      count: assignedTopics.length,
-                    })}
-                  </span>
+                  <CountChip count={assignedTopics.length} />
                 </>
               ),
             },

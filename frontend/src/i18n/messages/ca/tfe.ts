@@ -256,8 +256,6 @@ export const tfe = {
   "tfe.progress.coAdvisedCount": "{{count}} en codirecció, només lectura",
   "tfe.topic.tabOffers": "Ofertes",
   "tfe.topic.tabAssigned": "Assignades",
-  "tfe.topic.offersCount": "({{count}})",
-  "tfe.topic.assignedCount": "({{count}})",
   "tfe.topic.assignedLede": "Només consulta. L'acció és al treball.",
   "tfe.topic.assignedHint": "Les ofertes assignades no apareixen a Ofertes. Aquí hi ha l'estudiant, l'etapa del treball i l'historial de sol·licituds.",
   "tfe.topic.assignedEmpty": "Encara no hi ha ofertes assignades.",

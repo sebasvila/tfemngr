@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { translate } from "../../i18n";
 import { jsonResponse, route } from "../../test/http";
 import { readStyles } from "../../test/styles";
 import {
@@ -192,11 +191,14 @@ describe("teacher topic tabs", () => {
     );
   });
 
-  it("shows the tab counts in parentheses in Catalan", () => {
-    for (const locale of ["en", "ca"] as const) {
-      expect(translate(locale, "tfe.topic.offersCount", { count: 3 })).toBe("(3)");
-      expect(translate(locale, "tfe.topic.assignedCount", { count: 2 })).toBe("(2)");
-    }
+  it("shows the tab counts as count chips", async () => {
+    installTeacherTopics([topic, assignedTopic]);
+    renderTfe("/topics");
+
+    const offers = await screen.findByRole("tab", { name: /Offers/ });
+    const assigned = screen.getByRole("tab", { name: /Assigned/ });
+    expect(await within(offers).findByText("1")).toHaveClass("count-chip");
+    expect(within(assigned).getByText("1")).toHaveClass("count-chip");
   });
 
   it("returns to the assigned tab when the thesis was opened from there", async () => {

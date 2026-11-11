@@ -256,8 +256,6 @@ export const tfe = {
   "tfe.progress.coAdvisedCount": "{{count}} as co-advisor, read only",
   "tfe.topic.tabOffers": "Offers",
   "tfe.topic.tabAssigned": "Assigned",
-  "tfe.topic.offersCount": "({{count}})",
-  "tfe.topic.assignedCount": "({{count}})",
   "tfe.topic.assignedLede": "Reference only. The thesis is where actions happen.",
   "tfe.topic.assignedHint": "Assigned offers do not appear under Offers. Their student, thesis stage and request history are here.",
   "tfe.topic.assignedEmpty": "No assigned offers yet.",

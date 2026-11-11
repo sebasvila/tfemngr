@@ -31,6 +31,7 @@ USER 101
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/security-headers.conf /etc/nginx/security-headers.conf
 COPY --chmod=755 deploy/tls-init.sh /usr/local/bin/tls-init
 
 EXPOSE 8080 8443

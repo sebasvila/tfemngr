@@ -134,15 +134,26 @@ def test_session_and_admin_projections_do_not_expose_secret_material(
 def test_reverse_proxy_security_configuration_is_present() -> None:
     root = Path(__file__).resolve().parents[1]
     config = (root / "deploy" / "nginx.conf").read_text(encoding="utf-8")
+    headers = (root / "deploy" / "security-headers.conf").read_text(encoding="utf-8")
+    dockerfile = (root / "frontend" / "Dockerfile").read_text(encoding="utf-8")
     for required in (
         "listen 8443 ssl",
+        "include /etc/nginx/security-headers.conf;",
+        "gzip_vary on;",
+        "proxy_set_header X-Forwarded-Proto",
+        "location = /metrics",
+        'Cache-Control "public, max-age=31536000, immutable"',
+        'Cache-Control "no-cache"',
+        "try_files $uri =404",
+    ):
+        assert required in config, required
+    for required in (
         "Strict-Transport-Security",
         "Content-Security-Policy",
         "X-Content-Type-Options",
         "X-Frame-Options",
         "Referrer-Policy",
         "Permissions-Policy",
-        "proxy_set_header X-Forwarded-Proto",
-        "location = /metrics",
     ):
-        assert required in config, required
+        assert required in headers, required
+    assert "COPY deploy/security-headers.conf /etc/nginx/security-headers.conf" in dockerfile

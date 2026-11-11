@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Phase 1 implemented; vendor chunking and asset caching deferred</mark>
+**Status:** <mark class="revision">Phase 1 route splitting and phase 2 asset caching implemented; vendor chunk groups deferred</mark>
 **Scope:** The production JavaScript entry bundle, route chunks and the timing of page-module loading
 **Related:** `docs/product/ui-review-2026-11.md`, `frontend/src/app/routes.tsx`, `frontend/src/components/Layout.tsx`, `frontend/vite.config.ts`, `deploy/nginx.conf`
 
@@ -161,8 +161,36 @@ The largest route chunks remain Directory (46.3 kB raw / 9.6 kB gzip), Topics
 - <mark class="revision">The actual before-and-after numbers are recorded in §4.3
   and in the UI review resolution record. The production build passes without
   the 500 kB chunk warning.</mark>
+- <mark class="revision">The nginx cache policy is verified in a container: the
+  shell is `no-cache`, hashed assets are immutable, security headers survive on
+  both, and a missing asset returns 404. The delivery smoke asserts the same
+  headers.</mark>
 
-## 7. Deferred work
+## 7. Asset caching
+
+<mark class="revision">The deployed nginx configuration now separates the app
+shell from content-hashed assets:</mark>
+
+| Path | Cache-Control | Notes |
+|---|---|---|
+| `/assets/*` | `public, max-age=31536000, immutable` | JavaScript, CSS, fonts; missing files return 404 |
+| `/` and `/index.html` | `no-cache` | The shell is revalidated so a deploy is picked up |
+| `/upc-logo.svg` | `no-cache` | Public asset without a content hash |
+| `/api/*`, `/health/*` | unchanged | No static cache policy |
+
+<mark class="revision">`gzip_vary on` keeps compressed and uncompressed copies
+distinct. The six security headers moved into `deploy/security-headers.conf`
+because an `add_header` inside a location stops nginx inheriting server-level
+headers. The snippet is included at server level and in every cache-bearing
+location, so HSTS, CSP, `nosniff`, frame, referrer and permissions policies stay
+on the asset response. `frontend/Dockerfile` copies the snippet into the image.</mark>
+
+<mark class="revision">The delivery smoke checks the shell `no-cache`, the asset
+immutable header, the security headers on the asset, the 404 for a missing asset,
+and the lack of immutable caching on API responses. The Caddy alternative is not
+the deployed image and keeps its current behaviour; it is a later parity item.</mark>
+
+## 8. Deferred work
 
 The following work is deliberately outside this change:
 
@@ -170,9 +198,8 @@ The following work is deliberately outside this change:
   stable vendor chunks would bring the entry to about 163 kB, but it does not
   reduce first-load bytes. It improves caching and keeps chunks below the warning
   threshold. It adds initial requests and needs its own measurement.
-- **Asset caching.** `deploy/nginx.conf` has gzip but no explicit immutable cache
-  policy for hashed assets under `/assets/`, and no no-cache policy for
-  `index.html`. Vendor chunking only pays off with that policy.
+- **Caddy parity.** The alternative proxy configuration still needs the same
+  cache policy if it remains supported.
 - **Locale-specific translation chunks.** Loading only the active locale could
   remove roughly half of the 36 kB gzip translation payload, but it adds
   complexity to the provider and the translation parity checks.

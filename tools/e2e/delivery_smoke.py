@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -84,12 +85,35 @@ def main() -> None:
     readiness = requests.get(f"{WEB}/health/ready", timeout=5).json()
     assert readiness["checks"]["schema_revision"] == "0020_topic_request_closed_reason", readiness
 
-    headers = requests.get(f"{TLS}/", timeout=5, verify=False).headers
+    index_response = requests.get(f"{TLS}/", timeout=5, verify=False)
+    headers = index_response.headers
     assert headers["Strict-Transport-Security"]
     assert "Content-Security-Policy" in headers
     assert headers["X-Content-Type-Options"] == "nosniff"
     assert headers["X-Frame-Options"] == "DENY"
     assert "Permissions-Policy" in headers
+    assert headers.get("Cache-Control") == "no-cache"
+    assert headers.get("Vary") == "Accept-Encoding"
+
+    asset_match = re.search(r'/assets/[^"\']+\.js', index_response.text)
+    assert asset_match, "the index does not reference a JavaScript asset"
+    asset = requests.get(f"{TLS}{asset_match.group(0)}", timeout=5, verify=False)
+    assert asset.status_code == 200
+    assert asset.headers.get("Cache-Control") == "public, max-age=31536000, immutable"
+    for name in (
+        "Strict-Transport-Security",
+        "X-Content-Type-Options",
+        "X-Frame-Options",
+        "Referrer-Policy",
+        "Permissions-Policy",
+        "Content-Security-Policy",
+    ):
+        assert asset.headers.get(name), f"missing {name} on a hashed asset"
+
+    missing_asset = requests.get(f"{WEB}/assets/does-not-exist.js", timeout=5)
+    assert missing_asset.status_code == 404
+    logo = requests.get(f"{TLS}/upc-logo.svg", timeout=5, verify=False)
+    assert logo.headers.get("Cache-Control") == "no-cache"
 
     allowed = requests.get(
         f"{WEB}/api/v1/system/info",
@@ -97,6 +121,7 @@ def main() -> None:
         timeout=5,
     )
     assert allowed.headers.get("Access-Control-Allow-Origin") == "https://localhost:8443"
+    assert "immutable" not in allowed.headers.get("Cache-Control", "")
     rejected = requests.get(
         f"{WEB}/api/v1/system/info",
         headers={"Origin": "https://evil.example"},

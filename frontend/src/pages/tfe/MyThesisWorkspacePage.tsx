@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -8,6 +8,7 @@ import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
+import { useThesis } from "../../features/tfe/queries";
 import { ThesisStampList } from "./ThesisStampList";
 import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -159,16 +160,7 @@ export function MyThesisWorkspacePage() {
   const [error, setError] = useState<Error | null>(null);
   const [confirmingReject, setConfirmingReject] = useState(false);
 
-  const thesisQuery = useQuery({
-    queryKey: ["tfe", "thesis", thesisId],
-    enabled: Boolean(thesisId),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/theses/{thesis_id}", {
-          params: { path: { thesis_id: thesisId } },
-        }),
-      ),
-  });
+  const thesisQuery = useThesis(thesisId);
   const thesis = thesisQuery.data;
 
   const formatDate = (value: string | null | undefined) =>
@@ -194,7 +186,6 @@ export function MyThesisWorkspacePage() {
         }),
       );
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
-      await queryClient.invalidateQueries({ queryKey: ["home"] });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
     } finally {
@@ -213,7 +204,6 @@ export function MyThesisWorkspacePage() {
         }),
       );
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
-      await queryClient.invalidateQueries({ queryKey: ["home"] });
       navigate("/topics", { replace: true });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));

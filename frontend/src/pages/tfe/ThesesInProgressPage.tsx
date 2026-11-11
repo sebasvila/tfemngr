@@ -1,15 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/resources";
 import { formatSchoolDateTime } from "../../i18n/format";
+import { useTheses } from "../../features/tfe/queries";
 import { ResourceTable } from "../foundation/shared";
 
 type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
@@ -56,15 +54,7 @@ function stageLabel(thesis: ThesisOverview): TranslationKey {
 
 export function ThesesInProgressPage() {
   const { t, locale } = useI18n();
-  const thesesQuery = useQuery({
-    queryKey: ["tfe", "my-theses"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/tfe-overview/theses", {
-          params: { query: { scope: "MINE", limit: 100, offset: 0 } },
-        }),
-      ),
-  });
+  const thesesQuery = useTheses("MINE");
   const theses = thesesQuery.data?.items ?? [];
   const coAdvised = theses.filter((thesis) => thesis.your_role === "CO_ADVISOR").length;
   const groups = GROUPS.map((group) => ({

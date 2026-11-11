@@ -1,3 +1,9 @@
+import type {
+  ConfidentialityStatus,
+  RegistrarTaskStatus,
+  ThesisProgressScope,
+} from "./api";
+
 const tfeRoot = ["tfe"] as const;
 
 export const tfeKeys = {
@@ -5,4 +11,28 @@ export const tfeKeys = {
   topicRequestsAll: [...tfeRoot, "topic-requests"] as const,
   topicRequests: (workspace: "STUDENT" | "TEACHER", limit = 100, offset = 0) =>
     [...tfeRoot, "topic-requests", workspace, limit, offset] as const,
+  thesisAll: [...tfeRoot, "thesis"] as const,
+  thesis: (thesisId: string) => [...tfeRoot, "thesis", thesisId] as const,
+  myThesis: [...tfeRoot, "my-thesis"] as const,
+  thesesAll: [...tfeRoot, "theses"] as const,
+  theses: (scope: ThesisProgressScope, limit = 100, offset = 0) =>
+    [...tfeRoot, "theses", scope, limit, offset] as const,
+  topics: (limit = 100, offset = 0) =>
+    [...tfeRoot, "topics", limit, offset] as const,
+  studentTopics: (limit = 100, offset = 0) =>
+    [...tfeRoot, "student-topics", limit, offset] as const,
+  topicFormOptions: [...tfeRoot, "topic-form-options"] as const,
+  overviewTopics: (limit = 100, offset = 0) =>
+    [...tfeRoot, "overview", "topics", limit, offset] as const,
+  confidentialityAll: [...tfeRoot, "confidentiality"] as const,
+  confidentiality: (
+    status: ConfidentialityStatus,
+    limit = 100,
+    offset = 0,
+  ) => [...tfeRoot, "confidentiality", status, limit, offset] as const,
+  registrarAll: [...tfeRoot, "registrar"] as const,
+  registrar: (status: RegistrarTaskStatus | "", limit = 100, offset = 0) =>
+    [...tfeRoot, "registrar", status, limit, offset] as const,
+  academicYears: (limit = 100, offset = 0) =>
+    [...tfeRoot, "academic-years", limit, offset] as const,
 };

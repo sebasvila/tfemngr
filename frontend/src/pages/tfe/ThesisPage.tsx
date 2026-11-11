@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { tfeKeys } from "../../features/tfe/queryKeys";
+import { useThesis } from "../../features/tfe/queries";
 import { ThesisStampList } from "./ThesisStampList";
 import { orderedSupervisors } from "./thesisSupervisors";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -46,16 +47,7 @@ export function ThesisPage() {
   const [rejected, setRejected] = useState(false);
   const [confirmingReject, setConfirmingReject] = useState(false);
 
-  const thesisQuery = useQuery({
-    queryKey: ["tfe", "thesis", thesisId],
-    enabled: Boolean(thesisId),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/theses/{thesis_id}", {
-          params: { path: { thesis_id: thesisId } },
-        }),
-      ),
-  });
+  const thesisQuery = useThesis(thesisId);
   const thesis: Thesis | undefined = thesisQuery.data;
   const studentOwner = Boolean(
     thesis && session && thesis.student_person_id === session.user.person_id,
@@ -85,7 +77,6 @@ export function ThesisPage() {
       );
       setNotice(t("tfe.thesis.accepted"));
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
-      await queryClient.invalidateQueries({ queryKey: ["home"] });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
     } finally {
@@ -109,7 +100,6 @@ export function ThesisPage() {
         queryClient.invalidateQueries({ queryKey: ["tfe", "topics"] }),
         queryClient.invalidateQueries({ queryKey: ["tfe", "student-topics"] }),
         queryClient.invalidateQueries({ queryKey: tfeKeys.topicRequestsAll }),
-        queryClient.invalidateQueries({ queryKey: ["home"] }),
       ]);
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));

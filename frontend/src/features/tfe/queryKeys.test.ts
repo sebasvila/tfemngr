@@ -21,5 +21,16 @@ describe("TFE query keys", () => {
     expect(tfeKeys.topicRequests("TEACHER").slice(0, 2)).toEqual(
       tfeKeys.topicRequestsAll,
     );
+    expect(tfeKeys.theses("MINE").slice(0, 2)).toEqual(tfeKeys.thesesAll);
+    expect(tfeKeys.thesis("thesis-1").slice(0, 2)).toEqual(tfeKeys.thesisAll);
+  });
+
+  it("uses the same thesis key for the detail and workspace", () => {
+    expect(tfeKeys.thesis("thesis-1")).toEqual([
+      "tfe",
+      "thesis",
+      "thesis-1",
+    ]);
+    expect(tfeKeys.myThesis).toEqual(["tfe", "my-thesis"]);
   });
 });

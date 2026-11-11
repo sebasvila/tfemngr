@@ -231,7 +231,6 @@ export function RequestsPage() {
       );
       setNotice(t("tfe.requests.withdrawn"));
       await queryClient.invalidateQueries({ queryKey: ["tfe"] });
-      await queryClient.invalidateQueries({ queryKey: ["home"] });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.actionFailed")));
     } finally {

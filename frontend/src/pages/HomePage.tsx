@@ -1,14 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
-import { api } from "../api/client";
-import { unwrap } from "../api/request";
 import type { components } from "../api/schema";
 import { isSuperuser, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { greetingKey } from "./homeGreeting";
-import { useTopicRequests } from "../features/tfe/queries";
+import {
+  useConfidentialityRequests,
+  useRegistrarTasks,
+  useTheses,
+  useThesis,
+  useTopicRequests,
+  useTopics,
+} from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
@@ -159,65 +163,28 @@ export function HomePage() {
     (request) => request.status === "PENDING",
   );
   const studentThesisId = studentThesisRequest?.thesis_id ?? "";
-  const studentThesisQuery = useQuery({
-    queryKey: ["tfe", "thesis", studentThesisId],
+  const studentThesisQuery = useThesis(studentThesisId, {
     enabled: Boolean(user && hasStudent && studentThesisId),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/theses/{thesis_id}", {
-          params: { path: { thesis_id: studentThesisId } },
-        }),
-      ),
   });
   const studentThesis: Thesis | undefined = studentThesisQuery.data;
 
   const teacherRequestsQuery = useTopicRequests("TEACHER", {
     enabled: Boolean(user && hasTeacher),
   });
-  const teacherTopicsQuery = useQuery({
-    queryKey: ["home", "teacher-topics"],
+  const teacherTopicsQuery = useTopics({ enabled: Boolean(user && hasTeacher) });
+  const teacherThesesQuery = useTheses("MINE", {
     enabled: Boolean(user && hasTeacher),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topics", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      ),
-  });
-  const teacherThesesQuery = useQuery({
-    queryKey: ["home", "teacher-theses"],
-    enabled: Boolean(user && hasTeacher),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/tfe-overview/theses", {
-          params: { query: { scope: "MINE", limit: 100, offset: 0 } },
-        }),
-      ),
   });
   const teacherPendingRequests =
     teacherRequestsQuery.data?.items.filter(
       (request) => request.status === "PENDING" && request.topic_status === "OPEN",
     ) ?? [];
 
-  const confidentialityQuery = useQuery({
-    queryKey: ["home", "confidentiality"],
+  const confidentialityQuery = useConfidentialityRequests("PENDING", {
     enabled: Boolean(user && hasViceDean),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/confidentiality-requests", {
-          params: { query: { status: "PENDING", limit: 100, offset: 0 } },
-        }),
-      ),
   });
-  const registrarPendingQuery = useQuery({
-    queryKey: ["home", "registrar-pending"],
+  const registrarPendingQuery = useRegistrarTasks("PENDING", {
     enabled: Boolean(user && hasClerk),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/registrar/tasks", {
-          params: { query: { status: "PENDING", limit: 100, offset: 0 } },
-        }),
-      ),
   });
   if (!user) {
     return (

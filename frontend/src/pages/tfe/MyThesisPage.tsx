@@ -1,14 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
-import type { components } from "../../api/schema";
 import { useI18n } from "../../i18n";
-import { useTopicRequests } from "../../features/tfe/queries";
-
-type Thesis = components["schemas"]["ThesisRead"];
-type TopicRequest = components["schemas"]["TopicRequestRead"];
+import { useMyThesis, useTopicRequests } from "../../features/tfe/queries";
 
 /**
  * Resolves `/my-thesis` to the student's workspace.
@@ -19,11 +12,7 @@ type TopicRequest = components["schemas"]["TopicRequestRead"];
  */
 export function MyThesisRedirect() {
   const { t } = useI18n();
-  const myThesisQuery = useQuery({
-    queryKey: ["tfe", "my-thesis"],
-    queryFn: async () =>
-      (await unwrap(await api.GET("/api/v1/my-thesis"))) as Thesis | null,
-  });
+  const myThesisQuery = useMyThesis();
   const requestsQuery = useTopicRequests("STUDENT", {
     enabled: myThesisQuery.isSuccess && !myThesisQuery.data,
   });
@@ -40,8 +29,7 @@ export function MyThesisRedirect() {
   }
   const hasActiveRequest =
     requestsQuery.data?.items.some(
-      (request: TopicRequest) =>
-        request.status === "PENDING" || request.status === "ACCEPTED",
+      (request) => request.status === "PENDING" || request.status === "ACCEPTED",
     ) ?? false;
   return <Navigate to={hasActiveRequest ? "/requests" : "/topics"} replace />;
 }

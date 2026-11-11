@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { api } from "../../api/client";
@@ -8,6 +8,7 @@ import { ProblemAlert } from "../../components/ProblemAlert";
 import { useDialogFocus } from "../../components/useDialogFocus";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import { useConfidentialityRequests } from "../../features/tfe/queries";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
 
@@ -122,15 +123,7 @@ export function ConfidentialityPage() {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<Confidentiality | null>(null);
 
-  const queueQuery = useQuery({
-    queryKey: ["tfe", "confidentiality", "pending"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/confidentiality-requests", {
-          params: { query: { status: "PENDING", limit: 100, offset: 0 } },
-        }),
-      ),
-  });
+  const queueQuery = useConfidentialityRequests("PENDING");
   const requests = queueQuery.data?.items ?? [];
 
   async function refresh() {

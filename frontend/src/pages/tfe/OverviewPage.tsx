@@ -1,8 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfidentialityBadge } from "../../components/ConfidentialityBadge";
@@ -10,13 +7,13 @@ import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
+import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
 import { ResourceTable } from "../foundation/shared";
 
 type TopicOverview = components["schemas"]["TopicOverviewRead"];
 type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
 
 const THESIS_OVERVIEW_ROLES = ["VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"];
-const THESIS_OVERVIEW_SCOPE = "ALL" as const;
 
 export function OverviewPage() {
   const { session } = useAuth();
@@ -25,24 +22,9 @@ export function OverviewPage() {
   const roles = session?.user.roles ?? [];
   const canViewTheses = roles.some((role) => THESIS_OVERVIEW_ROLES.includes(role));
 
-  const topicsQuery = useQuery({
-    queryKey: ["tfe", "overview", "topics"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/tfe-overview/topics", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      ),
-  });
-  const thesesQuery = useQuery({
-    queryKey: ["tfe", "overview", "theses"],
+  const topicsQuery = useOverviewTopics();
+  const thesesQuery = useTheses("ALL", {
     enabled: canViewTheses && tab === "theses",
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/tfe-overview/theses", {
-          params: { query: { scope: THESIS_OVERVIEW_SCOPE, limit: 100, offset: 0 } },
-        }),
-      ),
   });
   const topics = topicsQuery.data?.items ?? [];
   const theses = thesesQuery.data?.items ?? [];

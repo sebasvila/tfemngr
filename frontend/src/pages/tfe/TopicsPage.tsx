@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
@@ -16,7 +16,12 @@ import { useDialogFocus } from "../../components/useDialogFocus";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
-import { useTopicRequests } from "../../features/tfe/queries";
+import {
+  useStudentTopics,
+  useTopicFormOptions,
+  useTopicRequests,
+  useTopics,
+} from "../../features/tfe/queries";
 import type { TranslationKey } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
@@ -593,19 +598,8 @@ function TeacherTopics() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [draftTarget, setDraftTarget] = useState<Topic | null>(null);
 
-  const optionsQuery = useQuery({
-    queryKey: ["tfe", "topic-form-options"],
-    queryFn: async () => unwrap(await api.GET("/api/v1/topics/form-options")),
-  });
-  const topicsQuery = useQuery({
-    queryKey: ["tfe", "topics"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topics", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      ),
-  });
+  const optionsQuery = useTopicFormOptions();
+  const topicsQuery = useTopics();
   const topics = topicsQuery.data?.items ?? [];
   const options = optionsQuery.data;
   const assignedTopics = topics.filter((topic) => topic.status === "ASSIGNED");
@@ -975,15 +969,8 @@ function StudentTopics() {
   const activeRequest = requests.find(
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",
   );
-  const topicsQuery = useQuery({
-    queryKey: ["tfe", "student-topics"],
+  const topicsQuery = useStudentTopics({
     enabled: requestsQuery.isSuccess && !activeRequest,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topics", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      ),
   });
   const topics = topicsQuery.data?.items ?? [];
   const requestByTopic = new Map(

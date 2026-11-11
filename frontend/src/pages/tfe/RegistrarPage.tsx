@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import { useDialogFocus } from "../../components/useDialogFocus";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import { useAcademicYears, useRegistrarTasks } from "../../features/tfe/queries";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
 
@@ -205,30 +206,8 @@ export function RegistrarPage() {
   const [statusFilter, setStatusFilter] = useState<RegistrarTaskStatus | "">(initialStatus);
   const [selected, setSelected] = useState<RegistrarTask | null>(null);
 
-  const tasksQuery = useQuery({
-    queryKey: ["tfe", "registrar", statusFilter],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/registrar/tasks", {
-          params: {
-            query: {
-              status: statusFilter || undefined,
-              limit: 100,
-              offset: 0,
-            },
-          },
-        }),
-      ),
-  });
-  const yearsQuery = useQuery({
-    queryKey: ["tfe", "academic-years"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/academic-years", {
-          params: { query: { limit: 100, offset: 0 } },
-        }),
-      ),
-  });
+  const tasksQuery = useRegistrarTasks(statusFilter);
+  const yearsQuery = useAcademicYears();
   const tasks = tasksQuery.data?.items ?? [];
   const years = yearsQuery.data?.items ?? [];
 

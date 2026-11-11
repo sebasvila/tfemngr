@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E3 executed; E4 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E4 executed; final audit next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -187,8 +187,8 @@ Route splitting is already the main win. Remaining opportunities are route-speci
 
 ### 3.12 Runtime robustness
 
-- `ShellErrorBoundary` and `RouteErrorPage` both replace the whole application view. A route-level boundary inside the shell would preserve navigation and make page failures less disruptive.
-- Lazy route chunks can fail after a deployment because old hashed assets disappear. The existing error boundary offers a reload, but a route-level retry/reload message would be clearer.
+- <mark class="revision">E4 added a page-level boundary inside the shell. `ShellErrorBoundary` and `RouteErrorPage` remain last-resort fallbacks for shell and route-matching failures.</mark>
+- <mark class="revision">Lazy route chunk failures now show retry/reload inside the shell while the rail stays available. Navigating to another route resets the page boundary.</mark>
 - Drawer body-scroll locking is inconsistent.
 - `ResourceTable` lacks an accessible name/caption.
 
@@ -306,9 +306,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
     - <mark class="revision">Replace every dynamic translation cast with typed maps in `i18n/labels.ts`; unknown statuses fall back to `status.unknown`.</mark>
     - <mark class="revision">Measured the i18n chunk at 151.03 kB raw / 40.38 kB gzip; each locale source is about 73–80 kB raw / 18–19 kB gzip. Loading only the active locale was deferred: it needs an async provider and adds a startup request, and both locales remain loaded.</mark>
 
-14. **E4. Route-level error handling.**
-    - Add a page-level error boundary inside the shell with retry/reload for chunk failures.
-    - Verify the error path does not remove the rail.
+14. **E4. Route-level error handling** — <mark class="revision">done in `0ad2012`.</mark>
+    - <mark class="revision">Add `PageErrorBoundary` around the route outlet inside `Layout`, with retry and reload actions.</mark>
+    - <mark class="revision">Key it by navigation so another route recovers; unit and shell integration tests assert the rail remains visible.</mark>
+    - <mark class="revision">Done: 211 tests pass across 35 files; `make check` is green.</mark>
 
 ## 6. Priority
 

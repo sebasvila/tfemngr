@@ -9,6 +9,7 @@ import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { MarkdownText } from "../../components/MarkdownText";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { tfeKeys } from "../../features/tfe/queryKeys";
 import { ThesisStampList } from "./ThesisStampList";
 import { orderedSupervisors } from "./thesisSupervisors";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -107,8 +108,7 @@ export function ThesisPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["tfe", "topics"] }),
         queryClient.invalidateQueries({ queryKey: ["tfe", "student-topics"] }),
-        queryClient.invalidateQueries({ queryKey: ["tfe", "requests"] }),
-        queryClient.invalidateQueries({ queryKey: ["tfe", "student-requests"] }),
+        queryClient.invalidateQueries({ queryKey: tfeKeys.topicRequestsAll }),
         queryClient.invalidateQueries({ queryKey: ["home"] }),
       ]);
     } catch (caught) {

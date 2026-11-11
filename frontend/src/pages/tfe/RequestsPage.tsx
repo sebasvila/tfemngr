@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -12,6 +12,7 @@ import { RowMenu } from "../../components/RowMenu";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import { useTopicRequests } from "../../features/tfe/queries";
 import { ResourceTable } from "../foundation/shared";
 
 type TopicRequest = components["schemas"]["TopicRequestRead"];
@@ -157,21 +158,7 @@ export function RequestsPage() {
   const isStudent = roles.includes("STUDENT");
   const teacherView = isTeacher || !isStudent;
 
-  const requestsQuery = useQuery({
-    queryKey: ["tfe", "requests"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: {
-            query: {
-              workspace: isTeacher ? "TEACHER" : "STUDENT",
-              limit: 100,
-              offset: 0,
-            },
-          },
-        }),
-      ),
-  });
+  const requestsQuery = useTopicRequests(isTeacher ? "TEACHER" : "STUDENT");
   const allRequests = requestsQuery.data?.items ?? [];
   useEffect(() => {
     const topic = new URLSearchParams(location.search).get("topic");

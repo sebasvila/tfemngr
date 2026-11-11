@@ -5,6 +5,7 @@ import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { useI18n } from "../../i18n";
+import { useTopicRequests } from "../../features/tfe/queries";
 
 type Thesis = components["schemas"]["ThesisRead"];
 type TopicRequest = components["schemas"]["TopicRequestRead"];
@@ -23,15 +24,8 @@ export function MyThesisRedirect() {
     queryFn: async () =>
       (await unwrap(await api.GET("/api/v1/my-thesis"))) as Thesis | null,
   });
-  const requestsQuery = useQuery({
-    queryKey: ["tfe", "student-requests"],
+  const requestsQuery = useTopicRequests("STUDENT", {
     enabled: myThesisQuery.isSuccess && !myThesisQuery.data,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: { query: { workspace: "STUDENT", limit: 100, offset: 0 } },
-        }),
-      ),
   });
 
   if (myThesisQuery.isPending) {

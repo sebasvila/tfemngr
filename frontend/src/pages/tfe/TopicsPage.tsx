@@ -16,6 +16,7 @@ import { useDialogFocus } from "../../components/useDialogFocus";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
+import { useTopicRequests } from "../../features/tfe/queries";
 import type { TranslationKey } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
@@ -969,15 +970,7 @@ function StudentTopics() {
   const [requestTarget, setRequestTarget] = useState<Topic | null>(null);
   const [requestSent, setRequestSent] = useState(false);
 
-  const requestsQuery = useQuery({
-    queryKey: ["tfe", "student-requests"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: { query: { workspace: "STUDENT", limit: 100, offset: 0 } },
-        }),
-      ),
-  });
+  const requestsQuery = useTopicRequests("STUDENT");
   const requests: TopicRequest[] = requestsQuery.data?.items ?? [];
   const activeRequest = requests.find(
     (request) => request.status === "PENDING" || request.status === "ACCEPTED",

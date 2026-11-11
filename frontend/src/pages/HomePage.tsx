@@ -8,6 +8,7 @@ import { isSuperuser, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { greetingKey } from "./homeGreeting";
+import { useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
@@ -146,15 +147,8 @@ export function HomePage() {
   const hasClerk = roles.includes("CLERK_ADMIN") || roles.includes("CLERK_PLAIN");
   const hasSuperuser = user ? isSuperuser(user) : false;
 
-  const studentRequestsQuery = useQuery({
-    queryKey: ["home", "student-requests"],
+  const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(user && hasStudent),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: { query: { workspace: "STUDENT", limit: 100, offset: 0 } },
-        }),
-      ),
   });
   const studentRequests = studentRequestsQuery.data?.items ?? [];
   const studentThesisRequest =
@@ -177,15 +171,8 @@ export function HomePage() {
   });
   const studentThesis: Thesis | undefined = studentThesisQuery.data;
 
-  const teacherRequestsQuery = useQuery({
-    queryKey: ["home", "teacher-requests"],
+  const teacherRequestsQuery = useTopicRequests("TEACHER", {
     enabled: Boolean(user && hasTeacher),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: { query: { workspace: "TEACHER", limit: 100, offset: 0 } },
-        }),
-      ),
   });
   const teacherTopicsQuery = useQuery({
     queryKey: ["home", "teacher-topics"],

@@ -1,9 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import { api } from "../api/client";
-import { unwrap } from "../api/request";
 import {
   canReadFoundation,
   canReadSettings,
@@ -17,6 +14,7 @@ import {
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useDialogFocus } from "./useDialogFocus";
 import { useI18n } from "../i18n";
+import { useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 
 const PAGE_LABELS: Record<string, TranslationKey> = {
@@ -212,29 +210,13 @@ export function Layout() {
   }, [pageLabel, t]);
   const accountLabel = session?.user.display_name ?? "";
   const separateWorkspace = location.pathname.endsWith("/workspace");
-  const studentRequestsQuery = useQuery({
-    queryKey: ["tfe", "student-requests"],
+  const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(
       fullSession && studentWorkspace && !teacherWorkspace && !separateWorkspace,
     ),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: { query: { workspace: "STUDENT", limit: 100, offset: 0 } },
-        }),
-      ),
   });
-  const teacherRequestsQuery = useQuery({
-    queryKey: ["tfe", "requests", "teacher"],
+  const teacherRequestsQuery = useTopicRequests("TEACHER", {
     enabled: Boolean(fullSession && teacherWorkspace && !separateWorkspace),
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/api/v1/topic-requests", {
-          params: {
-            query: { workspace: "TEACHER", limit: 100, offset: 0 },
-          },
-        }),
-      ),
   });
   const pendingDecisionCount =
     teacherRequestsQuery.data?.items.filter(

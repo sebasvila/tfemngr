@@ -1,79 +1,17 @@
 import { Suspense, useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { isSuperuser, nextStepPath, useAuth } from "../auth/session";
-import { LocaleSwitcher } from "./LocaleSwitcher";
 import { useDialogFocus } from "./useDialogFocus";
 import { useI18n } from "../i18n";
 import { useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 import { ROUTE_META, canSeeNav, routeLabelKey } from "../app/routeMeta";
-
-function CompactNavIcon({
-  name,
-}: {
-  name: "home" | "account" | "topics" | "thesis" | "requests" | "registrar" | "settings";
-}) {
-  if (name === "home") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M3 10.5 12 3l9 7.5" />
-        <path d="M5 9.5V21h14V9.5" />
-      </svg>
-    );
-  }
-  if (name === "account") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="8" r="3" />
-        <path d="M5 21c.7-3.2 3.1-5 7-5s6.3 1.8 7 5" />
-      </svg>
-    );
-  }
-  if (name === "topics") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
-        <path d="M8 4v16" />
-      </svg>
-    );
-  }
-  if (name === "thesis") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M6 3h8l4 4v14H6z" />
-        <path d="M14 3v4h4" />
-        <path d="M9 12h6M9 16h6" />
-      </svg>
-    );
-  }
-  if (name === "requests") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 5h16v14H4z" />
-        <path d="m4 7 8 6 8-6" />
-      </svg>
-    );
-  }
-  if (name === "registrar") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 4h14v16H5z" />
-        <path d="m8 12 2.2 2.2L16 8.5" />
-      </svg>
-    );
-  }
-  if (name === "settings") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="3" />
-        <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-      </svg>
-    );
-  }
-  return null;
-}
-
+import { AppTopbar } from "./layout/AppTopbar";
+import { AuthenticatedSidebar } from "./layout/AuthenticatedSidebar";
+import { PublicShell } from "./layout/PublicShell";
+import { SecurityShell } from "./layout/SecurityShell";
+import type { LayoutNavModel } from "./layout/layoutTypes";
 
 export function Layout() {
   const { session, logout } = useAuth();
@@ -99,7 +37,6 @@ export function Layout() {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
-
   useEffect(() => {
     if (!signOutRequested || session) {
       return;
@@ -124,18 +61,25 @@ export function Layout() {
 
   const superuser = session ? isSuperuser(session.user) : false;
   const topicWorkspace = Boolean(
-    session?.user.roles.some((role) => role === "TEACHER" || role === "STUDENT"),
+    session?.user.roles.some(
+      (role) => role === "TEACHER" || role === "STUDENT",
+    ),
   );
   const teacherWorkspace = Boolean(session?.user.roles.includes("TEACHER"));
   const studentWorkspace = Boolean(session?.user.roles.includes("STUDENT"));
   const dualWorkspace = teacherWorkspace && studentWorkspace;
   const overviewReader = canSeeNav(session, ROUTE_META["/overview"]);
-  const confidentialityReader = canSeeNav(session, ROUTE_META["/confidentiality"]);
+  const confidentialityReader = canSeeNav(
+    session,
+    ROUTE_META["/confidentiality"],
+  );
   const registrarReader = canSeeNav(session, ROUTE_META["/registrar"]);
   const foundationReader = canSeeNav(session, ROUTE_META["/admin/people"]);
   const adminReader = canSeeNav(session, ROUTE_META["/admin/outbox"]);
   const settingsReader = canSeeNav(session, ROUTE_META["/admin/settings"]);
-  const requestsLabel = teacherWorkspace ? t("nav.requests") : t("tfe.student.requestsTitle");
+  const requestsLabel = teacherWorkspace
+    ? t("nav.requests")
+    : t("tfe.student.requestsTitle");
   const topicsLabel = dualWorkspace
     ? t("nav.topicsNeutral")
     : studentWorkspace
@@ -165,7 +109,7 @@ export function Layout() {
           ? location.pathname.endsWith("/workspace")
             ? "nav.myThesis"
             : "nav.thesis"
-          : routeLabelKey(location.pathname) ?? "notFound.title";
+          : (routeLabelKey(location.pathname) ?? "notFound.title");
   useEffect(() => {
     document.title = `${t(pageLabel)} · ${t("app.name")}`;
   }, [pageLabel, t]);
@@ -173,7 +117,10 @@ export function Layout() {
   const separateWorkspace = location.pathname.endsWith("/workspace");
   const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(
-      fullSession && studentWorkspace && !teacherWorkspace && !separateWorkspace,
+      fullSession &&
+        studentWorkspace &&
+        !teacherWorkspace &&
+        !separateWorkspace,
     ),
   });
   const teacherRequestsQuery = useTopicRequests("TEACHER", {
@@ -181,11 +128,13 @@ export function Layout() {
   });
   const pendingDecisionCount =
     teacherRequestsQuery.data?.items.filter(
-      (request) => request.status === "PENDING" && request.topic_status === "OPEN",
+      (request) =>
+        request.status === "PENDING" && request.topic_status === "OPEN",
     ).length ?? 0;
   const studentHasActiveRequest =
     studentRequestsQuery.data?.items.some(
-      (request) => request.status === "PENDING" || request.status === "ACCEPTED",
+      (request) =>
+        request.status === "PENDING" || request.status === "ACCEPTED",
     ) ?? false;
   const studentHasActiveThesis =
     studentRequestsQuery.data?.items.some(
@@ -200,130 +149,28 @@ export function Layout() {
       : `${location.pathname}/workspace`
     : "/my-thesis";
 
-  const navLink = ({ isActive }: { isActive: boolean }) =>
-    `nav-link${isActive ? " is-active" : ""}`;
-
-  const primaryNav = (
-    <nav id="app-sidebar-nav" className={`app-nav${compact ? " compact" : ""}`} aria-label={t("nav.primary")}>
-      {!compact ? <p className="nav-group-label">{t("nav.workspace")}</p> : null}
-      <NavLink to="/" end className={navLink} title={compact ? t("nav.home") : undefined}>
-        {compact ? <CompactNavIcon name="home" /> : null}
-        <span>{t("nav.home")}</span>
-      </NavLink>
-
-      {fullSession && topicWorkspace ? (
-        <>
-          {!compact ? <p className="nav-group-label">{t("nav.tfeGroup")}</p> : null}
-          {studentWorkspace && studentHasActiveThesis ? (
-            <NavLink
-              to={myThesisHref}
-              className={navLink}
-              title={compact ? t("nav.myThesis") : undefined}
-            >
-              {compact ? <CompactNavIcon name="thesis" /> : null}
-              <span>{t("nav.myThesis")}</span>
-            </NavLink>
-          ) : null}
-          {showTopicsNav ? (
-            <NavLink to="/topics" className={navLink} title={compact ? topicsLabel : undefined}>
-              {compact ? <CompactNavIcon name="topics" /> : null}
-              <span>{topicsLabel}</span>
-            </NavLink>
-          ) : null}
-          <NavLink to="/requests" className={navLink} title={compact ? requestsLabel : undefined}>
-            {compact ? <CompactNavIcon name="requests" /> : null}
-            <span>{requestsLabel}</span>
-            {pendingDecisionCount > 0 ? (
-              <span className="nav-count">{pendingDecisionCount}</span>
-            ) : null}
-          </NavLink>
-          {teacherWorkspace ? (
-            <NavLink
-              to="/theses-in-progress"
-              className={navLink}
-              title={compact ? t("nav.myTheses") : undefined}
-            >
-              {compact ? <CompactNavIcon name="topics" /> : null}
-              <span>{t("nav.myTheses")}</span>
-            </NavLink>
-          ) : null}
-        </>
-      ) : null}
-
-      {fullSession && (overviewReader || confidentialityReader) ? (
-        <>
-          {!compact ? <p className="nav-group-label">{t("nav.oversightGroup")}</p> : null}
-          {overviewReader ? (
-            <NavLink
-              to="/overview"
-              className={navLink}
-              title={compact ? t("nav.tfeOverview") : undefined}
-            >
-              {compact ? <CompactNavIcon name="topics" /> : null}
-              <span>{t("nav.tfeOverview")}</span>
-            </NavLink>
-          ) : null}
-          {confidentialityReader ? (
-            <NavLink
-              to="/confidentiality"
-              className={navLink}
-              title={compact ? t("nav.confidentiality") : undefined}
-            >
-              {compact ? <CompactNavIcon name="topics" /> : null}
-              <span>{t("nav.confidentiality")}</span>
-            </NavLink>
-          ) : null}
-        </>
-      ) : null}
-
-      {fullSession && registrarReader ? (
-        <NavLink to="/registrar" className={navLink} title={compact ? t("nav.registrar") : undefined}>
-          {compact ? <CompactNavIcon name="registrar" /> : null}
-          <span>{t("nav.registrar")}</span>
-        </NavLink>
-      ) : null}
-
-      {session?.next_step ? (
-        <NavLink to={stepPath} className={navLink}>
-          {compact ? <CompactNavIcon name="home" /> : null}
-          <span>{t("nav.securitySetup")}</span>
-        </NavLink>
-      ) : null}
-
-      {fullSession && foundationReader ? (
-        <>
-          {!compact ? <p className="nav-group-label">{t("nav.adminSections")}</p> : null}
-          <NavLink to="/admin/people" className={navLink}>
-            <span>{t("nav.directory")}</span>
-          </NavLink>
-          <NavLink to="/admin/reference" className={navLink}>
-            <span>{t("nav.reference")}</span>
-          </NavLink>
-        </>
-      ) : null}
-
-      {fullSession && adminReader ? (
-        <>
-          <NavLink to="/admin/outbox" className={navLink}>
-            <span>{t("nav.outbox")}</span>
-          </NavLink>
-        </>
-      ) : null}
-
-      {fullSession && settingsReader ? (
-        <NavLink to="/admin/settings" className={navLink} title={compact ? t("nav.settings") : undefined}>
-          {compact ? <CompactNavIcon name="settings" /> : null}
-          <span>{t("nav.settings")}</span>
-        </NavLink>
-      ) : null}
-
-      {superuser ? (
-        <a className="nav-link nav-api-link" href="/api/docs">
-          <span>{t("nav.api")}</span>
-        </a>
-      ) : null}
-    </nav>
-  );
+  const navModel: LayoutNavModel = {
+    compact,
+    fullSession,
+    topicWorkspace,
+    studentWorkspace,
+    teacherWorkspace,
+    pendingDecisionCount,
+    studentHasActiveThesis,
+    showTopicsNav,
+    overviewReader,
+    confidentialityReader,
+    registrarReader,
+    foundationReader,
+    adminReader,
+    settingsReader,
+    superuser,
+    stepPath,
+    myThesisHref,
+    topicsLabel,
+    requestsLabel,
+    hasNextStep: Boolean(session?.next_step),
+  };
 
   const routeContent = (
     <Suspense
@@ -339,82 +186,26 @@ export function Layout() {
 
   if (session && securityGate) {
     return (
-      <div className="security-shell">
-        <a className="skip-link" href="#main-content">
-          {t("nav.skip")}
-        </a>
-        <header className="security-shell-topbar">
-          <div className="security-shell-brand">
-            <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
-            <span>
-              <strong>{t("app.name")}</strong>
-              <small>{t("app.brandSubtitle")}</small>
-            </span>
-          </div>
-          <span className="security-shell-context">{t("mfaSetup.context")}</span>
-          <div className="security-shell-account">
-            <span className="security-shell-user">
-              <strong>{accountLabel}</strong>
-              <small>{session.user.login_id}</small>
-            </span>
-            <LocaleSwitcher />
-            <button
-              type="button"
-              className="security-shell-signout"
-              onClick={() => void signOut()}
-              disabled={signingOut}
-            >
-              {signingOut ? t("auth.signingOut") : t("auth.signOut")}
-            </button>
-          </div>
-        </header>
-        {error ? (
-          <p className="header-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <main id="main-content" className="security-shell-main">
-          {routeContent}
-        </main>
-      </div>
+      <SecurityShell
+        error={error}
+        accountLabel={accountLabel}
+        loginId={session.user.login_id}
+        signingOut={signingOut}
+        onSignOut={() => void signOut()}
+      >
+        {routeContent}
+      </SecurityShell>
     );
   }
 
   if (!session) {
     return (
-      <div className="app-shell public-shell">
-        <a className="skip-link" href="#main-content">
-          {t("nav.skip")}
-        </a>
-        <header className="public-header">
-          <NavLink className="brand" to="/" aria-label={t("app.name")}>
-            <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
-            <span>
-              <span className="brand-name">{t("app.name")}</span>
-              <span className="brand-subtitle">{t("app.brandSubtitle")}</span>
-            </span>
-          </NavLink>
-          <div className="header-account">
-            <LocaleSwitcher />
-            {location.pathname === "/login" ? null : (
-              <NavLink className="button button-small" to="/login">
-                {t("auth.signIn")}
-              </NavLink>
-            )}
-          </div>
-        </header>
-        {error ? (
-          <p className="header-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <main id="main-content" className="public-main">
-          {routeContent}
-        </main>
-        <footer className="site-footer">
-          <p>{t("app.footerPhase")}</p>
-        </footer>
-      </div>
+      <PublicShell
+        error={error}
+        showSignIn={location.pathname !== "/login"}
+      >
+        {routeContent}
+      </PublicShell>
     );
   }
 
@@ -428,110 +219,28 @@ export function Layout() {
         aria-hidden="true"
         onClick={() => setMobileNavOpen(false)}
       />
-      <aside
-        ref={sidebarRef}
-        className={`app-sidebar${compact ? " compact" : ""}${mobileNavOpen ? " is-open" : ""}`}
-      >
-        <div className="sidebar-head">
-          <NavLink className="brand" to="/" aria-label={t("app.name")}>
-            <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
-            {!compact ? (
-              <span>
-                <span className="brand-name">{t("app.name")}</span>
-                <span className="brand-subtitle">{t("app.brandSubtitle")}</span>
-              </span>
-            ) : null}
-          </NavLink>
-          <button
-            ref={sidebarCloseRef}
-            className="sidebar-close"
-            type="button"
-            aria-label={t("nav.closeMenu")}
-            onClick={() => setMobileNavOpen(false)}
-          >
-            ×
-          </button>
-        </div>
-        {primaryNav}
-        <div className="sidebar-bottom">
-          {session ? (
-            <nav
-              className={`sidebar-account${compact ? " compact" : ""}`}
-              aria-label={t("nav.account")}
-            >
-              <NavLink
-                to="/account"
-                className={navLink}
-                title={compact ? t("nav.account") : undefined}
-              >
-                {compact ? <CompactNavIcon name="account" /> : null}
-                <span>{t("nav.account")}</span>
-              </NavLink>
-            </nav>
-          ) : null}
-          {!compact ? (
-            <div className="sidebar-user">
-              <span className="avatar" aria-hidden="true">
-                {accountLabel.slice(0, 2).toUpperCase()}
-              </span>
-              <span>
-                <strong>{accountLabel}</strong>
-                <small>{session.user.login_id}</small>
-              </span>
-            </div>
-          ) : (
-            <span className="avatar sidebar-avatar" title={accountLabel} aria-hidden="true">
-              {accountLabel.slice(0, 2).toUpperCase()}
-            </span>
-          )}
-          <button
-            type="button"
-            className="sidebar-signout"
-            onClick={() => void signOut()}
-            disabled={signingOut}
-            title={signingOut ? t("auth.signingOut") : t("auth.signOut")}
-          >
-            <span aria-hidden="true">↪</span>
-            {!compact ? (signingOut ? t("auth.signingOut") : t("auth.signOut")) : null}
-          </button>
-        </div>
-      </aside>
+      <AuthenticatedSidebar
+        model={navModel}
+        mobileNavOpen={mobileNavOpen}
+        sidebarRef={sidebarRef}
+        sidebarCloseRef={sidebarCloseRef}
+        accountLabel={accountLabel}
+        loginId={session.user.login_id}
+        signingOut={signingOut}
+        onClose={() => setMobileNavOpen(false)}
+        onSignOut={() => void signOut()}
+      />
 
       <div className="app-main">
-        <header className="app-topbar">
-          <div className="topbar-leading">
-            <button
-              ref={menuButtonRef}
-              className="mobile-menu-button"
-              type="button"
-              aria-label={t("nav.menu")}
-              aria-expanded={mobileNavOpen}
-              aria-controls="app-sidebar-nav"
-              onClick={() => setMobileNavOpen((current) => !current)}
-            >
-              <span aria-hidden="true">☰</span>
-            </button>
-            <NavLink className="mobile-brand" to="/" aria-label={t("app.name")}>
-              <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />
-              <span>{t("app.name")}</span>
-            </NavLink>
-            <div className="breadcrumb">
-              <span>{t("app.name")}</span>
-              <i aria-hidden="true">/</i>
-              {location.pathname === "/mfa" ? (
-                <strong>{t(pageLabel)}</strong>
-              ) : (
-                <h1 className="topbar-title">{t(pageLabel)}</h1>
-              )}
-            </div>
-          </div>
-          <div className="topbar-actions">
-            <LocaleSwitcher />
-            <span className="topbar-avatar" title={session.user.email} aria-hidden="true">
-              {accountLabel.slice(0, 2).toUpperCase()}
-            </span>
-          </div>
-        </header>
+        <AppTopbar
+          mobileNavOpen={mobileNavOpen}
+          menuButtonRef={menuButtonRef}
+          onToggleMenu={() => setMobileNavOpen((current) => !current)}
+          pageLabel={pageLabel}
+          accountLabel={accountLabel}
+          email={session.user.email}
+          mfaTitle={location.pathname === "/mfa"}
+        />
         {error ? (
           <p className="header-error" role="alert">
             {error}

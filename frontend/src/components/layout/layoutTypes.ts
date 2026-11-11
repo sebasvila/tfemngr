@@ -1,0 +1,22 @@
+export type LayoutNavModel = {
+  compact: boolean;
+  fullSession: boolean;
+  topicWorkspace: boolean;
+  studentWorkspace: boolean;
+  teacherWorkspace: boolean;
+  pendingDecisionCount: number;
+  studentHasActiveThesis: boolean;
+  showTopicsNav: boolean;
+  overviewReader: boolean;
+  confidentialityReader: boolean;
+  registrarReader: boolean;
+  foundationReader: boolean;
+  adminReader: boolean;
+  settingsReader: boolean;
+  superuser: boolean;
+  stepPath: string;
+  myThesisHref: string;
+  topicsLabel: string;
+  requestsLabel: string;
+  hasNextStep: boolean;
+};

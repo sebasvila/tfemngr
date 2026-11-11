@@ -1,191 +1,15 @@
 import { Link } from "react-router-dom";
 
-import type { components } from "../api/schema";
-import { isSuperuser, useAuth } from "../auth/session";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
 import { greetingKey } from "./homeGreeting";
-import {
-  useConfidentialityRequests,
-  useRegistrarTasks,
-  useTheses,
-  useThesis,
-  useTopicRequests,
-  useTopics,
-} from "../features/tfe/queries";
-import type { TranslationKey } from "../i18n/resources";
-
-type Thesis = components["schemas"]["ThesisRead"];
-type Topic = components["schemas"]["TopicRead"];
-
-type HomeScope = "STUDENT" | "TEACHER" | "VICEDEAN" | "REGISTRAR";
-
-type HomeTask = {
-  id: string;
-  scope: HomeScope;
-  title: string;
-  meta: string;
-  statusKey: TranslationKey;
-  actionKey: TranslationKey;
-  href: string;
-  priority: number;
-  createdAt: string;
-};
-
-type HomeStateCard = {
-  tone: "ok" | "pending" | "neutral";
-  titleKey: TranslationKey;
-  bodyKey: TranslationKey;
-  bodyVars?: Record<string, string>;
-  actionKey?: TranslationKey;
-  actionHref?: string;
-  actionSecondary?: boolean;
-  icon: "check" | "clock" | "search";
-};
-
-const MAX_TASKS = 3;
-
-function scopeLabelKey(scope: HomeScope): TranslationKey {
-  return `home.scope.${scope}` as TranslationKey;
-}
-
-function thesisDegreeCodes(thesis: Thesis): string {
-  return thesis.degrees.map((degree) => degree.code).join(" · ");
-}
-
-function StateIcon({ kind }: { kind: HomeStateCard["icon"] }) {
-  if (kind === "check") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m5 12 4 4L19 6" />
-      </svg>
-    );
-  }
-  if (kind === "clock") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
-      <path d="M8 4v16" />
-    </svg>
-  );
-}
-
-function TaskCard({
-  task,
-  primary,
-  showScope,
-}: {
-  task: HomeTask;
-  primary: boolean;
-  showScope: boolean;
-}) {
-  const { t } = useI18n();
-  const kindKey: TranslationKey = task.actionKey === "home.action.reviewRequest"
-    ? "home.kind.request"
-    : task.actionKey === "home.action.reviewConfidentiality"
-      ? "home.kind.confidentiality"
-      : task.actionKey === "home.action.recordOutcome"
-        ? "home.kind.registrar"
-        : "home.kind.agreement";
-  return (
-    <article className={`home-task-card${primary ? " home-task-card-primary" : ""}`}>
-      <div className="home-task-main">
-        <div className="home-task-kicker">
-          <span>{t(kindKey)}</span>
-          {showScope ? <span className="home-scope-chip">{t(scopeLabelKey(task.scope))}</span> : null}
-        </div>
-        <h3>{task.title}</h3>
-        <p>{task.meta}</p>
-      </div>
-      <div className="home-task-side">
-        <span className="status-badge status-badge-pending">{t(task.statusKey)}</span>
-        <Link
-          className={`button button-small${primary ? "" : " button-secondary"}`}
-          to={task.href}
-        >
-          {t(task.actionKey)}
-        </Link>
-      </div>
-    </article>
-  );
-}
-
-function StateCard({ card }: { card: HomeStateCard }) {
-  const { t } = useI18n();
-  return (
-    <section className={`panel home-state-card home-state-card-${card.tone}`}>
-      <div className="home-state-icon">
-        <StateIcon kind={card.icon} />
-      </div>
-      <div className="home-state-copy">
-        <h2>{t(card.titleKey)}</h2>
-        <p>{t(card.bodyKey, card.bodyVars)}</p>
-      </div>
-      {card.actionKey && card.actionHref ? (
-        <Link
-          className={`button${card.actionSecondary ? " button-secondary" : ""}`}
-          to={card.actionHref}
-        >
-          {t(card.actionKey)}
-        </Link>
-      ) : null}
-    </section>
-  );
-}
+import { StateCard, TaskCard } from "./home/HomeCards";
+import { useHomeView } from "./home/useHomeView";
 
 export function HomePage() {
-  const { session } = useAuth();
+  const { user, view, studentThesis, homeError, isLoading } = useHomeView();
   const { t, locale } = useI18n();
-  const user = session?.user;
-  const roles = user?.roles ?? [];
-  const hasStudent = roles.includes("STUDENT");
-  const hasTeacher = roles.includes("TEACHER");
-  const hasViceDean = roles.includes("VICEDEAN");
-  const hasClerk = roles.includes("CLERK_ADMIN") || roles.includes("CLERK_PLAIN");
-  const hasSuperuser = user ? isSuperuser(user) : false;
 
-  const studentRequestsQuery = useTopicRequests("STUDENT", {
-    enabled: Boolean(user && hasStudent),
-  });
-  const studentRequests = studentRequestsQuery.data?.items ?? [];
-  const studentThesisRequest =
-    studentRequests.find(
-      (request) => request.status === "ACCEPTED" && request.thesis_id !== null,
-    ) ?? studentRequests.find((request) => request.thesis_id !== null);
-  const studentPendingRequest = studentRequests.find(
-    (request) => request.status === "PENDING",
-  );
-  const studentThesisId = studentThesisRequest?.thesis_id ?? "";
-  const studentThesisQuery = useThesis(studentThesisId, {
-    enabled: Boolean(user && hasStudent && studentThesisId),
-  });
-  const studentThesis: Thesis | undefined = studentThesisQuery.data;
-
-  const teacherRequestsQuery = useTopicRequests("TEACHER", {
-    enabled: Boolean(user && hasTeacher),
-  });
-  const teacherTopicsQuery = useTopics({ enabled: Boolean(user && hasTeacher) });
-  const teacherThesesQuery = useTheses("MINE", {
-    enabled: Boolean(user && hasTeacher),
-  });
-  const teacherPendingRequests =
-    teacherRequestsQuery.data?.items.filter(
-      (request) => request.status === "PENDING" && request.topic_status === "OPEN",
-    ) ?? [];
-
-  const confidentialityQuery = useConfidentialityRequests("PENDING", {
-    enabled: Boolean(user && hasViceDean),
-  });
-  const registrarPendingQuery = useRegistrarTasks("PENDING", {
-    enabled: Boolean(user && hasClerk),
-  });
   if (!user) {
     return (
       <div className="page-stack">
@@ -203,291 +27,50 @@ export function HomePage() {
     );
   }
 
-  const tasks: HomeTask[] = [];
-  let studentAgreementTask = false;
-
-  if (studentThesis) {
-    if (
-      studentThesis.status === "DRAFT" &&
-      !studentThesis.agreement?.student_accepted_at
-    ) {
-      studentAgreementTask = true;
-      tasks.push({
-        id: `student-agreement-${studentThesis.id}`,
-        scope: "STUDENT",
-        title: studentThesis.title,
-        meta: [thesisDegreeCodes(studentThesis), t(`tfe.modality.${studentThesis.modality}` as never)]
-          .filter(Boolean)
-          .join(" · "),
-        statusKey: "home.status.studentAgreement",
-        actionKey: "home.action.reviewAgreement",
-        href: `/theses/${studentThesis.id}/workspace`,
-        priority: 10,
-        createdAt: studentThesis.updated_at,
-      });
-    }
-  }
-
-  for (const request of teacherPendingRequests) {
-    tasks.push({
-      id: `teacher-request-${request.id}`,
-      scope: "TEACHER",
-      title: request.topic_title,
-      meta: `${request.student_name} · ${request.degree_code}`,
-      statusKey: "home.status.teacherRequest",
-      actionKey: "home.action.reviewRequest",
-      href: "/requests",
-      priority: 20,
-      createdAt: request.created_at,
-    });
-  }
-
-  for (const thesis of teacherThesesQuery.data?.items ?? []) {
-    if (thesis.your_role !== "ADVISOR" && thesis.your_role !== "TUTOR") continue;
-    // Assignment already records the advisor's acceptance, so only a draft
-    // without it needs the teacher (see ThesisService.accept_agreement).
-    if (thesis.status === "DRAFT" && !thesis.approver_accepted_at) {
-      tasks.push({
-        id: `teacher-thesis-${thesis.id}`,
-        scope: "TEACHER",
-        title: thesis.title,
-        meta: [thesis.student_name, thesis.degree_codes.join(" · ")].filter(Boolean).join(" · "),
-        statusKey: "home.status.teacherAgreement",
-        actionKey: "home.action.reviewAgreement",
-        href: `/theses/${thesis.id}`,
-        priority: 25,
-        createdAt: thesis.updated_at,
-      });
-    }
-  }
-
-  for (const request of confidentialityQuery.data?.items ?? []) {
-    tasks.push({
-      id: `confidentiality-${request.id}`,
-      scope: "VICEDEAN",
-      title: request.topic_title,
-      meta: `${request.owner_name} · ${t(
-        `tfe.confidentiality.reason.${request.reason}` as TranslationKey,
-      )}`,
-      statusKey: "home.status.confidentiality",
-      actionKey: "home.action.reviewConfidentiality",
-      href: "/confidentiality",
-      priority: 40,
-      createdAt: request.created_at,
-    });
-  }
-
-  for (const task of registrarPendingQuery.data?.items ?? []) {
-    tasks.push({
-      id: `registrar-pending-${task.id}`,
-      scope: "REGISTRAR",
-      title: task.title,
-      meta: `${task.student_name} · ${task.degree_codes.join(" · ")}`,
-      statusKey: "home.status.registrar",
-      actionKey: "home.action.recordOutcome",
-      href: "/registrar",
-      priority: 50,
-      createdAt: task.created_at,
-    });
-  }
-
-  tasks.sort(
-    (left, right) =>
-      left.priority - right.priority || right.createdAt.localeCompare(left.createdAt),
-  );
-  const visibleTasks = tasks.slice(0, MAX_TASKS);
-  const taskScopes = new Set(tasks.map((task) => task.scope));
-  const showScope = taskScopes.size > 1;
-  const overflowTasks = tasks.slice(MAX_TASKS);
-  const overflowQueues = Array.from(
-    new Map(
-      overflowTasks.map((task) => {
-        if (task.scope === "VICEDEAN") {
-          return ["/confidentiality", t("home.queue.confidentiality")];
-        }
-        if (task.scope === "REGISTRAR") {
-          return ["/registrar", t("home.queue.registrar")];
-        }
-        return ["/requests", t("home.queue.requests")];
-      }),
-    ).entries(),
-  );
-
-  const topicItems: Topic[] = teacherTopicsQuery.data?.items ?? [];
-  const topicCounts = {
-    open: topicItems.filter((topic) => topic.status === "OPEN").length,
-    draft: topicItems.filter((topic) => topic.status === "DRAFT").length,
-    assigned: topicItems.filter((topic) => topic.status === "ASSIGNED").length,
-  };
-
-  const studentStateCard: HomeStateCard | null = (() => {
-    if (!hasStudent || studentAgreementTask) return null;
-    if (studentThesis) {
-      const title = studentThesis.title;
-      if (
-        studentThesis.status === "PENDING_REGISTRAR_INSCRIPTION" ||
-        studentThesis.status === "AGREED"
-      ) {
-        return {
-          tone: "pending",
-          titleKey: "home.student.waitingRegistrarTitle",
-          bodyKey: "home.student.waitingRegistrarBody",
-          actionKey: "home.student.viewThesis",
-          actionHref: `/theses/${studentThesis.id}/workspace`,
-          actionSecondary: true,
-          icon: "clock",
-        };
-      }
-      if (studentThesis.status === "INSCRIBED") {
-        return {
-          tone: "ok",
-          titleKey: "home.student.clearTitle",
-          bodyKey: "home.student.clearBody",
-          bodyVars: { title },
-          actionKey: "home.student.viewThesis",
-          actionHref: `/theses/${studentThesis.id}/workspace`,
-          actionSecondary: true,
-          icon: "check",
-        };
-      }
-      if (studentThesis.status === "REGISTRAR_INSCRIPTION_REJECTED") {
-        return {
-          tone: "pending",
-          titleKey: "home.student.registrarRejectedTitle",
-          bodyKey: "home.student.registrarRejectedBody",
-          actionKey: "home.student.viewThesis",
-          actionHref: `/theses/${studentThesis.id}/workspace`,
-          actionSecondary: true,
-          icon: "clock",
-        };
-      }
-      if (studentThesis.status === "CANCELLED") {
-        if (studentThesis.registrar_rejection) {
-          return {
-            tone: "pending",
-            titleKey: "home.student.registrarRejectedTitle",
-            bodyKey: "home.student.registrarRejectedBody",
-            bodyVars: { title },
-            actionKey: "home.student.viewThesis",
-            actionHref: `/theses/${studentThesis.id}/workspace`,
-            actionSecondary: true,
-            icon: "clock",
-          };
-        }
-        return {
-          tone: "neutral",
-          titleKey: "home.student.cancelledTitle",
-          bodyKey: "home.student.cancelledBody",
-          bodyVars: { title },
-          actionKey: "home.student.openTopics",
-          actionHref: "/topics",
-          icon: "search",
-        };
-      }
-    }
-    if (studentPendingRequest) {
-      return {
-        tone: "pending",
-        titleKey: "home.student.pendingRequestTitle",
-        bodyKey: "home.student.pendingRequestBody",
-        bodyVars: { title: studentPendingRequest.topic_title },
-        actionKey: "home.student.viewRequest",
-        actionHref: "/requests",
-        actionSecondary: true,
-        icon: "clock",
-      };
-    }
-    return {
-      tone: "neutral",
-      titleKey: "home.student.noThesisTitle",
-      bodyKey: "home.student.noThesisBody",
-      actionKey: "home.student.openTopics",
-      actionHref: "/topics",
-      icon: "search",
-    };
-  })();
-
-  const showGenericEmpty =
-    !studentStateCard &&
-    !hasTeacher &&
-    !tasks.length &&
-    !hasViceDean &&
-    !hasClerk &&
-    !hasSuperuser;
-  const genericEmpty: HomeStateCard | null = showGenericEmpty
-    ? {
-        tone: "neutral",
-        titleKey: "home.coordinator.emptyTitle",
-        bodyKey: "home.coordinator.emptyBody",
-        icon: "search",
-      }
-    : null;
-
-  const actionSummary = (() => {
-    if (tasks.length === 0) return t("home.summary.none");
-    if (tasks.length === 1) return t("home.summary.one");
-    return t("home.summary.many", { count: tasks.length });
-  })();
-
-  const studentSummaryVisible = Boolean(studentThesis && studentAgreementTask);
-  const teacherContextVisible = hasTeacher && (topicItems.length > 0 || !tasks.length);
-  const teacherNeedsOnboarding = hasTeacher && topicItems.length === 0 && !tasks.length;
-  const teacherClear = hasTeacher && topicItems.length > 0 && !tasks.length;
-
-  const queryErrors = [
-    studentRequestsQuery.error,
-    studentThesisQuery.error,
-    teacherRequestsQuery.error,
-    teacherTopicsQuery.error,
-    teacherThesesQuery.error,
-    confidentialityQuery.error,
-    registrarPendingQuery.error,
-  ].filter(Boolean);
-  const homeError = queryErrors[0] as Error | undefined;
-  const isLoading =
-    studentRequestsQuery.isLoading ||
-    studentThesisQuery.isLoading ||
-    teacherRequestsQuery.isLoading ||
-    teacherTopicsQuery.isLoading ||
-    teacherThesesQuery.isLoading ||
-    confidentialityQuery.isLoading ||
-    registrarPendingQuery.isLoading;
-
+  if (!view) return null;
   const greetingName = user.first_name || user.display_name;
 
   return (
     <div className="page-stack home-page">
       <header className="home-intro">
-        <p className="home-greeting">{t(greetingKey(locale), { name: greetingName })}</p>
-        <p className="home-intro-line">{actionSummary}</p>
+        <p className="home-greeting">
+          {t(greetingKey(locale), { name: greetingName })}
+        </p>
+        <p className="home-intro-line">{view.actionSummary}</p>
       </header>
 
-      {homeError ? <ProblemAlert error={homeError} message={t("home.loadFailed")} /> : null}
+      {homeError ? (
+        <ProblemAlert error={homeError} message={t("home.loadFailed")} />
+      ) : null}
 
-      {isLoading ? <p className="loading-line">{t("home.loadingTasks")}</p> : null}
+      {isLoading ? (
+        <p className="loading-line">{t("home.loadingTasks")}</p>
+      ) : null}
 
-      {!isLoading && tasks.length > 0 ? (
+      {!isLoading && view.tasks.length > 0 ? (
         <section className="home-section" aria-labelledby="home-pending-title">
           <div className="home-section-line">
             <h2 id="home-pending-title">{t("home.pendingTitle")}</h2>
-            <span className="home-count">{tasks.length}</span>
+            <span className="home-count">{view.tasks.length}</span>
           </div>
           <div className="home-task-list">
-            {visibleTasks.map((task, index) => (
+            {view.visibleTasks.map((task, index) => (
               <TaskCard
                 key={task.id}
                 task={task}
                 primary={index === 0}
-                showScope={showScope}
+                showScope={view.showScope}
               />
             ))}
           </div>
-          {overflowQueues.length > 0 ? (
+          {view.overflowQueues.length > 0 ? (
             <p className="home-overflow">
-              {overflowTasks.length === 1
+              {view.overflowTasks.length === 1
                 ? t("home.moreActions.one")
-                : t("home.moreActions.many", { count: overflowTasks.length })}{" "}
-              {overflowQueues.map(([href, label], index) => (
+                : t("home.moreActions.many", {
+                    count: view.overflowTasks.length,
+                  })}{" "}
+              {view.overflowQueues.map(([href, label], index) => (
                 <span key={href}>
                   {index > 0 ? " · " : ""}
                   <Link to={href}>{label}</Link>
@@ -498,12 +81,22 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {!isLoading && !homeError && studentStateCard ? <StateCard card={studentStateCard} /> : null}
+      {!isLoading && !homeError && view.studentStateCard ? (
+        <StateCard card={view.studentStateCard} />
+      ) : null}
 
-      {!isLoading && !homeError && studentSummaryVisible && studentThesis ? (
-        <section className="home-section" aria-labelledby="home-student-thesis-title">
+      {!isLoading &&
+      !homeError &&
+      view.studentSummaryVisible &&
+      studentThesis ? (
+        <section
+          className="home-section"
+          aria-labelledby="home-student-thesis-title"
+        >
           <div className="home-section-line">
-            <h2 id="home-student-thesis-title">{t("home.student.thesisTitle")}</h2>
+            <h2 id="home-student-thesis-title">
+              {t("home.student.thesisTitle")}
+            </h2>
           </div>
           <div className="home-summary-grid">
             <div>
@@ -512,14 +105,19 @@ export function HomePage() {
             </div>
             <div>
               <span>{t("tfe.thesis.degrees")}</span>
-              <strong>{thesisDegreeCodes(studentThesis)}</strong>
+              <strong>
+                {studentThesis.degrees
+                  .map((degree) => degree.code)
+                  .join(" · ")}
+              </strong>
             </div>
             <div>
               <span>{t("home.student.director")}</span>
               <strong>
                 {studentThesis.supervisors.find(
                   (supervisor) =>
-                    supervisor.role === "ADVISOR" || supervisor.role === "TUTOR",
+                    supervisor.role === "ADVISOR" ||
+                    supervisor.role === "TUTOR",
                 )?.display_name ?? t("home.student.notAvailable")}
               </strong>
             </div>
@@ -527,7 +125,7 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {!isLoading && !homeError && teacherNeedsOnboarding ? (
+      {!isLoading && !homeError && view.teacherNeedsOnboarding ? (
         <StateCard
           card={{
             tone: "neutral",
@@ -540,7 +138,7 @@ export function HomePage() {
         />
       ) : null}
 
-      {!isLoading && !homeError && teacherClear ? (
+      {!isLoading && !homeError && view.teacherClear ? (
         <StateCard
           card={{
             tone: "ok",
@@ -554,11 +152,19 @@ export function HomePage() {
         />
       ) : null}
 
-      {!isLoading && !homeError && teacherContextVisible && !teacherNeedsOnboarding ? (
-        <section className="home-section" aria-labelledby="home-teacher-topics-title">
+      {!isLoading &&
+      !homeError &&
+      view.teacherContextVisible &&
+      !view.teacherNeedsOnboarding ? (
+        <section
+          className="home-section"
+          aria-labelledby="home-teacher-topics-title"
+        >
           <div className="home-section-line">
-            <h2 id="home-teacher-topics-title">{t("home.teacher.topicsTitle")}</h2>
-            {!teacherClear ? (
+            <h2 id="home-teacher-topics-title">
+              {t("home.teacher.topicsTitle")}
+            </h2>
+            {!view.teacherClear ? (
               <Link className="home-quiet-link" to="/topics">
                 {t("home.teacher.manageTopics")}
               </Link>
@@ -567,24 +173,28 @@ export function HomePage() {
           <div className="home-summary-grid">
             <div>
               <span>{t("home.teacher.openCount")}</span>
-              <strong>{topicCounts.open}</strong>
+              <strong>{view.topicCounts.open}</strong>
             </div>
             <div>
               <span>{t("home.teacher.draftCount")}</span>
-              <strong>{topicCounts.draft}</strong>
+              <strong>{view.topicCounts.draft}</strong>
             </div>
             <div>
               <span>{t("home.teacher.assignedCount")}</span>
-              <strong>{topicCounts.assigned}</strong>
+              <strong>{view.topicCounts.assigned}</strong>
             </div>
           </div>
         </section>
       ) : null}
 
-      {!isLoading && !homeError && !hasStudent && !hasTeacher && !tasks.length ? (
-        genericEmpty ? (
-          <StateCard card={genericEmpty} />
-        ) : hasViceDean ? (
+      {!isLoading &&
+      !homeError &&
+      !view.hasStudent &&
+      !view.hasTeacher &&
+      !view.tasks.length ? (
+        view.genericEmpty ? (
+          <StateCard card={view.genericEmpty} />
+        ) : view.hasViceDean ? (
           <StateCard
             card={{
               tone: "ok",
@@ -593,7 +203,7 @@ export function HomePage() {
               icon: "check",
             }}
           />
-        ) : hasClerk ? (
+        ) : view.hasClerk ? (
           <StateCard
             card={{
               tone: "ok",
@@ -602,7 +212,7 @@ export function HomePage() {
               icon: "check",
             }}
           />
-        ) : hasSuperuser ? (
+        ) : view.hasSuperuser ? (
           <StateCard
             card={{
               tone: "ok",
@@ -614,13 +224,16 @@ export function HomePage() {
         ) : null
       ) : null}
 
-      {hasSuperuser ? (
+      {view.hasSuperuser ? (
         <section className="home-system-card" aria-labelledby="home-system-title">
           <div>
             <h2 id="home-system-title">{t("home.admin.systemTitle")}</h2>
             <p>{t("home.admin.systemBody")}</p>
           </div>
-          <Link className="button button-small button-secondary" to="/admin/system">
+          <Link
+            className="button button-small button-secondary"
+            to="/admin/system"
+          >
             {t("home.admin.systemLink")}
           </Link>
         </section>

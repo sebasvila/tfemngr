@@ -1,0 +1,355 @@
+import type { components } from "../../api/schema";
+import type { I18nContextValue } from "../../i18n/I18nContext";
+import type { TranslationKey } from "../../i18n/resources";
+
+type Thesis = components["schemas"]["ThesisRead"];
+type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
+type Topic = components["schemas"]["TopicRead"];
+type TopicRequest = components["schemas"]["TopicRequestRead"];
+type Confidentiality = components["schemas"]["ConfidentialityRead"];
+type RegistrarTask = components["schemas"]["RegistrarTaskRead"];
+
+export type HomeScope = "STUDENT" | "TEACHER" | "VICEDEAN" | "REGISTRAR";
+
+export type HomeTask = {
+  id: string;
+  scope: HomeScope;
+  title: string;
+  meta: string;
+  statusKey: TranslationKey;
+  actionKey: TranslationKey;
+  href: string;
+  priority: number;
+  createdAt: string;
+};
+
+export type HomeStateCard = {
+  tone: "ok" | "pending" | "neutral";
+  titleKey: TranslationKey;
+  bodyKey: TranslationKey;
+  bodyVars?: Record<string, string>;
+  actionKey?: TranslationKey;
+  actionHref?: string;
+  actionSecondary?: boolean;
+  icon: "check" | "clock" | "search";
+};
+
+export const MAX_TASKS = 3;
+
+type HomeViewInput = {
+  hasStudent: boolean;
+  hasTeacher: boolean;
+  hasViceDean: boolean;
+  hasClerk: boolean;
+  hasSuperuser: boolean;
+  studentThesis: Thesis | undefined;
+  studentPendingRequest: TopicRequest | undefined;
+  teacherPendingRequests: readonly TopicRequest[];
+  teacherTheses: readonly ThesisOverview[];
+  confidentialityRequests: readonly Confidentiality[];
+  registrarTasks: readonly RegistrarTask[];
+  teacherTopics: readonly Topic[];
+  t: I18nContextValue["t"];
+};
+
+export type HomeView = {
+  tasks: HomeTask[];
+  visibleTasks: HomeTask[];
+  showScope: boolean;
+  overflowTasks: HomeTask[];
+  overflowQueues: Array<[string, string]>;
+  topicCounts: { open: number; draft: number; assigned: number };
+  studentStateCard: HomeStateCard | null;
+  genericEmpty: HomeStateCard | null;
+  actionSummary: string;
+  studentSummaryVisible: boolean;
+  teacherContextVisible: boolean;
+  teacherNeedsOnboarding: boolean;
+  teacherClear: boolean;
+  hasStudent: boolean;
+  hasTeacher: boolean;
+  hasViceDean: boolean;
+  hasClerk: boolean;
+  hasSuperuser: boolean;
+};
+
+function thesisDegreeCodes(thesis: Thesis): string {
+  return thesis.degrees.map((degree) => degree.code).join(" · ");
+}
+
+export function buildHomeView({
+  hasStudent,
+  hasTeacher,
+  hasViceDean,
+  hasClerk,
+  hasSuperuser,
+  studentThesis,
+  studentPendingRequest,
+  teacherPendingRequests,
+  teacherTheses,
+  confidentialityRequests,
+  registrarTasks,
+  teacherTopics,
+  t,
+}: HomeViewInput): HomeView {
+  const tasks: HomeTask[] = [];
+  let studentAgreementTask = false;
+
+  if (studentThesis) {
+    if (
+      studentThesis.status === "DRAFT" &&
+      !studentThesis.agreement?.student_accepted_at
+    ) {
+      studentAgreementTask = true;
+      tasks.push({
+        id: `student-agreement-${studentThesis.id}`,
+        scope: "STUDENT",
+        title: studentThesis.title,
+        meta: [
+          thesisDegreeCodes(studentThesis),
+          t(`tfe.modality.${studentThesis.modality}` as never),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        statusKey: "home.status.studentAgreement",
+        actionKey: "home.action.reviewAgreement",
+        href: `/theses/${studentThesis.id}/workspace`,
+        priority: 10,
+        createdAt: studentThesis.updated_at,
+      });
+    }
+  }
+
+  for (const request of teacherPendingRequests) {
+    tasks.push({
+      id: `teacher-request-${request.id}`,
+      scope: "TEACHER",
+      title: request.topic_title,
+      meta: `${request.student_name} · ${request.degree_code}`,
+      statusKey: "home.status.teacherRequest",
+      actionKey: "home.action.reviewRequest",
+      href: "/requests",
+      priority: 20,
+      createdAt: request.created_at,
+    });
+  }
+
+  for (const thesis of teacherTheses) {
+    if (thesis.your_role !== "ADVISOR" && thesis.your_role !== "TUTOR") continue;
+    // Assignment already records the advisor's acceptance, so only a draft
+    // without it needs the teacher (see ThesisService.accept_agreement).
+    if (thesis.status === "DRAFT" && !thesis.approver_accepted_at) {
+      tasks.push({
+        id: `teacher-thesis-${thesis.id}`,
+        scope: "TEACHER",
+        title: thesis.title,
+        meta: [thesis.student_name, thesis.degree_codes.join(" · ")]
+          .filter(Boolean)
+          .join(" · "),
+        statusKey: "home.status.teacherAgreement",
+        actionKey: "home.action.reviewAgreement",
+        href: `/theses/${thesis.id}`,
+        priority: 25,
+        createdAt: thesis.updated_at,
+      });
+    }
+  }
+
+  for (const request of confidentialityRequests) {
+    tasks.push({
+      id: `confidentiality-${request.id}`,
+      scope: "VICEDEAN",
+      title: request.topic_title,
+      meta: `${request.owner_name} · ${t(
+        `tfe.confidentiality.reason.${request.reason}` as TranslationKey,
+      )}`,
+      statusKey: "home.status.confidentiality",
+      actionKey: "home.action.reviewConfidentiality",
+      href: "/confidentiality",
+      priority: 40,
+      createdAt: request.created_at,
+    });
+  }
+
+  for (const task of registrarTasks) {
+    tasks.push({
+      id: `registrar-pending-${task.id}`,
+      scope: "REGISTRAR",
+      title: task.title,
+      meta: `${task.student_name} · ${task.degree_codes.join(" · ")}`,
+      statusKey: "home.status.registrar",
+      actionKey: "home.action.recordOutcome",
+      href: "/registrar",
+      priority: 50,
+      createdAt: task.created_at,
+    });
+  }
+
+  tasks.sort(
+    (left, right) =>
+      left.priority - right.priority ||
+      right.createdAt.localeCompare(left.createdAt),
+  );
+  const visibleTasks = tasks.slice(0, MAX_TASKS);
+  const taskScopes = new Set(tasks.map((task) => task.scope));
+  const showScope = taskScopes.size > 1;
+  const overflowTasks = tasks.slice(MAX_TASKS);
+  const overflowQueues = Array.from(
+    new Map(
+      overflowTasks.map((task) => {
+        if (task.scope === "VICEDEAN") {
+          return ["/confidentiality", t("home.queue.confidentiality")];
+        }
+        if (task.scope === "REGISTRAR") {
+          return ["/registrar", t("home.queue.registrar")];
+        }
+        return ["/requests", t("home.queue.requests")];
+      }),
+    ).entries(),
+  );
+
+  const topicCounts = {
+    open: teacherTopics.filter((topic) => topic.status === "OPEN").length,
+    draft: teacherTopics.filter((topic) => topic.status === "DRAFT").length,
+    assigned: teacherTopics.filter((topic) => topic.status === "ASSIGNED")
+      .length,
+  };
+
+  const studentStateCard: HomeStateCard | null = (() => {
+    if (!hasStudent || studentAgreementTask) return null;
+    if (studentThesis) {
+      const title = studentThesis.title;
+      if (
+        studentThesis.status === "PENDING_REGISTRAR_INSCRIPTION" ||
+        studentThesis.status === "AGREED"
+      ) {
+        return {
+          tone: "pending",
+          titleKey: "home.student.waitingRegistrarTitle",
+          bodyKey: "home.student.waitingRegistrarBody",
+          actionKey: "home.student.viewThesis",
+          actionHref: `/theses/${studentThesis.id}/workspace`,
+          actionSecondary: true,
+          icon: "clock",
+        };
+      }
+      if (studentThesis.status === "INSCRIBED") {
+        return {
+          tone: "ok",
+          titleKey: "home.student.clearTitle",
+          bodyKey: "home.student.clearBody",
+          bodyVars: { title },
+          actionKey: "home.student.viewThesis",
+          actionHref: `/theses/${studentThesis.id}/workspace`,
+          actionSecondary: true,
+          icon: "check",
+        };
+      }
+      if (studentThesis.status === "REGISTRAR_INSCRIPTION_REJECTED") {
+        return {
+          tone: "pending",
+          titleKey: "home.student.registrarRejectedTitle",
+          bodyKey: "home.student.registrarRejectedBody",
+          actionKey: "home.student.viewThesis",
+          actionHref: `/theses/${studentThesis.id}/workspace`,
+          actionSecondary: true,
+          icon: "clock",
+        };
+      }
+      if (studentThesis.status === "CANCELLED") {
+        if (studentThesis.registrar_rejection) {
+          return {
+            tone: "pending",
+            titleKey: "home.student.registrarRejectedTitle",
+            bodyKey: "home.student.registrarRejectedBody",
+            bodyVars: { title },
+            actionKey: "home.student.viewThesis",
+            actionHref: `/theses/${studentThesis.id}/workspace`,
+            actionSecondary: true,
+            icon: "clock",
+          };
+        }
+        return {
+          tone: "neutral",
+          titleKey: "home.student.cancelledTitle",
+          bodyKey: "home.student.cancelledBody",
+          bodyVars: { title },
+          actionKey: "home.student.openTopics",
+          actionHref: "/topics",
+          icon: "search",
+        };
+      }
+    }
+    if (studentPendingRequest) {
+      return {
+        tone: "pending",
+        titleKey: "home.student.pendingRequestTitle",
+        bodyKey: "home.student.pendingRequestBody",
+        bodyVars: { title: studentPendingRequest.topic_title },
+        actionKey: "home.student.viewRequest",
+        actionHref: "/requests",
+        actionSecondary: true,
+        icon: "clock",
+      };
+    }
+    return {
+      tone: "neutral",
+      titleKey: "home.student.noThesisTitle",
+      bodyKey: "home.student.noThesisBody",
+      actionKey: "home.student.openTopics",
+      actionHref: "/topics",
+      icon: "search",
+    };
+  })();
+
+  const showGenericEmpty =
+    !studentStateCard &&
+    !hasTeacher &&
+    !tasks.length &&
+    !hasViceDean &&
+    !hasClerk &&
+    !hasSuperuser;
+  const genericEmpty: HomeStateCard | null = showGenericEmpty
+    ? {
+        tone: "neutral",
+        titleKey: "home.coordinator.emptyTitle",
+        bodyKey: "home.coordinator.emptyBody",
+        icon: "search",
+      }
+    : null;
+
+  const actionSummary =
+    tasks.length === 0
+      ? t("home.summary.none")
+      : tasks.length === 1
+        ? t("home.summary.one")
+        : t("home.summary.many", { count: tasks.length });
+
+  const studentSummaryVisible = Boolean(studentThesis && studentAgreementTask);
+  const teacherContextVisible =
+    hasTeacher && (teacherTopics.length > 0 || !tasks.length);
+  const teacherNeedsOnboarding =
+    hasTeacher && teacherTopics.length === 0 && !tasks.length;
+  const teacherClear = hasTeacher && teacherTopics.length > 0 && !tasks.length;
+
+  return {
+    tasks,
+    visibleTasks,
+    showScope,
+    overflowTasks,
+    overflowQueues,
+    topicCounts,
+    studentStateCard,
+    genericEmpty,
+    actionSummary,
+    studentSummaryVisible,
+    teacherContextVisible,
+    teacherNeedsOnboarding,
+    teacherClear,
+    hasStudent,
+    hasTeacher,
+    hasViceDean,
+    hasClerk,
+    hasSuperuser,
+  };
+}

@@ -8,6 +8,7 @@ import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { ConfidentialityBadge } from "../../components/ConfidentialityBadge";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Drawer } from "../../components/Drawer";
 import { MarkdownText } from "../../components/MarkdownText";
 import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -120,8 +121,6 @@ function TopicFormDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const containerRef = useRef<HTMLElement>(null);
-  useDialogFocus({ active: true, containerRef, onClose });
   const [values, setValues] = useState<TopicFormState>(() => initialFormState(draft, options));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -198,28 +197,23 @@ function TopicFormDrawer({
   }
 
   return (
-    <div className="drawer-layer">
-      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
-      <section
-        ref={containerRef}
-        className="drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="topic-form-title"
-      >
-        <header className="drawer-head">
-          <div>
-            <h2 id="topic-form-title">
-              {draft.kind === "edit" ? t("tfe.form.editTitle") : t("tfe.form.createTitle")}
-            </h2>
-            <p>{t("tfe.form.description")}</p>
-          </div>
-          <button className="drawer-close" type="button" onClick={onClose} aria-label={t("common.close")}>
-            ×
-          </button>
-        </header>
-        <form className="drawer-form" onSubmit={(event) => void submit(event)}>
-          <div className="drawer-body form-stack">
+    <Drawer
+      titleId="topic-form-title"
+      title={draft.kind === "edit" ? t("tfe.form.editTitle") : t("tfe.form.createTitle")}
+      description={t("tfe.form.description")}
+      onClose={onClose}
+      onSubmit={(event) => void submit(event)}
+      footer={
+        <>
+            <button className="button button-secondary" type="button" onClick={onClose}>
+              {t("common.cancel")}
+            </button>
+            <button className="button" type="submit" disabled={busy}>
+              {busy ? t("common.saving") : draft.kind === "edit" ? t("common.save") : t("tfe.form.create")}
+            </button>
+        </>
+      }
+    >
             {error ? <ProblemAlert error={error} message={t("tfe.form.saveFailed")} /> : null}
             <label>
               <span>{t("tfe.form.title")}</span>
@@ -371,21 +365,9 @@ function TopicFormDrawer({
                 <small className="field-help">{t("tfe.form.externalAdvisorHint")}</small>
               </label>
             )}
-          </div>
-          <footer className="drawer-foot">
-            <button className="button button-secondary" type="button" onClick={onClose}>
-              {t("common.cancel")}
-            </button>
-            <button className="button" type="submit" disabled={busy}>
-              {busy ? t("common.saving") : draft.kind === "edit" ? t("common.save") : t("tfe.form.create")}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
+    </Drawer>
   );
 }
-
 function ConfidentialityDrawer({
   topic,
   onClose,

@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1 and A2 executed; A3 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 executed; B1 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -244,11 +244,11 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
    - Remove duplicate `["home", ...]` and `["tfe", ...]` keys for the same endpoints.
    - Acceptance: one fetch per endpoint/parameters; mutation invalidation updates Home and list views together. Done: topic requests, thesis, my-thesis, theses, topics, overview, confidentiality and registrar now share typed keys and hooks; 176 tests pass across 23 files.
 
-3. **A3. Typed API cleanup.**
+3. **A3. Typed API cleanup — done in `21d6183` and `4ce6f4f`.**
    - Replace local `requestError` and manual `if (!data)` checks with `unwrap`/`unwrapVoid`.
    - Migrate `pages/foundation/api.ts` to the generated OpenAPI client.
    - Remove duplicate CSRF/URL/response helpers.
-   - Acceptance: no raw `fetch` for application data; field errors still localized.
+   - Acceptance: no raw `fetch` for application data; field errors still localized. Done: local request helpers are removed, and the foundation CRUD panel uses the OpenAPI client with direct stale-version/validation coverage; 178 tests pass across 24 files.
 
 ### Phase B — Access and route manifest
 

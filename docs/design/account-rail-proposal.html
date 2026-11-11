@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OficinaTFE · Account area and wide-rail footer proposal</title>
+    <title>OficinaTFE · Account rail proposal</title>
     <style>
       :root {
         color-scheme: light;
@@ -51,13 +51,13 @@
       :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
       h1, h2, h3, h4, p { margin-top: 0; }
       h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
-      h1 { max-width: 940px; margin-bottom: 18px; font-size: clamp(38px, 5.6vw, 70px); line-height: .98; }
-      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h1 { max-width: 930px; margin-bottom: 18px; font-size: clamp(38px, 5.4vw, 68px); line-height: .99; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 39px); line-height: 1.04; }
       h3 { margin-bottom: 7px; font-size: 21px; line-height: 1.12; }
       h4 { margin-bottom: 4px; font-size: 17px; line-height: 1.15; }
       p { color: var(--muted); }
 
-      .shell { width: min(1280px, calc(100% - 40px)); margin: 0 auto; }
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
       .proposal-header {
         display: flex;
         align-items: center;
@@ -93,8 +93,8 @@
       }
       .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
 
-      main { padding: 60px 0 90px; }
-      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .52fr); gap: 44px; align-items: end; padding-bottom: 50px; }
+      main { padding: 60px 0 88px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .5fr); gap: 44px; align-items: end; padding-bottom: 50px; }
       .eyebrow {
         display: flex;
         align-items: center;
@@ -136,9 +136,9 @@
       .principle h3 { margin: 14px 0 7px; font-size: 19px; }
       .principle p { margin: 0; font-size: 12px; line-height: 1.6; }
 
-      .compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+      .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
       .option { min-width: 0; }
-      .option-head { min-height: 94px; margin-bottom: 12px; }
+      .option-head { min-height: 104px; margin-bottom: 12px; }
       .option-kicker { margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
       .option-head h3 { margin: 0 0 5px; font-size: 21px; }
       .option-head p { margin: 0; font-size: 12px; line-height: 1.55; }
@@ -162,10 +162,9 @@
 
       .rail {
         display: flex;
-        min-height: 620px;
+        min-height: 700px;
         flex-direction: column;
-        width: 100%;
-        max-width: 238px;
+        width: 218px;
         margin: 0 auto;
         padding: 17px 12px 14px;
         border-radius: 10px;
@@ -181,7 +180,6 @@
       .rail-link {
         display: flex;
         align-items: center;
-        gap: 8px;
         min-height: 32px;
         padding: 6px 9px;
         border-radius: 4px;
@@ -190,23 +188,9 @@
         font-weight: 650;
       }
       .rail-link.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
-      .rail-link .chevron { margin-left: auto; color: #91a7aa; }
-      .rail-rule { margin: 13px 9px 9px; border-top: 1px solid rgb(255 253 248 / 14%); }
-      .rail-bottom { margin-top: auto; padding: 13px 5px 0; border-top: 1px solid rgb(255 253 248 / 14%); }
-      .rail-account-link {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 34px;
-        padding: 6px 7px;
-        border-radius: 4px;
-        color: #c7d3d2;
-        font-size: 11px;
-        font-weight: 650;
-      }
-      .rail-account-link .icon { display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid #91a7aa; border-radius: 50%; font-size: 8px; }
-      .rail-account-link .arrow { margin-left: auto; color: #91a7aa; }
-      .rail-user { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 7px; }
+      .rail-divider { margin: 14px 9px 10px; border-top: 1px solid rgb(255 253 248 / 14%); }
+      .rail-session { margin-top: auto; padding-top: 13px; border-top: 1px solid rgb(255 253 248 / 14%); }
+      .rail-user { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 7px; }
       .avatar { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 9px; font-weight: 800; }
       .rail-user-copy { display: grid; min-width: 0; gap: 1px; }
       .rail-user-copy strong { overflow: hidden; color: var(--surface); font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
@@ -217,7 +201,7 @@
         gap: 5px;
         width: 100%;
         min-height: 30px;
-        margin-top: 4px;
+        margin-top: 3px;
         padding: 5px 7px;
         border: 0;
         border-radius: 4px;
@@ -229,36 +213,9 @@
       }
       .rail-signout:hover { background: rgb(255 253 248 / 8%); color: var(--surface); }
       .rail-signout .arrow { color: #91a7aa; }
-
-      .current-block {
-        margin-top: auto;
-        padding: 12px 5px 0;
-        border-top: 1px solid rgb(255 253 248 / 14%);
-      }
-      .current-label { margin: 0 7px 4px; color: #91a7aa; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-      .current-note { margin: 12px 0 0; padding: 9px 10px; border-left: 2px solid #d9aab1; background: rgb(139 47 61 / 24%); color: #f0c9ce; font-size: 10px; line-height: 1.45; }
+      .current-label { margin: 14px 9px 2px; color: #91a7aa; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .current-note { margin: 10px 4px 0; padding: 8px 9px; border-left: 2px solid #d9aab1; background: rgb(139 47 61 / 24%); color: #f0c9ce; font-size: 9px; line-height: 1.45; }
       .current-note strong { color: #fff; }
-
-      .merged-card {
-        border: 1px solid rgb(255 253 248 / 18%);
-        border-radius: 6px;
-        background: rgb(255 253 248 / 5%);
-        padding: 4px;
-      }
-      .merged-card .rail-user { padding: 7px 8px; }
-      .merged-card .rail-user-copy small { color: #b9c8c8; }
-      .rail-signout-icon {
-        display: grid;
-        place-items: center;
-        width: 30px;
-        height: 30px;
-        padding: 0;
-        border: 1px solid rgb(255 253 248 / 16%);
-        border-radius: 4px;
-        background: transparent;
-        color: #c7d3d2;
-        font-size: 11px;
-      }
 
       .notes { display: grid; gap: 8px; margin-top: 12px; }
       .note {
@@ -271,43 +228,56 @@
       }
       .note strong { color: var(--ink); }
 
-      .page-preview {
-        display: grid;
-        grid-template-columns: minmax(0, .62fr) minmax(0, 1fr);
-        gap: 28px;
-        align-items: start;
-        padding: 24px;
-        border: 1px solid var(--line);
+      .account-page {
+        overflow: hidden;
+        border: 1px solid rgb(19 37 44 / 16%);
         border-radius: 8px;
-        background: var(--surface);
+        background: var(--paper);
         box-shadow: var(--soft-shadow);
       }
-      .page-preview h3 { margin-bottom: 8px; }
-      .page-preview p { font-size: 12px; line-height: 1.6; }
-      .account-preview { display: grid; gap: 11px; }
-      .account-preview-head {
+      .account-topbar {
         display: flex;
         align-items: center;
-        gap: 11px;
-        padding: 13px 14px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        background: var(--surface-2);
+        justify-content: space-between;
+        gap: 14px;
+        min-height: 52px;
+        padding: 0 25px;
+        border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line);
+        background: rgb(255 253 248 / 76%);
+        color: var(--muted);
+        font-size: 11px;
       }
-      .account-preview-head .avatar { width: 38px; height: 38px; font-size: 11px; }
-      .account-preview-head strong { display: block; font-size: 14px; }
-      .account-preview-head small { display: block; color: var(--muted); font-size: 11px; }
-      .account-card {
-        padding: 14px 15px;
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        background: var(--surface);
-      }
-      .account-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-      .account-card h4 { margin: 0; font-family: var(--sans); font-size: 13px; font-weight: 750; letter-spacing: 0; }
-      .account-card p { margin: 4px 0 0; font-size: 11px; line-height: 1.5; }
-      .account-card .status { padding: 2px 7px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 9px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
-      .account-card .link { display: inline-block; margin-top: 10px; color: var(--accent); font-size: 11px; font-weight: 700; }
+      .account-topbar strong { color: var(--ink); font-family: var(--sans); font-size: 15px; font-weight: 750; letter-spacing: -.02em; }
+      .account-topbar .crumb { color: var(--muted); }
+      .account-body { display: grid; gap: 13px; padding: 22px 25px 26px; }
+      .account-summary { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .summary-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px 14px; border-bottom: 1px solid var(--line); }
+      .summary-avatar { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; font-weight: 800; }
+      .summary-identity { min-width: 0; }
+      .summary-identity .kicker { margin: 0 0 2px; color: var(--clay); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .summary-identity h3 { margin: 0; font-size: 24px; }
+      .summary-identity p { margin: 2px 0 0; font-size: 11px; }
+      .summary-head .status { margin-left: auto; padding: 3px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 9px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+      .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 22px; margin: 0; padding: 6px 18px 14px; }
+      .summary-grid > div { padding: 9px 0; border-top: 1px solid var(--line); }
+      .summary-grid > div:nth-child(-n+3) { border-top: 0; }
+      .summary-grid dt { color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+      .summary-grid dd { margin: 3px 0 0; color: var(--ink); font-size: 10px; font-weight: 650; }
+      .summary-grid code { font-family: var(--mono); font-size: 9px; }
+      .role-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+      .role-tag { padding: 2px 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); font-size: 8px; font-weight: 650; }
+      .security-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+      .security-card { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 15px 16px; }
+      .security-card .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+      .security-card .kicker { margin: 0 0 2px; color: var(--clay); font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .security-card h3 { margin: 0; font-family: var(--sans); font-size: 15px; font-weight: 750; letter-spacing: 0; }
+      .security-card p { margin: 7px 0 0; font-size: 10px; line-height: 1.5; }
+      .security-card .action { display: inline-flex; align-items: center; min-height: 30px; margin-top: 11px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); font-size: 10px; font-weight: 700; text-decoration: none; }
+      .security-card .status { padding: 2px 7px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+      .recovery { margin-top: 10px; padding: 8px 9px; border-left: 2px solid var(--line-strong); background: var(--surface-2); }
+      .recovery strong { display: block; font-size: 9px; color: var(--ink); }
+      .recovery p { margin: 2px 0 0; font-size: 9px; }
 
       .matrix { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.5; background: rgb(255 253 248 / 60%); }
       .matrix th { padding: 9px 11px; border-bottom: 1px solid var(--line-strong); color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
@@ -325,16 +295,7 @@
         border-left: 3px solid var(--ok);
         background: rgb(225 239 231 / 55%);
       }
-      .recommendation .check {
-        display: grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        background: var(--ok);
-        color: #fff;
-        font-weight: 800;
-      }
+      .recommendation .check { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 800; }
       .recommendation h3 { margin: 0 0 5px; font-size: 20px; }
       .recommendation p { margin: 0; color: var(--ink-3); font-size: 13px; line-height: 1.65; }
 
@@ -345,19 +306,21 @@
       footer { padding: 24px 0 42px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
       footer strong { color: var(--ink-3); }
 
-      @media (max-width: 1080px) {
-        .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .option:first-child { grid-column: 1 / -1; }
-        .option:first-child .rail { max-width: 260px; }
-        .page-preview { grid-template-columns: 1fr; }
+      @media (max-width: 900px) {
+        .compare-grid { grid-template-columns: 1fr; }
+        .option-head { min-height: 0; }
+        .rail { margin-top: 4px; }
+        .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .summary-grid > div:nth-child(3) { border-top: 1px solid var(--line); }
+        .security-actions { grid-template-columns: 1fr; }
       }
       @media (max-width: 760px) {
         .shell { width: min(100% - 28px, 720px); }
         .hero { grid-template-columns: 1fr; gap: 24px; }
         .hero-note { border-left: 0; border-top: 2px solid var(--clay); }
-        .principle-grid, .compare-grid { grid-template-columns: 1fr; }
-        .option:first-child { grid-column: auto; }
-        .rail { max-width: 100%; }
+        .principle-grid { grid-template-columns: 1fr; }
+        .account-topbar { padding: 0 16px; }
+        .account-body { padding: 16px 14px 20px; }
         main { padding-top: 38px; }
       }
     </style>
@@ -367,7 +330,7 @@
       <header class="proposal-header">
         <div class="wordmark">
           <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
-          <span>OficinaTFE<small>Account area proposal</small></span>
+          <span>OficinaTFE<small>Account rail proposal</small></span>
         </div>
         <span class="proposal-pill"><i></i> Discussion draft</span>
       </header>
@@ -376,20 +339,21 @@
         <section class="hero">
           <div>
             <p class="eyebrow">Wide rail · account destination</p>
-            <h1>One account destination. Two clearly separate layers at the rail bottom.</h1>
+            <h1>One Account entry, styled like every other rail link.</h1>
             <p class="lede">
-              The separate Security and Password entries duplicate the same page:
-              the Security page already contains the password card. The wide-rail
-              footer also mixes navigation, identity and sign-out in one untidy
-              block. This proposal keeps one Account destination and separates
-              the account link from the session controls.
+              Rename Security to Account and drop the separate Password link.
+              Keep the Account page almost as it is: the account summary panel,
+              password card and authenticator card remain the substance of the
+              page. Only the rail footer changes: one normal Account link, then a
+              separate identity block and Sign out.
             </p>
           </div>
           <aside class="hero-note">
-            <strong>Discussion question</strong>
+            <strong>Scope of this proposal</strong>
             <p>
-              Should the identity card itself open the Account page, or should the
-              rail keep a dedicated Account row above the identity block?
+              The rail entry and the footer hierarchy. The Account page content
+              stays close to the current Security page, especially the account
+              data panel.
             </p>
           </aside>
         </section>
@@ -398,39 +362,37 @@
           <div class="section-head">
             <div>
               <span class="section-number">01</span>
-              <h2 id="principles-title">Three principles</h2>
+              <h2 id="principles-title">Three constraints</h2>
             </div>
             <p>
-              These are the constraints for any rail-bottom design: one destination,
-              a clear separation of roles, and less visual weight.
+              The footer should stop being a small second navigation area. It
+              should contain one destination, then the person, then the session
+              action.
             </p>
           </div>
           <div class="principle-grid">
             <article class="principle">
               <span>01</span>
-              <h3>Account is the destination</h3>
+              <h3>One destination</h3>
               <p>
-                Rename Security to Account. The page already groups password,
-                authenticator and account protections. Do not repeat Password as
-                a second rail entry.
+                Rename Security to Account. The page already contains the password
+                card, so the Password rail entry is redundant and should disappear.
               </p>
             </article>
             <article class="principle">
               <span>02</span>
-              <h3>Navigation is not identity</h3>
+              <h3>Same rail treatment</h3>
               <p>
-                A link belongs in the navigation. The avatar, name and login belong
-                to the person using the session. Sign-out is an action, not a
-                navigation item.
+                Account is a normal navigation link: same height, same padding,
+                same type, same active state. No icon, no arrow, no special card.
               </p>
             </article>
             <article class="principle">
               <span>03</span>
-              <h3>Less furniture, more hierarchy</h3>
+              <h3>Identity is not navigation</h3>
               <p>
-                Remove the uppercase Account label when there is only one entry.
-                Use a hairline divider, spacing and type weight to separate the
-                three layers.
+                The avatar, name and login belong to the session block. Sign out
+                is a separate action. Neither should look like another nav entry.
               </p>
             </article>
           </div>
@@ -440,12 +402,11 @@
           <div class="section-head">
             <div>
               <span class="section-number">02</span>
-              <h2 id="compare-title">Current and proposed footers</h2>
+              <h2 id="compare-title">Current and proposed footer</h2>
             </div>
             <p>
-              The previews use the real 218 px rail width and the current type
-              scale. The three states are alternatives for discussion, not a
-              final production specification.
+              Both previews use the real 218 px rail width. The proposed Account
+              link deliberately has no icon or arrow.
             </p>
           </div>
 
@@ -453,8 +414,8 @@
             <article class="option">
               <div class="option-head">
                 <p class="option-kicker">Current</p>
-                <h3>Account label, two links, identity and sign-out <span class="badge warning">Problems</span></h3>
-                <p>The group label, duplicate Password link and session block compete in one bordered footer.</p>
+                <h3>Account label, Security, Password, identity and sign-out <span class="badge warning">Problems</span></h3>
+                <p>Two links for one page, an uppercase group label, and a session block all inside the same footer.</p>
               </div>
               <div class="rail" aria-label="Current rail footer preview">
                 <div class="rail-brand">
@@ -463,11 +424,20 @@
                 </div>
                 <div class="rail-group">Workspace</div>
                 <span class="rail-link">Home</span>
+                <div class="rail-group">My TFE</div>
+                <span class="rail-link">My thesis</span>
+                <span class="rail-link">My topics</span>
+                <span class="rail-link">Request inbox</span>
+                <span class="rail-link">My theses</span>
+                <div class="rail-group">Oversight</div>
+                <span class="rail-link">TFE overview</span>
+                <span class="rail-link">Registrar's Office</span>
                 <div class="rail-group">Administration sections</div>
                 <span class="rail-link">Directory</span>
                 <span class="rail-link">Reference data</span>
+                <span class="rail-link">Outbox</span>
                 <span class="rail-link">Settings</span>
-                <div class="current-block">
+                <div class="rail-session">
                   <p class="current-label">Account</p>
                   <span class="rail-link active">Security</span>
                   <span class="rail-link">Password</span>
@@ -476,35 +446,40 @@
                     <span class="rail-user-copy"><strong>Terry Teacher</strong><small>teacher</small></span>
                   </div>
                   <button class="rail-signout" type="button"><span class="arrow">↪</span> Sign out</button>
-                  <p class="current-note"><strong>Duplicate:</strong> Security already links to password change. The footer mixes navigation, identity and a session action.</p>
+                  <p class="current-note"><strong>Duplicate</strong> Security already links to password change. The footer mixes navigation, identity and session control.</p>
                 </div>
               </div>
             </article>
 
             <article class="option">
               <div class="option-head">
-                <p class="option-kicker">Option A · recommended</p>
-                <h3>Account link above a separate identity block <span class="badge">Recommended</span></h3>
-                <p>One destination, then a divider, then the person and the session action.</p>
+                <p class="option-kicker">Proposed</p>
+                <h3>Account as a normal link, then a separate session block <span class="badge">Recommended</span></h3>
+                <p>Remove Password and the Account group label. A divider separates navigation from the person and Sign out.</p>
               </div>
-              <div class="rail" aria-label="Option A rail footer preview">
+              <div class="rail" aria-label="Proposed rail footer preview">
                 <div class="rail-brand">
                   <img src="assets/upc-logo.svg" alt="" />
                   <span>OficinaTFE<small>UPC Manresa</small></span>
                 </div>
                 <div class="rail-group">Workspace</div>
                 <span class="rail-link">Home</span>
+                <div class="rail-group">My TFE</div>
+                <span class="rail-link">My thesis</span>
+                <span class="rail-link">My topics</span>
+                <span class="rail-link">Request inbox</span>
+                <span class="rail-link">My theses</span>
+                <div class="rail-group">Oversight</div>
+                <span class="rail-link">TFE overview</span>
+                <span class="rail-link">Registrar's Office</span>
                 <div class="rail-group">Administration sections</div>
                 <span class="rail-link">Directory</span>
                 <span class="rail-link">Reference data</span>
+                <span class="rail-link">Outbox</span>
                 <span class="rail-link">Settings</span>
-                <div class="rail-rule"></div>
-                <a class="rail-account-link" href="#account-page">
-                  <span class="icon" aria-hidden="true">●</span>
-                  <span>Account</span>
-                  <span class="arrow" aria-hidden="true">→</span>
-                </a>
-                <div class="rail-bottom">
+                <div class="rail-divider"></div>
+                <span class="rail-link active">Account</span>
+                <div class="rail-session">
                   <div class="rail-user">
                     <span class="avatar">TT</span>
                     <span class="rail-user-copy"><strong>Terry Teacher</strong><small>teacher</small></span>
@@ -513,137 +488,92 @@
                 </div>
               </div>
               <div class="notes">
-                <p class="note"><strong>Why it works:</strong> Account is visibly a destination; the identity block is not a link; sign-out is a button.</p>
-                <p class="note"><strong>Change from today:</strong> remove Password, remove the Account group label, add the divider.</p>
-              </div>
-            </article>
-
-            <article class="option">
-              <div class="option-head">
-                <p class="option-kicker">Option B · alternative</p>
-                <h3>The identity card itself opens Account</h3>
-                <p>No separate Account row. The user card is the entry; sign-out stays a separate action.</p>
-              </div>
-              <div class="rail" aria-label="Option B rail footer preview">
-                <div class="rail-brand">
-                  <img src="assets/upc-logo.svg" alt="" />
-                  <span>OficinaTFE<small>UPC Manresa</small></span>
-                </div>
-                <div class="rail-group">Workspace</div>
-                <span class="rail-link">Home</span>
-                <div class="rail-group">Administration sections</div>
-                <span class="rail-link">Directory</span>
-                <span class="rail-link">Reference data</span>
-                <span class="rail-link">Settings</span>
-                <div class="rail-bottom">
-                  <div class="merged-card">
-                    <a class="rail-user" href="#account-page" aria-label="Open account for Terry Teacher">
-                      <span class="avatar">TT</span>
-                      <span class="rail-user-copy"><strong>Terry Teacher</strong><small>Account · teacher</small></span>
-                      <span class="arrow" aria-hidden="true">→</span>
-                    </a>
-                    <div style="display:flex; justify-content:flex-end; padding:0 5px 5px">
-                      <button class="rail-signout-icon" type="button" aria-label="Sign out">↪</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="notes">
-                <p class="note"><strong>Why it works:</strong> Identity and account are the same object, so there is no duplicate row.</p>
-                <p class="note"><strong>Risk:</strong> users may not discover that the card is a link without a visible Account label or chevron.</p>
+                <p class="note"><strong>Same criteria:</strong> the Account link has the same height and padding as Home, Directory and Settings.</p>
+                <p class="note"><strong>Hierarchy:</strong> divider, one destination, divider, identity, Sign out. No icon and no arrow on Account.</p>
               </div>
             </article>
           </div>
         </section>
 
-        <section class="section" aria-labelledby="account-page-title">
+        <section class="section" aria-labelledby="page-title">
           <div class="section-head">
             <div>
               <span class="section-number">03</span>
-              <h2 id="account-page-title">The Account page absorbs password</h2>
+              <h2 id="page-title">The Account page stays close to today</h2>
             </div>
             <p>
-              Renaming the page is not only a rail change. The page title, heading
-              and route should use Account, and the password card remains a card
-              inside it. A separate Password rail entry becomes unnecessary.
+              The rename changes the page title and rail label. The account summary
+              panel and the password/authenticator cards remain the page structure.
             </p>
           </div>
-          <div class="page-preview" id="account-page">
-            <div>
-              <p class="eyebrow">Proposed page</p>
-              <h3>Account</h3>
-              <p>
-                One place for the signed-in person. The page contains the account
-                summary, password change, authenticator status and the security
-                actions that depend on the current account state.
-              </p>
-              <div class="notes">
-                <p class="note"><strong>Title:</strong> Account / Compte.</p>
-                <p class="note"><strong>Rail:</strong> one Account entry; no Password entry.</p>
-                <p class="note"><strong>Route:</strong> prefer <code>/account</code>, with the current MFA URL redirecting there.</p>
+
+          <div class="account-page">
+            <div class="account-topbar">
+              <span><span class="crumb">Home / </span><strong>Account</strong></span>
+              <span class="avatar" style="width:24px;height:24px;font-size:8px">TT</span>
+            </div>
+            <div class="account-body">
+              <article class="account-summary" aria-label="Account summary">
+                <div class="summary-head">
+                  <span class="summary-avatar">TT</span>
+                  <div class="summary-identity">
+                    <p class="kicker">Account</p>
+                    <h3>Terry Teacher</h3>
+                    <p>teacher@example.com</p>
+                  </div>
+                  <span class="status">Active</span>
+                </div>
+                <dl class="summary-grid">
+                  <div><dt>Corporate user ID</dt><dd><code>teacher</code></dd></div>
+                  <div><dt>Enabled profiles</dt><dd><span class="role-tags"><span class="role-tag">Teacher</span></span></dd></div>
+                  <div><dt>Enabled roles</dt><dd><span class="role-tags"><span class="role-tag">Advisor</span><span class="role-tag">Coordinator</span></span></dd></div>
+                  <div><dt>Interface language</dt><dd>English</dd></div>
+                  <div><dt>Multi-factor authentication</dt><dd>Protected</dd></div>
+                  <div><dt>Last sign-in</dt><dd>11 Nov 2026, 09:14</dd></div>
+                  <div><dt>Account created</dt><dd>2 Sep 2025, 11:40</dd></div>
+                </dl>
+              </article>
+
+              <div class="security-actions">
+                <article class="security-card">
+                  <div class="card-top">
+                    <div><p class="kicker">Sign-in</p><h3>Password</h3></div>
+                  </div>
+                  <p>Your password is used to sign in and to confirm sensitive account changes.</p>
+                  <a class="action" href="#page-title">Change password</a>
+                </article>
+                <article class="security-card">
+                  <div class="card-top">
+                    <div><p class="kicker">Sign-in</p><h3>Authenticator app</h3></div>
+                    <span class="status">Enabled</span>
+                  </div>
+                  <p>Used at sign-in and for sensitive account actions.</p>
+                  <div class="recovery"><strong>Lost your device?</strong><p>Contact the Academic Administration team to reset your authenticator.</p></div>
+                </article>
               </div>
             </div>
-            <div class="account-preview" aria-label="Account page preview">
-              <div class="account-preview-head">
-                <span class="avatar">TT</span>
-                <span><strong>Terry Teacher</strong><small>teacher@example.com · Teacher</small></span>
-              </div>
-              <article class="account-card">
-                <div class="account-card-top">
-                  <h4>Password</h4>
-                  <span class="status">Protected</span>
-                </div>
-                <p>Last changed 12 days ago. Use a unique password for this account.</p>
-                <a class="link" href="#account-page">Change password</a>
-              </article>
-              <article class="account-card">
-                <div class="account-card-top">
-                  <h4>Authenticator app</h4>
-                  <span class="status">Enabled</span>
-                </div>
-                <p>Used at sign-in and for sensitive account actions.</p>
-                <a class="link" href="#account-page">Manage authenticator</a>
-              </article>
-            </div>
+          </div>
+          <div class="notes">
+            <p class="note"><strong>Unchanged:</strong> the account summary is still the first panel and keeps the login ID, profiles, roles, degree/record, language, MFA state, last sign-in and creation date.</p>
+            <p class="note"><strong>Changed:</strong> only the page title and the rail label become Account. The password card remains inside the page, pointed to by its own action.</p>
           </div>
         </section>
 
-        <section class="section" aria-labelledby="matrix-title">
+        <section class="section" aria-labelledby="decision-title">
           <div class="section-head">
             <div>
               <span class="section-number">04</span>
-              <h2 id="matrix-title">Trade-offs</h2>
+              <h2 id="decision-title">What changes and what stays</h2>
             </div>
-            <p>Option A is the safer default; Option B is cleaner only if the card’s affordance is unmistakable.</p>
           </div>
           <table class="matrix">
-            <thead>
-              <tr>
-                <th>Option</th>
-                <th>Semantics</th>
-                <th>Discoverability</th>
-                <th>Risk</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Area</th><th>Current</th><th>Proposed</th></tr></thead>
             <tbody>
-              <tr>
-                <td><strong>Current</strong></td>
-                <td>Mixed: navigation, identity and sign-out share one block.</td>
-                <td>High, but Security and Password duplicate each other.</td>
-                <td>User cannot tell which entry owns password change.</td>
-              </tr>
-              <tr>
-                <td><strong>A · Account row</strong></td>
-                <td>Clear: one destination, then identity, then session action.</td>
-                <td>High: the Account label is explicit.</td>
-                <td>One more row, but no duplicated destination.</td>
-              </tr>
-              <tr>
-                <td><strong>B · Account card</strong></td>
-                <td>Clear when the card is understood as the account entry.</td>
-                <td>Medium: needs a visible chevron or “Account” caption.</td>
-                <td>Link affordance may be missed; sign-out needs a separate target.</td>
-              </tr>
+              <tr><td><strong>Rail destination</strong></td><td>Security + Password</td><td>Account only</td></tr>
+              <tr><td><strong>Rail styling</strong></td><td>Two special links under an Account label</td><td>One normal link; no icon or arrow</td></tr>
+              <tr><td><strong>Footer</strong></td><td>Links, identity and Sign out in one block</td><td>Navigation, divider, identity block, Sign out</td></tr>
+              <tr><td><strong>Page</strong></td><td>Security page with account summary, password and MFA cards</td><td>Same page and panels; title and rail label become Account</td></tr>
+              <tr><td><strong>Password entry</strong></td><td>Separate rail link</td><td>Only the password card action inside Account</td></tr>
             </tbody>
           </table>
           <div class="recommendation">
@@ -651,12 +581,10 @@
             <div>
               <h3>Recommendation</h3>
               <p>
-                Rename Security to <strong>Account</strong>, remove the separate
-                Password entry, and use <strong>Option A</strong>: a single Account
-                row, a hairline divider, the identity block, and a quiet sign-out
-                button. If testing later shows the Account row is redundant, move
-                to Option B with a visible chevron and an accessible “Open account”
-                name.
+                Rename Security to <strong>Account</strong>, remove Password from
+                the rail, and render Account as a normal nav link above a separate
+                identity/sign-out block. Keep the current account summary panel
+                and the password/MFA cards in the page.
               </p>
             </div>
           </div>
@@ -666,22 +594,21 @@
           <div class="section-head">
             <div>
               <span class="section-number">05</span>
-              <h2 id="open-title">Open questions for the discussion</h2>
+              <h2 id="open-title">Open questions</h2>
             </div>
           </div>
           <ul class="open-list">
-            <li><strong>Route:</strong> use <code>/account</code> as the canonical page, with <code>/account/mfa</code> redirecting there, or keep the old URL and change only the label?</li>
-            <li><strong>Identity card:</strong> should Option A’s identity block be inert, or should it also open Account while preserving a visible Account row?</li>
-            <li><strong>Mobile compact rail:</strong> does Option A fit with the 88 px icon rail, or should the identity card collapse to the avatar plus a single Account icon?</li>
-            <li><strong>Sign-out placement:</strong> keep it under the identity, or align it with the identity row as a small icon button?</li>
-            <li><strong>Page copy:</strong> should the Account page keep a separate “Password” card, or merge password and authenticator under a “Sign-in security” section?</li>
+            <li><strong>Route:</strong> make <code>/account</code> canonical and redirect <code>/account/mfa</code>, or keep the current URL and change only the label?</li>
+            <li><strong>Page title:</strong> Account / Compte, while the summary panel keeps its current “Account” kicker.</li>
+            <li><strong>Compact rail:</strong> show the same single Account icon used for other compact entries; no special treatment.</li>
+            <li><strong>Sign out:</strong> keep it under the identity block, or align it as a quiet control on the identity row?</li>
           </ul>
         </section>
       </main>
 
       <footer>
-        <strong>Proposal only.</strong> This artifact is for discussion; it does not
-        change the production rail or the account routes.
+        <strong>Proposal only.</strong> The production rail, account route and page
+        are unchanged. This artifact is for the rail-footer discussion.
       </footer>
     </div>
   </body>

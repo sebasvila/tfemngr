@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { ApiRequestError, api, isApiProblem } from "../api/client";
+import { api } from "../api/client";
+import { unwrap } from "../api/request";
 import type { components } from "../api/schema";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
@@ -12,19 +13,11 @@ type Readiness = components["schemas"]["ReadinessResponse"];
 type SystemInfo = components["schemas"]["SystemInfo"];
 
 async function fetchReadiness(): Promise<Readiness> {
-  const { data, error, response } = await api.GET("/health/ready");
-  if (!data) {
-    throw new ApiRequestError(response.status, isApiProblem(error) ? error : undefined);
-  }
-  return data;
+  return unwrap(await api.GET("/health/ready"));
 }
 
 async function fetchSystemInfo(): Promise<SystemInfo> {
-  const { data, error, response } = await api.GET("/api/v1/system/info");
-  if (!data) {
-    throw new ApiRequestError(response.status, isApiProblem(error) ? error : undefined);
-  }
-  return data;
+  return unwrap(await api.GET("/api/v1/system/info"));
 }
 
 function RuntimeBadge({ tone, children }: { tone: "ok" | "error" | "pending"; children: ReactNode }) {

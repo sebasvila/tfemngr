@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
-import { api, ApiRequestError, isApiProblem } from "../api/client";
+import { api } from "../api/client";
+import { unwrap, unwrapVoid } from "../api/request";
 import type { components } from "../api/schema";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
@@ -23,10 +24,6 @@ const OUTBOX_STATUS_KEYS: Record<OutboxStatus, TranslationKey> = {
   COMPLETED: "outbox.status.COMPLETED",
   DEAD_LETTER: "outbox.status.DEAD_LETTER",
 };
-
-function requestError(status: number, error: unknown): ApiRequestError {
-  return new ApiRequestError(status, isApiProblem(error) ? error : undefined);
-}
 
 function statusTone(status: OutboxStatus): string {
   if (status === "COMPLETED") {
@@ -56,21 +53,18 @@ export function OutboxPage() {
 
   const eventsQuery = useQuery({
     queryKey: ["admin", "outbox", statusFilter, offset],
-    queryFn: async () => {
-      const { data, error: problem, response } = await api.GET("/api/v1/admin/outbox/events", {
-        params: {
-          query: {
-            status: statusFilter || undefined,
-            limit: PAGE_SIZE,
-            offset,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/api/v1/admin/outbox/events", {
+          params: {
+            query: {
+              status: statusFilter || undefined,
+              limit: PAGE_SIZE,
+              offset,
+            },
           },
-        },
-      });
-      if (!data) {
-        throw requestError(response.status, problem);
-      }
-      return data as OutboxEventList;
-    },
+        }),
+      ),
     refetchInterval: 5_000,
   });
 
@@ -91,15 +85,11 @@ export function OutboxPage() {
     setError(null);
     setNotice(null);
     try {
-      const { data, error: problem, response } = await api.POST(
-        "/api/v1/admin/outbox/test-email",
-        {
+      const data = await unwrap(
+        await api.POST("/api/v1/admin/outbox/test-email", {
           body: { recipient: recipient.trim(), locale: emailLocale },
-        },
+        }),
       );
-      if (!data) {
-        throw requestError(response.status, problem);
-      }
       setNotice(
         data.deduplicated
           ? t("outbox.deduplicated", { id: data.event.id })
@@ -119,15 +109,11 @@ export function OutboxPage() {
     setError(null);
     setNotice(null);
     try {
-      const { data, error: problem, response } = await api.POST(
-        "/api/v1/admin/outbox/events/{event_id}/retry",
-        {
+      await unwrapVoid(
+        await api.POST("/api/v1/admin/outbox/events/{event_id}/retry", {
           params: { path: { event_id: event.id } },
-        },
+        }),
       );
-      if (!data) {
-        throw requestError(response.status, problem);
-      }
       setNotice(t("outbox.retried", { id: event.id }));
       await refresh();
     } catch (caught) {

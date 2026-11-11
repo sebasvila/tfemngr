@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, type ReactNode } from "react";
 
 import { ApiRequestError, api, isApiProblem } from "../api/client";
+import { unwrap } from "../api/request";
 import {
   AuthContext,
   sessionQueryKey,
@@ -9,19 +10,12 @@ import {
   type SessionState,
 } from "./session";
 
-function requestError(status: number, error: unknown): ApiRequestError {
-  return new ApiRequestError(status, isApiProblem(error) ? error : undefined);
-}
-
 async function fetchSession(): Promise<SessionState | null> {
-  const { data, error, response } = await api.GET("/api/v1/auth/session");
-  if (response.status === 401) {
+  const result = await api.GET("/api/v1/auth/session");
+  if (result.response.status === 401) {
     return null;
   }
-  if (!data) {
-    throw requestError(response.status, error);
-  }
-  return data;
+  return unwrap(result);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -39,12 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: query.isPending,
       isAuthenticated: Boolean(query.data),
       async login(loginId, password) {
-        const { data, error, response } = await api.POST("/api/v1/auth/login", {
-          body: { login_id: loginId, password },
-        });
-        if (!data) {
-          throw requestError(response.status, error);
-        }
+        const data = await unwrap(
+          await api.POST("/api/v1/auth/login", {
+            body: { login_id: loginId, password },
+          }),
+        );
         queryClient.setQueryData(sessionQueryKey, data);
         await queryClient.invalidateQueries({ queryKey: ["admin"] });
         return data;
@@ -52,7 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async logout() {
         const { error, response } = await api.POST("/api/v1/auth/logout");
         if (!response.ok && response.status !== 401) {
-          throw requestError(response.status, error);
+          throw new ApiRequestError(
+            response.status,
+            isApiProblem(error) ? error : undefined,
+          );
         }
         queryClient.setQueryData(sessionQueryKey, null);
         queryClient.removeQueries({

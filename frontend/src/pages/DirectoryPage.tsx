@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type FormEvent, useEffect, useRef, useState } from "react";
 
-import { api, ApiRequestError, isApiProblem, isStaleVersionError } from "../api/client";
+import { api, isStaleVersionError } from "../api/client";
+import { unwrap, unwrapVoid } from "../api/request";
 import type { components } from "../api/schema";
 import { hasAdminRole, isSuperuser, useAuth, type Role, type UserRead } from "../auth/session";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -14,11 +15,7 @@ import { formatSchoolDateTime } from "../i18n/format";
 import type { TranslationKey } from "../i18n/resources";
 import { LocalizedError } from "../errors";
 
-type DirectoryList = components["schemas"]["DirectoryPersonList"];
 type DirectoryPerson = components["schemas"]["DirectoryPersonRead"];
-type RoleList = components["schemas"]["RoleList"];
-type DegreeList = components["schemas"]["DegreeList"];
-type AreaList = components["schemas"]["KnowledgeAreaList"];
 type PersonRelationship = components["schemas"]["PersonRelationship"];
 type AccessState = components["schemas"]["AccountAccessState"];
 type DisabledReason = components["schemas"]["DisabledReason"];
@@ -98,10 +95,6 @@ const REASON_KEYS: Record<DisabledReason, TranslationKey> = {
   SECURITY: "directory.reason.SECURITY",
   ADMINISTRATIVE: "directory.reason.ADMINISTRATIVE",
 };
-
-function requestError(status: number, error: unknown): ApiRequestError {
-  return new ApiRequestError(status, isApiProblem(error) ? error : undefined);
-}
 
 function personRelationships(person: DirectoryPerson): PersonRelationship[] {
   if (person.profiles && person.profiles.length > 0) {
@@ -248,7 +241,7 @@ export function DirectoryPage() {
   const peopleQuery = useQuery({
     queryKey: ["directory", "people", search, relationshipFilter, stateFilter, offset],
     queryFn: async () => {
-      const { data, error: problem, response } = await api.GET("/api/v1/admin/people", {
+      const data = await unwrap(await api.GET("/api/v1/admin/people", {
         params: {
           query: {
             search: search || undefined,
@@ -258,31 +251,28 @@ export function DirectoryPage() {
             offset,
           },
         },
-      });
-      if (!data) throw requestError(response.status, problem);
-      return data as DirectoryList;
+      }));
+      return data;
     },
   });
 
   const degreesQuery = useQuery({
     queryKey: ["reference", "degrees", "directory"],
     queryFn: async () => {
-      const { data, error: problem, response } = await api.GET("/api/v1/degrees", {
+      const data = await unwrap(await api.GET("/api/v1/degrees", {
         params: { query: { limit: 100, offset: 0 } },
-      });
-      if (!data) throw requestError(response.status, problem);
-      return data as DegreeList;
+      }));
+      return data;
     },
   });
 
   const areasQuery = useQuery({
     queryKey: ["reference", "knowledge-areas", "directory"],
     queryFn: async () => {
-      const { data, error: problem, response } = await api.GET("/api/v1/knowledge-areas", {
+      const data = await unwrap(await api.GET("/api/v1/knowledge-areas", {
         params: { query: { limit: 100, offset: 0 } },
-      });
-      if (!data) throw requestError(response.status, problem);
-      return data as AreaList;
+      }));
+      return data;
     },
   });
 
@@ -290,9 +280,8 @@ export function DirectoryPage() {
     queryKey: ["admin", "roles", "directory"],
     enabled: canManage,
     queryFn: async () => {
-      const { data, error: problem, response } = await api.GET("/api/v1/admin/roles");
-      if (!data) throw requestError(response.status, problem);
-      return data as RoleList;
+      const data = await unwrap(await api.GET("/api/v1/admin/roles"));
+      return data;
     },
   });
 
@@ -519,7 +508,7 @@ export function DirectoryPage() {
     );
     try {
       if (identityChanged()) {
-        const response = await api.PATCH("/api/v1/admin/people/{person_id}", {
+        const data = await unwrap(await api.PATCH("/api/v1/admin/people/{person_id}", {
           params: { path: { person_id: editing.id } },
           body: {
             first_name: editFirstName,
@@ -528,13 +517,12 @@ export function DirectoryPage() {
             id_card_number: editIdCard,
             version: editVersion,
           },
-        });
-        if (!response.data) throw requestError(response.response.status, response.error);
-        current = response.data;
+        }));
+        current = data;
       }
 
       if (editing.staff && profileChanged("STAFF")) {
-        const response = await api.PATCH("/api/v1/admin/people/{person_id}/profiles/STAFF", {
+        const data = await unwrap(await api.PATCH("/api/v1/admin/people/{person_id}/profiles/STAFF", {
           params: { path: { person_id: editing.id } },
           body: {
             position: editStaffPosition || null,
@@ -542,14 +530,13 @@ export function DirectoryPage() {
             employee_id: editStaffEmployeeId || null,
             version: editing.staff.version,
           },
-        });
-        if (!response.data) throw requestError(response.response.status, response.error);
-        current = response.data;
+        }));
+        current = data;
         if (current.staff) versions.set("STAFF", current.staff.version);
       }
 
       if (editing.teacher && profileChanged("TEACHER")) {
-        const response = await api.PATCH("/api/v1/teachers/{teacher_id}", {
+        const data = await unwrap(await api.PATCH("/api/v1/teachers/{teacher_id}", {
           params: { path: { teacher_id: editing.teacher.id } },
           body: {
             full_time: editFullTime,
@@ -557,35 +544,32 @@ export function DirectoryPage() {
             degree_ids: editDegreeIds,
             version: editing.teacher?.version ?? 1,
           },
-        });
-        if (!response.data) throw requestError(response.response.status, response.error);
-        versions.set("TEACHER", response.data.version);
+        }));
+        versions.set("TEACHER", data.version);
       }
 
       if (editing.student && profileChanged("STUDENT")) {
-        const response = await api.PATCH("/api/v1/students/{student_id}", {
+        const data = await unwrap(await api.PATCH("/api/v1/students/{student_id}", {
           params: { path: { student_id: editing.student.id } },
           body: {
             registrar_user_id: editRegistrar || null,
             degree_id: editStudentDegree,
             version: editing.student?.version ?? 1,
           },
-        });
-        if (!response.data) throw requestError(response.response.status, response.error);
-        versions.set("STUDENT", response.data.version);
+        }));
+        versions.set("STUDENT", data.version);
       }
 
       if (editing.external && profileChanged("EXTERNAL")) {
-        const response = await api.PATCH("/api/v1/external-persons/{person_id}", {
+        const data = await unwrap(await api.PATCH("/api/v1/external-persons/{person_id}", {
           params: { path: { person_id: editing.external.id } },
           body: {
             organisation: editOrganisation || null,
             notes: editNotes || null,
             version: editing.external?.version ?? 1,
           },
-        });
-        if (!response.data) throw requestError(response.response.status, response.error);
-        versions.set("EXTERNAL", response.data.version);
+        }));
+        versions.set("EXTERNAL", data.version);
       }
 
       const statusKinds = ["STAFF", "TEACHER", "STUDENT"] as const;
@@ -599,7 +583,7 @@ export function DirectoryPage() {
         const desired = editStatuses[kind];
         const profile = (current.profiles ?? []).find((item) => item.kind === kind);
         if (!desired || !profile) continue;
-        const response = await api.POST(
+        const data = await unwrap(await api.POST(
           desired === "ACTIVE"
             ? "/api/v1/admin/people/{person_id}/profiles/{kind}/enable"
             : "/api/v1/admin/people/{person_id}/profiles/{kind}/disable",
@@ -609,9 +593,8 @@ export function DirectoryPage() {
               version: versions.get(kind) ?? profile.version,
             },
           },
-        );
-        if (!response.data) throw requestError(response.response.status, response.error);
-        current = response.data;
+        ));
+        current = data;
         for (const updated of current.profiles ?? []) {
           versions.set(updated.kind, updated.version);
         }
@@ -622,12 +605,11 @@ export function DirectoryPage() {
           role,
           degree_ids: role === "DEGREE_COORDINATOR" ? (editScopes[role] ?? []) : [],
         }));
-        const response = await api.PUT("/api/v1/admin/people/{person_id}/roles", {
+        const data = await unwrap(await api.PUT("/api/v1/admin/people/{person_id}/roles", {
           params: { path: { person_id: editing.id } },
           body: { grants, version: current.account?.version ?? editAccountVersion },
-        });
-        if (!response.data) throw requestError(response.response.status, response.error);
-        current = response.data;
+        }));
+        current = data;
       }
 
       setNotice(t("directory.personUpdated", { name: current.display_name }));
@@ -671,7 +653,7 @@ export function DirectoryPage() {
         role,
         degree_ids: role === "DEGREE_COORDINATOR" ? (roleScopes[role] ?? []) : [],
       }));
-      const { data, error: problem, response } = await api.POST("/api/v1/admin/people", {
+      const data = await unwrap(await api.POST("/api/v1/admin/people", {
         body: {
           first_name: firstName,
           last_name: lastName,
@@ -702,8 +684,7 @@ export function DirectoryPage() {
               ? { organisation, notes: notes || undefined, status: "ACTIVE" }
               : undefined,
         },
-      });
-      if (!data) throw requestError(response.status, problem);
+      }));
       setNotice(t("directory.created", { email: data.email ?? email }));
       setFirstName("");
       setLastName("");
@@ -794,11 +775,10 @@ export function DirectoryPage() {
       if (addKind === "TEACHER") body.teacher = { full_time: true, status: "ACTIVE" };
       if (addKind === "STUDENT") body.student = { degree_id: addStudentDegree, status: "ACTIVE" };
       if (addKind === "EXTERNAL") body.external = { organisation: addOrganisation, status: "ACTIVE" };
-      const { data, error: problem, response } = await api.POST(
+      const data = await unwrap(await api.POST(
         "/api/v1/admin/people/{person_id}/profiles",
         { params: { path: { person_id: editing.id } }, body },
-      );
-      if (!data) throw requestError(response.status, problem);
+      ));
       setNotice(t("directory.profileAdded", { name: data.display_name }));
       setEditing(null);
       await refresh();
@@ -816,11 +796,10 @@ export function DirectoryPage() {
     setError(null);
     setNotice(null);
     try {
-      const { error: problem, response } = await api.POST(
+      await unwrapVoid(await api.POST(
         "/api/v1/admin/people/{person_id}/first-login",
         { params: { path: { person_id: person.id } } },
-      );
-      if (!response.ok) throw requestError(response.status, problem);
+      ));
       setNotice(t("directory.firstLoginSent", { email: person.email ?? "" }));
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("directory.firstLoginFailed")));
@@ -841,11 +820,10 @@ export function DirectoryPage() {
       const body = enabled
         ? { version: person.account.version, mode: "FIRST_LOGIN" as const }
         : { reason: disableReason, version: person.account.version };
-      const { data, error: problem, response } = await api.POST(path, {
+      const data = await unwrap(await api.POST(path, {
         params: { path: { person_id: person.id } },
         body,
-      });
-      if (!data) throw requestError(response.status, problem);
+      }));
       setNotice(
         enabled
           ? t("directory.accessEnabled", { email: data.email ?? "" })
@@ -875,11 +853,10 @@ export function DirectoryPage() {
     setTemporaryPassword(null);
     setCopyState("idle");
     try {
-      const { data, error: problem, response } = await api.POST(
+      const data = await unwrap(await api.POST(
         "/api/v1/admin/people/{person_id}/temporary-password",
         { params: { path: { person_id: person.id } } },
-      );
-      if (!data) throw requestError(response.status, problem);
+      ));
       setTemporaryPassword({ email: person.email ?? "", password: data.temporary_password });
     } catch (caught) {
       setError(caught instanceof Error ? caught : new LocalizedError(t("directory.tempPasswordFailed")));
@@ -912,11 +889,10 @@ export function DirectoryPage() {
     setError(null);
     setNotice(null);
     try {
-      const { error: problem, response } = await api.POST(
+      await unwrapVoid(await api.POST(
         "/api/v1/admin/users/{user_id}/reset-mfa",
         { params: { path: { user_id: person.account.user_id } } },
-      );
-      if (!response.ok) throw requestError(response.status, problem);
+      ));
       setNotice(t("directory.mfaReset", { email: person.email ?? "" }));
       await refresh();
     } catch (caught) {
@@ -932,14 +908,12 @@ export function DirectoryPage() {
     setError(null);
     setNotice(null);
     try {
-      const { data, error: problem, response } = await api.PUT(
-        "/api/v1/admin/people/{person_id}/mfa-requirement",
-        {
+      await unwrapVoid(
+        await api.PUT("/api/v1/admin/people/{person_id}/mfa-requirement", {
           params: { path: { person_id: person.id } },
           body: { required, version: person.account.version },
-        },
+        }),
       );
-      if (!data) throw requestError(response.status, problem);
       setNotice(
         required
           ? t("directory.mfaRequirementEnabled", { email: person.email ?? "" })

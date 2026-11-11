@@ -13,9 +13,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
+import ssl
 import subprocess
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 import requests
 
@@ -64,6 +67,22 @@ def wait_for_http(url: str, *, verify: bool = True, timeout: float = 90) -> None
     raise SystemExit(f"{url} did not become ready: {last_error}")
 
 
+def assert_http2() -> None:
+    parsed = urlparse(TLS)
+    host = parsed.hostname or "127.0.0.1"
+    port = parsed.port or 443
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    context.set_alpn_protocols(["h2", "http/1.1"])
+    with (
+        socket.create_connection((host, port), timeout=5) as raw,
+        context.wrap_socket(raw, server_hostname=host) as tls,
+    ):
+        protocol = tls.selected_alpn_protocol()
+    assert protocol == "h2", f"expected HTTP/2, negotiated {protocol!r}"
+
+
 def wait_for_backup_health(timeout: float = 120) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -84,6 +103,7 @@ def main() -> None:
 
     readiness = requests.get(f"{WEB}/health/ready", timeout=5).json()
     assert readiness["checks"]["schema_revision"] == "0020_topic_request_closed_reason", readiness
+    assert_http2()
 
     index_response = requests.get(f"{TLS}/", timeout=5, verify=False)
     headers = index_response.headers

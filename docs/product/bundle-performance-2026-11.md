@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Phase 1 route splitting and phase 2 asset caching implemented; vendor chunk groups deferred</mark>
+**Status:** <mark class="revision">Phase 1 route splitting, phase 2 asset caching and HTTP/2 implemented; vendor chunk groups deferred</mark>
 **Scope:** The production JavaScript entry bundle, route chunks and the timing of page-module loading
 **Related:** `docs/product/ui-review-2026-11.md`, `frontend/src/app/routes.tsx`, `frontend/src/components/Layout.tsx`, `frontend/vite.config.ts`, `deploy/nginx.conf`
 
@@ -190,7 +190,20 @@ immutable header, the security headers on the asset, the 404 for a missing asset
 and the lack of immutable caching on API responses. The Caddy alternative is not
 the deployed image and keeps its current behaviour; it is a later parity item.</mark>
 
-## 8. Deferred work
+## 8. HTTP/2
+
+<mark class="revision">The TLS listener now enables HTTP/2 with `http2 on;` on
+nginx 1.31.7. A TLS connection offers `h2` and `http/1.1` through ALPN; HTTP/2
+is selected by modern clients and HTTP/1.1 remains the automatic fallback. The
+cleartext port 8080 stays HTTP/1.1 for health checks; `h2c` and server push are
+not enabled.</mark>
+
+<mark class="revision">This removes the HTTP/1.1 connection limit from the later
+vendor-chunk decision. The delivery smoke opens a TLS socket with both ALPN
+protocols and asserts that nginx selects `h2`; the nginx security test asserts
+that `http2 on;` stays in the configuration.</mark>
+
+## 9. Deferred work
 
 The following work is deliberately outside this change:
 

@@ -138,6 +138,7 @@ def test_reverse_proxy_security_configuration_is_present() -> None:
     dockerfile = (root / "frontend" / "Dockerfile").read_text(encoding="utf-8")
     for required in (
         "listen 8443 ssl",
+        "http2 on;",
         "include /etc/nginx/security-headers.conf;",
         "gzip_vary on;",
         "proxy_set_header X-Forwarded-Proto",

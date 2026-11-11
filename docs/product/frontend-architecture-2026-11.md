@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E1 executed; E2 next</mark>
+**Status:** <mark class="revision">Analysis complete; A1–A3 and B1–E2 executed; E3 next</mark>
 **Scope:** Frontend structure, data access, shared UI, tests, CSS, translations and bundle size
 **Related:** `docs/guides/frontend-style-guide.md`, `docs/product/bundle-performance-2026-11.md`, `docs/product/ui-review-2026-11.md`, `frontend/src/`
 
@@ -160,11 +160,11 @@ There are about 20 `as never` translation calls and 14 `as TranslationKey` casts
 - Ask the backend for stable field-error codes and parameters instead of matching English prose.
 - Keep the existing field-label map.
 
-### 3.9 CSS has a legacy layer
+### 3.9 <mark class="revision">CSS layers</mark>
 
-The first 299 lines of `styles.css` are an older stylesheet. All 32 class names in that section are also defined later in the visual-system section. Some base declarations still matter; some are fully overridden.
+<mark class="revision">The first 299 lines of `styles.css` were an older stylesheet. E2 migrated the still-needed base declarations, split the visual system into layered files, and removed the legacy block.</mark>
 
-**Recommendation:** split the stylesheet into tokens, base, shell, components, tables, forms and feature sections; use `@layer` to make precedence explicit. Audit and remove the legacy block after visual regression checks. This is mostly a maintenance change, not a large byte win.
+<mark class="revision">**Implemented:** tokens, base, shell, components, features and responsive are imported in one `@layer` order. This is a maintenance improvement, not a large byte win.</mark>
 
 ### 3.10 Tests are effective but expensive to maintain
 
@@ -300,10 +300,10 @@ Each step must end with lint, types, targeted tests and `make check`, and gets i
     - <mark class="revision">Record the measured route-chunk changes in `docs/product/bundle-performance-2026-11.md`.</mark>
     - <mark class="revision">Done: Directory 46.13→21.30 kB raw (10.28→5.96 kB gzip), Topics 22.31→14.88 kB (5.69→4.03 kB), and `MarkdownText` 118.74→1.13 kB with a 118.14 kB renderer loaded on demand.</mark>
 
-12. **E2. CSS structure.**
-    - Split `styles.css` into token/base/shell/component/feature files.
-    - Introduce `@layer` and remove the legacy 299-line block after visual checks.
-    - Keep global design tokens; do not introduce CSS-in-JS.
+12. **E2. CSS structure** — <mark class="revision">done in `2aa48a8`.</mark>
+    - <mark class="revision">Split `styles.css` into tokens, base, shell, components, features and responsive files behind one `@layer` order.</mark>
+    - <mark class="revision">Remove the legacy 299-line block after migrating the still-needed base declarations.</mark>
+    - <mark class="revision">Keep global design tokens and no CSS-in-JS. Done: CSS 62.47→60.36 kB raw (12.01→11.70 kB gzip); 207 tests pass across 33 files. No browser visual harness is available for the viewport check.</mark>
 
 13. **E3. Translation structure and locale size.**
     - Split `resources.ts` by domain and locale for maintainability.

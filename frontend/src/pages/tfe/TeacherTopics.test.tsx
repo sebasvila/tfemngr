@@ -163,6 +163,24 @@ describe("teacher topic tabs", () => {
     expect(within(dialog).getByText("Full abstract text.")).toBeInTheDocument();
   });
 
+  it("gives the offer title the standard title-link treatment", async () => {
+    installTeacherTopics([topic]);
+    renderTfe("/topics");
+
+    const title = await screen.findByRole("button", {
+      name: "Open full abstract for Reliable systems",
+    });
+    expect(title).toHaveClass("abstract-preview", "cell-link");
+
+    const css = readStyles();
+    expect(css).toMatch(
+      /\.abstract-preview\.cell-link \{[^}]*color: var\(--ink\);[^}]*text-decoration: underline;[^}]*text-decoration-thickness: 1px;/,
+    );
+    expect(css).toMatch(
+      /\.abstract-preview\.cell-link:hover \{[^}]*text-decoration-color: currentColor;[^}]*text-decoration-thickness: 2px;/,
+    );
+  });
+
   it("shows the tab counts in parentheses in Catalan", () => {
     for (const locale of ["en", "ca"] as const) {
       expect(translate(locale, "tfe.topic.offersCount", { count: 3 })).toBe("(3)");

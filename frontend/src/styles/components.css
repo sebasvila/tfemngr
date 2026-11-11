@@ -206,8 +206,9 @@
 .abstract-preview { display: -webkit-box; overflow: hidden; width: 100%; margin-top: 2px; padding: 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--type-table-meta); line-height: 1.4; text-align: left; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 /* A -webkit-box clamps lines but drops text decorations, so a title-sized
    abstract trigger uses a plain block that lets the underline paint. */
-.abstract-preview.cell-link { display: block; width: auto; max-width: 100%; font-size: var(--type-table-primary); line-height: 1.25; -webkit-line-clamp: initial; -webkit-box-orient: initial; }
+.abstract-preview.cell-link { display: block; width: auto; max-width: 100%; color: var(--ink); font-size: var(--type-table-primary); font-weight: var(--weight-strong); line-height: 1.25; text-decoration: underline; text-decoration-color: var(--line-strong); text-decoration-thickness: 1px; text-underline-offset: .2em; -webkit-line-clamp: initial; -webkit-box-orient: initial; }
 .abstract-preview:hover { color: var(--ink-3); text-decoration: underline; }
+.abstract-preview.cell-link:hover { color: var(--ink); text-decoration-color: currentColor; text-decoration-thickness: 2px; }
 a.button, a.button:hover { text-decoration: none; }
 .abstract-confidentiality { display: grid; justify-items: start; gap: .3rem; margin-top: .55rem; }
 

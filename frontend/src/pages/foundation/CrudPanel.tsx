@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { isStaleVersionError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { useDialogFocus } from "../../components/useDialogFocus";
+import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useI18n } from "../../i18n";
 import { asArray, asBoolean, asString, type FormValue, type FormValues } from "./form";
@@ -101,17 +101,11 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
     via: "row" | "form";
   } | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  const formDrawerRef = useRef<HTMLElement>(null);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<RecordStatus | "">("");
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
-  useDialogFocus({
-    active: formOpen,
-    containerRef: formDrawerRef,
-    onClose: cancelEditing,
-  });
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -168,27 +162,6 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
     setValues(config.initialValues);
     setFormOpen(false);
   }
-
-  useEffect(() => {
-    if (!formOpen) return;
-    const previousBodyOverflow = document.body.style.overflow;
-    const previousHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setEditing(null);
-        setValues(config.initialValues);
-        setFormOpen(false);
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousBodyOverflow;
-      document.documentElement.style.overflow = previousHtmlOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [formOpen, config.initialValues]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -432,183 +405,157 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
       </article>
 
       {formOpen && !readOnly ? (
-        <div className="drawer-layer is-open">
-          <div
-            className="drawer-scrim"
-            aria-hidden="true"
-            onClick={cancelEditing}
-          />
-          <aside
-            ref={formDrawerRef}
-            className="drawer drawer-wide"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="crud-form-title"
-          >
-            <div className="drawer-head">
-              <div>
-                <p className="panel-kicker">
-                  {editing ? t("crud.editKicker") : t("crud.createKicker")}
-                </p>
-                <h2 id="crud-form-title">
-                  {editing
-                    ? t("crud.editTitle", { entity: config.singular })
-                    : t("crud.createTitle", { entity: config.singular })}
-                </h2>
-                <p>{config.description}</p>
-              </div>
+        <Drawer
+          titleId="crud-form-title"
+          kicker={editing ? t("crud.editKicker") : t("crud.createKicker")}
+          title={
+            editing
+              ? t("crud.editTitle", { entity: config.singular })
+              : t("crud.createTitle", { entity: config.singular })
+          }
+          description={config.description}
+          onClose={cancelEditing}
+          onSubmit={submit}
+          wide
+          footer={
+            <>
               <button
-                className="drawer-close"
+                className="button button-secondary"
                 type="button"
-                aria-label={t("common.close")}
-                autoFocus
                 onClick={cancelEditing}
                 disabled={busy}
               >
-                ×
+                {t("common.cancel")}
               </button>
-            </div>
-            <form className="drawer-form" onSubmit={submit}>
-              <div className="drawer-body form-stack">
-                {error ? <ProblemAlert error={error} /> : null}
-                <p className="drawer-section-title">{config.title}</p>
-                <div className="form-grid">
-                  {visibleFields.map((field) => {
-                    if (field.type === "checkbox") {
-                      return (
-                        <label className="checkbox-row field-span" key={field.name}>
-                          <input
-                            type="checkbox"
-                            name={field.name}
-                            aria-label={field.label}
-                            checked={asBoolean(values, field.name)}
-                            disabled={fieldDisabled(field)}
-                            onChange={(event) => setField(field.name, event.target.checked)}
-                          />
-                          <span>{field.label}</span>
-                        </label>
-                      );
-                    }
-                    if (field.type === "checkboxes") {
-                      const options = optionsFor(field);
-                      return (
-                        <fieldset className="checkbox-panel field-span" key={field.name}>
-                          <legend>{field.label}</legend>
-                          {options.length === 0 ? (
-                            <p className="muted">{t("crud.noOptions")}</p>
-                          ) : (
-                            <div className="checkbox-grid">
-                              {options.map((option) => (
-                                <label className="checkbox-row" key={option.value}>
-                                  <input
-                                    type="checkbox"
-                                    name={field.name}
-                                    checked={asArray(values, field.name).includes(option.value)}
-                                    disabled={fieldDisabled(field)}
-                                    onChange={(event) => {
-                                      const current = asArray(values, field.name);
-                                      setField(
-                                        field.name,
-                                        event.target.checked
-                                          ? [...current, option.value]
-                                          : current.filter((item) => item !== option.value),
-                                      );
-                                    }}
-                                  />
-                                  <span>{option.label}</span>
-                                </label>
-                              ))}
-                            </div>
-                          )}
-                          {field.help ? <p className="field-help">{field.help}</p> : null}
-                        </fieldset>
-                      );
-                    }
-                    if (field.type === "select") {
-                      const selected = asString(values, field.name);
-                      const options = optionsFor(field);
-                      return (
-                        <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
-                          <span>{field.label}</span>
-                          <select
-                            name={field.name}
-                            aria-label={field.label}
-                            required={field.required}
-                            value={selected}
-                            disabled={fieldDisabled(field)}
-                            onChange={(event) => setField(field.name, event.target.value)}
-                          >
-                            <option value="">
-                              {field.required ? t("common.select") : t("common.none")}
-                            </option>
-                            {options.map((option) => (
-                              <option value={option.value} key={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                          {field.help ? <span className="field-help">{field.help}</span> : null}
-                        </label>
-                      );
-                    }
-                    if (field.type === "textarea") {
-                      return (
-                        <label className="field-span" key={field.name}>
-                          <span>{field.label}</span>
-                          <textarea
-                            name={field.name}
-                            aria-label={field.label}
-                            required={field.required}
-                            rows={field.rows ?? 3}
-                            placeholder={field.placeholder}
-                            disabled={fieldDisabled(field)}
-                            value={asString(values, field.name)}
-                            onChange={(event) => setField(field.name, event.target.value)}
-                          />
-                          {field.help ? <span className="field-help">{field.help}</span> : null}
-                        </label>
-                      );
-                    }
-                    return (
-                      <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
-                        <span>{field.label}</span>
-                        <input
-                          type={field.type}
-                          name={field.name}
-                          aria-label={field.label}
-                          required={field.required}
-                          min={field.min}
-                          placeholder={field.placeholder}
-                          disabled={fieldDisabled(field)}
-                          value={asString(values, field.name)}
-                          onChange={(event) => setField(field.name, event.target.value)}
-                        />
-                        {field.help ? <span className="field-help">{field.help}</span> : null}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="drawer-foot">
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  onClick={cancelEditing}
-                  disabled={busy}
-                >
-                  {t("common.cancel")}
-                </button>
-                <button className="button" type="submit" disabled={busy}>
-                  {busy
-                    ? t("crud.working")
-                    : editing
-                      ? t("crud.save")
-                      : t("crud.create")}
-                </button>
-              </div>
-            </form>
-          </aside>
-        </div>
+              <button className="button" type="submit" disabled={busy}>
+                {busy
+                  ? t("crud.working")
+                  : editing
+                    ? t("crud.save")
+                    : t("crud.create")}
+              </button>
+            </>
+          }
+        >
+          {error ? <ProblemAlert error={error} /> : null}
+          <p className="drawer-section-title">{config.title}</p>
+          <div className="form-grid">
+            {visibleFields.map((field) => {
+              if (field.type === "checkbox") {
+                return (
+                  <label className="checkbox-row field-span" key={field.name}>
+                    <input
+                      type="checkbox"
+                      name={field.name}
+                      aria-label={field.label}
+                      checked={asBoolean(values, field.name)}
+                      disabled={fieldDisabled(field)}
+                      onChange={(event) => setField(field.name, event.target.checked)}
+                    />
+                    <span>{field.label}</span>
+                  </label>
+                );
+              }
+              if (field.type === "checkboxes") {
+                const options = optionsFor(field);
+                return (
+                  <fieldset className="checkbox-panel field-span" key={field.name}>
+                    <legend>{field.label}</legend>
+                    {options.length === 0 ? (
+                      <p className="muted">{t("crud.noOptions")}</p>
+                    ) : (
+                      <div className="checkbox-grid">
+                        {options.map((option) => (
+                          <label className="checkbox-row" key={option.value}>
+                            <input
+                              type="checkbox"
+                              name={field.name}
+                              checked={asArray(values, field.name).includes(option.value)}
+                              disabled={fieldDisabled(field)}
+                              onChange={(event) => {
+                                const current = asArray(values, field.name);
+                                setField(
+                                  field.name,
+                                  event.target.checked
+                                    ? [...current, option.value]
+                                    : current.filter((item) => item !== option.value),
+                                );
+                              }}
+                            />
+                            <span>{option.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    {field.help ? <p className="field-help">{field.help}</p> : null}
+                  </fieldset>
+                );
+              }
+              if (field.type === "select") {
+                const selected = asString(values, field.name);
+                const options = optionsFor(field);
+                return (
+                  <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
+                    <span>{field.label}</span>
+                    <select
+                      name={field.name}
+                      aria-label={field.label}
+                      required={field.required}
+                      value={selected}
+                      disabled={fieldDisabled(field)}
+                      onChange={(event) => setField(field.name, event.target.value)}
+                    >
+                      <option value="">
+                        {field.required ? t("common.select") : t("common.none")}
+                      </option>
+                      {options.map((option) => (
+                        <option value={option.value} key={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    {field.help ? <span className="field-help">{field.help}</span> : null}
+                  </label>
+                );
+              }
+              if (field.type === "textarea") {
+                return (
+                  <label className="field-span" key={field.name}>
+                    <span>{field.label}</span>
+                    <textarea
+                      name={field.name}
+                      aria-label={field.label}
+                      required={field.required}
+                      rows={field.rows ?? 3}
+                      placeholder={field.placeholder}
+                      disabled={fieldDisabled(field)}
+                      value={asString(values, field.name)}
+                      onChange={(event) => setField(field.name, event.target.value)}
+                    />
+                    {field.help ? <span className="field-help">{field.help}</span> : null}
+                  </label>
+                );
+              }
+              return (
+                <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
+                  <span>{field.label}</span>
+                  <input
+                    type={field.type}
+                    name={field.name}
+                    aria-label={field.label}
+                    required={field.required}
+                    min={field.min}
+                    placeholder={field.placeholder}
+                    disabled={fieldDisabled(field)}
+                    value={asString(values, field.name)}
+                    onChange={(event) => setField(field.name, event.target.value)}
+                  />
+                  {field.help ? <span className="field-help">{field.help}</span> : null}
+                </label>
+              );
+            })}
+          </div>
+        </Drawer>
       ) : null}
 
       {confirmingDisable ? (

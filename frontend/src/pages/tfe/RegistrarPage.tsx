@@ -1,12 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { useDialogFocus } from "../../components/useDialogFocus";
+import { Drawer } from "../../components/Drawer";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -47,8 +47,6 @@ function RegistrarCompleteDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const containerRef = useRef<HTMLElement>(null);
-  useDialogFocus({ active: true, containerRef, onClose });
   const [outcome, setOutcome] = useState<RegistrarOutcome>("CONFIRMED");
   const [academicYearId, setAcademicYearId] = useState(
     task.academic_year_id ?? years[0]?.id ?? "",
@@ -88,111 +86,97 @@ function RegistrarCompleteDrawer({
   }
 
   return (
-    <div className="drawer-layer">
-      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
-      <section
-        ref={containerRef}
-        className="drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="registrar-complete-title"
-      >
-        <header className="drawer-head">
-          <div>
-            <h2 id="registrar-complete-title">{t("tfe.registrar.completeTitle")}</h2>
-            <p>{task.title}</p>
-          </div>
-          <button className="drawer-close" type="button" onClick={onClose} aria-label={t("common.close")}>
-            ×
+    <Drawer
+      titleId="registrar-complete-title"
+      title={t("tfe.registrar.completeTitle")}
+      description={task.title}
+      onClose={onClose}
+      onSubmit={(event) => void submit(event)}
+      footer={
+        <>
+          <button className="button button-secondary" type="button" onClick={onClose}>
+            {t("common.cancel")}
           </button>
-        </header>
-        <form className="drawer-form" onSubmit={(event) => void submit(event)}>
-          <div className="drawer-body form-stack">
-            {error ? (
-              <ProblemAlert error={error} message={t("tfe.registrar.completeFailed")} />
-            ) : null}
-            <dl className="facts">
-              <div>
-                <dt>{t("tfe.registrar.student")}</dt>
-                <dd>
-                  {task.student_name}
-                  {task.student_registrar_user_id ? ` · ${task.student_registrar_user_id}` : ""}
-                </dd>
-              </div>
-              <div>
-                <dt>{t("tfe.registrar.degrees")}</dt>
-                <dd>{task.degree_codes.join(" · ")}</dd>
-              </div>
-              <div>
-                <dt>{t("tfe.registrar.approver")}</dt>
-                <dd>{task.approver_name}</dd>
-              </div>
-            </dl>
-            <label>
-              <span>{t("tfe.registrar.outcome")}</span>
-              <select value={outcome} onChange={(event) => setOutcome(event.target.value as RegistrarOutcome)}>
-                <option value="CONFIRMED">{t("tfe.registrar.confirmed")}</option>
-                <option value="REJECTED">{t("tfe.registrar.rejected")}</option>
-              </select>
-            </label>
-            <label>
-              <span>{t("tfe.registrar.academicYear")}</span>
-              <select
-                value={academicYearId}
-                onChange={(event) => setAcademicYearId(event.target.value)}
-                required
-              >
-                <option value="">{t("common.select")}</option>
-                {years.map((year) => (
-                  <option key={year.id} value={year.id}>
-                    {year.code} — {year.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>{t("tfe.registrar.externalReference")}</span>
-              <input
-                value={externalReference}
-                onChange={(event) => setExternalReference(event.target.value)}
-                required
-              />
-            </label>
-            {outcome === "REJECTED" ? (
-              <label>
-                <span>{t("tfe.registrar.rejectionReason")}</span>
-                <select
-                  value={rejectionReason}
-                  onChange={(event) => setRejectionReason(event.target.value as RegistrarRejectionReason)}
-                >
-                  {REJECTION_REASONS.map((reason) => (
-                    <option key={reason} value={reason}>
-                      {t(`tfe.registrar.reason.${reason}` as never)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <label>
-              <span>{t("tfe.registrar.notes")}</span>
-              <textarea
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                required={outcome === "REJECTED"}
-              />
-            </label>
-          </div>
-          <footer className="drawer-foot">
-            <button className="button button-secondary" type="button" onClick={onClose}>
-              {t("common.cancel")}
-            </button>
-            <button className="button" type="submit" disabled={busy || !academicYearId}>
-              {busy ? t("common.working") : t("tfe.registrar.complete")}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
+          <button className="button" type="submit" disabled={busy || !academicYearId}>
+            {busy ? t("common.working") : t("tfe.registrar.complete")}
+          </button>
+        </>
+      }
+    >
+      {error ? (
+        <ProblemAlert error={error} message={t("tfe.registrar.completeFailed")} />
+      ) : null}
+      <dl className="facts">
+        <div>
+          <dt>{t("tfe.registrar.student")}</dt>
+          <dd>
+            {task.student_name}
+            {task.student_registrar_user_id ? ` · ${task.student_registrar_user_id}` : ""}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("tfe.registrar.degrees")}</dt>
+          <dd>{task.degree_codes.join(" · ")}</dd>
+        </div>
+        <div>
+          <dt>{t("tfe.registrar.approver")}</dt>
+          <dd>{task.approver_name}</dd>
+        </div>
+      </dl>
+      <label>
+        <span>{t("tfe.registrar.outcome")}</span>
+        <select value={outcome} onChange={(event) => setOutcome(event.target.value as RegistrarOutcome)}>
+          <option value="CONFIRMED">{t("tfe.registrar.confirmed")}</option>
+          <option value="REJECTED">{t("tfe.registrar.rejected")}</option>
+        </select>
+      </label>
+      <label>
+        <span>{t("tfe.registrar.academicYear")}</span>
+        <select
+          value={academicYearId}
+          onChange={(event) => setAcademicYearId(event.target.value)}
+          required
+        >
+          <option value="">{t("common.select")}</option>
+          {years.map((year) => (
+            <option key={year.id} value={year.id}>
+              {year.code} — {year.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t("tfe.registrar.externalReference")}</span>
+        <input
+          value={externalReference}
+          onChange={(event) => setExternalReference(event.target.value)}
+          required
+        />
+      </label>
+      {outcome === "REJECTED" ? (
+        <label>
+          <span>{t("tfe.registrar.rejectionReason")}</span>
+          <select
+            value={rejectionReason}
+            onChange={(event) => setRejectionReason(event.target.value as RegistrarRejectionReason)}
+          >
+            {REJECTION_REASONS.map((reason) => (
+              <option key={reason} value={reason}>
+                {t(`tfe.registrar.reason.${reason}` as never)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <label>
+        <span>{t("tfe.registrar.notes")}</span>
+        <textarea
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          required={outcome === "REJECTED"}
+        />
+      </label>
+    </Drawer>
   );
 }
 

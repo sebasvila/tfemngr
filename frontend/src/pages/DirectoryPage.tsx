@@ -6,6 +6,7 @@ import { unwrap, unwrapVoid } from "../api/request";
 import type { components } from "../api/schema";
 import { hasAdminRole, isSuperuser, useAuth, type Role, type UserRead } from "../auth/session";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Drawer } from "../components/Drawer";
 import { useDialogFocus } from "../components/useDialogFocus";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { useI18n } from "../i18n";
@@ -186,19 +187,7 @@ export function DirectoryPage() {
   const [roleScopes, setRoleScopes] = useState<Record<string, string[]>>({});
 
   const [editing, setEditing] = useState<DirectoryPerson | null>(null);
-  const createDrawerRef = useRef<HTMLElement>(null);
-  const editDrawerRef = useRef<HTMLElement>(null);
   const temporaryPasswordRef = useRef<HTMLElement>(null);
-  useDialogFocus({
-    active: createOpen,
-    containerRef: createDrawerRef,
-    onClose: () => setCreateOpen(false),
-  });
-  useDialogFocus({
-    active: Boolean(editing),
-    containerRef: editDrawerRef,
-    onClose: () => setEditing(null),
-  });
   useDialogFocus({
     active: Boolean(temporaryPassword),
     containerRef: temporaryPasswordRef,
@@ -285,20 +274,9 @@ export function DirectoryPage() {
     },
   });
 
+  // The side drawers own their scroll lock; these page-level dialogs do not.
   useEffect(() => {
-    if (!createOpen && !editing) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setCreateOpen(false);
-        setEditing(null);
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [createOpen, editing]);
-
-  useEffect(() => {
-    if (!createOpen && !editing && !disableTarget && !accountAction && !temporaryPassword) return;
+    if (!disableTarget && !accountAction && !temporaryPassword) return;
     const previousBodyOverflow = document.body.style.overflow;
     const previousHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
@@ -307,7 +285,7 @@ export function DirectoryPage() {
       document.body.style.overflow = previousBodyOverflow;
       document.documentElement.style.overflow = previousHtmlOverflow;
     };
-  }, [createOpen, editing, disableTarget, accountAction, temporaryPassword]);
+  }, [disableTarget, accountAction, temporaryPassword]);
 
   if (!session || !actor) return null;
 
@@ -1336,35 +1314,15 @@ export function DirectoryPage() {
           </div>
         </article>
       {createOpen && canManage ? (
-        <div className="drawer-layer is-open">
-          <div
-            className="drawer-scrim"
-            aria-hidden="true"
-            onClick={() => setCreateOpen(false)}
-          />
-          <aside
-            ref={createDrawerRef}
-            className="drawer drawer-wide"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-person-title"
-          >
-            <div className="drawer-head">
-              <div>
-                <p className="panel-kicker">{t("directory.createKicker")}</p>
-                <h2 id="create-person-title">{t("directory.createTitle")}</h2>
-                <p>{t("directory.createHelp")}</p>
-              </div>
-              <button
-                className="drawer-close"
-                type="button"
-                aria-label={t("common.close")}
-                autoFocus
-                onClick={() => setCreateOpen(false)}
-              >
-                ×
-              </button>
-            </div>
+        <Drawer
+          titleId="create-person-title"
+          kicker={t("directory.createKicker")}
+          title={t("directory.createTitle")}
+          description={t("directory.createHelp")}
+          onClose={() => setCreateOpen(false)}
+          onSubmit={createPerson}
+          wide
+          beforeForm={
             <div className="drawer-tabs" role="tablist" aria-label={t("directory.addTabs")}>
               {(["identity", "profile", "responsibilities"] as const).map((tab) => (
                 <button
@@ -1379,296 +1337,276 @@ export function DirectoryPage() {
                 </button>
               ))}
             </div>
-            <form className="drawer-form" onSubmit={createPerson}>
-              <div className="drawer-body form-stack">
-                {error ? <ProblemAlert error={error} /> : null}
+          }
+          footer={
+            <>
+              {creationRoleScopeMissing() ? (
+                <span className="save-state changed">{t("directory.roleScopeRequired")}</span>
+              ) : null}
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                disabled={busy}
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                className="button"
+                type="submit"
+                disabled={busy || creationRoleScopeMissing()}
+              >
+                {busy ? t("common.working") : t("directory.createAction")}
+              </button>
+            </>
+          }
+        >
+          {error ? <ProblemAlert error={error} /> : null}
 
-                {createTab === "identity" ? (
-                  <section className="drawer-tab-panel">
-                    <p className="drawer-section-title">{t("directory.sectionIdentity")}</p>
-                    <div className="form-grid">
-                      <label>
-                        <span>{t("adminUsers.firstName")}</span>
-                        <input required value={firstName} onChange={(event) => setFirstName(event.target.value)} />
-                      </label>
-                      <label>
-                        <span>{t("adminUsers.lastName")}</span>
-                        <input required value={lastName} onChange={(event) => setLastName(event.target.value)} />
-                      </label>
-                      <label className="field-span">
-                        <span>{t("adminUsers.email")}</span>
-                        <input
-                          required
-                          type="email"
-                          value={email}
-                          onChange={(event) => setEmail(event.target.value)}
-                        />
-                      </label>
-                      <label>
-                        <span>{t("adminUsers.idCardNumber")}</span>
-                        <input value={idCard} onChange={(event) => setIdCard(event.target.value)} />
-                      </label>
-                      {relationship !== "EXTERNAL" ? (
-                        <label>
-                          <span>{t("directory.loginId")}</span>
+          {createTab === "identity" ? (
+            <section className="drawer-tab-panel">
+              <p className="drawer-section-title">{t("directory.sectionIdentity")}</p>
+              <div className="form-grid">
+                <label>
+                  <span>{t("adminUsers.firstName")}</span>
+                  <input required value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+                </label>
+                <label>
+                  <span>{t("adminUsers.lastName")}</span>
+                  <input required value={lastName} onChange={(event) => setLastName(event.target.value)} />
+                </label>
+                <label className="field-span">
+                  <span>{t("adminUsers.email")}</span>
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>{t("adminUsers.idCardNumber")}</span>
+                  <input value={idCard} onChange={(event) => setIdCard(event.target.value)} />
+                </label>
+                {relationship !== "EXTERNAL" ? (
+                  <label>
+                    <span>{t("directory.loginId")}</span>
+                    <input
+                      value={loginId}
+                      placeholder={t("directory.loginIdAuto")}
+                      onChange={(event) => setLoginId(event.target.value)}
+                    />
+                    <span className="field-help">{t("directory.loginIdHelp")}</span>
+                  </label>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
+          {createTab === "profile" ? (
+            <section className="drawer-tab-panel">
+              <p className="drawer-section-title">{t("directory.sectionProfile")}</p>
+              <label>
+                <span>{t("directory.relationship")}</span>
+                <select
+                  value={relationship}
+                  onChange={(event) => {
+                    setRelationship(event.target.value as PersonRelationship);
+                    setSelectedRoles([]);
+                    setRoleScopes({});
+                  }}
+                >
+                  {(Object.keys(RELATIONSHIP_KEYS) as PersonRelationship[]).map((value) => (
+                    <option key={value} value={value}>
+                      {t(RELATIONSHIP_KEYS[value])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {relationship === "STAFF" ? (
+                <div className="form-grid">
+                  <label>
+                    <span>{t("people.staff.position")}</span>
+                    <input value={staffPosition} onChange={(event) => setStaffPosition(event.target.value)} />
+                  </label>
+                  <label>
+                    <span>{t("people.staff.unit")}</span>
+                    <input value={staffUnit} onChange={(event) => setStaffUnit(event.target.value)} />
+                  </label>
+                  <label>
+                    <span>{t("people.staff.employeeId")}</span>
+                    <input value={staffEmployeeId} onChange={(event) => setStaffEmployeeId(event.target.value)} />
+                  </label>
+                </div>
+              ) : null}
+
+              {relationship === "TEACHER" ? (
+                <>
+                  <label className="checkbox-row field-span">
+                    <input type="checkbox" checked={fullTime} onChange={(event) => setFullTime(event.target.checked)} />
+                    <span>{t("people.teacher.fullTime")}</span>
+                  </label>
+                  <fieldset className="checkbox-panel field-span">
+                    <legend>{t("people.teacher.areas")}</legend>
+                    <div className="checkbox-grid">
+                      {areas.map((area) => (
+                        <label className="checkbox-row" key={area.id}>
                           <input
-                            value={loginId}
-                            placeholder={t("directory.loginIdAuto")}
-                            onChange={(event) => setLoginId(event.target.value)}
+                            type="checkbox"
+                            checked={areaIds.includes(area.id)}
+                            onChange={(event) =>
+                              setAreaIds((current) =>
+                                event.target.checked
+                                  ? [...current, area.id]
+                                  : current.filter((id) => id !== area.id),
+                              )
+                            }
                           />
-                          <span className="field-help">{t("directory.loginIdHelp")}</span>
+                          <span title={area.name}>{area.code}</span>
                         </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="checkbox-panel field-span">
+                    <legend>{t("people.teacher.degrees")}</legend>
+                    <div className="checkbox-grid">
+                      {singleDegrees.map((degree) => (
+                        <label className="checkbox-row" key={degree.id}>
+                          <input
+                            type="checkbox"
+                            checked={degreeIds.includes(degree.id)}
+                            onChange={(event) =>
+                              setDegreeIds((current) =>
+                                event.target.checked
+                                  ? [...current, degree.id]
+                                  : current.filter((id) => id !== degree.id),
+                              )
+                            }
+                          />
+                          <span title={degree.name}>{degree.code}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </>
+              ) : null}
+
+              {relationship === "STUDENT" ? (
+                <>
+                  <label>
+                    <span>{t("people.student.registrar")}</span>
+                    <input value={registrar} onChange={(event) => setRegistrar(event.target.value)} />
+                  </label>
+                  <label>
+                    <span>{t("people.student.degree")}</span>
+                    <select required value={studentDegree} onChange={(event) => setStudentDegree(event.target.value)}>
+                      <option value="">{t("common.select")}</option>
+                      {degrees.map((degree) => (
+                        <option value={degree.id} key={degree.id} title={degree.name}>
+                          {degree.code}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              ) : null}
+
+              {relationship === "EXTERNAL" ? (
+                <>
+                  <label>
+                    <span>{t("people.external.organisation")}</span>
+                    <input required value={organisation} onChange={(event) => setOrganisation(event.target.value)} />
+                  </label>
+                  <label>
+                    <span>{t("people.external.notes")}</span>
+                    <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+                  </label>
+                </>
+              ) : null}
+            </section>
+          ) : null}
+
+          {createTab === "responsibilities" ? (
+            <section className="drawer-tab-panel">
+              <p className="drawer-section-title">{t("directory.optionalResponsibilities")}</p>
+              {responsibilityOptions.length > 0 ? (
+                <fieldset className="checkbox-panel field-span">
+                  <legend>{t("directory.responsibilities")}</legend>
+                  <label className="checkbox-row">
+                    <input
+                      type="radio"
+                      name="create-role"
+                      checked={selectedRoles.length === 0}
+                      onChange={() => selectCreationRole(null)}
+                    />
+                    <span>{t("common.none")}</span>
+                  </label>
+                  {responsibilityOptions.map((option) => (
+                    <div key={option.value}>
+                      <label className="checkbox-row">
+                        <input
+                          type="radio"
+                          name="create-role"
+                          checked={selectedRoles.includes(option.value)}
+                          onChange={() => selectCreationRole(option.value)}
+                        />
+                        <span>
+                          {t(ROLE_LABEL_KEYS[option.value])}
+                          <small>{t(`role.${option.value}.description` as TranslationKey)}</small>
+                        </span>
+                      </label>
+                      {option.value === "DEGREE_COORDINATOR" && selectedRoles.includes(option.value) ? (
+                        <fieldset className="role-editor">
+                          <legend>{t("adminUsers.degreeScope")}</legend>
+                          {degrees.map((degree) => (
+                            <label className="checkbox-row" key={degree.id}>
+                              <input
+                                type="checkbox"
+                                checked={(roleScopes[option.value] ?? []).includes(degree.id)}
+                                onChange={() => {
+                                  setRoleScopes((current) => {
+                                    const selected = current[option.value] ?? [];
+                                    return {
+                                      ...current,
+                                      [option.value]: selected.includes(degree.id)
+                                        ? selected.filter((id) => id !== degree.id)
+                                        : [...selected, degree.id],
+                                    };
+                                  });
+                                }}
+                              />
+                              <span title={degree.name}>{degree.code}</span>
+                            </label>
+                          ))}
+                          {creationRoleScopeMissing() ? (
+                            <span className="field-error" role="alert">
+                              {t("directory.roleScopeRequired")}
+                            </span>
+                          ) : null}
+                        </fieldset>
                       ) : null}
                     </div>
-                  </section>
-                ) : null}
-
-                {createTab === "profile" ? (
-                  <section className="drawer-tab-panel">
-                    <p className="drawer-section-title">{t("directory.sectionProfile")}</p>
-                    <label>
-                      <span>{t("directory.relationship")}</span>
-                      <select
-                        value={relationship}
-                        onChange={(event) => {
-                          setRelationship(event.target.value as PersonRelationship);
-                          setSelectedRoles([]);
-                          setRoleScopes({});
-                        }}
-                      >
-                        {(Object.keys(RELATIONSHIP_KEYS) as PersonRelationship[]).map((value) => (
-                          <option key={value} value={value}>
-                            {t(RELATIONSHIP_KEYS[value])}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    {relationship === "STAFF" ? (
-                      <div className="form-grid">
-                        <label>
-                          <span>{t("people.staff.position")}</span>
-                          <input value={staffPosition} onChange={(event) => setStaffPosition(event.target.value)} />
-                        </label>
-                        <label>
-                          <span>{t("people.staff.unit")}</span>
-                          <input value={staffUnit} onChange={(event) => setStaffUnit(event.target.value)} />
-                        </label>
-                        <label>
-                          <span>{t("people.staff.employeeId")}</span>
-                          <input value={staffEmployeeId} onChange={(event) => setStaffEmployeeId(event.target.value)} />
-                        </label>
-                      </div>
-                    ) : null}
-
-                    {relationship === "TEACHER" ? (
-                      <>
-                        <label className="checkbox-row field-span">
-                          <input type="checkbox" checked={fullTime} onChange={(event) => setFullTime(event.target.checked)} />
-                          <span>{t("people.teacher.fullTime")}</span>
-                        </label>
-                        <fieldset className="checkbox-panel field-span">
-                          <legend>{t("people.teacher.areas")}</legend>
-                          <div className="checkbox-grid">
-                            {areas.map((area) => (
-                              <label className="checkbox-row" key={area.id}>
-                                <input
-                                  type="checkbox"
-                                  checked={areaIds.includes(area.id)}
-                                  onChange={(event) =>
-                                    setAreaIds((current) =>
-                                      event.target.checked
-                                        ? [...current, area.id]
-                                        : current.filter((id) => id !== area.id),
-                                    )
-                                  }
-                                />
-                                <span title={area.name}>{area.code}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                        <fieldset className="checkbox-panel field-span">
-                          <legend>{t("people.teacher.degrees")}</legend>
-                          <div className="checkbox-grid">
-                            {singleDegrees.map((degree) => (
-                              <label className="checkbox-row" key={degree.id}>
-                                <input
-                                  type="checkbox"
-                                  checked={degreeIds.includes(degree.id)}
-                                  onChange={(event) =>
-                                    setDegreeIds((current) =>
-                                      event.target.checked
-                                        ? [...current, degree.id]
-                                        : current.filter((id) => id !== degree.id),
-                                    )
-                                  }
-                                />
-                                <span title={degree.name}>{degree.code}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                      </>
-                    ) : null}
-
-                    {relationship === "STUDENT" ? (
-                      <>
-                        <label>
-                          <span>{t("people.student.registrar")}</span>
-                          <input value={registrar} onChange={(event) => setRegistrar(event.target.value)} />
-                        </label>
-                        <label>
-                          <span>{t("people.student.degree")}</span>
-                          <select required value={studentDegree} onChange={(event) => setStudentDegree(event.target.value)}>
-                            <option value="">{t("common.select")}</option>
-                            {degrees.map((degree) => (
-                              <option value={degree.id} key={degree.id} title={degree.name}>
-                                {degree.code}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </>
-                    ) : null}
-
-                    {relationship === "EXTERNAL" ? (
-                      <>
-                        <label>
-                          <span>{t("people.external.organisation")}</span>
-                          <input required value={organisation} onChange={(event) => setOrganisation(event.target.value)} />
-                        </label>
-                        <label>
-                          <span>{t("people.external.notes")}</span>
-                          <textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
-                        </label>
-                      </>
-                    ) : null}
-                  </section>
-                ) : null}
-
-                {createTab === "responsibilities" ? (
-                  <section className="drawer-tab-panel">
-                    <p className="drawer-section-title">{t("directory.optionalResponsibilities")}</p>
-                    {responsibilityOptions.length > 0 ? (
-                      <fieldset className="checkbox-panel field-span">
-                        <legend>{t("directory.responsibilities")}</legend>
-                        <label className="checkbox-row">
-                          <input
-                            type="radio"
-                            name="create-role"
-                            checked={selectedRoles.length === 0}
-                            onChange={() => selectCreationRole(null)}
-                          />
-                          <span>{t("common.none")}</span>
-                        </label>
-                        {responsibilityOptions.map((option) => (
-                          <div key={option.value}>
-                            <label className="checkbox-row">
-                              <input
-                                type="radio"
-                                name="create-role"
-                                checked={selectedRoles.includes(option.value)}
-                                onChange={() => selectCreationRole(option.value)}
-                              />
-                              <span>
-                                {t(ROLE_LABEL_KEYS[option.value])}
-                                <small>{t(`role.${option.value}.description` as TranslationKey)}</small>
-                              </span>
-                            </label>
-                            {option.value === "DEGREE_COORDINATOR" && selectedRoles.includes(option.value) ? (
-                              <fieldset className="role-editor">
-                                <legend>{t("adminUsers.degreeScope")}</legend>
-                                {degrees.map((degree) => (
-                                  <label className="checkbox-row" key={degree.id}>
-                                    <input
-                                      type="checkbox"
-                                      checked={(roleScopes[option.value] ?? []).includes(degree.id)}
-                                      onChange={() => {
-                                        setRoleScopes((current) => {
-                                          const selected = current[option.value] ?? [];
-                                          return {
-                                            ...current,
-                                            [option.value]: selected.includes(degree.id)
-                                              ? selected.filter((id) => id !== degree.id)
-                                              : [...selected, degree.id],
-                                          };
-                                        });
-                                      }}
-                                    />
-                                    <span title={degree.name}>{degree.code}</span>
-                                  </label>
-                                ))}
-                                {creationRoleScopeMissing() ? (
-                                  <span className="field-error" role="alert">
-                                    {t("directory.roleScopeRequired")}
-                                  </span>
-                                ) : null}
-                              </fieldset>
-                            ) : null}
-                          </div>
-                        ))}
-                      </fieldset>
-                    ) : (
-                      <p className="muted">{t("directory.noResponsibilities")}</p>
-                    )}
-                  </section>
-                ) : null}
-              </div>
-              <div className="drawer-foot">
-                {creationRoleScopeMissing() ? (
-                  <span className="save-state changed">{t("directory.roleScopeRequired")}</span>
-                ) : null}
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  onClick={() => setCreateOpen(false)}
-                  disabled={busy}
-                >
-                  {t("common.cancel")}
-                </button>
-                <button
-                  className="button"
-                  type="submit"
-                  disabled={busy || creationRoleScopeMissing()}
-                >
-                  {busy ? t("common.working") : t("directory.createAction")}
-                </button>
-              </div>
-            </form>
-          </aside>
-        </div>
+                  ))}
+                </fieldset>
+              ) : (
+                <p className="muted">{t("directory.noResponsibilities")}</p>
+              )}
+            </section>
+          ) : null}
+        </Drawer>
       ) : null}
 
       {editing ? (
-        <div className="drawer-layer is-open">
-          <div
-            className="drawer-scrim"
-            aria-hidden="true"
-            onClick={() => setEditing(null)}
-          />
-          <aside
-            ref={editDrawerRef}
-            className="drawer drawer-wide"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="edit-person-title"
-          >
-            <div className="drawer-head">
-              <div>
-                <p className="panel-kicker">{t("directory.editKicker")}</p>
-                <h2 id="edit-person-title">{t("directory.editTitle", { name: editing.display_name })}</h2>
-                <p>{t("directory.editHelp")}</p>
-              </div>
-              <button
-                className="drawer-close"
-                type="button"
-                aria-label={t("common.close")}
-                onClick={() => setEditing(null)}
-              >
-                ×
-              </button>
-            </div>
+        <Drawer
+          titleId="edit-person-title"
+          kicker={t("directory.editKicker")}
+          title={t("directory.editTitle", { name: editing.display_name })}
+          description={t("directory.editHelp")}
+          onClose={() => setEditing(null)}
+          onSubmit={savePerson}
+          wide
+          beforeForm={
             <div className="drawer-tabs" role="tablist" aria-label={t("directory.editTabs")}>
               {(["identity", "profiles", "responsibilities"] as const).map((tab) => (
                 <button
@@ -1683,179 +1621,178 @@ export function DirectoryPage() {
                 </button>
               ))}
             </div>
-            <form className="drawer-form" onSubmit={savePerson}>
-              <div className="drawer-body form-stack">
-                {error ? <ProblemAlert error={error} /> : null}
-
-                {editTab === "identity" ? (
-                  <section className="drawer-tab-panel">
-                    <p className="drawer-section-title">{t("directory.sectionIdentity")}</p>
-                    <div className="form-grid">
-                      <label><span>{t("adminUsers.firstName")}</span><input value={editFirstName} onChange={(event) => setEditFirstName(event.target.value)} /></label>
-                      <label><span>{t("adminUsers.lastName")}</span><input value={editLastName} onChange={(event) => setEditLastName(event.target.value)} /></label>
-                      <label className="field-span"><span>{t("adminUsers.email")}</span><input type="email" value={editEmail} onChange={(event) => setEditEmail(event.target.value)} /></label>
-                      <label><span>{t("adminUsers.idCardNumber")}</span><input value={editIdCard} onChange={(event) => setEditIdCard(event.target.value)} /></label>
-                    </div>
-                    <p className="drawer-section-title">{t("directory.accountSummary")}</p>
-                    <div className="access-note">
-                      <strong>{editing.account?.login_id ?? t("directory.noAccount")}</strong>
-                      <br />
-                      {editing.account ? t(STATE_KEYS[editing.account.state]) : t("directory.noAccount")}
-                      <br />
-                      {t("directory.accessManagedFromRow")}
-                    </div>
-                  </section>
-                ) : null}
-
-                {editTab === "profiles" ? (
-                  <section className="drawer-tab-panel">
-                    <p className="drawer-section-title">{t("directory.profilesFor", { name: editing.display_name })}</p>
-                    {editing.staff ? (
-                      <fieldset className="role-editor">
-                        <legend>{t("directory.relationship.STAFF")}</legend>
-                        <div className="form-grid">
-                          <label><span>{t("people.staff.position")}</span><input value={editStaffPosition} onChange={(event) => setEditStaffPosition(event.target.value)} /></label>
-                          <label><span>{t("people.staff.unit")}</span><input value={editStaffUnit} onChange={(event) => setEditStaffUnit(event.target.value)} /></label>
-                          <label><span>{t("people.staff.employeeId")}</span><input value={editStaffEmployeeId} onChange={(event) => setEditStaffEmployeeId(event.target.value)} /></label>
-                          {profileStatusField("STAFF")}
-                        </div>
-                      </fieldset>
-                    ) : null}
-                    {editing.teacher ? (
-                      <fieldset className="role-editor">
-                        <legend>{t("directory.relationship.TEACHER")}</legend>
-                        <label className="checkbox-row"><input type="checkbox" checked={editFullTime} onChange={(event) => setEditFullTime(event.target.checked)} /><span>{t("people.teacher.fullTime")}</span></label>
-                        <fieldset className="checkbox-panel"><legend>{t("people.teacher.areas")}</legend><div className="checkbox-grid">
-                          {areas.map((area) => <label className="checkbox-row" key={area.id}><input type="checkbox" checked={editAreaIds.includes(area.id)} onChange={(event) => setEditAreaIds((current) => event.target.checked ? [...current, area.id] : current.filter((id) => id !== area.id))} /><span title={area.name}>{area.code}</span></label>)}
-                        </div></fieldset>
-                        <fieldset className="checkbox-panel"><legend>{t("people.teacher.degrees")}</legend><div className="checkbox-grid">
-                          {singleDegrees.map((degree) => <label className="checkbox-row" key={degree.id}><input type="checkbox" checked={editDegreeIds.includes(degree.id)} onChange={(event) => setEditDegreeIds((current) => event.target.checked ? [...current, degree.id] : current.filter((id) => id !== degree.id))} /><span title={degree.name}>{degree.code}</span></label>)}
-                        </div></fieldset>
-                        {profileStatusField("TEACHER")}
-                      </fieldset>
-                    ) : null}
-                    {editing.student ? (
-                      <fieldset className="role-editor">
-                        <legend>{t("directory.relationship.STUDENT")}</legend>
-                        <label><span>{t("people.student.registrar")}</span><input value={editRegistrar} onChange={(event) => setEditRegistrar(event.target.value)} /></label>
-                        <label><span>{t("people.student.degree")}</span><select value={editStudentDegree} onChange={(event) => setEditStudentDegree(event.target.value)}>{degrees.map((degree) => <option key={degree.id} value={degree.id} title={degree.name}>{degree.code}</option>)}</select></label>
-                        {profileStatusField("STUDENT")}
-                      </fieldset>
-                    ) : null}
-                    {editing.external ? (
-                      <fieldset className="role-editor">
-                        <legend>{t("directory.relationship.EXTERNAL")}</legend>
-                        <label><span>{t("people.external.organisation")}</span><input value={editOrganisation} onChange={(event) => setEditOrganisation(event.target.value)} /></label>
-                        <label><span>{t("people.external.notes")}</span><textarea rows={3} value={editNotes} onChange={(event) => setEditNotes(event.target.value)} /></label>
-                        {profileStatusField("EXTERNAL")}
-                      </fieldset>
-                    ) : null}
-                    {missingEditProfiles.length > 0 ? (
-                      <div className="form-stack">
-                        <fieldset className="role-editor">
-                          <legend>{t("directory.addProfile", { name: editing.display_name })}</legend>
-                          <label><span>{t("directory.profileKind")}</span>
-                            <select value={addKind} onChange={(event) => setAddKind(event.target.value as PersonRelationship)}>
-                              {missingEditProfiles.map((kind) => <option key={kind} value={kind}>{t(RELATIONSHIP_KEYS[kind])}</option>)}
-                            </select>
-                          </label>
-                          {addKind === "STUDENT" ? (
-                            <label>
-                              <span>{t("people.student.degree")}</span>
-                              <select value={addStudentDegree} onChange={(event) => setAddStudentDegree(event.target.value)}>
-                                <option value="">{t("common.select")}</option>
-                                {degrees.map((degree) => <option key={degree.id} value={degree.id} title={degree.name}>{degree.code}</option>)}
-                              </select>
-                              {!addStudentDegree ? <span className="field-help">{t("directory.addProfileDegreeRequired")}</span> : null}
-                            </label>
-                          ) : null}
-                          {addKind === "EXTERNAL" ? (
-                            <label>
-                              <span>{t("people.external.organisation")}</span>
-                              <input value={addOrganisation} onChange={(event) => setAddOrganisation(event.target.value)} />
-                              {!addOrganisation.trim() ? <span className="field-help">{t("directory.addProfileOrganisationRequired")}</span> : null}
-                            </label>
-                          ) : null}
-                          <button className="button button-secondary" type="button" onClick={() => void addProfile()} disabled={busy || addProfileBlocked()}>{t("directory.addProfileAction")}</button>
-                        </fieldset>
-                      </div>
-                    ) : null}
-                  </section>
-                ) : null}
-
-                {editTab === "responsibilities" ? (
-                  <section className="drawer-tab-panel">
-                    <p className="drawer-section-title">{t("directory.baselineResponsibilities")}</p>
-                    <div className="role-tags">
-                      {baselineRoles(editing, editStatuses).map((role) => <span className="role-tag role-tag-baseline" key={role}>{roleLabel.get(role) ?? t(ROLE_LABEL_KEYS[role])}</span>)}
-                      {baselineRoles(editing, editStatuses).length === 0 ? <span className="muted">{t("directory.noResponsibilities")}</span> : null}
-                    </div>
-                    <p className="drawer-section-title">{t("directory.optionalResponsibilities")}</p>
-                    {editRoleGroups.length === 0 ? (
-                      <p className="muted">{t("directory.noResponsibilities")}</p>
-                    ) : (
-                      editRoleGroups.map((group) => (
-                        <fieldset className="role-editor" key={group.kind}>
-                          <legend>{t(RELATIONSHIP_KEYS[group.kind])}</legend>
-                          {group.locked ? (
-                            <div className="role-lock">
-                              <span className="role-tag">{t(ROLE_LABEL_KEYS.SUPERUSER)}</span>
-                              <span className="field-help">{t("directory.lastSuperuserRoleRequired")}</span>
-                            </div>
-                          ) : group.options.length === 0 ? (
-                            <p className="field-help">
-                              {group.active ? t("directory.noResponsibilities") : t("directory.roleRequiresActiveProfile")}
-                            </p>
-                          ) : (
-                            <>
-                              <label className="checkbox-row">
-                                <input type="radio" name={`edit-role-${group.kind}`} checked={group.selected.length === 0} onChange={() => selectEditRole(group.kind, null)} />
-                                <span>{t("common.none")}</span>
-                              </label>
-                              {group.options.map((option) => (
-                                <label className="checkbox-row" key={option.value}>
-                                  <input type="radio" name={`edit-role-${group.kind}`} checked={editRoles.includes(option.value)} onChange={() => selectEditRole(group.kind, option.value)} />
-                                  <span>{t(ROLE_LABEL_KEYS[option.value])}<small>{t(`role.${option.value}.description` as TranslationKey)}</small></span>
-                                </label>
-                              ))}
-                              {!group.active ? <p className="field-help">{t("directory.roleRequiresActiveProfile")}</p> : null}
-                            </>
-                          )}
-                          {group.kind === "TEACHER" && group.active && editRoles.includes("DEGREE_COORDINATOR") ? (
-                            <fieldset className="role-editor">
-                              <legend>{t("adminUsers.degreeScope")}</legend>
-                              {degrees.map((degree) => (
-                                <label className="checkbox-row" key={degree.id}>
-                                  <input type="checkbox" checked={(editScopes.DEGREE_COORDINATOR ?? []).includes(degree.id)} onChange={() => toggleRoleScope("DEGREE_COORDINATOR", degree.id)} />
-                                  <span title={degree.name}>{degree.code}</span>
-                                </label>
-                              ))}
-                              {editRoleScopeMissing() ? <span className="field-error" role="alert">{t("directory.roleScopeRequired")}</span> : null}
-                            </fieldset>
-                          ) : null}
-                        </fieldset>
-                      ))
-                    )}
-                    <p className="field-help">{t("directory.rolesNotRestored")}</p>
-                  </section>
-                ) : null}
+          }
+          footer={
+            <>
+              <span className={`save-state${editRoleScopeMissing() || hasEditChanges() ? " changed" : ""}`}>
+                {editRoleScopeMissing()
+                  ? t("directory.roleScopeRequired")
+                  : hasEditChanges()
+                    ? t("directory.unsavedChanges")
+                    : t("directory.noChanges")}
+              </span>
+              <div className="link-row">
+                <button className="button button-secondary" type="button" onClick={() => setEditing(null)} disabled={busy}>{t("common.cancel")}</button>
+                <button className="button" type="submit" disabled={busy || !hasEditChanges() || editRoleScopeMissing()}>{busy ? t("common.working") : t("directory.saveChanges")}</button>
               </div>
-              <div className="drawer-foot">
-                <span className={`save-state${editRoleScopeMissing() || hasEditChanges() ? " changed" : ""}`}>
-                  {editRoleScopeMissing()
-                    ? t("directory.roleScopeRequired")
-                    : hasEditChanges()
-                      ? t("directory.unsavedChanges")
-                      : t("directory.noChanges")}
-                </span>
-                <div className="link-row">
-                  <button className="button button-secondary" type="button" onClick={() => setEditing(null)} disabled={busy}>{t("common.cancel")}</button>
-                  <button className="button" type="submit" disabled={busy || !hasEditChanges() || editRoleScopeMissing()}>{busy ? t("common.working") : t("directory.saveChanges")}</button>
+            </>
+          }
+        >
+          {error ? <ProblemAlert error={error} /> : null}
+
+          {editTab === "identity" ? (
+            <section className="drawer-tab-panel">
+              <p className="drawer-section-title">{t("directory.sectionIdentity")}</p>
+              <div className="form-grid">
+                <label><span>{t("adminUsers.firstName")}</span><input value={editFirstName} onChange={(event) => setEditFirstName(event.target.value)} /></label>
+                <label><span>{t("adminUsers.lastName")}</span><input value={editLastName} onChange={(event) => setEditLastName(event.target.value)} /></label>
+                <label className="field-span"><span>{t("adminUsers.email")}</span><input type="email" value={editEmail} onChange={(event) => setEditEmail(event.target.value)} /></label>
+                <label><span>{t("adminUsers.idCardNumber")}</span><input value={editIdCard} onChange={(event) => setEditIdCard(event.target.value)} /></label>
+              </div>
+              <p className="drawer-section-title">{t("directory.accountSummary")}</p>
+              <div className="access-note">
+                <strong>{editing.account?.login_id ?? t("directory.noAccount")}</strong>
+                <br />
+                {editing.account ? t(STATE_KEYS[editing.account.state]) : t("directory.noAccount")}
+                <br />
+                {t("directory.accessManagedFromRow")}
+              </div>
+            </section>
+          ) : null}
+
+          {editTab === "profiles" ? (
+            <section className="drawer-tab-panel">
+              <p className="drawer-section-title">{t("directory.profilesFor", { name: editing.display_name })}</p>
+              {editing.staff ? (
+                <fieldset className="role-editor">
+                  <legend>{t("directory.relationship.STAFF")}</legend>
+                  <div className="form-grid">
+                    <label><span>{t("people.staff.position")}</span><input value={editStaffPosition} onChange={(event) => setEditStaffPosition(event.target.value)} /></label>
+                    <label><span>{t("people.staff.unit")}</span><input value={editStaffUnit} onChange={(event) => setEditStaffUnit(event.target.value)} /></label>
+                    <label><span>{t("people.staff.employeeId")}</span><input value={editStaffEmployeeId} onChange={(event) => setEditStaffEmployeeId(event.target.value)} /></label>
+                    {profileStatusField("STAFF")}
+                  </div>
+                </fieldset>
+              ) : null}
+              {editing.teacher ? (
+                <fieldset className="role-editor">
+                  <legend>{t("directory.relationship.TEACHER")}</legend>
+                  <label className="checkbox-row"><input type="checkbox" checked={editFullTime} onChange={(event) => setEditFullTime(event.target.checked)} /><span>{t("people.teacher.fullTime")}</span></label>
+                  <fieldset className="checkbox-panel"><legend>{t("people.teacher.areas")}</legend><div className="checkbox-grid">
+                    {areas.map((area) => <label className="checkbox-row" key={area.id}><input type="checkbox" checked={editAreaIds.includes(area.id)} onChange={(event) => setEditAreaIds((current) => event.target.checked ? [...current, area.id] : current.filter((id) => id !== area.id))} /><span title={area.name}>{area.code}</span></label>)}
+                  </div></fieldset>
+                  <fieldset className="checkbox-panel"><legend>{t("people.teacher.degrees")}</legend><div className="checkbox-grid">
+                    {singleDegrees.map((degree) => <label className="checkbox-row" key={degree.id}><input type="checkbox" checked={editDegreeIds.includes(degree.id)} onChange={(event) => setEditDegreeIds((current) => event.target.checked ? [...current, degree.id] : current.filter((id) => id !== degree.id))} /><span title={degree.name}>{degree.code}</span></label>)}
+                  </div></fieldset>
+                  {profileStatusField("TEACHER")}
+                </fieldset>
+              ) : null}
+              {editing.student ? (
+                <fieldset className="role-editor">
+                  <legend>{t("directory.relationship.STUDENT")}</legend>
+                  <label><span>{t("people.student.registrar")}</span><input value={editRegistrar} onChange={(event) => setEditRegistrar(event.target.value)} /></label>
+                  <label><span>{t("people.student.degree")}</span><select value={editStudentDegree} onChange={(event) => setEditStudentDegree(event.target.value)}>{degrees.map((degree) => <option key={degree.id} value={degree.id} title={degree.name}>{degree.code}</option>)}</select></label>
+                  {profileStatusField("STUDENT")}
+                </fieldset>
+              ) : null}
+              {editing.external ? (
+                <fieldset className="role-editor">
+                  <legend>{t("directory.relationship.EXTERNAL")}</legend>
+                  <label><span>{t("people.external.organisation")}</span><input value={editOrganisation} onChange={(event) => setEditOrganisation(event.target.value)} /></label>
+                  <label><span>{t("people.external.notes")}</span><textarea rows={3} value={editNotes} onChange={(event) => setEditNotes(event.target.value)} /></label>
+                  {profileStatusField("EXTERNAL")}
+                </fieldset>
+              ) : null}
+              {missingEditProfiles.length > 0 ? (
+                <div className="form-stack">
+                  <fieldset className="role-editor">
+                    <legend>{t("directory.addProfile", { name: editing.display_name })}</legend>
+                    <label><span>{t("directory.profileKind")}</span>
+                      <select value={addKind} onChange={(event) => setAddKind(event.target.value as PersonRelationship)}>
+                        {missingEditProfiles.map((kind) => <option key={kind} value={kind}>{t(RELATIONSHIP_KEYS[kind])}</option>)}
+                      </select>
+                    </label>
+                    {addKind === "STUDENT" ? (
+                      <label>
+                        <span>{t("people.student.degree")}</span>
+                        <select value={addStudentDegree} onChange={(event) => setAddStudentDegree(event.target.value)}>
+                          <option value="">{t("common.select")}</option>
+                          {degrees.map((degree) => <option key={degree.id} value={degree.id} title={degree.name}>{degree.code}</option>)}
+                        </select>
+                        {!addStudentDegree ? <span className="field-help">{t("directory.addProfileDegreeRequired")}</span> : null}
+                      </label>
+                    ) : null}
+                    {addKind === "EXTERNAL" ? (
+                      <label>
+                        <span>{t("people.external.organisation")}</span>
+                        <input value={addOrganisation} onChange={(event) => setAddOrganisation(event.target.value)} />
+                        {!addOrganisation.trim() ? <span className="field-help">{t("directory.addProfileOrganisationRequired")}</span> : null}
+                      </label>
+                    ) : null}
+                    <button className="button button-secondary" type="button" onClick={() => void addProfile()} disabled={busy || addProfileBlocked()}>{t("directory.addProfileAction")}</button>
+                  </fieldset>
                 </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {editTab === "responsibilities" ? (
+            <section className="drawer-tab-panel">
+              <p className="drawer-section-title">{t("directory.baselineResponsibilities")}</p>
+              <div className="role-tags">
+                {baselineRoles(editing, editStatuses).map((role) => <span className="role-tag role-tag-baseline" key={role}>{roleLabel.get(role) ?? t(ROLE_LABEL_KEYS[role])}</span>)}
+                {baselineRoles(editing, editStatuses).length === 0 ? <span className="muted">{t("directory.noResponsibilities")}</span> : null}
               </div>
-            </form>
-          </aside>
-        </div>
+              <p className="drawer-section-title">{t("directory.optionalResponsibilities")}</p>
+              {editRoleGroups.length === 0 ? (
+                <p className="muted">{t("directory.noResponsibilities")}</p>
+              ) : (
+                editRoleGroups.map((group) => (
+                  <fieldset className="role-editor" key={group.kind}>
+                    <legend>{t(RELATIONSHIP_KEYS[group.kind])}</legend>
+                    {group.locked ? (
+                      <div className="role-lock">
+                        <span className="role-tag">{t(ROLE_LABEL_KEYS.SUPERUSER)}</span>
+                        <span className="field-help">{t("directory.lastSuperuserRoleRequired")}</span>
+                      </div>
+                    ) : group.options.length === 0 ? (
+                      <p className="field-help">
+                        {group.active ? t("directory.noResponsibilities") : t("directory.roleRequiresActiveProfile")}
+                      </p>
+                    ) : (
+                      <>
+                        <label className="checkbox-row">
+                          <input type="radio" name={`edit-role-${group.kind}`} checked={group.selected.length === 0} onChange={() => selectEditRole(group.kind, null)} />
+                          <span>{t("common.none")}</span>
+                        </label>
+                        {group.options.map((option) => (
+                          <label className="checkbox-row" key={option.value}>
+                            <input type="radio" name={`edit-role-${group.kind}`} checked={editRoles.includes(option.value)} onChange={() => selectEditRole(group.kind, option.value)} />
+                            <span>{t(ROLE_LABEL_KEYS[option.value])}<small>{t(`role.${option.value}.description` as TranslationKey)}</small></span>
+                          </label>
+                        ))}
+                        {!group.active ? <p className="field-help">{t("directory.roleRequiresActiveProfile")}</p> : null}
+                      </>
+                    )}
+                    {group.kind === "TEACHER" && group.active && editRoles.includes("DEGREE_COORDINATOR") ? (
+                      <fieldset className="role-editor">
+                        <legend>{t("adminUsers.degreeScope")}</legend>
+                        {degrees.map((degree) => (
+                          <label className="checkbox-row" key={degree.id}>
+                            <input type="checkbox" checked={(editScopes.DEGREE_COORDINATOR ?? []).includes(degree.id)} onChange={() => toggleRoleScope("DEGREE_COORDINATOR", degree.id)} />
+                            <span title={degree.name}>{degree.code}</span>
+                          </label>
+                        ))}
+                        {editRoleScopeMissing() ? <span className="field-error" role="alert">{t("directory.roleScopeRequired")}</span> : null}
+                      </fieldset>
+                    ) : null}
+                  </fieldset>
+                ))
+              )}
+              <p className="field-help">{t("directory.rolesNotRestored")}</p>
+            </section>
+          ) : null}
+        </Drawer>
       ) : null}
 
       {disableTarget ? (

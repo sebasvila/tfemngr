@@ -67,17 +67,21 @@ export function Drawer({
     </div>
   );
 
+  const foot = footer ? <div className="drawer-foot">{footer}</div> : null;
+
   const content = onSubmit ? (
-    <form className="drawer-form" onSubmit={onSubmit}>
+    <>
       {beforeForm}
-      {body}
-      {footer ? <div className="drawer-foot">{footer}</div> : null}
-    </form>
+      <form className="drawer-form" onSubmit={onSubmit}>
+        {body}
+        {foot}
+      </form>
+    </>
   ) : (
     <>
       {beforeForm}
       {body}
-      {footer ? <div className="drawer-foot">{footer}</div> : null}
+      {foot}
     </>
   );
 

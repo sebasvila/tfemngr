@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
+import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { useDialogFocus } from "../../components/useDialogFocus";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import { useConfidentialityRequests } from "../../features/tfe/queries";
@@ -24,8 +24,6 @@ function ConfidentialityDecisionDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t, locale } = useI18n();
-  const containerRef = useRef<HTMLElement>(null);
-  useDialogFocus({ active: true, containerRef, onClose });
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -50,49 +48,13 @@ function ConfidentialityDecisionDrawer({
   }
 
   return (
-    <div className="drawer-layer">
-      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
-      <section
-        ref={containerRef}
-        className="drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="decision-title"
-      >
-        <header className="drawer-head">
-          <div>
-            <h2 id="decision-title">{t("tfe.confidentiality.reviewTitle")}</h2>
-            <p>{request.topic_title}</p>
-          </div>
-          <button className="drawer-close" type="button" onClick={onClose} aria-label={t("common.close")}>
-            ×
-          </button>
-        </header>
-        <div className="drawer-body form-stack">
-          {error ? (
-            <ProblemAlert error={error} message={t("tfe.confidentiality.decideFailed")} />
-          ) : null}
-          <dl className="facts">
-            <div>
-              <dt>{t("tfe.confidentiality.owner")}</dt>
-              <dd>{request.owner_name}</dd>
-            </div>
-            <div>
-              <dt>{t("tfe.confidentiality.reason")}</dt>
-              <dd>{t(`tfe.confidentiality.reason.${request.reason}` as never)}</dd>
-            </div>
-            <div>
-              <dt>{t("tfe.confidentiality.requested")}</dt>
-              <dd>{formatSchoolDateTime(request.created_at, locale)}</dd>
-            </div>
-          </dl>
-          <p className="plain-list">{request.justification}</p>
-          <label>
-            <span>{t("tfe.confidentiality.note")}</span>
-            <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-          </label>
-        </div>
-        <footer className="drawer-foot">
+    <Drawer
+      titleId="decision-title"
+      title={t("tfe.confidentiality.reviewTitle")}
+      description={request.topic_title}
+      onClose={onClose}
+      footer={
+        <>
           <button className="button button-secondary" type="button" onClick={onClose}>
             {t("common.cancel")}
           </button>
@@ -112,9 +74,32 @@ function ConfidentialityDecisionDrawer({
           >
             {busy ? t("common.working") : t("tfe.confidentiality.approve")}
           </button>
-        </footer>
-      </section>
-    </div>
+        </>
+      }
+    >
+      {error ? (
+        <ProblemAlert error={error} message={t("tfe.confidentiality.decideFailed")} />
+      ) : null}
+      <dl className="facts">
+        <div>
+          <dt>{t("tfe.confidentiality.owner")}</dt>
+          <dd>{request.owner_name}</dd>
+        </div>
+        <div>
+          <dt>{t("tfe.confidentiality.reason")}</dt>
+          <dd>{t(`tfe.confidentiality.reason.${request.reason}` as never)}</dd>
+        </div>
+        <div>
+          <dt>{t("tfe.confidentiality.requested")}</dt>
+          <dd>{formatSchoolDateTime(request.created_at, locale)}</dd>
+        </div>
+      </dl>
+      <p className="plain-list">{request.justification}</p>
+      <label>
+        <span>{t("tfe.confidentiality.note")}</span>
+        <textarea value={note} onChange={(event) => setNote(event.target.value)} />
+      </label>
+    </Drawer>
   );
 }
 

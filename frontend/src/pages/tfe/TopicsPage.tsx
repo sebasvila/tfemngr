@@ -13,7 +13,6 @@ import { MarkdownText } from "../../components/MarkdownText";
 import { markdownExcerpt } from "../../components/markdown";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowMenu } from "../../components/RowMenu";
-import { useDialogFocus } from "../../components/useDialogFocus";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -205,166 +204,166 @@ function TopicFormDrawer({
       onSubmit={(event) => void submit(event)}
       footer={
         <>
-            <button className="button button-secondary" type="button" onClick={onClose}>
-              {t("common.cancel")}
-            </button>
-            <button className="button" type="submit" disabled={busy}>
-              {busy ? t("common.saving") : draft.kind === "edit" ? t("common.save") : t("tfe.form.create")}
-            </button>
+          <button className="button button-secondary" type="button" onClick={onClose}>
+            {t("common.cancel")}
+          </button>
+          <button className="button" type="submit" disabled={busy}>
+            {busy ? t("common.saving") : draft.kind === "edit" ? t("common.save") : t("tfe.form.create")}
+          </button>
         </>
       }
     >
-            {error ? <ProblemAlert error={error} message={t("tfe.form.saveFailed")} /> : null}
-            <label>
-              <span>{t("tfe.form.title")}</span>
+      {error ? <ProblemAlert error={error} message={t("tfe.form.saveFailed")} /> : null}
+      <label>
+        <span>{t("tfe.form.title")}</span>
+        <input
+          value={values.title}
+          onChange={(event) => setField("title", event.target.value)}
+          required
+        />
+      </label>
+      <label>
+        <span>{t("tfe.form.abstract")}</span>
+        <textarea
+          value={values.abstract}
+          onChange={(event) => setField("abstract", event.target.value)}
+          required
+        />
+        <small className="field-help">{t("tfe.form.abstractHint")}</small>
+      </label>
+      {values.abstract.trim() ? (
+        <div className="abstract-form-preview">
+          <p className="drawer-section-title">{t("tfe.form.abstractPreview")}</p>
+          <MarkdownText source={values.abstract} />
+        </div>
+      ) : null}
+      <div className="form-grid">
+        <label>
+          <span>{t("tfe.form.modality")}</span>
+          <select
+            value={values.modality}
+            onChange={(event) => setField("modality", event.target.value as ThesisModality)}
+          >
+            <option value="A">{t("tfe.modality.A")}</option>
+            <option value="B">{t("tfe.modality.B")}</option>
+          </select>
+        </label>
+        <label>
+          <span>{t("tfe.form.mainArea")}</span>
+          <select
+            value={values.main_area_id}
+            onChange={(event) => setField("main_area_id", event.target.value)}
+            required
+          >
+            {options.areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.code} — {area.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>{t("tfe.form.secondaryArea")}</span>
+          <select
+            value={values.secondary_area_id}
+            onChange={(event) => setField("secondary_area_id", event.target.value)}
+          >
+            <option value="">{t("common.none")}</option>
+            {options.areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.code} — {area.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <fieldset
+        className="checkbox-panel"
+        aria-describedby={degreeError ? "topic-degrees-error" : undefined}
+      >
+        <legend>{t("tfe.form.degrees")}</legend>
+        <div className="checkbox-grid">
+          {options.degrees.map((degree) => (
+            <label className="checkbox-row" key={degree.id}>
               <input
-                value={values.title}
-                onChange={(event) => setField("title", event.target.value)}
-                required
+                type="checkbox"
+                checked={values.degree_ids.includes(degree.id)}
+                onChange={() => toggleDegree(degree.id)}
               />
+              <span>
+                <strong>{degree.code}</strong>
+                <small>{degree.name}</small>
+              </span>
             </label>
-            <label>
-              <span>{t("tfe.form.abstract")}</span>
-              <textarea
-                value={values.abstract}
-                onChange={(event) => setField("abstract", event.target.value)}
-                required
-              />
-              <small className="field-help">{t("tfe.form.abstractHint")}</small>
-            </label>
-            {values.abstract.trim() ? (
-              <div className="abstract-form-preview">
-                <p className="drawer-section-title">{t("tfe.form.abstractPreview")}</p>
-                <MarkdownText source={values.abstract} />
-              </div>
-            ) : null}
-            <div className="form-grid">
-              <label>
-                <span>{t("tfe.form.modality")}</span>
-                <select
-                  value={values.modality}
-                  onChange={(event) => setField("modality", event.target.value as ThesisModality)}
-                >
-                  <option value="A">{t("tfe.modality.A")}</option>
-                  <option value="B">{t("tfe.modality.B")}</option>
-                </select>
-              </label>
-              <label>
-                <span>{t("tfe.form.mainArea")}</span>
-                <select
-                  value={values.main_area_id}
-                  onChange={(event) => setField("main_area_id", event.target.value)}
-                  required
-                >
-                  {options.areas.map((area) => (
-                    <option key={area.id} value={area.id}>
-                      {area.code} — {area.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>{t("tfe.form.secondaryArea")}</span>
-                <select
-                  value={values.secondary_area_id}
-                  onChange={(event) => setField("secondary_area_id", event.target.value)}
-                >
-                  <option value="">{t("common.none")}</option>
-                  {options.areas.map((area) => (
-                    <option key={area.id} value={area.id}>
-                      {area.code} — {area.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <fieldset
-              className="checkbox-panel"
-              aria-describedby={degreeError ? "topic-degrees-error" : undefined}
-            >
-              <legend>{t("tfe.form.degrees")}</legend>
-              <div className="checkbox-grid">
-                {options.degrees.map((degree) => (
-                  <label className="checkbox-row" key={degree.id}>
-                    <input
-                      type="checkbox"
-                      checked={values.degree_ids.includes(degree.id)}
-                      onChange={() => toggleDegree(degree.id)}
-                    />
-                    <span>
-                      <strong>{degree.code}</strong>
-                      <small>{degree.name}</small>
-                    </span>
-                  </label>
+          ))}
+        </div>
+        <p className="field-help">{t("tfe.form.degreesHint")}</p>
+        {degreeError ? (
+          <p className="field-error" id="topic-degrees-error" role="alert">
+            {t("tfe.form.degreesRequired")}
+          </p>
+        ) : null}
+      </fieldset>
+      {values.modality === "A" ? (
+        <label>
+          <span>{t("tfe.form.coadvisor")}</span>
+          <select
+            value={
+              values.coadvisor_teacher_id
+                ? `teacher:${values.coadvisor_teacher_id}`
+                : values.coadvisor_external_person_id
+                  ? `external:${values.coadvisor_external_person_id}`
+                  : ""
+            }
+            onChange={(event) => {
+              const [kind, id = ""] = event.target.value.split(":", 2);
+              setValues((current) => ({
+                ...current,
+                coadvisor_teacher_id: kind === "teacher" ? id : "",
+                coadvisor_external_person_id: kind === "external" ? id : "",
+              }));
+            }}
+          >
+            <option value="">{t("common.none")}</option>
+            {options.coadvisor_teachers.length > 0 ? (
+              <optgroup label={t("tfe.form.coadvisorInternalGroup")}>
+                {options.coadvisor_teachers.map((teacher) => (
+                  <option key={teacher.id} value={`teacher:${teacher.id}`}>
+                    {teacher.display_name} — {teacher.email}
+                  </option>
                 ))}
-              </div>
-              <p className="field-help">{t("tfe.form.degreesHint")}</p>
-              {degreeError ? (
-                <p className="field-error" id="topic-degrees-error" role="alert">
-                  {t("tfe.form.degreesRequired")}
-                </p>
-              ) : null}
-            </fieldset>
-            {values.modality === "A" ? (
-              <label>
-                <span>{t("tfe.form.coadvisor")}</span>
-                <select
-                  value={
-                    values.coadvisor_teacher_id
-                      ? `teacher:${values.coadvisor_teacher_id}`
-                      : values.coadvisor_external_person_id
-                        ? `external:${values.coadvisor_external_person_id}`
-                        : ""
-                  }
-                  onChange={(event) => {
-                    const [kind, id = ""] = event.target.value.split(":", 2);
-                    setValues((current) => ({
-                      ...current,
-                      coadvisor_teacher_id: kind === "teacher" ? id : "",
-                      coadvisor_external_person_id: kind === "external" ? id : "",
-                    }));
-                  }}
-                >
-                  <option value="">{t("common.none")}</option>
-                  {options.coadvisor_teachers.length > 0 ? (
-                    <optgroup label={t("tfe.form.coadvisorInternalGroup")}>
-                      {options.coadvisor_teachers.map((teacher) => (
-                        <option key={teacher.id} value={`teacher:${teacher.id}`}>
-                          {teacher.display_name} — {teacher.email}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ) : null}
-                  {options.external_persons.length > 0 ? (
-                    <optgroup label={t("tfe.form.coadvisorExternalGroup")}>
-                      {options.external_persons.map((person) => (
-                        <option key={person.id} value={`external:${person.id}`}>
-                          {person.display_name} — {person.organisation}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ) : null}
-                </select>
-                <small className="field-help">{t("tfe.form.coadvisorHint")}</small>
-              </label>
-            ) : (
-              <label>
-                <span>{t("tfe.form.externalAdvisor")}</span>
-                <select
-                  value={values.external_advisor_id}
-                  onChange={(event) => setField("external_advisor_id", event.target.value)}
-                  required
-                >
-                  <option value="">{t("common.select")}</option>
-                  {options.external_persons.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.display_name} — {person.organisation}
-                    </option>
-                  ))}
-                </select>
-                <small className="field-help">{t("tfe.form.externalAdvisorHint")}</small>
-              </label>
-            )}
+              </optgroup>
+            ) : null}
+            {options.external_persons.length > 0 ? (
+              <optgroup label={t("tfe.form.coadvisorExternalGroup")}>
+                {options.external_persons.map((person) => (
+                  <option key={person.id} value={`external:${person.id}`}>
+                    {person.display_name} — {person.organisation}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+          </select>
+          <small className="field-help">{t("tfe.form.coadvisorHint")}</small>
+        </label>
+      ) : (
+        <label>
+          <span>{t("tfe.form.externalAdvisor")}</span>
+          <select
+            value={values.external_advisor_id}
+            onChange={(event) => setField("external_advisor_id", event.target.value)}
+            required
+          >
+            <option value="">{t("common.select")}</option>
+            {options.external_persons.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.display_name} — {person.organisation}
+              </option>
+            ))}
+          </select>
+          <small className="field-help">{t("tfe.form.externalAdvisorHint")}</small>
+        </label>
+      )}
     </Drawer>
   );
 }
@@ -378,8 +377,6 @@ function ConfidentialityDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const containerRef = useRef<HTMLElement>(null);
-  useDialogFocus({ active: true, containerRef, onClose });
   const [reason, setReason] = useState<ConfidentialityReason>("CONFIDENTIAL_INDUSTRY_CONTRACT");
   const [justification, setJustification] = useState("");
   const [busy, setBusy] = useState(false);
@@ -406,64 +403,50 @@ function ConfidentialityDrawer({
   }
 
   return (
-    <div className="drawer-layer">
-      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
-      <section
-        ref={containerRef}
-        className="drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confidentiality-title"
-      >
-        <header className="drawer-head">
-          <div>
-            <h2 id="confidentiality-title">{t("tfe.confidentiality.title")}</h2>
-            <p>{topic.title}</p>
-          </div>
-          <button className="drawer-close" type="button" onClick={onClose} aria-label={t("common.close")}>
-            ×
+    <Drawer
+      titleId="confidentiality-title"
+      title={t("tfe.confidentiality.title")}
+      description={topic.title}
+      onClose={onClose}
+      onSubmit={(event) => void submit(event)}
+      footer={
+        <>
+          <button className="button button-secondary" type="button" onClick={onClose}>
+            {t("common.cancel")}
           </button>
-        </header>
-        <form className="drawer-form" onSubmit={(event) => void submit(event)}>
-          <div className="drawer-body form-stack">
-            {error ? (
-              <ProblemAlert
-                error={error}
-                message={t("tfe.confidentiality.failed")}
-              />
-            ) : null}
-            <label>
-              <span>{t("tfe.confidentiality.reason")}</span>
-              <select value={reason} onChange={(event) => setReason(event.target.value as ConfidentialityReason)}>
-                {REASONS.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`tfe.confidentiality.reason.${value}` as never)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>{t("tfe.confidentiality.justification")}</span>
-              <textarea
-                value={justification}
-                onChange={(event) => setJustification(event.target.value)}
-                minLength={10}
-                required
-              />
-            </label>
-            <p className="field-help">{t("tfe.confidentiality.help")}</p>
-          </div>
-          <footer className="drawer-foot">
-            <button className="button button-secondary" type="button" onClick={onClose}>
-              {t("common.cancel")}
-            </button>
-            <button className="button" type="submit" disabled={busy}>
-              {busy ? t("common.sending") : t("tfe.confidentiality.submit")}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
+          <button className="button" type="submit" disabled={busy}>
+            {busy ? t("common.sending") : t("tfe.confidentiality.submit")}
+          </button>
+        </>
+      }
+    >
+      {error ? (
+        <ProblemAlert
+          error={error}
+          message={t("tfe.confidentiality.failed")}
+        />
+      ) : null}
+      <label>
+        <span>{t("tfe.confidentiality.reason")}</span>
+        <select value={reason} onChange={(event) => setReason(event.target.value as ConfidentialityReason)}>
+          {REASONS.map((value) => (
+            <option key={value} value={value}>
+              {t(`tfe.confidentiality.reason.${value}` as never)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t("tfe.confidentiality.justification")}</span>
+        <textarea
+          value={justification}
+          onChange={(event) => setJustification(event.target.value)}
+          minLength={10}
+          required
+        />
+      </label>
+      <p className="field-help">{t("tfe.confidentiality.help")}</p>
+    </Drawer>
   );
 }
 
@@ -524,44 +507,28 @@ function TopicSupervisors({ topic }: { topic: Topic }) {
 
 function AbstractDrawer({ topic, onClose }: { topic: Topic; onClose: () => void }) {
   const { t } = useI18n();
-  const containerRef = useRef<HTMLElement>(null);
-  useDialogFocus({ active: true, containerRef, onClose });
   return (
-    <div className="drawer-layer">
-      <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
-      <section
-        ref={containerRef}
-        className="drawer drawer-wide"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="topic-abstract-title"
-      >
-        <header className="drawer-head">
-          <div>
-            <p className="panel-kicker">{t("tfe.abstract.kicker")}</p>
-            <h2 id="topic-abstract-title">{topic.title}</h2>
-            <TopicSupervisors topic={topic} />
-            <div className="abstract-confidentiality">
-              <ConfidentialityBadge
-                status={topic.confidentiality?.status ?? null}
-                months={topic.confidentiality?.window_months ?? null}
-              />
-            </div>
+    <Drawer
+      titleId="topic-abstract-title"
+      kicker={t("tfe.abstract.kicker")}
+      title={topic.title}
+      description={
+        <>
+          <TopicSupervisors topic={topic} />
+          <div className="abstract-confidentiality">
+            <ConfidentialityBadge
+              status={topic.confidentiality?.status ?? null}
+              months={topic.confidentiality?.window_months ?? null}
+            />
           </div>
-          <button
-            className="drawer-close"
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-          >
-            ×
-          </button>
-        </header>
-        <div className="drawer-body">
-          <MarkdownText source={topic.abstract} />
-        </div>
-      </section>
-    </div>
+        </>
+      }
+      onClose={onClose}
+      wide
+      bodyClassName=""
+    >
+      <MarkdownText source={topic.abstract} />
+    </Drawer>
   );
 }
 

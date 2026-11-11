@@ -40,6 +40,26 @@ describe("Drawer", () => {
     expect(document.documentElement.style.overflow).toBe("");
   });
 
+  it("keeps beforeForm controls outside the submitted form", () => {
+    render(
+      <I18nContext.Provider value={englishContext()}>
+        <Drawer
+          titleId="drawer-title"
+          title="Create"
+          onClose={() => undefined}
+          onSubmit={(event) => event.preventDefault()}
+          beforeForm={<button type="button">Tab</button>}
+          footer={<button type="submit">Create</button>}
+        >
+          <input aria-label="Value" />
+        </Drawer>
+      </I18nContext.Provider>,
+    );
+
+    expect(screen.getByRole("button", { name: "Tab" }).closest("form")).toBeNull();
+    expect(screen.getByRole("button", { name: "Create" }).closest("form")).not.toBeNull();
+  });
+
   it("renders form controls and the footer inside a form", () => {
     const { container } = render(
       <I18nContext.Provider value={englishContext()}>

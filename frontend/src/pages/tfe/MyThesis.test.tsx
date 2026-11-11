@@ -264,7 +264,7 @@ describe("student My thesis workspace", () => {
     expect(await within(nav).findByRole("link", { name: "My thesis" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Security" })).toBeInTheDocument();
     expect(document.title).toBe("Security · OficinaTFE");
-    expect(screen.getByRole("heading", { name: "Password" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Password" })).toBeInTheDocument();
     expect(screen.queryByText(/thesis workspace is loading/)).not.toBeInTheDocument();
   });
 

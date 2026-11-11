@@ -1,0 +1,62 @@
+import { lazy } from "react";
+
+export const AccountMfaPage = lazy(() =>
+  import("../pages/AccountMfaPage").then((module) => ({ default: module.AccountMfaPage })),
+);
+export const AccountPasswordPage = lazy(() =>
+  import("../pages/AccountPasswordPage").then((module) => ({ default: module.AccountPasswordPage })),
+);
+export const DirectoryPage = lazy(() =>
+  import("../pages/DirectoryPage").then((module) => ({ default: module.DirectoryPage })),
+);
+export const ForgotPasswordPage = lazy(() =>
+  import("../pages/ForgotPasswordPage").then((module) => ({ default: module.ForgotPasswordPage })),
+);
+export const ReferenceDataPage = lazy(() =>
+  import("../pages/foundation/ReferenceDataPage").then((module) => ({ default: module.ReferenceDataPage })),
+);
+export const MfaSetupPage = lazy(() =>
+  import("../pages/MfaSetupPage").then((module) => ({ default: module.MfaSetupPage })),
+);
+export const MfaVerifyPage = lazy(() =>
+  import("../pages/MfaVerifyPage").then((module) => ({ default: module.MfaVerifyPage })),
+);
+export const OutboxPage = lazy(() =>
+  import("../pages/OutboxPage").then((module) => ({ default: module.OutboxPage })),
+);
+export const TokenPasswordPage = lazy(() =>
+  import("../pages/TokenPasswordPage").then((module) => ({ default: module.TokenPasswordPage })),
+);
+export const ConfidentialityPage = lazy(() =>
+  import("../pages/tfe/ConfidentialityPage").then((module) => ({ default: module.ConfidentialityPage })),
+);
+export const MyThesisRedirect = lazy(() =>
+  import("../pages/tfe/MyThesisPage").then((module) => ({ default: module.MyThesisRedirect })),
+);
+export const MyThesisWorkspacePage = lazy(() =>
+  import("../pages/tfe/MyThesisWorkspacePage").then((module) => ({ default: module.MyThesisWorkspacePage })),
+);
+export const OverviewPage = lazy(() =>
+  import("../pages/tfe/OverviewPage").then((module) => ({ default: module.OverviewPage })),
+);
+export const RegistrarPage = lazy(() =>
+  import("../pages/tfe/RegistrarPage").then((module) => ({ default: module.RegistrarPage })),
+);
+export const RequestsPage = lazy(() =>
+  import("../pages/tfe/RequestsPage").then((module) => ({ default: module.RequestsPage })),
+);
+export const SettingsPage = lazy(() =>
+  import("../pages/tfe/SettingsPage").then((module) => ({ default: module.SettingsPage })),
+);
+export const SystemPage = lazy(() =>
+  import("../pages/SystemPage").then((module) => ({ default: module.SystemPage })),
+);
+export const ThesisPage = lazy(() =>
+  import("../pages/tfe/ThesisPage").then((module) => ({ default: module.ThesisPage })),
+);
+export const ThesesInProgressPage = lazy(() =>
+  import("../pages/tfe/ThesesInProgressPage").then((module) => ({ default: module.ThesesInProgressPage })),
+);
+export const TopicsPage = lazy(() =>
+  import("../pages/tfe/TopicsPage").then((module) => ({ default: module.TopicsPage })),
+);

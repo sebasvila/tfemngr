@@ -8,30 +8,32 @@ import {
   RequireSession,
 } from "../components/RequireAuth";
 import { Layout } from "../components/Layout";
-import { AccountMfaPage } from "../pages/AccountMfaPage";
-import { AccountPasswordPage } from "../pages/AccountPasswordPage";
-import { DirectoryPage } from "../pages/DirectoryPage";
-import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
-import { ReferenceDataPage } from "../pages/foundation/ReferenceDataPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
-import { MfaSetupPage } from "../pages/MfaSetupPage";
-import { MfaVerifyPage } from "../pages/MfaVerifyPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
-import { OutboxPage } from "../pages/OutboxPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
-import { TokenPasswordPage } from "../pages/TokenPasswordPage";
-import { ConfidentialityPage } from "../pages/tfe/ConfidentialityPage";
-import { MyThesisRedirect } from "../pages/tfe/MyThesisPage";
-import { MyThesisWorkspacePage } from "../pages/tfe/MyThesisWorkspacePage";
-import { OverviewPage } from "../pages/tfe/OverviewPage";
-import { RegistrarPage } from "../pages/tfe/RegistrarPage";
-import { RequestsPage } from "../pages/tfe/RequestsPage";
-import { SettingsPage } from "../pages/tfe/SettingsPage";
-import { SystemPage } from "../pages/SystemPage";
-import { ThesisPage } from "../pages/tfe/ThesisPage";
-import { ThesesInProgressPage } from "../pages/tfe/ThesesInProgressPage";
-import { TopicsPage } from "../pages/tfe/TopicsPage";
+import {
+  AccountMfaPage,
+  AccountPasswordPage,
+  ConfidentialityPage,
+  DirectoryPage,
+  ForgotPasswordPage,
+  MfaSetupPage,
+  MfaVerifyPage,
+  MyThesisRedirect,
+  MyThesisWorkspacePage,
+  OutboxPage,
+  OverviewPage,
+  ReferenceDataPage,
+  RegistrarPage,
+  RequestsPage,
+  SettingsPage,
+  SystemPage,
+  ThesisPage,
+  ThesesInProgressPage,
+  TokenPasswordPage,
+  TopicsPage,
+} from "./lazyPages";
 
 export const routes: RouteObject[] = [
   {

@@ -337,7 +337,7 @@ describe("Foundation administration screens", () => {
     renderPath("/admin/people");
 
     expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Add person" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add person" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("tab", { name: "Identity" }));
     fireEvent.change(within(dialog).getByLabelText("First name"), { target: { value: "Elena" } });

@@ -2,11 +2,11 @@
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 15:</mark> documented the bundle-splitting study for item 10. <mark class="revision">Revision 14:</mark> recorded Step 6 items 1–9, deferred the bundle split, and resolved the page-title size conflict. <mark class="revision">Revision 13:</mark> tightened the text rail, pinned its account separator and widened the compact rail. <mark class="revision">Revision 12:</mark> recorded Step 5 of §10: finding 13. <mark class="revision">Revision 11:</mark> recorded Step 4 of §10: findings 9 and 10. <mark class="revision">Revision 10:</mark> recorded Step 3 of §10: finding 11. <mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
+<mark class="revision">Revision 16:</mark> implemented the route-splitting phase of item 10. <mark class="revision">Revision 15:</mark> documented the bundle-splitting study for item 10. <mark class="revision">Revision 14:</mark> recorded Step 6 items 1–9, deferred the bundle split, and resolved the page-title size conflict. <mark class="revision">Revision 13:</mark> tightened the text rail, pinned its account separator and widened the compact rail. <mark class="revision">Revision 12:</mark> recorded Step 5 of §10: finding 13. <mark class="revision">Revision 11:</mark> recorded Step 4 of §10: findings 9 and 10. <mark class="revision">Revision 10:</mark> recorded Step 3 of §10: finding 11. <mark class="revision">Revision 9:</mark> recorded Step 2 of §10: findings 3 and 16. <mark class="revision">Revision 8:</mark> recorded Step 1 of §10: findings 14 and 12. <mark class="revision">Revision 7:</mark> added the plan for the remaining findings in §10 and corrected the outbox wording in finding 15. No finding status changed. <mark class="revision">Revision 6:</mark> recorded the resolution of findings 8 and 15: a type-size pass and a copy pass. <mark class="revision">Revision 5:</mark> recorded finding 7: the slim rail is reserved for pure students, staff keep the full rail, and My thesis has its own icon. <mark class="revision">Revision 4:</mark> recorded the resolution of findings 5 and 6: colour-token aliases, and page titles that follow the rail with a changing document title. <mark class="revision">Revision 3:</mark> recorded finding 4: focus management for every drawer and the mobile menu, and one focus ring. <mark class="revision">Revision 2:</mark> added the resolution record in §9 for the two commits that resolved findings 1 and 2. The rest of the document records the original review of 2026-11-10 against the [frontend style guide](../guides/frontend-style-guide.md). It lists findings by priority with their evidence; the status table says which ones have been addressed.
 
 </div>
 
-**Status:** <mark class="revision">Review findings · findings 1–16 implemented; finding 17 partially implemented, with the bundle split still open</mark>
+**Status:** <mark class="revision">Review findings · findings 1–16 implemented; finding 17 partially implemented, with vendor chunking and asset caching pending</mark>
 **Scope:** Every authenticated and public screen, at 1440, 768, and 390 px
 **Related:** `docs/guides/frontend-style-guide.md`, `frontend/src/components/Layout.tsx`, `frontend/src/styles.css`, `frontend/src/pages/`
 
@@ -312,7 +312,7 @@ Inputs are 13 px, so iOS Safari zooms in when a field takes focus. The guide set
 - **Time zone:** the shared school time zone is `Europe/Madrid`; the hard-coded duplicate is gone.
 - **ProblemAlert:** the stable code and trace ID sit inside a collapsed **Technical details for support** disclosure; raw detail remains optional.
 - **Workspace switcher:** the dual-role switcher is a real tablist with `aria-controls`, a roving tab stop, Left/Right wrapping, Home/End, focus movement, and a quiet selected style.
-- **Remaining:** item 10, bundle size, is studied in [bundle-performance-2026-11.md](bundle-performance-2026-11.md); implementation follows that decision, with vendor chunking and asset caching deferred.
+- **Bundle size:** route splitting is implemented as recorded in [bundle-performance-2026-11.md](bundle-performance-2026-11.md); the initial JavaScript falls from 236.3 kB to 159.9 kB gzip. Vendor chunking and asset caching remain deferred.
 
 ## 6. What already works
 
@@ -388,7 +388,7 @@ This is a plan; no status in §2 changes. The findings are grouped so each step 
 | 3 | 11 (done) | Correctness of the thesis stage order and supervisor numbering | Small–medium |
 | 4 | 10 + 9 (done) | Both change how actions are presented; settle one action model first | Medium |
 | 5 | 13 (done) | Rail and panel-button consistency; needs role decisions | Medium |
-| 6 | 17 (items 1–9 done; item 10 pending) | Independent polish items, split into small commits | Large, splittable |
+| 6 | 17 (items 1–9 done; item 10 route split done, caching pending) | Independent polish items, split into small commits | Large, splittable |
 
 ### 10.2 Step 1 — Announcements and paragraph semantics (14, 12) — done
 
@@ -452,7 +452,7 @@ These need a decision before code.
 - Revisit the dual-role `/topics` title and mode: one rail entry cannot mean both catalogue and teacher offers.
 - Tests: clerk, vice-dean, teacher, and student rails; no duplicate panel action.
 
-### 10.7 Step 6 — Polish (17), split into small commits — items 1–9 done
+### 10.7 Step 6 — Polish (17), split into small commits — items 1–9 and item 10 route split done
 
 1. **Badges and tones:** Assigned uses a neutral or positive tone, not pending; counts and page sizes use a neutral chip, not a pending badge.
 2. **Greeting and public pages:** time-aware Catalan greeting (Bon dia / Bona tarda / Bon vespre) or neutral copy; fix the public header's space-between layout; remove the duplicate sign-in button on the login route.
@@ -463,11 +463,11 @@ These need a decision before code.
 7. **Time zone:** change `Europe/Andorra` to `Europe/Madrid` and remove the hard-coded duplicate in `MyThesisWorkspacePage.tsx`.
 8. **ProblemAlert:** keep code and trace behind an opt-in disclosure, or show them only for server errors; an ordinary wrong password should not display diagnostics.
 9. **Workspace switcher:** either remove it now that the rail separates destinations, or give it real tab semantics (`aria-controls`, arrow keys) and CSS.
-10. **Bundle size:** route-level lazy loading and chunking. Keep this as a separate performance commit; measure before and after. The measurement and chosen design are recorded in [bundle-performance-2026-11.md](bundle-performance-2026-11.md).
+10. **Bundle size:** route-level lazy loading and chunking. Keep this as a separate performance commit; measure before and after. The measurement, chosen design and implemented result are recorded in [bundle-performance-2026-11.md](bundle-performance-2026-11.md). Vendor chunk groups and immutable asset caching remain deferred.
 
 Recheck each sub-item first: the My theses heading is already fixed, and some badge and count styles may have changed during the type pass.
 
-**Status:** items 1–9 are implemented; item 10 is deferred to a separate performance commit.
+**Status:** items 1–9 and the route-splitting phase of item 10 are implemented; vendor chunking and asset caching remain for a later performance change.
 
 ### 10.8 Documentation to settle
 

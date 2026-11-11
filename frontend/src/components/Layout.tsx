@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "../api/client";
@@ -376,6 +376,18 @@ export function Layout() {
     </nav>
   );
 
+  const routeContent = (
+    <Suspense
+      fallback={
+        <p className="loading-line" role="status">
+          {t("common.loading")}
+        </p>
+      }
+    >
+      <Outlet />
+    </Suspense>
+  );
+
   if (session && securityGate) {
     return (
       <div className="security-shell">
@@ -413,7 +425,7 @@ export function Layout() {
           </p>
         ) : null}
         <main id="main-content" className="security-shell-main">
-          <Outlet />
+          {routeContent}
         </main>
       </div>
     );
@@ -448,7 +460,7 @@ export function Layout() {
           </p>
         ) : null}
         <main id="main-content" className="public-main">
-          <Outlet />
+          {routeContent}
         </main>
         <footer className="site-footer">
           <p>{t("app.footerPhase")}</p>
@@ -590,7 +602,7 @@ export function Layout() {
           </p>
         ) : null}
         <main id="main-content" className="main-content">
-          <Outlet />
+          {routeContent}
         </main>
         <footer className="site-footer">
           <p>{t("app.footerPhase")}</p>

@@ -6,7 +6,7 @@
 
 </div>
 
-**Status:** <mark class="revision">Accepted; implementation follows this document</mark>
+**Status:** <mark class="revision">Phase 1 implemented; vendor chunking and asset caching deferred</mark>
 **Scope:** The production JavaScript entry bundle, route chunks and the timing of page-module loading
 **Related:** `docs/product/ui-review-2026-11.md`, `frontend/src/app/routes.tsx`, `frontend/src/components/Layout.tsx`, `frontend/vite.config.ts`, `deploy/nginx.conf`
 
@@ -116,6 +116,25 @@ If Home is made lazy as well, the initial gzip falls to 157.8 kB, but `/` needs
 one extra request. That is not the chosen shape: the first screen and the
 sign-in form should not wait for a second round trip.
 
+### 4.3 Implemented result
+
+The implementation keeps Home, Login, the not-found page and the route error
+page eager. The actual production build is:
+
+| Metric | Baseline | Implemented | Change |
+|---|---:|---:|---:|
+| Initial JavaScript raw | 857.3 kB | 545.7 kB | −36% |
+| Initial JavaScript gzip | 236.3 kB | 159.9 kB | −32% |
+| Initial JavaScript brotli | 193.4 kB | 135.2 kB | −30% |
+
+The initial graph is the entry (385.5 kB raw / 116.4 kB gzip), the shared i18n
+chunk (151.3 kB raw / 40.1 kB gzip) and the JSX runtime (8.9 kB raw / 3.4 kB
+gzip). No initial chunk exceeds the 500 kB warning threshold.
+
+The largest route chunks remain Directory (46.3 kB raw / 9.6 kB gzip), Topics
+(25.8 kB / 6.1 kB gzip), Reference data (22.7 kB / 5.8 kB gzip) and MFA setup
+(22.5 kB / 7.8 kB gzip). `MarkdownText` and `MathMarkdownText` remain lazy.
+
 ## 5. Decision
 
 1. Keep the shell, Home, Login, the not-found page and the route error page
@@ -139,8 +158,9 @@ sign-in form should not wait for a second round trip.
   render the shell immediately and then the page content.
 - Run `make check`: frontend lint, types, tests, backend tests, OpenAPI drift and
   the production build.
-- Record the actual before-and-after numbers in this document and in the UI
-  review resolution record.
+- <mark class="revision">The actual before-and-after numbers are recorded in §4.3
+  and in the UI review resolution record. The production build passes without
+  the 500 kB chunk warning.</mark>
 
 ## 7. Deferred work
 

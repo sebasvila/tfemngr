@@ -1,4 +1,5 @@
-import { ApiRequestError, isApiProblem, readCookie } from "../../api/client";
+import { api } from "../../api/client";
+import { unwrap } from "../../api/request";
 
 export type RecordStatus = "ACTIVE" | "DISABLED";
 
@@ -16,67 +17,42 @@ export type ListParams = {
   offset: number;
 };
 
-function apiUrl(path: string): string {
-  if (typeof window === "undefined") {
-    return path;
-  }
-  return new URL(path, window.location.origin).toString();
-}
-
-function csrfHeaders(): HeadersInit {
-  const token = readCookie("tfemngr_csrf");
-  return token ? { "X-CSRF-Token": token } : {};
-}
-
-async function parseResponse<T>(response: Response): Promise<T> {
-  if (response.ok) {
-    return (await response.json()) as T;
-  }
-  let problem: unknown;
-  try {
-    problem = await response.json();
-  } catch {
-    problem = undefined;
-  }
-  throw new ApiRequestError(response.status, isApiProblem(problem) ? problem : undefined);
+/**
+ * The reference-data pages share one generic CRUD panel, so their endpoint
+ * strings are selected at runtime. Keep the cast at this boundary; the OpenAPI
+ * client still owns CSRF, response parsing and the problem payload.
+ */
+function resourcePath(endpoint: string): never {
+  return endpoint as never;
 }
 
 export async function fetchResourceList<T>(
   endpoint: string,
   params: ListParams,
 ): Promise<ListResponse<T>> {
-  const search = new URLSearchParams({
-    limit: String(params.limit),
-    offset: String(params.offset),
-  });
-  if (params.search) {
-    search.set("search", params.search);
-  }
-  if (params.status) {
-    search.set("status", params.status);
-  }
-  const response = await fetch(apiUrl(`${endpoint}?${search.toString()}`), {
-    credentials: "same-origin",
-    headers: { Accept: "application/json" },
-  });
-  return parseResponse<ListResponse<T>>(response);
+  return (await unwrap(
+    await api.GET(resourcePath(endpoint) as never, {
+      params: {
+        query: {
+          search: params.search || undefined,
+          status: params.status || undefined,
+          limit: params.limit,
+          offset: params.offset,
+        },
+      },
+    } as never),
+  )) as ListResponse<T>;
 }
 
 export async function createResource<T>(
   endpoint: string,
   body: Record<string, unknown>,
 ): Promise<T> {
-  const response = await fetch(apiUrl(endpoint), {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...csrfHeaders(),
-    },
-    body: JSON.stringify(body),
-  });
-  return parseResponse<T>(response);
+  return (await unwrap(
+    await api.POST(resourcePath(endpoint) as never, {
+      body: body as never,
+    } as never),
+  )) as T;
 }
 
 export async function updateResource<T>(
@@ -84,15 +60,10 @@ export async function updateResource<T>(
   id: string,
   body: Record<string, unknown>,
 ): Promise<T> {
-  const response = await fetch(apiUrl(`${endpoint}/${encodeURIComponent(id)}`), {
-    method: "PATCH",
-    credentials: "same-origin",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...csrfHeaders(),
-    },
-    body: JSON.stringify(body),
-  });
-  return parseResponse<T>(response);
+  const path = `${endpoint}/${encodeURIComponent(id)}` as never;
+  return (await unwrap(
+    await api.PATCH(path, {
+      body: body as never,
+    } as never),
+  )) as T;
 }

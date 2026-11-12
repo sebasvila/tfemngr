@@ -107,21 +107,27 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             try:
                 response = await call_next(request)
             except Exception:
+                duration_seconds = time.perf_counter() - started
                 access_logger.exception(
                     "request failed",
                     extra={
                         "method": request.method,
                         "route": request.url.path,
                         "status": 500,
-                        "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                        "duration_ms": round(duration_seconds * 1000, 2),
                         "client_ip": request.client.host if request.client else None,
                         "actor_user_id": request.state.actor_user_id,
                     },
                 )
-                registry.request_finished(method=request.method, status=500)
+                registry.request_finished(
+                    method=request.method,
+                    status=500,
+                    duration_seconds=duration_seconds,
+                )
                 raise
 
-            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            duration_seconds = time.perf_counter() - started
+            duration_ms = round(duration_seconds * 1000, 2)
             response.headers[REQUEST_ID_HEADER] = request_id
             access_logger.info(
                 "request completed",
@@ -135,7 +141,11 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
                     "actor_user_id": request.state.actor_user_id,
                 },
             )
-            registry.request_finished(method=request.method, status=response.status_code)
+            registry.request_finished(
+                method=request.method,
+                status=response.status_code,
+                duration_seconds=duration_seconds,
+            )
             return response
         finally:
             _request_id.reset(token)

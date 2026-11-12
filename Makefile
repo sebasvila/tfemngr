@@ -23,8 +23,10 @@ COMPOSE_HV := $(HV_ENV) docker compose -p $(HV_PROJECT) -f deploy/compose.yaml -
 RUFF_TARGETS := backend worker tests tools/openapi tools/e2e
 ARCHITECTURE_FORMAT ?= html
 ARCHITECTURE_OUTPUT_DIR ?= build
+COVERAGE := --cov=backend --cov=worker --cov-report=term-missing --cov-fail-under=80
+SCHEMA_CHECK_DB ?= /tmp/tfemngr-schema-check.db
 
-.PHONY: help install migrate seed bootstrap backend-run worker-run maintenance lint format typecheck test \
+.PHONY: help install migrate seed bootstrap backend-run worker-run maintenance lint format typecheck test schema-check \
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
 	frontend-typecheck frontend-test visual visual-install docker-build up down logs backup backup-verify e2e-smoke \
 	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
@@ -46,7 +48,8 @@ help:
 		'  lint                Run Python and frontend lint' \
 		'  format              Format Python code' \
 		'  typecheck           Run Python and frontend type checks' \
-		'  test                Run Python tests' \
+		'  test                Run Python tests with coverage' \
+		'  schema-check        Verify migrations match the SQLAlchemy metadata' \
 		'  openapi             Regenerate the OpenAPI document and typed SPA client' \
 		'  api-check           Verify generated API artifacts are current' \
 		'  check               Run all local checks' \
@@ -132,7 +135,12 @@ typecheck:
 	npm --prefix frontend run typecheck
 
 test:
-	$(PYTEST)
+	$(PYTEST) $(COVERAGE)
+
+schema-check:
+	rm -f $(SCHEMA_CHECK_DB)
+	TFEM_DATABASE_URL=sqlite:///$(SCHEMA_CHECK_DB) $(ALEMBIC) -c alembic.ini upgrade head
+	TFEM_DATABASE_URL=sqlite:///$(SCHEMA_CHECK_DB) $(ALEMBIC) -c alembic.ini check
 
 openapi:
 	$(VENV)/bin/python tools/openapi/build.py
@@ -142,7 +150,7 @@ api-check:
 	$(VENV)/bin/python tools/openapi/build.py --check
 	npm --prefix frontend run api:check
 
-check: lint typecheck test api-check frontend-test frontend-build
+check: lint typecheck test schema-check api-check frontend-test frontend-build
 
 frontend-install:
 	npm --prefix frontend ci

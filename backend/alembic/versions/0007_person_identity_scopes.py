@@ -281,8 +281,13 @@ def upgrade() -> None:
         batch_op.create_foreign_key(
             "fk_student_person_id", "person", ["person_id"], ["id"], ondelete="RESTRICT"
         )
-    with op.batch_alter_table("student") as batch_op:
-        batch_op.create_unique_constraint("uq_student_registrar_user_id", ["registrar_user_id"])
+    if op.get_bind().dialect.name == "sqlite":
+        # SQLite batch mode loses the constraint created in the rename batch.
+        with op.batch_alter_table("student") as batch_op:
+            batch_op.create_unique_constraint(
+                "uq_student_registrar_user_id",
+                ["registrar_user_id"],
+            )
     op.create_index("ix_student_person_id", "student", ["person_id"], unique=False)
 
     op.drop_index("ix_teacher_name", table_name="teacher")

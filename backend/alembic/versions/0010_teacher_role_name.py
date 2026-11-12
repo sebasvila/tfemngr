@@ -41,23 +41,44 @@ def _role_check(values: Sequence[str]) -> str:
     return f"role IN ({quoted})"
 
 
-def upgrade() -> None:
-    with op.batch_alter_table("auth_role_assignment", recreate="always") as batch:
-        batch.drop_constraint("ck_auth_role_assignment_role", type_="check")
-    op.execute("UPDATE auth_role_assignment SET role = 'TEACHER' WHERE role = 'PLAIN'")
-    with op.batch_alter_table("auth_role_assignment", recreate="always") as batch:
-        batch.create_check_constraint(
+def _sqlite() -> bool:
+    return op.get_bind().dialect.name == "sqlite"
+
+
+def _drop_role_check() -> None:
+    if _sqlite():
+        with op.batch_alter_table("auth_role_assignment", recreate="always") as batch:
+            batch.drop_constraint("ck_auth_role_assignment_role", type_="check")
+    else:
+        op.drop_constraint(
             "ck_auth_role_assignment_role",
-            _role_check(_NEW_ROLES),
+            "auth_role_assignment",
+            type_="check",
         )
+
+
+def _create_role_check(values: Sequence[str]) -> None:
+    if _sqlite():
+        with op.batch_alter_table("auth_role_assignment", recreate="always") as batch:
+            batch.create_check_constraint(
+                "ck_auth_role_assignment_role",
+                _role_check(values),
+            )
+    else:
+        op.create_check_constraint(
+            "ck_auth_role_assignment_role",
+            "auth_role_assignment",
+            _role_check(values),
+        )
+
+
+def upgrade() -> None:
+    _drop_role_check()
+    op.execute("UPDATE auth_role_assignment SET role = 'TEACHER' WHERE role = 'PLAIN'")
+    _create_role_check(_NEW_ROLES)
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("auth_role_assignment", recreate="always") as batch:
-        batch.drop_constraint("ck_auth_role_assignment_role", type_="check")
+    _drop_role_check()
     op.execute("UPDATE auth_role_assignment SET role = 'PLAIN' WHERE role = 'TEACHER'")
-    with op.batch_alter_table("auth_role_assignment", recreate="always") as batch:
-        batch.create_check_constraint(
-            "ck_auth_role_assignment_role",
-            _role_check(_OLD_ROLES),
-        )
+    _create_role_check(_OLD_ROLES)

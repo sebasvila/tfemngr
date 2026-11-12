@@ -23,7 +23,7 @@ def upgrade() -> None:
     op.create_table(
         "auth_mfa_policy",
         sa.Column("audience", sa.String(length=32), nullable=False),
-        sa.Column("required", sa.Boolean(), nullable=False, server_default=sa.text("0")),
+        sa.Column("required", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("version", sa.Integer(), nullable=False, server_default=sa.text("1")),
         sa.Column("updated_by_id", sa.String(length=36), nullable=True),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -39,7 +39,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO auth_mfa_policy (audience, required, version, updated_at) "
-            "VALUES ('CLERKS', 0, 1, :updated_at)"
+            "VALUES ('CLERKS', false, 1, :updated_at)"
         ).bindparams(updated_at=datetime.now(UTC))
     )
 
@@ -49,7 +49,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "UPDATE auth_user SET "
-            "mfa_enabled = 0, mfa_secret_encrypted = NULL, mfa_confirmed_at = NULL "
+            "mfa_enabled = false, mfa_secret_encrypted = NULL, mfa_confirmed_at = NULL "
             "WHERE id IN ("
             "  SELECT user_id FROM auth_role_assignment "
             "  GROUP BY user_id "

@@ -25,7 +25,7 @@ def upgrade() -> None:
             "mfa_required",
             sa.Boolean(),
             nullable=False,
-            server_default=sa.text("0"),
+            server_default=sa.false(),
         ),
     )
 
@@ -37,15 +37,15 @@ def upgrade() -> None:
         sa.text(
             """
             UPDATE auth_user
-            SET mfa_required = 1
-            WHERE mfa_enabled = 1
+            SET mfa_required = true
+            WHERE mfa_enabled = true
                OR id IN (
                     SELECT user_id
                     FROM auth_role_assignment
                     WHERE role IN ('SUPERUSER', 'CLERK_ADMIN')
                )
                OR (
-                    (SELECT required FROM auth_mfa_policy WHERE audience = 'CLERKS') = 1
+                    (SELECT required FROM auth_mfa_policy WHERE audience = 'CLERKS') = true
                     AND (
                         id IN (
                             SELECT u.id
@@ -74,7 +74,7 @@ def downgrade() -> None:
     op.create_table(
         "auth_mfa_policy",
         sa.Column("audience", sa.String(length=32), nullable=False),
-        sa.Column("required", sa.Boolean(), nullable=False, server_default=sa.text("0")),
+        sa.Column("required", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("version", sa.Integer(), nullable=False, server_default=sa.text("1")),
         sa.Column("updated_by_id", sa.String(length=36), nullable=True),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -90,7 +90,7 @@ def downgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO auth_mfa_policy (audience, required, version, updated_at) "
-            "VALUES ('CLERKS', 0, 1, CURRENT_TIMESTAMP)"
+            "VALUES ('CLERKS', false, 1, CURRENT_TIMESTAMP)"
         )
     )
     op.drop_column("auth_user", "mfa_required")

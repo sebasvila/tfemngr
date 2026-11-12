@@ -153,6 +153,17 @@ Rules:
 
 <div class="revision">
 
+## PostgreSQL portability checks
+
+- Alembic revision ids may exceed 32 characters. The migration runner widens `alembic_version.version_num` to `VARCHAR(64)` for PostgreSQL before applying migrations.
+- Boolean columns and literal updates must use `true`/`false`, not `1`/`0`, so the same migration runs on SQLite and PostgreSQL.
+- SQLite-only `batch_alter_table(..., recreate="always")` workarounds are guarded by dialect and replaced with direct DDL on PostgreSQL. Avoid recreating a table that has dependent foreign keys on PostgreSQL.
+- CI uses PostgreSQL 16 for migrations, `alembic check`, and an authenticated API smoke test. `alembic check` also runs against SQLite in the fast lane.
+
+</div>
+
+<div class="revision">
+
 ## Account locale persistence
 
 - `0005_user_locale` adds `auth_user.locale` as a non-null string with default `ca` and a check constraint limiting values to `ca` and `en`. Existing accounts receive Catalan, matching the documented default.

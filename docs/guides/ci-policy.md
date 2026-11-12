@@ -23,9 +23,11 @@ The policy separates:
 Runs on every code push and pull request:
 
 - backend lint, type formatting, type check, tests, OpenAPI drift, dependency audit;
+- <mark class="revision">backend tests enforce a minimum 80% line-coverage threshold and run `alembic check` against a migrated SQLite database;</mark>
+- <mark class="revision">a PostgreSQL 16 matrix job runs migrations, `alembic check`, and the authenticated API smoke test;</mark>
 - frontend generated-client drift, lint, type check, tests, production build, dependency audit.
 
-Target: finish in about three minutes. The backend and frontend jobs run in parallel.
+Target: <mark class="revision">finish in about four to five minutes; backend, PostgreSQL and frontend jobs run in parallel.</mark>
 
 ### Integration lane
 
@@ -59,6 +61,8 @@ Future CI changes must preserve these rules:
 ## 4. Local verification
 
 - Run `make check` before pushing code. It is still the full local gate for lint, type check, tests, generated contracts, and the production frontend build.
+- <mark class="revision">`make test` runs the backend suite with the same 80% coverage gate as CI. `make schema-check` migrates a temporary database and verifies that migrations match the SQLAlchemy metadata.</mark>
+- <mark class="revision">The PostgreSQL smoke test is skipped unless `TFEM_TEST_POSTGRES_URL` points at a disposable PostgreSQL database. CI provides that database; local runs normally use SQLite.</mark>
 - <mark class="revision">Run `make visual-install` once and `make visual` when a change affects layout, drawers, tabs or feedback. It runs Playwright/Chromium at 390 and 1440 px and writes screenshots to `artifacts/visual/`; it is not part of the fast `make check` lane.</mark>
 - Do not run the Compose stack before every push. Use `make up` when the running environment needs the change.
 - Use `gh run watch --exit-status` only when a result is needed immediately. Otherwise rely on GitHub notifications for the integration lane.

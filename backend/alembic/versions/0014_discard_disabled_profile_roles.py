@@ -123,8 +123,8 @@ def upgrade() -> None:
         sa.text(
             """
             UPDATE auth_user
-            SET mfa_enabled = 0,
-                mfa_required = 0,
+            SET mfa_enabled = false,
+                mfa_required = false,
                 mfa_secret_encrypted = NULL,
                 mfa_confirmed_at = NULL,
                 failed_login_count = 0,

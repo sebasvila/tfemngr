@@ -18,11 +18,26 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
+def _sqlite() -> bool:
+    return op.get_bind().dialect.name == "sqlite"
+
+
 def upgrade() -> None:
-    with op.batch_alter_table("topic_request", recreate="always") as batch_op:
-        batch_op.add_column(sa.Column("closed_reason", sa.String(length=40), nullable=True))
-        batch_op.create_check_constraint(
+    if _sqlite():
+        with op.batch_alter_table("topic_request", recreate="always") as batch_op:
+            batch_op.add_column(sa.Column("closed_reason", sa.String(length=40), nullable=True))
+            batch_op.create_check_constraint(
+                "ck_topic_request_closed_reason",
+                "closed_reason IS NULL OR closed_reason IN ('TOPIC_ASSIGNED_OTHER')",
+            )
+    else:
+        op.add_column(
+            "topic_request",
+            sa.Column("closed_reason", sa.String(length=40), nullable=True),
+        )
+        op.create_check_constraint(
             "ck_topic_request_closed_reason",
+            "topic_request",
             "closed_reason IS NULL OR closed_reason IN ('TOPIC_ASSIGNED_OTHER')",
         )
     op.execute(
@@ -36,6 +51,14 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("topic_request", recreate="always") as batch_op:
-        batch_op.drop_constraint("ck_topic_request_closed_reason", type_="check")
-        batch_op.drop_column("closed_reason")
+    if _sqlite():
+        with op.batch_alter_table("topic_request", recreate="always") as batch_op:
+            batch_op.drop_constraint("ck_topic_request_closed_reason", type_="check")
+            batch_op.drop_column("closed_reason")
+    else:
+        op.drop_constraint(
+            "ck_topic_request_closed_reason",
+            "topic_request",
+            type_="check",
+        )
+        op.drop_column("topic_request", "closed_reason")

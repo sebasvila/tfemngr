@@ -241,7 +241,8 @@ make down
 ```bash
 make lint          # Python and frontend lint
 make typecheck     # mypy and TypeScript
-make test          # backend tests, including migrations, rollback, and concurrency
+make test          # backend tests with coverage, migrations, rollback, and concurrency
+make schema-check  # verify migrations match the SQLAlchemy metadata
 make api-check     # OpenAPI and generated-client freshness
 make frontend-test # frontend component tests
 make frontend-build

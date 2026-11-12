@@ -37,6 +37,7 @@ def login(client: TestClient, email: str) -> None:
 
 
 def test_metrics_expose_database_outbox_disk_and_heartbeats(client: TestClient) -> None:
+    assert client.get("/health/live").status_code == 200
     response = client.get("/metrics")
 
     assert response.status_code == 200
@@ -52,6 +53,10 @@ def test_metrics_expose_database_outbox_disk_and_heartbeats(client: TestClient) 
     assert "tfemngr_worker_heartbeat_age_seconds" in body
     assert "tfemngr_backup_heartbeat_age_seconds" in body
     assert "tfemngr_http_requests_total" in body
+    assert (
+        'tfemngr_http_request_duration_seconds_bucket{method="GET",status="200",le="0.005"}' in body
+    )
+    assert 'tfemngr_http_request_duration_seconds_count{method="GET",status="200"}' in body
 
 
 def test_metrics_expose_worker_task_durations(

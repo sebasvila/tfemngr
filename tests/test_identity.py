@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
+from threading import Event, Thread
 from typing import cast
 
 import pyotp
@@ -13,7 +15,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 
 from backend.config import Settings
 from backend.main import create_app
@@ -931,6 +933,39 @@ def test_fresh_authenticated_read_does_not_open_a_write_session(
         response = client.get("/api/v1/auth/session")
         assert response.status_code == 200
         assert writes == []
+
+
+def test_authenticated_read_does_not_wait_for_an_active_writer(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    create_active_user(database, email="writer-lock@example.com", password=CLERK_PASSWORD)
+    with TestClient(app) as client:
+        login(client, "writer-lock@example.com", CLERK_PASSWORD)
+        locked = Event()
+        release = Event()
+
+        def hold_write_lock() -> None:
+            with database.write_session() as session:
+                session.execute(
+                    text("UPDATE auth_user SET failed_login_count = failed_login_count WHERE 1 = 0")
+                )
+                locked.set()
+                release.wait(10)
+
+        writer = Thread(target=hold_write_lock, daemon=True)
+        writer.start()
+        assert locked.wait(5)
+        started = time.monotonic()
+        try:
+            response = client.get("/api/v1/auth/session")
+        finally:
+            release.set()
+            writer.join(timeout=5)
+        elapsed = time.monotonic() - started
+
+    assert response.status_code == 200
+    assert elapsed < 3
 
 
 def test_stale_authenticated_read_touches_the_session_once(

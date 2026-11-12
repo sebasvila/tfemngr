@@ -210,6 +210,18 @@ run.
 cleanup path. This is a policy enforcement fix, not an API shape
 change.
 
+### Implementation record — item 5
+
+Implemented on 12 Nov 2026 in commit `2d33f98`:
+
+- Extracted `is_access_expired` and `disable_expired_user` from the worker hook so the same policy path can run inside authentication transactions.
+- Login now rejects an expired account with the generic `AUTHENTICATION_FAILED` response, disables it with reason `TFE_ENDED`, revokes its sessions and records the existing `user.access_expired` audit event.
+- Existing-session authentication now checks `access_expires_at`; an expired account gets `401 NOT_AUTHENTICATED`, a short best-effort disable transaction, and all sessions are revoked.
+- The worker’s bulk expiry pass now delegates to `disable_expired_user`, keeping the two enforcement points consistent.
+- Added tests for expired-access login and existing-session revocation.
+
+Verification: `pytest` passes with 150 backend tests; `ruff`, `mypy` and `make check` pass. `make check` also reports 220 frontend tests across 42 files.
+
 ## 6. Client IP auditing does not trust the proxy correctly — P2
 
 Nginx sets `X-Real-IP` and `X-Forwarded-For`

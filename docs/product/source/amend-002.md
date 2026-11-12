@@ -238,6 +238,18 @@ or a small proxy-header middleware, and add a test that verifies the
 recorded client IP behind the nginx topology. Keep the direct API port
 private.
 
+### Implementation record — item 6
+
+Implemented on 12 Nov 2026 in commit `0e19edd`:
+
+- Added `FORWARDED_ALLOW_IPS: "*"` to the Compose API service only. The API has no published host port; nginx remains the only published entry point.
+- Nginx now overwrites `X-Forwarded-For` with `$remote_addr` instead of appending a client-supplied forwarded chain. This keeps the single-proxy trust boundary explicit and prevents spoofing through a forged header.
+- Access and failure log records now include `client_ip`.
+- Added a Uvicorn proxy-header middleware test, configuration assertions for the Compose/nginx pair, an access-log correlation assertion, and a delivery-smoke check that a forged `X-Forwarded-For` does not replace the real client IP.
+- `docker compose config` validates the merged API environment.
+
+Verification: `pytest` passes with 151 backend tests; `ruff`, `mypy`, `make check` and `docker compose config` pass. `make check` also reports 220 frontend tests across 42 files.
+
 ## 7. Retention and backup hardening — P2
 
 The following tables grow without a cleanup policy:

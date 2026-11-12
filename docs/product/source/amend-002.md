@@ -182,6 +182,18 @@ succeeds but the process dies before `_complete` records
 provider idempotency key based on the outbox event ID would reduce
 duplicate delivery risk.
 
+### Implementation record — item 4
+
+Implemented on 12 Nov 2026 in commit `06ecd7d`:
+
+- Each maintenance task now runs independently. A failure records the task metric, logs the exception and returns without stopping the second maintenance task or the outbox batch.
+- `process_once` always reaches `OutboxDispatcher.process_batch` after a maintenance failure.
+- `EmailMessage` now carries an optional `message_id`. The dispatcher sets it to `<outbox-event-id@sender-domain>` and reuses it across retry attempts, giving the provider a stable identifier and reducing the risk of a duplicate send after a crash between SMTP delivery and completion.
+- `MemoryEmailPort` now retains attempted messages separately from successfully sent messages so retry behaviour can be asserted.
+- Added coverage for maintenance isolation and stable retry message IDs.
+
+Verification: `pytest` passes with 148 backend tests; `ruff`, `mypy` and `make check` pass. `make check` also reports 220 frontend tests across 42 files.
+
 ## 5. Access expiry is enforced only by the worker — P1
 
 Login checks `user.status` and active profiles

@@ -17,6 +17,7 @@ from backend.api.deps import (
     set_session_cookies,
 )
 from backend.config import Settings
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.schemas import (
     ActivateAccountRequest,
     LocaleUpdateRequest,
@@ -28,12 +29,7 @@ from backend.modules.identity.schemas import (
     ResetPasswordRequest,
     SessionState,
 )
-from backend.modules.identity.service import (
-    Actor,
-    AuthService,
-    RequestContext,
-    session_state,
-)
+from backend.modules.identity.service import AuthService, session_state
 
 router = APIRouter(
     prefix="/auth",

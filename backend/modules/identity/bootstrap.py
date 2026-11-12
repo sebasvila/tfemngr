@@ -8,11 +8,12 @@ from sqlalchemy import select
 from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.identity import repository
+from backend.modules.identity.context import RequestContext
 from backend.modules.identity.models import RoleAssignment, User, UserStatus
 from backend.modules.identity.passwords import hash_password, validate_password
 from backend.modules.identity.roles import Role
 from backend.modules.identity.schemas import UserRead
-from backend.modules.identity.service import RequestContext, user_read
+from backend.modules.identity.service import user_read
 from backend.modules.people.models import Person, Staff
 from backend.platform.db import Database
 from backend.shared.domain import RecordStatus

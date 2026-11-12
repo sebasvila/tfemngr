@@ -35,6 +35,7 @@ from backend.modules.directory.schemas import (
     TemporaryPasswordResponse,
 )
 from backend.modules.identity import repository as identity_repository
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.models import TokenPurpose, User, UserStatus
 from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.provisioning import (
@@ -55,25 +56,27 @@ from backend.modules.identity.roles import (
     mfa_required_for_roles,
 )
 from backend.modules.identity.schemas import RoleGrant
-from backend.modules.identity.service import Actor, RequestContext, clear_mfa_if_ineligible
+from backend.modules.identity.service import clear_mfa_if_ineligible
 from backend.modules.people import repository as people_repository
 from backend.modules.people.models import ExternalPerson, Person, Staff, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.platform.db import Database
-from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
+from backend.platform.errors import ErrorCode, ProblemException
+from backend.platform.problems import (
+    conflict as _conflict,
+)
+from backend.platform.problems import (
+    forbidden as _forbidden,
+)
+from backend.platform.problems import (
+    validation,
+)
 from backend.shared.domain import RecordStatus
 from backend.shared.time import utc_now
 
-_ERROR_STATUS = 403
 _FIRST_LOGIN_PENDING = AccountAccessState.FIRST_LOGIN_PENDING
 _DISABLED = AccountAccessState.DISABLED
 _PASSWORD_CHANGE_REQUIRED = AccountAccessState.PASSWORD_CHANGE_REQUIRED
-
-
-def _forbidden(
-    detail: str = "You do not have permission to perform this action.",
-) -> ProblemException:
-    return ProblemException(status_code=_ERROR_STATUS, code=ErrorCode.NOT_AUTHORIZED, detail=detail)
 
 
 def _not_found() -> ProblemException:
@@ -84,16 +87,11 @@ def _not_found() -> ProblemException:
     )
 
 
-def _conflict(detail: str) -> ProblemException:
-    return ProblemException(status_code=409, code=ErrorCode.CONFLICT, detail=detail)
-
-
 def _validation(field: str, message: str) -> ProblemException:
-    return ProblemException(
-        status_code=422,
-        code=ErrorCode.VALIDATION_ERROR,
+    return validation(
+        field,
+        message,
         detail="One or more directory fields are invalid.",
-        errors=[ProblemFieldError(field=field, message=message)],
     )
 
 

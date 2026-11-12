@@ -16,6 +16,7 @@ from backend.modules.identity import repository
 from backend.modules.identity.models import (
     AuthToken,
     RoleAssignment,
+    RoleAssignmentScope,
     TokenPurpose,
     User,
     UserLocale,
@@ -24,6 +25,7 @@ from backend.modules.identity.models import (
 from backend.modules.identity.roles import ROLE_PROFILE_TYPE, Role
 from backend.modules.identity.tokens import new_token, token_digest
 from backend.modules.notifications.contracts import EmailLocale
+from backend.modules.notifications.service import enqueue_email_in_transaction
 from backend.modules.notifications.templates import (
     PASSWORD_RESET_TEMPLATE_KEY,
     PASSWORD_RESET_TEMPLATE_VERSION,
@@ -86,8 +88,6 @@ def ensure_roles(
         session.add(assignment)
         session.flush()
         for degree_id in sorted(scopes):
-            from backend.modules.identity.models import RoleAssignmentScope
-
             session.add(
                 RoleAssignmentScope(
                     assignment_id=assignment.id,
@@ -131,10 +131,6 @@ def issue_password_reset_token(
     if user.locale in {item.value for item in EmailLocale}:
         locale = EmailLocale(user.locale)
     reset_url = f"{settings.public_base_url.rstrip('/')}/reset-password?token={raw_token}"
-    # Local import avoids a module cycle: notifications.service imports the
-    # identity Actor and RequestContext.
-    from backend.modules.notifications.service import enqueue_email_in_transaction
-
     enqueue_email_in_transaction(
         session,
         recipient=user.email,

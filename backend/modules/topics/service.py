@@ -9,8 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
-from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.notifications.templates import (
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
     CONFIDENTIALITY_APPROVED_TEMPLATE,
@@ -64,7 +64,21 @@ from backend.modules.topics.schemas import (
     TopicUpdate,
 )
 from backend.platform.db import Database
-from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
+from backend.platform.problems import (
+    conflict as _conflict,
+)
+from backend.platform.problems import (
+    forbidden as _forbidden,
+)
+from backend.platform.problems import (
+    not_found as _not_found,
+)
+from backend.platform.problems import (
+    stale as _stale,
+)
+from backend.platform.problems import (
+    validation as _validation,
+)
 from backend.shared.domain import (
     ConfidentialityReason,
     ConfidentialityStatus,
@@ -77,39 +91,6 @@ from backend.shared.domain import (
     ThesisTopicStatus,
 )
 from backend.shared.time import utc_now
-
-
-def _forbidden(detail: str) -> ProblemException:
-    return ProblemException(
-        status_code=403,
-        code=ErrorCode.NOT_AUTHORIZED,
-        detail=detail,
-    )
-
-
-def _not_found(detail: str) -> ProblemException:
-    return ProblemException(status_code=404, code=ErrorCode.NOT_FOUND, detail=detail)
-
-
-def _conflict(detail: str) -> ProblemException:
-    return ProblemException(status_code=409, code=ErrorCode.CONFLICT, detail=detail)
-
-
-def _stale() -> ProblemException:
-    return ProblemException(
-        status_code=409,
-        code=ErrorCode.STALE_VERSION,
-        detail="This record changed since it was loaded. Refresh and try again.",
-    )
-
-
-def _validation(field: str, message: str) -> ProblemException:
-    return ProblemException(
-        status_code=422,
-        code=ErrorCode.VALIDATION_ERROR,
-        detail=message,
-        errors=[ProblemFieldError(field=field, message=message)],
-    )
 
 
 def _clean(value: str, field: str, *, max_length: int) -> str:

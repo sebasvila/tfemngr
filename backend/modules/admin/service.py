@@ -15,8 +15,8 @@ from backend.modules.admin.schemas import (
     TopicInactivitySettingUpdate,
 )
 from backend.modules.audit.service import record_audit
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
-from backend.modules.identity.service import Actor, RequestContext
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException
 from backend.shared.time import utc_now

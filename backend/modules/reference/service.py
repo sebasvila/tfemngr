@@ -9,8 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
-from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.reference import repository
 from backend.modules.reference.models import (
     AcademicYear,
@@ -40,41 +40,31 @@ from backend.modules.reference.schemas import (
 )
 from backend.modules.topics.disable import apply_degree_disable
 from backend.platform.db import Database
-from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
+from backend.platform.errors import ProblemException
+from backend.platform.problems import (
+    conflict as _conflict,
+)
+from backend.platform.problems import (
+    forbidden as _forbidden,
+)
+from backend.platform.problems import (
+    not_found as _not_found,
+)
+from backend.platform.problems import (
+    stale as _stale,
+)
+from backend.platform.problems import (
+    validation,
+)
 from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
 from backend.shared.time import as_utc, utc_now
 
 
-def _conflict(detail: str) -> ProblemException:
-    return ProblemException(status_code=409, code=ErrorCode.CONFLICT, detail=detail)
-
-
-def _not_found(detail: str) -> ProblemException:
-    return ProblemException(status_code=404, code=ErrorCode.NOT_FOUND, detail=detail)
-
-
-def _stale() -> ProblemException:
-    return ProblemException(
-        status_code=409,
-        code=ErrorCode.STALE_VERSION,
-        detail="This record changed since it was loaded. Refresh and try again.",
-    )
-
-
 def _validation(field: str, message: str) -> ProblemException:
-    return ProblemException(
-        status_code=422,
-        code=ErrorCode.VALIDATION_ERROR,
+    return validation(
+        field,
+        message,
         detail="One or more reference-data fields are invalid.",
-        errors=[ProblemFieldError(field=field, message=message)],
-    )
-
-
-def _forbidden() -> ProblemException:
-    return ProblemException(
-        status_code=403,
-        code=ErrorCode.NOT_AUTHORIZED,
-        detail="You do not have permission to perform this action.",
     )
 
 

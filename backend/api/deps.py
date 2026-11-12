@@ -9,15 +9,11 @@ from sqlalchemy.orm import Session
 from backend.config import Settings
 from backend.modules.admin.service import AdminSettingsService
 from backend.modules.directory.service import DirectoryService
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission, Role
-from backend.modules.identity.service import (
-    Actor,
-    AuthService,
-    IssuedSession,
-    RequestContext,
-    UserAdminService,
-)
+from backend.modules.identity.service import AuthService, IssuedSession
 from backend.modules.identity.tokens import tokens_equal
+from backend.modules.identity.user_admin import UserAdminService
 from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService

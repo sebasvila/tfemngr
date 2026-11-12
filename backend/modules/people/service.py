@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session
 from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.identity import repository as identity_repository
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.provisioning import provision_person_account
 from backend.modules.identity.roles import Permission, Role
-from backend.modules.identity.service import Actor, RequestContext, clear_mfa_if_ineligible
+from backend.modules.identity.service import clear_mfa_if_ineligible
 from backend.modules.people import repository
 from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
 from backend.modules.people.schemas import (
@@ -28,41 +29,31 @@ from backend.modules.people.schemas import (
 )
 from backend.modules.reference import repository as reference_repository
 from backend.platform.db import Database
-from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
+from backend.platform.errors import ProblemException
+from backend.platform.problems import (
+    conflict as _conflict,
+)
+from backend.platform.problems import (
+    forbidden as _forbidden,
+)
+from backend.platform.problems import (
+    not_found as _not_found,
+)
+from backend.platform.problems import (
+    stale as _stale,
+)
+from backend.platform.problems import (
+    validation,
+)
 from backend.shared.domain import RecordStatus
 from backend.shared.time import utc_now
 
 
-def _conflict(detail: str) -> ProblemException:
-    return ProblemException(status_code=409, code=ErrorCode.CONFLICT, detail=detail)
-
-
-def _not_found(detail: str) -> ProblemException:
-    return ProblemException(status_code=404, code=ErrorCode.NOT_FOUND, detail=detail)
-
-
-def _stale() -> ProblemException:
-    return ProblemException(
-        status_code=409,
-        code=ErrorCode.STALE_VERSION,
-        detail="This record changed since it was loaded. Refresh and try again.",
-    )
-
-
 def _validation(field: str, message: str) -> ProblemException:
-    return ProblemException(
-        status_code=422,
-        code=ErrorCode.VALIDATION_ERROR,
+    return validation(
+        field,
+        message,
         detail="One or more people fields are invalid.",
-        errors=[ProblemFieldError(field=field, message=message)],
-    )
-
-
-def _forbidden() -> ProblemException:
-    return ProblemException(
-        status_code=403,
-        code=ErrorCode.NOT_AUTHORIZED,
-        detail="You do not have permission to perform this action.",
     )
 
 

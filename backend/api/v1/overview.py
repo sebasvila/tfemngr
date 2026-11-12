@@ -12,8 +12,8 @@ from backend.api.deps import (
     no_store,
     require_permission,
 )
+from backend.modules.identity.context import Actor
 from backend.modules.identity.roles import Permission
-from backend.modules.identity.service import Actor
 from backend.modules.theses.schemas import ThesisOverviewList, ThesisProgressScope
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.schemas import TopicOverviewList

@@ -13,6 +13,7 @@ from backend.api.deps import (
     require_permission,
     require_permission_mutation,
 )
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.models import TokenPurpose, UserStatus
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.schemas import (
@@ -25,7 +26,7 @@ from backend.modules.identity.schemas import (
     UserRead,
     UserUpdateRequest,
 )
-from backend.modules.identity.service import Actor, RequestContext, UserAdminService
+from backend.modules.identity.user_admin import UserAdminService
 
 router = APIRouter(
     prefix="/admin",

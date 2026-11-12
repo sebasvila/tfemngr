@@ -30,8 +30,8 @@ from backend.modules.directory.schemas import (
     TemporaryPasswordResponse,
 )
 from backend.modules.directory.service import DirectoryService
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
-from backend.modules.identity.service import Actor, RequestContext
 
 router = APIRouter(
     prefix="/admin/people",

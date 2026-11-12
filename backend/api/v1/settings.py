@@ -21,8 +21,8 @@ from backend.modules.admin.schemas import (
     TopicInactivitySettingUpdate,
 )
 from backend.modules.admin.service import AdminSettingsService
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
-from backend.modules.identity.service import Actor, RequestContext
 
 router = APIRouter(
     prefix="/admin/settings",

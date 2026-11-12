@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend.modules.people.models import ExternalPerson, Student, Teacher
+from backend.modules.people.models import Student, Teacher
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.theses.models import (
     Thesis,
@@ -423,28 +423,6 @@ def agreements_for_theses(
 
 def degree_by_id(session: Session, degree_id: str) -> Degree | None:
     return session.get(Degree, degree_id)
-
-
-def topic_degrees(session: Session, topic_id: str) -> list[Degree]:
-    from backend.modules.topics.repository import topic_degrees as _topic_degrees
-
-    return _topic_degrees(session, topic_id)
-
-
-def topic_external_advisor(session: Session, topic_id: str) -> ExternalPerson | None:
-    from backend.modules.topics.repository import external_advisor_for_topic
-
-    return external_advisor_for_topic(session, topic_id)
-
-
-def topic_coadvisor(
-    session: Session,
-    topic_id: str,
-) -> tuple[Teacher | ExternalPerson | None]:
-    from backend.modules.topics.repository import coadvisor_for_topic
-
-    _, person = coadvisor_for_topic(session, topic_id)
-    return (person,)
 
 
 def student_name(session: Session, student_id: str) -> str:

@@ -20,7 +20,8 @@ from backend.config import Settings
 from backend.config import settings as base_settings
 from backend.modules.admin.service import AdminSettingsService
 from backend.modules.directory.service import DirectoryService
-from backend.modules.identity.service import AuthService, UserAdminService
+from backend.modules.identity.service import AuthService
+from backend.modules.identity.user_admin import UserAdminService
 from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService

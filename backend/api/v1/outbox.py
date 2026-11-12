@@ -13,8 +13,8 @@ from backend.api.deps import (
     require_permission,
     require_permission_mutation,
 )
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
-from backend.modules.identity.service import Actor, RequestContext
 from backend.modules.notifications.models import OutboxStatus
 from backend.modules.notifications.schemas import (
     OutboxEventDetail,

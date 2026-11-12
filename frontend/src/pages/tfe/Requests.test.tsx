@@ -86,7 +86,6 @@ describe("TFE request workflows", () => {
     ]);
     renderTfe("/requests");
 
-    fireEvent.click(await screen.findByLabelText("More actions for Reliable systems"));
     fireEvent.click(await screen.findByRole("button", { name: "Withdraw request" }));
     let confirm = await screen.findByRole("alertdialog", { name: "Withdraw your request?" });
     expect(
@@ -98,7 +97,6 @@ describe("TFE request workflows", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(withdrawn).toBe(0);
 
-    fireEvent.click(screen.getByLabelText("More actions for Reliable systems"));
     fireEvent.click(screen.getByRole("button", { name: "Withdraw request" }));
     confirm = await screen.findByRole("alertdialog", { name: "Withdraw your request?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "Withdraw request" }));
@@ -188,7 +186,6 @@ describe("TFE request workflows", () => {
     ]);
     renderTfe("/requests");
 
-    fireEvent.click(await screen.findByLabelText("More actions for Cesc Student"));
     fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
     const confirm = await screen.findByRole("alertdialog", {
       name: "Reject Cesc Student’s request?",

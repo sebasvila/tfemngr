@@ -402,6 +402,7 @@ describe("Identity screens", () => {
       expect(screen.queryByRole("dialog", { name: "Temporary password" })).not.toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByLabelText("More actions for Administrator"));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const editDialog = await screen.findByRole("dialog", { name: "Edit Administrator" });
     fireEvent.click(within(editDialog).getByRole("tab", { name: "Profiles" }));
@@ -535,6 +536,7 @@ describe("Identity screens", () => {
 
     renderRoute("/admin/people");
     expect(await screen.findByText("Staff Admin")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("More actions for Staff Admin"));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const editDialog = await screen.findByRole("dialog", { name: "Edit Staff Admin" });
     fireEvent.click(within(editDialog).getByRole("tab", { name: "Profiles" }));

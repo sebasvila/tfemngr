@@ -2,6 +2,11 @@ import type { Role, UserRead } from "../../auth/session";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import {
+  RowActions,
+  type RowAction,
+  type RowActionNote,
+} from "../../components/RowActions";
 import { ROLE_LABEL_KEYS } from "../../i18n/roles";
 import {
   OPTIONAL_ROLES,
@@ -95,6 +100,137 @@ function DirectoryRow({
   const editable =
     canManage && person.access_visible && (!person.account || manageable);
   const optionalRoles = roles.filter((role) => OPTIONAL_ROLES.has(role));
+  const rowActions: RowAction[] = [];
+  const rowNotes: RowActionNote[] = [];
+
+  if (editable) {
+    rowActions.push({
+      key: "edit",
+      node: (
+        <button
+          type="button"
+          className="button button-small button-secondary"
+          onClick={() => onEdit(person)}
+        >
+          {t("common.edit")}
+        </button>
+      ),
+    });
+  }
+
+  if (account && person.access_visible && manageable) {
+    if (account.state !== "ACTIVE" && account.state !== "DISABLED") {
+      rowActions.push({
+        key: "send-login",
+        node: (
+          <button
+            type="button"
+            className="button button-small button-secondary"
+            onClick={() => onSendFirstLogin(person)}
+            disabled={busy}
+          >
+            {t("directory.sendLogin")}
+          </button>
+        ),
+      });
+    }
+    if (account.state === "DISABLED") {
+      if (hasActiveInternalProfile(person)) {
+        rowActions.push({
+          key: "enable-access",
+          node: (
+            <button
+              type="button"
+              className="button button-small button-secondary"
+              onClick={() => onSetAccessEnabled(person, true)}
+              disabled={busy}
+            >
+              {t("directory.enableAccess")}
+            </button>
+          ),
+        });
+      } else {
+        rowNotes.push({
+          key: "enable-access-blocked",
+          node: (
+            <span className="row-menu-note">
+              {t("directory.enableAccessBlockedNoActiveProfile")}
+            </span>
+          ),
+        });
+      }
+    } else if (account.is_last_active_superuser) {
+      rowNotes.push({
+        key: "last-superuser",
+        node: (
+          <span className="row-menu-note">
+            {t("directory.lastSuperuserCannotDisable")}
+          </span>
+        ),
+      });
+    } else {
+      rowActions.push({
+        key: "disable-access",
+        node: (
+          <button
+            type="button"
+            className="button button-small button-danger"
+            onClick={() => onDisableAccess(person)}
+            disabled={busy}
+          >
+            {t("directory.disableAccess")}
+          </button>
+        ),
+      });
+    }
+    if (superuser && mfaEligible && !mfaMandatory) {
+      rowActions.push({
+        key: "mfa-requirement",
+        node: (
+          <button
+            type="button"
+            className={`button button-small ${mfaActive ? "button-danger" : "button-secondary"}`}
+            onClick={() => onSetMfaRequirement(person, !mfaActive)}
+            disabled={busy}
+          >
+            {mfaActive
+              ? t("directory.disableMfa")
+              : t("directory.requireMfa")}
+          </button>
+        ),
+      });
+    }
+    if (superuser && account.mfa_enabled) {
+      rowActions.push({
+        key: "reset-mfa",
+        node: (
+          <button
+            type="button"
+            className="button button-small button-secondary"
+            onClick={() => onAccountAction({ kind: "resetMfa", person })}
+            disabled={busy}
+          >
+            {t("adminUsers.resetMfa")}
+          </button>
+        ),
+      });
+    }
+    if (superuser) {
+      rowActions.push({
+        key: "temporary-password",
+        node: (
+          <button
+            type="button"
+            className="button button-small button-secondary"
+            onClick={() => onAccountAction({ kind: "tempPassword", person })}
+            disabled={busy}
+          >
+            {t("directory.tempPassword")}
+          </button>
+        ),
+      });
+    }
+  }
 
   return (
     <tr className="admin-user-row">
@@ -177,110 +313,17 @@ function DirectoryRow({
           : t("adminUsers.never")}
       </td>
       <td data-label={t("directory.actionsHeader")}>
-        <div className="row-actions">
-          {editable ? (
-            <button
-              type="button"
-              className="button button-small button-secondary"
-              onClick={() => onEdit(person)}
-            >
-              {t("common.edit")}
-            </button>
-          ) : null}
-          {account && person.access_visible && manageable ? (
-            <details className="row-menu">
-              <summary
-                aria-label={t("directory.moreActionsFor", {
-                  name: person.display_name,
-                })}
-              >
-                ···
-              </summary>
-              <div className="row-menu-panel">
-                {account.state !== "ACTIVE" && account.state !== "DISABLED" ? (
-                  <button
-                    type="button"
-                    className="button button-small button-secondary"
-                    onClick={() => onSendFirstLogin(person)}
-                    disabled={busy}
-                  >
-                    {t("directory.sendLogin")}
-                  </button>
-                ) : null}
-                {account.state === "DISABLED" ? (
-                  hasActiveInternalProfile(person) ? (
-                    <button
-                      type="button"
-                      className="button button-small button-secondary"
-                      onClick={() => onSetAccessEnabled(person, true)}
-                      disabled={busy}
-                    >
-                      {t("directory.enableAccess")}
-                    </button>
-                  ) : (
-                    <span className="row-menu-note">
-                      {t("directory.enableAccessBlockedNoActiveProfile")}
-                    </span>
-                  )
-                ) : account.is_last_active_superuser ? (
-                  <span className="row-menu-note">
-                    {t("directory.lastSuperuserCannotDisable")}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="button button-small button-danger"
-                    onClick={() => onDisableAccess(person)}
-                    disabled={busy}
-                  >
-                    {t("directory.disableAccess")}
-                  </button>
-                )}
-                {superuser && mfaEligible && !mfaMandatory ? (
-                  <button
-                    type="button"
-                    className={`button button-small ${mfaActive ? "button-danger" : "button-secondary"}`}
-                    onClick={() => onSetMfaRequirement(person, !mfaActive)}
-                    disabled={busy}
-                  >
-                    {mfaActive
-                      ? t("directory.disableMfa")
-                      : t("directory.requireMfa")}
-                  </button>
-                ) : null}
-                {superuser && account.mfa_enabled ? (
-                  <button
-                    type="button"
-                    className="button button-small button-secondary"
-                    onClick={() =>
-                      onAccountAction({ kind: "resetMfa", person })
-                    }
-                    disabled={busy}
-                  >
-                    {t("adminUsers.resetMfa")}
-                  </button>
-                ) : null}
-                {superuser ? (
-                  <button
-                    type="button"
-                    className="button button-small button-secondary"
-                    onClick={() =>
-                      onAccountAction({ kind: "tempPassword", person })
-                    }
-                    disabled={busy}
-                  >
-                    {t("directory.tempPassword")}
-                  </button>
-                ) : null}
-              </div>
-            </details>
-          ) : null}
-          {!person.access_visible && canManage ? (
-            <span className="muted">
-              {t("directory.managedByAdministration")}
-            </span>
-          ) : null}
-        </div>
+        <RowActions
+          label={t("directory.moreActionsFor", { name: person.display_name })}
+          actions={rowActions}
+          notes={rowNotes}
+          inlineFrom={1200}
+        />
+        {!person.access_visible && canManage ? (
+          <span className="muted">
+            {t("directory.managedByAdministration")}
+          </span>
+        ) : null}
       </td>
     </tr>
   );

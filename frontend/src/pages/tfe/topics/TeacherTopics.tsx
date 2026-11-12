@@ -7,7 +7,7 @@ import { ConfidentialityBadge } from "../../../components/ConfidentialityBadge";
 import { CountChip } from "../../../components/CountChip";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { ProblemAlert } from "../../../components/ProblemAlert";
-import { RowMenu } from "../../../components/RowMenu";
+import { RowActions, type RowAction } from "../../../components/RowActions";
 import { StatusBadge } from "../../../components/StatusBadge";
 import { Tabs } from "../../../components/Tabs";
 import { tabPanelProps } from "../../../components/tabIds";
@@ -225,6 +225,65 @@ export function TeacherTopics() {
                     topic.status === "DRAFT" &&
                     confidentiality !== "PENDING" &&
                     confidentiality !== "APPROVED";
+                  const offerActions: RowAction[] = [];
+                  if (isOwner && topic.status === "DRAFT") {
+                    offerActions.push({
+                      key: "edit",
+                      node: (
+                        <button
+                          className="button button-small button-secondary"
+                          type="button"
+                          onClick={() => setDraft({ kind: "edit", topic })}
+                        >
+                          {t("tfe.action.edit")}
+                        </button>
+                      ),
+                    });
+                    if (canOpen) {
+                      offerActions.push({
+                        key: "open",
+                        node: (
+                          <button
+                            className="button button-small button-secondary"
+                            type="button"
+                            onClick={() => void runAction(topic, "open")}
+                            disabled={busyId === topic.id}
+                          >
+                            {t("tfe.action.open")}
+                          </button>
+                        ),
+                      });
+                    }
+                    if (canRequestConfidentiality) {
+                      offerActions.push({
+                        key: "confidentiality",
+                        node: (
+                          <button
+                            className="button button-small button-secondary"
+                            type="button"
+                            onClick={() => setConfidentialityTopic(topic)}
+                          >
+                            {t("tfe.action.confidentiality")}
+                          </button>
+                        ),
+                      });
+                    }
+                  }
+                  if (isOwner && topic.status === "OPEN") {
+                    offerActions.push({
+                      key: "disable",
+                      node: (
+                        <button
+                          className="button button-small button-danger"
+                          type="button"
+                          onClick={() => setDraftTarget(topic)}
+                          disabled={busyId === topic.id}
+                        >
+                          {t("tfe.action.disable")}
+                        </button>
+                      ),
+                    });
+                  }
                   return (
                     <tr key={topic.id}>
                       <td data-label={t("tfe.column.topic")}>
@@ -279,60 +338,13 @@ export function TeacherTopics() {
                         className="row-actions-cell"
                         data-label={t("common.actions")}
                       >
-                        <div className="row-actions">
-                          {isOwner && topic.status === "DRAFT" ? (
-                            <>
-                              <button
-                                className="button button-small button-secondary"
-                                type="button"
-                                onClick={() =>
-                                  setDraft({ kind: "edit", topic })
-                                }
-                              >
-                                {t("tfe.action.edit")}
-                              </button>
-                              {canOpen ? (
-                                <button
-                                  className="button button-small button-secondary"
-                                  type="button"
-                                  onClick={() =>
-                                    void runAction(topic, "open")
-                                  }
-                                  disabled={busyId === topic.id}
-                                >
-                                  {t("tfe.action.open")}
-                                </button>
-                              ) : null}
-                              {canRequestConfidentiality ? (
-                                <button
-                                  className="button button-small button-secondary"
-                                  type="button"
-                                  onClick={() =>
-                                    setConfidentialityTopic(topic)
-                                  }
-                                >
-                                  {t("tfe.action.confidentiality")}
-                                </button>
-                              ) : null}
-                            </>
-                          ) : null}
-                          {isOwner && topic.status === "OPEN" ? (
-                            <RowMenu
-                              label={t("common.moreActionsFor", {
-                                name: topic.title,
-                              })}
-                            >
-                              <button
-                                className="button button-small button-danger"
-                                type="button"
-                                onClick={() => setDraftTarget(topic)}
-                                disabled={busyId === topic.id}
-                              >
-                                {t("tfe.action.disable")}
-                              </button>
-                            </RowMenu>
-                          ) : null}
-                        </div>
+                        <RowActions
+                          label={t("common.moreActionsFor", {
+                            name: topic.title,
+                          })}
+                          actions={offerActions}
+                          inlineFrom={1000}
+                        />
                       </td>
                     </tr>
                   );
@@ -365,6 +377,54 @@ export function TeacherTopics() {
                   const thesis = topic.thesis;
                   const owned =
                     options?.current_teacher_id === topic.owner_teacher_id;
+                  const assignedActions: RowAction[] = [];
+                  if (thesis) {
+                    assignedActions.push({
+                      key: "thesis",
+                      node: (
+                        <Link
+                          className="button button-small button-secondary"
+                          to={`/theses/${thesis.id}?from=assigned`}
+                        >
+                          {thesis.status === "CANCELLED"
+                            ? t("tfe.requests.viewRejectedThesis")
+                            : t("tfe.student.openThesis")}
+                        </Link>
+                      ),
+                    });
+                  }
+                  if (owned) {
+                    assignedActions.push({
+                      key: "requests",
+                      node: (
+                        <Link
+                          className="button button-small button-secondary"
+                          to={`/topics/assigned/requests?topic=${topic.id}`}
+                        >
+                          {t("tfe.topic.requests")}
+                        </Link>
+                      ),
+                    });
+                  }
+                  if (
+                    owned &&
+                    (thesis?.status === "INSCRIBED" ||
+                      thesis?.status === "CANCELLED")
+                  ) {
+                    assignedActions.push({
+                      key: "reuse",
+                      node: (
+                        <button
+                          className="button button-small button-secondary"
+                          type="button"
+                          disabled={!options}
+                          onClick={() => reuse(topic)}
+                        >
+                          {t("tfe.topic.reuse")}
+                        </button>
+                      ),
+                    });
+                  }
                   return (
                     <tr key={topic.id}>
                       <td data-label={t("tfe.column.topic")}>
@@ -389,38 +449,13 @@ export function TeacherTopics() {
                         className="row-actions-cell"
                         data-label={t("common.actions")}
                       >
-                        <div className="row-actions">
-                          {thesis ? (
-                            <Link
-                              className="button button-small button-secondary"
-                              to={`/theses/${thesis.id}?from=assigned`}
-                            >
-                              {thesis.status === "CANCELLED"
-                                ? t("tfe.requests.viewRejectedThesis")
-                                : t("tfe.student.openThesis")}
-                            </Link>
-                          ) : null}
-                          {owned ? (
-                            <Link
-                              className="button button-small button-secondary"
-                              to={`/topics/assigned/requests?topic=${topic.id}`}
-                            >
-                              {t("tfe.topic.requests")}
-                            </Link>
-                          ) : null}
-                          {owned &&
-                          (thesis?.status === "INSCRIBED" ||
-                            thesis?.status === "CANCELLED") ? (
-                            <button
-                              className="button button-small button-secondary"
-                              type="button"
-                              disabled={!options}
-                              onClick={() => reuse(topic)}
-                            >
-                              {t("tfe.topic.reuse")}
-                            </button>
-                          ) : null}
-                        </div>
+                        <RowActions
+                          label={t("common.moreActionsFor", {
+                            name: thesis?.student_name ?? topic.title,
+                          })}
+                          actions={assignedActions}
+                          inlineFrom={1000}
+                        />
                       </td>
                     </tr>
                   );

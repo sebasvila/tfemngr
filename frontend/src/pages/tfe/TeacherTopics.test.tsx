@@ -41,7 +41,7 @@ describe("teacher topic tabs", () => {
     },
   };
 
-  it("keeps row actions quiet and destructive actions in the overflow menu", async () => {
+  it("renders few row actions directly and keeps destructive styling", async () => {
     const draftTopic = {
       ...topic,
       id: "topic-draft",
@@ -57,11 +57,12 @@ describe("teacher topic tabs", () => {
       "button-secondary",
     );
 
-    const menu = screen.getByLabelText("More actions for Reliable systems").closest("details");
-    expect(menu).not.toBeNull();
     expect(
-      within(menu as HTMLElement).getByRole("button", { name: "Return to draft" }),
+      screen.getByRole("button", { name: "Return to draft" }),
     ).toHaveClass("button-danger");
+    expect(
+      screen.queryByLabelText("More actions for Reliable systems"),
+    ).not.toBeInTheDocument();
   });
 
   it("asks before returning a published topic to draft", async () => {
@@ -92,7 +93,6 @@ describe("teacher topic tabs", () => {
     ]);
     renderTfe("/topics");
 
-    fireEvent.click(await screen.findByLabelText("More actions for Reliable systems"));
     fireEvent.click(await screen.findByRole("button", { name: "Return to draft" }));
     const confirm = await screen.findByRole("alertdialog", {
       name: "Return “Reliable systems” to draft?",

@@ -72,6 +72,40 @@ const directoryPerson = makeDirectoryPerson({
   },
 });
 
+const directoryAdmin = makeDirectoryPerson({
+  id: "person-admin",
+  first_name: "Alex",
+  last_name: "Admin",
+  display_name: "Alex Admin",
+  email: "admin@example.com",
+  profiles: [{ kind: "STAFF", status: "ACTIVE", version: 1 }],
+  staff: {
+    id: "staff-admin",
+    department: null,
+    employee_id: null,
+    full_time: true,
+    area_ids: [],
+    degree_ids: [],
+    status: "ACTIVE",
+    version: 1,
+  },
+  account: {
+    user_id: "user-admin",
+    login_id: "admin",
+    state: "ACTIVE",
+    roles: ["SUPERUSER"],
+    role_grants: [{ role: "SUPERUSER", degree_ids: [] }],
+    mfa_enabled: true,
+    mfa_required: true,
+    disabled_reason: null,
+    disabled_at: null,
+    access_expires_at: null,
+    last_login_at: null,
+    is_last_active_superuser: false,
+    version: 1,
+  },
+});
+
 const thesis = makeThesis();
 const acceptedRequest = makeTopicRequest({
   status: "ACCEPTED",
@@ -231,6 +265,12 @@ test("topics and the lazy topic drawer", async ({ page }, testInfo) => {
   await page.goto("/topics");
   await expect(page.getByRole("tab", { name: /Offers/ })).toBeVisible();
   await expect(page.getByText("Reliable systems")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Return to draft" }),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("More actions for Reliable systems"),
+  ).toHaveCount(0);
   await capture(page, testInfo, "topics");
 
   await page.getByRole("button", { name: "New topic" }).click();
@@ -251,6 +291,41 @@ test("directory and the lazy create drawer", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Add person" }).click();
   await expect(page.getByRole("dialog", { name: "Add person" })).toBeVisible();
   await capture(page, testInfo, "directory-create-drawer");
+});
+
+test("row menu overlays the table without reflowing it", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Checks the wide-table breakpoint.",
+  );
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await installApi(page, sessionFor("SUPERUSER"), {
+    "/api/v1/admin/people": list([directoryAdmin]),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto("/admin/people");
+  await expect(page.getByText("Alex Admin")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+
+  const table = page.locator(".directory-table");
+  const before = await table.boundingBox();
+  const trigger = page.getByRole("button", {
+    name: "More actions for Alex Admin",
+  });
+  const triggerBefore = await trigger.boundingBox();
+
+  await trigger.click();
+  await expect(
+    page.getByRole("group", { name: "More actions for Alex Admin" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit" })).toBeVisible();
+
+  const after = await table.boundingBox();
+  const triggerAfter = await trigger.boundingBox();
+  expect(after?.height).toBe(before?.height);
+  expect(triggerAfter?.top).toBe(triggerBefore?.top);
 });
 
 test("my thesis state and shared detail panels", async ({ page }, testInfo) => {

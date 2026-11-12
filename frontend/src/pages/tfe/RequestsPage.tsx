@@ -7,7 +7,7 @@ import { useAuth } from "../../auth/session";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { CountChip } from "../../components/CountChip";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { RowMenu } from "../../components/RowMenu";
+import { RowActions, type RowAction } from "../../components/RowActions";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import {
@@ -262,6 +262,75 @@ export function RequestsPage() {
     if (teacherView && closedThesis && (assignedOther || request.status === "PENDING")) {
       return null;
     }
+    const rowActions: RowAction[] = [];
+    if (isTeacher && request.status === "PENDING" && request.topic_status === "OPEN") {
+      rowActions.push({
+        key: "accept",
+        node: (
+          <button
+            className="button button-small button-secondary"
+            type="button"
+            disabled={busyId === request.id}
+            onClick={() => void decide(request, "accept")}
+          >
+            {t("tfe.action.accept")}
+          </button>
+        ),
+      });
+    }
+    if (isTeacher && request.status === "PENDING") {
+      rowActions.push({
+        key: "reject",
+        node: (
+          <button
+            className="button button-small button-danger"
+            type="button"
+            disabled={busyId === request.id}
+            onClick={() => setConfirming({ kind: "reject", request })}
+          >
+            {t("tfe.action.reject")}
+          </button>
+        ),
+      });
+    }
+    if (!teacherView && request.status === "PENDING") {
+      rowActions.push({
+        key: "withdraw",
+        node: (
+          <button
+            className="button button-small button-danger"
+            type="button"
+            disabled={busyId === request.id}
+            onClick={() => setConfirming({ kind: "withdraw", request })}
+          >
+            {t("tfe.requests.withdraw")}
+          </button>
+        ),
+      });
+    }
+    if (request.thesis_id && !(teacherView && historyMode)) {
+      rowActions.push({
+        key: "thesis",
+        node: (
+          <Link
+            className="button button-small button-secondary"
+            to={
+              teacherView
+                ? `/theses/${request.thesis_id}`
+                : `/theses/${request.thesis_id}/workspace`
+            }
+          >
+            {request.thesis_status === "DRAFT"
+              ? t("tfe.requests.reviewThesis")
+              : request.thesis_registrar_rejection
+                ? t("tfe.requests.viewRejectedThesis")
+                : teacherView
+                  ? t("tfe.topic.openThesis")
+                  : t("tfe.student.openThesis")}
+          </Link>
+        ),
+      });
+    }
     return (
       <tr key={request.id}>
         {teacherView ? (
@@ -306,60 +375,13 @@ export function RequestsPage() {
           </td>
         ) : null}
         <td className="row-actions-cell" data-label={t("common.actions")}>
-          <div className="row-actions">
-            {isTeacher && request.status === "PENDING" && request.topic_status === "OPEN" ? (
-              <button
-                className="button button-small button-secondary"
-                type="button"
-                disabled={busyId === request.id}
-                onClick={() => void decide(request, "accept")}
-              >
-                {t("tfe.action.accept")}
-              </button>
-            ) : null}
-            {isTeacher && request.status === "PENDING" ? (
-              <RowMenu label={t("common.moreActionsFor", { name: request.student_name })}>
-                <button
-                  className="button button-small button-danger"
-                  type="button"
-                  disabled={busyId === request.id}
-                  onClick={() => setConfirming({ kind: "reject", request })}
-                >
-                  {t("tfe.action.reject")}
-                </button>
-              </RowMenu>
-            ) : null}
-            {!teacherView && request.status === "PENDING" ? (
-              <RowMenu label={t("common.moreActionsFor", { name: request.topic_title })}>
-                <button
-                  className="button button-small button-danger"
-                  type="button"
-                  disabled={busyId === request.id}
-                  onClick={() => setConfirming({ kind: "withdraw", request })}
-                >
-                  {t("tfe.requests.withdraw")}
-                </button>
-              </RowMenu>
-            ) : null}
-            {request.thesis_id && !(teacherView && historyMode) ? (
-              <Link
-                className="button button-small button-secondary"
-                to={
-                  teacherView
-                    ? `/theses/${request.thesis_id}`
-                    : `/theses/${request.thesis_id}/workspace`
-                }
-              >
-                {request.thesis_status === "DRAFT"
-                  ? t("tfe.requests.reviewThesis")
-                  : request.thesis_registrar_rejection
-                    ? t("tfe.requests.viewRejectedThesis")
-                    : teacherView
-                      ? t("tfe.topic.openThesis")
-                      : t("tfe.student.openThesis")}
-              </Link>
-            ) : null}
-          </div>
+          <RowActions
+            label={t("common.moreActionsFor", {
+              name: teacherView ? request.student_name : request.topic_title,
+            })}
+            actions={rowActions}
+            inlineFrom={1000}
+          />
         </td>
       </tr>
     );

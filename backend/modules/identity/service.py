@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
@@ -69,6 +71,8 @@ from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldErr
 from backend.platform.rate_limit import SlidingWindowRateLimiter
 from backend.shared.domain import RecordStatus
 from backend.shared.time import as_utc, utc_now
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -439,9 +443,12 @@ class AuthService:
 
         failure: ProblemException | None = None
         actor: Actor | None = None
-        with self.database.write_session() as db_session:
+        expire_session_id: str | None = None
+        touch_session_id: str | None = None
+        touch_before: datetime | None = None
+        now = utc_now()
+        with self.database.read_session() as db_session:
             user_session = repository.get_session_by_token_hash(db_session, token_digest(raw_token))
-            now = utc_now()
             if user_session is None:
                 failure = ProblemException(
                     status_code=401,
@@ -453,7 +460,7 @@ class AuthService:
                     minutes=self.settings.session_idle_minutes
                 )
                 if as_utc(user_session.expires_at) <= now or idle_deadline <= now:
-                    user_session.revoked_at = now
+                    expire_session_id = user_session.id
                     failure = ProblemException(
                         status_code=401,
                         code=ErrorCode.NOT_AUTHENTICATED,
@@ -466,35 +473,47 @@ class AuthService:
                         or user.status != UserStatus.ACTIVE.value
                         or not repository.has_active_internal_profile(db_session, user.id)
                     ):
-                        user_session.revoked_at = now
+                        expire_session_id = user_session.id
                         failure = ProblemException(
                             status_code=401,
                             code=ErrorCode.NOT_AUTHENTICATED,
                             detail="The session is no longer valid. Sign in again.",
                         )
                     else:
-                        last_seen = as_utc(user_session.last_seen_at)
-                        if (
-                            self.settings.session_touch_seconds == 0
-                            or (now - last_seen).total_seconds()
-                            >= self.settings.session_touch_seconds
-                        ):
-                            user_session.last_seen_at = now
-                        roles = repository.roles_for_user(db_session, user.id)
-                        scopes = repository.scopes_for_user(db_session, user.id)
+                        access = repository.access_for_user(db_session, user.id)
                         mfa_required = mfa_required_for_roles(
-                            roles,
+                            access.roles,
                             account_mfa_required=user.mfa_required,
                         )
                         actor = Actor(
                             user=user,
                             session=user_session,
-                            roles=frozenset(roles),
-                            permissions=permissions_for_roles(roles),
-                            scopes=scopes,
+                            roles=access.roles,
+                            permissions=permissions_for_roles(access.roles),
+                            scopes=dict(access.scopes),
                             mfa_required=mfa_required,
                             student_degree=_student_degree(db_session, user),
                         )
+                        last_seen = as_utc(user_session.last_seen_at)
+                        touch_seconds = self.settings.session_touch_seconds
+                        if touch_seconds == 0 or (now - last_seen).total_seconds() >= touch_seconds:
+                            touch_session_id = user_session.id
+                            touch_before = (
+                                None
+                                if touch_seconds == 0
+                                else now - timedelta(seconds=touch_seconds)
+                            )
+
+        if expire_session_id is not None:
+            self._write_session_update(
+                "session expiry revoke",
+                lambda db_session: repository.revoke_session_by_id(
+                    db_session,
+                    session_id=expire_session_id,
+                    now=now,
+                ),
+                context,
+            )
         if failure is not None:
             raise failure
         if actor is None:
@@ -503,7 +522,37 @@ class AuthService:
                 code=ErrorCode.NOT_AUTHENTICATED,
                 detail="The session is no longer valid. Sign in again.",
             )
+        if touch_session_id is not None:
+            self._write_session_update(
+                "session touch",
+                lambda db_session: repository.touch_session(
+                    db_session,
+                    session_id=touch_session_id,
+                    now=now,
+                    stale_before=touch_before,
+                ),
+                context,
+            )
         return actor
+
+    def _write_session_update(
+        self,
+        operation: str,
+        update: Callable[[Session], bool],
+        context: RequestContext,
+    ) -> None:
+        """Run a best-effort session bookkeeping update outside the read path."""
+
+        try:
+            with self.database.write_session() as db_session:
+                update(db_session)
+        except Exception:
+            logger.warning(
+                "%s failed",
+                operation,
+                exc_info=True,
+                extra={"request_id": context.request_id},
+            )
 
     def logout(self, actor: Actor, context: RequestContext) -> None:
         """Revoke the current session."""

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 from typing import cast
 
@@ -858,6 +859,60 @@ def test_idle_session_expiry(
         response = client.get("/api/v1/auth/session")
         assert response.status_code == 401
         assert response.json()["code"] == "NOT_AUTHENTICATED"
+
+
+def test_fresh_authenticated_read_does_not_open_a_write_session(
+    app: FastAPI,
+    database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    create_active_user(database, email="fresh-read@example.com", password=CLERK_PASSWORD)
+    with TestClient(app) as client:
+        login(client, "fresh-read@example.com", CLERK_PASSWORD)
+        writes: list[str] = []
+        original_write_session = app.state.database.write_session
+
+        @contextmanager
+        def counted_write_session() -> Iterator[object]:
+            writes.append("write")
+            with original_write_session() as session:
+                yield session
+
+        monkeypatch.setattr(app.state.database, "write_session", counted_write_session)
+        response = client.get("/api/v1/auth/session")
+        assert response.status_code == 200
+        assert writes == []
+
+
+def test_stale_authenticated_read_touches_the_session_once(
+    app: FastAPI,
+    database: Database,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    create_active_user(database, email="stale-read@example.com", password=CLERK_PASSWORD)
+    with TestClient(app) as client:
+        login(client, "stale-read@example.com", CLERK_PASSWORD)
+        stale = utc_now() - timedelta(minutes=6)
+        with database.write_session() as session:
+            session.execute(update(UserSession).values(last_seen_at=stale))
+        writes: list[str] = []
+        original_write_session = app.state.database.write_session
+
+        @contextmanager
+        def counted_write_session() -> Iterator[object]:
+            writes.append("write")
+            with original_write_session() as session:
+                yield session
+
+        monkeypatch.setattr(app.state.database, "write_session", counted_write_session)
+        response = client.get("/api/v1/auth/session")
+        assert response.status_code == 200
+        assert writes == ["write"]
+
+    with database.read_session() as session:
+        refreshed = session.scalar(select(UserSession))
+        assert refreshed is not None
+        assert refreshed.last_seen_at > stale
 
 
 def test_password_policy_and_hashing(app_settings: Settings) -> None:

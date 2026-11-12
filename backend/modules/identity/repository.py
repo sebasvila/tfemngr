@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, cast
 
@@ -104,46 +105,86 @@ def has_active_internal_profile(session: Session, user_id: str) -> bool:
     )
 
 
-def roles_for_user(session: Session, user_id: str) -> set[Role]:
-    """Return effective roles for an account."""
+@dataclass(frozen=True)
+class EffectiveAccess:
+    """Effective roles and degree scopes for one account."""
 
-    return roles_for_users(session, [user_id]).get(user_id, set())
+    roles: frozenset[Role]
+    scopes: Mapping[Role, frozenset[str]]
 
 
-def roles_for_users(session: Session, user_ids: list[str]) -> dict[str, set[Role]]:
-    """Return effective roles: active profile baselines plus active optional roles."""
+def access_for_user(session: Session, user_id: str) -> EffectiveAccess:
+    """Return the effective access projection for one account."""
 
-    grouped: dict[str, set[Role]] = defaultdict(set)
+    return access_for_users(session, [user_id]).get(
+        user_id,
+        EffectiveAccess(roles=frozenset(), scopes={}),
+    )
+
+
+def access_for_users(session: Session, user_ids: list[str]) -> dict[str, EffectiveAccess]:
+    """Return roles and scopes without repeating the profile-status query."""
+
     if not user_ids:
-        return grouped
+        return {}
     profiles = profile_statuses_for_users(session, user_ids)
+    roles: dict[str, set[Role]] = defaultdict(set)
+    scopes: dict[str, dict[Role, set[str]]] = defaultdict(lambda: defaultdict(set))
     for user_id, statuses in profiles.items():
         for kind in active_profile_kinds(statuses):
             baseline = PROFILE_BASELINE_ROLES.get(kind.value)
             if baseline is not None:
-                grouped[user_id].add(baseline)
+                roles[user_id].add(baseline)
     rows = session.execute(
         select(
             RoleAssignment.user_id,
             RoleAssignment.role,
             RoleAssignment.profile_type,
-        ).where(RoleAssignment.user_id.in_(user_ids))
+            RoleAssignmentScope.degree_id,
+        )
+        .outerjoin(
+            RoleAssignmentScope,
+            RoleAssignmentScope.assignment_id == RoleAssignment.id,
+        )
+        .where(RoleAssignment.user_id.in_(user_ids))
     ).all()
-    for user_id, role_value, profile_type in rows:
+    for user_id, role_value, profile_type, degree_id in rows:
         role = Role(role_value)
+        if role not in OPTIONAL_ROLES:
+            continue
         try:
             kind = ProfileKind(profile_type)
         except ValueError:
             continue
-        if role not in OPTIONAL_ROLES:
-            continue
-        statuses = profiles.get(user_id, {})
-        if statuses.get(kind) != RecordStatus.ACTIVE.value:
+        if profiles.get(user_id, {}).get(kind) != RecordStatus.ACTIVE.value:
             continue
         if ROLE_PROFILE_TYPE.get(role) != kind.value:
             continue
-        grouped[user_id].add(role)
-    return grouped
+        roles[user_id].add(role)
+        if degree_id is not None:
+            scopes[user_id][role].add(degree_id)
+    return {
+        user_id: EffectiveAccess(
+            roles=frozenset(roles.get(user_id, set())),
+            scopes={role: frozenset(values) for role, values in scopes.get(user_id, {}).items()},
+        )
+        for user_id in profiles
+    }
+
+
+def roles_for_user(session: Session, user_id: str) -> set[Role]:
+    """Return effective roles for an account."""
+
+    return set(access_for_user(session, user_id).roles)
+
+
+def roles_for_users(session: Session, user_ids: list[str]) -> dict[str, set[Role]]:
+    """Return effective roles: active profile baselines plus active optional roles."""
+
+    return {
+        user_id: set(access.roles)
+        for user_id, access in access_for_users(session, user_ids).items()
+    }
 
 
 def stored_roles_for_user(session: Session, user_id: str) -> set[Role]:
@@ -181,36 +222,10 @@ def scopes_for_users(
 ) -> dict[str, dict[Role, frozenset[str]]]:
     """Return effective degree scopes for optional roles."""
 
-    grouped: dict[str, dict[Role, set[str]]] = defaultdict(lambda: defaultdict(set))
-    if not user_ids:
-        return {}
-    profiles = profile_statuses_for_users(session, user_ids)
-    rows = session.execute(
-        select(
-            RoleAssignment.user_id,
-            RoleAssignment.role,
-            RoleAssignment.profile_type,
-            RoleAssignmentScope.degree_id,
-        )
-        .join(RoleAssignmentScope, RoleAssignmentScope.assignment_id == RoleAssignment.id)
-        .where(RoleAssignment.user_id.in_(user_ids))
-    ).all()
-    for user_id, role_value, profile_type, degree_id in rows:
-        role = Role(role_value)
-        if role not in OPTIONAL_ROLES:
-            continue
-        try:
-            kind = ProfileKind(profile_type)
-        except ValueError:
-            continue
-        if profiles.get(user_id, {}).get(kind) != RecordStatus.ACTIVE.value:
-            continue
-        if ROLE_PROFILE_TYPE.get(role) != kind.value:
-            continue
-        grouped[user_id][role].add(degree_id)
     return {
-        user_id: {role: frozenset(values) for role, values in role_map.items()}
-        for user_id, role_map in grouped.items()
+        user_id: dict(access.scopes)
+        for user_id, access in access_for_users(session, user_ids).items()
+        if access.scopes
     }
 
 
@@ -348,6 +363,50 @@ def revoke_user_sessions(
         session.execute(statement.values(revoked_at=now or utc_now())),
     )
     return int(result.rowcount or 0)
+
+
+def touch_session(
+    session: Session,
+    *,
+    session_id: str,
+    now: datetime,
+    stale_before: datetime | None = None,
+) -> bool:
+    """Update last-seen time in one statement, optionally only when stale."""
+
+    statement = update(UserSession).where(
+        UserSession.id == session_id,
+        UserSession.revoked_at.is_(None),
+    )
+    if stale_before is not None:
+        statement = statement.where(UserSession.last_seen_at <= stale_before)
+    result = cast(
+        CursorResult[Any],
+        session.execute(statement.values(last_seen_at=now)),
+    )
+    return bool(result.rowcount)
+
+
+def revoke_session_by_id(
+    session: Session,
+    *,
+    session_id: str,
+    now: datetime,
+) -> bool:
+    """Revoke one session without loading it into the ORM."""
+
+    result = cast(
+        CursorResult[Any],
+        session.execute(
+            update(UserSession)
+            .where(
+                UserSession.id == session_id,
+                UserSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        ),
+    )
+    return bool(result.rowcount)
 
 
 def get_auth_token(session: Session, token_hash: str) -> AuthToken | None:

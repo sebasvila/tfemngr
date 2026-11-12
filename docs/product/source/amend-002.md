@@ -329,7 +329,37 @@ Implemented on 12 Nov 2026 in commit `4822703`:
 - Removed the unused topic/area facade functions from `backend/modules/theses/repository.py`.
 - Removed the local import cycle in `identity/provisioning.py` now that notifications depend on `identity.context` rather than `identity.service`.
 
-The shared People/Directory profile-creation lifecycle remains a follow-up: the two endpoint families create different profile combinations and audit records, so collapsing them is a separate behavior-preserving refactor.
+<div class="revision">
+
+#### Follow-up — shared People/Directory profile lifecycle
+
+The remaining duplication is concentrated in the write paths:
+
+- `PeopleService.create_teacher`, `create_student` and `create_external_person` (`backend/modules/people/service.py:425`, `:684`, `:911`) create a Person plus one profile for profile-specific endpoints.
+- `DirectoryService.create_person` (`backend/modules/directory/service.py:518`) creates one Person and can add several profiles in one call, with a login ID, optional access roles, and Staff/Teacher/Student/External inputs.
+
+Both paths repeat email uniqueness checks, profile-free checks, active-profile invariants, teacher area/degree validation, student degree/registrar validation, Person creation, `provision_person_account`, the `user.created` audit and profile creation audit records.
+
+They are not safely interchangeable today because they differ in:
+
+- the order and payload of audit events;
+- validation field names and error messages;
+- allowed combinations of active and inactive profiles;
+- account provisioning options and email side effects;
+- external-profile rules and linkage to existing accounts.
+
+Proposed behavior-preserving follow-up:
+
+1. Add characterization tests for both endpoint families before changing code: response shapes, status codes, field errors, audit event order and payloads, account/provisioning side effects and email/outbox effects.
+2. Extract shared primitives into a small `backend/modules/people/lifecycle.py` module: resolve/create Person, email availability, profile-free checks, active-profile invariants, profile constructors, and an account-provisioning wrapper around `provision_person_account` plus the `user.created` audit.
+3. Keep endpoint-specific schema validation in `PeopleService` and `DirectoryService`; shared functions should accept primitive values and return the created rows or audit snapshots.
+4. Migrate the two service paths one at a time, keeping the existing API routes and response models unchanged, then delete the duplicated helpers once parity is proven.
+
+Acceptance: both endpoint families retain identical status codes, response shapes, validation behavior, audit order and account/email side effects; the profile/account creation logic exists once; and the characterization tests pass before and after the refactor.
+
+This is a separate behavior-preserving refactor from commit `4822703`, which only performed the structural splits.
+
+</div>
 
 Verification: `pytest` passes with 155 backend tests; `ruff`, `mypy` and `make check` pass. `make check` also reports 220 frontend tests across 42 files.
 

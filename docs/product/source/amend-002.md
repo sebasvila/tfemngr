@@ -389,6 +389,21 @@ Add these in roughly this order:
 5. `alembic check` in the backend CI job.
 6. Request latency and worker-job duration metrics.
 
+### Implementation record — item 9
+
+Implemented on 12 Nov 2026 in commit `78bfbb9`:
+
+- Added query-count regression coverage for 25-row topic and thesis lists in `tests/test_query_counts.py`.
+- Added an authenticated HTTP-read concurrency test that holds the SQLite write lock and proves the read path does not wait for it.
+- Added `pytest-cov`; `make test` and CI now enforce 80% line coverage. The current suite reports 156 backend tests, 84.20% coverage, and one skipped PostgreSQL test locally.
+- Added `make schema-check` and a CI SQLite `alembic check` step.
+- Added a PostgreSQL 16 CI job that runs migrations, `alembic check` and `tests/test_postgres_smoke.py`. The smoke test covers login/MFA, reference-data creation, readiness and settings reads.
+- Fixed migration portability uncovered by PostgreSQL: boolean defaults and updates use `true`/`false`, the version table is widened to 64 characters, SQLite-only batch recreation is guarded by dialect, and the duplicate registrar constraint is conditional.
+- Added a request latency histogram (`tfemngr_http_request_duration_seconds`); worker maintenance task duration metrics were added in item 2.
+- Updated the CI policy and database convention guides.
+
+Verification: `make check` passes with 156 backend tests, one skipped local PostgreSQL test, 84.20% coverage, and 220 frontend tests. A local PostgreSQL 16 container passed migrations, `alembic check` and the authenticated smoke test.
+
 ## Recommended sequence
 
 1. **Auth hot path** — move reads to `read_session`, separate the

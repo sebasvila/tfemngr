@@ -169,6 +169,8 @@ Result: **no lock errors or failed reads** in the local and CI test configuratio
 
 No HIGH or CRITICAL finding is unresolved without an explicit acceptance above. The 44 unfixed Debian findings are the only accepted HIGH set; there are no accepted CRITICAL findings.
 
+<mark class="revision">Authentication records are pruned by the worker maintenance loop and by `tfemngr-maintenance`: sessions expired or revoked, and tokens expired or used, older than 30 days by default. Outbox/delivery records and audit events follow the school records policy. Audit events remain append-only; export them before any future archive or deletion. Automatic deletion of outbox or audit data is intentionally not enabled.</mark>
+
 ## 7. End-to-end and CI gates
 
 `tools/e2e/foundation_smoke.py` is committed and runs in the Compose CI job. It covers:

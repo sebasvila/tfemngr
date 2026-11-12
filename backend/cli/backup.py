@@ -7,11 +7,14 @@ import hashlib
 import json
 import logging
 import shutil
+import signal
 import sqlite3
 import time
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Event
+from types import FrameType
 from uuid import uuid4
 
 from sqlalchemy.engine import make_url
@@ -19,6 +22,7 @@ from sqlalchemy.engine import make_url
 from backend import __version__
 from backend.config import settings
 from backend.platform.logging import configure_logging
+from backend.platform.schema import head_revision
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +143,7 @@ def create_backup(
     staging.mkdir(parents=True)
 
     try:
+        files_before = _file_entries(files_path)
         source = sqlite3.connect(str(database_path))
         destination = sqlite3.connect(staging / DATABASE_NAME)
         try:
@@ -153,10 +158,17 @@ def create_backup(
                 sibling.unlink()
         _integrity_check(staging / DATABASE_NAME)
 
+        files_after = _file_entries(files_path)
+        if files_before != files_after:
+            raise BackupError("file volume changed during backup; retry while file writes are idle")
         if files_path.exists():
             shutil.copytree(files_path, staging / FILES_DIRECTORY, symlinks=True)
         else:
             (staging / FILES_DIRECTORY).mkdir()
+        if _file_entries(staging / FILES_DIRECTORY) != files_after:
+            raise BackupError(
+                "file volume changed while it was being copied; retry while file writes are idle"
+            )
         _write_manifest(staging, schema_revision=_schema_revision(staging / DATABASE_NAME))
         verify_backup(staging)
         staging.rename(final_path)
@@ -255,11 +267,28 @@ def restore_backup(
     database_url: str,
     files_root: str | Path,
     force: bool = False,
+    allow_schema_mismatch: bool = False,
 ) -> None:
     """Restore a verified backup into a clean database and file volume."""
 
     backup = Path(backup_path)
-    verify_backup(backup)
+    manifest = verify_backup(backup)
+    backup_revision = manifest.get("schema_revision")
+    expected_revision = head_revision()
+    if backup_revision != expected_revision:
+        if not allow_schema_mismatch:
+            raise BackupError(
+                "backup schema revision "
+                f"{backup_revision!r} does not match the packaged revision "
+                f"{expected_revision!r}; pass --allow-schema-mismatch to restore it"
+            )
+        logger.warning(
+            "restoring a backup with a mismatched schema revision",
+            extra={
+                "backup_revision": backup_revision,
+                "expected_revision": expected_revision,
+            },
+        )
     database_path = sqlite_path_from_url(database_url)
     files_path = Path(files_root)
     files_has_entries = files_path.is_dir() and any(files_path.iterdir())
@@ -300,14 +329,16 @@ def run_sidecar(
     retention: int,
     interval_seconds: int,
     heartbeat_path: Path,
+    stop_event: Event | None = None,
 ) -> None:
     """Create backups on an interval and keep a liveness heartbeat."""
 
     if interval_seconds < 1:
         raise BackupError("backup interval must be at least 1 second")
+    stop = stop_event or Event()
     heartbeat_path.parent.mkdir(parents=True, exist_ok=True)
     last_backup = time.monotonic() - interval_seconds
-    while True:
+    while not stop.is_set():
         heartbeat_path.write_text(str(time.time()), encoding="utf-8")
         if time.monotonic() - last_backup >= interval_seconds:
             try:
@@ -320,7 +351,7 @@ def run_sidecar(
             except Exception:
                 logger.exception("scheduled backup failed")
             last_backup = time.monotonic()
-        time.sleep(min(HEARTBEAT_INTERVAL_SECONDS, interval_seconds))
+        stop.wait(min(HEARTBEAT_INTERVAL_SECONDS, interval_seconds))
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -344,6 +375,7 @@ def _parser() -> argparse.ArgumentParser:
     restore.add_argument("--database-url", default=settings.database_url)
     restore.add_argument("--files", default=settings.files_root)
     restore.add_argument("--force", action="store_true")
+    restore.add_argument("--allow-schema-mismatch", action="store_true")
 
     sidecar = subparsers.add_parser("sidecar", help="run scheduled backups")
     add_paths(sidecar)
@@ -383,9 +415,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             database_url=args.database_url,
             files_root=args.files,
             force=args.force,
+            allow_schema_mismatch=args.allow_schema_mismatch,
         )
         return 0
     if args.command == "sidecar":
+        stop = Event()
+
+        def request_stop(signum: int, frame: FrameType | None) -> None:
+            del signum, frame
+            logger.info("backup shutdown requested")
+            stop.set()
+
+        signal.signal(signal.SIGINT, request_stop)
+        signal.signal(signal.SIGTERM, request_stop)
         run_sidecar(
             database_url=args.database_url,
             files_root=args.files,
@@ -393,6 +435,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             retention=args.retention,
             interval_seconds=args.interval_seconds,
             heartbeat_path=args.heartbeat,
+            stop_event=stop,
         )
         return 0
     raise BackupError("unknown backup command")

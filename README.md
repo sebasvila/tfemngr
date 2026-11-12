@@ -279,6 +279,7 @@ Settings are read from environment variables with the `TFEM_` prefix. See `.env.
 - `TFEM_BACKUP_ROOT`, `TFEM_BACKUP_RETENTION`, `TFEM_BACKUP_INTERVAL_SECONDS`
 - `TFEM_OUTBOX_POLL_INTERVAL_SECONDS`, `TFEM_WORKER_MAINTENANCE_INTERVAL_SECONDS`, `TFEM_OUTBOX_BATCH_SIZE`, `TFEM_OUTBOX_MAX_ATTEMPTS`
 - `TFEM_OUTBOX_RETRY_BASE_SECONDS`, `TFEM_OUTBOX_RETRY_MAX_SECONDS`, `TFEM_OUTBOX_CLAIM_LEASE_SECONDS`
+- `TFEM_SESSION_RETENTION_DAYS`, `TFEM_TOKEN_RETENTION_DAYS` (authentication retention; also runnable with `tfemngr-maintenance` or `make maintenance`)
 - `TFEM_IMAGE_TAG` (Compose image release tag; default `local`)
 
 The default local database URL is `sqlite:///./data/tfemngr.db`. The Compose stack uses `sqlite:////data/tfemngr.db` on the named volume.

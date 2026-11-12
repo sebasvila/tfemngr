@@ -18,6 +18,7 @@ from types import FrameType
 from backend.config import Settings
 from backend.config import settings as base_settings
 from backend.modules.identity.access import disable_expired_accounts
+from backend.modules.identity.retention import prune_auth_retention
 from backend.modules.notifications.dispatcher import DispatchSummary, OutboxDispatcher
 from backend.modules.topics.inactivity import expire_inactive_topics
 from backend.platform.db import Database
@@ -140,6 +141,17 @@ class Worker:
             "expire_topics",
             lambda: expire_inactive_topics(self._database),
             "inactive topics returned to draft",
+        )
+        self._run_maintenance_task(
+            "prune_auth",
+            lambda: (
+                prune_auth_retention(
+                    self._database,
+                    session_retention_days=self._settings.session_retention_days,
+                    token_retention_days=self._settings.token_retention_days,
+                ).total
+            ),
+            "expired authentication records pruned",
         )
 
     def process_once(self) -> DispatchSummary:

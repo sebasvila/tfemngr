@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     session_ttl_minutes: int = Field(default=720, ge=5, le=43_200)
     session_idle_minutes: int = Field(default=120, ge=5, le=43_200)
     session_touch_seconds: int = Field(default=300, ge=0, le=3_600)
+    session_retention_days: int = Field(default=30, ge=1, le=3_650)
+    token_retention_days: int = Field(default=30, ge=1, le=3_650)
 
     password_min_length: int = Field(default=12, ge=12, le=128)
     password_max_length: int = Field(default=128, ge=32, le=1024)

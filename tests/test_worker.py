@@ -9,6 +9,7 @@ from threading import Thread
 import pytest
 
 from backend.config import Settings
+from backend.modules.identity.retention import RetentionSummary
 from backend.platform.db import Database
 from backend.platform.mail import MemoryEmailPort
 from backend.platform.schema import SchemaMismatchError
@@ -83,19 +84,30 @@ def test_worker_runs_maintenance_on_its_own_cadence(
         "worker.main.expire_inactive_topics",
         lambda _: calls.append("topics") or 0,
     )
+    monkeypatch.setattr(
+        "worker.main.prune_auth_retention",
+        lambda *args, **kwargs: calls.append("prune") or RetentionSummary(0, 0),
+    )
 
     worker.process_once()
-    assert calls == ["accounts", "topics"]
+    assert calls == ["accounts", "topics", "prune"]
 
     worker.process_once()
-    assert calls == ["accounts", "topics"]
+    assert calls == ["accounts", "topics", "prune"]
 
     current[0] += 60
     worker.process_once()
-    assert calls == ["accounts", "topics", "accounts", "topics"]
+    assert calls == [
+        "accounts",
+        "topics",
+        "prune",
+        "accounts",
+        "topics",
+        "prune",
+    ]
 
     metrics = read_worker_task_metrics(tmp_path / WORKER_TASK_METRICS_FILENAME)
-    assert set(metrics) == {"expire_accounts", "expire_topics"}
+    assert set(metrics) == {"expire_accounts", "expire_topics", "prune_auth"}
     assert all(metric.failures == 0 for metric in metrics.values())
     assert all(metric.duration_seconds >= 0 for metric in metrics.values())
 
@@ -120,6 +132,7 @@ def test_worker_continues_after_a_maintenance_task_failure(
         clock=lambda: 1000.0,
     )
     topics_called: list[str] = []
+    prune_called: list[str] = []
     dispatched: list[dict[str, object]] = []
 
     def fail_accounts(_: Database) -> int:
@@ -131,6 +144,10 @@ def test_worker_continues_after_a_maintenance_task_failure(
         lambda _: topics_called.append("topics") or 0,
     )
     monkeypatch.setattr(
+        "worker.main.prune_auth_retention",
+        lambda *args, **kwargs: prune_called.append("prune") or RetentionSummary(0, 0),
+    )
+    monkeypatch.setattr(
         worker._dispatcher,
         "process_batch",
         lambda **kwargs: dispatched.append(kwargs) or None,
@@ -139,6 +156,7 @@ def test_worker_continues_after_a_maintenance_task_failure(
     worker.process_once()
 
     assert topics_called == ["topics"]
+    assert prune_called == ["prune"]
     assert dispatched
     metrics = read_worker_task_metrics(tmp_path / WORKER_TASK_METRICS_FILENAME)
     assert metrics["expire_accounts"].failures == 1

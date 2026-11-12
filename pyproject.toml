@@ -35,6 +35,7 @@ tfemngr-bootstrap = "backend.cli.bootstrap:main"
 tfemngr-backup = "backend.cli.backup:main"
 tfemngr-worker = "worker.main:main"
 tfemngr-seed = "backend.cli.seed:main"
+tfemngr-maintenance = "backend.cli.maintenance:main"
 
 [tool.setuptools.packages.find]
 include = ["backend*", "worker*"]

@@ -24,7 +24,7 @@ RUFF_TARGETS := backend worker tests tools/openapi tools/e2e
 ARCHITECTURE_FORMAT ?= html
 ARCHITECTURE_OUTPUT_DIR ?= build
 
-.PHONY: help install migrate seed bootstrap backend-run worker-run lint format typecheck test \
+.PHONY: help install migrate seed bootstrap backend-run worker-run maintenance lint format typecheck test \
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
 	frontend-typecheck frontend-test visual visual-install docker-build up down logs backup backup-verify e2e-smoke \
 	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
@@ -42,6 +42,7 @@ help:
 		'                      Optional: LOGIN_ID, FIRST_NAME, LAST_NAME' \
 		'  backend-run         Run the FastAPI development server' \
 		'  worker-run          Run the worker process' \
+		'  maintenance         Prune expired sessions and account tokens' \
 		'  lint                Run Python and frontend lint' \
 		'  format              Format Python code' \
 		'  typecheck           Run Python and frontend type checks' \
@@ -113,6 +114,9 @@ backend-run:
 
 worker-run:
 	$(WORKER)
+
+maintenance:
+	$(VENV)/bin/python -m backend.cli.maintenance
 
 lint:
 	$(RUFF) check $(RUFF_TARGETS)

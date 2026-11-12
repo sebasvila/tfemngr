@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 
+from backend.cli import backup as backup_module
 from backend.cli.backup import (
     BackupError,
     create_backup,
@@ -123,3 +125,68 @@ def test_sqlite_path_from_url_rejects_non_file_databases() -> None:
         sqlite_path_from_url("sqlite:///:memory:")
     with pytest.raises(BackupError, match="file-backed SQLite"):
         sqlite_path_from_url("postgresql://user:pass@example.com/tfemngr")
+
+
+def test_backup_rejects_file_changes_during_snapshot(
+    migrated_database_url: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    files_root = tmp_path / "files"
+    files_root.mkdir()
+    evidence = files_root / "evidence.txt"
+    evidence.write_text("original", encoding="utf-8")
+    original_integrity_check = backup_module._integrity_check
+
+    def mutate_after_database_snapshot(path: Path) -> None:
+        original_integrity_check(path)
+        evidence.write_text("changed during backup", encoding="utf-8")
+
+    monkeypatch.setattr(
+        backup_module,
+        "_integrity_check",
+        mutate_after_database_snapshot,
+    )
+
+    with pytest.raises(BackupError, match="changed during backup"):
+        create_backup(
+            database_url=migrated_database_url,
+            files_root=files_root,
+            backup_root=tmp_path / "backups",
+        )
+    assert not list((tmp_path / "backups").glob("tfemngr-backup-*"))
+
+
+def test_restore_refuses_a_schema_revision_mismatch(
+    migrated_database_url: str,
+    tmp_path: Path,
+) -> None:
+    backup = create_backup(
+        database_url=migrated_database_url,
+        files_root=tmp_path / "files",
+        backup_root=tmp_path / "backups",
+    )
+    manifest_path = backup / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["schema_revision"] = "0000_old_revision"
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    database_path = tmp_path / "restored" / "tfemngr.db"
+    files_root = tmp_path / "restored" / "files"
+
+    with pytest.raises(BackupError, match="does not match the packaged revision"):
+        restore_backup(
+            backup_path=backup,
+            database_url=f"sqlite:///{database_path}",
+            files_root=files_root,
+        )
+
+    restore_backup(
+        backup_path=backup,
+        database_url=f"sqlite:///{database_path}",
+        files_root=files_root,
+        allow_schema_mismatch=True,
+    )
+    assert database_path.is_file()

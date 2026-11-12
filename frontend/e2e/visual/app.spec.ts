@@ -106,6 +106,40 @@ const directoryAdmin = makeDirectoryPerson({
   },
 });
 
+const directoryTeacher = makeDirectoryPerson({
+  id: "person-teacher",
+  first_name: "Tina",
+  last_name: "Teacher",
+  display_name: "Tina Teacher",
+  email: "tina@example.com",
+  profiles: [{ kind: "TEACHER", status: "ACTIVE", version: 1 }],
+  teacher: {
+    id: "teacher-tina",
+    department: null,
+    employee_id: null,
+    full_time: true,
+    area_ids: [],
+    degree_ids: [],
+    status: "ACTIVE",
+    version: 1,
+  },
+  account: {
+    user_id: "user-teacher",
+    login_id: "teacher",
+    state: "ACTIVE",
+    roles: ["TEACHER"],
+    role_grants: [{ role: "TEACHER", degree_ids: [] }],
+    mfa_enabled: true,
+    mfa_required: false,
+    disabled_reason: null,
+    disabled_at: null,
+    access_expires_at: null,
+    last_login_at: null,
+    is_last_active_superuser: false,
+    version: 1,
+  },
+});
+
 const thesis = makeThesis();
 const acceptedRequest = makeTopicRequest({
   status: "ACCEPTED",
@@ -326,6 +360,75 @@ test("row menu overlays the table without reflowing it", async ({
   const triggerAfter = await trigger.boundingBox();
   expect(after?.height).toBe(before?.height);
   expect(triggerAfter?.top).toBe(triggerBefore?.top);
+});
+
+test("directory row actions follow the available table width", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Checks the wide-table action breakpoints.",
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installApi(page, sessionFor("SUPERUSER"), {
+    "/api/v1/admin/people": list([directoryAdmin, directoryTeacher]),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto("/admin/people");
+
+  const adminRow = page.locator("tr", { hasText: "Alex Admin" });
+  const teacherRow = page.locator("tr", { hasText: "Tina Teacher" });
+
+  await expect(adminRow.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(
+    adminRow.getByRole("button", { name: "Temporary password" }),
+  ).toBeVisible();
+  const adminActionRows = await adminRow
+    .locator(".row-actions button")
+    .evaluateAll(
+      (nodes) =>
+        new Set(
+          nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
+        ).size,
+    );
+  expect(adminActionRows).toBe(1);
+
+  await expect(teacherRow.getByRole("button", { name: "Edit" })).toHaveCount(
+    0,
+  );
+  const teacherTrigger = teacherRow.getByRole("button", {
+    name: "More actions for Tina Teacher",
+  });
+  await expect(teacherTrigger).toBeVisible();
+  await teacherTrigger.click();
+  const teacherMenu = page.getByRole("group", {
+    name: "More actions for Tina Teacher",
+  });
+  for (const label of [
+    "Edit",
+    "Disable sign-in",
+    "Disable MFA",
+    "Reset MFA",
+    "Temporary password",
+  ]) {
+    await expect(teacherMenu.getByRole("button", { name: label })).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await expect(adminRow.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await expect(
+    adminRow.getByRole("button", { name: "More actions for Alex Admin" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    )
+    .toBeLessThanOrEqual(1);
 });
 
 test("my thesis state and shared detail panels", async ({ page }, testInfo) => {

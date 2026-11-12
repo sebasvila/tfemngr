@@ -14,16 +14,24 @@ export type RowActionNote = {
 
 const PANEL_QUERY = "(max-width: 980px)";
 
-function useMediaQuery(query: string): boolean {
+function useMediaQuery(query: string | null): boolean {
   const [matches, setMatches] = useState(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    if (
+      !query ||
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
       return false;
     }
     return window.matchMedia(query).matches;
   });
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    if (
+      !query ||
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
       return;
     }
     const media = window.matchMedia(query);
@@ -33,12 +41,18 @@ function useMediaQuery(query: string): boolean {
     return () => media.removeEventListener("change", update);
   }, [query]);
 
-  return matches;
+  return query ? matches : false;
 }
 
 /**
+ * Viewport width required before a given number of actions renders inline.
+ * Counts without an entry always use the row menu.
+ */
+export type RowActionBreakpoints = Partial<Record<number, number>>;
+
+/**
  * Render row actions directly when they are few or the row is a panel, and use
- * the overflow popover only when a wide table still cannot fit three or more.
+ * the overflow popover only when a wide table still cannot fit the action set.
  */
 export function RowActions({
   label,
@@ -49,11 +63,23 @@ export function RowActions({
   label: string;
   actions: RowAction[];
   notes?: RowActionNote[];
-  /** Viewport width at which three or more actions render inline. */
-  inlineFrom?: number;
+  /**
+   * Viewport width at which three or more actions render inline. Pass one
+   * number for every action count, or a map so wider action sets can wait for
+   * more table space. A count missing from the map always uses the menu.
+   */
+  inlineFrom?: number | RowActionBreakpoints;
 }) {
   const panelLayout = useMediaQuery(PANEL_QUERY);
-  const wideTable = useMediaQuery(`(min-width: ${inlineFrom}px)`);
+  const actionBreakpoint =
+    typeof inlineFrom === "number"
+      ? inlineFrom
+      : inlineFrom[actions.length];
+  const wideTable = useMediaQuery(
+    actionBreakpoint === undefined
+      ? null
+      : `(min-width: ${actionBreakpoint}px)`,
+  );
   const inline =
     actions.length <= 2 ||
     panelLayout ||

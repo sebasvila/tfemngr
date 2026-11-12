@@ -80,6 +80,60 @@ describe("RowActions", () => {
       screen.queryByLabelText("More actions for Report"),
     ).not.toBeInTheDocument();
   });
+
+  it("can wait for a wider table for larger action sets", () => {
+    const breakpoints = { 3: 1300, 4: 1440 };
+
+    setViewportWidth(1300);
+    const three = render(
+      <RowActions
+        label="More actions for Three"
+        actions={[action("Edit"), action("Open"), action("Remove")]}
+        inlineFrom={breakpoints}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    three.unmount();
+
+    render(
+      <RowActions
+        label="More actions for Four"
+        actions={[
+          action("Edit"),
+          action("Open"),
+          action("Remove"),
+          action("Archive"),
+        ]}
+        inlineFrom={breakpoints}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Edit" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("More actions for Four")).toBeInTheDocument();
+  });
+
+  it("keeps action counts without a breakpoint in the menu", () => {
+    setViewportWidth(1600);
+    render(
+      <RowActions
+        label="More actions for Five"
+        actions={[
+          action("Edit"),
+          action("Open"),
+          action("Remove"),
+          action("Archive"),
+          action("Copy"),
+        ]}
+        inlineFrom={{ 3: 1300, 4: 1440 }}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Edit" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("More actions for Five")).toBeInTheDocument();
+  });
 });
 
 describe("RowMenu", () => {

@@ -317,7 +317,7 @@ function DirectoryRow({
           label={t("directory.moreActionsFor", { name: person.display_name })}
           actions={rowActions}
           notes={rowNotes}
-          inlineFrom={1200}
+          inlineFrom={{ 3: 1300, 4: 1440 }}
         />
         {!person.access_visible && canManage ? (
           <span className="muted">

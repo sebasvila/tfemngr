@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from backend.config import Settings
 from backend.main import create_app
@@ -131,9 +133,49 @@ def test_session_and_admin_projections_do_not_expose_secret_material(
         assert user_id in serialized
 
 
+def test_trusted_proxy_headers_rewrite_the_client_ip() -> None:
+    captured: list[tuple[str, int]] = []
+
+    async def app(scope: dict[str, object], receive: object, send: object) -> None:
+        del receive, send
+        client = scope["client"]
+        assert isinstance(client, tuple)
+        captured.append(client)
+
+    async def receive() -> dict[str, object]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: object) -> None:
+        del message
+
+    middleware = ProxyHeadersMiddleware(app, trusted_hosts="*")
+    asyncio.run(
+        middleware(
+            {
+                "type": "http",
+                "http_version": "1.1",
+                "method": "GET",
+                "scheme": "http",
+                "path": "/",
+                "raw_path": b"/",
+                "query_string": b"",
+                "headers": [(b"x-forwarded-for", b"203.0.113.10")],
+                "client": ("172.18.0.5", 4321),
+                "server": ("api", 8000),
+            },
+            receive,
+            send,
+        )
+    )
+
+    assert captured
+    assert captured[0][0] == "203.0.113.10"
+
+
 def test_reverse_proxy_security_configuration_is_present() -> None:
     root = Path(__file__).resolve().parents[1]
     config = (root / "deploy" / "nginx.conf").read_text(encoding="utf-8")
+    compose = (root / "deploy" / "compose.yaml").read_text(encoding="utf-8")
     headers = (root / "deploy" / "security-headers.conf").read_text(encoding="utf-8")
     dockerfile = (root / "frontend" / "Dockerfile").read_text(encoding="utf-8")
     for required in (
@@ -142,12 +184,15 @@ def test_reverse_proxy_security_configuration_is_present() -> None:
         "include /etc/nginx/security-headers.conf;",
         "gzip_vary on;",
         "proxy_set_header X-Forwarded-Proto",
+        "proxy_set_header X-Forwarded-For $remote_addr;",
         "location = /metrics",
         'Cache-Control "public, max-age=31536000, immutable"',
         'Cache-Control "no-cache"',
         "try_files $uri =404",
     ):
         assert required in config, required
+    assert "proxy_add_x_forwarded_for" not in config
+    assert 'FORWARDED_ALLOW_IPS: "*"' in compose
     for required in (
         "Strict-Transport-Security",
         "Content-Security-Policy",

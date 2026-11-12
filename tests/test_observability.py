@@ -140,6 +140,7 @@ def test_access_logs_correlate_request_and_actor(
     record = correlated[-1]
     assert record["request_id"] == "correlation-test-1"
     assert record["actor_user_id"] == user_id
+    assert record["client_ip"] == "testclient"
     assert record["status"] == 200
     assert record["duration_ms"] >= 0
 

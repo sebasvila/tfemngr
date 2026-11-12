@@ -64,7 +64,10 @@ services:
     <<: *service-security
     image: tfemngr-api:${TFEM_IMAGE_TAG:-local}
     build: *api-build
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      # nginx is the only published entry point and overwrites X-Forwarded-For.
+      FORWARDED_ALLOW_IPS: "*"
     volumes:
       - app-data:/data
       - file-data:/files

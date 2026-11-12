@@ -185,7 +185,10 @@ def main() -> None:
     request_id = "wp9-log-correlation-1"
     response = requests.get(
         f"{WEB}/api/v1/system/info",
-        headers={"X-Request-ID": request_id},
+        headers={
+            "X-Request-ID": request_id,
+            "X-Forwarded-For": "203.0.113.10",
+        },
         timeout=5,
     )
     assert response.headers["X-Request-ID"] == request_id
@@ -194,6 +197,8 @@ def main() -> None:
     assert request_id in logs
     assert '"message": "request completed"' in logs
     assert '"route": "/api/v1/system/info"' in logs
+    assert '"client_ip": "127.0.0.1"' in logs
+    assert "203.0.113.10" not in logs
 
     inspect = run(
         [

@@ -114,6 +114,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
                         "route": request.url.path,
                         "status": 500,
                         "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                        "client_ip": request.client.host if request.client else None,
                         "actor_user_id": request.state.actor_user_id,
                     },
                 )
@@ -129,6 +130,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
                     "route": request.url.path,
                     "status": response.status_code,
                     "duration_ms": duration_ms,
+                    "client_ip": request.client.host if request.client else None,
                     "error_code": request.state.error_code,
                     "actor_user_id": request.state.actor_user_id,
                 },

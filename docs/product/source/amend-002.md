@@ -274,6 +274,20 @@ schema-incompatible restores. The backup sidecar also sleeps without
 signal handling (`:309-323`), so it can exceed the Compose stop grace
 period.
 
+### Implementation record — item 7
+
+Implemented on 12 Nov 2026 in commit `07df595`:
+
+- Added `backend/modules/identity/retention.py` with `prune_sessions`, `prune_tokens` and `prune_auth_retention`. Sessions expired or revoked and tokens expired or used beyond the configured window are deleted in one write transaction.
+- Added `TFEM_SESSION_RETENTION_DAYS` and `TFEM_TOKEN_RETENTION_DAYS`, default 30 days.
+- The worker maintenance loop now runs a `prune_auth` task; the new `tfemngr-maintenance` CLI and `make maintenance` target expose the same pass for manual or external scheduling.
+- Outbox/delivery and audit retention remains a documented policy: automatic deletion is not enabled, and audit events remain append-only and must be exported before any future archive.
+- Backups now hash the file volume before and after the SQLite snapshot and compare the copied file set with the verified source. If files change during the snapshot or copy, the backup fails rather than producing a mixed backup.
+- Restore refuses a schema-revision mismatch by default. `--allow-schema-mismatch` permits the restore with a warning.
+- The backup sidecar now uses an interruptible wait and installs SIGINT/SIGTERM handlers, so Compose can stop it within the grace period.
+
+Verification: `pytest` passes with 155 backend tests; `ruff`, `mypy`, `make check` and `docker compose config` pass. `make check` also reports 220 frontend tests across 42 files.
+
 ## 8. Maintainability of the large service modules — P2
 
 Several services are now large:

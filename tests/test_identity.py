@@ -861,6 +861,55 @@ def test_idle_session_expiry(
         assert response.json()["code"] == "NOT_AUTHENTICATED"
 
 
+def test_expired_access_blocks_login(app: FastAPI, database: Database) -> None:
+    email = "expired.login@example.com"
+    create_active_user(database, email=email, password=CLERK_PASSWORD)
+    with database.write_session() as session:
+        user = session.scalar(select(User).where(User.login_id == in_email(email)))
+        assert user is not None
+        user.access_expires_at = utc_now() - timedelta(minutes=1)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"login_id": in_email(email), "password": CLERK_PASSWORD},
+        )
+        assert response.status_code == 401
+        assert response.json()["code"] == "AUTHENTICATION_FAILED"
+
+    with database.read_session() as session:
+        user = session.scalar(select(User).where(User.login_id == in_email(email)))
+        assert user is not None
+        assert user.status == UserStatus.DISABLED.value
+        assert user.disabled_reason == "TFE_ENDED"
+
+
+def test_expired_access_revokes_an_existing_session(app: FastAPI, database: Database) -> None:
+    email = "expired.session@example.com"
+    create_active_user(database, email=email, password=CLERK_PASSWORD)
+    with TestClient(app) as client:
+        login(client, email, CLERK_PASSWORD)
+        with database.write_session() as session:
+            user = session.scalar(select(User).where(User.login_id == in_email(email)))
+            assert user is not None
+            user.access_expires_at = utc_now() - timedelta(minutes=1)
+
+        response = client.get("/api/v1/auth/session")
+        assert response.status_code == 401
+        assert response.json()["code"] == "NOT_AUTHENTICATED"
+
+    with database.read_session() as session:
+        user = session.scalar(select(User).where(User.login_id == in_email(email)))
+        assert user is not None
+        assert user.status == UserStatus.DISABLED.value
+        assert user.disabled_reason == "TFE_ENDED"
+        sessions = list(
+            session.scalars(select(UserSession).where(UserSession.user_id == user.id)).all()
+        )
+        assert sessions
+        assert all(item.revoked_at is not None for item in sessions)
+
+
 def test_fresh_authenticated_read_does_not_open_a_write_session(
     app: FastAPI,
     database: Database,

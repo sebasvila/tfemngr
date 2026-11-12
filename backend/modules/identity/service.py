@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.identity import repository
+from backend.modules.identity.access import disable_expired_user, is_access_expired
 from backend.modules.identity.mfa import (
     new_mfa_secret,
     provisioning_uri,
@@ -362,6 +363,10 @@ class AuthService:
             if user is None or user.status != UserStatus.ACTIVE.value:
                 verify_dummy_password(password)
                 failure = _authentication_failed()
+            elif is_access_expired(user, now=now):
+                disable_expired_user(db_session, user, now=now)
+                verify_dummy_password(password)
+                failure = _authentication_failed()
             elif locked_until is not None and locked_until > now:
                 verify_dummy_password(password)
                 failure = ProblemException(
@@ -444,6 +449,7 @@ class AuthService:
         failure: ProblemException | None = None
         actor: Actor | None = None
         expire_session_id: str | None = None
+        expire_user_id: str | None = None
         touch_session_id: str | None = None
         touch_before: datetime | None = None
         now = utc_now()
@@ -474,6 +480,13 @@ class AuthService:
                         or not repository.has_active_internal_profile(db_session, user.id)
                     ):
                         expire_session_id = user_session.id
+                        failure = ProblemException(
+                            status_code=401,
+                            code=ErrorCode.NOT_AUTHENTICATED,
+                            detail="The session is no longer valid. Sign in again.",
+                        )
+                    elif is_access_expired(user, now=now):
+                        expire_user_id = user.id
                         failure = ProblemException(
                             status_code=401,
                             code=ErrorCode.NOT_AUTHENTICATED,
@@ -514,6 +527,16 @@ class AuthService:
                 ),
                 context,
             )
+        if expire_user_id is not None:
+            self._write_session_update(
+                "expired account disable",
+                lambda db_session: self._disable_expired_account(
+                    db_session,
+                    expire_user_id,
+                    now,
+                ),
+                context,
+            )
         if failure is not None:
             raise failure
         if actor is None:
@@ -534,6 +557,17 @@ class AuthService:
                 context,
             )
         return actor
+
+    def _disable_expired_account(
+        self,
+        db_session: Session,
+        user_id: str,
+        now: datetime,
+    ) -> bool:
+        user = repository.get_user(db_session, user_id)
+        if user is None:
+            return False
+        return disable_expired_user(db_session, user, now=now)
 
     def _write_session_update(
         self,

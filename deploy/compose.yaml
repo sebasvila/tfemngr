@@ -22,6 +22,7 @@ x-app-environment: &app-environment
   TFEM_SMTP_USERNAME: ${TFEM_SMTP_USERNAME:-}
   TFEM_SMTP_PASSWORD: ${TFEM_SMTP_PASSWORD:-}
   TFEM_OUTBOX_POLL_INTERVAL_SECONDS: "2"
+  TFEM_WORKER_MAINTENANCE_INTERVAL_SECONDS: "300"
 
 x-api-build: &api-build
   context: ..

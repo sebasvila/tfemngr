@@ -8,8 +8,14 @@ from threading import Thread
 
 import pytest
 
+from backend.config import Settings
 from backend.platform.db import Database
+from backend.platform.mail import MemoryEmailPort
 from backend.platform.schema import SchemaMismatchError
+from backend.platform.worker_metrics import (
+    WORKER_TASK_METRICS_FILENAME,
+    read_worker_task_metrics,
+)
 from worker.main import Worker
 
 
@@ -46,3 +52,49 @@ def test_worker_refuses_unmigrated_database(database_url: str, tmp_path: Path) -
             worker.run()
     finally:
         database.dispose()
+
+
+def test_worker_runs_maintenance_on_its_own_cadence(
+    database: Database,
+    app_settings: Settings,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = app_settings.model_copy(
+        update={
+            "runtime_dir": str(tmp_path),
+            "worker_maintenance_interval_seconds": 60,
+        }
+    )
+    current = [1000.0]
+    calls: list[str] = []
+    worker = Worker(
+        database,
+        heartbeat_path=tmp_path / "worker-heartbeat",
+        email_port=MemoryEmailPort(),
+        app_settings=settings,
+        clock=lambda: current[0],
+    )
+    monkeypatch.setattr(
+        "worker.main.disable_expired_accounts",
+        lambda _: calls.append("accounts") or 0,
+    )
+    monkeypatch.setattr(
+        "worker.main.expire_inactive_topics",
+        lambda _: calls.append("topics") or 0,
+    )
+
+    worker.process_once()
+    assert calls == ["accounts", "topics"]
+
+    worker.process_once()
+    assert calls == ["accounts", "topics"]
+
+    current[0] += 60
+    worker.process_once()
+    assert calls == ["accounts", "topics", "accounts", "topics"]
+
+    metrics = read_worker_task_metrics(tmp_path / WORKER_TASK_METRICS_FILENAME)
+    assert set(metrics) == {"expire_accounts", "expire_topics"}
+    assert all(metric.failures == 0 for metric in metrics.values())
+    assert all(metric.duration_seconds >= 0 for metric in metrics.values())

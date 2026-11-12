@@ -16,6 +16,10 @@ from backend.config import Settings
 from backend.modules.identity.roles import Role
 from backend.platform.db import Database
 from backend.platform.logging import JsonFormatter
+from backend.platform.worker_metrics import (
+    WORKER_TASK_METRICS_FILENAME,
+    WorkerTaskMetrics,
+)
 from tests.support import create_account
 
 PASSWORD = "Observability-Horse-2026!Aa"
@@ -48,6 +52,25 @@ def test_metrics_expose_database_outbox_disk_and_heartbeats(client: TestClient) 
     assert "tfemngr_worker_heartbeat_age_seconds" in body
     assert "tfemngr_backup_heartbeat_age_seconds" in body
     assert "tfemngr_http_requests_total" in body
+
+
+def test_metrics_expose_worker_task_durations(
+    app: FastAPI,
+    client: TestClient,
+    tmp_path: Path,
+) -> None:
+    app.state.settings = app.state.settings.model_copy(update={"runtime_dir": str(tmp_path)})
+    metrics = WorkerTaskMetrics(tmp_path / WORKER_TASK_METRICS_FILENAME)
+    metrics.record("expire_accounts", 0.25, failed=False)
+    metrics.record("expire_accounts", 0.5, failed=True)
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    body = response.text
+    assert 'tfemngr_worker_task_duration_seconds{task="expire_accounts"} 0.500000' in body
+    assert 'tfemngr_worker_task_completed_timestamp_seconds{task="expire_accounts"}' in body
+    assert 'tfemngr_worker_task_failures_total{task="expire_accounts"} 1' in body
 
 
 def test_readiness_fails_when_schema_is_stale(client: TestClient, database: Database) -> None:

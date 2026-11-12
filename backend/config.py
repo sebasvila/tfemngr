@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     smtp_timeout_seconds: int = Field(default=10, ge=1, le=120)
 
     outbox_poll_interval_seconds: int = Field(default=2, ge=1, le=300)
+    worker_maintenance_interval_seconds: int = Field(default=300, ge=60, le=86_400)
     outbox_batch_size: int = Field(default=20, ge=1, le=200)
     outbox_max_attempts: int = Field(default=6, ge=1, le=20)
     outbox_retry_base_seconds: int = Field(default=30, ge=1, le=86_400)

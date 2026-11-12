@@ -53,6 +53,7 @@ def test_topic_inactivity_setting_and_expiry(
     assert updated.json()["version"] == 1
 
     teacher_email = "inactive.teacher@example.com"
+    student_email = "inactive.student@example.com"
     with database.write_session() as session:
         year = AcademicYear(
             code="INACTIVE-YEAR",
@@ -102,6 +103,12 @@ def test_topic_inactivity_setting_and_expiry(
         password="Teacher-Inactive-2026!Aa",
         roles=(Role.TEACHER,),
     )
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Inactive-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
     with database.write_session() as session:
         teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
         area = session.query(KnowledgeArea).filter(KnowledgeArea.code == "INACTIVE-AREA").one()
@@ -117,6 +124,16 @@ def test_topic_inactivity_setting_and_expiry(
         session.add(topic)
         session.flush()
         topic_id = topic.id
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        request = TopicRequest(
+            topic_id=topic.id,
+            student_id=student.id,
+            degree_id=student.degree_id,
+            status=TopicRequestStatus.PENDING.value,
+        )
+        session.add(request)
+        session.flush()
+        request_id = request.id
 
     now = datetime(2026, 11, 4, tzinfo=UTC)
     assert expire_inactive_topics(database, now=now) == 0
@@ -130,6 +147,11 @@ def test_topic_inactivity_setting_and_expiry(
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["version"] == 2
+    assert expire_inactive_topics(database, now=now) == 0
+    with database.write_session() as session:
+        request = session.get(TopicRequest, request_id)
+        assert request is not None
+        request.status = TopicRequestStatus.CANCELLED.value
     assert expire_inactive_topics(database, now=now) == 1
     with database.read_session() as session:
         assert session.get(ThesisTopic, topic_id).status == ThesisTopicStatus.DRAFT.value

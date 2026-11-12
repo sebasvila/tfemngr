@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 from threading import Thread
@@ -274,6 +275,33 @@ def test_committed_state_and_audit_and_outbox_are_atomic(database: Database) -> 
             session.scalar(select(OutboxEvent).where(OutboxEvent.dedupe_key == dedupe_key))
             is not None
         )
+
+
+def test_idle_outbox_poll_skips_the_write_claim(
+    database: Database,
+    outbox_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dispatcher = OutboxDispatcher(
+        database,
+        MemoryEmailPort(),
+        outbox_settings,
+        worker_id="worker-idle",
+    )
+    writes: list[str] = []
+    original_write_session = database.write_session
+
+    @contextmanager
+    def counted_write_session() -> Iterator[object]:
+        writes.append("write")
+        with original_write_session() as session:
+            yield session
+
+    monkeypatch.setattr(database, "write_session", counted_write_session)
+    summary = dispatcher.process_batch(now=utc_now())
+
+    assert summary.claimed == 0
+    assert writes == []
 
 
 def test_duplicate_enqueue_and_replay_do_not_send_twice(

@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import signal
 import time
+from collections.abc import Callable
 from pathlib import Path
 from threading import Event
 from types import FrameType
@@ -23,6 +24,10 @@ from backend.platform.db import Database
 from backend.platform.logging import configure_logging
 from backend.platform.mail import EmailPort, build_email_port
 from backend.platform.schema import require_current_schema
+from backend.platform.worker_metrics import (
+    WORKER_TASK_METRICS_FILENAME,
+    WorkerTaskMetrics,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +42,10 @@ class Worker:
         database: Database,
         *,
         heartbeat_path: Path = HEARTBEAT_PATH,
+        metrics_path: Path | None = None,
         email_port: EmailPort | None = None,
         app_settings: Settings | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._database = database
         self._heartbeat_path = heartbeat_path
@@ -48,6 +55,11 @@ class Worker:
             database,
             self._email_port,
             self._settings,
+        )
+        self._clock = clock
+        self._last_maintenance: float | None = None
+        self._metrics = WorkerTaskMetrics(
+            metrics_path or Path(self._settings.runtime_dir) / WORKER_TASK_METRICS_FILENAME
         )
         self._stop = Event()
 
@@ -62,18 +74,76 @@ class Worker:
         except OSError:
             logger.exception("worker heartbeat write failed")
 
-    def process_once(self) -> DispatchSummary:
-        """Process one due batch and expiry transition. Exposed for tests."""
+    def _maintenance_due(self) -> bool:
+        if self._last_maintenance is None:
+            return True
+        return (
+            self._clock() - self._last_maintenance
+            >= self._settings.worker_maintenance_interval_seconds
+        )
 
-        disabled = disable_expired_accounts(self._database)
-        if disabled:
-            logger.info("expired account access disabled", extra={"count": disabled})
-        inactive_topics = expire_inactive_topics(self._database)
-        if inactive_topics:
-            logger.info(
-                "inactive topics returned to draft",
-                extra={"count": inactive_topics},
+    def _record_maintenance_metric(
+        self,
+        task: str,
+        duration: float,
+        *,
+        failed: bool,
+    ) -> None:
+        try:
+            self._metrics.record(task, duration, failed=failed)
+        except Exception:
+            logger.exception("worker task metric write failed", extra={"task": task})
+
+    def _run_maintenance_task(
+        self,
+        task: str,
+        action: Callable[[], int],
+        message: str,
+    ) -> None:
+        started = time.perf_counter()
+        try:
+            affected = action()
+        except Exception:
+            self._record_maintenance_metric(
+                task,
+                time.perf_counter() - started,
+                failed=True,
             )
+            logger.exception("worker maintenance task failed", extra={"task": task})
+            raise
+        duration = time.perf_counter() - started
+        self._record_maintenance_metric(task, duration, failed=False)
+        logger.info(
+            "worker maintenance task completed",
+            extra={
+                "task": task,
+                "affected": affected,
+                "duration_ms": round(duration * 1000, 2),
+            },
+        )
+        if affected:
+            logger.info(message, extra={"count": affected})
+
+    def run_maintenance(self) -> None:
+        """Run account and topic maintenance, recording each task duration."""
+
+        self._run_maintenance_task(
+            "expire_accounts",
+            lambda: disable_expired_accounts(self._database),
+            "expired account access disabled",
+        )
+        self._run_maintenance_task(
+            "expire_topics",
+            lambda: expire_inactive_topics(self._database),
+            "inactive topics returned to draft",
+        )
+
+    def process_once(self) -> DispatchSummary:
+        """Process one due batch and any due maintenance. Exposed for tests."""
+
+        if self._maintenance_due():
+            self._last_maintenance = self._clock()
+            self.run_maintenance()
         return self._dispatcher.process_batch(on_progress=self._touch_heartbeat)
 
     def run(self) -> None:

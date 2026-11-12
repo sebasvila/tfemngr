@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from backend.modules.admin.repository import topic_inactivity_terms
 from backend.modules.audit.service import record_audit
@@ -19,26 +18,6 @@ from backend.shared.domain import RecordStatus, ThesisTopicStatus, TopicRequestS
 from backend.shared.time import as_utc, utc_now
 
 
-def _completed_terms_without_interest(
-    session: Session,
-    *,
-    since: datetime,
-    today: date,
-) -> int:
-    return (
-        session.scalar(
-            select(func.count())
-            .select_from(Term)
-            .where(
-                Term.status == RecordStatus.ACTIVE.value,
-                Term.starts_on > as_utc(since).date(),
-                Term.ends_on < today,
-            )
-        )
-        or 0
-    )
-
-
 def expire_inactive_topics(
     database: Database,
     *,
@@ -50,34 +29,36 @@ def expire_inactive_topics(
     expired = 0
     with database.write_session() as session:
         threshold = topic_inactivity_terms(session)
-        topics = session.scalars(
-            select(ThesisTopic)
+        pending_request = (
+            select(TopicRequest.id)
+            .where(
+                TopicRequest.topic_id == ThesisTopic.id,
+                TopicRequest.status == TopicRequestStatus.PENDING.value,
+            )
+            .exists()
+        )
+        completed_terms = (
+            select(func.count())
+            .select_from(Term)
+            .where(
+                Term.status == RecordStatus.ACTIVE.value,
+                Term.starts_on > func.date(ThesisTopic.last_interest_at),
+                Term.ends_on < current.date(),
+            )
+            .correlate(ThesisTopic)
+            .scalar_subquery()
+        )
+        rows = session.execute(
+            select(ThesisTopic, completed_terms.label("completed_terms"))
             .where(
                 ThesisTopic.status == ThesisTopicStatus.OPEN.value,
                 ThesisTopic.last_interest_at.is_not(None),
+                ~pending_request,
+                completed_terms >= threshold,
             )
             .order_by(ThesisTopic.created_at, ThesisTopic.id)
         ).all()
-        for topic in topics:
-            pending = session.scalar(
-                select(func.count())
-                .select_from(TopicRequest)
-                .where(
-                    TopicRequest.topic_id == topic.id,
-                    TopicRequest.status == TopicRequestStatus.PENDING.value,
-                )
-            )
-            if pending:
-                continue
-            if topic.last_interest_at is None:
-                continue
-            completed = _completed_terms_without_interest(
-                session,
-                since=topic.last_interest_at,
-                today=current.date(),
-            )
-            if completed < threshold:
-                continue
+        for topic, completed in rows:
             before = {"status": topic.status}
             topic.status = ThesisTopicStatus.DRAFT.value
             topic.updated_at = current

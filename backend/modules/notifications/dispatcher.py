@@ -138,6 +138,8 @@ class OutboxDispatcher:
 
         current_time = now or utc_now()
         summary = DispatchSummary()
+        if not self._has_due_event(current_time):
+            return summary
         claimed, expired = self._claim(current_time)
         summary.claimed = len(claimed)
         summary.lease_expired = expired
@@ -184,22 +186,33 @@ class OutboxDispatcher:
         if on_progress is not None:
             on_progress()
 
+    @staticmethod
+    def _due_condition(now: datetime) -> Any:
+        return or_(
+            and_(
+                OutboxEvent.status == OutboxStatus.PENDING.value,
+                OutboxEvent.available_at <= now,
+            ),
+            and_(
+                OutboxEvent.status == OutboxStatus.CLAIMED.value,
+                OutboxEvent.lease_expires_at.is_not(None),
+                OutboxEvent.lease_expires_at <= now,
+            ),
+        )
+
+    def _has_due_event(self, now: datetime) -> bool:
+        """Check for due work without taking the SQLite write lock."""
+
+        with self.database.read_session() as session:
+            return (
+                session.scalar(select(OutboxEvent.id).where(self._due_condition(now)).limit(1))
+                is not None
+            )
+
     def _claim(self, now: datetime) -> tuple[list[ClaimedEvent], int]:
         statement = (
             select(OutboxEvent)
-            .where(
-                or_(
-                    and_(
-                        OutboxEvent.status == OutboxStatus.PENDING.value,
-                        OutboxEvent.available_at <= now,
-                    ),
-                    and_(
-                        OutboxEvent.status == OutboxStatus.CLAIMED.value,
-                        OutboxEvent.lease_expires_at.is_not(None),
-                        OutboxEvent.lease_expires_at <= now,
-                    ),
-                )
-            )
+            .where(self._due_condition(now))
             .order_by(OutboxEvent.available_at, OutboxEvent.created_at)
             .limit(self.settings.outbox_batch_size)
         )

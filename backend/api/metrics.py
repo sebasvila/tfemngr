@@ -16,6 +16,10 @@ from backend.api.deps import get_app_settings, get_database
 from backend.modules.notifications.models import OutboxEvent, OutboxStatus
 from backend.platform.metrics import MetricsRegistry
 from backend.platform.schema import inspect_schema
+from backend.platform.worker_metrics import (
+    WORKER_TASK_METRICS_FILENAME,
+    read_worker_task_metrics,
+)
 from backend.shared.time import utc_now
 
 router = APIRouter(tags=["observability"])
@@ -64,6 +68,32 @@ def _heartbeat_lines(name: str, runtime_directory: str) -> list[str]:
     return lines
 
 
+def _worker_task_lines(runtime_directory: str) -> list[str]:
+    metrics = read_worker_task_metrics(Path(runtime_directory) / WORKER_TASK_METRICS_FILENAME)
+    if not metrics:
+        return []
+    lines = [
+        "# HELP tfemngr_worker_task_duration_seconds Last duration of a worker maintenance task.",
+        "# TYPE tfemngr_worker_task_duration_seconds gauge",
+        "# HELP tfemngr_worker_task_completed_timestamp_seconds "
+        "Last completion time of a worker task.",
+        "# TYPE tfemngr_worker_task_completed_timestamp_seconds gauge",
+        "# HELP tfemngr_worker_task_failures_total Worker maintenance task failures.",
+        "# TYPE tfemngr_worker_task_failures_total counter",
+    ]
+    for task, metric in sorted(metrics.items()):
+        label = _label(task)
+        lines.append(
+            f'tfemngr_worker_task_duration_seconds{{task="{label}"}} {metric.duration_seconds:.6f}'
+        )
+        lines.append(
+            f'tfemngr_worker_task_completed_timestamp_seconds{{task="{label}"}} '
+            f"{metric.completed_at:.3f}"
+        )
+        lines.append(f'tfemngr_worker_task_failures_total{{task="{label}"}} {metric.failures}')
+    return lines
+
+
 @router.get(
     "/metrics",
     response_class=PlainTextResponse,
@@ -71,7 +101,7 @@ def _heartbeat_lines(name: str, runtime_directory: str) -> list[str]:
     include_in_schema=False,
 )
 def metrics(request: Request) -> PlainTextResponse:
-    """Return Prometheus text metrics for database, outbox, disk, and heartbeats."""
+    """Return Prometheus text metrics for database, outbox, disk, heartbeats, and tasks."""
 
     settings = get_app_settings(request)
     database = get_database(request)
@@ -129,5 +159,6 @@ def metrics(request: Request) -> PlainTextResponse:
     lines.extend(_disk_lines(settings.database_url))
     lines.extend(_heartbeat_lines("worker", settings.runtime_dir))
     lines.extend(_heartbeat_lines("backup", settings.runtime_dir))
+    lines.extend(_worker_task_lines(settings.runtime_dir))
     lines.extend(registry.render())
     return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")

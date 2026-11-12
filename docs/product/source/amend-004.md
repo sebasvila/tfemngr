@@ -79,24 +79,55 @@ treatment and its confirmation, and is not hidden only for safety.
 ### Space rule
 
 A runtime overflow measurement would move buttons after render and risk
-flicker. The implementation uses a fixed per-table breakpoint instead:
-one or two actions are always inline, panel/card layout is always inline, and
-three or more actions switch between inline and the menu at an explicit
-`inlineFrom` viewport width. The request and teacher-topic tables use 1000 px;
-the wider directory table uses 1200 px.
+flicker. The implementation uses explicit breakpoints instead: one or two
+actions are always inline, panel/card layout is always inline, and three or
+more actions switch between inline and the menu at an `inlineFrom` viewport
+width. The request and teacher-topic tables use 1000 px.
+
+The directory action sets are wider and vary more by row, so the directory uses
+a per-count map rather than one table-wide breakpoint:
+
+- three actions render inline from 1300 px;
+- four actions render inline from 1440 px;
+- five or more actions use the menu at every width, because the five-action
+  set does not fit on one line within the shared 1240 px content width.
+
+The thresholds were measured with the English and Catalan labels. A five-action
+row is an active teacher account with MFA enabled, which exposes Edit, Disable
+sign-in, the MFA preference, Reset MFA and Temporary password.
+
+### Directory follow-up
+
+The first implementation used one 1200 px breakpoint for the directory. Review
+of `/admin/people` confirmed two policy violations:
+
+1. A four-action row switched to direct buttons at 1200 px, but the action cell
+   could not hold them on one line until 1440 px. Between those widths the last
+   button wrapped to a second line.
+2. A five-action row always wrapped, including at 1440 px. The table action
+   cell is capped at about 571 px by the 1240 px content column, while the
+   five-action set needs about 602 px in Catalan. It can never fit inline in the
+   current shell.
+
+The follow-up commit `9feb76f` replaces the single directory breakpoint with
+the per-count map above and adds a Playwright regression check.
 
 ## Implementation record
 
 Commit: `b473eac` — Apply the row action display policy.
 
+Follow-up: `9feb76f` — Fit directory row actions by action count.
+
 ### Shared row actions
 
 - Added `frontend/src/components/RowActions.tsx`.
 - It receives an ordered action list, optional constraint notes, a trigger
-  label, and an `inlineFrom` breakpoint.
+  label, and an `inlineFrom` policy.
+- `inlineFrom` is either one breakpoint for every action count or a map keyed
+  by action count. A count missing from the map always uses the menu.
 - It renders directly when there are one or two actions, when the viewport is
-  in panel/card layout (`max-width: 980px`), or when the viewport reaches
-  `inlineFrom`. Otherwise it renders the shared `RowMenu`.
+  in panel/card layout (`max-width: 980px`), or when the viewport reaches the
+  breakpoint for that action count. Otherwise it renders the shared `RowMenu`.
 - Callers pass `RowAction` and `RowActionNote` values, so each row's actions are
   data, not duplicated markup.
 
@@ -127,7 +158,8 @@ Commit: `b473eac` — Apply the row action display policy.
 - **Directory**: Edit and every account action are collected into one ordered
   list. Constraint notes such as the last-superuser rule remain with the
   actions. The duplicate `<details>` markup was deleted, and the table uses
-  `inlineFrom={1200}`.
+  `inlineFrom={{ 3: 1300, 4: 1440 }}`; five or more actions always use the
+  menu.
 - **Panel layout**: no table uses the menu at 980 px or below; actions wrap in
   the card action row.
 
@@ -148,9 +180,11 @@ rules.
   placement, focus entry and restoration, Escape, outside click, arrow-key
   navigation and action-click closing.
 - Added a Playwright scenario at 1100 px that opens the directory menu and
-  asserts the table height and trigger position do not change. The same
-  scenario confirms that the three-plus action menu is in use below the
-  1200 px directory breakpoint.
+  asserts the table height and trigger position do not change.
+- Added a directory regression scenario at 1440 px and 1360 px. It asserts that
+  a four-action row renders on one line at 1440 px, switches to the menu at
+  1360 px, and that a five-action row uses the menu at 1440 px with all five
+  actions available from the popover.
 - Updated existing tests that assumed a `<details>` menu or a menu for
   single actions.
 

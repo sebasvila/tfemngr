@@ -98,3 +98,48 @@ def test_worker_runs_maintenance_on_its_own_cadence(
     assert set(metrics) == {"expire_accounts", "expire_topics"}
     assert all(metric.failures == 0 for metric in metrics.values())
     assert all(metric.duration_seconds >= 0 for metric in metrics.values())
+
+
+def test_worker_continues_after_a_maintenance_task_failure(
+    database: Database,
+    app_settings: Settings,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = app_settings.model_copy(
+        update={
+            "runtime_dir": str(tmp_path),
+            "worker_maintenance_interval_seconds": 60,
+        }
+    )
+    worker = Worker(
+        database,
+        heartbeat_path=tmp_path / "worker-heartbeat",
+        email_port=MemoryEmailPort(),
+        app_settings=settings,
+        clock=lambda: 1000.0,
+    )
+    topics_called: list[str] = []
+    dispatched: list[dict[str, object]] = []
+
+    def fail_accounts(_: Database) -> int:
+        raise RuntimeError("account maintenance failed")
+
+    monkeypatch.setattr("worker.main.disable_expired_accounts", fail_accounts)
+    monkeypatch.setattr(
+        "worker.main.expire_inactive_topics",
+        lambda _: topics_called.append("topics") or 0,
+    )
+    monkeypatch.setattr(
+        worker._dispatcher,
+        "process_batch",
+        lambda **kwargs: dispatched.append(kwargs) or None,
+    )
+
+    worker.process_once()
+
+    assert topics_called == ["topics"]
+    assert dispatched
+    metrics = read_worker_task_metrics(tmp_path / WORKER_TASK_METRICS_FILENAME)
+    assert metrics["expire_accounts"].failures == 1
+    assert metrics["expire_topics"].failures == 0

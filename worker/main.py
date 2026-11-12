@@ -99,7 +99,7 @@ class Worker:
         task: str,
         action: Callable[[], int],
         message: str,
-    ) -> None:
+    ) -> bool:
         started = time.perf_counter()
         try:
             affected = action()
@@ -109,8 +109,11 @@ class Worker:
                 time.perf_counter() - started,
                 failed=True,
             )
-            logger.exception("worker maintenance task failed", extra={"task": task})
-            raise
+            logger.exception(
+                "worker maintenance task failed; continuing",
+                extra={"task": task},
+            )
+            return False
         duration = time.perf_counter() - started
         self._record_maintenance_metric(task, duration, failed=False)
         logger.info(
@@ -123,9 +126,10 @@ class Worker:
         )
         if affected:
             logger.info(message, extra={"count": affected})
+        return True
 
     def run_maintenance(self) -> None:
-        """Run account and topic maintenance, recording each task duration."""
+        """Run account and topic maintenance as independent best-effort tasks."""
 
         self._run_maintenance_task(
             "expire_accounts",

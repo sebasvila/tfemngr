@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -288,6 +288,12 @@ class OutboxDispatcher:
             sent_at=now,
             signature=signature,
         )
+        if message.message_id is None:
+            domain = self.settings.smtp_from.partition("@")[2] or "tfemngr.local"
+            message = replace(
+                message,
+                message_id=f"<{event.id}@{domain}>",
+            )
         # Network I/O happens after the claim transaction has committed and
         # before the completion transaction starts.
         result = self.email_port.send(message)

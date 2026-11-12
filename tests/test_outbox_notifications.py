@@ -304,6 +304,30 @@ def test_idle_outbox_poll_skips_the_write_claim(
     assert writes == []
 
 
+def test_retry_reuses_the_outbox_message_id(
+    database: Database,
+    outbox_settings: Settings,
+) -> None:
+    port = MemoryEmailPort(failures_remaining=1)
+    event_id, _ = enqueue_test_event(database)
+    dispatcher = OutboxDispatcher(
+        database,
+        port,
+        outbox_settings,
+        worker_id="worker-message-id",
+    )
+    now = utc_now()
+
+    first = dispatcher.process_batch(now=now)
+    second = dispatcher.process_batch(now=now + timedelta(seconds=6))
+
+    assert first.failed == 1
+    assert second.sent == 1
+    assert len(port.attempts) == 2
+    assert port.attempts[0].message_id == f"<{event_id}@example.test>"
+    assert port.attempts[1].message_id == port.attempts[0].message_id
+
+
 def test_duplicate_enqueue_and_replay_do_not_send_twice(
     database: Database,
     outbox_settings: Settings,

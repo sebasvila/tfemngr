@@ -25,6 +25,7 @@ class EmailMessage:
     subject: str
     text_body: str
     html_body: str | None = None
+    message_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -50,10 +51,12 @@ class MemoryEmailPort:
 
     provider_name: str = "memory"
     sent: list[EmailMessage] = field(default_factory=list)
+    attempts: list[EmailMessage] = field(default_factory=list)
     failures_remaining: int = 0
     failure_message: str = "forced email failure"
 
     def send(self, message: EmailMessage) -> EmailSendResult:
+        self.attempts.append(message)
         if self.failures_remaining > 0:
             self.failures_remaining -= 1
             raise RuntimeError(self.failure_message)
@@ -106,7 +109,9 @@ class SmtpEmailPort:
         stdlib_message["From"] = formataddr(("OficinaTFE", self.sender))
         stdlib_message["To"] = message.recipient
         stdlib_message["Subject"] = message.subject
-        stdlib_message["Message-ID"] = make_msgid(domain=self.sender.rsplit("@", 1)[-1])
+        stdlib_message["Message-ID"] = message.message_id or make_msgid(
+            domain=self.sender.rsplit("@", 1)[-1]
+        )
         stdlib_message.set_content(message.text_body)
         if message.html_body is not None:
             stdlib_message.add_alternative(message.html_body, subtype="html")

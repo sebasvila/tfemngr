@@ -150,6 +150,18 @@ but batch repository methods fit the existing architecture better.
 This is the largest implementation item, but it is the one that will
 most improve list latency and database load.
 
+### Implementation record — item 3
+
+Implemented on 12 Nov 2026 in commit `4ae0cc6`:
+
+- Added bulk repository loaders for people, knowledge areas, topic degrees, co-advisors, external advisors, confidentiality requests, latest/active theses, thesis degrees, supervisors, agreements and registrar confirmations/rejections.
+- `TopicService` now builds one `TopicReadContext` per list and uses it for both the normal topic list and the read-only topic overview. The confidentiality queue also batches its topic and owner lookups.
+- `ThesisService.list_overview` now builds one `ThesisOverviewContext` with supervisors, teachers, external advisors, confirmations, topics, confidentiality, agreements, degree snapshots and students. `your_role` reuses the already-loaded supervisor rows instead of querying them again.
+- Added `tests/test_query_counts.py`, which seeds 1 row and then 25 rows for the topic list and thesis overview and asserts that the SELECT count stays flat.
+- Added a reusable `count_selects` helper to the test support module.
+
+Verification: `pytest` passes with 146 backend tests; `ruff`, `mypy` and `make check` pass. `make check` also reports 220 frontend tests across 42 files.
+
 ## 4. One maintenance failure blocks outbox delivery — P1
 
 `Worker.process_once` calls `disable_expired_accounts`, then

@@ -319,6 +319,20 @@ Specific improvements:
 
 These are refactors only; they do not change the API contract.
 
+### Implementation record — item 8
+
+Implemented on 12 Nov 2026 in commit `4822703`:
+
+- Moved `Actor` and `RequestContext` into `backend/modules/identity/context.py` and updated API, module and worker imports.
+- Split `UserAdminService` into `backend/modules/identity/user_admin.py`; `identity/service.py` now contains authentication and shared projections only.
+- Extracted shared `forbidden`, `not_found`, `conflict`, `stale` and `validation` builders into `backend/platform/problems.py` and adopted them across topics, theses, registrar, directory, people and reference services.
+- Removed the unused topic/area facade functions from `backend/modules/theses/repository.py`.
+- Removed the local import cycle in `identity/provisioning.py` now that notifications depend on `identity.context` rather than `identity.service`.
+
+The shared People/Directory profile-creation lifecycle remains a follow-up: the two endpoint families create different profile combinations and audit records, so collapsing them is a separate behavior-preserving refactor.
+
+Verification: `pytest` passes with 155 backend tests; `ruff`, `mypy` and `make check` pass. `make check` also reports 220 frontend tests across 42 files.
+
 ## 9. Verification and observability gaps — P3
 
 The existing gates are strong: Ruff, strict mypy, API drift,

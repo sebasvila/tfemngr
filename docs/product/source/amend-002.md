@@ -107,6 +107,19 @@ transaction every two seconds.
 This will reduce idle write-lock churn and make the outbox more
 responsive.
 
+### Implementation record — item 2
+
+Implemented on 12 Nov 2026 in commit `3934e3b`:
+
+- Added `TFEM_WORKER_MAINTENANCE_INTERVAL_SECONDS` (`worker_maintenance_interval_seconds`, default 300 seconds). Account and topic expiry now run on this cadence instead of every outbox poll.
+- Added a read-only `_has_due_event` preflight to the outbox dispatcher. An idle poll now returns before opening the `BEGIN IMMEDIATE` claim transaction.
+- Replaced the per-topic inactivity loop with one candidate query using `NOT EXISTS` for pending requests and a correlated completed-term count. Only the resulting topics are updated.
+- Added file-backed worker task metrics at `worker-metrics.json` in the runtime directory. Each maintenance task records duration, completion time and failure count; `/metrics` now exposes `tfemngr_worker_task_duration_seconds`, `tfemngr_worker_task_completed_timestamp_seconds` and `tfemngr_worker_task_failures_total`.
+- Added worker cadence, idle-outbox, pending-request inactivity and worker-metrics coverage.
+- Maintenance failure isolation remains item 4; a failing task still propagates for the current iteration.
+
+Verification: `pytest` passes with 144 backend tests; `ruff`, `mypy` and `make check` pass. `make check` also reports 220 frontend tests across 42 files.
+
 ## 3. Topic and thesis lists have N+1 query fan-out — P1
 
 `TopicService.list_topics` calls `self._read(session, row)` for every

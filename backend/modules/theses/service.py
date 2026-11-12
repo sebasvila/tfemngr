@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -28,10 +30,12 @@ from backend.modules.notifications.workflow import (
     notify_student,
     notify_teacher,
 )
+from backend.modules.people import repository as people_repository
 from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree
 from backend.modules.registrar import repository as registrar_repository
+from backend.modules.registrar.models import RegistrarEvent
 from backend.modules.registrar.service import create_inscription_task_in_transaction
 from backend.modules.theses import repository
 from backend.modules.theses.models import (
@@ -57,7 +61,7 @@ from backend.modules.theses.schemas import (
     TopicRequestRead,
 )
 from backend.modules.topics import repository as topics_repository
-from backend.modules.topics.models import ThesisTopic
+from backend.modules.topics.models import ConfidentialityRequest, ThesisTopic
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
 from backend.shared.domain import (
@@ -147,6 +151,21 @@ def _degree_credits(session: Session, degree: Degree) -> int:
     if len(bases) != 2 or any(base.tfe_credits is None for base in bases):
         raise _validation("degree_id", "The double degree needs two configured base degrees.")
     return sum(base.tfe_credits or 0 for base in bases)
+
+
+@dataclass(frozen=True)
+class ThesisOverviewContext:
+    """Batched data used by the thesis progress and oversight lists."""
+
+    supervisors: dict[str, list[ThesisSupervisor]]
+    teachers: dict[str, Teacher]
+    external_persons: dict[str, ExternalPerson]
+    confirmations: dict[str, RegistrarEvent]
+    topics: dict[str, ThesisTopic]
+    confidentiality: dict[str, ConfidentialityRequest]
+    agreements: dict[str, ThesisAgreement]
+    degrees: dict[str, list[ThesisDegree]]
+    students: dict[str, Student]
 
 
 class ThesisService:
@@ -1176,6 +1195,52 @@ class ThesisService:
                 return None
             return self._thesis_read(session, thesis, actor.user.person_id)
 
+    def _overview_context(
+        self,
+        session: Session,
+        theses: list[Thesis],
+    ) -> ThesisOverviewContext:
+        """Load related thesis records in a fixed number of queries."""
+
+        thesis_ids = [thesis.id for thesis in theses]
+        supervisors = repository.thesis_supervisors_for_theses(session, thesis_ids)
+        topic_ids = [thesis.source_topic_id for thesis in theses]
+        teacher_ids = [
+            link.teacher_id
+            for links in supervisors.values()
+            for link in links
+            if link.teacher_id is not None
+        ]
+        external_ids = [
+            link.external_person_id
+            for links in supervisors.values()
+            for link in links
+            if link.external_person_id is not None
+        ]
+        return ThesisOverviewContext(
+            supervisors=supervisors,
+            teachers=people_repository.teachers_by_ids(session, teacher_ids),
+            external_persons=people_repository.external_persons_by_ids(
+                session,
+                external_ids,
+            ),
+            confirmations=registrar_repository.latest_confirmations_for_theses(
+                session,
+                thesis_ids,
+            ),
+            topics=topics_repository.topics_by_ids(session, topic_ids),
+            confidentiality=topics_repository.confidentiality_for_topics(
+                session,
+                topic_ids,
+            ),
+            agreements=repository.agreements_for_theses(session, thesis_ids),
+            degrees=repository.thesis_degrees_for_theses(session, thesis_ids),
+            students=people_repository.students_by_ids(
+                session,
+                [thesis.student_id for thesis in theses],
+            ),
+        )
+
     def list_overview(
         self,
         actor: Actor,
@@ -1211,18 +1276,20 @@ class ThesisService:
                 limit=limit,
                 offset=offset,
             )
+            context = self._overview_context(session, rows)
             items: list[ThesisOverviewRead] = []
             for thesis in rows:
+                supervisor_links = context.supervisors.get(thesis.id, [])
                 supervisors: list[ThesisOverviewSupervisorRead] = []
-                for link in repository.thesis_supervisors(session, thesis.id):
+                for link in supervisor_links:
                     if link.teacher_id is not None:
-                        teacher = session.get(Teacher, link.teacher_id)
+                        teacher = context.teachers.get(link.teacher_id)
                         display_name = (
                             teacher.person.display_name if teacher is not None else link.teacher_id
                         )
                         organisation = None
                     else:
-                        external = session.get(ExternalPerson, link.external_person_id)
+                        external = context.external_persons.get(link.external_person_id or "")
                         display_name = (
                             external.person.display_name
                             if external is not None
@@ -1236,34 +1303,32 @@ class ThesisService:
                             organisation=organisation,
                         )
                     )
-                confirmation = registrar_repository.latest_confirmation_for_thesis(
-                    session,
-                    thesis.id,
-                )
-                topic = topics_repository.get_topic(session, thesis.source_topic_id)
+                confirmation = context.confirmations.get(thesis.id)
+                topic = context.topics.get(thesis.source_topic_id)
                 confidentiality = (
-                    topics_repository.confidentiality_for_topic(session, topic.id)
-                    if topic is not None
-                    else None
+                    context.confidentiality.get(topic.id) if topic is not None else None
                 )
-                agreement = repository.agreement_for_thesis(session, thesis.id)
+                agreement = context.agreements.get(thesis.id)
                 own_role = next(
                     (
                         ThesisSupervisorRole(link.role)
-                        for link in repository.thesis_supervisors(session, thesis.id)
+                        for link in supervisor_links
                         if teacher_id is not None and link.teacher_id == teacher_id
                     ),
                     None,
                 )
+                student = context.students.get(thesis.student_id)
                 items.append(
                     ThesisOverviewRead(
                         id=thesis.id,
                         title=thesis.title,
-                        student_name=repository.student_name(session, thesis.student_id),
-                        student_email=repository.student_email(session, thesis.student_id),
-                        degree_codes=[
-                            row.code for row in repository.thesis_degrees(session, thesis.id)
-                        ],
+                        student_name=(
+                            student.person.display_name
+                            if student is not None
+                            else thesis.student_id
+                        ),
+                        student_email=student.person.email if student is not None else "",
+                        degree_codes=[row.code for row in context.degrees.get(thesis.id, [])],
                         status=ThesisStatus(thesis.status),
                         modality=ThesisModality(thesis.modality),
                         your_role=own_role,

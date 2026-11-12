@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 import pyotp
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
 from backend.modules.identity.models import RoleAssignment, User, UserStatus
@@ -127,3 +130,28 @@ def complete_mfa(client: TestClient) -> None:
         headers=headers,
     )
     assert enabled.status_code == 200, enabled.text
+
+
+@contextmanager
+def count_selects(database: Database) -> Iterator[list[str]]:
+    """Collect SELECT statements issued through the read engine."""
+
+    statements: list[str] = []
+
+    def before_cursor_execute(
+        connection: object,
+        cursor: object,
+        statement: str,
+        parameters: object,
+        context: object,
+        executemany: bool,
+    ) -> None:
+        del connection, cursor, parameters, context, executemany
+        if statement.lstrip().upper().startswith("SELECT"):
+            statements.append(statement)
+
+    event.listen(database.read_engine, "before_cursor_execute", before_cursor_execute)
+    try:
+        yield statements
+    finally:
+        event.remove(database.read_engine, "before_cursor_execute", before_cursor_execute)

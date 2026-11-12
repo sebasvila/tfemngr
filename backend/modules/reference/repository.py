@@ -162,6 +162,27 @@ def base_degrees_for_double_degree(
     )
 
 
+def base_degrees_for_double_degrees(
+    session: Session,
+    double_degree_ids: list[str],
+) -> dict[str, list[Degree]]:
+    """Load the base degrees of several double degrees in one query."""
+
+    unique_ids = list(dict.fromkeys(double_degree_ids))
+    if not unique_ids:
+        return {}
+    rows = session.execute(
+        select(DoubleDegreeBase.double_degree_id, Degree)
+        .join(Degree, Degree.id == DoubleDegreeBase.base_degree_id)
+        .where(DoubleDegreeBase.double_degree_id.in_(unique_ids))
+        .order_by(DoubleDegreeBase.double_degree_id, DoubleDegreeBase.position)
+    ).all()
+    bases: dict[str, list[Degree]] = {}
+    for double_degree_id, degree in rows:
+        bases.setdefault(double_degree_id, []).append(degree)
+    return bases
+
+
 def list_degrees(
     session: Session,
     *,
@@ -188,6 +209,16 @@ def list_degrees(
 
 def get_knowledge_area(session: Session, area_id: str) -> KnowledgeArea | None:
     return session.get(KnowledgeArea, area_id)
+
+
+def areas_by_ids(session: Session, area_ids: list[str]) -> dict[str, KnowledgeArea]:
+    """Load knowledge areas in one query."""
+
+    unique_ids = list(dict.fromkeys(area_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(select(KnowledgeArea).where(KnowledgeArea.id.in_(unique_ids))).all()
+    return {row.id: row for row in rows}
 
 
 def get_knowledge_area_by_code(session: Session, code: str) -> KnowledgeArea | None:

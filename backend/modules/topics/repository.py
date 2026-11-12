@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from backend.modules.people import repository as people_repository
 from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.topics.models import (
@@ -40,6 +41,37 @@ def topic_degrees(session: Session, topic_id: str) -> list[Degree]:
             .order_by(Degree.code)
         ).all()
     )
+
+
+def topic_degrees_for_topics(
+    session: Session,
+    topic_ids: list[str],
+) -> dict[str, list[Degree]]:
+    """Load offered degrees for several topics in one query."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.execute(
+        select(ThesisTopicDegree.topic_id, Degree)
+        .join(Degree, Degree.id == ThesisTopicDegree.degree_id)
+        .where(ThesisTopicDegree.topic_id.in_(unique_ids))
+        .order_by(ThesisTopicDegree.topic_id, Degree.code)
+    ).all()
+    grouped: dict[str, list[Degree]] = {}
+    for topic_id, degree in rows:
+        grouped.setdefault(topic_id, []).append(degree)
+    return grouped
+
+
+def topics_by_ids(session: Session, topic_ids: list[str]) -> dict[str, ThesisTopic]:
+    """Load topics in one query."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(select(ThesisTopic).where(ThesisTopic.id.in_(unique_ids))).all()
+    return {row.id: row for row in rows}
 
 
 def topic_degree_ids(session: Session, topic_id: str) -> list[str]:
@@ -81,6 +113,59 @@ def external_advisor_for_topic(
     )
 
 
+def coadvisors_for_topics(
+    session: Session,
+    topic_ids: list[str],
+) -> dict[str, tuple[ThesisTopicCoadvisor, Teacher | ExternalPerson]]:
+    """Load co-advisor rows and their linked people for several topics."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(ThesisTopicCoadvisor).where(ThesisTopicCoadvisor.topic_id.in_(unique_ids))
+    ).all()
+    teacher_ids = [row.teacher_id for row in rows if row.teacher_id is not None]
+    external_ids = [row.external_person_id for row in rows if row.external_person_id is not None]
+    teachers = people_repository.teachers_by_ids(session, teacher_ids)
+    externals = people_repository.external_persons_by_ids(session, external_ids)
+    result: dict[str, tuple[ThesisTopicCoadvisor, Teacher | ExternalPerson]] = {}
+    for row in rows:
+        person: Teacher | ExternalPerson | None
+        if row.teacher_id is not None:
+            person = teachers.get(row.teacher_id)
+        elif row.external_person_id is not None:
+            person = externals.get(row.external_person_id)
+        else:
+            person = None
+        if person is not None:
+            result[row.topic_id] = (row, person)
+    return result
+
+
+def external_advisors_for_topics(
+    session: Session,
+    topic_ids: list[str],
+) -> dict[str, ExternalPerson]:
+    """Load external advisors for several topics in one query."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.execute(
+        select(ThesisTopicExternalAdvisor.topic_id, ExternalPerson)
+        .join(
+            ExternalPerson,
+            ExternalPerson.id == ThesisTopicExternalAdvisor.external_person_id,
+        )
+        .where(ThesisTopicExternalAdvisor.topic_id.in_(unique_ids))
+    ).all()
+    advisors: dict[str, ExternalPerson] = {}
+    for topic_id, person in rows:
+        advisors[topic_id] = person
+    return advisors
+
+
 def confidentiality_for_topic(
     session: Session,
     topic_id: str,
@@ -88,6 +173,21 @@ def confidentiality_for_topic(
     return session.scalar(
         select(ConfidentialityRequest).where(ConfidentialityRequest.topic_id == topic_id)
     )
+
+
+def confidentiality_for_topics(
+    session: Session,
+    topic_ids: list[str],
+) -> dict[str, ConfidentialityRequest]:
+    """Load confidentiality requests for several topics in one query."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(ConfidentialityRequest).where(ConfidentialityRequest.topic_id.in_(unique_ids))
+    ).all()
+    return {row.topic_id: row for row in rows}
 
 
 def get_confidentiality(

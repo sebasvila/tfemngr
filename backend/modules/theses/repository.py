@@ -92,6 +92,46 @@ def thesis_supervisors(session: Session, thesis_id: str) -> list[ThesisSuperviso
     )
 
 
+def thesis_degrees_for_theses(
+    session: Session,
+    thesis_ids: list[str],
+) -> dict[str, list[ThesisDegree]]:
+    """Load degree snapshots for several theses in one query."""
+
+    unique_ids = list(dict.fromkeys(thesis_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(ThesisDegree)
+        .where(ThesisDegree.thesis_id.in_(unique_ids))
+        .order_by(ThesisDegree.thesis_id, ThesisDegree.kind, ThesisDegree.code)
+    ).all()
+    grouped: dict[str, list[ThesisDegree]] = {}
+    for row in rows:
+        grouped.setdefault(row.thesis_id, []).append(row)
+    return grouped
+
+
+def thesis_supervisors_for_theses(
+    session: Session,
+    thesis_ids: list[str],
+) -> dict[str, list[ThesisSupervisor]]:
+    """Load supervisor snapshots for several theses in one query."""
+
+    unique_ids = list(dict.fromkeys(thesis_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(ThesisSupervisor)
+        .where(ThesisSupervisor.thesis_id.in_(unique_ids))
+        .order_by(ThesisSupervisor.thesis_id, ThesisSupervisor.role)
+    ).all()
+    grouped: dict[str, list[ThesisSupervisor]] = {}
+    for row in rows:
+        grouped.setdefault(row.thesis_id, []).append(row)
+    return grouped
+
+
 def request_for_student_topic(
     session: Session,
     student_id: str,
@@ -179,6 +219,57 @@ def latest_thesis_for_topic(
     )
 
 
+def latest_theses_for_topics(
+    session: Session,
+    topic_ids: list[str],
+) -> dict[str, Thesis]:
+    """Load the latest thesis, including cancelled tombstones, for several topics."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(Thesis)
+        .where(Thesis.source_topic_id.in_(unique_ids))
+        .order_by(
+            Thesis.source_topic_id,
+            Thesis.created_at.desc(),
+            Thesis.id.desc(),
+        )
+    ).all()
+    latest: dict[str, Thesis] = {}
+    for thesis in rows:
+        latest.setdefault(thesis.source_topic_id, thesis)
+    return latest
+
+
+def active_theses_for_topics(
+    session: Session,
+    topic_ids: list[str],
+) -> dict[str, Thesis]:
+    """Load the latest non-cancelled thesis for several topics."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(Thesis)
+        .where(
+            Thesis.source_topic_id.in_(unique_ids),
+            Thesis.status != ThesisStatus.CANCELLED.value,
+        )
+        .order_by(
+            Thesis.source_topic_id,
+            Thesis.created_at.desc(),
+            Thesis.id.desc(),
+        )
+    ).all()
+    active: dict[str, Thesis] = {}
+    for thesis in rows:
+        active.setdefault(thesis.source_topic_id, thesis)
+    return active
+
+
 def accepted_request_for_topic(
     session: Session,
     topic_id: str,
@@ -203,6 +294,29 @@ def accepted_request_for_topic_any_student(
             TopicRequest.status == TopicRequestStatus.ACCEPTED.value,
         )
     )
+
+
+def accepted_requests_for_topics(
+    session: Session,
+    topic_ids: list[str],
+) -> dict[str, TopicRequest]:
+    """Load the accepted request for several topics in one query."""
+
+    unique_ids = list(dict.fromkeys(topic_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(TopicRequest)
+        .where(
+            TopicRequest.topic_id.in_(unique_ids),
+            TopicRequest.status == TopicRequestStatus.ACCEPTED.value,
+        )
+        .order_by(TopicRequest.created_at, TopicRequest.id)
+    ).all()
+    accepted: dict[str, TopicRequest] = {}
+    for row in rows:
+        accepted.setdefault(row.topic_id, row)
+    return accepted
 
 
 def thesis_ids_for_teacher(session: Session, teacher_id: str) -> list[str]:
@@ -290,6 +404,21 @@ def topic_ids_for_owner(session: Session, owner_teacher_id: str) -> list[str]:
 
 def agreement_for_thesis(session: Session, thesis_id: str) -> ThesisAgreement | None:
     return session.scalar(select(ThesisAgreement).where(ThesisAgreement.thesis_id == thesis_id))
+
+
+def agreements_for_theses(
+    session: Session,
+    thesis_ids: list[str],
+) -> dict[str, ThesisAgreement]:
+    """Load agreements for several theses in one query."""
+
+    unique_ids = list(dict.fromkeys(thesis_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(ThesisAgreement).where(ThesisAgreement.thesis_id.in_(unique_ids))
+    ).all()
+    return {row.thesis_id: row for row in rows}
 
 
 def degree_by_id(session: Session, degree_id: str) -> Degree | None:

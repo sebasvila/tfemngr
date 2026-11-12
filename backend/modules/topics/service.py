@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -25,11 +27,13 @@ from backend.modules.notifications.workflow import (
     vice_dean_recipients,
 )
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import ExternalPerson, Teacher
+from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.registrar import repository as registrar_repository
+from backend.modules.registrar.models import RegistrarEvent
 from backend.modules.theses import repository as theses_repository
+from backend.modules.theses.models import Thesis, ThesisDegree, TopicRequest
 from backend.modules.topics import repository
 from backend.modules.topics.confidentiality import CONFIDENTIALITY_WINDOWS
 from backend.modules.topics.disable import cancel_pending_requests_for_topic
@@ -121,13 +125,22 @@ def _area_read(value: KnowledgeArea) -> TopicAreaRead:
     return TopicAreaRead(id=value.id, code=value.code, name=value.name)
 
 
-def _degree_credits(session: Session, degree: Degree) -> int | None:
+def _degree_credits(
+    session: Session,
+    degree: Degree,
+    *,
+    bases: dict[str, list[Degree]] | None = None,
+) -> int | None:
     if degree.kind != DegreeKind.DOUBLE.value:
         return degree.tfe_credits
-    bases = reference_repository.base_degrees_for_double_degree(session, degree.id)
-    if len(bases) != 2 or any(base.tfe_credits is None for base in bases):
+    base_degrees = (
+        bases.get(degree.id, [])
+        if bases is not None
+        else reference_repository.base_degrees_for_double_degree(session, degree.id)
+    )
+    if len(base_degrees) != 2 or any(base.tfe_credits is None for base in base_degrees):
         return None
-    return sum(base.tfe_credits or 0 for base in bases)
+    return sum(base.tfe_credits or 0 for base in base_degrees)
 
 
 def _coadvisor_recipient(session: Session, topic_id: str) -> Recipient | None:
@@ -191,17 +204,17 @@ def _notify_topic_advisors_opened(
 
 
 def _confidentiality_read(
-    session: Session,
     value: ConfidentialityRequest,
+    *,
+    topic_title: str,
+    owner_name: str,
 ) -> ConfidentialityRead:
-    topic = repository.get_topic(session, value.topic_id)
-    owner = session.get(Teacher, topic.owner_teacher_id) if topic is not None else None
     status = ConfidentialityStatus(value.status)
     return ConfidentialityRead(
         id=value.id,
         topic_id=value.topic_id,
-        topic_title=topic.title if topic is not None else "",
-        owner_name=owner.person.display_name if owner is not None else "",
+        topic_title=topic_title,
+        owner_name=owner_name,
         reason=ConfidentialityReason(value.reason),
         justification=value.justification,
         status=status,
@@ -212,6 +225,26 @@ def _confidentiality_read(
         created_at=value.created_at,
         updated_at=value.updated_at,
     )
+
+
+@dataclass(frozen=True)
+class TopicReadContext:
+    """Batched data used to project one or many topics."""
+
+    owners: dict[str, Teacher]
+    areas: dict[str, KnowledgeArea]
+    coadvisors: dict[str, tuple[ThesisTopicCoadvisor, Teacher | ExternalPerson]]
+    external_advisors: dict[str, ExternalPerson]
+    confidentiality: dict[str, ConfidentialityRequest]
+    degrees: dict[str, list[Degree]]
+    degree_bases: dict[str, list[Degree]]
+    latest_theses: dict[str, Thesis]
+    active_theses: dict[str, Thesis]
+    accepted_requests: dict[str, TopicRequest]
+    students: dict[str, Student]
+    thesis_degrees: dict[str, list[ThesisDegree]]
+    confirmations: dict[str, RegistrarEvent]
+    rejections: dict[str, RegistrarEvent]
 
 
 class TopicService:
@@ -247,21 +280,80 @@ class TopicService:
                 raise _forbidden("Only the topic owner may change this topic.")
         return topic
 
-    def _read(self, session: Session, topic: ThesisTopic) -> TopicRead:
-        owner = session.get(Teacher, topic.owner_teacher_id)
+    def _read_context(
+        self,
+        session: Session,
+        topics: list[ThesisTopic],
+    ) -> TopicReadContext:
+        """Load all related topic records in a fixed number of queries."""
+
+        topic_ids = [topic.id for topic in topics]
+        owner_ids = [topic.owner_teacher_id for topic in topics]
+        area_ids = [topic.main_area_id for topic in topics]
+        area_ids.extend(
+            topic.secondary_area_id for topic in topics if topic.secondary_area_id is not None
+        )
+        degrees = repository.topic_degrees_for_topics(session, topic_ids)
+        double_degree_ids = [
+            degree.id
+            for values in degrees.values()
+            for degree in values
+            if degree.kind == DegreeKind.DOUBLE.value
+        ]
+        latest_theses = theses_repository.latest_theses_for_topics(session, topic_ids)
+        active_theses = theses_repository.active_theses_for_topics(session, topic_ids)
+        accepted_requests = theses_repository.accepted_requests_for_topics(session, topic_ids)
+        thesis_ids = [thesis.id for thesis in latest_theses.values()]
+        student_ids = [thesis.student_id for thesis in latest_theses.values()]
+        student_ids.extend(request.student_id for request in accepted_requests.values())
+        return TopicReadContext(
+            owners=people_repository.teachers_by_ids(session, owner_ids),
+            areas=reference_repository.areas_by_ids(session, area_ids),
+            coadvisors=repository.coadvisors_for_topics(session, topic_ids),
+            external_advisors=repository.external_advisors_for_topics(session, topic_ids),
+            confidentiality=repository.confidentiality_for_topics(session, topic_ids),
+            degrees=degrees,
+            degree_bases=reference_repository.base_degrees_for_double_degrees(
+                session,
+                double_degree_ids,
+            ),
+            latest_theses=latest_theses,
+            active_theses=active_theses,
+            accepted_requests=accepted_requests,
+            students=people_repository.students_by_ids(session, student_ids),
+            thesis_degrees=theses_repository.thesis_degrees_for_theses(session, thesis_ids),
+            confirmations=registrar_repository.latest_confirmations_for_theses(
+                session,
+                thesis_ids,
+            ),
+            rejections=registrar_repository.latest_rejections_for_theses(
+                session,
+                thesis_ids,
+            ),
+        )
+
+    def _read(
+        self,
+        session: Session,
+        topic: ThesisTopic,
+        context: TopicReadContext | None = None,
+    ) -> TopicRead:
+        context = context or self._read_context(session, [topic])
+        owner = context.owners.get(topic.owner_teacher_id)
         owner_name = owner.person.display_name if owner is not None else topic.owner_teacher_id
         owner_email = owner.person.email if owner is not None else ""
-        main_area = repository.area_by_id(session, topic.main_area_id)
+        main_area = context.areas.get(topic.main_area_id)
         secondary = (
-            repository.area_by_id(session, topic.secondary_area_id)
+            context.areas.get(topic.secondary_area_id)
             if topic.secondary_area_id is not None
             else None
         )
         if main_area is None:
             raise _conflict("The topic main area no longer exists.")
-        coadvisor_row, coadvisor_person = repository.coadvisor_for_topic(session, topic.id)
+        coadvisor_entry = context.coadvisors.get(topic.id)
         coadvisor = None
-        if coadvisor_row is not None and coadvisor_person is not None:
+        if coadvisor_entry is not None:
+            _, coadvisor_person = coadvisor_entry
             if isinstance(coadvisor_person, Teacher):
                 display_name = coadvisor_person.person.display_name
                 organisation = None
@@ -279,7 +371,7 @@ class TopicService:
                 organisation=organisation,
                 email=coadvisor_person.person.email,
             )
-        external = repository.external_advisor_for_topic(session, topic.id)
+        external = context.external_advisors.get(topic.id)
         external_read = None
         if external is not None:
             external_read = TopicExternalAdvisorRead(
@@ -288,7 +380,7 @@ class TopicService:
                 organisation=external.organisation,
                 email=external.person.email,
             )
-        confidentiality = repository.confidentiality_for_topic(session, topic.id)
+        confidentiality = context.confidentiality.get(topic.id)
         return TopicRead(
             id=topic.id,
             owner_teacher_id=topic.owner_teacher_id,
@@ -307,40 +399,55 @@ class TopicService:
                     name=degree.name,
                     level=DegreeLevel(degree.level),
                     kind=DegreeKind(degree.kind),
-                    tfe_credits=_degree_credits(session, degree),
+                    tfe_credits=_degree_credits(
+                        session,
+                        degree,
+                        bases=context.degree_bases,
+                    ),
                 )
-                for degree in repository.topic_degrees(session, topic.id)
+                for degree in context.degrees.get(topic.id, [])
             ],
             coadvisor=coadvisor,
             external_advisor=external_read,
             confidentiality=(
-                _confidentiality_read(session, confidentiality)
+                _confidentiality_read(
+                    confidentiality,
+                    topic_title=topic.title,
+                    owner_name=owner_name,
+                )
                 if confidentiality is not None
                 else None
             ),
             last_interest_at=topic.last_interest_at,
-            thesis=self._topic_thesis(session, topic),
+            thesis=self._topic_thesis(topic, context),
             version=topic.version,
             created_at=topic.created_at,
             updated_at=topic.updated_at,
         )
 
-    def _topic_thesis(self, session: Session, topic: ThesisTopic) -> TopicThesisRead | None:
+    def _topic_thesis(
+        self,
+        topic: ThesisTopic,
+        context: TopicReadContext,
+    ) -> TopicThesisRead | None:
         """Describe the thesis created from the topic, if any."""
 
-        thesis = theses_repository.latest_thesis_for_topic(session, topic.id)
+        thesis = context.latest_theses.get(topic.id)
         if thesis is None:
             return None
         rejection = (
-            registrar_repository.latest_rejection_for_thesis(session, thesis.id)
+            context.rejections.get(thesis.id)
             if thesis.status == ThesisStatus.CANCELLED.value
             else None
         )
-        confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
+        confirmation = context.confirmations.get(thesis.id)
+        student = context.students.get(thesis.student_id)
         return TopicThesisRead(
             id=thesis.id,
-            student_name=theses_repository.student_name(session, thesis.student_id),
-            degree_codes=[row.code for row in theses_repository.thesis_degrees(session, thesis.id)],
+            student_name=(
+                student.person.display_name if student is not None else thesis.student_id
+            ),
+            degree_codes=[row.code for row in context.thesis_degrees.get(thesis.id, [])],
             status=ThesisStatus(thesis.status),
             registrar_reference=thesis.registrar_reference,
             registrar_confirmed_at=(
@@ -705,8 +812,9 @@ class TopicService:
                 limit=limit,
                 offset=offset,
             )
+            context = self._read_context(session, rows)
             return TopicList(
-                items=[self._read(session, row) for row in rows],
+                items=[self._read(session, row, context) for row in rows],
                 total=total,
                 limit=limit,
                 offset=offset,
@@ -741,16 +849,17 @@ class TopicService:
                 limit=limit,
                 offset=offset,
             )
+            context = self._read_context(session, rows)
             items: list[TopicOverviewRead] = []
             for topic in rows:
-                owner = session.get(Teacher, topic.owner_teacher_id)
-                main_area = repository.area_by_id(session, topic.main_area_id)
-                accepted = theses_repository.accepted_request_for_topic_any_student(
-                    session,
-                    topic.id,
+                owner = context.owners.get(topic.owner_teacher_id)
+                main_area = context.areas.get(topic.main_area_id)
+                accepted = context.accepted_requests.get(topic.id)
+                thesis = context.active_theses.get(topic.id)
+                confidentiality = context.confidentiality.get(topic.id)
+                assigned_student = (
+                    context.students.get(accepted.student_id) if accepted is not None else None
                 )
-                thesis = theses_repository.thesis_for_topic(session, topic.id)
-                confidentiality = repository.confidentiality_for_topic(session, topic.id)
                 items.append(
                     TopicOverviewRead(
                         id=topic.id,
@@ -763,13 +872,11 @@ class TopicService:
                         modality=ThesisModality(topic.modality),
                         main_area_name=main_area.name if main_area is not None else "",
                         status=ThesisTopicStatus(topic.status),
-                        degree_codes=[
-                            degree.code for degree in repository.topic_degrees(session, topic.id)
-                        ],
+                        degree_codes=[degree.code for degree in context.degrees.get(topic.id, [])],
                         assigned_student_name=(
-                            theses_repository.student_name(session, accepted.student_id)
-                            if accepted is not None
-                            else None
+                            assigned_student.person.display_name
+                            if assigned_student is not None
+                            else (accepted.student_id if accepted is not None else None)
                         ),
                         thesis_id=thesis.id if thesis is not None else None,
                         thesis_status=(ThesisStatus(thesis.status) if thesis is not None else None),
@@ -1212,8 +1319,25 @@ class TopicService:
                 limit=limit,
                 offset=offset,
             )
+            topic_ids = [row.topic_id for row in rows]
+            topics = repository.topics_by_ids(session, topic_ids)
+            owners = people_repository.teachers_by_ids(
+                session,
+                [topic.owner_teacher_id for topic in topics.values() if topic is not None],
+            )
+            items: list[ConfidentialityRead] = []
+            for row in rows:
+                topic = topics.get(row.topic_id)
+                owner = owners.get(topic.owner_teacher_id) if topic is not None else None
+                items.append(
+                    _confidentiality_read(
+                        row,
+                        topic_title=topic.title if topic is not None else "",
+                        owner_name=(owner.person.display_name if owner is not None else ""),
+                    )
+                )
             return ConfidentialityList(
-                items=[_confidentiality_read(session, row) for row in rows],
+                items=items,
                 total=total,
                 limit=limit,
                 offset=offset,

@@ -27,6 +27,39 @@ def get_student(session: Session, student_id: str) -> Student | None:
     return session.get(Student, student_id)
 
 
+def students_by_ids(session: Session, student_ids: list[str]) -> dict[str, Student]:
+    """Load students in one query, preserving the caller's id lookup shape."""
+
+    unique_ids = list(dict.fromkeys(student_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(select(Student).where(Student.id.in_(unique_ids))).all()
+    return {row.id: row for row in rows}
+
+
+def teachers_by_ids(session: Session, teacher_ids: list[str]) -> dict[str, Teacher]:
+    """Load teachers in one query."""
+
+    unique_ids = list(dict.fromkeys(teacher_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(select(Teacher).where(Teacher.id.in_(unique_ids))).all()
+    return {row.id: row for row in rows}
+
+
+def external_persons_by_ids(
+    session: Session,
+    external_person_ids: list[str],
+) -> dict[str, ExternalPerson]:
+    """Load external advisor profiles in one query."""
+
+    unique_ids = list(dict.fromkeys(external_person_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(select(ExternalPerson).where(ExternalPerson.id.in_(unique_ids))).all()
+    return {row.id: row for row in rows}
+
+
 def get_person(session: Session, person_id: str) -> Person | None:
     return session.get(Person, person_id)
 

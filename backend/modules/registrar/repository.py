@@ -106,6 +106,58 @@ def latest_confirmation_for_thesis(
     )
 
 
+def _latest_events_for_theses(
+    session: Session,
+    thesis_ids: list[str],
+    event_type: RegistrarEventType,
+) -> dict[str, RegistrarEvent]:
+    unique_ids = list(dict.fromkeys(thesis_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(
+        select(RegistrarEvent)
+        .where(
+            RegistrarEvent.thesis_id.in_(unique_ids),
+            RegistrarEvent.event_type == event_type.value,
+        )
+        .order_by(
+            RegistrarEvent.thesis_id,
+            RegistrarEvent.created_at.desc(),
+            RegistrarEvent.id.desc(),
+        )
+    ).all()
+    latest: dict[str, RegistrarEvent] = {}
+    for event in rows:
+        latest.setdefault(event.thesis_id, event)
+    return latest
+
+
+def latest_confirmations_for_theses(
+    session: Session,
+    thesis_ids: list[str],
+) -> dict[str, RegistrarEvent]:
+    """Load the latest confirmation for several theses in one query."""
+
+    return _latest_events_for_theses(
+        session,
+        thesis_ids,
+        RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED,
+    )
+
+
+def latest_rejections_for_theses(
+    session: Session,
+    thesis_ids: list[str],
+) -> dict[str, RegistrarEvent]:
+    """Load the latest rejection for several theses in one query."""
+
+    return _latest_events_for_theses(
+        session,
+        thesis_ids,
+        RegistrarEventType.THESIS_INSCRIPTION_REJECTED,
+    )
+
+
 def list_tasks(
     session: Session,
     *,

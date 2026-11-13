@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from backend.modules.audit.service import record_audit
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.models import User
+from backend.modules.identity.overview import overview_access
 from backend.modules.identity.roles import Permission
 from backend.modules.notifications.templates import (
     AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE,
@@ -148,6 +149,7 @@ class ThesisOverviewContext:
     external_persons: dict[str, ExternalPerson]
     confirmations: dict[str, RegistrarEvent]
     topics: dict[str, ThesisTopic]
+    topic_owners: dict[str, Teacher]
     confidentiality: dict[str, ConfidentialityRequest]
     agreements: dict[str, ThesisAgreement]
     degrees: dict[str, list[ThesisDegree]]
@@ -1143,29 +1145,28 @@ class ThesisService:
             thesis = repository.get_thesis(session, thesis_id)
             if thesis is None:
                 raise _not_found("The thesis does not exist.")
-            if not actor.is_superuser:
-                elevated = any(
-                    role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
+            access = overview_access(actor)
+            if not (
+                access is not None and (access.all_records or thesis.degree_id in access.degree_ids)
+            ):
+                teacher = session.scalar(
+                    select(Teacher).where(Teacher.person_id == actor.user.person_id)
                 )
-                if not elevated:
-                    teacher = session.scalar(
-                        select(Teacher).where(Teacher.person_id == actor.user.person_id)
-                    )
-                    student = repository.student_for_person(session, actor.user.person_id)
-                    if teacher is not None:
-                        supervisor = session.scalar(
-                            select(ThesisSupervisor).where(
-                                ThesisSupervisor.thesis_id == thesis.id,
-                                ThesisSupervisor.teacher_id == teacher.id,
-                            )
+                student = repository.student_for_person(session, actor.user.person_id)
+                if teacher is not None:
+                    supervisor = session.scalar(
+                        select(ThesisSupervisor).where(
+                            ThesisSupervisor.thesis_id == thesis.id,
+                            ThesisSupervisor.teacher_id == teacher.id,
                         )
-                        topic = topics_repository.get_topic(session, thesis.source_topic_id)
-                        if supervisor is None and (
-                            topic is None or topic.owner_teacher_id != teacher.id
-                        ):
-                            raise _forbidden("You cannot read this thesis.")
-                    elif student is None or thesis.student_id != student.id:
+                    )
+                    topic = topics_repository.get_topic(session, thesis.source_topic_id)
+                    if supervisor is None and (
+                        topic is None or topic.owner_teacher_id != teacher.id
+                    ):
                         raise _forbidden("You cannot read this thesis.")
+                elif student is None or thesis.student_id != student.id:
+                    raise _forbidden("You cannot read this thesis.")
             return self._thesis_read(session, thesis, actor.user.person_id)
 
     def get_my_thesis(self, actor: Actor) -> ThesisRead | None:
@@ -1203,6 +1204,11 @@ class ThesisService:
             for link in links
             if link.external_person_id is not None
         ]
+        topics = topics_repository.topics_by_ids(session, topic_ids)
+        topic_owners = people_repository.teachers_by_ids(
+            session,
+            [topic.owner_teacher_id for topic in topics.values()],
+        )
         return ThesisOverviewContext(
             supervisors=supervisors,
             teachers=people_repository.teachers_by_ids(session, teacher_ids),
@@ -1214,7 +1220,8 @@ class ThesisService:
                 session,
                 thesis_ids,
             ),
-            topics=topics_repository.topics_by_ids(session, topic_ids),
+            topics=topics,
+            topic_owners=topic_owners,
             confidentiality=topics_repository.confidentiality_for_topics(
                 session,
                 topic_ids,
@@ -1238,19 +1245,20 @@ class ThesisService:
         """Current theses for oversight readers or for a teacher's own supervision."""
 
         self._require(actor, Permission.THESIS_READ)
-        elevated = actor.is_superuser or any(
-            role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
-        )
-        if scope is ThesisProgressScope.ALL and not elevated:
-            raise _forbidden("Only oversight roles can list all theses.")
+        access = overview_access(actor)
         teacher_id: str | None = None
-        if scope is ThesisProgressScope.MINE:
+        degree_ids: frozenset[str] | None = None
+        if scope is ThesisProgressScope.ALL:
+            if access is None:
+                raise _forbidden("The TFE overview is not available for this account.")
+            degree_ids = None if access.all_records else access.degree_ids
+        else:
             with self.database.read_session() as session:
                 caller = session.scalar(
                     select(Teacher).where(Teacher.person_id == actor.user.person_id)
                 )
             teacher_id = caller.id if caller is not None else None
-            if teacher_id is None and not elevated:
+            if teacher_id is None and not (access is not None and access.all_records):
                 raise _forbidden("An active Teacher profile is required.")
         with self.database.read_session() as session:
             rows, total = repository.list_overview_theses(
@@ -1259,6 +1267,7 @@ class ThesisService:
                     status for status in ThesisStatus if status is not ThesisStatus.CANCELLED
                 ],
                 teacher_id=teacher_id,
+                degree_ids=degree_ids,
                 limit=limit,
                 offset=offset,
             )
@@ -1304,17 +1313,31 @@ class ThesisService:
                     None,
                 )
                 student = context.students.get(thesis.student_id)
+                topic_owner = (
+                    context.topic_owners.get(topic.owner_teacher_id) if topic is not None else None
+                )
+                degree_rows = context.degrees.get(thesis.id, [])
+                primary_degree = next(
+                    (row for row in degree_rows if row.kind == ThesisDegreeKind.PRIMARY.value),
+                    None,
+                )
                 items.append(
                     ThesisOverviewRead(
                         id=thesis.id,
                         title=thesis.title,
+                        owner_name=(
+                            topic_owner.person.display_name if topic_owner is not None else ""
+                        ),
                         student_name=(
                             student.person.display_name
                             if student is not None
                             else thesis.student_id
                         ),
                         student_email=student.person.email if student is not None else "",
-                        degree_codes=[row.code for row in context.degrees.get(thesis.id, [])],
+                        degree_codes=[row.code for row in degree_rows],
+                        primary_degree_code=(
+                            primary_degree.code if primary_degree is not None else None
+                        ),
                         status=ThesisStatus(thesis.status),
                         modality=ThesisModality(thesis.modality),
                         your_role=own_role,

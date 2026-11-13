@@ -140,17 +140,12 @@ class TopicList(BaseModel):
 class TopicOverviewRead(BaseModel):
     id: str
     title: str
+    abstract: str
     owner_name: str
     modality: ThesisModality
-    main_area_name: str
-    status: ThesisTopicStatus
     degree_codes: list[str]
-    assigned_student_name: str | None
-    thesis_id: str | None
-    thesis_status: ThesisStatus | None
     confidentiality_status: ConfidentialityStatus | None
     embargo_months: int | None
-    updated_at: datetime
 
 
 class TopicOverviewList(BaseModel):

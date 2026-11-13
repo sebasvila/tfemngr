@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
 from backend.modules.identity.context import Actor, RequestContext
+from backend.modules.identity.overview import overview_access
 from backend.modules.identity.roles import Permission
 from backend.modules.notifications.templates import (
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
@@ -809,67 +810,48 @@ class TopicService:
         limit: int,
         offset: int,
     ) -> TopicOverviewList:
-        """Read-only school-wide topic overview for teachers and oversight roles."""
+        """Read the open-topic overview for oversight readers and coordinators."""
 
         self._require(actor, Permission.TOPIC_READ)
+        access = overview_access(actor)
+        if access is None:
+            raise _forbidden("The TFE overview is not available for this account.")
         with self.database.read_session() as session:
-            teacher = repository.teacher_for_person(session, actor.user.person_id)
-            elevated = any(
-                role.value in {"VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN"} for role in actor.roles
-            )
-            if (
-                not actor.is_superuser
-                and not elevated
-                and (teacher is None or teacher.status != RecordStatus.ACTIVE.value)
-            ):
-                raise _forbidden("An active Teacher profile is required.")
             rows, total = repository.list_overview_topics(
                 session,
-                statuses=[ThesisTopicStatus.OPEN, ThesisTopicStatus.ASSIGNED],
+                statuses=[ThesisTopicStatus.OPEN],
                 search=search,
+                degree_ids=None if access.all_records else access.degree_ids,
                 limit=limit,
                 offset=offset,
             )
-            context = self._read_context(session, rows)
+            topic_ids = [topic.id for topic in rows]
+            owners = people_repository.teachers_by_ids(
+                session,
+                [topic.owner_teacher_id for topic in rows],
+            )
+            degrees = repository.topic_degrees_for_topics(session, topic_ids)
+            confidentiality = repository.confidentiality_for_topics(session, topic_ids)
             items: list[TopicOverviewRead] = []
             for topic in rows:
-                owner = context.owners.get(topic.owner_teacher_id)
-                main_area = context.areas.get(topic.main_area_id)
-                accepted = context.accepted_requests.get(topic.id)
-                thesis = context.active_theses.get(topic.id)
-                confidentiality = context.confidentiality.get(topic.id)
-                assigned_student = (
-                    context.students.get(accepted.student_id) if accepted is not None else None
-                )
+                owner = owners.get(topic.owner_teacher_id)
+                request = confidentiality.get(topic.id)
                 items.append(
                     TopicOverviewRead(
                         id=topic.id,
                         title=topic.title,
+                        abstract=topic.abstract,
                         owner_name=(
                             owner.person.display_name
                             if owner is not None
                             else topic.owner_teacher_id
                         ),
                         modality=ThesisModality(topic.modality),
-                        main_area_name=main_area.name if main_area is not None else "",
-                        status=ThesisTopicStatus(topic.status),
-                        degree_codes=[degree.code for degree in context.degrees.get(topic.id, [])],
-                        assigned_student_name=(
-                            assigned_student.person.display_name
-                            if assigned_student is not None
-                            else (accepted.student_id if accepted is not None else None)
-                        ),
-                        thesis_id=thesis.id if thesis is not None else None,
-                        thesis_status=(ThesisStatus(thesis.status) if thesis is not None else None),
+                        degree_codes=[degree.code for degree in degrees.get(topic.id, [])],
                         confidentiality_status=(
-                            ConfidentialityStatus(confidentiality.status)
-                            if confidentiality is not None
-                            else None
+                            ConfidentialityStatus(request.status) if request is not None else None
                         ),
-                        embargo_months=(
-                            confidentiality.window_months if confidentiality is not None else None
-                        ),
-                        updated_at=topic.updated_at,
+                        embargo_months=(request.window_months if request is not None else None),
                     )
                 )
             return TopicOverviewList(

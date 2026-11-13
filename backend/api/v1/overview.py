@@ -35,7 +35,7 @@ def list_topic_overview(
     actor: Annotated[Actor, Depends(require_permission(Permission.TOPIC_READ))],
     service: Annotated[TopicService, Depends(get_topic_service)],
     search: Annotated[str | None, Query(max_length=200)] = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> TopicOverviewList:
     return service.list_overview(
@@ -55,7 +55,7 @@ def list_thesis_overview(
     actor: Annotated[Actor, Depends(require_permission(Permission.THESIS_READ))],
     service: Annotated[ThesisService, Depends(get_thesis_service)],
     scope: Annotated[ThesisProgressScope, Query()] = ThesisProgressScope.MINE,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ThesisOverviewList:
     return service.list_overview(

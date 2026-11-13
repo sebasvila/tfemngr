@@ -56,6 +56,7 @@ def test_teacher_overview_and_contact_emails(
     owner_email = "oversight.owner@example.com"
     other_teacher_email = "oversight.other@example.com"
     vice_email = "oversight.vice@example.com"
+    clerk_email = "oversight.clerk@example.com"
     student_email = "oversight.student@example.com"
     create_account(
         database,
@@ -74,6 +75,12 @@ def test_teacher_overview_and_contact_emails(
         email=vice_email,
         password="Vice-Overview-2026!Aa",
         roles=(Role.VICEDEAN,),
+    )
+    create_account(
+        database,
+        email=clerk_email,
+        password="Clerk-Overview-2026!Aa",
+        roles=(Role.CLERK_PLAIN,),
     )
     create_account(
         database,
@@ -247,28 +254,18 @@ def test_teacher_overview_and_contact_emails(
     with teacher_client:
         login(teacher_client, other_teacher_email, "Other-Overview-2026!Aa")
         topics = teacher_client.get("/api/v1/tfe-overview/topics")
-        assert topics.status_code == 200, topics.text
-        items = topics.json()["items"]
-        titles = {item["title"] for item in items}
-        assert "Published overview topic" in titles
-        assert "Assigned overview topic" in titles
-        assert "Confidential overview topic" in titles
-        assert "Draft overview topic" not in titles
-        assert "Pending overview topic" not in titles
-        assigned_item = next(item for item in items if item["title"] == assigned.title)
-        assert assigned_item["assigned_student_name"] == "oversight.student User"
-        assert assigned_item["thesis_status"] == "PENDING_REGISTRAR_INSCRIPTION"
-        confidential_item = next(item for item in items if item["title"] == confidential.title)
-        assert confidential_item["confidentiality_status"] == "APPROVED"
-        assert confidential_item["embargo_months"] == 6
-        assert "embargo_until" not in confidential_item
-        assert "abstract" not in confidential_item
-        assert "owner_email" not in confidential_item
+        assert topics.status_code == 403
         theses = teacher_client.get(
             "/api/v1/tfe-overview/theses",
             params={"scope": "ALL"},
         )
         assert theses.status_code == 403
+        own_progress = teacher_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE"},
+        )
+        assert own_progress.status_code == 200, own_progress.text
+        assert own_progress.json()["items"] == []
 
     vice_client = TestClient(admin.app)
     with vice_client:
@@ -286,6 +283,21 @@ def test_teacher_overview_and_contact_emails(
         assert own_requests.json()["total"] == 0
         topics = vice_client.get("/api/v1/tfe-overview/topics")
         assert topics.status_code == 200, topics.text
+        items = topics.json()["items"]
+        titles = {item["title"] for item in items}
+        assert "Published overview topic" in titles
+        assert "Confidential overview topic" in titles
+        assert "Vice owned topic" in titles
+        assert "Vice co-advised topic" in titles
+        assert "Assigned overview topic" not in titles
+        assert "Draft overview topic" not in titles
+        assert "Pending overview topic" not in titles
+        confidential_item = next(item for item in items if item["title"] == confidential.title)
+        assert confidential_item["abstract"] == "Confidential abstract"
+        assert confidential_item["confidentiality_status"] == "APPROVED"
+        assert confidential_item["embargo_months"] == 6
+        assert "main_area_name" not in confidential_item
+        assert "owner_email" not in confidential_item
         theses = vice_client.get(
             "/api/v1/tfe-overview/theses",
             params={"scope": "ALL"},
@@ -294,10 +306,24 @@ def test_teacher_overview_and_contact_emails(
         thesis_items = theses.json()["items"]
         assert len(thesis_items) == 1
         assert thesis_items[0]["id"] == thesis_id
+        assert thesis_items[0]["owner_name"] == "oversight.owner User"
         assert thesis_items[0]["student_name"] == "oversight.student User"
         assert thesis_items[0]["degree_codes"] == ["OV-DEG"]
+        assert thesis_items[0]["primary_degree_code"] == "OV-DEG"
         assert thesis_items[0]["supervisors"][0]["role"] == "ADVISOR"
         assert thesis_items[0]["your_role"] is None
+
+    clerk_client = TestClient(admin.app)
+    with clerk_client:
+        login(clerk_client, clerk_email, "Clerk-Overview-2026!Aa")
+        staff_topics = clerk_client.get("/api/v1/tfe-overview/topics")
+        assert staff_topics.status_code == 200, staff_topics.text
+        staff_theses = clerk_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL"},
+        )
+        assert staff_theses.status_code == 200, staff_theses.text
+        assert len(staff_theses.json()["items"]) == 1
 
     student_client = TestClient(admin.app)
     with student_client:

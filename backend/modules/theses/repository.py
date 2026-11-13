@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import false, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.modules.people.models import Student, Teacher
@@ -341,14 +341,24 @@ def list_overview_theses(
     *,
     statuses: list[ThesisStatus],
     teacher_id: str | None = None,
+    degree_ids: frozenset[str] | None = None,
     limit: int,
     offset: int,
 ) -> tuple[list[Thesis], int]:
-    """List current theses for the oversight and in-progress views."""
+    """List current theses for the oversight and in-progress views.
+
+    ``degree_ids`` contains exact coordinator scopes and matches the thesis's
+    primary degree. ``None`` means all records.
+    """
 
     conditions: list[Any] = [Thesis.status.in_([status.value for status in statuses])]
     if teacher_id is not None:
         conditions.append(Thesis.id.in_(thesis_ids_for_teacher(session, teacher_id)))
+    if degree_ids is not None:
+        if degree_ids:
+            conditions.append(Thesis.degree_id.in_(degree_ids))
+        else:
+            conditions.append(false())
     total = session.scalar(select(func.count()).select_from(Thesis).where(*conditions)) or 0
     rows = list(
         session.scalars(

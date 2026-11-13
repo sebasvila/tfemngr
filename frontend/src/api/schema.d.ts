@@ -3389,6 +3389,10 @@ export interface components {
             /** Id */
             id: string;
             modality: components["schemas"]["ThesisModality"];
+            /** Owner Name */
+            owner_name: string;
+            /** Primary Degree Code */
+            primary_degree_code: string | null;
             /** Registrar Confirmed At */
             registrar_confirmed_at: string | null;
             /** Registrar Reference */
@@ -3680,8 +3684,8 @@ export interface components {
         };
         /** TopicOverviewRead */
         TopicOverviewRead: {
-            /** Assigned Student Name */
-            assigned_student_name: string | null;
+            /** Abstract */
+            abstract: string;
             confidentiality_status: components["schemas"]["ConfidentialityStatus"] | null;
             /** Degree Codes */
             degree_codes: string[];
@@ -3689,22 +3693,11 @@ export interface components {
             embargo_months: number | null;
             /** Id */
             id: string;
-            /** Main Area Name */
-            main_area_name: string;
             modality: components["schemas"]["ThesisModality"];
             /** Owner Name */
             owner_name: string;
-            status: components["schemas"]["ThesisTopicStatus"];
-            /** Thesis Id */
-            thesis_id: string | null;
-            thesis_status: components["schemas"]["ThesisStatus"] | null;
             /** Title */
             title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /** TopicRead */
         TopicRead: {

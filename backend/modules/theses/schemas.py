@@ -140,9 +140,11 @@ class ThesisOverviewSupervisorRead(BaseModel):
 class ThesisOverviewRead(BaseModel):
     id: str
     title: str
+    owner_name: str
     student_name: str
     student_email: str
     degree_codes: list[str]
+    primary_degree_code: str | None
     status: ThesisStatus
     modality: ThesisModality
     your_role: ThesisSupervisorRole | None = None

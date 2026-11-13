@@ -10,7 +10,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
-from backend.modules.identity.models import RoleAssignment, User, UserStatus
+from backend.modules.identity.models import (
+    RoleAssignment,
+    RoleAssignmentScope,
+    User,
+    UserStatus,
+)
 from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.roles import OPTIONAL_ROLES, ROLE_PROFILE_TYPE, Role
 from backend.modules.people.models import Person, Staff, Student, Teacher
@@ -115,6 +120,36 @@ def create_account(
                     )
                 )
         return user.id
+
+
+def set_role_scopes(
+    database: Database,
+    *,
+    email: str,
+    role: Role,
+    degree_ids: tuple[str, ...],
+) -> None:
+    """Attach degree scopes to an existing optional role assignment."""
+
+    with database.write_session() as session:
+        user = session.scalar(select(User).join(User.person).where(Person.email == email))
+        if user is None:
+            raise AssertionError(f"Account {email} does not exist")
+        assignment = session.scalar(
+            select(RoleAssignment).where(
+                RoleAssignment.user_id == user.id,
+                RoleAssignment.role == role.value,
+            )
+        )
+        if assignment is None:
+            raise AssertionError(f"Role {role.value} is not assigned to {email}")
+        for degree_id in degree_ids:
+            session.add(
+                RoleAssignmentScope(
+                    assignment_id=assignment.id,
+                    degree_id=degree_id,
+                )
+            )
 
 
 def complete_mfa(client: TestClient) -> None:

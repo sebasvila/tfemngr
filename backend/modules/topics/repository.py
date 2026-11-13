@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import false, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.modules.people import repository as people_repository
@@ -17,7 +17,7 @@ from backend.modules.topics.models import (
     ThesisTopicDegree,
     ThesisTopicExternalAdvisor,
 )
-from backend.shared.domain import ConfidentialityStatus, ThesisTopicStatus
+from backend.shared.domain import ConfidentialityStatus, ThesisStatus, ThesisTopicStatus
 
 
 def teacher_for_person(session: Session, person_id: str) -> Teacher | None:
@@ -282,12 +282,37 @@ def list_overview_topics(
     *,
     statuses: list[ThesisTopicStatus],
     search: str | None,
+    degree_ids: frozenset[str] | None = None,
     limit: int,
     offset: int,
 ) -> tuple[list[ThesisTopic], int]:
-    """List topics for the read-only school-wide TFE overview."""
+    """List topics for the read-only TFE overview.
+
+    ``degree_ids`` contains exact coordinator scopes. A double-degree scope is
+    the double-degree ID; base-degree scopes do not imply access to a double
+    degree. ``None`` means all records.
+    """
 
     conditions: list[Any] = [ThesisTopic.status.in_([status.value for status in statuses])]
+    if degree_ids is not None:
+        if degree_ids:
+            conditions.append(
+                ThesisTopic.id.in_(
+                    select(ThesisTopicDegree.topic_id).where(
+                        ThesisTopicDegree.degree_id.in_(degree_ids)
+                    )
+                )
+            )
+        else:
+            conditions.append(false())
+    # A topic with a current thesis belongs in the Theses tab, not Open topics.
+    from backend.modules.theses.models import Thesis
+
+    conditions.append(
+        ~ThesisTopic.id.in_(
+            select(Thesis.source_topic_id).where(Thesis.status != ThesisStatus.CANCELLED.value)
+        )
+    )
     if search and search.strip():
         pattern = f"%{search.strip()}%"
         conditions.append(

@@ -5434,6 +5434,21 @@
           "modality": {
             "$ref": "#/components/schemas/ThesisModality"
           },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "primary_degree_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Degree Code"
+          },
           "registrar_confirmed_at": {
             "anyOf": [
               {
@@ -5510,9 +5525,11 @@
         "required": [
           "id",
           "title",
+          "owner_name",
           "student_name",
           "student_email",
           "degree_codes",
+          "primary_degree_code",
           "status",
           "modality",
           "supervisors",
@@ -6367,16 +6384,9 @@
       },
       "TopicOverviewRead": {
         "properties": {
-          "assigned_student_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assigned Student Name"
+          "abstract": {
+            "title": "Abstract",
+            "type": "string"
           },
           "confidentiality_status": {
             "anyOf": [
@@ -6410,10 +6420,6 @@
             "title": "Id",
             "type": "string"
           },
-          "main_area_name": {
-            "title": "Main Area Name",
-            "type": "string"
-          },
           "modality": {
             "$ref": "#/components/schemas/ThesisModality"
           },
@@ -6421,54 +6427,20 @@
             "title": "Owner Name",
             "type": "string"
           },
-          "status": {
-            "$ref": "#/components/schemas/ThesisTopicStatus"
-          },
-          "thesis_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Thesis Id"
-          },
-          "thesis_status": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ThesisStatus"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "title": {
             "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
             "type": "string"
           }
         },
         "required": [
           "id",
           "title",
+          "abstract",
           "owner_name",
           "modality",
-          "main_area_name",
-          "status",
           "degree_codes",
-          "assigned_student_name",
-          "thesis_id",
-          "thesis_status",
           "confidentiality_status",
-          "embargo_months",
-          "updated_at"
+          "embargo_months"
         ],
         "title": "TopicOverviewRead",
         "type": "object"
@@ -87916,7 +87888,7 @@
             "required": false,
             "schema": {
               "default": 50,
-              "maximum": 100,
+              "maximum": 500,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -88907,7 +88879,7 @@
             "required": false,
             "schema": {
               "default": 50,
-              "maximum": 100,
+              "maximum": 500,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"

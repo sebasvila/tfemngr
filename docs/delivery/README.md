@@ -74,6 +74,8 @@ Every phase record starts with a short metadata block:
 Omit fields that do not apply. Keep the original human-testing report text
 intact; append the assessment and resolution rather than rewriting it.
 
+The Phase 1 bug template is [bugs-000-template.md](phase-1/bugs-000-template.md).
+
 ## 6. Pending work
 
 `docs/delivery/pending/` is the staging area for ideas that are not applied.

@@ -33,3 +33,10 @@ post-acceptance iteration records.
 
 The confidentiality-reasons proposal is not applied and is kept in
 [pending/amend-confidentiality-reasons.md](../pending/amend-confidentiality-reasons.md).
+
+## Templates
+
+Use [bugs-000-template.md](bugs-000-template.md) as the starting point for the
+next human-testing bug report. Copy it to the next free `bugs-NNN.md` number;
+the template itself is not a record.
+

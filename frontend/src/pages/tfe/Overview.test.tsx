@@ -93,7 +93,7 @@ describe("TFE overview", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the overview to a degree coordinator and opens the abstract", async () => {
+  it("shows the overview to a degree coordinator and opens the offer drawer", async () => {
     installFetchMock(
       appRoutes(sessionFor(["TEACHER", "DEGREE_COORDINATOR"]), [
         listRoute("/api/v1/tfe-overview/topics", topics),
@@ -106,29 +106,39 @@ describe("TFE overview", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "TFE overview" }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByRole("tab", { name: "Theses" }),
-    ).toBeInTheDocument();
+    const topicsTab = await screen.findByRole("tab", {
+      name: /Open topics/,
+    });
+    expect(await within(topicsTab).findByText("2")).toBeInTheDocument();
+    const thesesTab = await screen.findByRole("tab", { name: /Theses/ });
+    expect(await within(thesesTab).findByText("1")).toBeInTheDocument();
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Reliable systems")).toBeInTheDocument();
     expect(within(table).getByText("Terry Teacher")).toBeInTheDocument();
     expect(within(table).getByText("Marta Puig")).toBeInTheDocument();
     expect(within(table).getByText("GINF")).toBeInTheDocument();
     expect(within(table).getByText("Confidential (24m)")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reliable systems" }),
+    ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reliable systems" }));
-    const abstract = await screen.findByRole("dialog", {
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Open the offer description for Reliable systems",
+      }),
+    );
+    const offer = await screen.findByRole("dialog", {
       name: "Reliable systems",
     });
-    expect(
-      within(abstract).getByText("A topic about reliable systems."),
-    ).toBeInTheDocument();
+    expect(within(offer).getByText("A topic about reliable systems.")).toBeInTheDocument();
+    expect(offer.parentElement).toHaveClass("is-left");
   });
 
   it("filters open topics by title, degree, and confidentiality", async () => {
     installFetchMock(
       appRoutes(sessionFor(["TEACHER", "DEGREE_COORDINATOR"]), [
         listRoute("/api/v1/tfe-overview/topics", topics),
+        listRoute("/api/v1/tfe-overview/theses", []),
       ]),
     );
 
@@ -168,7 +178,7 @@ describe("TFE overview", () => {
 
     renderRoute("/overview");
 
-    fireEvent.click(await screen.findByRole("tab", { name: "Theses" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
 
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Ada Student (GINF)")).toBeInTheDocument();
@@ -195,7 +205,7 @@ describe("TFE overview", () => {
 
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(
-      await screen.findByRole("tab", { name: "Theses" }),
+      await screen.findByRole("tab", { name: /Theses/ }),
     ).toBeInTheDocument();
   });
 });

@@ -18,8 +18,19 @@ describe("thesis agreement screen", () => {
     renderTfe("/theses/thesis-1?from=overview");
 
     expect(
-      await screen.findByRole("link", { name: "TFE overview" }),
+      await screen.findByRole("link", { name: "Back to TFE overview" }),
     ).toHaveAttribute("href", "/overview");
+  });
+
+  it("labels the teacher return path to My theses", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    expect(
+      await screen.findByRole("link", { name: "Back to My theses" }),
+    ).toHaveAttribute("href", "/theses-in-progress");
   });
 
   beforeEach(() => {
@@ -59,6 +70,9 @@ describe("thesis agreement screen", () => {
     renderTfe("/theses/thesis-1");
 
     expect(await screen.findByRole("heading", { name: "Reliable systems" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to My thesis" }),
+    ).toHaveAttribute("href", "/theses/thesis-1/workspace");
     expect(screen.getByText("A topic about reliable systems.")).toBeInTheDocument();
     expect(screen.getByText("GINF · Computer engineering")).toBeInTheDocument();
     expect(screen.getByText("Bachelor")).toBeInTheDocument();

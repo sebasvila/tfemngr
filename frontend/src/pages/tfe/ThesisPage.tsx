@@ -138,17 +138,20 @@ export function ThesisPage() {
     ? undefined
     : THESIS_NOTES[thesis.status];
   const backTarget = studentOwner
-    ? { href: `/theses/${thesis.id}/workspace`, labelKey: "nav.myThesis" as const }
+    ? {
+        href: `/theses/${thesis.id}/workspace`,
+        labelKey: "tfe.thesis.backMyThesis" as const,
+      }
     : cameFromOverview
-      ? { href: "/overview", labelKey: "nav.tfeOverview" as const }
+      ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
       : cameFromAssigned
         ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
         : cameFromRegistrar
           ? { href: "/registrar", labelKey: "tfe.thesis.backRegistrar" as const }
           : isTeacher
-            ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
+            ? { href: "/theses-in-progress", labelKey: "tfe.thesis.backMyTheses" as const }
             : isStaff
-              ? { href: "/overview", labelKey: "nav.tfeOverview" as const }
+              ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
               : { href: "/requests", labelKey: "tfe.thesis.back" as const };
 
   return (

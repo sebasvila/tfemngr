@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { components } from "../../api/schema";
+import { CountChip } from "../../components/CountChip";
 import { Drawer } from "../../components/Drawer";
 import { MarkdownText } from "../../components/MarkdownText";
 import { StatusText } from "../../components/StatusText";
@@ -149,13 +150,10 @@ export function OverviewPage() {
   const [tab, setTab] = useState<"topics" | "theses">("topics");
   const [topicFilters, setTopicFilters] = useState<Filters>(EMPTY_FILTERS);
   const [thesisFilters, setThesisFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [abstractTopic, setAbstractTopic] = useState<TopicOverview | null>(null);
+  const [offerTopic, setOfferTopic] = useState<TopicOverview | null>(null);
 
   const topicsQuery = useOverviewTopics({ limit: OVERVIEW_LIMIT });
-  const thesesQuery = useTheses("ALL", {
-    enabled: tab === "theses",
-    limit: OVERVIEW_LIMIT,
-  });
+  const thesesQuery = useTheses("ALL", { limit: OVERVIEW_LIMIT });
   const topics = useMemo(
     () => topicsQuery.data?.items ?? [],
     [topicsQuery.data],
@@ -164,6 +162,8 @@ export function OverviewPage() {
     () => thesesQuery.data?.items ?? [],
     [thesesQuery.data],
   );
+  const topicCount = topicsQuery.data?.total ?? 0;
+  const thesisCount = thesesQuery.data?.total ?? 0;
   const activeQuery = tab === "theses" ? thesesQuery : topicsQuery;
 
   const topicDegreeOptions = useMemo(
@@ -237,16 +237,34 @@ export function OverviewPage() {
             <p className="panel-note-copy">{t("tfe.overview.lede")}</p>
           </div>
         </div>
-        <Tabs
-          id="tfe-overview"
-          label={t("tfe.overview.tabsLabel")}
-          value={tab}
-          onChange={setTab}
-          items={[
-            { value: "topics", label: t("tfe.overview.topicsTab") },
-            { value: "theses", label: t("tfe.overview.thesesTab") },
-          ]}
-        />
+        <div className="overview-tabs">
+          <Tabs
+            id="tfe-overview"
+            label={t("tfe.overview.tabsLabel")}
+            value={tab}
+            onChange={setTab}
+            items={[
+              {
+                value: "topics",
+                label: (
+                  <>
+                    {t("tfe.overview.topicsTab")}{" "}
+                    <CountChip count={topicCount} />
+                  </>
+                ),
+              },
+              {
+                value: "theses",
+                label: (
+                  <>
+                    {t("tfe.overview.thesesTab")}{" "}
+                    <CountChip count={thesisCount} />
+                  </>
+                ),
+              },
+            ]}
+          />
+        </div>
         <ActionFeedback
           error={activeQuery.isError ? activeQuery.error : null}
           errorMessage={t("tfe.overview.loadFailed")}
@@ -279,10 +297,22 @@ export function OverviewPage() {
                         <th scope="col" className="overview-hide-mobile">
                           {t("tfe.overview.modality")}
                         </th>
-                        <th scope="col">{t("tfe.overview.advisor")}</th>
+                        <th scope="col">
+                          <span className="overview-label-full">
+                            {t("tfe.overview.advisor")}
+                          </span>
+                          <span className="overview-label-short">
+                            {t("tfe.overview.ownerShort")}
+                          </span>
+                        </th>
                         <th scope="col">{t("tfe.overview.degrees")}</th>
                         <th scope="col" className="overview-hide-mobile">
                           {t("tfe.overview.confidentiality")}
+                        </th>
+                        <th scope="col" className="overview-detail-cell">
+                          <span className="visually-hidden">
+                            {t("tfe.overview.offerDetails")}
+                          </span>
                         </th>
                       </tr>
                     </thead>
@@ -290,15 +320,12 @@ export function OverviewPage() {
                       {visibleTopics.map((topic) => (
                         <tr key={topic.id}>
                           <td className="overview-title-cell">
-                            <button
-                              type="button"
-                              className="overview-title-link"
+                            <span
+                              className="overview-title"
                               title={topic.title}
-                              aria-haspopup="dialog"
-                              onClick={() => setAbstractTopic(topic)}
                             >
                               {topic.title}
-                            </button>
+                            </span>
                           </td>
                           <td className="overview-hide-mobile">
                             {t(MODALITY_KEYS[topic.modality])}
@@ -311,12 +338,38 @@ export function OverviewPage() {
                               {topic.owner_name}
                             </span>
                           </td>
-                          <td>{topic.degree_codes.join(" · ")}</td>
+                          <td>
+                            <span
+                              className="overview-cell-text"
+                              title={topic.degree_codes.join(" · ")}
+                            >
+                              {topic.degree_codes.join(" · ")}
+                            </span>
+                          </td>
                           <td className="overview-hide-mobile">
                             <OverviewConfidentiality
                               status={topic.confidentiality_status}
                               months={topic.embargo_months}
                             />
+                          </td>
+                          <td className="overview-detail-cell">
+                            <button
+                              type="button"
+                              className="overview-detail-link"
+                              aria-haspopup="dialog"
+                              aria-label={t("tfe.overview.openOffer", {
+                                title: topic.title,
+                              })}
+                              title={t("tfe.overview.openOffer", {
+                                title: topic.title,
+                              })}
+                              onClick={() => setOfferTopic(topic)}
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                                <circle cx="12" cy="12" r="2.5" />
+                              </svg>
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -350,7 +403,14 @@ export function OverviewPage() {
                         <th scope="col" className="overview-hide-mobile">
                           {t("tfe.overview.modality")}
                         </th>
-                        <th scope="col">{t("tfe.overview.advisor")}</th>
+                        <th scope="col">
+                          <span className="overview-label-full">
+                            {t("tfe.overview.advisor")}
+                          </span>
+                          <span className="overview-label-short">
+                            {t("tfe.overview.ownerShort")}
+                          </span>
+                        </th>
                         <th scope="col" className="overview-hide-mobile">
                           {t("tfe.overview.confidentiality")}
                         </th>
@@ -394,10 +454,19 @@ export function OverviewPage() {
                             />
                           </td>
                           <td className="overview-student-cell">
-                            {thesis.student_name}
-                            {thesis.primary_degree_code ? (
-                              <> ({thesis.primary_degree_code})</>
-                            ) : null}
+                            <span
+                              className="overview-cell-text"
+                              title={`${thesis.student_name}${
+                                thesis.primary_degree_code
+                                  ? ` (${thesis.primary_degree_code})`
+                                  : ""
+                              }`}
+                            >
+                              {thesis.student_name}
+                              {thesis.primary_degree_code ? (
+                                <> ({thesis.primary_degree_code})</>
+                              ) : null}
+                            </span>
                           </td>
                           <td className="overview-hide-mobile">
                             <StatusText status={thesis.status} />
@@ -431,33 +500,34 @@ export function OverviewPage() {
         </div>
       </section>
 
-      {abstractTopic ? (
+      {offerTopic ? (
         <Drawer
-          titleId="overview-abstract-title"
-          kicker={t("tfe.abstract.kicker")}
-          title={abstractTopic.title}
+          titleId="overview-offer-title"
+          kicker={t("tfe.overview.offerDetail")}
+          side="left"
+          title={offerTopic.title}
           description={
             <>
               <span className="cell-subtitle">
-                {t("tfe.overview.advisor")}: {abstractTopic.owner_name}
+                {t("tfe.overview.advisor")}: {offerTopic.owner_name}
               </span>
               <span className="cell-subtitle">
-                {t(MODALITY_KEYS[abstractTopic.modality])} ·{" "}
-                {abstractTopic.degree_codes.join(" · ")}
+                {t(MODALITY_KEYS[offerTopic.modality])} ·{" "}
+                {offerTopic.degree_codes.join(" · ")}
               </span>
               <div className="abstract-confidentiality">
                 <OverviewConfidentiality
-                  status={abstractTopic.confidentiality_status}
-                  months={abstractTopic.embargo_months}
+                  status={offerTopic.confidentiality_status}
+                  months={offerTopic.embargo_months}
                 />
               </div>
             </>
           }
-          onClose={() => setAbstractTopic(null)}
+          onClose={() => setOfferTopic(null)}
           wide
           bodyClassName=""
         >
-          <MarkdownText source={abstractTopic.abstract} />
+          <MarkdownText source={offerTopic.abstract} />
         </Drawer>
       ) : null}
     </div>

@@ -352,7 +352,9 @@ test("overview dense tables and mobile column reduction", async ({
     page.getByRole("heading", { level: 1, name: "TFE overview" }),
   ).toBeVisible();
   await expect(page.getByText("Reliable systems")).toBeVisible();
-  await expect(page.getByText("Advisor/Tutor")).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: /Advisor\/Tutor|Owner/ }),
+  ).toBeVisible();
   const modalityHeader = page.getByRole("columnheader", { name: "Modality" });
   if (testInfo.project.name === "mobile") {
     await expect(modalityHeader).toBeHidden();
@@ -361,7 +363,16 @@ test("overview dense tables and mobile column reduction", async ({
   }
   await capture(page, testInfo, "overview-topics");
 
-  await page.getByRole("tab", { name: "Theses" }).click();
+  await page
+    .getByRole("button", {
+      name: "Open the offer description for Reliable systems",
+    })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Reliable systems" })).toBeVisible();
+  await expect(page.locator(".drawer-layer.is-left")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("tab", { name: /Theses/ }).click();
   await expect(page.getByText("Ada Student (GINF)")).toBeVisible();
   const statusHeader = page.getByRole("columnheader", { name: "Status" });
   if (testInfo.project.name === "mobile") {

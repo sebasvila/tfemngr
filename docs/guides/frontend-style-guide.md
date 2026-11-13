@@ -138,7 +138,7 @@ Rules:
 - <mark class="revision">Navigation rows are 32 px high at pointer widths and 44 px on touch. Keep the account separator pinned above the scrolling list so scrolled labels never paint over it.</mark>
 - Group labels in small uppercase text.
 - <mark class="revision">Rail groups run **Workspace**, **My TFE**, **Oversight**, then **Administration sections**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. A single **Account / Compte** link sits above the identity block, never under Administration sections. Do not add a separate Password link or an Account group label.</mark>
-- <mark class="revision">A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.</mark>
+- <mark class="revision">A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. Every second-level back action begins with **Back to** / **Tornar a** and names the destination, for example **Back to TFE overview** or **Back to My theses**. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.</mark>
 - Active item uses a quiet highlight and a 2 px light-blue edge.
 - Page top bar: breadcrumb, current academic context, account avatar.
 - Main content width: up to 1240 px with 27–32 px page padding.

@@ -40,6 +40,25 @@ describe("Drawer", () => {
     expect(document.documentElement.style.overflow).toBe("");
   });
 
+  it("can open from the left", () => {
+    render(
+      <I18nContext.Provider value={englishContext()}>
+        <Drawer
+          titleId="drawer-title"
+          title="Offer"
+          side="left"
+          onClose={() => undefined}
+        >
+          <p>Detail</p>
+        </Drawer>
+      </I18nContext.Provider>,
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "Offer" }).parentElement,
+    ).toHaveClass("is-left");
+  });
+
   it("keeps beforeForm controls outside the submitted form", () => {
     render(
       <I18nContext.Provider value={englishContext()}>

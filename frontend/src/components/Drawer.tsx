@@ -20,6 +20,7 @@ type DrawerProps = {
   beforeForm?: ReactNode;
   onSubmit?: FormEventHandler<HTMLFormElement>;
   wide?: boolean;
+  side?: "left" | "right";
   bodyClassName?: string;
   initialFocusRef?: RefObject<HTMLElement | null>;
   triggerRef?: RefObject<HTMLElement | null>;
@@ -36,6 +37,7 @@ export function Drawer({
   beforeForm,
   onSubmit,
   wide = false,
+  side = "right",
   bodyClassName = "form-stack",
   initialFocusRef,
   triggerRef,
@@ -86,7 +88,7 @@ export function Drawer({
   );
 
   return (
-    <div className="drawer-layer is-open">
+    <div className={`drawer-layer is-open${side === "left" ? " is-left" : ""}`}>
       <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
       <section
         ref={containerRef}

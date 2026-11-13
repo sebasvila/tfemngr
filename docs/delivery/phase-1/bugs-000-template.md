@@ -31,10 +31,11 @@ resolution, commits, and verification after the report.
 
 | # | Result | Effort | Notes |
 |---|---|---|---|
-| 1 | Confirmed / Not reproduced / By design / Needs spec | S / M / L | <short note> |
-| 2 | Confirmed / Not reproduced / By design / Needs spec | S / M / L | <short note> |
+| 1 | Confirmed / Needs reproduction / Not reproduced / By design / Needs spec | S / M / L | <short note> |
+| 2 | Confirmed / Needs reproduction / Not reproduced / By design / Needs spec | S / M / L | <short note> |
 
-Result values: **Confirmed**, **Not reproduced**, **By design**, **Needs spec**.
+Result values: **Confirmed**, **Needs reproduction**, **Not reproduced**,
+**By design**, **Needs spec**.
 
 ### 1. <short item title>
 

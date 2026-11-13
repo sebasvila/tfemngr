@@ -2,12 +2,12 @@
 
 - **Phase:** 1
 - **Type:** Bug report
-- **Status:** Open
+- **Status:** Open — items 2–5 implemented; item 1 pending reproduction
 - **Opened:** 2026-11-13
 - **Reported by:** sebas
 - **Related:** plan.md; amend-002.md (TFE overview)
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-11-13 (items 2–5)
+- **Verification:** `make check`; `make visual`
 
 ## Original report
 
@@ -103,12 +103,12 @@ button using the same accessible treatment as the thesis detail icon. The icon
 opens the topic/offer detail in the existing side drawer. Remove the title
 button and its `aria-haspopup="dialog"` behavior.
 
-**Needs spec.** The report says “left drawer”, but the shared `Drawer` opens
-from the right (`components.css:247-249`). Confirm whether the existing
-right-side drawer is acceptable, or add a left-side variant with the same focus
-and close behavior. Also confirm whether “offer full view” means the current
-abstract drawer content or additional topic fields; the overview API currently
-provides title, abstract, owner, modality, degrees, and confidentiality.
+**Resolved.** The shared `Drawer` now supports `side="left"`; the offer detail
+uses the left-side variant with the same focus and close behavior. “Offer full
+view” uses the fields currently available to the overview: title, abstract,
+owner, modality, degrees, and confidentiality. If more topic fields are needed
+later, extend the overview read model rather than opening a second navigation
+pattern.
 
 ### 3. Add count chips to the overview tabs
 
@@ -165,17 +165,17 @@ general rule to the frontend style guide: second-level back actions begin with
 | # | Commit | Result |
 |---|---|---|
 | 1 | — | Pending reproduction |
-| 2 | — | Pending |
-| 3 | — | Pending |
-| 4 | — | Pending |
-| 5 | — | Pending |
+| 2 | `86e5cbf` | Topic title is plain text; an eye icon opens the offer detail in a left-side drawer; mobile topic columns fit the icon |
+| 3 | `86e5cbf` | `CountChip` counts on both tabs; the theses query loads on page entry and uses API totals |
+| 4 | `86e5cbf` | The overview tab row no longer renders the full-width divider |
+| 5 | `86e5cbf` | Thesis back labels now begin with “Back to”; the style guide records the rule |
 
-**Verification:** Not run; the report is still open.
+**Verification:** `make check` passed with 157 backend tests, 1 skipped
+PostgreSQL test, and 236 frontend tests. `make visual` passed 18 checks with 2
+project-specific skips.
 
 ## Follow-ups
 
-- Confirm the meaning of “left drawer” and whether the current abstract drawer
-  content is the intended offer view.
-- Add a regression fixture for the real `/admin/people` record if item 1 is
-  reproduced.
+- Reproduce item 1 with the failing real `/admin/people` payload and add a
+  regression fixture.
 - Apply the “Back to …” label rule to any new second-level pages.

@@ -4,8 +4,10 @@
 
 </div>
 
-# Phase 1 identity amendment plan
+# Plan amendment 001 — Identity model
 
+**Phase:** 1<br />
+**Type:** Plan amendment<br />
 **Status:** <mark class="revision">Option B implemented and verified locally and in remote CI run [`40719909027`](https://github.com/sebasvila/tfemngr/actions/runs/40719909027).</mark><br />
 **Source requirement:** [application.orig.md](../../product/source/application.orig.md) revision on 2026-10-27.<br />
 **Architecture:** [Architecture §11.3.1](../../architecture.md#1131-identity-and-role-amendment).<br />

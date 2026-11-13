@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This document records the earlier person-centric user-management model. The current four-profile model supersedes it: migrations `0011_user_profiles` and `0012_external_profile_active` and [Phase 1 user model amendment](../../delivery/phase-1/user-model-amendment.md) make Staff explicit, make profiles statusful, allow multiple internal profiles per Person, and compute baseline roles instead of storing them.
+<mark class="revision">New document.</mark> This document records the earlier person-centric user-management model. The current four-profile model supersedes it: migrations `0011_user_profiles` and `0012_external_profile_active` and [Phase 1 user model amendment](../../delivery/phase-1/plan-amend-002-user-model.md) make Staff explicit, make profiles statusful, allow multiple internal profiles per Person, and compute baseline roles instead of storing them.
 
 </div>
 
@@ -14,7 +14,7 @@
 
 **Status:** <mark class="revision">Earlier model, superseded by `0011_user_profiles` and `0012_external_profile_active`</mark>
 **Date:** 2026-10-28
-**Related documents:** [Architecture](../../architecture.md), [Phase 1 identity amendment](../../delivery/phase-1/identity-amendment.md), [Frontend style guide](../../guides/frontend-style-guide.md), [Security baseline](../../guides/security-baseline.md)
+**Related documents:** [Architecture](../../architecture.md), [Phase 1 identity amendment](../../delivery/phase-1/plan-amend-001-identity.md), [Frontend style guide](../../guides/frontend-style-guide.md), [Security baseline](../../guides/security-baseline.md)
 
 ## 1. Purpose
 

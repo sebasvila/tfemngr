@@ -1,4 +1,11 @@
-# Amendment 003: New overview page policy
+# Amendment 002: New overview page policy
+
+- **Phase:** 1
+- **Type:** Amendment
+- **Status:** Implemented
+- **Opened:** 2026-11-12
+- **Applied:** 2026-11-13
+- **Commits:** `34af73e`, `cb77a1a`
 
 > **New document.** This amendment records the assessment and implementation
 > of the revised TFE overview policy. There is no previous revision to compare

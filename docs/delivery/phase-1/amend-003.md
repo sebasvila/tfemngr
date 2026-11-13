@@ -1,4 +1,11 @@
-# Amendment 004: Three dots actions menu in table rows
+# Amendment 003: Three dots actions menu in table rows
+
+- **Phase:** 1
+- **Type:** Amendment
+- **Status:** Implemented
+- **Opened:** 2026-11-12
+- **Applied:** 2026-11-13
+- **Commits:** `b473eac`, `9feb76f`
 
 > **New document (2026-11-12).** This amendment records the assessment and
 > implementation of the row action display policy. There is no previous

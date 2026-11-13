@@ -1,6 +1,11 @@
-# Amendment 002: Global improvement of backend implementation
+# Amendment 001: Global improvement of backend implementation
 
-- *Date:* 11-nov-2026 22:07
+- **Phase:** 1
+- **Type:** Amendment
+- **Status:** Implemented
+- **Opened:** 2026-11-11
+- **Applied:** 2026-11-12
+- **Commits:** see the implementation records below
 
 <mark class="revision">New document:</mark> This amendment records the backend improvement plan and its implementation records.
 

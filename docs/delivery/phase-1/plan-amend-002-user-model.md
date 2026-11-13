@@ -4,8 +4,10 @@
 
 </div>
 
-# Phase 1 user model amendment
+# Plan amendment 002 — Four-profile user model
 
+**Phase:** 1<br />
+**Type:** Plan amendment<br />
 **Status:** Approved; implemented  
 **Source model:** [user-model.orig.md](../../product/source/user-model.orig.md)  
 **Implementation schema head:** <mark class="revision">`0013_mfa_account_requirement`; the later role-cleanup migration is `0014_discard_disabled_profile_roles`.</mark>

@@ -320,6 +320,6 @@ When changing authorization:
 - [Security baseline](security-baseline.md)
 - [API conventions](api-conventions.md)
 - [Architecture: authentication and authorization](../architecture.md#113-authentication-and-authorization)
-- [Four-profile user-model amendment](../delivery/phase-1/user-model-amendment.md)
+- [Four-profile user-model amendment](../delivery/phase-1/plan-amend-002-user-model.md)
 - [Phase 1 handoff](../delivery/phase-1/handoff.md)
 - [Generated OpenAPI contract](../openapi.json)

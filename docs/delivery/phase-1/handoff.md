@@ -13,7 +13,7 @@
 
 <div class="revision">
 
-**Foundation amendment implemented:** the [Phase 1 identity amendment plan](identity-amendment.md) is implemented on the shared-Person design. <mark class="revision">Migrations `0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, `0010_teacher_role_name`, `0011_user_profiles`, `0012_external_profile_active`, `0013_mfa_account_requirement`, and `0014_discard_disabled_profile_roles` add the shared Person model, corporate login ID, person links, student registrar user ID, degree-scoped coordinator assignments, the person-centric directory with automatic first-login accounts, the `TEACHER` role name, explicit four-profile Staff/Teacher/Student/External identity, the per-account MFA requirement, and destructive optional-role cleanup when profiles are disabled.</mark> <mark class="revision">The local `make check`, fresh Compose foundation E2E, delivery/restore smoke, and populated-database migration test pass. Remote CI is green in run [`40785251493`](https://github.com/sebasvila/tfemngr/actions/runs/40785251493) on commit `6a8124e`; human signatures remain the handoff evidence to collect.</mark>
+**Foundation amendment implemented:** the [Phase 1 identity plan amendment](plan-amend-001-identity.md) is implemented on the shared-Person design. <mark class="revision">Migrations `0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, `0010_teacher_role_name`, `0011_user_profiles`, `0012_external_profile_active`, `0013_mfa_account_requirement`, and `0014_discard_disabled_profile_roles` add the shared Person model, corporate login ID, person links, student registrar user ID, degree-scoped coordinator assignments, the person-centric directory with automatic first-login accounts, the `TEACHER` role name, explicit four-profile Staff/Teacher/Student/External identity, the per-account MFA requirement, and destructive optional-role cleanup when profiles are disabled.</mark> <mark class="revision">The local `make check`, fresh Compose foundation E2E, delivery/restore smoke, and populated-database migration test pass. Remote CI is green in run [`40785251493`](https://github.com/sebasvila/tfemngr/actions/runs/40785251493) on commit `6a8124e`; human signatures remain the handoff evidence to collect.</mark>
 
 </div>
 
@@ -90,7 +90,7 @@ See the [security baseline](../../guides/security-baseline.md) and the plan’s 
 
 1. Hold the Phase 0 handoff review using the [demo script](../../operations/demo-script.md), now including the identity amendment checks.
 2. Collect the pending independent-reviewer and owner signatures in the acceptance record; the remote CI workflow is already green.
-3. <mark class="revision">Review the implemented [Phase 1 identity amendment](identity-amendment.md) evidence and record the current schema head `0020_topic_request_closed_reason` in the handoff decision.</mark>
+3. <mark class="revision">Review the implemented [Phase 1 identity plan amendment](plan-amend-001-identity.md) evidence and record the current schema head `0020_topic_request_closed_reason` in the handoff decision.</mark>
 4. <mark class="revision">Add the Phase 1 domain model and migrations behind the amended permissions, audit, and outbox boundaries, following the [Phase 1 plan](plan.md).</mark>
 5. <mark class="revision">Extend the authorization matrix with domain permissions, including explicit cross-degree coordinator checks.</mark>
 6. <mark class="revision">Reuse the generated API client and bilingual resource catalogue for every new screen.</mark>

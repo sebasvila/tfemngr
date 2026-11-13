@@ -151,9 +151,10 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Phase 0 acceptance](docs/delivery/phase-0/acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
 - [Reviewer demo script](docs/operations/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/delivery/phase-1/handoff.md): stable contracts, deferred scope, and recommended next steps.
-- [Phase 1 identity amendment](docs/delivery/phase-1/identity-amendment.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
+- [Delivery documents](docs/delivery/README.md): phase, plan-amendment, iteration, and pending-record conventions.
+- [Phase 1 plan amendment 001 — identity model](docs/delivery/phase-1/plan-amend-001-identity.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
 - [User management model](docs/product/history/user-management-model.md): earlier person-centric directory model, retained for history.
-- [Four-profile user model amendment](docs/delivery/phase-1/user-model-amendment.md): explicit Staff/Teacher/Student/External profiles, computed baseline roles, profile lifecycle, and the `0011_user_profiles` through `0014_discard_disabled_profile_roles` implementation.
+- [Phase 1 plan amendment 002 — four-profile user model](docs/delivery/phase-1/plan-amend-002-user-model.md): explicit Staff/Teacher/Student/External profiles, computed baseline roles, profile lifecycle, and the `0011_user_profiles` through `0014_discard_disabled_profile_roles` implementation.
 - [Frontend style guide](docs/guides/frontend-style-guide.md): accepted OficinaTFE visual direction, tokens, responsive rules, and shared component directives; includes the [visual reference](docs/design/frontend-style-reference.html).
 - [Markdown to PDF](tools/docs/README.md): on-demand readable PDF rendering with Pandoc and Chromium.
 - [Development tooling](tools/dev/README.md): Debian host bootstrap and guarded data-reset targets.

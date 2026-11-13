@@ -1,6 +1,11 @@
-# Bugs and improvements detected by human testing
+# bugs-001 — Human-testing bugs and improvements
 
-- *Date:* 11 nov 2026 19:40
+- **Phase:** 1
+- **Type:** Bug report
+- **Status:** Implemented
+- **Opened:** 2026-11-11
+- **Applied:** 2026-11-11
+- **Verification:** `make check`; `make visual`
 
 <mark class="revision">Revision note:</mark> Highlighted material is the assessment added on 11 Nov 2026. The original report below is unchanged.
 

@@ -35,6 +35,7 @@
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | <mark class="revision">Single-superuser MFA recovery</mark> | <mark class="revision">[Break-glass recovery runbook](operations/mfa-recovery-break-glass.md)</mark> |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |
+| <mark class="revision">Delivery record conventions</mark> | <mark class="revision">[Delivery documents](delivery/README.md)</mark> |
 
 ## 2. Delivery history
 
@@ -45,8 +46,10 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - <mark class="revision">[Phase 1 plan](delivery/phase-1/plan.md)</mark>
 - <mark class="revision">[Phase 1 acceptance record](delivery/phase-1/acceptance.md)</mark>
 - [Phase 1 handoff](delivery/phase-1/handoff.md)
-- [Phase 1 identity amendment](delivery/phase-1/identity-amendment.md)
-- [Phase 1 four-profile user-model amendment](delivery/phase-1/user-model-amendment.md)
+- [Phase 1 plan amendments and iterations](delivery/phase-1/README.md)
+- [Phase 1 plan amendment 001 — identity model](delivery/phase-1/plan-amend-001-identity.md)
+- [Phase 1 plan amendment 002 — four-profile user model](delivery/phase-1/plan-amend-002-user-model.md)
+- [Pending delivery proposals](delivery/pending/README.md)
 
 ## 3. Product sources and history
 

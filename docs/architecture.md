@@ -1269,7 +1269,7 @@ Scoped roles use a separate `role_assignment_scope` row per degree:
 - The administration API accepts grants of `{role, degree_ids}`. The frontend shows a degree selector for `DEGREE_COORDINATOR` and validates the selection before submitting.
 - Advisor, co-advisor, tutor, committee president, and committee vocal remain contextual relationships in the domain model; they are not account roles.
 
-The implementation sequence and migration details are in the [Phase 1 identity amendment plan](./delivery/phase-1/identity-amendment.md).
+The implementation sequence and migration details are in the [Phase 1 identity plan amendment](./delivery/phase-1/plan-amend-001-identity.md).
 
 <div class="revision">
 

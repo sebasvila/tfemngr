@@ -61,6 +61,8 @@ const teacherThesis: components["schemas"]["ThesisOverviewRead"] = {
   embargo_months: null,
   id: "thesis-3",
   modality: "A",
+  owner_name: "Terry Teacher",
+  primary_degree_code: "GINF",
   registrar_confirmed_at: null,
   registrar_reference: null,
   status: "DRAFT",

@@ -51,8 +51,14 @@ export function ThesisPage() {
     thesis && session && thesis.student_person_id === session.user.person_id,
   );
   const isTeacher = Boolean(session?.user.roles.includes("TEACHER"));
+  const isStaff = Boolean(
+    session?.user.roles.some((role) =>
+      ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"].includes(role),
+    ),
+  );
   const cameFromAssigned = searchParams.get("from") === "assigned";
   const cameFromRegistrar = searchParams.get("from") === "registrar";
+  const cameFromOverview = searchParams.get("from") === "overview";
   const studentCanAccept = Boolean(
     thesis &&
       thesis.status === "DRAFT" &&
@@ -133,13 +139,17 @@ export function ThesisPage() {
     : THESIS_NOTES[thesis.status];
   const backTarget = studentOwner
     ? { href: `/theses/${thesis.id}/workspace`, labelKey: "nav.myThesis" as const }
-    : cameFromAssigned
-      ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
-      : cameFromRegistrar
-        ? { href: "/registrar", labelKey: "tfe.thesis.backRegistrar" as const }
-        : isTeacher
-          ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
-          : { href: "/requests", labelKey: "tfe.thesis.back" as const };
+    : cameFromOverview
+      ? { href: "/overview", labelKey: "nav.tfeOverview" as const }
+      : cameFromAssigned
+        ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
+        : cameFromRegistrar
+          ? { href: "/registrar", labelKey: "tfe.thesis.backRegistrar" as const }
+          : isTeacher
+            ? { href: "/theses-in-progress", labelKey: "nav.myTheses" as const }
+            : isStaff
+              ? { href: "/overview", labelKey: "nav.tfeOverview" as const }
+              : { href: "/requests", labelKey: "tfe.thesis.back" as const };
 
   return (
     <div className="page-stack thesis-detail">

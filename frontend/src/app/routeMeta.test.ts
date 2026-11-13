@@ -26,11 +26,21 @@ describe("route access metadata", () => {
     expect(canAccess(sessionFor(["CLERK_ADMIN"]), ROUTE_META["/admin/outbox"].access)).toBe(true);
   });
 
-  it("keeps oversight and confidentiality visible to the same authorized roles", () => {
-    expect(canSeeNav(sessionFor(["TEACHER"]), ROUTE_META["/overview"])).toBe(true);
+  it("gates the overview to oversight readers only", () => {
+    expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/overview"])).toBe(true);
+    expect(canSeeNav(sessionFor(["DEGREE_COORDINATOR"]), ROUTE_META["/overview"])).toBe(true);
+    expect(canSeeNav(sessionFor(["CLERK_PLAIN"]), ROUTE_META["/overview"])).toBe(true);
+    expect(canSeeNav(sessionFor(["TEACHER"]), ROUTE_META["/overview"])).toBe(false);
+    expect(canSeeNav(sessionFor(["STUDENT"]), ROUTE_META["/overview"])).toBe(false);
     expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/confidentiality"])).toBe(true);
     expect(canSeeNav(sessionFor(["SUPERUSER"]), ROUTE_META["/confidentiality"])).toBe(true);
     expect(canSeeNav(sessionFor(["STUDENT"]), ROUTE_META["/confidentiality"])).toBe(false);
+    expect(canAccess(sessionFor(["CLERK_PLAIN"]), ROUTE_META["/theses/:thesisId"].access)).toBe(
+      true,
+    );
+    expect(
+      canAccess(sessionFor(["DEGREE_COORDINATOR"]), ROUTE_META["/theses/:thesisId"].access),
+    ).toBe(true);
   });
 
   it("has a page label for every navigation destination", () => {

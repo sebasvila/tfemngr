@@ -140,6 +140,55 @@ const directoryTeacher = makeDirectoryPerson({
   },
 });
 
+const overviewTopics = [
+  {
+    id: "overview-topic-1",
+    title: "Reliable systems",
+    abstract: "A topic about reliable systems.",
+    owner_name: "Terry Teacher",
+    modality: "A",
+    degree_codes: ["GINF"],
+    confidentiality_status: null,
+    embargo_months: null,
+  },
+  {
+    id: "overview-topic-2",
+    title: "Secure telemetry",
+    abstract: "A topic about secure telemetry.",
+    owner_name: "Marta Puig",
+    modality: "A",
+    degree_codes: ["GTIC"],
+    confidentiality_status: "APPROVED",
+    embargo_months: 24,
+  },
+];
+
+const overviewTheses = [
+  {
+    id: "overview-thesis-1",
+    title: "Reliable systems",
+    owner_name: "Terry Teacher",
+    student_name: "Ada Student",
+    student_email: "ada@example.com",
+    degree_codes: ["GINF"],
+    primary_degree_code: "GINF",
+    status: "PENDING_REGISTRAR_INSCRIPTION",
+    modality: "A",
+    supervisors: [
+      {
+        role: "ADVISOR",
+        display_name: "Terry Teacher",
+        organisation: null,
+      },
+    ],
+    registrar_reference: null,
+    registrar_confirmed_at: null,
+    confidentiality_status: null,
+    embargo_months: null,
+    updated_at: "2026-11-05T10:00:00Z",
+  },
+];
+
 const thesis = makeThesis();
 const acceptedRequest = makeTopicRequest({
   status: "ACCEPTED",
@@ -289,6 +338,43 @@ test("home", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await capture(page, testInfo, "home");
+});
+
+test("overview dense tables and mobile column reduction", async ({
+  page,
+}, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/tfe-overview/topics": list(overviewTopics),
+    "/api/v1/tfe-overview/theses": list(overviewTheses),
+  });
+  await page.goto("/overview");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "TFE overview" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await expect(page.getByText("Advisor/Tutor")).toBeVisible();
+  const modalityHeader = page.getByRole("columnheader", { name: "Modality" });
+  if (testInfo.project.name === "mobile") {
+    await expect(modalityHeader).toBeHidden();
+  } else {
+    await expect(modalityHeader).toBeVisible();
+  }
+  await capture(page, testInfo, "overview-topics");
+
+  await page.getByRole("tab", { name: "Theses" }).click();
+  await expect(page.getByText("Ada Student (GINF)")).toBeVisible();
+  const statusHeader = page.getByRole("columnheader", { name: "Status" });
+  if (testInfo.project.name === "mobile") {
+    await expect(statusHeader).toBeHidden();
+  } else {
+    await expect(statusHeader).toBeVisible();
+  }
+  await expect(
+    page.getByRole("link", {
+      name: "Open the thesis description for Reliable systems",
+    }),
+  ).toBeVisible();
+  await capture(page, testInfo, "overview-theses");
 });
 
 test("topics and the lazy topic drawer", async ({ page }, testInfo) => {

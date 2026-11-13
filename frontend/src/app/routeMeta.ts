@@ -95,11 +95,23 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   "/overview": {
     path: "/overview",
     labelKey: "nav.tfeOverview",
-    access: ["TEACHER", "VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"],
+    access: [
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "CLERK_ADMIN",
+      "CLERK_PLAIN",
+      "SUPERUSER",
+    ],
     nav: {
       group: "oversight",
       labelKey: "nav.tfeOverview",
-      roles: ["TEACHER", "VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"],
+      roles: [
+        "VICEDEAN",
+        "DEGREE_COORDINATOR",
+        "CLERK_ADMIN",
+        "CLERK_PLAIN",
+        "SUPERUSER",
+      ],
     },
   },
   "/theses/:thesisId/workspace": {
@@ -117,7 +129,14 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   "/theses/:thesisId": {
     path: "/theses/:thesisId",
     labelKey: "nav.thesis",
-    access: ["TEACHER", "STUDENT"],
+    access: [
+      "TEACHER",
+      "DEGREE_COORDINATOR",
+      "STUDENT",
+      "CLERK_ADMIN",
+      "CLERK_PLAIN",
+      "SUPERUSER",
+    ],
   },
   "/confidentiality": {
     path: "/confidentiality",

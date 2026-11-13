@@ -11,6 +11,17 @@ import {
 } from "./testSupport";
 
 describe("thesis agreement screen", () => {
+  it("returns to the overview when opened from the overview", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1?from=overview");
+
+    expect(
+      await screen.findByRole("link", { name: "TFE overview" }),
+    ).toHaveAttribute("href", "/overview");
+  });
+
   beforeEach(() => {
     window.localStorage.setItem("tfemngr.locale", "en");
     document.cookie = "tfemngr_csrf=test-csrf; path=/";

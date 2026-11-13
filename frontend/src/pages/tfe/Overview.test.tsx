@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "../../auth/session";
@@ -26,32 +26,22 @@ const topics = [
   {
     id: "topic-1",
     title: "Reliable systems",
+    abstract: "A topic about reliable systems.",
     owner_name: "Terry Teacher",
-    modality: "A",
-    main_area_name: "Computer Science",
-    status: "ASSIGNED",
+    modality: "A" as const,
     degree_codes: ["GINF"],
-    assigned_student_name: "Ada Student",
-    thesis_id: "thesis-1",
-    thesis_status: "PENDING_REGISTRAR_INSCRIPTION",
     confidentiality_status: null,
     embargo_months: null,
-    updated_at: "2026-11-05T10:00:00Z",
   },
   {
     id: "topic-2",
     title: "Secure telemetry",
+    abstract: "A topic about secure telemetry.",
     owner_name: "Marta Puig",
-    modality: "A",
-    main_area_name: "Computer Science",
-    status: "OPEN",
+    modality: "A" as const,
     degree_codes: ["GTIC"],
-    assigned_student_name: null,
-    thesis_id: null,
-    thesis_status: null,
-    confidentiality_status: "APPROVED",
+    confidentiality_status: "APPROVED" as const,
     embargo_months: 24,
-    updated_at: "2026-11-04T10:00:00Z",
   },
 ];
 
@@ -59,12 +49,16 @@ const theses = [
   {
     id: "thesis-1",
     title: "Reliable systems",
+    owner_name: "Terry Teacher",
     student_name: "Ada Student",
+    student_email: "ada@example.com",
     degree_codes: ["GINF"],
-    status: "PENDING_REGISTRAR_INSCRIPTION",
+    primary_degree_code: "GINF",
+    status: "PENDING_REGISTRAR_INSCRIPTION" as const,
+    modality: "A" as const,
     supervisors: [
       {
-        role: "ADVISOR",
+        role: "ADVISOR" as const,
         display_name: "Terry Teacher",
         organisation: null,
       },
@@ -89,10 +83,21 @@ describe("TFE overview", () => {
     document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
   });
 
-  it("shows the read-only topic overview to a plain teacher without contact emails", async () => {
+  it("denies the overview to a plain teacher", async () => {
+    installFetchMock(appRoutes(sessionFor(["TEACHER"])));
+
+    renderRoute("/overview");
+
+    expect(
+      await screen.findByRole("heading", { name: "Not available for this account" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the overview to a degree coordinator and opens the abstract", async () => {
     installFetchMock(
-      appRoutes(sessionFor(["TEACHER"]), [
+      appRoutes(sessionFor(["TEACHER", "DEGREE_COORDINATOR"]), [
         listRoute("/api/v1/tfe-overview/topics", topics),
+        listRoute("/api/v1/tfe-overview/theses", theses),
       ]),
     );
 
@@ -101,16 +106,59 @@ describe("TFE overview", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "TFE overview" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Theses" })).not.toBeInTheDocument();
-    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
-    expect(screen.getByText("Ada Student")).toBeInTheDocument();
-    expect(screen.getByText("Awaiting Registrar's Office")).toBeInTheDocument();
-    expect(screen.getByText("Confidential")).toBeInTheDocument();
-    expect(screen.getByText("Embargo: 24 months")).toBeInTheDocument();
-    expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
+    expect(
+      await screen.findByRole("tab", { name: "Theses" }),
+    ).toBeInTheDocument();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Reliable systems")).toBeInTheDocument();
+    expect(within(table).getByText("Terry Teacher")).toBeInTheDocument();
+    expect(within(table).getByText("Marta Puig")).toBeInTheDocument();
+    expect(within(table).getByText("GINF")).toBeInTheDocument();
+    expect(within(table).getByText("Confidential (24m)")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reliable systems" }));
+    const abstract = await screen.findByRole("dialog", {
+      name: "Reliable systems",
+    });
+    expect(
+      within(abstract).getByText("A topic about reliable systems."),
+    ).toBeInTheDocument();
   });
 
-  it("shows the thesis overview tab to the vice-dean", async () => {
+  it("filters open topics by title, degree, and confidentiality", async () => {
+    installFetchMock(
+      appRoutes(sessionFor(["TEACHER", "DEGREE_COORDINATOR"]), [
+        listRoute("/api/v1/tfe-overview/topics", topics),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    expect(await screen.findByText("Secure telemetry")).toBeInTheDocument();
+
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "reliable" } });
+    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.queryByText("Secure telemetry")).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Degree"), {
+      target: { value: "GTIC" },
+    });
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Degree"), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByLabelText("Confidentiality"), {
+      target: { value: "APPROVED" },
+    });
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+  });
+
+  it("shows the thesis tab with owner, student degree, and detail link", async () => {
     installFetchMock(
       appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
         listRoute("/api/v1/tfe-overview/topics", topics),
@@ -122,18 +170,32 @@ describe("TFE overview", () => {
 
     fireEvent.click(await screen.findByRole("tab", { name: "Theses" }));
 
-    expect(await screen.findByText("Ada Student")).toBeInTheDocument();
-    expect(screen.getByText("Advisor: Terry Teacher")).toBeInTheDocument();
-    expect(screen.getByText("Pending")).toBeInTheDocument();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Ada Student (GINF)")).toBeInTheDocument();
+    expect(within(table).getByText("Terry Teacher")).toBeInTheDocument();
+    expect(
+      within(table).getByText("Awaiting Registrar's Office"),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByRole("link", {
+        name: "Open the thesis description for Reliable systems",
+      }),
+    ).toHaveAttribute("href", "/theses/thesis-1?from=overview");
   });
 
-  it("denies the overview to students", async () => {
-    installFetchMock(appRoutes(sessionFor(["STUDENT"])));
+  it("shows the overview to a staff profile", async () => {
+    installFetchMock(
+      appRoutes(sessionFor(["CLERK_PLAIN"]), [
+        listRoute("/api/v1/tfe-overview/topics", topics),
+        listRoute("/api/v1/tfe-overview/theses", theses),
+      ]),
+    );
 
     renderRoute("/overview");
 
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Not available for this account" }),
+      await screen.findByRole("tab", { name: "Theses" }),
     ).toBeInTheDocument();
   });
 });

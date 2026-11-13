@@ -64,7 +64,7 @@ A profile may hold at most one optional Staff role and at most one optional Teac
 
 <mark class="revision">Disabling a profile deletes its optional role assignments and degree scopes. Re-enabling the profile restores only its baseline role; optional responsibilities must be assigned again.</mark>
 
-`DEGREE_COORDINATOR` requires every scope to reference an active degree, including a double degree. All other roles reject degree scopes. Scope assignments are validated and projected to the session as `role_grants`; Phase 1 honors screens are deferred, so coordinator scopes do not yet grant data access.
+`DEGREE_COORDINATOR` requires every scope to reference an active degree, including a double degree. All other roles reject degree scopes. Scope assignments are validated and projected to the session as `role_grants`. <mark class="revision">Coordinator scopes now grant scoped read access to the TFE overview; honors screens remain deferred.</mark>
 
 ### 2.3 Resolution
 
@@ -92,7 +92,7 @@ Examples:
 | Active Staff + `CLERK_ADMIN` | `CLERK_PLAIN`, `CLERK_ADMIN` | <mark class="revision">Foundation administration, registrar normal tasks, settings read</mark> |
 | Active Teacher | `TEACHER` | <mark class="revision">Own topic management, request decisions, thesis read/acceptance; no foundation access</mark> |
 | Active Teacher + `VICEDEAN` | `TEACHER`, `VICEDEAN` | <mark class="revision">Teacher permissions plus confidentiality decision and read access</mark> |
-| Active Teacher + `DEGREE_COORDINATOR` | `TEACHER`, `DEGREE_COORDINATOR` | <mark class="revision">Teacher permissions; honors actions deferred</mark> |
+| Active Teacher + `DEGREE_COORDINATOR` | `TEACHER`, `DEGREE_COORDINATOR` | <mark class="revision">Teacher permissions plus degree-scoped TFE overview; honors actions deferred</mark> |
 | Active Student only | `STUDENT` | <mark class="revision">Topic catalogue/request, own thesis read/acceptance, no foundation access, no MFA</mark> |
 | Active Staff + Student | `CLERK_PLAIN`, `STUDENT` | <mark class="revision">Union of staff and student permissions</mark> |
 | External only | None | No account and no sign-in |
@@ -130,7 +130,7 @@ The matrix below is exhaustive for the current `Permission` enum.
 
 `SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion but no settings permissions.
 
-The <mark class="revision">Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment itself adds no Phase 1 permission because honors is deferred.</mark>
+The <mark class="revision">Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment adds the degree-scoped TFE overview read model, while honors remains deferred.</mark>
 
 ## 4. Permission-to-data mapping
 
@@ -215,8 +215,8 @@ The legacy account endpoints remain available alongside the person-centric direc
 | Thesis read/acceptance | `THESIS_READ`/`THESIS_ACCEPT`; student owner, advisor/tutor, operational readers, or superuser; co-advisors read only and cannot accept. A registrar-rejected thesis stays readable to those actors so the denial reason and registrar details remain visible. |
 | Confidentiality queue/decision | `CONFIDENTIALITY_DECIDE`; vice-dean and superuser. |
 | Registrar console | `REGISTRAR_TASK_READ`/`REGISTRAR_TASK_COMPLETE`; both clerk roles complete normal tasks. A rejected inscription is restarted from the topic, not corrected in place. |
-| TFE overview topics | `TOPIC_READ`; active Teacher, vice-dean, clerk, or superuser. Returns published and assigned topics only; drafts and confidentiality-pending topics stay private. Read-only. |
-| TFE overview theses | `THESIS_READ`; vice-dean, clerk, or superuser only. Returns current theses, excluding cancelled tombstones. Read-only. |
+| TFE overview topics | <mark class="revision">`TOPIC_READ`; vice-dean, staff, or degree coordinator. Returns requestable open topics without a current thesis; drafts, confidentiality-pending topics, and topics already in the Theses tab stay out. Coordinators see only exact degree scopes, including double-degree IDs. Read-only.</mark> |
+| TFE overview theses | <mark class="revision">`THESIS_READ`; vice-dean, staff, or degree coordinator. Returns current theses excluding cancelled records. Coordinators see theses whose primary degree is in their exact scopes; base-degree scopes do not imply DDST access. Read-only.</mark> |
 | Contact emails | Students see advisor/tutor, co-advisor, and external-advisor emails on published topics and their own thesis. Topic owners see requester student emails in their request inbox. Vice-dean and clerks see operational emails in thesis detail. Oversight tables show names only. |
 | Topic inactivity settings | `FOUNDATION_SETTINGS_READ` for superuser/clerk admin; `FOUNDATION_SETTINGS_WRITE` for superuser only. |
 

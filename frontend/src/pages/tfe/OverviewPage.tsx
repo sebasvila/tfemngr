@@ -1,38 +1,232 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 import type { components } from "../../api/schema";
-import { useAuth } from "../../auth/session";
-import { ActionFeedback } from "../../components/ActionFeedback";
-import { ConfidentialityBadge } from "../../components/ConfidentialityBadge";
-import { StatusBadge } from "../../components/StatusBadge";
+import { Drawer } from "../../components/Drawer";
+import { MarkdownText } from "../../components/MarkdownText";
+import { StatusText } from "../../components/StatusText";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
-import { MODALITY_KEYS, SUPERVISOR_KEYS } from "../../i18n/labels";
-import { formatSchoolDateTime } from "../../i18n/format";
+import { MODALITY_KEYS, statusKey } from "../../i18n/labels";
 import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
-import { ResourceTable } from "../foundation/shared";
+import { ActionFeedback } from "../../components/ActionFeedback";
 
 type TopicOverview = components["schemas"]["TopicOverviewRead"];
-type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
 
-const THESIS_OVERVIEW_ROLES = ["VICEDEAN", "CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"];
+type Filters = {
+  search: string;
+  degree: string;
+  confidentiality: string;
+};
+
+const OVERVIEW_LIMIT = 500;
+const EMPTY_FILTERS: Filters = {
+  search: "",
+  degree: "",
+  confidentiality: "",
+};
+const CONFIDENTIALITY_VALUES = [
+  "APPROVED",
+  "PENDING",
+  "REJECTED",
+  "WITHDRAWN",
+] as const;
+
+function matchesSearch(value: string | null | undefined, query: string) {
+  return (value ?? "").toLocaleLowerCase().includes(query);
+}
+
+function confidentialityLabel(
+  status: string | null,
+  t: ReturnType<typeof useI18n>["t"],
+) {
+  if (status === "APPROVED") return t("tfe.confidentiality.confidential");
+  if (!status) return t("tfe.overview.notConfidential");
+  return t(statusKey(status));
+}
+
+function OverviewConfidentiality({
+  status,
+  months,
+}: {
+  status: string | null;
+  months: number | null;
+}) {
+  const { t } = useI18n();
+  if (!status) {
+    return <span className="overview-muted">{t("tfe.overview.notConfidential")}</span>;
+  }
+  if (status === "APPROVED") {
+    return (
+      <span
+        className="overview-status overview-status-ok"
+        title={
+          months
+            ? t("tfe.confidentiality.embargoMonths", { count: months })
+            : undefined
+        }
+      >
+        {t("tfe.confidentiality.confidential")}
+        {months ? ` (${months}m)` : ""}
+      </span>
+    );
+  }
+  return <StatusText status={status} />;
+}
+
+function OverviewFilters({
+  value,
+  degrees,
+  onChange,
+  searchPlaceholder,
+}: {
+  value: Filters;
+  degrees: string[];
+  onChange: (next: Filters) => void;
+  searchPlaceholder: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="filter-row overview-filter-row">
+      <label>
+        <span>{t("tfe.overview.search")}</span>
+        <input
+          type="search"
+          value={value.search}
+          placeholder={searchPlaceholder}
+          onChange={(event) =>
+            onChange({ ...value, search: event.target.value })
+          }
+        />
+      </label>
+      {degrees.length > 1 ? (
+        <label>
+          <span>{t("tfe.overview.degree")}</span>
+          <select
+            value={value.degree}
+            onChange={(event) =>
+              onChange({ ...value, degree: event.target.value })
+            }
+          >
+            <option value="">{t("tfe.overview.allDegrees")}</option>
+            {degrees.map((degree) => (
+              <option key={degree} value={degree}>
+                {degree}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <label>
+        <span>{t("tfe.overview.confidentiality")}</span>
+        <select
+          value={value.confidentiality}
+          onChange={(event) =>
+            onChange({ ...value, confidentiality: event.target.value })
+          }
+        >
+          <option value="">{t("tfe.overview.allConfidentiality")}</option>
+          {CONFIDENTIALITY_VALUES.map((status) => (
+            <option key={status} value={status}>
+              {confidentialityLabel(status, t)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function uniqueDegrees(values: (string | null | undefined)[]) {
+  return Array.from(new Set(values.filter(Boolean) as string[])).sort((a, b) =>
+    a.localeCompare(b),
+  );
+}
 
 export function OverviewPage() {
-  const { session } = useAuth();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [tab, setTab] = useState<"topics" | "theses">("topics");
-  const roles = session?.user.roles ?? [];
-  const canViewTheses = roles.some((role) => THESIS_OVERVIEW_ROLES.includes(role));
+  const [topicFilters, setTopicFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [thesisFilters, setThesisFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [abstractTopic, setAbstractTopic] = useState<TopicOverview | null>(null);
 
-  const topicsQuery = useOverviewTopics();
+  const topicsQuery = useOverviewTopics({ limit: OVERVIEW_LIMIT });
   const thesesQuery = useTheses("ALL", {
-    enabled: canViewTheses && tab === "theses",
+    enabled: tab === "theses",
+    limit: OVERVIEW_LIMIT,
   });
-  const topics = topicsQuery.data?.items ?? [];
-  const theses = thesesQuery.data?.items ?? [];
+  const topics = useMemo(
+    () => topicsQuery.data?.items ?? [],
+    [topicsQuery.data],
+  );
+  const theses = useMemo(
+    () => thesesQuery.data?.items ?? [],
+    [thesesQuery.data],
+  );
   const activeQuery = tab === "theses" ? thesesQuery : topicsQuery;
-  const panelProps = canViewTheses ? tabPanelProps("tfe-overview", tab) : {};
+
+  const topicDegreeOptions = useMemo(
+    () => uniqueDegrees(topics.flatMap((topic) => topic.degree_codes)),
+    [topics],
+  );
+  const thesisDegreeOptions = useMemo(
+    () => uniqueDegrees(theses.map((thesis) => thesis.primary_degree_code)),
+    [theses],
+  );
+
+  const visibleTopics = useMemo(() => {
+    const query = topicFilters.search.trim().toLocaleLowerCase();
+    return topics.filter((topic) => {
+      if (
+        query &&
+        !matchesSearch(topic.title, query) &&
+        !matchesSearch(topic.owner_name, query)
+      ) {
+        return false;
+      }
+      if (
+        topicFilters.degree &&
+        !topic.degree_codes.includes(topicFilters.degree)
+      ) {
+        return false;
+      }
+      if (
+        topicFilters.confidentiality &&
+        (topic.confidentiality_status ?? "") !== topicFilters.confidentiality
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [topics, topicFilters]);
+
+  const visibleTheses = useMemo(() => {
+    const query = thesisFilters.search.trim().toLocaleLowerCase();
+    return theses.filter((thesis) => {
+      if (
+        query &&
+        !matchesSearch(thesis.title, query) &&
+        !matchesSearch(thesis.owner_name, query) &&
+        !matchesSearch(thesis.student_name, query)
+      ) {
+        return false;
+      }
+      if (
+        thesisFilters.degree &&
+        thesis.primary_degree_code !== thesisFilters.degree
+      ) {
+        return false;
+      }
+      if (
+        thesisFilters.confidentiality &&
+        (thesis.confidentiality_status ?? "") !== thesisFilters.confidentiality
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [theses, thesisFilters]);
 
   return (
     <div className="page-stack">
@@ -43,156 +237,229 @@ export function OverviewPage() {
             <p className="panel-note-copy">{t("tfe.overview.lede")}</p>
           </div>
         </div>
-        {canViewTheses ? (
-          <Tabs
-            id="tfe-overview"
-            label={t("tfe.overview.tabsLabel")}
-            value={tab}
-            onChange={setTab}
-            items={[
-              { value: "topics", label: t("tfe.overview.topicsTab") },
-              { value: "theses", label: t("tfe.overview.thesesTab") },
-            ]}
-          />
-        ) : null}
+        <Tabs
+          id="tfe-overview"
+          label={t("tfe.overview.tabsLabel")}
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: "topics", label: t("tfe.overview.topicsTab") },
+            { value: "theses", label: t("tfe.overview.thesesTab") },
+          ]}
+        />
         <ActionFeedback
           error={activeQuery.isError ? activeQuery.error : null}
           errorMessage={t("tfe.overview.loadFailed")}
           busy={activeQuery.isPending}
         />
 
-        <div {...panelProps}>
+        <div {...tabPanelProps("tfe-overview", tab)}>
           {tab === "topics" ? (
             <>
+              <OverviewFilters
+                value={topicFilters}
+                degrees={topicDegreeOptions}
+                onChange={setTopicFilters}
+                searchPlaceholder={t("tfe.overview.searchTopics")}
+              />
               {!topicsQuery.isPending && topics.length === 0 ? (
                 <p className="empty-state">{t("tfe.overview.topicsEmpty")}</p>
               ) : null}
-              {topics.length > 0 ? (
-                <ResourceTable
-                  responsive
-                  headers={[
-                    t("tfe.overview.topic"),
-                    t("tfe.overview.owner"),
-                    t("tfe.overview.degrees"),
-                    t("common.status"),
-                    t("tfe.overview.student"),
-                    t("tfe.overview.thesis"),
-                    t("tfe.overview.confidentiality"),
-                  ]}
-                >
-                  {topics.map((topic: TopicOverview) => (
-                    <tr key={topic.id}>
-                      <td data-label={t("tfe.overview.topic")}>
-                        <strong>{topic.title}</strong>
-                        <span className="cell-subtitle">
-                          {topic.main_area_name} ·{" "}
-                          {t(MODALITY_KEYS[topic.modality])}
-                        </span>
-                      </td>
-                      <td data-label={t("tfe.overview.owner")}>{topic.owner_name}</td>
-                      <td data-label={t("tfe.overview.degrees")}>
-                        {topic.degree_codes.join(" · ")}
-                      </td>
-                      <td data-label={t("common.status")}>
-                        <StatusBadge status={topic.status} />
-                      </td>
-                      <td data-label={t("tfe.overview.student")}>
-                        {topic.assigned_student_name ?? (
-                          <span className="muted">{t("common.none")}</span>
-                        )}
-                      </td>
-                      <td data-label={t("tfe.overview.thesis")}>
-                        {topic.thesis_status ? (
-                          <StatusBadge status={topic.thesis_status} />
-                        ) : (
-                          <span className="muted">{t("tfe.overview.noThesis")}</span>
-                        )}
-                      </td>
-                      <td data-label={t("tfe.overview.confidentiality")}>
-                        <ConfidentialityBadge
-                          status={topic.confidentiality_status}
-                          months={topic.embargo_months}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </ResourceTable>
+              {!topicsQuery.isPending &&
+              topics.length > 0 &&
+              visibleTopics.length === 0 ? (
+                <p className="empty-state">{t("tfe.overview.noFilterResults")}</p>
+              ) : null}
+              {visibleTopics.length > 0 ? (
+                <div className="overview-table-wrap">
+                  <table className="data-table overview-table overview-table-topics">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("tfe.overview.topic")}</th>
+                        <th scope="col" className="overview-hide-mobile">
+                          {t("tfe.overview.modality")}
+                        </th>
+                        <th scope="col">{t("tfe.overview.advisor")}</th>
+                        <th scope="col">{t("tfe.overview.degrees")}</th>
+                        <th scope="col" className="overview-hide-mobile">
+                          {t("tfe.overview.confidentiality")}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleTopics.map((topic) => (
+                        <tr key={topic.id}>
+                          <td className="overview-title-cell">
+                            <button
+                              type="button"
+                              className="overview-title-link"
+                              title={topic.title}
+                              aria-haspopup="dialog"
+                              onClick={() => setAbstractTopic(topic)}
+                            >
+                              {topic.title}
+                            </button>
+                          </td>
+                          <td className="overview-hide-mobile">
+                            {t(MODALITY_KEYS[topic.modality])}
+                          </td>
+                          <td className="overview-owner-cell">
+                            <span
+                              className="overview-owner"
+                              title={topic.owner_name}
+                            >
+                              {topic.owner_name}
+                            </span>
+                          </td>
+                          <td>{topic.degree_codes.join(" · ")}</td>
+                          <td className="overview-hide-mobile">
+                            <OverviewConfidentiality
+                              status={topic.confidentiality_status}
+                              months={topic.embargo_months}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : null}
             </>
           ) : (
             <>
+              <OverviewFilters
+                value={thesisFilters}
+                degrees={thesisDegreeOptions}
+                onChange={setThesisFilters}
+                searchPlaceholder={t("tfe.overview.searchTheses")}
+              />
               {!thesesQuery.isPending && theses.length === 0 ? (
                 <p className="empty-state">{t("tfe.overview.thesesEmpty")}</p>
               ) : null}
-              {theses.length > 0 ? (
-                <ResourceTable
-                  responsive
-                  headers={[
-                    t("tfe.overview.thesis"),
-                    t("tfe.overview.student"),
-                    t("tfe.overview.degrees"),
-                    t("common.status"),
-                    t("tfe.overview.supervision"),
-                    t("tfe.overview.inscription"),
-                    t("tfe.overview.confidentiality"),
-                  ]}
-                >
-                  {theses.map((thesis: ThesisOverview) => (
-                    <tr key={thesis.id}>
-                      <td data-label={t("tfe.overview.thesis")}>
-                        <strong>{thesis.title}</strong>
-                      </td>
-                      <td data-label={t("tfe.overview.student")}>{thesis.student_name}</td>
-                      <td data-label={t("tfe.overview.degrees")}>
-                        {thesis.degree_codes.join(" · ")}
-                      </td>
-                      <td data-label={t("common.status")}>
-                        <StatusBadge status={thesis.status} />
-                      </td>
-                      <td data-label={t("tfe.overview.supervision")}>
-                        {thesis.supervisors.map((supervisor) => (
-                          <span
-                            className="cell-subtitle"
-                            key={`${supervisor.role}-${supervisor.display_name}`}
-                          >
-                            {t(SUPERVISOR_KEYS[supervisor.role])}:{" "}
-                            {supervisor.display_name}
-                            {supervisor.organisation ? ` · ${supervisor.organisation}` : ""}
+              {!thesesQuery.isPending &&
+              theses.length > 0 &&
+              visibleTheses.length === 0 ? (
+                <p className="empty-state">{t("tfe.overview.noFilterResults")}</p>
+              ) : null}
+              {visibleTheses.length > 0 ? (
+                <div className="overview-table-wrap">
+                  <table className="data-table overview-table overview-table-theses">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("tfe.overview.thesis")}</th>
+                        <th scope="col" className="overview-hide-mobile">
+                          {t("tfe.overview.modality")}
+                        </th>
+                        <th scope="col">{t("tfe.overview.advisor")}</th>
+                        <th scope="col" className="overview-hide-mobile">
+                          {t("tfe.overview.confidentiality")}
+                        </th>
+                        <th scope="col">{t("tfe.overview.student")}</th>
+                        <th scope="col" className="overview-hide-mobile">
+                          {t("common.status")}
+                        </th>
+                        <th scope="col">
+                          <span className="visually-hidden">
+                            {t("tfe.overview.thesisDetails")}
                           </span>
-                        ))}
-                      </td>
-                      <td data-label={t("tfe.overview.inscription")}>
-                        {thesis.registrar_confirmed_at ? (
-                          <>
-                            <span>
-                              {formatSchoolDateTime(thesis.registrar_confirmed_at, locale)}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleTheses.map((thesis) => (
+                        <tr key={thesis.id}>
+                          <td className="overview-title-cell">
+                            <span
+                              className="overview-title"
+                              title={thesis.title}
+                            >
+                              {thesis.title}
                             </span>
-                            {thesis.registrar_reference ? (
-                              <span className="cell-subtitle">
-                                {thesis.registrar_reference}
-                              </span>
+                          </td>
+                          <td className="overview-hide-mobile">
+                            {t(MODALITY_KEYS[thesis.modality])}
+                          </td>
+                          <td className="overview-owner-cell">
+                            <span
+                              className="overview-owner"
+                              title={thesis.owner_name}
+                            >
+                              {thesis.owner_name}
+                            </span>
+                          </td>
+                          <td className="overview-hide-mobile">
+                            <OverviewConfidentiality
+                              status={thesis.confidentiality_status}
+                              months={thesis.embargo_months}
+                            />
+                          </td>
+                          <td className="overview-student-cell">
+                            {thesis.student_name}
+                            {thesis.primary_degree_code ? (
+                              <> ({thesis.primary_degree_code})</>
                             ) : null}
-                          </>
-                        ) : thesis.registrar_reference ? (
-                          <span className="cell-subtitle">{thesis.registrar_reference}</span>
-                        ) : (
-                          <span className="muted">{t("tfe.overview.pending")}</span>
-                        )}
-                      </td>
-                      <td data-label={t("tfe.overview.confidentiality")}>
-                        <ConfidentialityBadge
-                          status={thesis.confidentiality_status}
-                          months={thesis.embargo_months}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </ResourceTable>
+                          </td>
+                          <td className="overview-hide-mobile">
+                            <StatusText status={thesis.status} />
+                          </td>
+                          <td className="overview-detail-cell">
+                            <Link
+                              className="overview-detail-link"
+                              to={`/theses/${thesis.id}?from=overview`}
+                              aria-label={t("tfe.overview.openThesis", {
+                                title: thesis.title,
+                              })}
+                              title={t("tfe.overview.openThesis", {
+                                title: thesis.title,
+                              })}
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6 3h8l4 4v14H6z" />
+                                <path d="M14 3v4h4" />
+                                <path d="M9 12h6M9 16h6" />
+                              </svg>
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : null}
             </>
           )}
         </div>
       </section>
+
+      {abstractTopic ? (
+        <Drawer
+          titleId="overview-abstract-title"
+          kicker={t("tfe.abstract.kicker")}
+          title={abstractTopic.title}
+          description={
+            <>
+              <span className="cell-subtitle">
+                {t("tfe.overview.advisor")}: {abstractTopic.owner_name}
+              </span>
+              <span className="cell-subtitle">
+                {t(MODALITY_KEYS[abstractTopic.modality])} ·{" "}
+                {abstractTopic.degree_codes.join(" · ")}
+              </span>
+              <div className="abstract-confidentiality">
+                <OverviewConfidentiality
+                  status={abstractTopic.confidentiality_status}
+                  months={abstractTopic.embargo_months}
+                />
+              </div>
+            </>
+          }
+          onClose={() => setAbstractTopic(null)}
+          wide
+          bodyClassName=""
+        >
+          <MarkdownText source={abstractTopic.abstract} />
+        </Drawer>
+      ) : null}
     </div>
   );
 }

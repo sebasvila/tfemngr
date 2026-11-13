@@ -171,13 +171,13 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   );
 
   it.each([
-    ["TEACHER", true],
+    ["TEACHER", false],
     ["VICEDEAN", true],
+    ["DEGREE_COORDINATOR", true],
     ["CLERK_PLAIN", true],
     ["CLERK_ADMIN", true],
     ["SUPERUSER", true],
     ["STUDENT", false],
-    ["DEGREE_COORDINATOR", false],
   ] as const)(
     "groups the overview and account links for %s",
     async (role, seesOverview) => {
@@ -210,7 +210,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     ["STUDENT", "/topics", "Topics catalogue"],
     ["TEACHER", "/topics", "My topics"],
     ["TEACHER", "/theses-in-progress", "My theses"],
-    ["TEACHER", "/overview", "TFE overview"],
+    ["VICEDEAN", "/overview", "TFE overview"],
     ["TEACHER", "/account", "Account"],
     ["TEACHER", "/account/password", "Password"],
   ] as const)("titles %s %s from the rail label", async (role, path, title) => {

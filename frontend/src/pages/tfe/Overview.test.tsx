@@ -131,7 +131,7 @@ describe("TFE overview", () => {
       name: "Reliable systems",
     });
     expect(within(offer).getByText("A topic about reliable systems.")).toBeInTheDocument();
-    expect(offer.parentElement).toHaveClass("is-left");
+    expect(offer.parentElement).toHaveClass("is-right");
   });
 
   it("filters open topics by title, degree, and confidentiality", async () => {

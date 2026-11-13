@@ -369,7 +369,7 @@ test("overview dense tables and mobile column reduction", async ({
     })
     .click();
   await expect(page.getByRole("dialog", { name: "Reliable systems" })).toBeVisible();
-  await expect(page.locator(".drawer-layer.is-left")).toBeVisible();
+  await expect(page.locator(".drawer-layer.is-right")).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("tab", { name: /Theses/ }).click();

@@ -504,7 +504,7 @@ export function OverviewPage() {
         <Drawer
           titleId="overview-offer-title"
           kicker={t("tfe.overview.offerDetail")}
-          side="left"
+          side="right"
           title={offerTopic.title}
           description={
             <>

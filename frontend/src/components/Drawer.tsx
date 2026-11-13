@@ -88,7 +88,7 @@ export function Drawer({
   );
 
   return (
-    <div className={`drawer-layer is-open${side === "left" ? " is-left" : ""}`}>
+    <div className={`drawer-layer is-open is-${side}`}>
       <div className="drawer-scrim" aria-hidden="true" onClick={onClose} />
       <section
         ref={containerRef}

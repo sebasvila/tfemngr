@@ -22,7 +22,7 @@
 2. **avoid link in overview open topics title** — vicedean;
    /overview.
    - Expected: Rows in tab 'Open topics' have an icon at end of row
-     that opens an offer full view using a left drawer.
+     that opens an offer full view using a right drawer.
    - Actual: Topic title is a link that opens full offer view.
    - Context: Assume the same behaviour and interaction that is used
      in other tab for theses. This a minor change over previous
@@ -103,12 +103,12 @@ button using the same accessible treatment as the thesis detail icon. The icon
 opens the topic/offer detail in the existing side drawer. Remove the title
 button and its `aria-haspopup="dialog"` behavior.
 
-**Resolved.** The shared `Drawer` now supports `side="left"`; the offer detail
-uses the left-side variant with the same focus and close behavior. “Offer full
-view” uses the fields currently available to the overview: title, abstract,
-owner, modality, degrees, and confidentiality. If more topic fields are needed
-later, extend the overview read model rather than opening a second navigation
-pattern.
+**Resolved.** The shared `Drawer` opens from the right by default; the offer
+detail uses that right-side interaction with the same focus and close behavior
+as the other drawers. “Offer full view” uses the fields currently available to
+the overview: title, abstract, owner, modality, degrees, and confidentiality.
+If more topic fields are needed later, extend the overview read model rather
+than opening a second navigation pattern.
 
 ### 3. Add count chips to the overview tabs
 
@@ -165,7 +165,7 @@ general rule to the frontend style guide: second-level back actions begin with
 | # | Commit | Result |
 |---|---|---|
 | 1 | — | Pending reproduction |
-| 2 | `86e5cbf` | Topic title is plain text; an eye icon opens the offer detail in a left-side drawer; mobile topic columns fit the icon |
+| 2 | `86e5cbf` | Topic title is plain text; an eye icon opens the offer detail in a right-side drawer; mobile topic columns fit the icon |
 | 3 | `86e5cbf` | `CountChip` counts on both tabs; the theses query loads on page entry and uses API totals |
 | 4 | `86e5cbf` | The overview tab row no longer renders the full-width divider |
 | 5 | `86e5cbf` | Thesis back labels now begin with “Back to”; the style guide records the rule |

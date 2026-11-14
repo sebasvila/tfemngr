@@ -3,20 +3,29 @@
 ## Document revision marking policy
 
 When changing a document under `docs/` — especially `docs/architecture.md` —
-mark changed material so reviewers can distinguish it from the previous
-revision without reading a separate changelog.
+mark only the material that changed since the immediately previous revision.
+Do not accumulate revision marks or changelog entries across revisions.
 
+- **Only the newest revision is marked.** At the start of each revision, remove
+  the previous revision's `<mark class="revision">` and
+  `<div class="revision">` wrappers before applying new ones. Highlights show
+  the delta from the last version, not the full history.
 - **Inline changes:** wrap the new text in
   `<mark class="revision">...</mark>`.
 - **Block changes:** wrap a replaced paragraph, list, or diagram in
   `<div class="revision">...</div>`.
-- **Legend:** keep a short legend near the top of the document explaining that
-  highlighted text marks material added or changed since the previous revision.
+- **Legend:** keep exactly one current legend near the top of the document. It
+  names the current revision or date and explains that highlighted text marks
+  material added or changed since the previous revision. Replace the previous
+  legend instead of adding another.
 - **Source of truth:** keep the marks in the Markdown source. Generated HTML
   inherits them through the shared template.
 - **New documents:** start with a short “New document” legend. There is no
   previous revision to compare against, so inline marks are not required for
-  every paragraph.
+  every paragraph. On a later revision, replace that legend with the current
+  revision legend.
+- **Existing accumulated marks:** clean them up when the document is next
+  revised; do not add new marks on top of them.
 - **Plain Markdown:** for documents without the generated HTML template, use
   the same markup; renderers that support HTML show the default `<mark>`
   highlight.

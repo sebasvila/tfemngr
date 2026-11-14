@@ -1,12 +1,12 @@
 # bugs-NNN — <short title>
 
 <!--
-Copy this file to the next free bugs-NNN.md number in this phase.
-Keep the reporter's original wording unchanged. Add the assessment,
-resolution, commits, and verification after the report.
+Copy this file to docs/delivery/phase-NN/bugs-NNN.md using the next free number
+in the target phase. Keep the reporter's original wording unchanged. Add the
+assessment, resolution, commits, and verification after the report.
 -->
 
-- **Phase:** 1
+- **Phase:** <NN>
 - **Type:** Bug report
 - **Status:** Open
 - **Opened:** YYYY-MM-DD

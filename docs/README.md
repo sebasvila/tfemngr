@@ -50,6 +50,7 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - [Phase 1 plan amendment 001 — identity model](delivery/phase-1/plan-amend-001-identity.md)
 - [Phase 1 plan amendment 002 — four-profile user model](delivery/phase-1/plan-amend-002-user-model.md)
 - [Pending delivery proposals](delivery/pending/README.md)
+- [Delivery record templates](delivery/templates/README.md)
 
 ## 3. Product sources and history
 

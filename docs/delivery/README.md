@@ -74,7 +74,10 @@ Every phase record starts with a short metadata block:
 Omit fields that do not apply. Keep the original human-testing report text
 intact; append the assessment and resolution rather than rewriting it.
 
-The Phase 1 bug template is [bugs-000-template.md](phase-1/bugs-000-template.md).
+Copy the record from the common templates in [`templates/`](templates/README.md):
+[bugs](templates/bugs-template.md), [amendments](templates/amend-template.md),
+and [plan amendments](templates/plan-amend-template.md). The templates are not
+records and must not be edited when a report is created.
 
 ## 6. Pending work
 

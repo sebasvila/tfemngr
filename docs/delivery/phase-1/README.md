@@ -37,7 +37,7 @@ The confidentiality-reasons proposal is not applied and is kept in
 
 ## Templates
 
-Use [bugs-000-template.md](bugs-000-template.md) as the starting point for the
-next human-testing bug report. Copy it to the next free `bugs-NNN.md` number;
-the template itself is not a record.
+Common record templates live in [`../templates/`](../templates/README.md). Copy
+the relevant template into this phase and assign the next free number; the
+template itself is not a record.
 

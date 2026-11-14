@@ -2,12 +2,12 @@
 
 - **Phase:** 1
 - **Type:** Bug report
-- **Status:** Open
+- **Status:** Implemented
 - **Opened:** 2026-11-14
 - **Reported by:** sebas
 - **Related:** plan.md; amend-002.md (overview table); bugs-003 (overview interactions)
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-11-14
+- **Verification:** `make check`; `make visual`
 
 ## Original report
 
@@ -137,9 +137,10 @@ the first column. Show a co-advisor or external advisor line only when one
 exists. Add a trailing detail icon that opens the full topic in the existing
 right-side drawer. The drawer itself keeps the owner and all supervisors.
 
-**Needs spec.** The icon should be a separate final column, as in the overview
-and assigned tables, rather than another entry in the `RowActions` group. That
-keeps it visible regardless of the action-count policy.
+**Decision.** The icon is rendered at the end of the existing actions cell,
+after the `RowActions` group, rather than as a new final column. It remains
+visible regardless of the action-count policy and fits the existing mobile
+card action block.
 
 ### 4. Degree acronym in assigned rows
 
@@ -191,22 +192,19 @@ assigned table only; do not change the global `.data-table` header rule.
 
 | # | Commit | Result |
 |---|---|---|
-| 1 | — | Pending |
-| 2 | — | Pending |
-| 3 | — | Pending |
-| 4 | — | Pending |
-| 5 | — | Pending |
-| 6 | — | Pending |
-| 7 | — | Pending |
+| 1 | `be8fe25` | Students can fetch their requested topic and open the full topic drawer from the request row |
+| 2 | `be8fe25` | Overview offer drawer includes co-advisors and external advisors; request drawer reuses the full topic view |
+| 3 | `be8fe25` | Teacher offers omit the owner, render the title as plain text, and end with a detail icon |
+| 4 | `be8fe25` | Assigned rows show the primary degree acronym after the student |
+| 5 | `be8fe25` | Overview tables use a fixed layout and stay inside the wrapper at 1184 px |
+| 6 | `be8fe25` | Removed the offers footer |
+| 7 | `be8fe25` | Removed the assigned-tab lede; the existing tab-row rule delimits the header |
 
-**Verification:** Not run; the report is open.
+**Verification:** `make check` passed with 168 backend tests, 1 skipped
+PostgreSQL test, and 239 frontend tests. `make visual` passed 19 checks with 3
+project-specific skips.
 
 ## Follow-ups
 
-- **Decided:** place the teacher-offers detail icon at the end of the existing
-  actions cell, after the action group.
-- **Decided:** remove the assigned-tab lede and rely on the existing tab-row
-  rule. Add a page-specific header rule only if the visual check requires it.
-- **Decided:** reuse `TopicRead` and `AbstractDrawer` for the request-topic
-  drawer; extend student topic-read authorization for the student's own
-  requests.
+- No open follow-ups. The icon placement, assigned-header treatment and
+  request-drawer reuse decisions are implemented.

@@ -29,7 +29,7 @@ post-acceptance iteration records.
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | 2026-11-11 |
 | [bugs-003.md](bugs-003.md) | Bug report | Open — items 2–5 implemented | 2026-11-13 |
 | [bugs-004.md](bugs-004.md) | Bug report | Implemented | 2026-11-14 |
-| [bugs-005.md](bugs-005.md) | Bug report | Open | — |
+| [bugs-005.md](bugs-005.md) | Bug report | Implemented | 2026-11-14 |
 | [amend-001.md](amend-001.md) | Amendment | Implemented | 2026-11-12 |
 | [amend-002.md](amend-002.md) | Amendment | Implemented | 2026-11-13 |
 | [amend-003.md](amend-003.md) | Amendment | Implemented | 2026-11-13 |

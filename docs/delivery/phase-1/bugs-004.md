@@ -1,11 +1,11 @@
-# bugs-004 — Compact names, overview titles, and knowledge areas
+# bugs-004 — Compact names and knowledge areas
 
 - **Phase:** 1
 - **Type:** Bug report
 - **Status:** Open
 - **Opened:** 2026-11-14
 - **Reported by:** sebas
-- **Related:** plan.md; amend-002.md (overview table style)
+- **Related:** plan.md
 - **Applied:** —
 - **Verification:** —
 
@@ -22,25 +22,23 @@
    - Context: Many tables suffer with lack of horizontal space. Person
      names could be written in a reduced format:
 
-	 - Name is reduced to the inicial letter in capitals followed by
-       a dot a space and the surname.
-	 - If name has two or more words, the capitals of every initial
-       are used an a single dot added.
+     - use last_name exactly as stored;
+     - split only first_name on whitespace;
+     - skip lowercase connector words;
+     - uppercase each initial with the active locale;
+     - preserve accents;
+     - join initials without spaces and append one dot;
+     - fall back to display_name when the structured fields cannot
+       produce a valid short name.
 	 - For instance: "Pere Garriga" is reduced to "P. Garriga" and
        "José Miguel Giménez" to "JM. Giménez"
 
 	The full name is available when you consult other visualizations
     like full thesis table or topic drawer, for instance.
 
-2. **In overview table long titles must be reduced**; vicedean; /overview.
+	Sorting of tables or searching are don considering full name.
 
-   - Expected: Long titles in /overview table must be length limited
-     and a tooltip with de full title made available on mouseover.
-   - Actual: Titles are fully written.
-   - Context: (see also ammend-002, style) This is an easy way to
-     avoid long titles to break table aligments.
-
-3. **Knowledge areas must be visible**; all; /account, /theses/id, ...
+2. **Knowledge areas must be visible**; all; /account, /theses/id, ...
 
    - Expected: Knowledge areas (primary and, if applies, secondary)
      must be visible in all pages that show full information of an
@@ -58,9 +56,8 @@ Assessed on 2026-11-14.
 
 | # | Result | Effort | Notes |
 |---|---|---|---|
-| 1 | Confirmed | M | No short-name formatter or short-name read-model field exists; the rule needs a surname/compound-name decision |
-| 2 | Not reproduced | S | Current overview titles already truncate with ellipsis and expose the full title through `title`; add a long-title regression check |
-| 3 | Confirmed | M | Topics have area data but do not render it in the abstract drawer; theses and the self account lack the necessary read-model fields |
+| 1 | Confirmed | M | No short-name projection exists; the computation rule is now specified, with a few edge cases still to lock down |
+| 2 | Confirmed | M | Topics have area data but do not render it in the abstract drawer; theses and the self account lack the necessary read-model fields |
 
 Result values: **Confirmed**, **Needs reproduction**, **Not reproduced**,
 **By design**, **Needs spec**.
@@ -69,8 +66,9 @@ Result values: **Confirmed**, **Needs reproduction**, **Not reproduced**,
 
 **Confirmed.** The backend projects `Person.display_name` as
 `first_name + last_name` and every compact table uses that value directly.
-There is no `short_name` field and no shared frontend formatter. The affected
-surfaces include:
+There is no `short_name` field and no shared formatter. The computation must be
+derived centrally from `Person.first_name` and `Person.last_name`; it is not a
+user-entered or user-editable field. The affected surfaces include:
 
 - `/admin/people` — `DirectoryTable` person names;
 - `/requests` and request history — student names;
@@ -82,43 +80,35 @@ surfaces include:
 
 Full names must remain in detail pages and drawers: the thesis detail,
 the topic abstract drawer, the offer detail drawer, forms, and confirmation
-dialogs.
+dialogs. Search and sorting must continue to use the full name.
 
-**Needs spec.** A formatter based only on `display_name` cannot reliably
-distinguish a compound surname from multiple given names. For example,
-`Marta Puig Soler` could become `MP. Soler` even if her surname is
-`Puig Soler`. Confirm these rules:
+The report now fixes the main rule: use the full `last_name`, split only
+`first_name` on whitespace, skip lowercase connector words, uppercase initials
+with the active locale, preserve accents, join initials without spaces and
+append one dot, and fall back to `display_name` when the structured fields
+cannot produce a valid short name. This resolves the compound-surname case:
+`Marta Puig Soler` becomes `M. Puig Soler`, not `MP. Soler`.
 
-- the last name is always the full surname, or compound surnames need a
-  separate field;
-- how hyphenated or particle surnames are treated;
-- whether accented initials keep their accent (`Á.` vs `A.`);
-- whether names already in uppercase preserve their casing;
-- whether external persons and staff follow the same rule.
+**Remaining edge cases to lock down:**
 
-**Recommended approach.** Add a shared backend `short_name` projection based on
-`Person.first_name` and `Person.last_name`, then use it only in compact table
-cells. A frontend-only split of `display_name` avoids API changes but is not
-safe for compound surnames. Full-name fields remain unchanged for detail
-views.
+- define the exact connector-word set and whether capitalized forms are
+  treated as names;
+- confirm that hyphenated given names remain one token, so `Jean-Pierre`
+  becomes `J.` rather than `JP.`;
+- confirm that already punctuated initials are normalised (`J. R. R.` becomes
+  `JRR.`);
+- define the fallback for mononyms, empty names, and external persons whose
+  name is an organisation;
+- confirm that duplicate short names are acceptable because the full name
+  remains in the tooltip and detail views.
 
-### 2. Long overview titles
+**Recommended approach.** Add a computed `short_name` to the table read models,
+derived from `Person.first_name` and `Person.last_name`; keep the existing
+full-name fields for search, sorting, tooltips, and detail views. Do not add a
+stored column or a user-editable field. A frontend-only split of
+`display_name` is not acceptable because it loses the surname boundary.
 
-**Not reproduced on current code.** The overview table already uses
-`overview-title` / `overview-cell-text` truncation:
-
-- the title span is limited to 30 rem on desktop and 100% on narrow screens;
-- `overflow: hidden`, `text-overflow: ellipsis`, and `white-space: nowrap`
-  produce the shortened visual title;
-- the full title is available through the native `title` tooltip.
-
-This was part of the overview implementation in `amend-002`. The report is
-likely from an earlier build or from a table surface other than the overview
-tables. Add a long-title fixture to the overview tests and verify the title
-column does not widen the table. If a different table still expands, identify
-that surface rather than changing the global table rules.
-
-### 3. Knowledge areas in full entity views
+### 2. Knowledge areas in full entity views
 
 **Confirmed.** Knowledge areas are not consistently available:
 
@@ -152,32 +142,28 @@ sufficient there.
 
 ## Implementation order
 
-1. Settle the short-name and compound-surname rules.
-2. Add the shared short-name projection and use it in the compact tables.
+1. Lock down the remaining short-name edge cases and add the shared projection.
+2. Use the short name only in compact table cells; keep full names for search,
+   sorting, tooltips, and detail views.
 3. Add the missing area data to the topic/thesis/account read models.
 4. Render areas in the topic drawer, offer drawer, thesis facts panel, and
    account summary.
-5. Add a long-title regression fixture for the overview table; fix only if it
-   fails.
-6. Update unit and visual tests for compact names, full-name detail views, and
+5. Update unit and visual tests for compact names, full-name detail views, and
    area visibility.
 
 ## Resolution
 
 | # | Commit | Result |
 |---|---|---|
-| 1 | — | Pending name-format decision |
-| 2 | — | Current behavior verified; regression test pending |
-| 3 | — | Pending read-model and view changes |
+| 1 | — | Pending edge-case decisions and short-name projection |
+| 2 | — | Pending read-model and view changes |
 
 **Verification:** Not run; the report is open.
 
 ## Follow-ups
 
-- Define compound-surname and initial formatting rules before implementing
-  item 1.
+- Confirm the connector-word set, hyphenated given names, abbreviated initials,
+  and mononym/organisation fallbacks.
 - Confirm whether “tables” includes Home cards or only table rows.
 - Confirm whether `/account` should show areas only for an active Teacher
   profile, or also the student’s degree/area context.
-- The current overview title behavior is already covered by `amend-002`; do not
-  reintroduce a second truncation rule.

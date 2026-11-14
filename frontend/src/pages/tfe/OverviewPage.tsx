@@ -294,11 +294,16 @@ export function OverviewPage() {
                   <table className="data-table overview-table overview-table-topics">
                     <thead>
                       <tr>
-                        <th scope="col">{t("tfe.overview.topic")}</th>
-                        <th scope="col" className="overview-hide-mobile">
+                        <th scope="col" className="overview-title-cell">
+                          {t("tfe.overview.topic")}
+                        </th>
+                        <th
+                          scope="col"
+                          className="overview-hide-mobile overview-hide-medium"
+                        >
                           {t("tfe.overview.modality")}
                         </th>
-                        <th scope="col">
+                        <th scope="col" className="overview-owner-cell">
                           <span className="overview-label-full">
                             {t("tfe.overview.advisor")}
                           </span>
@@ -328,7 +333,7 @@ export function OverviewPage() {
                               {topic.title}
                             </span>
                           </td>
-                          <td className="overview-hide-mobile">
+                          <td className="overview-hide-mobile overview-hide-medium">
                             {t(MODALITY_KEYS[topic.modality])}
                           </td>
                           <td className="overview-owner-cell">
@@ -389,11 +394,16 @@ export function OverviewPage() {
                   <table className="data-table overview-table overview-table-theses">
                     <thead>
                       <tr>
-                        <th scope="col">{t("tfe.overview.thesis")}</th>
-                        <th scope="col" className="overview-hide-mobile">
+                        <th scope="col" className="overview-title-cell">
+                          {t("tfe.overview.thesis")}
+                        </th>
+                        <th
+                          scope="col"
+                          className="overview-hide-mobile overview-hide-medium"
+                        >
                           {t("tfe.overview.modality")}
                         </th>
-                        <th scope="col">
+                        <th scope="col" className="overview-owner-cell">
                           <span className="overview-label-full">
                             {t("tfe.overview.advisor")}
                           </span>
@@ -401,14 +411,22 @@ export function OverviewPage() {
                             {t("tfe.overview.ownerShort")}
                           </span>
                         </th>
-                        <th scope="col" className="overview-hide-mobile">
+                        <th
+                          scope="col"
+                          className="overview-hide-mobile overview-confidentiality-cell"
+                        >
                           {t("tfe.overview.confidentiality")}
                         </th>
-                        <th scope="col">{t("tfe.overview.student")}</th>
-                        <th scope="col" className="overview-hide-mobile">
+                        <th scope="col" className="overview-student-cell">
+                          {t("tfe.overview.student")}
+                        </th>
+                        <th
+                          scope="col"
+                          className="overview-hide-mobile overview-status-cell"
+                        >
                           {t("common.status")}
                         </th>
-                        <th scope="col">
+                        <th scope="col" className="overview-detail-cell">
                           <span className="visually-hidden">
                             {t("tfe.overview.thesisDetails")}
                           </span>
@@ -426,7 +444,7 @@ export function OverviewPage() {
                               {thesis.title}
                             </span>
                           </td>
-                          <td className="overview-hide-mobile">
+                          <td className="overview-hide-mobile overview-hide-medium">
                             {t(MODALITY_KEYS[thesis.modality])}
                           </td>
                           <td className="overview-owner-cell">
@@ -437,7 +455,7 @@ export function OverviewPage() {
                               {thesis.owner_short_name}
                             </span>
                           </td>
-                          <td className="overview-hide-mobile">
+                          <td className="overview-hide-mobile overview-confidentiality-cell">
                             <OverviewConfidentiality
                               status={thesis.confidentiality_status}
                               months={thesis.embargo_months}
@@ -458,7 +476,7 @@ export function OverviewPage() {
                               ) : null}
                             </span>
                           </td>
-                          <td className="overview-hide-mobile">
+                          <td className="overview-hide-mobile overview-status-cell">
                             <StatusText status={thesis.status} />
                           </td>
                           <td className="overview-detail-cell">

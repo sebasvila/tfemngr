@@ -409,15 +409,21 @@ test("overview keeps long titles inside the table", async ({
     "Checks the medium-width table layout.",
   );
   await page.setViewportSize({ width: 1184, height: 900 });
+  const longTitle =
+    "Un Titol Extremadament Llarg que Ofereix Possibilitats Per Veure Com es Presentat";
   await installApi(page, sessionFor("VICEDEAN"), {
     "/api/v1/tfe-overview/topics": list([
       {
         ...overviewTopics[0],
-        title:
-          "Un Titol Extremadament Llarg que Ofereix Possibilitats Per Veure Com es Presentat",
+        title: longTitle,
       },
     ]),
-    "/api/v1/tfe-overview/theses": list([]),
+    "/api/v1/tfe-overview/theses": list([
+      {
+        ...overviewTheses[0],
+        title: longTitle,
+      },
+    ]),
   });
   await page.goto("/overview");
   await expect(
@@ -426,19 +432,57 @@ test("overview keeps long titles inside the table", async ({
     }),
   ).toBeVisible();
 
-  const layout = await page.evaluate(() => {
-    const table = document.querySelector<HTMLElement>(".overview-table");
-    const wrapper = document.querySelector<HTMLElement>(".overview-table-wrap");
-    return {
-      docOverflow:
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-      tableWidth: table?.getBoundingClientRect().width ?? 0,
-      wrapperWidth: wrapper?.getBoundingClientRect().width ?? 0,
-    };
-  });
-  expect(layout.docOverflow).toBeLessThanOrEqual(1);
-  expect(layout.tableWidth).toBeLessThanOrEqual(layout.wrapperWidth + 1);
+  const measure = (selector: string) =>
+    page.evaluate((tableSelector) => {
+      const table = document.querySelector<HTMLElement>(tableSelector);
+      const cell = table?.querySelector<HTMLElement>(
+        "tbody td.overview-title-cell",
+      );
+      const title = cell?.querySelector<HTMLElement>(".overview-title");
+      const nextCell = cell?.nextElementSibling as HTMLElement | null;
+      let nextVisible = nextCell;
+      while (
+        nextVisible &&
+        nextVisible.getBoundingClientRect().width === 0
+      ) {
+        nextVisible = nextVisible.nextElementSibling as HTMLElement | null;
+      }
+      const wrapper = table?.closest<HTMLElement>(".overview-table-wrap");
+      if (!table || !cell || !title || !wrapper) return null;
+      const cellRect = cell.getBoundingClientRect();
+      const titleRect = title.getBoundingClientRect();
+      return {
+        docOverflow:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+        tableWidth: table.getBoundingClientRect().width,
+        wrapperWidth: wrapper.getBoundingClientRect().width,
+        cellWidth: cellRect.width,
+        cellRight: cellRect.right,
+        nextLeft: nextVisible?.getBoundingClientRect().left ?? cellRect.right,
+        titleWidth: titleRect.width,
+        titleRight: titleRect.right,
+      };
+    }, selector);
+
+  const topics = await measure(".overview-table-topics");
+  expect(topics).not.toBeNull();
+  expect(topics!.docOverflow).toBeLessThanOrEqual(1);
+  expect(topics!.tableWidth).toBeLessThanOrEqual(topics!.wrapperWidth + 1);
+  expect(topics!.titleWidth).toBeLessThanOrEqual(topics!.cellWidth + 1);
+  expect(topics!.titleRight).toBeLessThanOrEqual(topics!.cellRight + 1);
+  expect(topics!.cellRight).toBeLessThanOrEqual(topics!.nextLeft + 1);
+
+  await page.getByRole("tab", { name: /Theses/ }).click();
+  const theses = await measure(".overview-table-theses");
+  expect(theses).not.toBeNull();
+  expect(theses!.docOverflow).toBeLessThanOrEqual(1);
+  expect(theses!.tableWidth).toBeLessThanOrEqual(theses!.wrapperWidth + 1);
+  expect(theses!.titleWidth).toBeLessThanOrEqual(theses!.cellWidth + 1);
+  expect(theses!.titleRight).toBeLessThanOrEqual(theses!.cellRight + 1);
+  expect(theses!.cellRight).toBeLessThanOrEqual(theses!.nextLeft + 1);
+
+  await capture(page, testInfo, "overview-long-title");
 });
 
 test("topics and the lazy topic drawer", async ({ page }, testInfo) => {

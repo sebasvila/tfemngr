@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">Revision 2026-11-14: simplified committee policy to a code-defined rule set with a recorded version and rule trace; removed the persisted policy-version entity.</mark>
+<mark class="revision">Revision 2026-11-14: collapsed `ThesisEnrolment` into `ThesisAttempt`; enrolment is now an attempt state linked to the inbound `RegistrarEvent`.</mark>
 
 </div>
 
@@ -54,14 +54,14 @@ it.
   confirm in D2);
 - the student profile is `ACTIVE`;
 - if D1 adopts an academic state, that state permits enrolment;
-- no non-cancelled attempt or confirmed enrolment exists for the same thesis
-  and term.
+- <mark class="revision">no non-cancelled attempt exists for the same thesis and term.</mark>
 
 Candidate eligibility is a proposal and can change while the term is open. The
 Registrar's Office result is authoritative. A negative result prevents the
 application from proposing that student for enrolment until a later result
-changes it. A confirmed enrolment is the authoritative registration fact and
-creates the attempt; it is not inferred from candidate eligibility.
+changes it. <mark class="revision">A confirmed enrolment is the authoritative
+registration fact; it creates the attempt if necessary and records its enrolled
+state. It is not inferred from candidate eligibility.</mark>
 
 Additional-call eligibility is a separate result for the additional call. It
 uses the same definition plus the call-specific rules selected in D12; Phase 2
@@ -95,9 +95,9 @@ the Phase 2 acceptance record is written.
 
 | Area | Existing capability | Phase 2 gap |
 |---|---|---|
-| Academic reference | `AcademicYear`, `Term` with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | Rooms, defence slots, blackouts, <mark class="revision">committee rule version constant</mark>, scheduling policy, and scheduling runs |
+| Academic reference | `AcademicYear`, `Term` with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | Rooms, defence slots, blackouts, committee rule version constant, scheduling policy, and scheduling runs |
 | People | Student and teacher profiles; teacher full-time flag, areas, and degrees taught; student registrar ID | Student academic state, teacher service counters, and bulk onboarding |
-| Thesis | Inscribed thesis, supervisors, degree snapshots, confidentiality status | Attempts, enrolment mirrors, and eligibility decisions |
+| Thesis | Inscribed thesis, supervisors, degree snapshots, confidentiality status | <mark class="revision">Attempts with enrolment evidence, and eligibility decisions</mark> |
 | Registrar | Durable inscription task/event console with idempotency and audit | Generic task items, eligibility/enrolment tasks, inbound batch events, CSV import |
 | Authorization | Code-defined permissions and object-level checks | New permission families and role split for committee and scheduling operations |
 | Audit/outbox | Transactional audit and notification outbox | New events and bilingual templates |
@@ -106,8 +106,8 @@ the Phase 2 acceptance record is written.
 
 ### 3.2 What does not exist
 
-- No `ThesisAttempt`, `ThesisEnrolment`, `Committee`, `Room`, `DefenceSlot`, or
-  `DefenceAppointment` table.
+- <mark class="revision">No `ThesisAttempt`, `Committee`, `Room`, `DefenceSlot`, or
+  `DefenceAppointment` table.</mark>
 - No CSV import/template infrastructure.
 - No bulk registrar task header/items.
 - No student academic state; only the `ACTIVE`/`DISABLED` profile status exists.
@@ -122,11 +122,12 @@ the Phase 2 acceptance record is written.
 - Student academic state and eligibility gates, if decision D1 is accepted.
 - Term candidate-eligibility computation, registrar export task, and inbound eligibility
   results.
-- Enrolment confirmation through the registrar console or CSV, creating
-  attempts and enrolment records idempotently.
+- Enrolment confirmation through the registrar console or CSV,
+  <mark class="revision">creating or activating attempts idempotently and recording the linked
+  `RegistrarEvent`.</mark>
 - Versioned CSV templates, dry-run validation, apply, per-row outcomes, and
   audit for eligibility, enrolment, and student/teacher onboarding.
-- <mark class="revision">Committee rules defined in code under a version constant</mark>,
+- Committee rules defined in code under a version constant,
   candidate generation, batch runs, rule traces, fairness counters, and
   infeasibility diagnostics.
 - Committee issue reporting, online replacement, privileged approval, and
@@ -157,9 +158,9 @@ the Phase 2 acceptance record is written.
 | Package | Deliverable | Depends on |
 |---|---|---|
 | P2.0 Policy record | Settle D1–D14, write `plan.md`, and create focused specs for CSV and solver policy | — |
-| P2.1 Academic state and reference data | Student academic state (if approved), rooms, slots, blackouts, scheduling policy, and administration UI/API. <mark class="revision">Committee rules are code-defined and need no reference-data UI.</mark> | P2.0 |
+| P2.1 Academic state and reference data | Student academic state (if approved), rooms, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
-| P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, attempts, confirmed enrolments, ordinary/additional call handling | P2.1, P2.2 |
+| P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, <mark class="revision">attempts with confirmed enrolment state</mark>, ordinary/additional call handling | P2.1, P2.2 |
 | P2.4 Committee engine | Candidate generation, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
 | P2.5 Committee issues and replacement | Teacher issue filing, privileged review, online revalidation, supersession, notifications, and history | P2.4 |
 | P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional/firm appointments, manual moves, diagnostics, and worker execution | P2.4, P2.1 |
@@ -206,16 +207,17 @@ eligibility.
 Decision affects: task payloads, CSV columns, and whether the application stores
 an eligibility decision per student/term.
 
-### D3. Attempt and enrolment shape
+### D3. <mark class="revision">Attempt shape</mark>
 
-- **Recommended:** one `ThesisAttempt` per thesis, term, and call; an
-  `ThesisEnrolment` mirror is attached to the attempt; the ordinary and
-  additional calls are separate attempts; an additional attempt reuses the
-  ordinary committee where eligible.
+- **Recommended:** one `ThesisAttempt` per thesis, term, and call.
+  <mark class="revision">Enrolment is the attempt's effective enrolment state,
+  with a link to the inbound `RegistrarEvent`; it is not a second entity.</mark>
+  The ordinary and additional calls are separate attempts; an additional
+  attempt reuses the ordinary committee where eligible.
 - Alternative: one attempt spanning both calls.
 
-Decision affects: statuses, uniqueness constraints, scheduling, and failure
-handling.
+Decision affects: statuses, uniqueness constraints, <mark class="revision">enrolment-state
+transitions</mark>, scheduling, and failure handling.
 
 ### D4. Registrar bus and CSV contract
 
@@ -236,9 +238,7 @@ imports eligibility and enrolment and leaves onboarding to a later maintenance
 item. **Recommended:** include it, because eligibility and enrolment imports
 need reliable student identity data.
 
-### D6. <mark class="revision">Committee rules</mark>
-
-<div class="revision">
+### D6. Committee rules
 
 Committee rules are application requirements, not runtime-editable policy.
 They live in code under a version constant, for example
@@ -251,8 +251,6 @@ One policy version is active per deployment. Existing committees remain valid
 after a version change; new runs use the new version and record it. Deploy rule
 changes between terms where possible.
 
-</div>
-
 Settle the exact rules for:
 
 - the area rules for president, first vocal, and second vocal, including the
@@ -261,17 +259,17 @@ Settle the exact rules for:
 - the teacher-degree rule for president and first vocal;
 - committee size and the no-supervisor rule;
 - the fairness window, role balance, and tie-breaking;
-- <mark class="revision">the policy version identifier and the rule-trace
-  format.</mark>
+- the policy version identifier and the rule-trace
+  format.
 
 The architecture contains the proposed rules; the plan must select one
 interpretation and test it. The current text has an apparent first-vocal naming
 typo and a deliberate master/undergraduate difference in the second-vocal area
 rule.
 
-<mark class="revision">The architecture's current "policy version for the term
+The architecture's current "policy version for the term
 and degree level" wording should be amended to this code-defined model in the
-Phase 2 plan.</mark>
+Phase 2 plan.
 
 ### D7. Committee solver
 
@@ -360,10 +358,9 @@ history must remain explainable even after a replacement or re-run.
 |---|---|---|
 | `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
 | `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source, reason, external reference, whether computed only or stored |
-| `ThesisAttempt` | One enrolment and defence cycle | Thesis, term, call, kind, status, cancellation reason, unique active attempt rule |
-| `ThesisEnrolment` | Local mirror of registrar enrolment | Attempt, student, term, call, external reference, confirmation timestamp, dedupe |
-| `CommitteeRun` | Batch appointment process | Term, <mark class="revision">`policy_version` constant and evaluated parameters</mark>, status, diagnostics, run actor |
-| `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, <mark class="revision">`policy_version` and rule snapshots</mark> |
+| `ThesisAttempt` | <mark class="revision">One enrolment and defence cycle, including the effective enrolment state</mark> | Thesis, student, term, call, kind, status, <mark class="revision">registrar reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source</mark>, cancellation reason, unique active attempt rule |
+| `CommitteeRun` | Batch appointment process | Term, `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
+| `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `policy_version` and rule snapshots |
 | `CommitteeMember` | One role in a committee | Teacher, role, area/degree/full-time snapshots, rule trace |
 | `CommitteeIssue` | Teacher-reported incompatibility | Committee/member, teacher, reason, status, resolution link |
 | `CommitteeReplacement` | Replacement history | Old/new committee, reason, approver, revalidation evidence |
@@ -375,9 +372,17 @@ history must remain explainable even after a replacement or re-run.
 | `RegistrarTaskItem` | One row of a bulk task | Task, item type, payload, status, external reference, error |
 | `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
 
-<mark class="revision">There is no `CommitteePolicyVersion` table. The policy version is a code
+There is no `CommitteePolicyVersion` table. The policy version is a code
 constant recorded on committee runs and committees; rule changes ship as
-application releases.</mark>
+application releases.
+
+<mark class="revision">There is no separate `ThesisEnrolment` table. The confirmed
+enrolment is the attempt's effective enrolment state plus the linked
+`RegistrarEvent`; the event log is the external evidence and idempotency
+record.</mark>
+
+<mark class="revision">The architecture's `ThesisEnrolment` references should be
+amended to this model in the Phase 2 plan.</mark>
 
 `TeacherServiceCounter` should start as a derived projection from committees and
 appointments; do not create a mutable counter until the fairness query is
@@ -399,8 +404,8 @@ measured.
    reasons; the batch does not silently drop them.
 6. The registrar confirms enrolments. The clerk applies the enrolment CSV or
    records confirmations individually.
-7. Each confirmed enrolment creates or activates a `ThesisAttempt` and a
-   `ThesisEnrolment`, idempotently. The attempt enters the committee-ready
+7. Each confirmed enrolment creates or activates a `ThesisAttempt` <mark class="revision">and records
+   the linked `RegistrarEvent`</mark>, idempotently. The attempt enters the committee-ready
    state.
 
 ### 9.2 Committee appointment
@@ -408,7 +413,7 @@ measured.
 1. After the enrolment period closes, a clerk starts a committee run for the
    term.
 2. The engine loads attempts without an active committee, the thesis snapshot,
-   teachers, <mark class="revision">the current code-defined committee rule set</mark>, and service history.
+   teachers, the current code-defined committee rule set, and service history.
 3. Hard constraints filter candidates; the solver optimizes fairness and role
    balance.
 4. Each committee stores the policy version, member snapshots, and a
@@ -457,12 +462,12 @@ measured.
 | Actor | Phase 2 responsibilities |
 |---|---|
 | `CLERK_PLAIN` | Run and complete normal eligibility, enrolment, committee, and scheduling tasks; upload CSVs |
-| `CLERK_ADMIN` | Same as plain clerk, plus <mark class="revision">scheduling-policy</mark>/reference administration, import reprocessing, and privileged corrections |
+| `CLERK_ADMIN` | Same as plain clerk, plus scheduling-policy/reference administration, import reprocessing, and privileged corrections |
 | `VICEDEAN` | Approve committee replacement/waiver decisions; read oversight dashboards |
 | `DEGREE_COORDINATOR` | Read committees and service summaries for the degrees in scope; no scheduling edits |
 | `TEACHER` | File committee issues; view own committee service and appointments |
 | `STUDENT` | View own eligibility, enrolment, attempt, committee, and appointment |
-| `SUPERUSER` | <mark class="revision">Configure scheduling policy</mark>, perform audited overrides, and recover stuck runs |
+| `SUPERUSER` | Configure scheduling policy, perform audited overrides, and recover stuck runs |
 
 Proposed permission families:
 
@@ -474,8 +479,8 @@ SCHEDULING_READ, SCHEDULING_RUN, SCHEDULING_CONFIRM, SCHEDULING_MOVE
 ROOM_WRITE, SLOT_WRITE, SCHEDULING_POLICY_WRITE
 ```
 
-<mark class="revision">Committee rules are code-defined; there is no
-committee-policy administration permission.</mark>
+Committee rules are code-defined; there is no
+committee-policy administration permission.
 
 Exact names may change, but object-level checks and the authorization matrix
 must cover every role and every endpoint.
@@ -514,6 +519,9 @@ POST /defence-appointments/{appointment_id}/move
 POST /defence-appointments/{appointment_id}/cancel
 ```
 
+<mark class="revision">Enrolment is represented on the attempt, so there is no separate
+enrolment resource.</mark>
+
 Every mutation must use the existing CSRF/origin protection, optimistic
 versions, audit, and outbox patterns. Batch apply and scheduling confirmation
 must commit atomically or record per-item outcomes explicitly.
@@ -523,10 +531,10 @@ must commit atomically or record per-item outcomes explicitly.
 - An enrolled attempt belongs to one thesis, one term, and one call.
 - A student cannot have two active attempts for the same thesis and term.
 - Candidate eligibility is not official eligibility; official eligibility is not enrolment.
-- Confirmed enrolments are idempotent by external reference/dedupe key.
+- <mark class="revision">The enrolment event and the attempt's enrolment state are idempotent by external reference/dedupe key.</mark>
 - A committee has exactly three distinct eligible teachers and no supervisor.
 - Hard committee rules are never relaxed without a reasoned audited waiver.
-- <mark class="revision">The committee rule version recorded on a run, and the member snapshots, are immutable once used.</mark>
+- The committee rule version recorded on a run, and the member snapshots, are immutable once used.
 - A replacement preserves the old committee and revalidates against current
   data.
 - A defence appointment fits one slot and one room and never double-books a
@@ -544,7 +552,7 @@ Test focus:
 - CSV template versions, dry-run, duplicate rows, unknown IDs, partial failure,
   and re-upload idempotency;
 - eligibility deadline and degree-active rules;
-- attempt/enrolment state tests;
+- <mark class="revision">attempt enrolment-state tests</mark>;
 - committee hard/soft constraints, fairness, infeasibility, and replacement;
 - scheduling constraints, stale snapshot revalidation, solver time limit,
   infeasible/unknown status, and no partial commit;
@@ -581,7 +589,7 @@ Phase 2 is complete when:
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;
-   - <mark class="revision">the committee rules and rule trace</mark>;
+   - the committee rules and rule trace;
    - the scheduling model and CP-SAT constraints.
 4. Approve the plan and add its work packages to the delivery index.
 5. Start P2.1 and P2.2 in parallel.

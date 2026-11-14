@@ -32,6 +32,14 @@ Do not accumulate revision marks or changelog entries across revisions.
 - **PDF:** the PDF is generated from the marked HTML. Rebuild it only when
   requested; if it is rebuilt, it carries the same marks.
 
+## Release versioning
+
+- Follow `docs/guides/release-versioning.md` for every phase baseline, release candidate, and post-acceptance fix.
+- Use annotated SemVer tags in the form `v<major>.<minor>.<patch>[-rc.N]`; while pre-1.0, the minor version identifies the delivery phase.
+- Tag from `main` only after the phase acceptance evidence and verification gates are green.
+- Never move or delete a published tag; use a new patch tag for corrections.
+- Update `docs/delivery/releases.md` whenever a tag is created or reserved.
+
 ## Frontend style
 
 - Follow `docs/guides/frontend-style-guide.md` for all frontend visual and interaction work.

@@ -1,10 +1,7 @@
 # Delivery documents
 
-> **New document.** This page defines the delivery-document structure and the
-> record types used under `docs/delivery/`.
-
-> <mark class="revision">Revision 2026-11-14:</mark> added the optional
-> `planning-brief.md` working document that precedes an approved phase plan.
+> <mark class="revision">Revision 2026-11-14: added the release record and its
+> link to the release-versioning policy.</mark>
 
 ## 1. Phase directories
 
@@ -13,10 +10,14 @@ the plan, acceptance record, handoff record, and any plan-level amendments.
 Post-acceptance work is recorded in numbered iteration files in the same
 directory.
 
-<mark class="revision">Before a phase plan is approved, the phase root may hold a
-`planning-brief.md` working document with the proposed scope, the baseline gap
-analysis, and the decisions needed before `plan.md` is written. A planning brief
-is not a plan record and does not authorize implementation.</mark>
+Before a phase plan is approved, the phase root may hold a `planning-brief.md`
+working document with the proposed scope, the baseline gap analysis, and the
+decisions needed before `plan.md` is written. A planning brief is not a plan
+record and does not authorize implementation.
+
+<mark class="revision">Numeric release tags are recorded in
+[releases.md](releases.md) and governed by the
+[release-versioning policy](../guides/release-versioning.md).</mark>
 
 Source requirements and models remain in `docs/product/source/`; they are
 inputs, not delivery history.

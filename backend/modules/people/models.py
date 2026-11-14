@@ -18,6 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from backend.modules.people.names import short_person_name
 from backend.platform.db import Base
 from backend.shared.domain import RecordStatus
 from backend.shared.ids import new_uuid7_str
@@ -92,6 +93,12 @@ class Person(Base):
     @property
     def display_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
+
+    @property
+    def short_name(self) -> str:
+        """Compact table name; never stored or user-editable."""
+
+        return short_person_name(self.first_name, self.last_name, self.display_name)
 
     def __repr__(self) -> str:
         return f"Person(id={self.id!r}, email={self.email!r})"

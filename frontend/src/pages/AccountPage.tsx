@@ -88,6 +88,24 @@ export function AccountPage() {
               </dd>
             </div>
           ) : null}
+          {profiles.includes("TEACHER") ? (
+            <div>
+              <dt>{t("security.knowledgeAreas")}</dt>
+              <dd>
+                {(session.user.teacher_areas ?? []).length > 0 ? (
+                  <span className="role-tags">
+                    {(session.user.teacher_areas ?? []).map((area) => (
+                      <span className="role-tag" key={area.id}>
+                        {area.code} · {area.name}
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  t("security.noKnowledgeAreas")
+                )}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t("security.roles")}</dt>
             <dd>

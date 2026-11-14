@@ -206,6 +206,11 @@ describe("student topic catalogue", () => {
         {
           ...topic,
           abstract: "A **formatted** abstract.\n\n- first point\n- second point",
+          secondary_area: {
+            id: "area-2",
+            code: "MATH",
+            name: "Mathematics",
+          },
         },
       ]),
     ]);
@@ -223,6 +228,12 @@ describe("student topic catalogue", () => {
     expect((await within(dialog).findByText("formatted")).tagName).toBe("STRONG");
     expect(within(dialog).getByText("first point").tagName).toBe("LI");
     expect(within(dialog).getByText("second point").tagName).toBe("LI");
+    expect(
+      within(dialog).getByText("Main knowledge area: Computer Science"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Secondary knowledge area: Mathematics"),
+    ).toBeInTheDocument();
   });
 
   it("labels topic supervisors by academic role", async () => {
@@ -234,6 +245,7 @@ describe("student topic catalogue", () => {
         teacher_id: "teacher-2",
         external_person_id: null,
         display_name: "Co Teacher",
+        short_name: "C. Teacher",
         organisation: null,
         email: "co.teacher@example.com",
       },
@@ -247,6 +259,7 @@ describe("student topic catalogue", () => {
       external_advisor: {
         external_person_id: "external-1",
         display_name: "Elena Bosch",
+        short_name: "E. Bosch",
         organisation: "ACME",
         email: "elena@example.com",
       },
@@ -256,10 +269,10 @@ describe("student topic catalogue", () => {
     ]);
     renderTfe("/topics");
 
-    expect(await screen.findByText(/Advisor: Terry Teacher/)).toBeInTheDocument();
-    expect(screen.getByText(/Co-advisor: Co Teacher/)).toBeInTheDocument();
-    expect(screen.getByText(/Tutor: Terry Teacher/)).toBeInTheDocument();
-    expect(screen.getByText(/External advisor: Elena Bosch/)).toBeInTheDocument();
+    expect(await screen.findByText(/Advisor: T. Teacher/)).toBeInTheDocument();
+    expect(screen.getByText(/Co-advisor: C. Teacher/)).toBeInTheDocument();
+    expect(screen.getByText(/Tutor: T. Teacher/)).toBeInTheDocument();
+    expect(screen.getByText(/External advisor: E. Bosch/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "co.teacher@example.com" })).toHaveAttribute(
       "href",
       "mailto:co.teacher@example.com",

@@ -40,6 +40,7 @@ class TopicRequestRead(BaseModel):
     topic_title: str
     student_id: str
     student_name: str
+    student_short_name: str
     student_email: str
     degree_id: str
     degree_code: str
@@ -59,6 +60,12 @@ class TopicRequestList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class ThesisAreaRead(BaseModel):
+    id: str
+    code: str
+    name: str
 
 
 class ThesisDegreeRead(BaseModel):
@@ -117,7 +124,9 @@ class ThesisRead(BaseModel):
     abstract: str
     modality: ThesisModality
     main_area_id: str
+    main_area: ThesisAreaRead
     secondary_area_id: str | None
+    secondary_area: ThesisAreaRead | None
     credits: int
     registrar_reference: str | None
     degrees: list[ThesisDegreeRead]
@@ -141,7 +150,9 @@ class ThesisOverviewRead(BaseModel):
     id: str
     title: str
     owner_name: str
+    owner_short_name: str
     student_name: str
+    student_short_name: str
     student_email: str
     degree_codes: list[str]
     primary_degree_code: str | None

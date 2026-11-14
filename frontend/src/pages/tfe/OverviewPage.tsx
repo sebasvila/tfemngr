@@ -335,7 +335,7 @@ export function OverviewPage() {
                               className="overview-owner"
                               title={topic.owner_name}
                             >
-                              {topic.owner_name}
+                              {topic.owner_short_name}
                             </span>
                           </td>
                           <td>
@@ -444,7 +444,7 @@ export function OverviewPage() {
                               className="overview-owner"
                               title={thesis.owner_name}
                             >
-                              {thesis.owner_name}
+                              {thesis.owner_short_name}
                             </span>
                           </td>
                           <td className="overview-hide-mobile">
@@ -462,7 +462,7 @@ export function OverviewPage() {
                                   : ""
                               }`}
                             >
-                              {thesis.student_name}
+                              {thesis.student_short_name}
                               {thesis.primary_degree_code ? (
                                 <> ({thesis.primary_degree_code})</>
                               ) : null}
@@ -515,6 +515,15 @@ export function OverviewPage() {
                 {t(MODALITY_KEYS[offerTopic.modality])} ·{" "}
                 {offerTopic.degree_codes.join(" · ")}
               </span>
+              <span className="cell-subtitle">
+                {t("tfe.detail.mainArea")}: {offerTopic.main_area.name}
+              </span>
+              {offerTopic.secondary_area ? (
+                <span className="cell-subtitle">
+                  {t("tfe.detail.secondaryArea")}:{" "}
+                  {offerTopic.secondary_area.name}
+                </span>
+              ) : null}
               <div className="abstract-confidentiality">
                 <OverviewConfidentiality
                   status={offerTopic.confidentiality_status}

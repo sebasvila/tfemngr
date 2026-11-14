@@ -47,7 +47,8 @@ from backend.modules.identity.roles import (
 )
 from backend.modules.identity.schemas import NextStep
 from backend.modules.identity.service import user_read
-from backend.modules.people.models import Person
+from backend.modules.people.models import Person, Teacher, TeacherArea
+from backend.modules.reference.models import KnowledgeArea
 from backend.platform.crypto import decrypt_text
 from backend.platform.db import Database
 from backend.platform.rate_limit import SlidingWindowRateLimiter
@@ -683,6 +684,45 @@ def test_student_session_includes_degree(
         session = student_client.get("/api/v1/auth/session")
         assert session.status_code == 200, session.text
         assert session.json()["user"]["student_degree"]["code"] == "TEST-DEG"
+
+
+def test_teacher_session_includes_knowledge_areas(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    email = "session.teacher@example.com"
+    password = "Teacher-Session-2026!Aa"
+    create_profile_account(
+        database,
+        email=email,
+        password=password,
+        roles=(Role.TEACHER,),
+    )
+
+    with database.write_session() as session:
+        person = session.scalar(select(Person).where(Person.email == email))
+        assert person is not None
+        teacher = session.scalar(select(Teacher).where(Teacher.person_id == person.id))
+        assert teacher is not None
+        area = KnowledgeArea(
+            code="SESSION-AREA",
+            name="Session area",
+            status="ACTIVE",
+        )
+        session.add(area)
+        session.flush()
+        session.add(TeacherArea(teacher_id=teacher.id, area_id=area.id))
+
+    teacher_client = TestClient(app)
+    with teacher_client:
+        state = login(teacher_client, email, password)
+        areas = cast(dict[str, object], state["user"])["teacher_areas"]
+        assert isinstance(areas, list)
+        assert areas == [{"id": area.id, "code": "SESSION-AREA", "name": "Session area"}]
+
+        session = teacher_client.get("/api/v1/auth/session")
+        assert session.status_code == 200, session.text
+        assert session.json()["user"]["teacher_areas"] == areas
 
 
 def test_role_permissions_and_last_superuser_guard(

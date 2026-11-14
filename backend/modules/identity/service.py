@@ -48,9 +48,11 @@ from backend.modules.identity.schemas import (
     RoleGrant,
     SessionState,
     StudentDegreeRead,
+    TeacherAreaRead,
     UserRead,
 )
 from backend.modules.identity.tokens import new_token, token_digest
+from backend.modules.people import repository as people_repository
 from backend.modules.reference import repository as reference_repository
 from backend.platform.crypto import decrypt_text, encrypt_text
 from backend.platform.db import Database
@@ -79,6 +81,7 @@ def user_read(
     *,
     mfa_required: bool = False,
     student_degree: StudentDegreeRead | None = None,
+    teacher_areas: tuple[TeacherAreaRead, ...] = (),
 ) -> UserRead:
     """Build the public account projection."""
 
@@ -86,6 +89,7 @@ def user_read(
     ordered_roles = sorted(roles, key=lambda role: role.value)
     return UserRead(
         student_degree=student_degree,
+        teacher_areas=list(teacher_areas),
         id=user.id,
         person_id=user.person_id,
         login_id=user.login_id,
@@ -131,6 +135,20 @@ def _student_degree(session: Session, user: User) -> StudentDegreeRead | None:
     return StudentDegreeRead(id=degree.id, code=degree.code, name=degree.name)
 
 
+def _teacher_areas(session: Session, user: User) -> tuple[TeacherAreaRead, ...]:
+    """Return the knowledge areas of the account's active Teacher profile."""
+
+    teacher = user.person.teacher
+    if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
+        return ()
+    area_ids = people_repository.area_ids_for_teachers(session, [teacher.id]).get(teacher.id, [])
+    areas = reference_repository.areas_by_ids(session, area_ids)
+    return tuple(
+        TeacherAreaRead(id=area.id, code=area.code, name=area.name)
+        for area in sorted(areas.values(), key=lambda value: (value.name, value.id))
+    )
+
+
 def clear_mfa_if_ineligible(session: Session, user: User) -> bool:
     """Remove MFA state when the account no longer has an eligible role.
 
@@ -172,6 +190,7 @@ def session_state(actor: Actor) -> SessionState:
             actor.scopes,
             mfa_required=actor.mfa_required,
             student_degree=actor.student_degree,
+            teacher_areas=actor.teacher_areas,
         ),
         next_step=next_step_for(actor),
         csrf_token=actor.session.csrf_token,
@@ -368,6 +387,7 @@ class AuthService:
                     scopes=scopes,
                     mfa_required=mfa_required,
                     student_degree=_student_degree(db_session, user),
+                    teacher_areas=_teacher_areas(db_session, user),
                 )
                 result = IssuedSession(
                     actor=actor,
@@ -454,6 +474,7 @@ class AuthService:
                             scopes=dict(access.scopes),
                             mfa_required=mfa_required,
                             student_degree=_student_degree(db_session, user),
+                            teacher_areas=_teacher_areas(db_session, user),
                         )
                         last_seen = as_utc(user_session.last_seen_at)
                         touch_seconds = self.settings.session_touch_seconds
@@ -681,6 +702,7 @@ class AuthService:
                         account_mfa_required=user.mfa_required,
                     ),
                     student_degree=_student_degree(db_session, user),
+                    teacher_areas=_teacher_areas(db_session, user),
                 )
         if failure is not None:
             raise failure
@@ -891,6 +913,7 @@ class AuthService:
                 scopes=scopes,
                 mfa_required=mfa_required,
                 student_degree=_student_degree(db_session, user),
+                teacher_areas=_teacher_areas(db_session, user),
             )
 
     def _require_mfa_enrollment(self, required: bool) -> None:
@@ -939,6 +962,7 @@ class AuthService:
                         account_mfa_required=user.mfa_required,
                     ),
                     student_degree=_student_degree(db_session, user),
+                    teacher_areas=_teacher_areas(db_session, user),
                 )
             else:
                 user_session.mfa_attempts += 1
@@ -974,6 +998,7 @@ class AuthService:
                             account_mfa_required=user.mfa_required,
                         ),
                         student_degree=_student_degree(db_session, user),
+                        teacher_areas=_teacher_areas(db_session, user),
                     )
                 else:
                     user.failed_login_count += 1

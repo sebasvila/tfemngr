@@ -139,7 +139,7 @@ export function StudentTopics() {
                 <tr key={topic.id}>
                   <td data-label={t("tfe.column.topic")}>
                     <strong>{topic.title}</strong>
-                    <TopicSupervisors topic={topic} />
+                    <TopicSupervisors topic={topic} compact />
                     <button
                       className="abstract-preview"
                       type="button"

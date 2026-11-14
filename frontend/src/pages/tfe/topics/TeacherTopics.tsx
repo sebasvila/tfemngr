@@ -298,7 +298,7 @@ export function TeacherTopics() {
                         >
                           {topic.title}
                         </button>
-                        <TopicSupervisors topic={topic} />
+                        <TopicSupervisors topic={topic} compact />
                         {!isOwner ? (
                           <span className="cell-subtitle">
                             {t("tfe.teacher.readOnly")}
@@ -436,7 +436,11 @@ export function TeacherTopics() {
                         </span>
                       </td>
                       <td data-label={t("tfe.topic.assignedStudent")}>
-                        {thesis?.student_name ?? (
+                        {thesis ? (
+                          <span title={thesis.student_name}>
+                            {thesis.student_short_name}
+                          </span>
+                        ) : (
                           <span className="muted">—</span>
                         )}
                       </td>

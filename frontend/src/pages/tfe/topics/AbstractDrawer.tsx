@@ -21,6 +21,14 @@ export function AbstractDrawer({
       description={
         <>
           <TopicSupervisors topic={topic} />
+          <span className="cell-subtitle">
+            {t("tfe.detail.mainArea")}: {topic.main_area.name}
+          </span>
+          {topic.secondary_area ? (
+            <span className="cell-subtitle">
+              {t("tfe.detail.secondaryArea")}: {topic.secondary_area.name}
+            </span>
+          ) : null}
           <div className="abstract-confidentiality">
             <ConfidentialityBadge
               status={topic.confidentiality?.status ?? null}

@@ -269,6 +269,7 @@ class DirectoryService:
             first_name=person.first_name,
             last_name=person.last_name,
             display_name=person.display_name,
+            short_name=person.short_name,
             email=person.email,
             id_card_number=person.id_card_number,
             version=person.version,

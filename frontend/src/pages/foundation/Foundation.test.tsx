@@ -218,6 +218,7 @@ describe("Foundation administration screens", () => {
               first_name: "Elena",
               last_name: "Bosch",
               display_name: "Elena Bosch",
+              short_name: "E. Bosch",
               email: "advisor@example.com",
               id_card_number: null,
               version: 1,

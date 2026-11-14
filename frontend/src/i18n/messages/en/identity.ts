@@ -379,6 +379,8 @@ export const identity = {
   "security.accountStatus": "Account status",
   "security.profiles": "Enabled profiles",
   "security.degree": "Degree",
+  "security.knowledgeAreas": "Knowledge areas",
+  "security.noKnowledgeAreas": "No knowledge areas assigned",
   "security.roles": "Enabled roles",
   "security.locale": "Interface language",
   "security.mfa": "Multi-factor authentication",

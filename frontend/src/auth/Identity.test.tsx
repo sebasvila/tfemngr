@@ -240,6 +240,28 @@ describe("Identity screens", () => {
     expect(screen.getAllByText("Superuser").length).toBeGreaterThan(0);
   });
 
+  it("shows teacher knowledge areas on the account page", async () => {
+    installFetchMock(
+      appRoutes({
+        ...session,
+        user: {
+          ...adminUser,
+          display_name: "Area Teacher",
+          roles: ["TEACHER"],
+          role_grants: [{ role: "TEACHER", degree_ids: [] }],
+          teacher_areas: [
+            { id: "area-1", code: "CS", name: "Computer Science" },
+          ],
+        },
+      }),
+    );
+
+    renderRoute("/account");
+
+    expect(await screen.findByText("Knowledge areas")).toBeInTheDocument();
+    expect(screen.getByText("CS · Computer Science")).toBeInTheDocument();
+  });
+
   it("sends the old account MFA address to Account", async () => {
     installFetchMock(appRoutes(session));
 
@@ -326,6 +348,7 @@ describe("Identity screens", () => {
       first_name: "Admin",
       last_name: "Istrator",
       display_name: "Administrator",
+      short_name: "A. Istrator",
       email: "admin@example.com",
       id_card_number: null,
       version: 1,
@@ -432,6 +455,7 @@ describe("Identity screens", () => {
       first_name: "Pending",
       last_name: "MFA",
       display_name: "Pending MFA",
+      short_name: "P. MFA",
       email: "pending.mfa@example.com",
       id_card_number: null,
       version: 1,
@@ -469,7 +493,7 @@ describe("Identity screens", () => {
 
 
     renderRoute("/admin/people");
-    const row = (await screen.findByText("Pending MFA")).closest("tr");
+    const row = (await screen.findByText("P. MFA")).closest("tr");
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText("MFA setup pending")).toBeInTheDocument();
     expect(within(row as HTMLElement).queryByText("Active")).not.toBeInTheDocument();
@@ -482,6 +506,7 @@ describe("Identity screens", () => {
       first_name: "Staff",
       last_name: "Admin",
       display_name: "Staff Admin",
+      short_name: "S. Admin",
       email: "staff.admin@example.com",
       id_card_number: null,
       version: 1,
@@ -535,7 +560,7 @@ describe("Identity screens", () => {
 
 
     renderRoute("/admin/people");
-    expect(await screen.findByText("Staff Admin")).toBeInTheDocument();
+    expect(await screen.findByText("S. Admin")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("More actions for Staff Admin"));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const editDialog = await screen.findByRole("dialog", { name: "Edit Staff Admin" });
@@ -558,6 +583,7 @@ describe("Identity screens", () => {
       first_name: "Elena",
       last_name: "Bosch",
       display_name: "Elena Bosch",
+      short_name: "E. Bosch",
       email: "elena@example.com",
       id_card_number: null,
       version: 1,
@@ -580,7 +606,7 @@ describe("Identity screens", () => {
 
 
     renderRoute("/admin/people");
-    expect(await screen.findByText("Elena Bosch")).toBeInTheDocument();
+    expect(await screen.findByText("E. Bosch")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     await waitFor(() => expect(document.body.style.overflow).toBe("hidden"));
     fireEvent.click(await screen.findByRole("tab", { name: "Profiles" }));
@@ -600,6 +626,7 @@ describe("Identity screens", () => {
       first_name: "Teresa",
       last_name: "Vidal",
       display_name: "Teresa Vidal",
+      short_name: "T. Vidal",
       email: "teresa@example.com",
       id_card_number: null,
       version: 1,
@@ -625,7 +652,7 @@ describe("Identity screens", () => {
 
 
     renderRoute("/admin/people");
-    expect(await screen.findByText("Teresa Vidal")).toBeInTheDocument();
+    expect(await screen.findByText("T. Vidal")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const editDialog = await screen.findByRole("dialog", { name: "Edit Teresa Vidal" });
     fireEvent.click(within(editDialog).getByRole("tab", { name: "Profiles" }));
@@ -649,6 +676,7 @@ describe("Identity screens", () => {
       first_name: "Add",
       last_name: "Teacher",
       display_name: "Add Teacher",
+      short_name: "A. Teacher",
       email: "add.teacher@example.com",
       id_card_number: null,
       version: 1,
@@ -684,8 +712,8 @@ describe("Identity screens", () => {
 
 
     renderRoute("/admin/people");
-    expect(await screen.findByText("Add Teacher")).toBeInTheDocument();
-    const row = screen.getByText("Add Teacher").closest("tr");
+    expect(await screen.findByText("A. Teacher")).toBeInTheDocument();
+    const row = screen.getByText("A. Teacher").closest("tr");
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByText("Staff")).toBeInTheDocument();
     expect(within(row as HTMLElement).getByText("Clerk")).toBeInTheDocument();
@@ -716,6 +744,7 @@ describe("Identity screens", () => {
             first_name: "New",
             last_name: "Person",
             display_name: "New Person",
+            short_name: "N. Person",
             email: "new@example.com",
             id_card_number: null,
             version: 1,

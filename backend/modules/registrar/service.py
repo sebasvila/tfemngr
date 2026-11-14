@@ -114,6 +114,7 @@ def _thesis_recipients(session: Session, thesis: Thesis) -> list[Recipient]:
 
 def _task_read(session: Session, task: RegistrarTask) -> RegistrarTaskRead:
     thesis = repository.get_thesis(session, task.thesis_id)
+    student = repository.get_student(session, thesis.student_id) if thesis is not None else None
     year = (
         repository.get_academic_year(session, task.academic_year_id)
         if task.academic_year_id is not None
@@ -127,6 +128,9 @@ def _task_read(session: Session, task: RegistrarTask) -> RegistrarTaskRead:
         thesis_status=ThesisStatus(thesis.status) if thesis is not None else ThesisStatus.DRAFT,
         student_registrar_user_id=task.student_registrar_user_id,
         student_name=task.student_name,
+        student_short_name=(
+            student.person.short_name if student is not None else task.student_name
+        ),
         degree_codes=task.degree_codes.split(",") if task.degree_codes else [],
         title=task.title,
         modality=ThesisModality(task.modality),

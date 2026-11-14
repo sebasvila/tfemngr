@@ -203,6 +203,7 @@ class DirectoryPersonRead(BaseModel):
     first_name: str
     last_name: str
     display_name: str
+    short_name: str
     email: EmailStr | None
     id_card_number: str | None
     version: int

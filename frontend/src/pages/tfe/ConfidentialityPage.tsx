@@ -145,7 +145,11 @@ export function ConfidentialityPage() {
                 <td data-label={t("tfe.confidentiality.topic")}>
                   <strong>{request.topic_title}</strong>
                 </td>
-                <td data-label={t("tfe.confidentiality.owner")}>{request.owner_name}</td>
+                <td data-label={t("tfe.confidentiality.owner")}>
+                  <span title={request.owner_name}>
+                    {request.owner_short_name}
+                  </span>
+                </td>
                 <td data-label={t("tfe.confidentiality.reason")}>
                   {t(CONFIDENTIALITY_REASON_KEYS[request.reason])}
                 </td>

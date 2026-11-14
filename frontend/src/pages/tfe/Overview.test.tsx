@@ -28,7 +28,10 @@ const topics = [
     title: "Reliable systems",
     abstract: "A topic about reliable systems.",
     owner_name: "Terry Teacher",
+    owner_short_name: "T. Teacher",
     modality: "A" as const,
+    main_area: { id: "area-1", code: "CS", name: "Computer Science" },
+    secondary_area: null,
     degree_codes: ["GINF"],
     confidentiality_status: null,
     embargo_months: null,
@@ -38,7 +41,10 @@ const topics = [
     title: "Secure telemetry",
     abstract: "A topic about secure telemetry.",
     owner_name: "Marta Puig",
+    owner_short_name: "M. Puig",
     modality: "A" as const,
+    main_area: { id: "area-1", code: "CS", name: "Computer Science" },
+    secondary_area: null,
     degree_codes: ["GTIC"],
     confidentiality_status: "APPROVED" as const,
     embargo_months: 24,
@@ -50,7 +56,9 @@ const theses = [
     id: "thesis-1",
     title: "Reliable systems",
     owner_name: "Terry Teacher",
+    owner_short_name: "T. Teacher",
     student_name: "Ada Student",
+    student_short_name: "A. Student",
     student_email: "ada@example.com",
     degree_codes: ["GINF"],
     primary_degree_code: "GINF",
@@ -114,8 +122,8 @@ describe("TFE overview", () => {
     expect(await within(thesesTab).findByText("1")).toBeInTheDocument();
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Reliable systems")).toBeInTheDocument();
-    expect(within(table).getByText("Terry Teacher")).toBeInTheDocument();
-    expect(within(table).getByText("Marta Puig")).toBeInTheDocument();
+    expect(within(table).getByText("T. Teacher")).toBeInTheDocument();
+    expect(within(table).getByText("M. Puig")).toBeInTheDocument();
     expect(within(table).getByText("GINF")).toBeInTheDocument();
     expect(within(table).getByText("Confidential (24m)")).toBeInTheDocument();
     expect(
@@ -131,6 +139,9 @@ describe("TFE overview", () => {
       name: "Reliable systems",
     });
     expect(within(offer).getByText("A topic about reliable systems.")).toBeInTheDocument();
+    expect(
+      within(offer).getByText("Main knowledge area: Computer Science"),
+    ).toBeInTheDocument();
     expect(offer.parentElement).toHaveClass("is-right");
   });
 
@@ -181,8 +192,8 @@ describe("TFE overview", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
 
     const table = await screen.findByRole("table");
-    expect(within(table).getByText("Ada Student (GINF)")).toBeInTheDocument();
-    expect(within(table).getByText("Terry Teacher")).toBeInTheDocument();
+    expect(within(table).getByText("A. Student (GINF)")).toBeInTheDocument();
+    expect(within(table).getByText("T. Teacher")).toBeInTheDocument();
     expect(
       within(table).getByText("Awaiting Registrar's Office"),
     ).toBeInTheDocument();

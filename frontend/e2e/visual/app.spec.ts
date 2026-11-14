@@ -58,6 +58,7 @@ const directoryPerson = makeDirectoryPerson({
   first_name: "Ada",
   last_name: "Lovelace",
   display_name: "Ada Lovelace",
+  short_name: "A. Lovelace",
   email: "ada@example.com",
   profiles: [{ kind: "TEACHER", status: "ACTIVE", version: 1 }],
   teacher: {
@@ -77,6 +78,7 @@ const directoryAdmin = makeDirectoryPerson({
   first_name: "Alex",
   last_name: "Admin",
   display_name: "Alex Admin",
+  short_name: "A. Admin",
   email: "admin@example.com",
   profiles: [{ kind: "STAFF", status: "ACTIVE", version: 1 }],
   staff: {
@@ -111,6 +113,7 @@ const directoryTeacher = makeDirectoryPerson({
   first_name: "Tina",
   last_name: "Teacher",
   display_name: "Tina Teacher",
+  short_name: "T. Teacher",
   email: "tina@example.com",
   profiles: [{ kind: "TEACHER", status: "ACTIVE", version: 1 }],
   teacher: {
@@ -146,7 +149,10 @@ const overviewTopics = [
     title: "Reliable systems",
     abstract: "A topic about reliable systems.",
     owner_name: "Terry Teacher",
+    owner_short_name: "T. Teacher",
     modality: "A",
+    main_area: { id: "area-1", code: "CS", name: "Computer Science" },
+    secondary_area: null,
     degree_codes: ["GINF"],
     confidentiality_status: null,
     embargo_months: null,
@@ -156,7 +162,10 @@ const overviewTopics = [
     title: "Secure telemetry",
     abstract: "A topic about secure telemetry.",
     owner_name: "Marta Puig",
+    owner_short_name: "M. Puig",
     modality: "A",
+    main_area: { id: "area-1", code: "CS", name: "Computer Science" },
+    secondary_area: null,
     degree_codes: ["GTIC"],
     confidentiality_status: "APPROVED",
     embargo_months: 24,
@@ -168,7 +177,9 @@ const overviewTheses = [
     id: "overview-thesis-1",
     title: "Reliable systems",
     owner_name: "Terry Teacher",
+    owner_short_name: "T. Teacher",
     student_name: "Ada Student",
+    student_short_name: "A. Student",
     student_email: "ada@example.com",
     degree_codes: ["GINF"],
     primary_degree_code: "GINF",
@@ -203,6 +214,7 @@ const confidentiality = {
   id: "confidentiality-1",
   justification: "A confidential contract requires a bounded embargo.",
   owner_name: "Terry Teacher",
+  owner_short_name: "T. Teacher",
   reason: "CONFIDENTIAL_INDUSTRY_CONTRACT",
   status: "PENDING",
   topic_id: "topic-2",
@@ -229,6 +241,7 @@ const registrarTask = {
   rejection_reason: null,
   status: "PENDING",
   student_name: "Ada Student",
+  student_short_name: "A. Student",
   student_registrar_user_id: "REG-1",
   task_type: "THESIS_INSCRIPTION",
   thesis_id: "thesis-1",
@@ -373,7 +386,7 @@ test("overview dense tables and mobile column reduction", async ({
   await page.keyboard.press("Escape");
 
   await page.getByRole("tab", { name: /Theses/ }).click();
-  await expect(page.getByText("Ada Student (GINF)")).toBeVisible();
+  await expect(page.getByText("A. Student (GINF)")).toBeVisible();
   const statusHeader = page.getByRole("columnheader", { name: "Status" });
   if (testInfo.project.name === "mobile") {
     await expect(statusHeader).toBeHidden();
@@ -416,7 +429,7 @@ test("directory and the lazy create drawer", async ({ page }, testInfo) => {
   });
   await page.goto("/admin/people");
   await expect(page.getByRole("heading", { name: "People & access" })).toBeVisible();
-  await expect(page.getByText("Ada Lovelace")).toBeVisible();
+  await expect(page.getByText("A. Lovelace")).toBeVisible();
   await capture(page, testInfo, "directory");
 
   await page.getByRole("button", { name: "Add person" }).click();
@@ -437,7 +450,7 @@ test("row menu overlays the table without reflowing it", async ({
     "/api/v1/topic-requests": list(),
   });
   await page.goto("/admin/people");
-  await expect(page.getByText("Alex Admin")).toBeVisible();
+  await expect(page.getByText("A. Admin")).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
 
   const table = page.locator(".directory-table");
@@ -473,8 +486,8 @@ test("directory row actions follow the available table width", async ({
   });
   await page.goto("/admin/people");
 
-  const adminRow = page.locator("tr", { hasText: "Alex Admin" });
-  const teacherRow = page.locator("tr", { hasText: "Tina Teacher" });
+  const adminRow = page.locator("tr", { hasText: "A. Admin" });
+  const teacherRow = page.locator("tr", { hasText: "T. Teacher" });
 
   await expect(adminRow.getByRole("button", { name: "Edit" })).toBeVisible();
   await expect(

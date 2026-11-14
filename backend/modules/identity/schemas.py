@@ -34,6 +34,14 @@ class StudentDegreeRead(BaseModel):
     name: str
 
 
+class TeacherAreaRead(BaseModel):
+    """A knowledge area attached to an active Teacher profile."""
+
+    id: str
+    code: str
+    name: str
+
+
 class UserRead(BaseModel):
     """Public account projection. Password and MFA material are never included."""
 
@@ -51,6 +59,7 @@ class UserRead(BaseModel):
     roles: list[Role]
     role_grants: list[RoleGrant]
     student_degree: StudentDegreeRead | None = None
+    teacher_areas: list[TeacherAreaRead] = Field(default_factory=list)
     version: int
     person_version: int
     must_change_password: bool

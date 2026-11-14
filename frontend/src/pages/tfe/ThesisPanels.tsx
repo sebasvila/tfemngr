@@ -90,6 +90,20 @@ export function ThesisFactsPanel({
           </dd>
         </div>
         <div>
+          <dt>{t("tfe.detail.mainArea")}</dt>
+          <dd>
+            {thesis.main_area.code} · {thesis.main_area.name}
+          </dd>
+        </div>
+        {thesis.secondary_area ? (
+          <div>
+            <dt>{t("tfe.detail.secondaryArea")}</dt>
+            <dd>
+              {thesis.secondary_area.code} · {thesis.secondary_area.name}
+            </dd>
+          </div>
+        ) : null}
+        <div>
           <dt>{t("tfe.thesis.credits")}</dt>
           <dd>{t("tfe.thesis.creditsValue", { count: thesis.credits })}</dd>
         </div>

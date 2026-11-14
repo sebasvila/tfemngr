@@ -335,7 +335,9 @@ export function RequestsPage() {
       <tr key={request.id}>
         {teacherView ? (
           <td data-label={t("tfe.requests.student")}>
-            <strong>{request.student_name}</strong>
+            <strong title={request.student_name}>
+              {request.student_short_name}
+            </strong>
             {request.student_email &&
             request.student_email.toLowerCase() !== ownEmail ? (
               <span className="cell-subtitle">

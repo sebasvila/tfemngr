@@ -240,6 +240,8 @@ export const tfe = {
   "tfe.overview.degrees": "Degrees",
   "tfe.overview.student": "Student",
   "tfe.overview.thesis": "Thesis",
+  "tfe.detail.mainArea": "Main knowledge area",
+  "tfe.detail.secondaryArea": "Secondary knowledge area",
   "tfe.overview.offerDetail": "Offer detail",
   "tfe.overview.offerDetails": "Offer details",
   "tfe.overview.openOffer": "Open the offer description for {{title}}",

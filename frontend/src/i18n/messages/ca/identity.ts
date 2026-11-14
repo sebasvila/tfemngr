@@ -380,6 +380,8 @@ export const identity = {
   "security.accountStatus": "Estat del compte",
   "security.profiles": "Perfils actius",
   "security.degree": "Titulació",
+  "security.knowledgeAreas": "Àrees de coneixement",
+  "security.noKnowledgeAreas": "No hi ha àrees de coneixement assignades",
   "security.roles": "Rols actius",
   "security.locale": "Idioma de la interfície",
   "security.mfa": "Autenticació de doble factor",

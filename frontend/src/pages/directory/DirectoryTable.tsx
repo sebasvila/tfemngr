@@ -235,7 +235,7 @@ function DirectoryRow({
   return (
     <tr className="admin-user-row">
       <td data-label={t("directory.personHeader")}>
-        <strong>{person.display_name}</strong>
+        <strong title={person.display_name}>{person.short_name}</strong>
         <span className="cell-subtitle">{person.email ?? "—"}</span>
         {account ? (
           <span className="cell-subtitle cell-login">{account.login_id}</span>

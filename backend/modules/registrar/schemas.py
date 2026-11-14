@@ -42,6 +42,7 @@ class RegistrarTaskRead(BaseModel):
     thesis_status: ThesisStatus
     student_registrar_user_id: str | None
     student_name: str
+    student_short_name: str
     degree_codes: list[str]
     title: str
     modality: ThesisModality

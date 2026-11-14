@@ -121,7 +121,9 @@ export function ThesesInProgressPage() {
                       </span>
                     </td>
                     <td data-label={t("tfe.progress.student")}>
-                      {thesis.student_name}
+                      <span title={thesis.student_name}>
+                        {thesis.student_short_name}
+                      </span>
                       <span className="cell-subtitle">
                         <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
                       </span>

@@ -440,6 +440,11 @@ def student_name(session: Session, student_id: str) -> str:
     return student.person.display_name if student is not None else student_id
 
 
+def student_short_name(session: Session, student_id: str) -> str:
+    student = session.get(Student, student_id)
+    return student.person.short_name if student is not None else student_id
+
+
 def student_email(session: Session, student_id: str) -> str:
     student = session.get(Student, student_id)
     return student.person.email if student is not None else ""

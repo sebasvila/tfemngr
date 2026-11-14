@@ -294,6 +294,8 @@ def test_teacher_overview_and_contact_emails(
         assert "Pending overview topic" not in titles
         confidential_item = next(item for item in items if item["title"] == confidential.title)
         assert confidential_item["abstract"] == "Confidential abstract"
+        assert confidential_item["owner_short_name"] == "O. User"
+        assert confidential_item["main_area"]["name"] == "Overview area"
         assert confidential_item["confidentiality_status"] == "APPROVED"
         assert confidential_item["embargo_months"] == 6
         assert "main_area_name" not in confidential_item
@@ -307,7 +309,9 @@ def test_teacher_overview_and_contact_emails(
         assert len(thesis_items) == 1
         assert thesis_items[0]["id"] == thesis_id
         assert thesis_items[0]["owner_name"] == "oversight.owner User"
+        assert thesis_items[0]["owner_short_name"] == "O. User"
         assert thesis_items[0]["student_name"] == "oversight.student User"
+        assert thesis_items[0]["student_short_name"] == "O. User"
         assert thesis_items[0]["degree_codes"] == ["OV-DEG"]
         assert thesis_items[0]["primary_degree_code"] == "OV-DEG"
         assert thesis_items[0]["supervisors"][0]["role"] == "ADVISOR"
@@ -350,6 +354,7 @@ def test_teacher_overview_and_contact_emails(
         thesis_detail = owner_client.get(f"/api/v1/theses/{thesis_id}")
         assert thesis_detail.status_code == 200, thesis_detail.text
         assert thesis_detail.json()["student_email"] == student_email
+        assert thesis_detail.json()["main_area"]["name"] == "Overview area"
         own_progress = owner_client.get(
             "/api/v1/tfe-overview/theses",
             params={"scope": "MINE"},

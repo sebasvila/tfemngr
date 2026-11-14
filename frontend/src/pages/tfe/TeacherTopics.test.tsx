@@ -32,6 +32,7 @@ describe("teacher topic tabs", () => {
     thesis: {
       id: "thesis-2",
       student_name: "Ada Student",
+      student_short_name: "A. Student",
       degree_codes: ["GINF"],
       status: "INSCRIBED",
       registrar_reference: "REG-7",
@@ -119,7 +120,7 @@ describe("teacher topic tabs", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Assigned/ }));
 
     expect(await screen.findByText("Predictive maintenance")).toBeInTheDocument();
-    expect(screen.getByText("Ada Student")).toBeInTheDocument();
+    expect(screen.getByText("A. Student")).toBeInTheDocument();
     expect(screen.getByText("Inscribed")).toBeInTheDocument();
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
@@ -217,7 +218,9 @@ describe("teacher topic tabs", () => {
           abstract: "An abstract.",
           modality: "A",
           main_area_id: "area-1",
+          main_area: { id: "area-1", code: "CS", name: "Computer Science" },
           secondary_area_id: null,
+          secondary_area: null,
           credits: 12,
           registrar_reference: null,
           degrees: [],

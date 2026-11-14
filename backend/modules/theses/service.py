@@ -49,6 +49,7 @@ from backend.modules.theses.models import (
 from backend.modules.theses.schemas import (
     RequestListWorkspace,
     ThesisAgreementRead,
+    ThesisAreaRead,
     ThesisDegreeRead,
     ThesisOverviewList,
     ThesisOverviewRead,
@@ -199,6 +200,7 @@ class ThesisService:
             topic_title=topic.title,
             student_id=request.student_id,
             student_name=repository.student_name(session, request.student_id),
+            student_short_name=repository.student_short_name(session, request.student_id),
             student_email=repository.student_email(session, request.student_id),
             degree_id=request.degree_id,
             degree_code=degree.code if degree is not None else request.degree_id,
@@ -248,6 +250,16 @@ class ThesisService:
             )
         agreement = repository.agreement_for_thesis(session, thesis.id)
         student = session.get(Student, thesis.student_id)
+        area_ids = [thesis.main_area_id]
+        if thesis.secondary_area_id is not None:
+            area_ids.append(thesis.secondary_area_id)
+        areas = reference_repository.areas_by_ids(session, area_ids)
+        main_area = areas.get(thesis.main_area_id)
+        if main_area is None:
+            raise _conflict("The thesis main area no longer exists.")
+        secondary_area = (
+            areas.get(thesis.secondary_area_id) if thesis.secondary_area_id is not None else None
+        )
         rejection = registrar_repository.latest_rejection_for_thesis(session, thesis.id)
         confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
         return ThesisRead(
@@ -264,7 +276,21 @@ class ThesisService:
             abstract=thesis.abstract,
             modality=ThesisModality(thesis.modality),
             main_area_id=thesis.main_area_id,
+            main_area=ThesisAreaRead(
+                id=main_area.id,
+                code=main_area.code,
+                name=main_area.name,
+            ),
             secondary_area_id=thesis.secondary_area_id,
+            secondary_area=(
+                ThesisAreaRead(
+                    id=secondary_area.id,
+                    code=secondary_area.code,
+                    name=secondary_area.name,
+                )
+                if secondary_area is not None
+                else None
+            ),
             credits=thesis.credits,
             registrar_reference=thesis.registrar_reference,
             degrees=[
@@ -1328,10 +1354,16 @@ class ThesisService:
                         owner_name=(
                             topic_owner.person.display_name if topic_owner is not None else ""
                         ),
+                        owner_short_name=(
+                            topic_owner.person.short_name if topic_owner is not None else ""
+                        ),
                         student_name=(
                             student.person.display_name
                             if student is not None
                             else thesis.student_id
+                        ),
+                        student_short_name=(
+                            student.person.short_name if student is not None else thesis.student_id
                         ),
                         student_email=student.person.email if student is not None else "",
                         degree_codes=[row.code for row in degree_rows],

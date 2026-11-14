@@ -37,6 +37,7 @@ class TopicCoadvisorRead(BaseModel):
     teacher_id: str | None
     external_person_id: str | None
     display_name: str
+    short_name: str
     organisation: str | None
     email: str | None = None
 
@@ -44,6 +45,7 @@ class TopicCoadvisorRead(BaseModel):
 class TopicExternalAdvisorRead(BaseModel):
     external_person_id: str
     display_name: str
+    short_name: str
     organisation: str
     email: str
 
@@ -53,6 +55,7 @@ class ConfidentialityRead(BaseModel):
     topic_id: str
     topic_title: str
     owner_name: str
+    owner_short_name: str
     reason: ConfidentialityReason
     justification: str
     status: ConfidentialityStatus
@@ -100,6 +103,7 @@ class TopicThesisRead(BaseModel):
 
     id: str
     student_name: str
+    student_short_name: str
     degree_codes: list[str]
     status: ThesisStatus
     registrar_reference: str | None
@@ -112,6 +116,7 @@ class TopicRead(BaseModel):
     id: str
     owner_teacher_id: str
     owner_name: str
+    owner_short_name: str
     owner_email: str
     title: str
     abstract: str
@@ -142,7 +147,10 @@ class TopicOverviewRead(BaseModel):
     title: str
     abstract: str
     owner_name: str
+    owner_short_name: str
     modality: ThesisModality
+    main_area: TopicAreaRead
+    secondary_area: TopicAreaRead | None
     degree_codes: list[str]
     confidentiality_status: ConfidentialityStatus | None
     embargo_months: int | None

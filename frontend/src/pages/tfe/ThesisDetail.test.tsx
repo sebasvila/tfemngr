@@ -76,6 +76,8 @@ describe("thesis agreement screen", () => {
     expect(screen.getByText("A topic about reliable systems.")).toBeInTheDocument();
     expect(screen.getByText("GINF · Computer engineering")).toBeInTheDocument();
     expect(screen.getByText("Bachelor")).toBeInTheDocument();
+    expect(screen.getByText("Main knowledge area")).toBeInTheDocument();
+    expect(screen.getByText("CS · Computer Science")).toBeInTheDocument();
     expect(
       screen.queryByText(
         "The thesis is created from the assigned topic and keeps its own snapshot.",

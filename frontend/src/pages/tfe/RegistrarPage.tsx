@@ -244,7 +244,9 @@ export function RegistrarPage() {
             {tasks.map((task) => (
               <tr key={task.id}>
                 <td data-label={t("tfe.registrar.student")}>
-                  <strong>{task.student_name}</strong>
+                  <strong title={task.student_name}>
+                    {task.student_short_name}
+                  </strong>
                   <span className="cell-subtitle">
                     {task.student_registrar_user_id ?? t("tfe.registrar.noRegistrarId")}
                   </span>

@@ -49,6 +49,7 @@ describe("topic form conversion", () => {
     const topic = makeTopic({
       coadvisor: {
         display_name: "Co Advisor",
+        short_name: "C. Advisor",
         email: "co@example.com",
         external_person_id: null,
         organisation: null,
@@ -56,6 +57,7 @@ describe("topic form conversion", () => {
       },
       external_advisor: {
         display_name: "External Advisor",
+        short_name: "E. Advisor",
         email: "external@example.com",
         external_person_id: "external-1",
         organisation: "External Labs",

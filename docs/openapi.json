@@ -399,6 +399,10 @@
             "title": "Owner Name",
             "type": "string"
           },
+          "owner_short_name": {
+            "title": "Owner Short Name",
+            "type": "string"
+          },
           "reason": {
             "$ref": "#/components/schemas/ConfidentialityReason"
           },
@@ -432,6 +436,7 @@
           "topic_id",
           "topic_title",
           "owner_name",
+          "owner_short_name",
           "reason",
           "justification",
           "status",
@@ -1305,6 +1310,10 @@
             "title": "Profiles",
             "type": "array"
           },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
           "staff": {
             "anyOf": [
               {
@@ -1345,6 +1354,7 @@
           "first_name",
           "last_name",
           "display_name",
+          "short_name",
           "email",
           "id_card_number",
           "version",
@@ -3403,6 +3413,10 @@
             ],
             "title": "Student Registrar User Id"
           },
+          "student_short_name": {
+            "title": "Student Short Name",
+            "type": "string"
+          },
           "task_type": {
             "$ref": "#/components/schemas/RegistrarTaskType"
           },
@@ -3435,6 +3449,7 @@
           "thesis_status",
           "student_registrar_user_id",
           "student_name",
+          "student_short_name",
           "degree_codes",
           "title",
           "modality",
@@ -3621,6 +3636,10 @@
             ],
             "title": "Student Registrar User Id"
           },
+          "student_short_name": {
+            "title": "Student Short Name",
+            "type": "string"
+          },
           "task_type": {
             "$ref": "#/components/schemas/RegistrarTaskType"
           },
@@ -3653,6 +3672,7 @@
           "thesis_status",
           "student_registrar_user_id",
           "student_name",
+          "student_short_name",
           "degree_codes",
           "title",
           "modality",
@@ -4365,6 +4385,30 @@
           "server_time"
         ],
         "title": "SystemInfo",
+        "type": "object"
+      },
+      "TeacherAreaRead": {
+        "description": "A knowledge area attached to an active Teacher profile.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "TeacherAreaRead",
         "type": "object"
       },
       "TeacherCreate": {
@@ -5299,6 +5343,29 @@
         "title": "ThesisAgreementRead",
         "type": "object"
       },
+      "ThesisAreaRead": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "title": "ThesisAreaRead",
+        "type": "object"
+      },
       "ThesisDegreeKind": {
         "description": "Primary degree or one of its DDST base-degree snapshots.",
         "enum": [
@@ -5438,6 +5505,10 @@
             "title": "Owner Name",
             "type": "string"
           },
+          "owner_short_name": {
+            "title": "Owner Short Name",
+            "type": "string"
+          },
           "primary_degree_code": {
             "anyOf": [
               {
@@ -5495,6 +5566,10 @@
             "title": "Student Name",
             "type": "string"
           },
+          "student_short_name": {
+            "title": "Student Short Name",
+            "type": "string"
+          },
           "supervisors": {
             "items": {
               "$ref": "#/components/schemas/ThesisOverviewSupervisorRead"
@@ -5526,7 +5601,9 @@
           "id",
           "title",
           "owner_name",
+          "owner_short_name",
           "student_name",
+          "student_short_name",
           "student_email",
           "degree_codes",
           "primary_degree_code",
@@ -5620,6 +5697,9 @@
             "title": "Id",
             "type": "string"
           },
+          "main_area": {
+            "$ref": "#/components/schemas/ThesisAreaRead"
+          },
           "main_area_id": {
             "title": "Main Area Id",
             "type": "string"
@@ -5654,6 +5734,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ThesisRegistrarRejectionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondary_area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisAreaRead"
               },
               {
                 "type": "null"
@@ -5738,7 +5828,9 @@
           "abstract",
           "modality",
           "main_area_id",
+          "main_area",
           "secondary_area_id",
+          "secondary_area",
           "credits",
           "registrar_reference",
           "degrees",
@@ -6040,6 +6132,10 @@
             ],
             "title": "Organisation"
           },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
           "teacher_id": {
             "anyOf": [
               {
@@ -6056,6 +6152,7 @@
           "teacher_id",
           "external_person_id",
           "display_name",
+          "short_name",
           "organisation"
         ],
         "title": "TopicCoadvisorRead",
@@ -6212,11 +6309,16 @@
           "organisation": {
             "title": "Organisation",
             "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
           }
         },
         "required": [
           "external_person_id",
           "display_name",
+          "short_name",
           "organisation",
           "email"
         ],
@@ -6420,12 +6522,29 @@
             "title": "Id",
             "type": "string"
           },
+          "main_area": {
+            "$ref": "#/components/schemas/TopicAreaRead"
+          },
           "modality": {
             "$ref": "#/components/schemas/ThesisModality"
           },
           "owner_name": {
             "title": "Owner Name",
             "type": "string"
+          },
+          "owner_short_name": {
+            "title": "Owner Short Name",
+            "type": "string"
+          },
+          "secondary_area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicAreaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
             "title": "Title",
@@ -6437,7 +6556,10 @@
           "title",
           "abstract",
           "owner_name",
+          "owner_short_name",
           "modality",
+          "main_area",
+          "secondary_area",
           "degree_codes",
           "confidentiality_status",
           "embargo_months"
@@ -6523,6 +6645,10 @@
             "title": "Owner Name",
             "type": "string"
           },
+          "owner_short_name": {
+            "title": "Owner Short Name",
+            "type": "string"
+          },
           "owner_teacher_id": {
             "title": "Owner Teacher Id",
             "type": "string"
@@ -6568,6 +6694,7 @@
           "id",
           "owner_teacher_id",
           "owner_name",
+          "owner_short_name",
           "owner_email",
           "title",
           "abstract",
@@ -6670,6 +6797,10 @@
             "title": "Student Name",
             "type": "string"
           },
+          "student_short_name": {
+            "title": "Student Short Name",
+            "type": "string"
+          },
           "thesis_id": {
             "anyOf": [
               {
@@ -6723,6 +6854,7 @@
           "topic_title",
           "student_id",
           "student_name",
+          "student_short_name",
           "student_email",
           "degree_id",
           "degree_code",
@@ -6812,11 +6944,16 @@
           "student_name": {
             "title": "Student Name",
             "type": "string"
+          },
+          "student_short_name": {
+            "title": "Student Short Name",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "student_name",
+          "student_short_name",
           "degree_codes",
           "status",
           "registrar_reference",
@@ -7213,6 +7350,13 @@
                 "type": "null"
               }
             ]
+          },
+          "teacher_areas": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherAreaRead"
+            },
+            "title": "Teacher Areas",
+            "type": "array"
           },
           "updated_at": {
             "format": "date-time",

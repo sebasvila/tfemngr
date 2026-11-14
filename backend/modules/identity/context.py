@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from backend.modules.identity.models import User, UserSession
 from backend.modules.identity.roles import Permission, Role
-from backend.modules.identity.schemas import StudentDegreeRead
+from backend.modules.identity.schemas import StudentDegreeRead, TeacherAreaRead
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,7 @@ class Actor:
     scopes: dict[Role, frozenset[str]] = field(default_factory=dict)
     mfa_required: bool = False
     student_degree: StudentDegreeRead | None = None
+    teacher_areas: tuple[TeacherAreaRead, ...] = ()
 
     @property
     def user_id(self) -> str:

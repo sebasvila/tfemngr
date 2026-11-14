@@ -1735,6 +1735,8 @@ export interface components {
             justification: string;
             /** Owner Name */
             owner_name: string;
+            /** Owner Short Name */
+            owner_short_name: string;
             reason: components["schemas"]["ConfidentialityReason"];
             status: components["schemas"]["ConfidentialityStatus"];
             /** Topic Id */
@@ -2043,6 +2045,8 @@ export interface components {
             last_name: string;
             /** Profiles */
             profiles?: components["schemas"]["DirectoryProfileRead"][];
+            /** Short Name */
+            short_name: string;
             staff: components["schemas"]["DirectoryStaffRead"] | null;
             student: components["schemas"]["DirectoryStudentRead"] | null;
             teacher: components["schemas"]["DirectoryTeacherRead"] | null;
@@ -2724,6 +2728,8 @@ export interface components {
             student_name: string;
             /** Student Registrar User Id */
             student_registrar_user_id: string | null;
+            /** Student Short Name */
+            student_short_name: string;
             task_type: components["schemas"]["RegistrarTaskType"];
             /** Thesis Id */
             thesis_id: string;
@@ -2784,6 +2790,8 @@ export interface components {
             student_name: string;
             /** Student Registrar User Id */
             student_registrar_user_id: string | null;
+            /** Student Short Name */
+            student_short_name: string;
             task_type: components["schemas"]["RegistrarTaskType"];
             /** Thesis Id */
             thesis_id: string;
@@ -3035,6 +3043,18 @@ export interface components {
             server_time: string;
             /** Version */
             version: string;
+        };
+        /**
+         * TeacherAreaRead
+         * @description A knowledge area attached to an active Teacher profile.
+         */
+        TeacherAreaRead: {
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** TeacherCreate */
         TeacherCreate: {
@@ -3340,6 +3360,15 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ThesisAreaRead */
+        ThesisAreaRead: {
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /**
          * ThesisDegreeKind
          * @description Primary degree or one of its DDST base-degree snapshots.
@@ -3391,6 +3420,8 @@ export interface components {
             modality: components["schemas"]["ThesisModality"];
             /** Owner Name */
             owner_name: string;
+            /** Owner Short Name */
+            owner_short_name: string;
             /** Primary Degree Code */
             primary_degree_code: string | null;
             /** Registrar Confirmed At */
@@ -3404,6 +3435,8 @@ export interface components {
             student_email: string;
             /** Student Name */
             student_name: string;
+            /** Student Short Name */
+            student_short_name: string;
             /** Supervisors */
             supervisors: components["schemas"]["ThesisOverviewSupervisorRead"][];
             /** Title */
@@ -3447,6 +3480,7 @@ export interface components {
             degrees: components["schemas"]["ThesisDegreeRead"][];
             /** Id */
             id: string;
+            main_area: components["schemas"]["ThesisAreaRead"];
             /** Main Area Id */
             main_area_id: string;
             modality: components["schemas"]["ThesisModality"];
@@ -3455,6 +3489,7 @@ export interface components {
             /** Registrar Reference */
             registrar_reference: string | null;
             registrar_rejection?: components["schemas"]["ThesisRegistrarRejectionRead"] | null;
+            secondary_area: components["schemas"]["ThesisAreaRead"] | null;
             /** Secondary Area Id */
             secondary_area_id: string | null;
             /** Source Topic Id */
@@ -3584,6 +3619,8 @@ export interface components {
             external_person_id: string | null;
             /** Organisation */
             organisation: string | null;
+            /** Short Name */
+            short_name: string;
             /** Teacher Id */
             teacher_id: string | null;
         };
@@ -3630,6 +3667,8 @@ export interface components {
             external_person_id: string;
             /** Organisation */
             organisation: string;
+            /** Short Name */
+            short_name: string;
         };
         /** TopicFormOptions */
         TopicFormOptions: {
@@ -3693,9 +3732,13 @@ export interface components {
             embargo_months: number | null;
             /** Id */
             id: string;
+            main_area: components["schemas"]["TopicAreaRead"];
             modality: components["schemas"]["ThesisModality"];
             /** Owner Name */
             owner_name: string;
+            /** Owner Short Name */
+            owner_short_name: string;
+            secondary_area: components["schemas"]["TopicAreaRead"] | null;
             /** Title */
             title: string;
         };
@@ -3723,6 +3766,8 @@ export interface components {
             owner_email: string;
             /** Owner Name */
             owner_name: string;
+            /** Owner Short Name */
+            owner_short_name: string;
             /** Owner Teacher Id */
             owner_teacher_id: string;
             secondary_area: components["schemas"]["TopicAreaRead"] | null;
@@ -3776,6 +3821,8 @@ export interface components {
             student_id: string;
             /** Student Name */
             student_name: string;
+            /** Student Short Name */
+            student_short_name: string;
             /** Thesis Id */
             thesis_id: string | null;
             /**
@@ -3822,6 +3869,8 @@ export interface components {
             status: components["schemas"]["ThesisStatus"];
             /** Student Name */
             student_name: string;
+            /** Student Short Name */
+            student_short_name: string;
         };
         /** TopicUpdate */
         TopicUpdate: {
@@ -3943,6 +3992,8 @@ export interface components {
             roles: components["schemas"]["Role"][];
             status: components["schemas"]["UserStatus"];
             student_degree?: components["schemas"]["StudentDegreeRead"] | null;
+            /** Teacher Areas */
+            teacher_areas?: components["schemas"]["TeacherAreaRead"][];
             /**
              * Updated At
              * Format: date-time

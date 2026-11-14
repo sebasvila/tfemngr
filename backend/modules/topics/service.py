@@ -190,6 +190,7 @@ def _confidentiality_read(
     *,
     topic_title: str,
     owner_name: str,
+    owner_short_name: str,
 ) -> ConfidentialityRead:
     status = ConfidentialityStatus(value.status)
     return ConfidentialityRead(
@@ -197,6 +198,7 @@ def _confidentiality_read(
         topic_id=value.topic_id,
         topic_title=topic_title,
         owner_name=owner_name,
+        owner_short_name=owner_short_name,
         reason=ConfidentialityReason(value.reason),
         justification=value.justification,
         status=status,
@@ -350,6 +352,7 @@ class TopicService:
                 teacher_id=teacher_id,
                 external_person_id=external_id,
                 display_name=display_name,
+                short_name=coadvisor_person.person.short_name,
                 organisation=organisation,
                 email=coadvisor_person.person.email,
             )
@@ -359,6 +362,7 @@ class TopicService:
             external_read = TopicExternalAdvisorRead(
                 external_person_id=external.id,
                 display_name=external.person.display_name,
+                short_name=external.person.short_name,
                 organisation=external.organisation,
                 email=external.person.email,
             )
@@ -367,6 +371,9 @@ class TopicService:
             id=topic.id,
             owner_teacher_id=topic.owner_teacher_id,
             owner_name=owner_name,
+            owner_short_name=(
+                owner.person.short_name if owner is not None else topic.owner_teacher_id
+            ),
             owner_email=owner_email,
             title=topic.title,
             abstract=topic.abstract,
@@ -396,6 +403,7 @@ class TopicService:
                     confidentiality,
                     topic_title=topic.title,
                     owner_name=owner_name,
+                    owner_short_name=(owner.person.short_name if owner is not None else owner_name),
                 )
                 if confidentiality is not None
                 else None
@@ -428,6 +436,9 @@ class TopicService:
             id=thesis.id,
             student_name=(
                 student.person.display_name if student is not None else thesis.student_id
+            ),
+            student_short_name=(
+                student.person.short_name if student is not None else thesis.student_id
             ),
             degree_codes=[row.code for row in context.thesis_degrees.get(thesis.id, [])],
             status=ThesisStatus(thesis.status),
@@ -832,10 +843,23 @@ class TopicService:
             )
             degrees = repository.topic_degrees_for_topics(session, topic_ids)
             confidentiality = repository.confidentiality_for_topics(session, topic_ids)
+            area_ids = [topic.main_area_id for topic in rows]
+            area_ids.extend(
+                topic.secondary_area_id for topic in rows if topic.secondary_area_id is not None
+            )
+            areas = reference_repository.areas_by_ids(session, area_ids)
             items: list[TopicOverviewRead] = []
             for topic in rows:
                 owner = owners.get(topic.owner_teacher_id)
                 request = confidentiality.get(topic.id)
+                main_area = areas.get(topic.main_area_id)
+                if main_area is None:
+                    raise _conflict("The topic main area no longer exists.")
+                secondary_area = (
+                    areas.get(topic.secondary_area_id)
+                    if topic.secondary_area_id is not None
+                    else None
+                )
                 items.append(
                     TopicOverviewRead(
                         id=topic.id,
@@ -846,7 +870,14 @@ class TopicService:
                             if owner is not None
                             else topic.owner_teacher_id
                         ),
+                        owner_short_name=(
+                            owner.person.short_name if owner is not None else topic.owner_teacher_id
+                        ),
                         modality=ThesisModality(topic.modality),
+                        main_area=_area_read(main_area),
+                        secondary_area=(
+                            _area_read(secondary_area) if secondary_area is not None else None
+                        ),
                         degree_codes=[degree.code for degree in degrees.get(topic.id, [])],
                         confidentiality_status=(
                             ConfidentialityStatus(request.status) if request is not None else None
@@ -1297,6 +1328,7 @@ class TopicService:
                         row,
                         topic_title=topic.title if topic is not None else "",
                         owner_name=(owner.person.display_name if owner is not None else ""),
+                        owner_short_name=(owner.person.short_name if owner is not None else ""),
                     )
                 )
             return ConfidentialityList(

@@ -26,7 +26,10 @@ describe("teacher theses in progress", () => {
             {
               id: "thesis-1",
               title: "Reliable systems",
+              owner_name: "Terry Teacher",
+              owner_short_name: "T. Teacher",
               student_name: "Ada Student",
+              student_short_name: "A. Student",
               student_email: "student@example.com",
               degree_codes: ["GINF"],
               status: "INSCRIBED",
@@ -41,7 +44,10 @@ describe("teacher theses in progress", () => {
             {
               id: "thesis-2",
               title: "Embedded systems",
+              owner_name: "Terry Teacher",
+              owner_short_name: "T. Teacher",
               student_name: "Cesc Student",
+              student_short_name: "C. Student",
               student_email: "cesc@example.com",
               degree_codes: ["GINF"],
               status: "DRAFT",

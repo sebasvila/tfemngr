@@ -34,6 +34,7 @@ describe("teacher topic tabs", () => {
       student_name: "Ada Student",
       student_short_name: "A. Student",
       degree_codes: ["GINF"],
+      primary_degree_code: "GINF",
       status: "INSCRIBED",
       registrar_reference: "REG-7",
       registrar_confirmed_at: "2026-11-06T10:00:00Z",
@@ -120,7 +121,7 @@ describe("teacher topic tabs", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Assigned/ }));
 
     expect(await screen.findByText("Predictive maintenance")).toBeInTheDocument();
-    expect(screen.getByText("A. Student")).toBeInTheDocument();
+    expect(screen.getByText("A. Student (GINF)")).toBeInTheDocument();
     expect(screen.getByText("Inscribed")).toBeInTheDocument();
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open thesis" })).toHaveAttribute(
@@ -134,7 +135,19 @@ describe("teacher topic tabs", () => {
   });
 
   it("underlines every inline link, including muted ones", async () => {
-    installTeacherTopics([{ ...topic, owner_email: "co@example.com" }]);
+    installTeacherTopics([
+      {
+        ...topic,
+        coadvisor: {
+          teacher_id: "teacher-2",
+          external_person_id: null,
+          display_name: "Co Teacher",
+          short_name: "C. Teacher",
+          organisation: null,
+          email: "co@example.com",
+        },
+      },
+    ]);
     renderTfe("/topics");
 
     // jsdom does not load the stylesheet, so the rule is asserted against the
@@ -162,34 +175,35 @@ describe("teacher topic tabs", () => {
     );
   });
 
-  it("opens a teacher's offer abstract from the title", async () => {
+  it("opens a teacher's offer detail from the trailing icon", async () => {
     installTeacherTopics([{ ...topic, abstract: "Full abstract text." }]);
     renderTfe("/topics");
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Open full abstract for Reliable systems" }),
+      await screen.findByRole("button", {
+        name: "Open the offer details for Reliable systems",
+      }),
     );
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Full abstract text.")).toBeInTheDocument();
   });
 
-  it("gives the offer title the standard title-link treatment", async () => {
+  it("renders the offer title as plain text with a trailing detail icon", async () => {
     installTeacherTopics([topic]);
     renderTfe("/topics");
 
-    const title = await screen.findByRole("button", {
-      name: "Open full abstract for Reliable systems",
-    });
-    expect(title).toHaveClass("abstract-preview", "cell-link");
-
-    const css = readStyles();
-    expect(css).toMatch(
-      /\.abstract-preview\.cell-link \{[^}]*color: var\(--ink\);[^}]*text-decoration: underline;[^}]*text-decoration-thickness: 1px;/,
-    );
-    expect(css).toMatch(
-      /\.abstract-preview\.cell-link:hover \{[^}]*text-decoration-color: currentColor;[^}]*text-decoration-thickness: 2px;/,
-    );
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Open full abstract for Reliable systems",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Open the offer details for Reliable systems",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("shows the tab counts as count chips", async () => {

@@ -105,6 +105,7 @@ class TopicThesisRead(BaseModel):
     student_name: str
     student_short_name: str
     degree_codes: list[str]
+    primary_degree_code: str | None
     status: ThesisStatus
     registrar_reference: str | None
     registrar_confirmed_at: datetime | None
@@ -152,6 +153,8 @@ class TopicOverviewRead(BaseModel):
     main_area: TopicAreaRead
     secondary_area: TopicAreaRead | None
     degree_codes: list[str]
+    coadvisor: TopicCoadvisorRead | None
+    external_advisor: TopicExternalAdvisorRead | None
     confidentiality_status: ConfidentialityStatus | None
     embargo_months: int | None
 

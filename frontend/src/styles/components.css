@@ -271,7 +271,12 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-filter-row label { display: grid; flex: 1 1 11rem; gap: 4px; }
 .overview-filter-row label:first-child { flex: 2 1 18rem; }
 .overview-table-wrap { width: 100%; }
-.overview-table { font-size: var(--type-table-meta); }
+.overview-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
+.overview-table-topics .overview-title-cell { width: 36%; }
+.overview-table-topics .overview-owner-cell { width: 18%; }
+.overview-table-theses .overview-title-cell { width: 30%; }
+.overview-table-theses .overview-owner-cell { width: 18%; }
+.overview-table-theses .overview-student-cell { width: 22%; }
 .overview-table th, .overview-table td { padding: 5px 8px; white-space: nowrap; }
 .overview-table th { background: var(--surface); }
 .overview-table td { vertical-align: middle; }

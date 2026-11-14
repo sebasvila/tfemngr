@@ -33,6 +33,15 @@ const topics = [
     main_area: { id: "area-1", code: "CS", name: "Computer Science" },
     secondary_area: null,
     degree_codes: ["GINF"],
+    coadvisor: {
+      teacher_id: "teacher-2",
+      external_person_id: null,
+      display_name: "Co Teacher",
+      short_name: "C. Teacher",
+      organisation: null,
+      email: "co.teacher@example.com",
+    },
+    external_advisor: null,
     confidentiality_status: null,
     embargo_months: null,
   },
@@ -46,6 +55,8 @@ const topics = [
     main_area: { id: "area-1", code: "CS", name: "Computer Science" },
     secondary_area: null,
     degree_codes: ["GTIC"],
+    coadvisor: null,
+    external_advisor: null,
     confidentiality_status: "APPROVED" as const,
     embargo_months: 24,
   },
@@ -142,6 +153,7 @@ describe("TFE overview", () => {
     expect(
       within(offer).getByText("Main knowledge area: Computer Science"),
     ).toBeInTheDocument();
+    expect(within(offer).getByText("Co-advisor: Co Teacher")).toBeInTheDocument();
     expect(offer.parentElement).toHaveClass("is-right");
   });
 

@@ -5,22 +5,28 @@ import type { Topic } from "./topicTypes";
 export function TopicSupervisors({
   topic,
   compact = false,
+  showOwner = true,
 }: {
   topic: Topic;
   compact?: boolean;
+  showOwner?: boolean;
 }) {
   const { t } = useI18n();
   const { session } = useAuth();
   const ownEmail = session?.user.email.toLowerCase();
+  const ownerLine = {
+    label:
+      topic.modality === "B"
+        ? t("tfe.supervisor.TUTOR")
+        : t("tfe.supervisor.ADVISOR"),
+    name: compact ? topic.owner_short_name : topic.owner_name,
+    fullName: topic.owner_name,
+    email: topic.owner_email,
+  };
   const lines =
     topic.modality === "B"
       ? [
-          {
-            label: t("tfe.supervisor.TUTOR"),
-            name: compact ? topic.owner_short_name : topic.owner_name,
-            fullName: topic.owner_name,
-            email: topic.owner_email,
-          },
+          ...(showOwner ? [ownerLine] : []),
           ...(topic.external_advisor
             ? [
                 {
@@ -35,12 +41,7 @@ export function TopicSupervisors({
             : []),
         ]
       : [
-          {
-            label: t("tfe.supervisor.ADVISOR"),
-            name: compact ? topic.owner_short_name : topic.owner_name,
-            fullName: topic.owner_name,
-            email: topic.owner_email,
-          },
+          ...(showOwner ? [ownerLine] : []),
           ...(topic.coadvisor
             ? [
                 {

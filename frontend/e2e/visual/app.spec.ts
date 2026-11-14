@@ -401,6 +401,46 @@ test("overview dense tables and mobile column reduction", async ({
   await capture(page, testInfo, "overview-theses");
 });
 
+test("overview keeps long titles inside the table", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Checks the medium-width table layout.",
+  );
+  await page.setViewportSize({ width: 1184, height: 900 });
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/tfe-overview/topics": list([
+      {
+        ...overviewTopics[0],
+        title:
+          "Un Titol Extremadament Llarg que Ofereix Possibilitats Per Veure Com es Presentat",
+      },
+    ]),
+    "/api/v1/tfe-overview/theses": list([]),
+  });
+  await page.goto("/overview");
+  await expect(
+    page.getByRole("button", {
+      name: /Open the offer description for Un Titol/,
+    }),
+  ).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const table = document.querySelector<HTMLElement>(".overview-table");
+    const wrapper = document.querySelector<HTMLElement>(".overview-table-wrap");
+    return {
+      docOverflow:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+      tableWidth: table?.getBoundingClientRect().width ?? 0,
+      wrapperWidth: wrapper?.getBoundingClientRect().width ?? 0,
+    };
+  });
+  expect(layout.docOverflow).toBeLessThanOrEqual(1);
+  expect(layout.tableWidth).toBeLessThanOrEqual(layout.wrapperWidth + 1);
+});
+
 test("topics and the lazy topic drawer", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("TEACHER"), {
     "/api/v1/topics": list([topic]),

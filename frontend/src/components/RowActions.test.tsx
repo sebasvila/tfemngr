@@ -30,6 +30,19 @@ describe("RowActions", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps a trailing detail control outside the overflow decision", () => {
+    setViewportWidth(1440);
+    render(
+      <RowActions
+        label="More actions for Report"
+        actions={[action("Edit")]}
+        trailing={<button type="button">Details</button>}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Details" })).toBeInTheDocument();
+  });
+
   it("keeps three actions inline in panel layout", () => {
     setViewportWidth(900);
     render(

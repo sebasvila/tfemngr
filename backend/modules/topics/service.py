@@ -87,6 +87,7 @@ from backend.shared.domain import (
     DegreeLevel,
     RecordStatus,
     RegistrarRejectionReason,
+    ThesisDegreeKind,
     ThesisModality,
     ThesisStatus,
     ThesisTopicStatus,
@@ -432,6 +433,11 @@ class TopicService:
         )
         confirmation = context.confirmations.get(thesis.id)
         student = context.students.get(thesis.student_id)
+        degree_rows = context.thesis_degrees.get(thesis.id, [])
+        primary_degree = next(
+            (row for row in degree_rows if row.kind == ThesisDegreeKind.PRIMARY.value),
+            None,
+        )
         return TopicThesisRead(
             id=thesis.id,
             student_name=(
@@ -440,7 +446,8 @@ class TopicService:
             student_short_name=(
                 student.person.short_name if student is not None else thesis.student_id
             ),
-            degree_codes=[row.code for row in context.thesis_degrees.get(thesis.id, [])],
+            degree_codes=[row.code for row in degree_rows],
+            primary_degree_code=(primary_degree.code if primary_degree is not None else None),
             status=ThesisStatus(thesis.status),
             registrar_reference=thesis.registrar_reference,
             registrar_confirmed_at=(
@@ -843,6 +850,8 @@ class TopicService:
             )
             degrees = repository.topic_degrees_for_topics(session, topic_ids)
             confidentiality = repository.confidentiality_for_topics(session, topic_ids)
+            coadvisors = repository.coadvisors_for_topics(session, topic_ids)
+            external_advisors = repository.external_advisors_for_topics(session, topic_ids)
             area_ids = [topic.main_area_id for topic in rows]
             area_ids.extend(
                 topic.secondary_area_id for topic in rows if topic.secondary_area_id is not None
@@ -858,6 +867,40 @@ class TopicService:
                 secondary_area = (
                     areas.get(topic.secondary_area_id)
                     if topic.secondary_area_id is not None
+                    else None
+                )
+                coadvisor = None
+                coadvisor_entry = coadvisors.get(topic.id)
+                if coadvisor_entry is not None:
+                    _, coadvisor_person = coadvisor_entry
+                    if isinstance(coadvisor_person, Teacher):
+                        coadvisor = TopicCoadvisorRead(
+                            teacher_id=coadvisor_person.id,
+                            external_person_id=None,
+                            display_name=coadvisor_person.person.display_name,
+                            short_name=coadvisor_person.person.short_name,
+                            organisation=None,
+                            email=coadvisor_person.person.email,
+                        )
+                    else:
+                        coadvisor = TopicCoadvisorRead(
+                            teacher_id=None,
+                            external_person_id=coadvisor_person.id,
+                            display_name=coadvisor_person.person.display_name,
+                            short_name=coadvisor_person.person.short_name,
+                            organisation=coadvisor_person.organisation,
+                            email=coadvisor_person.person.email,
+                        )
+                external = external_advisors.get(topic.id)
+                external_advisor = (
+                    TopicExternalAdvisorRead(
+                        external_person_id=external.id,
+                        display_name=external.person.display_name,
+                        short_name=external.person.short_name,
+                        organisation=external.organisation,
+                        email=external.person.email,
+                    )
+                    if external is not None
                     else None
                 )
                 items.append(
@@ -879,6 +922,8 @@ class TopicService:
                             _area_read(secondary_area) if secondary_area is not None else None
                         ),
                         degree_codes=[degree.code for degree in degrees.get(topic.id, [])],
+                        coadvisor=coadvisor,
+                        external_advisor=external_advisor,
                         confidentiality_status=(
                             ConfidentialityStatus(request.status) if request is not None else None
                         ),
@@ -993,12 +1038,18 @@ class TopicService:
                         raise _forbidden("You cannot read this topic.")
                 elif not elevated:
                     student = repository.student_for_person(session, actor.user.person_id)
-                    if (
-                        student is None
-                        or student.status != RecordStatus.ACTIVE.value
-                        or topic.status != ThesisTopicStatus.OPEN.value
-                        or student.degree_id not in repository.topic_degree_ids(session, topic.id)
-                    ):
+                    if student is None or student.status != RecordStatus.ACTIVE.value:
+                        raise _forbidden("You cannot read this topic.")
+                    catalogue_access = (
+                        topic.status == ThesisTopicStatus.OPEN.value
+                        and student.degree_id in repository.topic_degree_ids(session, topic.id)
+                    )
+                    request_access = theses_repository.student_has_request_for_topic(
+                        session,
+                        student_id=student.id,
+                        topic_id=topic.id,
+                    )
+                    if not catalogue_access and not request_access:
                         raise _forbidden("You cannot read this topic.")
             return self._read(session, topic)
 

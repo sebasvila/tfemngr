@@ -25,6 +25,14 @@ export async function listTopicRequests(
   );
 }
 
+export async function getTopic(topicId: string) {
+  return unwrap(
+    await api.GET("/api/v1/topics/{topic_id}", {
+      params: { path: { topic_id: topicId } },
+    }),
+  );
+}
+
 export async function getThesis(thesisId: string) {
   return unwrap(
     await api.GET("/api/v1/theses/{thesis_id}", {

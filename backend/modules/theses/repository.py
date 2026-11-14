@@ -445,6 +445,27 @@ def student_short_name(session: Session, student_id: str) -> str:
     return student.person.short_name if student is not None else student_id
 
 
+def student_has_request_for_topic(
+    session: Session,
+    *,
+    student_id: str,
+    topic_id: str,
+) -> bool:
+    """Return whether the student owns any request for the topic."""
+
+    return (
+        session.scalar(
+            select(TopicRequest.id)
+            .where(
+                TopicRequest.student_id == student_id,
+                TopicRequest.topic_id == topic_id,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def student_email(session: Session, student_id: str) -> str:
     student = session.get(Student, student_id)
     return student.person.email if student is not None else ""

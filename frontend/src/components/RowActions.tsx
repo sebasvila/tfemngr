@@ -58,11 +58,14 @@ export function RowActions({
   label,
   actions,
   notes = [],
+  trailing,
   inlineFrom = 1100,
 }: {
   label: string;
   actions: RowAction[];
   notes?: RowActionNote[];
+  /** A direct icon or link that stays outside the overflow menu. */
+  trailing?: ReactNode;
   /**
    * Viewport width at which three or more actions render inline. Pass one
    * number for every action count, or a map so wider action sets can wait for
@@ -106,6 +109,7 @@ export function RowActions({
           ))}
         </RowMenu>
       )}
+      {trailing}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { CountChip } from "../../components/CountChip";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowActions, type RowAction } from "../../components/RowActions";
 import { StatusBadge } from "../../components/StatusBadge";
+import { TopicDetailButton } from "../../components/TopicDetailButton";
 import { LocalizedError } from "../../errors";
 import {
   acceptTopicRequest,
@@ -17,7 +18,8 @@ import {
 } from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
-import { useTopicRequests } from "../../features/tfe/queries";
+import { useTopic, useTopicRequests } from "../../features/tfe/queries";
+import { AbstractDrawer } from "./topics/AbstractDrawer";
 import { ResourceTable } from "../foundation/shared";
 
 type TopicRequest = components["schemas"]["TopicRequestRead"];
@@ -154,6 +156,7 @@ export function RequestsPage() {
     kind: "reject" | "withdraw";
     request: TopicRequest;
   } | null>(null);
+  const [topicDetailId, setTopicDetailId] = useState<string | null>(null);
   const roles = session?.user.roles ?? [];
   const ownEmail = session?.user.email.toLowerCase();
   const isTeacher = session ? isTeacherRole(roles) : false;
@@ -168,6 +171,9 @@ export function RequestsPage() {
 
   const requestsQuery = useTopicRequests(isTeacher ? "TEACHER" : "STUDENT", {
     topicId: topicFilter ?? undefined,
+  });
+  const topicQuery = useTopic(topicDetailId ?? "", {
+    enabled: Boolean(topicDetailId),
   });
   const allRequests = requestsQuery.data?.items ?? [];
   // The catalogue hands over its confirmation; drop it so a reload does not repeat it.
@@ -383,6 +389,16 @@ export function RequestsPage() {
             })}
             actions={rowActions}
             inlineFrom={1000}
+            trailing={
+              !teacherView ? (
+                <TopicDetailButton
+                  label={t("tfe.topic.openDetails", {
+                    title: request.topic_title,
+                  })}
+                  onClick={() => setTopicDetailId(request.topic_id)}
+                />
+              ) : undefined
+            }
           />
         </td>
       </tr>
@@ -420,6 +436,12 @@ export function RequestsPage() {
         </div>
         {error ? <ProblemAlert error={error} message={t("tfe.requests.actionFailed")} /> : null}
         {requestsQuery.isError ? <ProblemAlert error={requestsQuery.error} /> : null}
+        {topicQuery.isError ? (
+          <ProblemAlert
+            error={topicQuery.error}
+            message={t("tfe.requests.topicLoadFailed")}
+          />
+        ) : null}
         {notice ? <p className="form-success" role="status">{notice}</p> : null}
         {requestsQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
         {!requestsQuery.isPending && requests.length === 0 ? (
@@ -487,6 +509,12 @@ export function RequestsPage() {
               () => setConfirming(null),
             );
           }}
+        />
+      ) : null}
+      {topicQuery.data ? (
+        <AbstractDrawer
+          topic={topicQuery.data}
+          onClose={() => setTopicDetailId(null)}
         />
       ) : null}
     </div>

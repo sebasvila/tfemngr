@@ -341,6 +341,9 @@ def test_teacher_overview_and_contact_emails(
         )
         assert published_item["owner_email"] == owner_email
         assert published_item["coadvisor"]["email"] == other_teacher_email
+        requested_detail = student_client.get(f"/api/v1/topics/{assigned.id}")
+        assert requested_detail.status_code == 200, requested_detail.text
+        assert requested_detail.json()["abstract"] == "Assigned abstract"
 
     owner_client = TestClient(admin.app)
     with owner_client:

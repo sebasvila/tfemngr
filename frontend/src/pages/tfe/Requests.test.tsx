@@ -67,6 +67,47 @@ describe("TFE request workflows", () => {
     expect(screen.getByRole("button", { name: "Withdraw request" })).toBeInTheDocument();
   });
 
+  it("opens a requested topic's full details from the request row", async () => {
+    installTfe(session, [
+      listRoute("/api/v1/topic-requests", [
+        makeTopicRequest({
+          status: "PENDING",
+          thesis_id: null,
+          topic_title: topic.title,
+          student_name: student.display_name,
+          student_email: student.email,
+        }),
+      ]),
+      route("GET", "/api/v1/topics/topic-1", () =>
+        jsonResponse({
+          ...topic,
+          abstract: "Full requested topic details.",
+          coadvisor: {
+            teacher_id: "teacher-2",
+            external_person_id: null,
+            display_name: "Co Teacher",
+            short_name: "C. Teacher",
+            organisation: null,
+            email: "co.teacher@example.com",
+          },
+        }),
+      ),
+    ]);
+    renderTfe("/requests");
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Open the offer details for Reliable systems",
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Reliable systems" });
+    expect(
+      within(dialog).getByText("Full requested topic details."),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/Co-advisor: Co Teacher/)).toBeInTheDocument();
+  });
+
   it("asks before withdrawing a request and does nothing on cancel", async () => {
     let withdrawn = 0;
     installTfe(session, [

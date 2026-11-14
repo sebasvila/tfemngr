@@ -8,6 +8,7 @@ import { CountChip } from "../../../components/CountChip";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { RowActions, type RowAction } from "../../../components/RowActions";
+import { TopicDetailButton } from "../../../components/TopicDetailButton";
 import { StatusBadge } from "../../../components/StatusBadge";
 import { Tabs } from "../../../components/Tabs";
 import { tabPanelProps } from "../../../components/tabIds";
@@ -287,18 +288,12 @@ export function TeacherTopics() {
                   return (
                     <tr key={topic.id}>
                       <td data-label={t("tfe.column.topic")}>
-                        <button
-                          className="abstract-preview cell-link"
-                          type="button"
-                          aria-label={t("tfe.abstract.openNamed", {
-                            title: topic.title,
-                          })}
-                          title={t("tfe.abstract.open")}
-                          onClick={() => setAbstractTopic(topic)}
-                        >
-                          {topic.title}
-                        </button>
-                        <TopicSupervisors topic={topic} compact />
+                        <strong title={topic.title}>{topic.title}</strong>
+                        <TopicSupervisors
+                          topic={topic}
+                          compact
+                          showOwner={false}
+                        />
                         {!isOwner ? (
                           <span className="cell-subtitle">
                             {t("tfe.teacher.readOnly")}
@@ -344,6 +339,14 @@ export function TeacherTopics() {
                           })}
                           actions={offerActions}
                           inlineFrom={1000}
+                          trailing={
+                            <TopicDetailButton
+                              label={t("tfe.topic.openDetails", {
+                                title: topic.title,
+                              })}
+                              onClick={() => setAbstractTopic(topic)}
+                            />
+                          }
                         />
                       </td>
                     </tr>
@@ -351,15 +354,9 @@ export function TeacherTopics() {
                 })}
               </ResourceTable>
             ) : null}
-            {offers.length > 0 ? (
-              <p className="panel-note-copy">
-                {t("tfe.topic.assignedHint")}
-              </p>
-            ) : null}
           </div>
         ) : (
           <div {...tabPanelProps("teacher-topics", "assigned")}>
-            <p className="panel-note-copy">{t("tfe.topic.assignedLede")}</p>
             {!topicsQuery.isPending && assignedTopics.length === 0 ? (
               <p className="empty-state">{t("tfe.topic.assignedEmpty")}</p>
             ) : null}
@@ -429,16 +426,14 @@ export function TeacherTopics() {
                     <tr key={topic.id}>
                       <td data-label={t("tfe.column.topic")}>
                         <strong>{topic.title}</strong>
-                        <span className="cell-subtitle">
-                          {topic.degrees
-                            .map((degree) => degree.code)
-                            .join(" · ")}
-                        </span>
                       </td>
                       <td data-label={t("tfe.topic.assignedStudent")}>
                         {thesis ? (
                           <span title={thesis.student_name}>
                             {thesis.student_short_name}
+                            {thesis.primary_degree_code ? (
+                              <> ({thesis.primary_degree_code})</>
+                            ) : null}
                           </span>
                         ) : (
                           <span className="muted">—</span>

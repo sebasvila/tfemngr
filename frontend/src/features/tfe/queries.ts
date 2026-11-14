@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   getMyThesis,
   getThesis,
+  getTopic,
   getTopicFormOptions,
   listAcademicYears,
   listConfidentialityRequests,
@@ -45,6 +46,17 @@ export function useThesis(
     queryKey: tfeKeys.thesis(thesisId),
     enabled: enabled && Boolean(thesisId),
     queryFn: () => getThesis(thesisId),
+  });
+}
+
+export function useTopic(
+  topicId: string,
+  { enabled = true }: Pick<QueryOptions, "enabled"> = {},
+) {
+  return useQuery({
+    queryKey: tfeKeys.topic(topicId),
+    enabled: enabled && Boolean(topicId),
+    queryFn: () => getTopic(topicId),
   });
 }
 

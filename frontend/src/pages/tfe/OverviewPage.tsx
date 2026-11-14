@@ -7,6 +7,7 @@ import { Drawer } from "../../components/Drawer";
 import { MarkdownText } from "../../components/MarkdownText";
 import { StatusText } from "../../components/StatusText";
 import { Tabs } from "../../components/Tabs";
+import { TopicDetailButton } from "../../components/TopicDetailButton";
 import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
 import { MODALITY_KEYS, statusKey } from "../../i18n/labels";
@@ -353,23 +354,12 @@ export function OverviewPage() {
                             />
                           </td>
                           <td className="overview-detail-cell">
-                            <button
-                              type="button"
-                              className="overview-detail-link"
-                              aria-haspopup="dialog"
-                              aria-label={t("tfe.overview.openOffer", {
-                                title: topic.title,
-                              })}
-                              title={t("tfe.overview.openOffer", {
+                            <TopicDetailButton
+                              label={t("tfe.overview.openOffer", {
                                 title: topic.title,
                               })}
                               onClick={() => setOfferTopic(topic)}
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                                <circle cx="12" cy="12" r="2.5" />
-                              </svg>
-                            </button>
+                            />
                           </td>
                         </tr>
                       ))}
@@ -511,6 +501,18 @@ export function OverviewPage() {
               <span className="cell-subtitle">
                 {t("tfe.overview.advisor")}: {offerTopic.owner_name}
               </span>
+              {offerTopic.coadvisor ? (
+                <span className="cell-subtitle">
+                  {t("tfe.supervisor.CO_ADVISOR")}:{" "}
+                  {offerTopic.coadvisor.display_name}
+                </span>
+              ) : null}
+              {offerTopic.external_advisor ? (
+                <span className="cell-subtitle">
+                  {t("tfe.supervisor.EXTERNAL_ADVISOR")}:{" "}
+                  {offerTopic.external_advisor.display_name}
+                </span>
+              ) : null}
               <span className="cell-subtitle">
                 {t(MODALITY_KEYS[offerTopic.modality])} ·{" "}
                 {offerTopic.degree_codes.join(" · ")}

@@ -6490,6 +6490,16 @@
             "title": "Abstract",
             "type": "string"
           },
+          "coadvisor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicCoadvisorRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "confidentiality_status": {
             "anyOf": [
               {
@@ -6517,6 +6527,16 @@
               }
             ],
             "title": "Embargo Months"
+          },
+          "external_advisor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicExternalAdvisorRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "title": "Id",
@@ -6561,6 +6581,8 @@
           "main_area",
           "secondary_area",
           "degree_codes",
+          "coadvisor",
+          "external_advisor",
           "confidentiality_status",
           "embargo_months"
         ],
@@ -6893,6 +6915,17 @@
             "title": "Id",
             "type": "string"
           },
+          "primary_degree_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Degree Code"
+          },
           "registrar_confirmed_at": {
             "anyOf": [
               {
@@ -6955,6 +6988,7 @@
           "student_name",
           "student_short_name",
           "degree_codes",
+          "primary_degree_code",
           "status",
           "registrar_reference",
           "registrar_confirmed_at"

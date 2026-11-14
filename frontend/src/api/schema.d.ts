@@ -3725,11 +3725,13 @@ export interface components {
         TopicOverviewRead: {
             /** Abstract */
             abstract: string;
+            coadvisor: components["schemas"]["TopicCoadvisorRead"] | null;
             confidentiality_status: components["schemas"]["ConfidentialityStatus"] | null;
             /** Degree Codes */
             degree_codes: string[];
             /** Embargo Months */
             embargo_months: number | null;
+            external_advisor: components["schemas"]["TopicExternalAdvisorRead"] | null;
             /** Id */
             id: string;
             main_area: components["schemas"]["TopicAreaRead"];
@@ -3859,6 +3861,8 @@ export interface components {
             degree_codes: string[];
             /** Id */
             id: string;
+            /** Primary Degree Code */
+            primary_degree_code: string | null;
             /** Registrar Confirmed At */
             registrar_confirmed_at: string | null;
             /** Registrar Reference */

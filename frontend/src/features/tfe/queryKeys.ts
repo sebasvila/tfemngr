@@ -33,6 +33,7 @@ export const tfeKeys = {
     [...tfeRoot, "theses", scope, limit, offset] as const,
   topics: (limit = 100, offset = 0) =>
     [...tfeRoot, "topics", limit, offset] as const,
+  topic: (topicId: string) => [...tfeRoot, "topic", topicId] as const,
   studentTopics: (limit = 100, offset = 0) =>
     [...tfeRoot, "student-topics", limit, offset] as const,
   topicFormOptions: [...tfeRoot, "topic-form-options"] as const,

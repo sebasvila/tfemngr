@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This Phase 2 planning brief is new; it has no previous revision. It is a planning input, not an approved plan.
+<mark class="revision">Revision 2026-11-14: defined eligibility and separated candidate eligibility, the Registrar's Office decision, and enrolment.</mark>
 
 </div>
 
@@ -19,8 +19,9 @@
 Phase 1 ends when a thesis is `INSCRIBED`. Phase 2 must carry that thesis
 through term enrolment, committee appointment, and defence scheduling:
 
-1. the application proposes eligibility from its own data;
-2. a clerk exports eligibility and imports the Registrar's Office decisions;
+1. the application proposes <mark class="revision">candidate eligibility</mark> from its own data;
+2. a clerk exports <mark class="revision">the candidate list</mark> and imports the
+   Registrar's Office <mark class="revision">eligibility decisions</mark>;
 3. confirmed enrolments create thesis attempts for a term and call;
 4. a committee run appoints a valid three-teacher committee, or reports why it
    cannot;
@@ -29,6 +30,49 @@ through term enrolment, committee appointment, and defence scheduling:
 6. every transition is authorized, audited, and notified.
 
 The phase does not record the defence act, attendance, evaluations, or results.
+
+<div class="revision">
+
+### 1.1 Definition — eligibility
+
+In this brief, **eligibility** is the Registrar's Office decision that a
+specific student may enrol a specific inscribed thesis in a specific term. It is
+an external academic decision; the application records it but does not grant
+it.
+
+| Concept | Owner | Meaning |
+|---|---|---|
+| **Candidate eligibility** | Application | A proposal that a thesis belongs on the term's eligibility export. It is computed from local facts and is not permission to enrol. |
+| **Eligibility** | Registrar's Office | The official eligible/not-eligible result for a student, thesis, and term, with a reason and external reference. It is recorded as an inbound registrar event. |
+| **Enrolment** | Registrar's Office | The confirmed registration of the student for a term and call. It creates or activates the `ThesisAttempt`; eligibility alone never does. |
+
+**Proposed candidate predicate.** A thesis is a candidate for a term when:
+
+- its status is `INSCRIBED`;
+- its primary degree is active; for a DDST this implies both base degrees are
+  active under the Phase 1 degree-disable cascade;
+- its effective inscription date is at or before the term's
+  `inscription_deadline` (the inclusive boundary is the proposed default;
+  confirm in D2);
+- the student profile is `ACTIVE`;
+- if D1 adopts an academic state, that state permits enrolment;
+- no non-cancelled attempt or confirmed enrolment exists for the same thesis
+  and term.
+
+Candidate eligibility is a proposal and can change while the term is open. The
+Registrar's Office result is authoritative. A negative result prevents the
+application from proposing that student for enrolment until a later result
+changes it. A confirmed enrolment is the authoritative registration fact and
+creates the attempt; it is not inferred from candidate eligibility.
+
+Additional-call eligibility is a separate result for the additional call. It
+uses the same definition plus the call-specific rules selected in D12; Phase 2
+does not infer submission-based additional-call eligibility before the
+submission phase exists.
+
+Cross-term and cancelled-attempt rules are settled by D3.
+
+</div>
 
 ## 2. Phase 1 close-out basis
 
@@ -80,7 +124,7 @@ the Phase 2 acceptance record is written.
 ### 4.1 In scope
 
 - Student academic state and eligibility gates, if decision D1 is accepted.
-- Term eligibility computation, registrar export task, and inbound eligibility
+- <mark class="revision">Term candidate-eligibility computation</mark>, registrar export task, and inbound eligibility
   results.
 - Enrolment confirmation through the registrar console or CSV, creating
   attempts and enrolment records idempotently.
@@ -153,10 +197,13 @@ and eligibility tests.
 
 ### D2. Eligibility source of truth
 
-- **Recommended:** the application computes candidate eligibility from
-  inscribed thesis, active degree, and the term's inscription deadline; the
-  Registrar's Office remains the official decision through an inbound
-  eligibility result.
+<mark class="revision">The definition in §1.1 applies: eligibility is the
+Registrar's Office decision; the application only proposes candidate
+eligibility.</mark>
+
+- **Recommended:** the application computes candidate eligibility <mark class="revision">with the
+  predicate in §1.1</mark>; the Registrar's Office remains the official decision
+  through an inbound eligibility result.
 - Alternative: import the eligibility list without computing candidates.
 
 Decision affects: task payloads, CSV columns, and whether the application stores
@@ -296,7 +343,7 @@ history must remain explainable even after a replacement or re-run.
 | Entity | Purpose | Key constraints to settle |
 |---|---|---|
 | `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
-| `EligibilityDecision` | Per-student/term eligibility result | Source, reason, external reference, whether computed only or stored |
+| `EligibilityDecision` | <mark class="revision">Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal</mark> | Source, reason, external reference, whether computed only or stored |
 | `ThesisAttempt` | One enrolment and defence cycle | Thesis, term, call, kind, status, cancellation reason, unique active attempt rule |
 | `ThesisEnrolment` | Local mirror of registrar enrolment | Attempt, student, term, call, external reference, confirmation timestamp, dedupe |
 | `CommitteePolicyVersion` | Versioned committee rules and weights | Level, academic year, rule payload, author, immutable after use |
@@ -322,14 +369,14 @@ measured.
 ### 9.1 Eligibility and enrolment
 
 1. After the enrolment window opens, a clerk or authorized administrator starts
-   an eligibility run for a term.
-2. The application selects inscribed theses with an active degree and an
-   inscription date before the term deadline.
+   a <mark class="revision">candidate-eligibility</mark> run for a term.
+2. <mark class="revision">The application selects inscribed theses that satisfy the candidate
+   predicate in §1.1.</mark>
 3. A bulk registrar task is created with one item per candidate; the clerk
    exports the template CSV and performs the check in the Registrar's Office.
 4. The clerk uploads the result. A dry run validates columns, IDs, duplicates,
    term/degree membership, and values.
-5. Apply records eligibility results per row. Invalid rows stay visible with
+5. Apply records <mark class="revision">official eligibility</mark> results per row. Invalid rows stay visible with
    reasons; the batch does not silently drop them.
 6. The registrar confirms enrolments. The clerk applies the enrolment CSV or
    records confirmations individually.
@@ -453,7 +500,7 @@ must commit atomically or record per-item outcomes explicitly.
 
 - An enrolled attempt belongs to one thesis, one term, and one call.
 - A student cannot have two active attempts for the same thesis and term.
-- Eligibility is not silently treated as enrolment.
+- <mark class="revision">Candidate eligibility is not official eligibility; official eligibility is not enrolment.</mark>
 - Confirmed enrolments are idempotent by external reference/dedupe key.
 - A committee has exactly three distinct eligible teachers and no supervisor.
 - Hard committee rules are never relaxed without a reasoned audited waiver.
@@ -490,7 +537,7 @@ Test focus:
 
 Phase 2 is complete when:
 
-- inscribed theses can be proposed, exported, and confirmed as eligible and
+- inscribed theses can be <mark class="revision">proposed as candidates</mark>, exported, and confirmed as eligible and
   enrolled;
 - confirmed enrolments create attempts with idempotent registrar evidence;
 - every enrolled attempt can receive a valid committee or an explicit

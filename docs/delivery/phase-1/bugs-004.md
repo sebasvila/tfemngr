@@ -2,12 +2,12 @@
 
 - **Phase:** 1
 - **Type:** Bug report
-- **Status:** Open
+- **Status:** Implemented
 - **Opened:** 2026-11-14
 - **Reported by:** sebas
 - **Related:** plan.md
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-11-14
+- **Verification:** `make check`; `make visual`
 
 ## Original report
 
@@ -102,11 +102,16 @@ cannot produce a valid short name. This resolves the compound-surname case:
 - confirm that duplicate short names are acceptable because the full name
   remains in the tooltip and detail views.
 
-**Recommended approach.** Add a computed `short_name` to the table read models,
-derived from `Person.first_name` and `Person.last_name`; keep the existing
-full-name fields for search, sorting, tooltips, and detail views. Do not add a
-stored column or a user-editable field. A frontend-only split of
-`display_name` is not acceptable because it loses the surname boundary.
+**Implemented defaults.** The shared projection uses the full `last_name` and
+splits only `first_name`. The lowercase particles skipped are:
+`da`, `das`, `de`, `del`, `dels`, `den`, `der`, `di`, `dos`, `du`, `el`,
+`els`, `i`, `la`, `las`, `los`, `van`, `von`, and `y`. Matching is
+case-sensitive; capitalized words are treated as names. Hyphenated given names
+stay one token, existing punctuation is ignored when taking the first letter,
+accents are preserved, and mononyms or unparseable names fall back to the full
+display name. A computed `short_name` is present in the table read models; the
+full-name fields remain for search, sorting, tooltips, and detail views. No
+stored column or user-editable field was added.
 
 ### 2. Knowledge areas in full entity views
 
@@ -155,15 +160,17 @@ sufficient there.
 
 | # | Commit | Result |
 |---|---|---|
-| 1 | — | Pending edge-case decisions and short-name projection |
-| 2 | — | Pending read-model and view changes |
+| 1 | `79256f1` | Added the computed short-name projection and used it in compact tables; full names remain in detail views and tooltips |
+| 2 | `79256f1` | Added primary/secondary areas to topic, offer, thesis, and account read models and rendered them in full entity views |
 
-**Verification:** Not run; the report is open.
+**Verification:** `make check` passed with 168 backend tests, 1 skipped
+PostgreSQL test, and 237 frontend tests. `make visual` passed 18 checks with 2
+project-specific skips.
 
 ## Follow-ups
 
-- Confirm the connector-word set, hyphenated given names, abbreviated initials,
-  and mononym/organisation fallbacks.
-- Confirm whether “tables” includes Home cards or only table rows.
-- Confirm whether `/account` should show areas only for an active Teacher
-  profile, or also the student’s degree/area context.
+- Home cards still use full names because they are not tables; confirm whether
+  they should follow the compact rule later.
+- Duplicate short names are accepted because the full name remains available
+  in the tooltip and detail views.
+- `/account` shows teacher knowledge areas only for an active Teacher profile.

@@ -174,6 +174,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - <mark class="revision">The dual-role teacher/student switcher is a real tablist: each tab names the shared panel with `aria-controls`, only the active tab is in the tab order, Left/Right wrap, Home/End jump, and the selected tab uses a quiet surface rather than the page-primary fill.</mark>
 - Do not add a hero, kicker, and description above every operational page. Start with the work: filters, tabs, table, form, or empty state.
 - Use a compact context line only when it changes the user's decision; omit descriptions that merely restate the page title.
+- <mark class="revision">Do not add an introductory lede above every table. Add one only when it states a scope, permission, filter, or workflow consequence that is not obvious from the table itself. Keep it to one line; otherwise omit it and let the table, filters, and empty state carry the context.</mark>
 - Primary actions belong near the object they affect; on mobile they follow the data rather than preceding it.
 - Avoid repeating the same title in a header and a card.
 

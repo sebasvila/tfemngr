@@ -33,8 +33,8 @@
     - Expected: Open topics table (and tab) simpler:
 	  - Owner isn't printed in first column. Only coadvisor/external
         director if any.
-	  - Title has no link associated, instead row ends with an icon
-        that opens the full topic rigth drawer.
+	  - Title has no link associated, instead row ends with an always
+        visible icon that opens the full topic rigth drawer.
 	- Actual: owner is always shown and 'open full topic' is linked to
       title.
 
@@ -173,10 +173,11 @@ Remove the paragraph and its translation key.
 **Confirmed.** The assigned tab renders `tfe.topic.assignedLede` before the
 table. Remove it.
 
-The table head also needs a clear separator after the text is removed. Add a
-top rule to the assigned table header (or a small table-specific `thead` rule)
-and verify that the body rows no longer visually blend into the header. Do not
-change every data table without checking the other list screens.
+**Decision.** Do not add a new table border yet. The tab row already carries a
+bottom rule; with the lede removed, that rule sits directly above the table
+header, and the first body row already supplies the line below the header. If
+the visual check still looks ambiguous, add a page-specific top rule to the
+assigned table only; do not change the global `.data-table` header rule.
 
 ## Implementation order
 
@@ -202,6 +203,10 @@ change every data table without checking the other list screens.
 
 ## Follow-ups
 
-- Confirm the trailing-icon column position for teacher offers.
-- Confirm whether the assigned table header should gain a global data-table rule or a page-specific rule.
-- Reuse the existing full topic drawer rather than duplicating request-topic fields.
+- **Decided:** place the teacher-offers detail icon at the end of the existing
+  actions cell, after the action group.
+- **Decided:** remove the assigned-tab lede and rely on the existing tab-row
+  rule. Add a page-specific header rule only if the visual check requires it.
+- **Decided:** reuse `TopicRead` and `AbstractDrawer` for the request-topic
+  drawer; extend student topic-read authorization for the student's own
+  requests.

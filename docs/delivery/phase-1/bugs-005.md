@@ -204,6 +204,43 @@ assigned table only; do not change the global `.data-table` header rule.
 PostgreSQL test, and 239 frontend tests. `make visual` passed 19 checks with 3
 project-specific skips.
 
+## Follow-up — long overview titles still overlap (2026-11-14)
+
+**Report.**
+
+> long titles in /overview tables continue having problems. Review the last
+> modification applied.
+
+**Confirmed.** The first fix set `table-layout: fixed` and added percentage
+widths to the body cells, but the first row is the header row, and the `<th>`
+cells did not carry those width classes. The browser therefore divided the
+columns evenly instead of applying the intended percentages. The title span
+also kept `max-width: 30rem`: it rendered 480 px wide inside a 216 px cell at
+1440 px and inside a 164 px cell at 1184 px, painting over the next columns.
+The previous visual check compared only the table and wrapper widths, which
+matched while the title overflowed inside the table.
+
+**Fix.**
+
+- Apply the width classes to the header cells as well as the body cells, so
+  `table-layout: fixed` uses the intended column widths.
+- Truncate titles and owner names at 100% of their cell instead of a fixed rem
+  cap.
+- Clip non-detail body cells and let status/confidentiality text wrap inside
+  their column.
+- Rebalance the thesis columns; drop modality below 1200 px and the remaining
+  lower-priority columns below 980 px so the overview keeps readable columns
+  at every width.
+- Extend the 1184 px visual check to both overview tables and assert that the
+  title rectangle stays inside its cell and does not cross the next visible
+  column.
+
+**Applied:** `c12e237`.
+
+**Verification:** `make check` passed with 168 backend tests, 1 skipped
+PostgreSQL test, and 239 frontend tests. `make visual` passed 19 checks with 3
+project-specific skips.
+
 ## Follow-ups
 
 - No open follow-ups. The icon placement, assigned-header treatment and

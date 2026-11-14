@@ -6,6 +6,12 @@
 
 <div class="revision-legend">
 
+<mark class="revision">Revision 2026-11-14: Phase 1 is recorded as technically complete and considered finished for planning. The Phase 2 planning brief and phase index are added.</mark>
+
+</div>
+
+<div class="revision-legend">
+
 <mark class="revision">Revision:</mark> added the current authorization-model guide, the forced MFA setup flow design record, the single-superuser break-glass recovery runbook, the profile role-cleanup policy in migration `0014_discard_disabled_profile_roles`, the Phase 1 topics-and-theses plan, and the academic-terminology glossary.
 
 </div>
@@ -19,7 +25,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-11-05</mark>
+**Last organized:** <mark class="revision">2026-11-14</mark>
 
 ## 1. Start here
 
@@ -49,6 +55,8 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - [Phase 1 plan amendments and iterations](delivery/phase-1/README.md)
 - [Phase 1 plan amendment 001 — identity model](delivery/phase-1/plan-amend-001-identity.md)
 - [Phase 1 plan amendment 002 — four-profile user model](delivery/phase-1/plan-amend-002-user-model.md)
+- <mark class="revision">[Phase 2 phase index](delivery/phase-2/README.md)</mark>
+- <mark class="revision">[Phase 2 planning brief](delivery/phase-2/planning-brief.md)</mark>
 - [Pending delivery proposals](delivery/pending/README.md)
 - [Delivery record templates](delivery/templates/README.md)
 

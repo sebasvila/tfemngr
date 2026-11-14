@@ -1,0 +1,532 @@
+<div class="revision-legend">
+
+<mark class="revision">New document.</mark> This Phase 2 planning brief is new; it has no previous revision. It is a planning input, not an approved plan.
+
+</div>
+
+# Phase 2 planning brief — Enrolment, committees, and scheduling
+
+- **Phase:** 2
+- **Type:** Planning brief
+- **Status:** Draft for review
+- **Opened:** 2026-11-14
+- **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`
+- **Plan:** Not written yet; this brief precedes `plan.md`
+- **Related:** [Architecture §16](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, §10.1; [application requirements](../../product/source/application.orig.md)
+
+## 1. Outcome
+
+Phase 1 ends when a thesis is `INSCRIBED`. Phase 2 must carry that thesis
+through term enrolment, committee appointment, and defence scheduling:
+
+1. the application proposes eligibility from its own data;
+2. a clerk exports eligibility and imports the Registrar's Office decisions;
+3. confirmed enrolments create thesis attempts for a term and call;
+4. a committee run appoints a valid three-teacher committee, or reports why it
+   cannot;
+5. a scheduling run appoints a date, time, room, and slot for each defence, or
+   reports why it cannot;
+6. every transition is authorized, audited, and notified.
+
+The phase does not record the defence act, attendance, evaluations, or results.
+
+## 2. Phase 1 close-out basis
+
+Phase 1 is treated as finished for planning purposes:
+
+- The last local gate passed with **168 backend tests**, one skipped PostgreSQL
+  test, **239 frontend tests**, and **19 visual checks** with three
+  project-specific skips.
+- The [Phase 1 acceptance record](../phase-1/acceptance.md) records complete
+  technical evidence; formal owner and reviewer signatures remain historical
+  governance items.
+- [bugs-003](../phase-1/bugs-003.md) item 1 is still awaiting reproduction.
+- The working notes in `docs/product/source/TOTHINK.md` contain untriaged UI
+  observations from human testing.
+- The [confidentiality-reasons amendment](../pending/amend-confidentiality-reasons.md)
+  remains proposed and unapplied.
+
+These carry-overs do not block Phase 2 planning, but they must be triaged before
+the Phase 2 acceptance record is written.
+
+## 3. Current baseline and gaps
+
+### 3.1 What already exists
+
+| Area | Existing capability | Phase 2 gap |
+|---|---|---|
+| Academic reference | `AcademicYear`, `Term` with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | Rooms, defence slots, blackouts, policy versions, and scheduling runs |
+| People | Student and teacher profiles; teacher full-time flag, areas, and degrees taught; student registrar ID | Student academic state, teacher service counters, and bulk onboarding |
+| Thesis | Inscribed thesis, supervisors, degree snapshots, confidentiality status | Attempts, enrolment mirrors, and eligibility decisions |
+| Registrar | Durable inscription task/event console with idempotency and audit | Generic task items, eligibility/enrolment tasks, inbound batch events, CSV import |
+| Authorization | Code-defined permissions and object-level checks | New permission families and role split for committee and scheduling operations |
+| Audit/outbox | Transactional audit and notification outbox | New events and bilingual templates |
+| Frontend | Shared drawers, tabs, tables, feedback primitives, and visual checks | Registrar bus expansion, committee/scheduling dashboards, room/slot administration |
+| Dependencies | No solver dependency | OR-Tools CP-SAT or an approved equivalent for scheduling |
+
+### 3.2 What does not exist
+
+- No `ThesisAttempt`, `ThesisEnrolment`, `Committee`, `Room`, `DefenceSlot`, or
+  `DefenceAppointment` table.
+- No CSV import/template infrastructure.
+- No bulk registrar task header/items.
+- No student academic state; only the `ACTIVE`/`DISABLED` profile status exists.
+- No fairness or service-history projection for teachers.
+- No solver, scheduling worker job, or scheduling diagnostics.
+- No committee or scheduling permissions in the authorization catalogue.
+
+## 4. Proposed scope
+
+### 4.1 In scope
+
+- Student academic state and eligibility gates, if decision D1 is accepted.
+- Term eligibility computation, registrar export task, and inbound eligibility
+  results.
+- Enrolment confirmation through the registrar console or CSV, creating
+  attempts and enrolment records idempotently.
+- Versioned CSV templates, dry-run validation, apply, per-row outcomes, and
+  audit for eligibility, enrolment, and student/teacher onboarding.
+- Committee policy versions, candidate generation, batch runs, rule traces,
+  fairness counters, and infeasibility diagnostics.
+- Committee issue reporting, online replacement, privileged approval, and
+  history preservation.
+- Room, slot, and blackout reference data.
+- Scheduling policy, CP-SAT batch runs, provisional and firm appointments,
+  manual intervention, and diagnostics.
+- Ordinary and additional call handling, including committee reuse where
+  eligible.
+- Role-specific UI for clerks, vice-deans, coordinators, teachers, and
+  students.
+- Notifications, authorization matrix, migrations, tests, OpenAPI/client,
+  architecture and guide updates.
+
+### 4.2 Out of scope
+
+- Manuscripts, submission versions, checks, and approver approval.
+- Defence acts, attendance, incidence minutes, evaluations, results, honors,
+  public directory, retention, and grade transfer.
+- Direct registrar API integration and automated eligibility decisions.
+- Corporate OIDC, object storage, and the PostgreSQL replacement path.
+- Appeals and general incidences beyond committee issues and replacement.
+- Any change to Phase 1 confidentiality reasons except the separate pending
+  proposal.
+
+## 5. Proposed work packages
+
+| Package | Deliverable | Depends on |
+|---|---|---|
+| P2.0 Policy record | Settle D1–D14, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.1 Academic state and reference data | Student academic state (if approved), rooms, slots, blackouts, committee/scheduling policy versions, and administration UI/API | P2.0 |
+| P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
+| P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, attempts, confirmed enrolments, ordinary/additional call handling | P2.1, P2.2 |
+| P2.4 Committee engine | Candidate generation, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
+| P2.5 Committee issues and replacement | Teacher issue filing, privileged review, online revalidation, supersession, notifications, and history | P2.4 |
+| P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional/firm appointments, manual moves, diagnostics, and worker execution | P2.4, P2.1 |
+| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, student and teacher views, bilingual copy | P2.2–P2.6 |
+| P2.8 Quality and documentation | Migration from `0020`, invariant and authorization tests, E2E single/DDST flows, load checks, OpenAPI/client, architecture and guides | P2.1–P2.7 |
+
+P2.1 and P2.2 can run in parallel after P2.0. Committee work must precede
+scheduling because a defence appointment requires a committee. UI work can
+start once the first API contract is stable, but each screen should ship with
+its API, tests, and copy in the same increment.
+
+## 6. Decisions needed before plan approval
+
+These decisions change the domain model or policy. They must be settled in
+`plan.md` before implementation.
+
+### D1. Student academic state
+
+Should Phase 2 implement the [student academic state proposal](../../product/student-academic-state-proposal.md)?
+
+- **Option A (recommended):** add a small exclusive academic state on top of
+  `RecordStatus`, with explicit transitions and capabilities used to gate
+  requesting, assignment, acceptance, and enrolment. Keep inscription gated by
+  the Registrar's Office.
+- **Option B:** gate only enrolment and leave the earlier Phase 1 actions
+  unchanged.
+- **Option C:** defer the academic state and rely only on registrar eligibility
+  results.
+
+Decision affects: student model, authorization, UI copy, error messages, audit,
+and eligibility tests.
+
+### D2. Eligibility source of truth
+
+- **Recommended:** the application computes candidate eligibility from
+  inscribed thesis, active degree, and the term's inscription deadline; the
+  Registrar's Office remains the official decision through an inbound
+  eligibility result.
+- Alternative: import the eligibility list without computing candidates.
+
+Decision affects: task payloads, CSV columns, and whether the application stores
+an eligibility decision per student/term.
+
+### D3. Attempt and enrolment shape
+
+- **Recommended:** one `ThesisAttempt` per thesis, term, and call; an
+  `ThesisEnrolment` mirror is attached to the attempt; the ordinary and
+  additional calls are separate attempts; an additional attempt reuses the
+  ordinary committee where eligible.
+- Alternative: one attempt spanning both calls.
+
+Decision affects: statuses, uniqueness constraints, scheduling, and failure
+handling.
+
+### D4. Registrar bus and CSV contract
+
+- **Recommended:** keep one `RegistrarTask` header with typed `RegistrarTaskItem`
+  rows for bulk work; store parsed CSV batch/row outcomes and the file checksum,
+  not the raw personal-data file unless retention rules require it.
+- Alternative: one task per student (rejected because 320 students would create
+  320 console entries) or separate tables per exchange type.
+- Required sub-decisions: CSV column sets and template versions, dry-run/apply
+  semantics, all-or-nothing versus partial apply, and the retention period for
+  import evidence.
+
+### D5. People onboarding in Phase 2
+
+The architecture lists CSV onboarding as Phase 2. Confirm whether Phase 2
+includes student and teacher onboarding imports, or whether Phase 2 only
+imports eligibility and enrolment and leaves onboarding to a later maintenance
+item. **Recommended:** include it, because eligibility and enrolment imports
+need reliable student identity data.
+
+### D6. Committee policy
+
+Settle the exact policy for:
+
+- the area rules for president, first vocal, and second vocal, including the
+  undergraduate/master difference;
+- the full-time-professor rule and its snapshot;
+- the teacher-degree rule for president and first vocal;
+- committee size and the no-supervisor rule;
+- the fairness window, role balance, and tie-breaking;
+- who owns and versions the policy, and whether a term may use more than one
+  version.
+
+The architecture contains the proposed rules; the plan must select one
+interpretation and test it. The current text has an apparent first-vocal naming
+typo and a deliberate master/undergraduate difference in the second-vocal area
+rule.
+
+### D7. Committee solver
+
+- **Recommended:** deterministic backtracking with most-constrained-first
+  ordering and explicit repair for Phase 2, behind a `CommitteePlanner` port.
+  Keep OR-Tools as the escalation path if the batch exceeds the measured
+  ceiling.
+- Alternative: use CP-SAT for committees as well as scheduling.
+
+Decision affects: dependency size, determinism, diagnostics, and load tests.
+
+### D8. Committee replacement approval
+
+Who approves a replacement: the vice-dean, a designated chair, or a clerk
+administrator with privileged permission? **Recommended:** vice-dean or an
+explicitly designated chair, with a mandatory reason, online revalidation, and
+a supersession record. A teacher may file an issue but cannot approve its
+replacement.
+
+### D9. Scheduling resources and policy
+
+Settle:
+
+- who creates and disables rooms, slots, and blackouts;
+- whether slots belong to a call or a term;
+- the maximum consecutive defence acts `K`, availability windows, and whether
+  they are global or per call;
+- whether appointments are provisional until a clerk confirms the run;
+- who may move an appointment manually and what reason is required.
+
+### D10. Scheduling solver
+
+- **Recommended:** add OR-Tools CP-SAT as a worker-only dependency, with a
+  fixed seed, time limit, persisted model parameters, and diagnostics. The
+  persisted plan is authoritative; no partial commit is allowed.
+- Required answers: acceptable image-size increase, fallback behavior when the
+  solver is unavailable, and the maximum acceptable run time for the
+  320-thesis annual ceiling.
+
+### D11. Defence act boundary
+
+Confirm that Phase 2 stops at a firm `DefenceAppointment` and does **not**
+create `DefenceAct`, attendance, evaluations, or result tables. **Recommended:**
+stop at appointment; Phase 4 owns the act.
+
+### D12. Additional call and failure handling
+
+Confirm that a failed ordinary submission or a missed call creates a new
+attempt, cancels the ordinary appointment, reuses the committee where eligible,
+and requires a new enrolment. Confirm what happens to an attempt when a student
+suspends, a degree is disabled, or a thesis is cancelled after inscription.
+
+### D13. Phase 1 carry-over triage
+
+Decide whether the open Phase 1 items are fixed before P2.1 or handled as a
+small maintenance track during Phase 2:
+
+- bugs-003 item 1 (`/admin/people` medium-width failure) needs the real payload
+  and console;
+- the untriaged UI notes in `TOTHINK.md` need bug/amendment classification;
+- the confidentiality-reasons proposal remains pending and is not required for
+  Phase 2 unless the plan reopens confidentiality configuration.
+
+**Recommended:** triage before P2.1, fix the reproducible items, and record the
+rest as deferred with a clear owner.
+
+### D14. Data retention and history
+
+Settle retention for CSV imports, committee/scheduling runs, diagnostics,
+teacher service history, and appointment changes. Committee and scheduling
+history must remain explainable even after a replacement or re-run.
+
+## 7. Phase 1 carry-over
+
+| Item | State | Proposed handling |
+|---|---|---|
+| [bugs-003](../phase-1/bugs-003.md) item 1 | Open; needs reproduction | Carry into Phase 2 triage; fix when the real payload/console is available |
+| `TOTHINK.md` human-testing notes | Untriaged working notes | Classify as bugs or amendments before Phase 2 acceptance |
+| [Confidentiality reasons](../pending/amend-confidentiality-reasons.md) | Proposed; unapplied | Keep pending; not a Phase 2 dependency |
+| Phase 1 owner/reviewer signatures | Pending governance | Keep historical; do not block Phase 2 planning |
+| Phase 1 acceptance evidence | Technical complete | Reconfirm the final gate counts when Phase 2 planning is approved |
+
+## 8. Candidate data model
+
+| Entity | Purpose | Key constraints to settle |
+|---|---|---|
+| `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
+| `EligibilityDecision` | Per-student/term eligibility result | Source, reason, external reference, whether computed only or stored |
+| `ThesisAttempt` | One enrolment and defence cycle | Thesis, term, call, kind, status, cancellation reason, unique active attempt rule |
+| `ThesisEnrolment` | Local mirror of registrar enrolment | Attempt, student, term, call, external reference, confirmation timestamp, dedupe |
+| `CommitteePolicyVersion` | Versioned committee rules and weights | Level, academic year, rule payload, author, immutable after use |
+| `CommitteeRun` | Batch appointment process | Term, policy, parameters, status, diagnostics, run actor |
+| `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, policy snapshot |
+| `CommitteeMember` | One role in a committee | Teacher, role, area/degree/full-time snapshots, rule trace |
+| `CommitteeIssue` | Teacher-reported incompatibility | Committee/member, teacher, reason, status, resolution link |
+| `CommitteeReplacement` | Replacement history | Old/new committee, reason, approver, revalidation evidence |
+| `Room` | Defence venue | Code, name, capacity, status |
+| `RoomBlackout` | Room unavailability | Room, call or time range, reason |
+| `DefenceSlot` | Bookable defence time range | Call, starts/ends, capacity or concurrency rule |
+| `SchedulingRun` | Batch appointment optimisation | Call, solver/version, parameters, seed, time limit, status, objective, diagnostics |
+| `DefenceAppointment` | Date/time/room/slot for a defence | Attempt, committee, run, state, conflict diagnostics, manual-change reason |
+| `RegistrarTaskItem` | One row of a bulk task | Task, item type, payload, status, external reference, error |
+| `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
+
+`TeacherServiceCounter` should start as a derived projection from committees and
+appointments; do not create a mutable counter until the fairness query is
+measured.
+
+## 9. Workflows
+
+### 9.1 Eligibility and enrolment
+
+1. After the enrolment window opens, a clerk or authorized administrator starts
+   an eligibility run for a term.
+2. The application selects inscribed theses with an active degree and an
+   inscription date before the term deadline.
+3. A bulk registrar task is created with one item per candidate; the clerk
+   exports the template CSV and performs the check in the Registrar's Office.
+4. The clerk uploads the result. A dry run validates columns, IDs, duplicates,
+   term/degree membership, and values.
+5. Apply records eligibility results per row. Invalid rows stay visible with
+   reasons; the batch does not silently drop them.
+6. The registrar confirms enrolments. The clerk applies the enrolment CSV or
+   records confirmations individually.
+7. Each confirmed enrolment creates or activates a `ThesisAttempt` and a
+   `ThesisEnrolment`, idempotently. The attempt enters the committee-ready
+   state.
+
+### 9.2 Committee appointment
+
+1. After the enrolment period closes, a clerk starts a committee run for the
+   term.
+2. The engine loads attempts without an active committee, the thesis snapshot,
+   teachers, policy, and service history.
+3. Hard constraints filter candidates; the solver optimizes fairness and role
+   balance.
+4. Each committee stores the policy version, member snapshots, and a
+   human-readable rule trace.
+5. A thesis with no valid committee produces a clerk task with blocking
+   constraints. Hard rules are never relaxed silently; a waiver is privileged,
+   reasoned, and audited.
+6. Late and additional enrolments trigger incremental runs with the same rules.
+7. All members and the student are notified.
+
+### 9.3 Committee issue and replacement
+
+1. A teacher files an issue against a committee or member with a reason.
+2. The vice-dean or designated chair reviews the issue.
+3. A replacement request names the affected committee and requests a new member
+   or full committee.
+4. The online solver revalidates all hard rules, current teacher data,
+   availability, and supervisor conflicts for that thesis.
+5. Approval supersedes the old committee, preserves history, and notifies all
+   affected actors.
+6. The replacement history feeds the teacher service statistics.
+
+### 9.4 Scheduling
+
+1. Clerks configure rooms, slots, blackouts, and the call policy.
+2. A scheduling run loads the call, committees, supervisors, existing
+   appointments, and policy.
+3. CP-SAT builds the model with hard constraints and the objective.
+4. A feasible run produces provisional appointments with diagnostics; a clerk
+   reviews and confirms the run into firm appointments.
+5. Infeasible or unknown runs produce per-thesis diagnostics and a clerk task.
+   No partial plan is committed.
+6. Manual moves are privileged, reasoned, revalidated, audited, and notified.
+7. A provisional appointment is never presented as a confirmed defence date.
+
+### 9.5 Additional call
+
+- A new attempt is created in the additional call.
+- The ordinary appointment is cancelled.
+- The ordinary committee is reused where members remain eligible and available;
+  otherwise an online replacement runs.
+- The additional call has its own slots and room restrictions.
+
+## 10. Authorization proposal
+
+| Actor | Phase 2 responsibilities |
+|---|---|
+| `CLERK_PLAIN` | Run and complete normal eligibility, enrolment, committee, and scheduling tasks; upload CSVs |
+| `CLERK_ADMIN` | Same as plain clerk, plus policy/reference administration, import reprocessing, and privileged corrections |
+| `VICEDEAN` | Approve committee replacement/waiver decisions; read oversight dashboards |
+| `DEGREE_COORDINATOR` | Read committees and service summaries for the degrees in scope; no scheduling edits |
+| `TEACHER` | File committee issues; view own committee service and appointments |
+| `STUDENT` | View own eligibility, enrolment, attempt, committee, and appointment |
+| `SUPERUSER` | Configure policy, perform audited overrides, and recover stuck runs |
+
+Proposed permission families:
+
+```text
+ELIGIBILITY_RUN, ELIGIBILITY_READ, ELIGIBILITY_IMPORT
+ENROLMENT_READ, ENROLMENT_IMPORT
+COMMITTEE_READ, COMMITTEE_RUN, COMMITTEE_ISSUE, COMMITTEE_REPLACE
+SCHEDULING_READ, SCHEDULING_RUN, SCHEDULING_CONFIRM, SCHEDULING_MOVE
+ROOM_WRITE, SLOT_WRITE, SCHEDULING_POLICY_WRITE
+```
+
+Exact names may change, but object-level checks and the authorization matrix
+must cover every role and every endpoint.
+
+## 11. API surface (candidate)
+
+```text
+POST /terms/{term_id}/eligibility-runs
+GET  /terms/{term_id}/eligibility
+GET  /registrar/tasks
+POST /registrar/tasks/{task_id}/claim
+POST /registrar/tasks/{task_id}/complete
+POST /registrar/tasks/{task_id}/items/{item_id}/complete
+GET  /registrar/imports
+POST /registrar/imports
+POST /registrar/imports/{import_id}/validate
+POST /registrar/imports/{import_id}/apply
+
+GET  /theses/{thesis_id}/attempts
+GET  /attempts/{attempt_id}
+POST /attempts/{attempt_id}/cancel
+
+POST /terms/{term_id}/committee-runs
+GET  /committee-runs/{run_id}
+GET  /committees/{committee_id}
+POST /committees/{committee_id}/issues
+POST /committee-replacements/{replacement_id}/approve
+
+GET|POST /rooms
+GET|POST /defence-calls/{call_id}/slots
+GET|POST /defence-calls/{call_id}/blackouts
+POST /defence-calls/{call_id}/scheduling-runs
+GET  /scheduling-runs/{run_id}
+POST /scheduling-runs/{run_id}/confirm
+POST /defence-appointments/{appointment_id}/move
+POST /defence-appointments/{appointment_id}/cancel
+```
+
+Every mutation must use the existing CSRF/origin protection, optimistic
+versions, audit, and outbox patterns. Batch apply and scheduling confirmation
+must commit atomically or record per-item outcomes explicitly.
+
+## 12. Invariants and test focus
+
+- An enrolled attempt belongs to one thesis, one term, and one call.
+- A student cannot have two active attempts for the same thesis and term.
+- Eligibility is not silently treated as enrolment.
+- Confirmed enrolments are idempotent by external reference/dedupe key.
+- A committee has exactly three distinct eligible teachers and no supervisor.
+- Hard committee rules are never relaxed without a reasoned audited waiver.
+- The committee policy version and member snapshots are immutable once used.
+- A replacement preserves the old committee and revalidates against current
+  data.
+- A defence appointment fits one slot and one room and never double-books a
+  committee member or thesis supervisor.
+- A scheduling run commits no partial plan.
+- A manual move is revalidated, audited, and notified.
+- An appointment is not firm until the run or move is confirmed.
+- Additional-call reuse of a committee is revalidated.
+- Every state change is audited and every notification is written to the
+  outbox in the same transaction.
+
+Test focus:
+
+- migration from `0020` on fresh and populated databases;
+- CSV template versions, dry-run, duplicate rows, unknown IDs, partial failure,
+  and re-upload idempotency;
+- eligibility deadline and degree-active rules;
+- attempt/enrolment state tests;
+- committee hard/soft constraints, fairness, infeasibility, and replacement;
+- scheduling constraints, stale snapshot revalidation, solver time limit,
+  infeasible/unknown status, and no partial commit;
+- authorization matrix and object-level access for all roles;
+- one single-degree and one DDST end-to-end path through scheduling;
+- frontend unit and visual checks at 390 and 1440 px;
+- load test at the 320-thesis annual ceiling;
+- `make check`, `make visual`, OpenAPI/client drift, and documentation
+  freshness.
+
+## 13. Definition of done (draft)
+
+Phase 2 is complete when:
+
+- inscribed theses can be proposed, exported, and confirmed as eligible and
+  enrolled;
+- confirmed enrolments create attempts with idempotent registrar evidence;
+- every enrolled attempt can receive a valid committee or an explicit
+  diagnostics task;
+- committee issues and replacements preserve history and revalidate all rules;
+- every committee can receive a firm defence appointment or an explicit
+  diagnostics task;
+- rooms, slots, blackouts, and scheduling policy are administrable;
+- no hard constraint is relaxed silently, and manual intervention is audited;
+- all affected actors are notified;
+- the migration chain works on fresh and populated databases;
+- `make check` and `make visual` pass;
+- architecture, authorization, API, database, and operational documentation
+  reflect the implemented behavior.
+
+## 14. Proposed planning sequence
+
+1. Review this brief and settle D1–D14.
+2. Write `plan.md` with the selected policies and work packages.
+3. Write focused specs for:
+   - the CSV/task contract and template versions;
+   - the committee policy and rule trace;
+   - the scheduling model and CP-SAT constraints.
+4. Approve the plan and add its work packages to the delivery index.
+5. Start P2.1 and P2.2 in parallel.
+6. Add the Phase 2 acceptance record only after implementation evidence exists.
+
+## 15. Source traceability
+
+| Phase 2 concern | Source |
+|---|---|
+| Eligibility, enrolment, attempts | [Architecture §7.4, §8.2](../../architecture.md#74-enrolment-and-committees); [application requirements, Thesis Enrolment](../../product/source/application.orig.md) |
+| Registrar bus and CSV | [Architecture §10.1](../../architecture.md#101-registrar-bridge) |
+| Committee rules | [Architecture §9](../../architecture.md#9-committee-appointment-engine); [application requirements, About the Committee](../../product/source/application.orig.md) |
+| Scheduling | [Architecture §7.5, §9.7](../../architecture.md#75-defence-scheduling-and-act); [application requirements, Defence appointment](../../product/source/application.orig.md) |
+| Student academic state | [Student academic state proposal](../../product/student-academic-state-proposal.md) |
+| Phase 1 baseline | [Phase 1 plan](../phase-1/plan.md); [Phase 1 acceptance](../phase-1/acceptance.md) |
+| Style and UI rules | [Frontend style guide](../../guides/frontend-style-guide.md) |
+| Authorization | [Authorization model](../../guides/authorization-model.md) |

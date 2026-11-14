@@ -6,12 +6,15 @@
 
 <mark class="revision">Further amended 2026-11-05: the owner acceptance uses the thesis creation timestamp; a student rejection deletes the draft thesis, marks the accepted request rejected, publishes the topic again, and leaves other pending requests available. Registrar rejection removes the thesis from the active workflow, keeps all requests, publishes the topic again, and notifies every thesis actor with the reason and clerk details. Students can withdraw pending requests.</mark>
 
+<mark class="revision">Revised 2026-11-14: Phase 1 is recorded as technically complete and considered finished for Phase 2 planning. The final local gate counts are refreshed and the three visual checks are recorded. Formal owner and reviewer signatures remain pending governance items.</mark>
+
 </div>
 
 # Phase 1 acceptance record
 
 **Date:** <mark class="revision">2026-11-05</mark><br />
 **Status:** Technical acceptance evidence complete; formal owner sign-off remains the governance item.<br />
+**Phase status:** <mark class="revision">Technically complete; considered finished for Phase 2 planning on 2026-11-14. The [Phase 2 planning brief](../phase-2/planning-brief.md) carries the open items.</mark><br />
 **Plan:** [Phase 1 plan](plan.md)<br />
 **Architecture:** [Architecture source](../../architecture.md) · render with `make architecture ARCHITECTURE_FORMAT=html\|pdf\|both`
 
@@ -42,8 +45,9 @@ Enrolment, committees, scheduling, manuscripts, defence, results, honors, retent
 
 | Check | Result |
 |---|---|
-| Backend suite | <mark class="revision">139</mark> tests passing |
-| Frontend suite | <mark class="revision">169</mark> tests passing |
+| Backend suite | <mark class="revision">168</mark> tests passing; one PostgreSQL test skipped |
+| Frontend suite | <mark class="revision">239</mark> tests passing |
+| Visual regression | <mark class="revision">19 checks passing; three project-specific skips</mark> |
 | Static checks | Ruff, mypy, ESLint, and TypeScript passing |
 | Build | Vite production build passing |
 | API contract | OpenAPI document and generated TypeScript client current |

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 16 | 2026-11-15 | Annotated that the additional-call graft into the main workflow is a D17 blocker and must be decided before planning the phase. | `Pending` |
 | 15 | 2026-11-15 | Added D17 for the late-enrolment policy and incremental runs; marked it pending deep study and confirmation. | `19d73d1` |
 | 14 | 2026-11-15 | Clarified that committee assignment does not notify; actors are notified only when the defence appointment is confirmed (firm). | `1cf233e` |
 | 13 | 2026-11-15 | Added term/call teacher availability exclusions for committee assignment and replacement, with privacy, authorization, snapshots, and diagnostics. | `ae6901c` |
@@ -93,8 +94,9 @@ state. It is not inferred from candidate eligibility.
 Additional-call eligibility is a separate result for the additional call. It
 uses the same definition plus the call-specific rules selected in D12; Phase 2
 does not infer submission-based additional-call eligibility before the
-submission phase exists. <mark class="revision">Late ordinary enrolment and its incremental
-committee/scheduling behaviour are governed by the pending D17 policy.</mark>
+submission phase exists. Late ordinary enrolment and its incremental
+committee/scheduling behaviour are governed by the pending D17 policy.
+<mark class="revision">The additional-call workflow graft is also a D17 blocker; see §9.5.</mark>
 
 Cross-term and cancelled-attempt rules are settled by D3.
 
@@ -189,7 +191,7 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | Record the accepted decisions D1–D5, D7, D8, D10, D11; settle <mark class="revision">D6, D9, D12–D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | Record the accepted decisions D1–D5, D7, D8, D10, D11; settle D6, D9, D12–D17, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
@@ -232,7 +234,7 @@ These decisions change the domain model or policy. They must be settled in
 | D14 Data retention and history | Pending |
 | D15 Student-facing term calendar | Pending |
 | D16 Teacher availability exclusions | Pending |
-| <mark class="revision">D17 Late enrolments and incremental runs</mark> | <mark class="revision">Pending — deep study required</mark> |
+| <mark class="revision">D17 Late enrolments and incremental runs</mark> | <mark class="revision">Pending — deep study required; additional-call workflow graft is a blocker</mark> |
 
 ### D1. Student academic state
 
@@ -561,8 +563,6 @@ inputs, authorization, privacy, UI, audit, and tests.
 
 **Decision: Pending — deep study required.**
 
-<div class="revision">
-
 §9.2 step 6 refers to late and additional enrolments, but “late” is not defined
 and the cases are materially different:
 
@@ -591,6 +591,13 @@ Questions to settle:
    and fixed existing appointments?
 8. **Notifications, UI, audit, and tests.** What does the student see, who is
    notified, and which cases must be covered?
+9. <mark class="revision">**Additional-call workflow graft.** How does the additional call enter the
+   main workflow: ordinary attempt expiry or failure, new enrolment, committee
+   reuse, scheduling, notifications, UI, and reporting?</mark>
+
+<mark class="revision">**Blocker:** the additional-call graft must be decided before `plan.md` is
+written. It is not just an enrolment variant. Do not implement the additional
+call as an isolated flow.</mark>
 
 Recommended direction — not confirmed:
 
@@ -606,8 +613,6 @@ Recommended direction — not confirmed:
   committees.
 
 This policy needs a deep study before implementation.
-
-</div>
 
 ## 7. Phase 1 carry-over
 
@@ -779,7 +784,7 @@ include this read model.
 5. A thesis with no valid committee produces a clerk task with blocking
    constraints, including unavailable-teacher exclusions. Hard rules are never relaxed silently; a waiver is privileged,
    reasoned, and audited.
-6. <mark class="revision">Late and additional enrolments are governed by the pending D17 policy. They must not silently reuse the main batch run; the cutoff, scoped run, and additional-call handling remain to be confirmed.</mark>
+6. Late and additional enrolments are governed by the pending D17 policy. They must not silently reuse the main batch run; the cutoff, scoped run, and additional-call handling remain to be confirmed.
 7. Committee assignment alone does not notify members or the student. The notification is sent only when the defence appointment is confirmed (firm), under §9.4.1.
 
 ### 9.2.1 Service history for committee fairness
@@ -916,6 +921,10 @@ cutoff. Unknown or newly added states must fail closed: code must not treat an
 unrecognized state as provisional or confirmed by implication.
 
 ### 9.5 Additional call
+
+<mark class="revision">The workflow below is a sketch. Its graft into the main workflow is a D17
+blocker and must be decided before `plan.md`; do not implement it as an isolated
+flow.</mark>
 
 - A new attempt is created in the additional call.
 - The ordinary appointment is cancelled.
@@ -1075,8 +1084,9 @@ Test focus:
   message, and the eligibility email includes the exact inscription deadline and
   enrolment window;
 - attempt enrolment-state tests;
-- <mark class="revision">late-enrolment and incremental-run cases remain pending D17; do not implement a
-  single interpretation before the policy is settled;</mark>
+- <mark class="revision">late-enrolment, incremental-run, and additional-call workflow graft cases remain
+  pending D17; do not implement a single interpretation before the policy is
+  settled;</mark>
 - committee hard/soft constraints, fairness, and infeasibility;
 - teacher availability exclusions: term-wide and call-specific, ordinary and
   additional calls, candidate and replacement exclusion, existing-committee
@@ -1123,7 +1133,7 @@ Phase 2 is complete when:
   Thesis, Home, and the eligibility email; a past deadline points to the
   later-term process;
 - confirmed enrolments create attempts with idempotent registrar evidence;
-- <mark class="revision">the D17 late-enrolment policy is settled, including cutoff, acceptance, incremental committee and scheduling scope, and tests;</mark>
+- <mark class="revision">the D17 late-enrolment and additional-call workflow policy is settled, including cutoff, acceptance, graft into the main workflow, incremental committee and scheduling scope, and tests;</mark>
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
@@ -1148,7 +1158,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. Confirm the accepted decisions D1–D5, D7, D8, D10, D11 and settle <mark class="revision">D6, D9, D12–D17</mark>.
+1. Confirm the accepted decisions D1–D5, D7, D8, D10, D11 and settle D6, D9, D12–D17.
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 10 | 2026-11-15 | Accepted D1–D5, D7, D8, D10, and D11; recorded D6, D9, D12–D15 as pending. | `Pending` |
+| 10 | 2026-11-15 | Accepted D1–D5, D7, D8, D10, and D11; recorded D6, D9, D12–D15 as pending. | `1950ee9` |
 | 9 | 2026-11-15 | Added the student-safe term calendar and explicit inscription-deadline and enrolment-window visibility in My Thesis, the eligibility email, and the API. | `bba8b12` |
 | 8 | 2026-11-15 | Recorded the student-facing official-eligibility milestone, thesis flowchart and events-list update, and email notification, including idempotency and correction handling. | `fdac351` |
 | 7 | 2026-11-15 | Defined the Phase 2 service-obligation fairness measure and the Phase 4/5 transition to completed service obligations and participation reporting; added cross-phase obligations. | `dbad363` |

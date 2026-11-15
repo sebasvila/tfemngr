@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 18 | 2026-11-15 | Accepted D6; updated the pending decision set to D9 and D12–D17. | `Pending` |
 | 17 | 2026-11-15 | Made historical service and attendance reporting role-neutral; roles remain for committee validity, rule trace, replacement, and act organization. | `08b403d` |
 | 16 | 2026-11-15 | Annotated that the additional-call graft into the main workflow is a D17 blocker and must be decided before planning the phase. | `27d62e1` |
 | 15 | 2026-11-15 | Added D17 for the late-enrolment policy and incremental runs; marked it pending deep study and confirmation. | `19d73d1` |
@@ -192,7 +193,7 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | Record the accepted decisions D1–D5, D7, D8, D10, D11; settle D6, D9, D12–D17, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11; settle D9, D12–D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
@@ -224,7 +225,7 @@ These decisions change the domain model or policy. They must be settled in
 | D3 Attempt shape | Accepted — recommended |
 | D4 Registrar bus and CSV contract | Accepted — recommended; CSV details remain plan/spec work |
 | D5 People onboarding | Accepted — include |
-| D6 Committee rules | Pending |
+| <mark class="revision">D6 Committee rules</mark> | <mark class="revision">Accepted — code-defined rules; role-neutral service and fairness</mark> |
 | D7 Committee solver | Accepted — recommended |
 | D8 Committee replacement | Accepted — recommended |
 | D9 Scheduling resources and states | Pending — room-concurrency model recommended |
@@ -311,7 +312,7 @@ need reliable student identity data.
 
 ### D6. Committee rules
 
-**Decision: Pending.**
+<mark class="revision">**Decision (2026-11-15): Accepted.**</mark>
 
 Committee rules are application requirements, not runtime-editable policy.
 They live in code under a version constant, for example
@@ -331,7 +332,7 @@ Settle the exact rules for:
 - the full-time-professor rule and its snapshot;
 - the teacher-degree rule for president and first vocal;
 - committee size and the no-supervisor rule;
-- <mark class="revision">the fairness window and tie-breaking; role is not a service or fairness dimension;</mark>
+- the fairness window and tie-breaking; role is not a service or fairness dimension;
 - what counts as service for fairness: completed service obligations, not attendance;
   how absence is treated in reporting versus fairness;
 - the policy version identifier and the rule-trace
@@ -346,14 +347,14 @@ The architecture's current "policy version for the term
 and degree level" wording should be amended to this code-defined model in the
 Phase 2 plan.
 
-<mark class="revision">Role (president, first vocal, second vocal) remains a committee-validity,
+Role (president, first vocal, second vocal) remains a committee-validity,
 rule-trace, replacement, and act-organization attribute. It is not a service,
 workload, or fairness dimension. Teacher service and attendance statistics
 aggregate by teacher across roles; do not add role-specific counters or
-role-balance fairness.</mark>
+role-balance fairness.
 
-<mark class="revision">The architecture's “fair distribution of president vs vocal roles” soft
-constraint and any role-specific service reporting must be removed or amended.</mark>
+The architecture's “fair distribution of president vs vocal roles” soft
+constraint and any role-specific service reporting must be removed or amended.
 
 ### D7. Committee solver
 
@@ -678,8 +679,8 @@ Fairness and reporting use a rebuildable `TeacherServiceProjection`, not a
 mutable counter on `Teacher`. Phase 2 derives current committee service obligations
 from committees and appointments; Phase 4 confirms completed obligations from
 `DefenceAct` and adds participation reporting; Phase 5 exposes teacher statistics. See §9.2.1.
-<mark class="revision">The projection is role-neutral: total services, attendance, non-attendance,
-incompatibilities, and replacements; no president or vocal counters.</mark>
+The projection is role-neutral: total services, attendance, non-attendance,
+incompatibilities, and replacements; no president or vocal counters.
 
 ## 9. Workflows
 
@@ -790,8 +791,8 @@ include this read model.
    committee rule set, and the confirmed service-obligation history defined in
    §9.2.1.
 3. Hard constraints filter candidates, including teacher availability exclusions;
-   <mark class="revision">the solver optimizes fairness; role is assigned for committee validity, not
-   balanced as a workload dimension.</mark>
+   the solver optimizes fairness; role is assigned for committee validity, not
+   balanced as a workload dimension.
 4. Each committee stores the policy version, member snapshots, the
    availability-exclusion snapshot, and a human-readable rule trace.
 5. A thesis with no valid committee produces a clerk task with blocking
@@ -806,9 +807,9 @@ include this read model.
 Phase 2 has no defence-act data. Committee fairness therefore uses **current
 effective committee obligations**, not attendance.
 
-<mark class="revision">Service and attendance aggregate by teacher across all committee roles. A
+Service and attendance aggregate by teacher across all committee roles. A
 president, first vocal, second vocal, or acting president each counts once. Do
-not store role-specific service counters.</mark>
+not store role-specific service counters.
 
 - The Phase 2 measure counts the current effective committee membership for an
   active attempt. A confirmed appointment is not required: it confirms the
@@ -1058,9 +1059,9 @@ must commit atomically or record per-item outcomes explicitly.
   obligations and participation reporting. Committee runs store the measure and
   the service snapshot. Cancelled and replaced-out assignments are excluded;
   replacement members are included.
-- <mark class="revision">Service and attendance are role-neutral. President, first vocal, second vocal,
+- Service and attendance are role-neutral. President, first vocal, second vocal,
   and acting president each count once; roles remain for committee validity,
-  rule trace, replacement, and act organization.</mark>
+  rule trace, replacement, and act organization.
 - Actual attendance is never inferred from a committee appointment;
   `DefenceAct` is the authoritative participation record.
 - A replacement preserves the old committee and revalidates against current
@@ -1114,9 +1115,9 @@ Test focus:
   private-note privacy, and authorization;
 - Phase 2 service-obligation fairness: effective committees only,
   cancelled/replaced-out assignments excluded, replacement member included;
-- <mark class="revision">role-neutral service and attendance counts: president, vocal, and acting
+- role-neutral service and attendance counts: president, vocal, and acting
   president each count once; no role-balance objective; role-specific committee
-  rules are still tested;</mark>
+  rules are still tested;
 - projection rebuild from completed service obligations when `DefenceAct`
   becomes available; attendance and acting-president reporting separate from
   fairness; absence does not reduce the fairness count; no mutable counter on
@@ -1161,7 +1162,7 @@ Phase 2 is complete when:
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
 - teacher availability exclusions are administrable and enforced in committee and replacement runs; private notes remain restricted; later exclusions do not silently mutate committees;
-- <mark class="revision">teacher service statistics are role-neutral; roles remain for committee validity, rule trace, replacement, and act organization;</mark>
+- teacher service statistics are role-neutral; roles remain for committee validity, rule trace, replacement, and act organization;
 - committee fairness uses a versioned, rebuildable service measure; Phase 2
   stores current committee obligations, and later phases add completed service
   obligations and participation reporting without a mutable counter;
@@ -1182,7 +1183,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. Confirm the accepted decisions D1–D5, D7, D8, D10, D11 and settle D6, D9, D12–D17.
+1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11 and settle D9, D12–D17.</mark>
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;
@@ -1216,5 +1217,5 @@ Phase 2 design and must be carried into later plans and acceptance records.
 |---|---|
 | 2 | Record current committee service obligations, replacement and issue history, and the service measure and policy version in committee runs. Do not store attendance or a mutable service counter. |
 | 4 | Implement `DefenceAct`; record attendance, absence, and acting president; confirm completed service obligations; rebuild `TeacherServiceProjection` for historical terms; switch fairness to completed service obligations plus outstanding current committee obligations; report attendance separately; bump the committee policy version; test the transition. |
-| 5 | Build <mark class="revision">role-neutral</mark> teacher-facing service statistics from the same projection; expose confirmed attendance, non-attendance, incompatibilities, and replacements separately; apply the retention policy; do not duplicate the counter. |
+| 5 | Build role-neutral teacher-facing service statistics from the same projection; expose confirmed attendance, non-attendance, incompatibilities, and replacements separately; apply the retention policy; do not duplicate the counter. |
 | All later phases | Preserve committee, replacement, issue, and appointment history. Never infer attendance from an appointment. Keep the service measure and policy version snapshotted in every committee run. |

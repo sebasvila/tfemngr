@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 8 | 2026-11-15 | Recorded the student-facing official-eligibility milestone, thesis flowchart and events-list update, and email notification, including idempotency and correction handling. | `Pending` |
 | 7 | 2026-11-15 | Defined the Phase 2 service-obligation fairness measure and the Phase 4/5 transition to completed service obligations and participation reporting; added cross-phase obligations. | `dbad363` |
 | 6 | 2026-11-15 | Defined provisional and confirmed (firm) appointment states, their visibility, notification and pinning rules, and the additive extension point for future states such as a committee-issue cutoff. | `f060eea` |
 | 5 | 2026-11-14 | Split committee replacement into pre-scheduling and post-scheduling modes; post-scheduling replacement revalidates the existing appointment and does not reschedule other defences automatically. | `43bf178` |
@@ -31,7 +32,8 @@ through term enrolment, committee appointment, and defence scheduling:
 
 1. the application proposes candidate eligibility from its own data;
 2. a clerk exports the candidate list and imports the
-   Registrar's Office eligibility decisions;
+   Registrar's Office eligibility decisions, <mark class="revision">which update the student's
+   timeline and trigger the eligibility email;</mark>
 3. confirmed enrolments create thesis attempts for a term and call;
 4. a committee run appoints a valid three-teacher committee, or reports why it
    cannot;
@@ -53,6 +55,11 @@ it.
 | **Candidate eligibility** | Application | A proposal that a thesis belongs on the term's eligibility export. It is computed from local facts and is not permission to enrol. |
 | **Eligibility** | Registrar's Office | The official eligible/not-eligible result for a student, thesis, and term, with a reason and external reference. It is recorded as an inbound registrar event. |
 | **Enrolment** | Registrar's Office | The confirmed registration of the student for a term and call. It creates or activates the `ThesisAttempt`; eligibility alone never does. |
+
+<mark class="revision">An official eligibility result is also a student-facing fact. When the Registrar's
+Office marks the student eligible, the thesis flowchart and events list record the
+milestone and the student receives an email with the next step: official
+enrolment. Candidate eligibility never triggers the milestone or the email.</mark>
 
 **Proposed candidate predicate.** A thesis is a candidate for a term when:
 
@@ -132,6 +139,8 @@ the Phase 2 acceptance record is written.
 - Student academic state and eligibility gates, if decision D1 is accepted.
 - Term candidate-eligibility computation, registrar export task, and inbound eligibility
   results.
+- <mark class="revision">Student-facing official-eligibility milestone, thesis flowchart and events-list
+  update, and email notification.</mark>
 - Enrolment confirmation through the registrar console or CSV,
   creating or activating attempts idempotently and recording the linked
   `RegistrarEvent`.
@@ -168,12 +177,12 @@ the Phase 2 acceptance record is written.
 | P2.0 Policy record | Settle D1–D14, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), rooms, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
-| P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
+| P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, <mark class="revision">student eligibility milestone and notification</mark>, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
 | P2.4 Committee engine | Candidate generation, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
 | P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, supersession, notifications, and history | P2.4 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
 | P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution | P2.4, P2.1 |
-| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
+| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, <mark class="revision">student eligibility timeline and email</mark>, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
 | P2.8 Quality and documentation | Migration from `0020`, invariant and authorization tests, E2E single/DDST flows, load checks, OpenAPI/client, architecture and guides | P2.1–P2.7 |
 
 P2.1 and P2.2 can run in parallel after P2.0. Committee assignment (P2.4)
@@ -208,7 +217,8 @@ and eligibility tests.
 
 The definition in §1.1 applies: eligibility is the
 Registrar's Office decision; the application only proposes candidate
-eligibility.
+eligibility. <mark class="revision">The official eligible result also drives the student
+timeline milestone and email; candidate eligibility does not.</mark>
 
 - **Recommended:** the application computes candidate eligibility with the
   predicate in §1.1; the Registrar's Office remains the official decision
@@ -270,8 +280,8 @@ Settle the exact rules for:
 - the teacher-degree rule for president and first vocal;
 - committee size and the no-supervisor rule;
 - the fairness window, role balance, and tie-breaking;
-- <mark class="revision">what counts as service for fairness: completed service obligations, not attendance;
-  how absence is treated in reporting versus fairness;</mark>
+- what counts as service for fairness: completed service obligations, not attendance;
+  how absence is treated in reporting versus fairness;
 - the policy version identifier and the rule-trace
   format.
 
@@ -377,8 +387,8 @@ rest as deferred with a clear owner.
 Settle retention for CSV imports, committee/scheduling runs, diagnostics,
 teacher service history, and appointment changes. Committee and scheduling
 history must remain explainable even after a replacement or re-run.
-<mark class="revision">Teacher service records may outlive student data; the exact period and legal
-holds remain a later retention decision.</mark>
+Teacher service records may outlive student data; the exact period and legal
+holds remain a later retention decision.
 
 ## 7. Phase 1 carry-over
 
@@ -395,7 +405,7 @@ holds remain a later retention decision.</mark>
 | Entity | Purpose | Key constraints to settle |
 |---|---|---|
 | `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
-| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source, reason, external reference, whether computed only or stored |
+| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source, <mark class="revision">status (eligible/not eligible), reason, external reference, decided_at, notified_at, event_id, student_visible</mark>, whether computed only or stored |
 | `ThesisAttempt` | One enrolment and defence cycle, including the effective enrolment state | Thesis, student, term, call, kind, status, registrar reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source, cancellation reason, unique active attempt rule |
 | `CommitteeRun` | Batch appointment process | Term, `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
 | `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `policy_version` and rule snapshots |
@@ -409,6 +419,9 @@ holds remain a later retention decision.</mark>
 | `DefenceAppointment` | Date/time/room/slot for a defence | Attempt, committee, run, state enum (`PROVISIONAL`/`CONFIRMED`/`CANCELLED`/`SUPERSEDED`), confirmed_by/at, pinned, superseded_by, conflict diagnostics, manual-change reason |
 | `RegistrarTaskItem` | One row of a bulk task | Task, item type, payload, status, external reference, error |
 | `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
+
+<mark class="revision">The student flowchart and events list are a read projection from the eligibility result,
+attempt, and registrar events; it is not a second mutable source of truth.</mark>
 
 Appointment state is an extensible enum, not a boolean. New states require explicit
 service handling and fail closed.
@@ -425,10 +438,10 @@ record.
 The architecture's `ThesisEnrolment` references should be
 amended to this model in the Phase 2 plan.
 
-<mark class="revision">Fairness and reporting use a rebuildable `TeacherServiceProjection`, not a
+Fairness and reporting use a rebuildable `TeacherServiceProjection`, not a
 mutable counter on `Teacher`. Phase 2 derives current committee service obligations
 from committees and appointments; Phase 4 confirms completed obligations from
-`DefenceAct` and adds participation reporting; Phase 5 exposes teacher statistics. See §9.2.1.</mark>
+`DefenceAct` and adds participation reporting; Phase 5 exposes teacher statistics. See §9.2.1.
 
 ## 9. Workflows
 
@@ -444,19 +457,59 @@ from committees and appointments; Phase 4 confirms completed obligations from
    term/degree membership, and values.
 5. Apply records official eligibility results per row. Invalid rows stay visible with
    reasons; the batch does not silently drop them.
+   - <mark class="revision">On an eligible result, the same transaction updates the student's thesis
+     flowchart and events list with an `Eligibility confirmed` milestone and queues one
+     localized email to the student. Duplicate or replayed results do not
+     duplicate the milestone or email.</mark>
 6. The registrar confirms enrolments. The clerk applies the enrolment CSV or
    records confirmations individually.
 7. Each confirmed enrolment creates or activates a `ThesisAttempt` and records
    the linked `RegistrarEvent`, idempotently. The attempt enters the committee-ready
    state.
 
+### 9.1.1 Student-facing eligibility milestone and notification
+
+<div class="revision">
+
+The student's My Thesis flowchart and events list include an eligibility stage
+after inscription and before enrolment. Only the official Registrar's Office result
+drives it.
+
+When an eligible result is applied:
+
+- the flowchart and events list record `Eligibility confirmed` with the term or
+  academic year and the date;
+- the next-action card states that the student is officially eligible and must
+  complete the official enrolment at the Registrar's Office, with the relevant
+  window, deadline, or contact;
+- a localized email is queued in the outbox in the same transaction;
+- duplicate or replayed results are idempotent and send no second email.
+
+The email must state the term, that the student is officially eligible, the next
+step, the official enrolment window or contact, and that the application does
+not perform the enrolment. It must not include raw registrar payloads or
+internal identifiers.
+
+A negative result updates the student's status and next action but does not
+create the eligible milestone. Whether to email a negative result is a separate
+decision.
+
+If an eligible result is corrected or revoked, the timeline milestone is updated
+or superseded and the student is notified; the exact correction policy is to be
+refined.
+
+The architecture's student workspace and notification sections should be amended
+to include this milestone and email.
+
+</div>
+
 ### 9.2 Committee appointment
 
 1. After the enrolment period closes, a clerk starts a committee run for the
    term.
 2. The engine loads attempts without an active committee, the thesis snapshot,
-   teachers, the current code-defined committee rule set, and <mark class="revision">the confirmed
-   service-obligation history defined in §9.2.1</mark>.
+   teachers, the current code-defined committee rule set, and the confirmed
+   service-obligation history defined in §9.2.1.
 3. Hard constraints filter candidates; the solver optimizes fairness and role
    balance.
 4. Each committee stores the policy version, member snapshots, and a
@@ -469,7 +522,6 @@ from committees and appointments; Phase 4 confirms completed obligations from
 
 ### 9.2.1 Service history for committee fairness
 
-<div class="revision">
 
 Phase 2 has no defence-act data. Committee fairness therefore uses **current
 effective committee obligations**, not attendance.
@@ -509,8 +561,6 @@ does not reward additional future assignments; this must be confirmed in D6.
 
 The architecture's §9.5 and §12.3 fairness wording should be amended to this
 measure and transition in the Phase 2 plan.
-
-</div>
 
 ### 9.3 Committee issue and replacement
 
@@ -675,17 +725,21 @@ must commit atomically or record per-item outcomes explicitly.
 - An enrolled attempt belongs to one thesis, one term, and one call.
 - A student cannot have two active attempts for the same thesis and term.
 - Candidate eligibility is not official eligibility; official eligibility is not enrolment.
+- <mark class="revision">An official eligible result updates the student flowchart and events list and queues
+  exactly one localized email; duplicate results create no duplicates. Candidate
+  eligibility never triggers either. A negative or missing result never shows
+  the eligible milestone.</mark>
 - The enrolment event and the attempt's enrolment state are idempotent by external reference/dedupe key.
 - A committee has exactly three distinct eligible teachers and no supervisor.
 - Hard committee rules are never relaxed without a reasoned audited waiver.
 - The committee rule version recorded on a run, and the member snapshots, are immutable once used.
-- <mark class="revision">Committee fairness uses a versioned service measure. Phase 2 counts current
+- Committee fairness uses a versioned service measure. Phase 2 counts current
   effective committee obligations; later phases add completed service
   obligations and participation reporting. Committee runs store the measure and
   the service snapshot. Cancelled and replaced-out assignments are excluded;
-  replacement members are included.</mark>
-- <mark class="revision">Actual attendance is never inferred from a committee appointment;
-  `DefenceAct` is the authoritative participation record.</mark>
+  replacement members are included.
+- Actual attendance is never inferred from a committee appointment;
+  `DefenceAct` is the authoritative participation record.
 - A replacement preserves the old committee and revalidates against current
   data.
 - A post-scheduling replacement also revalidates the existing
@@ -715,14 +769,18 @@ Test focus:
 - CSV template versions, dry-run, duplicate rows, unknown IDs, partial failure,
   and re-upload idempotency;
 - eligibility deadline and degree-active rules;
+- <mark class="revision">official eligible result updates the student flowchart and events list and queues one
+  localized email; duplicate/replayed results are idempotent; candidate
+  eligibility does not notify; a negative result does not create the milestone;
+  correction/revocation is handled explicitly and leaves no stale eligible milestone;</mark>
 - attempt enrolment-state tests;
 - committee hard/soft constraints, fairness, and infeasibility;
-- <mark class="revision">Phase 2 service-obligation fairness: effective committees only,
-  cancelled/replaced-out assignments excluded, replacement member included;</mark>
-- <mark class="revision">projection rebuild from completed service obligations when `DefenceAct`
+- Phase 2 service-obligation fairness: effective committees only,
+  cancelled/replaced-out assignments excluded, replacement member included;
+- projection rebuild from completed service obligations when `DefenceAct`
   becomes available; attendance and acting-president reporting separate from
   fairness; absence does not reduce the fairness count; no mutable counter on
-  `Teacher`;</mark>
+  `Teacher`;
 - pre-scheduling replacement, fixed-appointment post-scheduling
   replacement, no-candidate diagnostics, optional single-defence move, and no
   cascading reschedule;
@@ -745,13 +803,16 @@ Phase 2 is complete when:
 
 - inscribed theses can be proposed as candidates, exported, and confirmed as eligible and
   enrolled;
+- <mark class="revision">official eligible students see the milestone and next step in the My
+  Thesis flowchart and events list and receive exactly one localized email per
+  official result;</mark>
 - confirmed enrolments create attempts with idempotent registrar evidence;
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
-- <mark class="revision">committee fairness uses a versioned, rebuildable service measure; Phase 2
+- committee fairness uses a versioned, rebuildable service measure; Phase 2
   stores current committee obligations, and later phases add completed service
-  obligations and participation reporting without a mutable counter;</mark>
+  obligations and participation reporting without a mutable counter;
 - every committee can receive a confirmed (firm) defence appointment or an explicit
   diagnostics task;
 - provisional appointments remain internal and are never presented as
@@ -774,8 +835,8 @@ Phase 2 is complete when:
 3. Write focused specs for:
    - the CSV/task contract and template versions;
    - the committee rules and rule trace;
-   - <mark class="revision">the service measure, teacher service projection, and Phase 4/5
-     transition;</mark>
+   - the service measure, teacher service projection, and Phase 4/5
+     transition;
    - the scheduling model and CP-SAT constraints.
 4. Approve the plan and add its work packages to the delivery index.
 5. Start P2.1 and P2.2 in parallel.
@@ -796,8 +857,6 @@ Phase 2 is complete when:
 
 ## 16. Cross-phase obligations
 
-<div class="revision">
-
 These commitments are outside Phase 2 implementation but are required by the
 Phase 2 design and must be carried into later plans and acceptance records.
 
@@ -807,5 +866,3 @@ Phase 2 design and must be carried into later plans and acceptance records.
 | 4 | Implement `DefenceAct`; record attendance, absence, and acting president; confirm completed service obligations; rebuild `TeacherServiceProjection` for historical terms; switch fairness to completed service obligations plus outstanding current committee obligations; report attendance separately; bump the committee policy version; test the transition. |
 | 5 | Build teacher-facing service statistics from the same projection; expose confirmed attendance, non-attendance, incompatibilities, and replacements separately; apply the retention policy; do not duplicate the counter. |
 | All later phases | Preserve committee, replacement, issue, and appointment history. Never infer attendance from an appointment. Keep the service measure and policy version snapshotted in every committee run. |
-
-</div>

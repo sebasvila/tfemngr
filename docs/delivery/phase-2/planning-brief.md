@@ -1,8 +1,17 @@
 <div class="revision-legend">
 
-<mark class="revision">Revision 2026-11-15: defined provisional and confirmed (firm) appointment states, their visibility, notification and pinning rules, and the additive extension point for future states such as a committee-issue cutoff.</mark>
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 6 | 2026-11-15 | Defined provisional and confirmed (firm) appointment states, their visibility, notification and pinning rules, and the additive extension point for future states such as a committee-issue cutoff. | `f060eea` |
+| 5 | 2026-11-14 | Split committee replacement into pre-scheduling and post-scheduling modes; post-scheduling replacement revalidates the existing appointment and does not reschedule other defences automatically. | `43bf178` |
+| 4 | 2026-11-14 | Collapsed `ThesisEnrolment` into `ThesisAttempt`; enrolment is an attempt state linked to the inbound `RegistrarEvent`. | `1dfa173` |
+| 3 | 2026-11-14 | Simplified committee policy to a code-defined rule set with a recorded version and rule trace; removed the persisted policy-version entity. | `6e18061` |
+| 2 | 2026-11-14 | Defined eligibility and separated candidate eligibility, the Registrar's Office decision, and enrolment. | `db1e405` |
+| 1 | 2026-11-14 | New document. | `ef197ac` |
 
 # Phase 2 planning brief — Enrolment, committees, and scheduling
 

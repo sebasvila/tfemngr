@@ -4,28 +4,35 @@
 
 When changing a document under `docs/` — especially `docs/architecture.md` —
 mark only the material that changed since the immediately previous revision.
-Do not accumulate revision marks or changelog entries across revisions.
+Do not accumulate inline revision marks across revisions. The document head
+keeps the complete revision history in a table, so the latest delta and the
+full changelist are visible in the same document.
 
-- **Only the newest revision is marked.** At the start of each revision, remove
-  the previous revision's `<mark class="revision">` and
+- **Only the newest revision is marked in the body.** At the start of each
+  revision, remove the previous revision's `<mark class="revision">` and
   `<div class="revision">` wrappers before applying new ones. Highlights show
   the delta from the last version, not the full history.
+- **Full revision history table.** Keep a table near the top with one row per
+  revision: revision number or date, a summary of that revision's complete
+  change set, and optionally the commit or tag. Never remove earlier rows. The
+  latest row describes the changes highlighted in the body; earlier rows are
+  unhighlighted history. New documents start with a “New document” row.
+- **Legend:** keep one short legend adjacent to the table explaining that only
+  the latest revision is highlighted and that the table is the complete
+  history. Do not add separate revision legends.
 - **Inline changes:** wrap the new text in
   `<mark class="revision">...</mark>`.
 - **Block changes:** wrap a replaced paragraph, list, or diagram in
   `<div class="revision">...</div>`.
-- **Legend:** keep exactly one current legend near the top of the document. It
-  names the current revision or date and explains that highlighted text marks
-  material added or changed since the previous revision. Replace the previous
-  legend instead of adding another.
 - **Source of truth:** keep the marks in the Markdown source. Generated HTML
   inherits them through the shared template.
-- **New documents:** start with a short “New document” legend. There is no
-  previous revision to compare against, so inline marks are not required for
-  every paragraph. On a later revision, replace that legend with the current
-  revision legend.
+- **New documents:** start with a “New document” row in the revision table.
+  There is no previous revision to compare against, so inline marks are not
+  required for every paragraph. On a later revision, add a row and highlight
+  only the new delta.
 - **Existing accumulated marks:** clean them up when the document is next
-  revised; do not add new marks on top of them.
+  revised; do not add new marks on top of them. Reconstruct the revision table
+  from the available record when the document is brought into this format.
 - **Plain Markdown:** for documents without the generated HTML template, use
   the same markup; renderers that support HTML show the default `<mark>`
   highlight.

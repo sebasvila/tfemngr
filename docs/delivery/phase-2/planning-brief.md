@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 17 | 2026-11-15 | Made historical service and attendance reporting role-neutral; roles remain for committee validity, rule trace, replacement, and act organization. | `Pending` |
+| 17 | 2026-11-15 | Made historical service and attendance reporting role-neutral; roles remain for committee validity, rule trace, replacement, and act organization. | `08b403d` |
 | 16 | 2026-11-15 | Annotated that the additional-call graft into the main workflow is a D17 blocker and must be decided before planning the phase. | `27d62e1` |
 | 15 | 2026-11-15 | Added D17 for the late-enrolment policy and incremental runs; marked it pending deep study and confirmation. | `19d73d1` |
 | 14 | 2026-11-15 | Clarified that committee assignment does not notify; actors are notified only when the defence appointment is confirmed (firm). | `1cf233e` |

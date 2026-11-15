@@ -1,6 +1,6 @@
 <div class="revision-legend">
 
-<mark class="revision">Revision 2026-11-14: split committee replacement into pre-scheduling and post-scheduling modes; post-scheduling replacement revalidates the existing appointment and does not reschedule other defences automatically.</mark>
+<mark class="revision">Revision 2026-11-15: defined provisional and confirmed (firm) appointment states, their visibility, notification and pinning rules, and the additive extension point for future states such as a committee-issue cutoff.</mark>
 
 </div>
 
@@ -130,10 +130,9 @@ the Phase 2 acceptance record is written.
 - Committee rules defined in code under a version constant,
   candidate generation, batch runs, rule traces, fairness counters, and
   infeasibility diagnostics.
-- Committee issue reporting, <mark class="revision">pre-scheduling and post-scheduling replacement modes, privileged approval, diagnostics, and history preservation.</mark>
+- Committee issue reporting, pre-scheduling and post-scheduling replacement modes, privileged approval, diagnostics, and history preservation.
 - Room, slot, and blackout reference data.
-- Scheduling policy, CP-SAT batch runs, provisional and firm appointments,
-  manual intervention, and diagnostics.
+- Scheduling policy, CP-SAT batch runs, <mark class="revision">provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules</mark>, manual intervention, and diagnostics.
 - Ordinary and additional call handling, including committee reuse where
   eligible.
 - Role-specific UI for clerks, vice-deans, coordinators, teachers, and
@@ -161,16 +160,16 @@ the Phase 2 acceptance record is written.
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
 | P2.4 Committee engine | Candidate generation, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
-| <mark class="revision">P2.5a Committee issues and pre-scheduling replacement</mark> | <mark class="revision">Teacher issue filing, privileged review, committee-only replacement before a firm appointment, supersession, notifications, and history</mark> | P2.4 |
-| <mark class="revision">P2.5b Post-scheduling replacement</mark> | <mark class="revision">Fixed-appointment replacement first; optional single-defence move; diagnostics task when no feasible replacement; no cascading reschedule</mark> | <mark class="revision">P2.5a, P2.6</mark> |
-| P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional/firm appointments, manual moves, diagnostics, and worker execution | P2.4, P2.1 |
-| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, student and teacher views, bilingual copy | <mark class="revision">P2.2–P2.6, P2.5b</mark> |
+| P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, supersession, notifications, and history | P2.4 |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
+| P2.6 Scheduling engine | <mark class="revision">CP-SAT port, call snapshots, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution</mark> | P2.4, P2.1 |
+| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
 | P2.8 Quality and documentation | Migration from `0020`, invariant and authorization tests, E2E single/DDST flows, load checks, OpenAPI/client, architecture and guides | P2.1–P2.7 |
 
-P2.1 and P2.2 can run in parallel after P2.0. <mark class="revision">Committee assignment (P2.4)
+P2.1 and P2.2 can run in parallel after P2.0. Committee assignment (P2.4)
 must precede scheduling (P2.6). Pre-scheduling replacement (P2.5a) can follow
 P2.4; post-scheduling replacement (P2.5b) follows P2.6 and must not become a
-batch rescheduling step.</mark> UI work can start once the first API contract is
+batch rescheduling step. UI work can start once the first API contract is
 stable, but each screen should ship with its API, tests, and copy in the same
 increment.
 
@@ -283,9 +282,7 @@ Phase 2 plan.
 
 Decision affects: dependency size, determinism, diagnostics, and load tests.
 
-### D8. <mark class="revision">Committee replacement policy and approval</mark>
-
-<div class="revision">
+### D8. Committee replacement policy and approval
 
 **Recommended:** split replacement into two modes:
 
@@ -304,24 +301,28 @@ Decision affects: dependency size, determinism, diagnostics, and load tests.
 Also settle whether a single member or the full committee may be replaced, and
 how the old appointment is preserved or superseded.
 
-</div>
-
 Who approves a replacement: the vice-dean, a designated chair, or a clerk
 administrator with privileged permission? **Recommended:** vice-dean or an
 explicitly designated chair, with a mandatory reason, online revalidation, and
 a supersession record. A teacher may file an issue but cannot approve its
 replacement.
 
-### D9. Scheduling resources and policy
+### D9. <mark class="revision">Scheduling resources, appointment states, and moves</mark>
 
-Settle:
+<mark class="revision">§9.4.1 defines the recommended appointment states, visibility, notification,
+and pinning policy. Confirm it and settle:</mark>
 
 - who creates and disables rooms, slots, and blackouts;
 - whether slots belong to a call or a term;
 - the maximum consecutive defence acts `K`, availability windows, and whether
   they are global or per call;
-- whether appointments are provisional until a clerk confirms the run;
-- who may move an appointment manually and what reason is required.
+- <mark class="revision">who may confirm a provisional appointment (`SCHEDULING_CONFIRM`) and whether
+  confirmation is per appointment or bulk;</mark>
+- <mark class="revision">who may move a provisional appointment, who may reschedule a confirmed
+  appointment, and the reason required for each;</mark>
+- <mark class="revision">whether provisional appointments are ever published as tentative;
+  recommended: no, because that would need a separate published-tentative
+  state.</mark>
 
 ### D10. Scheduling solver
 
@@ -334,7 +335,7 @@ Settle:
 
 ### D11. Defence act boundary
 
-Confirm that Phase 2 stops at a firm `DefenceAppointment` and does **not**
+Confirm that Phase 2 stops at a <mark class="revision">confirmed (firm)</mark> `DefenceAppointment` and does **not**
 create `DefenceAct`, attendance, evaluations, or result tables. **Recommended:**
 stop at appointment; Phase 4 owns the act.
 
@@ -386,14 +387,17 @@ history must remain explainable even after a replacement or re-run.
 | `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `policy_version` and rule snapshots |
 | `CommitteeMember` | One role in a committee | Teacher, role, area/degree/full-time snapshots, rule trace |
 | `CommitteeIssue` | Teacher-reported incompatibility | Committee/member, teacher, reason, status, resolution link |
-| `CommitteeReplacement` | Replacement history | Old/new committee, <mark class="revision">mode (pre/post scheduling), old/new appointment, fixed/moved, reason, approver, revalidation evidence, diagnostics</mark> |
+| `CommitteeReplacement` | Replacement history | Old/new committee, mode (pre/post scheduling), old/new appointment, fixed/moved, reason, approver, revalidation evidence, diagnostics |
 | `Room` | Defence venue | Code, name, capacity, status |
 | `RoomBlackout` | Room unavailability | Room, call or time range, reason |
 | `DefenceSlot` | Bookable defence time range | Call, starts/ends, capacity or concurrency rule |
 | `SchedulingRun` | Batch appointment optimisation | Call, solver/version, parameters, seed, time limit, status, objective, diagnostics |
-| `DefenceAppointment` | Date/time/room/slot for a defence | Attempt, committee, run, state, conflict diagnostics, manual-change reason |
+| `DefenceAppointment` | Date/time/room/slot for a defence | Attempt, committee, run, <mark class="revision">state enum (`PROVISIONAL`/`CONFIRMED`/`CANCELLED`/`SUPERSEDED`), confirmed_by/at, pinned, superseded_by</mark>, conflict diagnostics, manual-change reason |
 | `RegistrarTaskItem` | One row of a bulk task | Task, item type, payload, status, external reference, error |
 | `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
+
+<mark class="revision">Appointment state is an extensible enum, not a boolean. New states require explicit
+service handling and fail closed.</mark>
 
 There is no `CommitteePolicyVersion` table. The policy version is a code
 constant recorded on committee runs and committees; rule changes ship as
@@ -449,8 +453,6 @@ measured.
 
 ### 9.3 Committee issue and replacement
 
-<div class="revision">
-
 1. A teacher files an issue against a committee or member with a reason.
 2. The vice-dean or designated chair reviews the issue.
 3. A replacement request names the affected committee and requests a new member
@@ -469,7 +471,11 @@ measured.
    appointment, preserves history, and notifies all affected actors.
 8. The replacement history feeds the teacher service statistics.
 
-</div>
+<mark class="revision">Phase 2 does not define a final cutoff after which a committee member may no
+longer file an issue. Issues and replacements are allowed while the appointment
+is provisional or confirmed. A later amendment may add an explicit
+issue-cutoff state or timestamp; the appointment and committee state model must
+be extended additively.</mark>
 
 ### 9.4 Scheduling
 
@@ -477,12 +483,51 @@ measured.
 2. A scheduling run loads the call, committees, supervisors, existing
    appointments, and policy.
 3. CP-SAT builds the model with hard constraints and the objective.
-4. A feasible run produces provisional appointments with diagnostics; a clerk
-   reviews and confirms the run into firm appointments.
+4. <mark class="revision">A feasible run produces provisional appointments with diagnostics; a clerk
+   reviews and confirms appointments into the firm (`CONFIRMED`) state.</mark>
 5. Infeasible or unknown runs produce per-thesis diagnostics and a clerk task.
    No partial plan is committed.
-6. Manual moves are privileged, reasoned, revalidated, audited, and notified.
+6. <mark class="revision">Manual moves of provisional appointments are planning edits; manual
+   reschedules of confirmed appointments are privileged, reasoned,
+   revalidated, audited, and notified.</mark>
 7. A provisional appointment is never presented as a confirmed defence date.
+8. <mark class="revision">Confirmed appointments are pinned against later runs; a run may
+   propose a reschedule but cannot silently replace them.</mark>
+
+### 9.4.1 Appointment states and visibility
+
+<mark class="revision">A **provisional** appointment is a proposed planning record produced by a
+scheduling run or by manual editing. It has a date, time, room, and slot but is
+not the official defence appointment. Provisional appointments are visible in
+the clerk console only; they are not sent to students, committees, or
+supervisors and are never presented as confirmed dates. Editing or replacing a
+provisional appointment is a planning change, not a reschedule notification.
+The architecture sentence that moving a provisional appointment notifies actors
+should be amended to this policy.</mark>
+
+<mark class="revision">A **firm** appointment is the confirmed official appointment for the call. The
+persisted state is `CONFIRMED`; “firm” remains the planning term. Confirmation
+is an authorized clerk action, per appointment, with an optional bulk “confirm
+all reviewed” action. A confirmed appointment is visible to the student,
+committee, supervisors, and configured external advisors; confirmation sends
+the notification set. Changing a confirmed appointment is a reschedule: the old
+record is preserved as `SUPERSEDED`, a reason is required, all hard scheduling
+constraints are revalidated, and affected actors are notified.</mark>
+
+<mark class="revision">A confirmed appointment is pinned against later scheduling runs. A run treats
+it as a fixed input; if a run proposes a change, that is a reschedule proposal
+requiring clerk confirmation, never a silent replacement.</mark>
+
+<mark class="revision">“Firm” does not mean the defence has happened, the act is recorded, or the
+committee is final. Those are later lifecycle facts.</mark>
+
+<mark class="revision">**Future state extension.** Do not model firmness as a boolean. Use an
+appointment-state value (`PROVISIONAL`, `CONFIRMED`, `CANCELLED`,
+`SUPERSEDED`) and handle states explicitly. Later amendments or phases may add
+states or time-based frontiers, for example the point after which a committee
+member may no longer file a replacement issue. Phase 2 does not define that
+cutoff. Unknown or newly added states must fail closed: code must not treat an
+unrecognized state as provisional or confirmed by implication.</mark>
 
 ### 9.5 Additional call
 
@@ -542,8 +587,8 @@ POST /terms/{term_id}/committee-runs
 GET  /committee-runs/{run_id}
 GET  /committees/{committee_id}
 POST /committees/{committee_id}/issues
-<mark class="revision">POST /committees/{committee_id}/replacements
-GET  /committee-replacements/{replacement_id}</mark>
+POST /committees/{committee_id}/replacements
+GET  /committee-replacements/{replacement_id}
 POST /committee-replacements/{replacement_id}/approve
 
 GET|POST /rooms
@@ -552,6 +597,7 @@ GET|POST /defence-calls/{call_id}/blackouts
 POST /defence-calls/{call_id}/scheduling-runs
 GET  /scheduling-runs/{run_id}
 POST /scheduling-runs/{run_id}/confirm
+<mark class="revision">POST /defence-appointments/{appointment_id}/confirm</mark>
 POST /defence-appointments/{appointment_id}/move
 POST /defence-appointments/{appointment_id}/cancel
 ```
@@ -574,16 +620,23 @@ must commit atomically or record per-item outcomes explicitly.
 - The committee rule version recorded on a run, and the member snapshots, are immutable once used.
 - A replacement preserves the old committee and revalidates against current
   data.
-- <mark class="revision">A post-scheduling replacement also revalidates the existing
+- A post-scheduling replacement also revalidates the existing
   appointment: no simultaneous committee service or supervisor attendance,
   room/slot fit, and the consecutive-service limit. If no feasible candidate
   exists, create a diagnostics task; do not reschedule other defences
-  automatically.</mark>
+  automatically.
 - A defence appointment fits one slot and one room and never double-books a
   committee member or thesis supervisor.
 - A scheduling run commits no partial plan.
-- A manual move is revalidated, audited, and notified.
-- An appointment is not firm until the run or move is confirmed.
+- <mark class="revision">A manual move of a provisional appointment is a planning edit; a reschedule
+  of a confirmed appointment is revalidated, audited, and notified.</mark>
+- <mark class="revision">An appointment is `CONFIRMED` only after an authorized clerk confirms the
+  provisional appointment or reschedule.</mark>
+- <mark class="revision">Provisional appointments are internal planning records; they are never
+  presented as confirmed and their edits do not notify external actors.</mark>
+- <mark class="revision">Confirmed appointments are pinned against later scheduling runs; a run may
+  propose a reschedule but cannot silently replace them.</mark>
+- <mark class="revision">Appointment states are explicit and extensible; unknown states fail closed.</mark>
 - Additional-call reuse of a committee is revalidated.
 - Every state change is audited and every notification is written to the
   outbox in the same transaction.
@@ -596,9 +649,13 @@ Test focus:
 - eligibility deadline and degree-active rules;
 - attempt enrolment-state tests;
 - committee hard/soft constraints, fairness, and infeasibility;
-- <mark class="revision">pre-scheduling replacement, fixed-appointment post-scheduling
+- pre-scheduling replacement, fixed-appointment post-scheduling
   replacement, no-candidate diagnostics, optional single-defence move, and no
-  cascading reschedule;</mark>
+  cascading reschedule;
+- <mark class="revision">provisional vs confirmed appointment states, visibility, notification,
+  pinning, and unknown-state fail-closed behaviour;</mark>
+- <mark class="revision">issue filing and replacement before and after confirmation while the
+  issue-cutoff frontier remains undefined;</mark>
 - scheduling constraints, stale snapshot revalidation, solver time limit,
   infeasible/unknown status, and no partial commit;
 - authorization matrix and object-level access for all roles;
@@ -617,9 +674,14 @@ Phase 2 is complete when:
 - confirmed enrolments create attempts with idempotent registrar evidence;
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
-- committee issues and replacements preserve history and revalidate all rules<mark class="revision">, including the existing appointment constraints after scheduling</mark>;
-- every committee can receive a firm defence appointment or an explicit
+- committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
+- every committee can receive a <mark class="revision">confirmed (firm)</mark> defence appointment or an explicit
   diagnostics task;
+- <mark class="revision">provisional appointments remain internal and are never presented as
+  confirmed; confirmed appointments are pinned against later runs; reschedules
+  preserve history and notify;</mark>
+- <mark class="revision">appointment states are explicit and extensible; unknown states fail closed,
+  and the committee-issue cutoff remains a future policy;</mark>
 - rooms, slots, blackouts, and scheduling policy are administrable;
 - no hard constraint is relaxed silently, and manual intervention is audited;
 - all affected actors are notified;

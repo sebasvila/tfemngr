@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 16 | 2026-11-15 | Annotated that the additional-call graft into the main workflow is a D17 blocker and must be decided before planning the phase. | `Pending` |
+| 16 | 2026-11-15 | Annotated that the additional-call graft into the main workflow is a D17 blocker and must be decided before planning the phase. | `27d62e1` |
 | 15 | 2026-11-15 | Added D17 for the late-enrolment policy and incremental runs; marked it pending deep study and confirmation. | `19d73d1` |
 | 14 | 2026-11-15 | Clarified that committee assignment does not notify; actors are notified only when the defence appointment is confirmed (firm). | `1cf233e` |
 | 13 | 2026-11-15 | Added term/call teacher availability exclusions for committee assignment and replacement, with privacy, authorization, snapshots, and diagnostics. | `ae6901c` |

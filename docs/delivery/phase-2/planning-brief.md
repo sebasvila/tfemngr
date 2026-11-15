@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-11-15 | Defined the Phase 2 service-obligation fairness measure and the Phase 4/5 transition to completed service obligations and participation reporting; added cross-phase obligations. | `Pending` |
 | 6 | 2026-11-15 | Defined provisional and confirmed (firm) appointment states, their visibility, notification and pinning rules, and the additive extension point for future states such as a committee-issue cutoff. | `f060eea` |
 | 5 | 2026-11-14 | Split committee replacement into pre-scheduling and post-scheduling modes; post-scheduling replacement revalidates the existing appointment and does not reschedule other defences automatically. | `43bf178` |
 | 4 | 2026-11-14 | Collapsed `ThesisEnrolment` into `ThesisAttempt`; enrolment is an attempt state linked to the inbound `RegistrarEvent`. | `1dfa173` |
@@ -141,7 +142,7 @@ the Phase 2 acceptance record is written.
   infeasibility diagnostics.
 - Committee issue reporting, pre-scheduling and post-scheduling replacement modes, privileged approval, diagnostics, and history preservation.
 - Room, slot, and blackout reference data.
-- Scheduling policy, CP-SAT batch runs, <mark class="revision">provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules</mark>, manual intervention, and diagnostics.
+- Scheduling policy, CP-SAT batch runs, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, manual intervention, and diagnostics.
 - Ordinary and additional call handling, including committee reuse where
   eligible.
 - Role-specific UI for clerks, vice-deans, coordinators, teachers, and
@@ -171,7 +172,7 @@ the Phase 2 acceptance record is written.
 | P2.4 Committee engine | Candidate generation, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
 | P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, supersession, notifications, and history | P2.4 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
-| P2.6 Scheduling engine | <mark class="revision">CP-SAT port, call snapshots, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution</mark> | P2.4, P2.1 |
+| P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution | P2.4, P2.1 |
 | P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
 | P2.8 Quality and documentation | Migration from `0020`, invariant and authorization tests, E2E single/DDST flows, load checks, OpenAPI/client, architecture and guides | P2.1–P2.7 |
 
@@ -269,6 +270,8 @@ Settle the exact rules for:
 - the teacher-degree rule for president and first vocal;
 - committee size and the no-supervisor rule;
 - the fairness window, role balance, and tie-breaking;
+- <mark class="revision">what counts as service for fairness: completed service obligations, not attendance;
+  how absence is treated in reporting versus fairness;</mark>
 - the policy version identifier and the rule-trace
   format.
 
@@ -316,22 +319,22 @@ explicitly designated chair, with a mandatory reason, online revalidation, and
 a supersession record. A teacher may file an issue but cannot approve its
 replacement.
 
-### D9. <mark class="revision">Scheduling resources, appointment states, and moves</mark>
+### D9. Scheduling resources, appointment states, and moves
 
-<mark class="revision">§9.4.1 defines the recommended appointment states, visibility, notification,
-and pinning policy. Confirm it and settle:</mark>
+§9.4.1 defines the recommended appointment states, visibility, notification,
+and pinning policy. Confirm it and settle:
 
 - who creates and disables rooms, slots, and blackouts;
 - whether slots belong to a call or a term;
 - the maximum consecutive defence acts `K`, availability windows, and whether
   they are global or per call;
-- <mark class="revision">who may confirm a provisional appointment (`SCHEDULING_CONFIRM`) and whether
-  confirmation is per appointment or bulk;</mark>
-- <mark class="revision">who may move a provisional appointment, who may reschedule a confirmed
-  appointment, and the reason required for each;</mark>
-- <mark class="revision">whether provisional appointments are ever published as tentative;
+- who may confirm a provisional appointment (`SCHEDULING_CONFIRM`) and whether
+  confirmation is per appointment or bulk;
+- who may move a provisional appointment, who may reschedule a confirmed
+  appointment, and the reason required for each;
+- whether provisional appointments are ever published as tentative;
   recommended: no, because that would need a separate published-tentative
-  state.</mark>
+  state.
 
 ### D10. Scheduling solver
 
@@ -344,7 +347,7 @@ and pinning policy. Confirm it and settle:</mark>
 
 ### D11. Defence act boundary
 
-Confirm that Phase 2 stops at a <mark class="revision">confirmed (firm)</mark> `DefenceAppointment` and does **not**
+Confirm that Phase 2 stops at a confirmed (firm) `DefenceAppointment` and does **not**
 create `DefenceAct`, attendance, evaluations, or result tables. **Recommended:**
 stop at appointment; Phase 4 owns the act.
 
@@ -374,6 +377,8 @@ rest as deferred with a clear owner.
 Settle retention for CSV imports, committee/scheduling runs, diagnostics,
 teacher service history, and appointment changes. Committee and scheduling
 history must remain explainable even after a replacement or re-run.
+<mark class="revision">Teacher service records may outlive student data; the exact period and legal
+holds remain a later retention decision.</mark>
 
 ## 7. Phase 1 carry-over
 
@@ -401,12 +406,12 @@ history must remain explainable even after a replacement or re-run.
 | `RoomBlackout` | Room unavailability | Room, call or time range, reason |
 | `DefenceSlot` | Bookable defence time range | Call, starts/ends, capacity or concurrency rule |
 | `SchedulingRun` | Batch appointment optimisation | Call, solver/version, parameters, seed, time limit, status, objective, diagnostics |
-| `DefenceAppointment` | Date/time/room/slot for a defence | Attempt, committee, run, <mark class="revision">state enum (`PROVISIONAL`/`CONFIRMED`/`CANCELLED`/`SUPERSEDED`), confirmed_by/at, pinned, superseded_by</mark>, conflict diagnostics, manual-change reason |
+| `DefenceAppointment` | Date/time/room/slot for a defence | Attempt, committee, run, state enum (`PROVISIONAL`/`CONFIRMED`/`CANCELLED`/`SUPERSEDED`), confirmed_by/at, pinned, superseded_by, conflict diagnostics, manual-change reason |
 | `RegistrarTaskItem` | One row of a bulk task | Task, item type, payload, status, external reference, error |
 | `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
 
-<mark class="revision">Appointment state is an extensible enum, not a boolean. New states require explicit
-service handling and fail closed.</mark>
+Appointment state is an extensible enum, not a boolean. New states require explicit
+service handling and fail closed.
 
 There is no `CommitteePolicyVersion` table. The policy version is a code
 constant recorded on committee runs and committees; rule changes ship as
@@ -420,9 +425,10 @@ record.
 The architecture's `ThesisEnrolment` references should be
 amended to this model in the Phase 2 plan.
 
-`TeacherServiceCounter` should start as a derived projection from committees and
-appointments; do not create a mutable counter until the fairness query is
-measured.
+<mark class="revision">Fairness and reporting use a rebuildable `TeacherServiceProjection`, not a
+mutable counter on `Teacher`. Phase 2 derives current committee service obligations
+from committees and appointments; Phase 4 confirms completed obligations from
+`DefenceAct` and adds participation reporting; Phase 5 exposes teacher statistics. See §9.2.1.</mark>
 
 ## 9. Workflows
 
@@ -449,7 +455,8 @@ measured.
 1. After the enrolment period closes, a clerk starts a committee run for the
    term.
 2. The engine loads attempts without an active committee, the thesis snapshot,
-   teachers, the current code-defined committee rule set, and service history.
+   teachers, the current code-defined committee rule set, and <mark class="revision">the confirmed
+   service-obligation history defined in §9.2.1</mark>.
 3. Hard constraints filter candidates; the solver optimizes fairness and role
    balance.
 4. Each committee stores the policy version, member snapshots, and a
@@ -459,6 +466,51 @@ measured.
    reasoned, and audited.
 6. Late and additional enrolments trigger incremental runs with the same rules.
 7. All members and the student are notified.
+
+### 9.2.1 Service history for committee fairness
+
+<div class="revision">
+
+Phase 2 has no defence-act data. Committee fairness therefore uses **current
+effective committee obligations**, not attendance.
+
+- The Phase 2 measure counts the current effective committee membership for an
+  active attempt. A confirmed appointment is not required: it confirms the
+  schedule, not the committee obligation.
+- Exclude replaced-out members and cancelled attempts; count the replacement
+  member as the current obligation.
+- Use the configured rolling window, for example the current and previous
+  academic year.
+- Record the measure and the committee policy version in each `CommitteeRun`.
+- Do not create a mutable counter on `Teacher`; use a rebuildable query or
+  projection.
+
+Phase 4 adds `DefenceAct`, which confirms whether the defence took place and
+records attendance, absence, and acting president. The fairness measure then
+becomes **completed service obligations**:
+
+- completed committee obligations for defences that took place;
+- current effective committee obligations for attempts without an act;
+- cancelled and replaced-out assignments excluded.
+
+Attendance is not used to reduce the fairness service count; it is reported
+separately. This avoids rewarding absence with additional future assignments.
+Rebuild the projection for historical terms and bump the committee policy
+version when the measure changes.
+
+Phase 5 builds the teacher-facing `TeacherServiceProjection` from the same data,
+exposing confirmed attendance, non-attendance, incompatibilities, and
+replacements separately. Service records may be retained longer than student
+data, subject to the retention decision.
+
+Absence is counted as non-attendance for reporting. The recommended fairness
+default is to keep the completed obligation in the service count, so absence
+does not reward additional future assignments; this must be confirmed in D6.
+
+The architecture's §9.5 and §12.3 fairness wording should be amended to this
+measure and transition in the Phase 2 plan.
+
+</div>
 
 ### 9.3 Committee issue and replacement
 
@@ -480,11 +532,11 @@ measured.
    appointment, preserves history, and notifies all affected actors.
 8. The replacement history feeds the teacher service statistics.
 
-<mark class="revision">Phase 2 does not define a final cutoff after which a committee member may no
+Phase 2 does not define a final cutoff after which a committee member may no
 longer file an issue. Issues and replacements are allowed while the appointment
 is provisional or confirmed. A later amendment may add an explicit
 issue-cutoff state or timestamp; the appointment and committee state model must
-be extended additively.</mark>
+be extended additively.
 
 ### 9.4 Scheduling
 
@@ -492,51 +544,51 @@ be extended additively.</mark>
 2. A scheduling run loads the call, committees, supervisors, existing
    appointments, and policy.
 3. CP-SAT builds the model with hard constraints and the objective.
-4. <mark class="revision">A feasible run produces provisional appointments with diagnostics; a clerk
-   reviews and confirms appointments into the firm (`CONFIRMED`) state.</mark>
+4. A feasible run produces provisional appointments with diagnostics; a clerk
+   reviews and confirms appointments into the firm (`CONFIRMED`) state.
 5. Infeasible or unknown runs produce per-thesis diagnostics and a clerk task.
    No partial plan is committed.
-6. <mark class="revision">Manual moves of provisional appointments are planning edits; manual
+6. Manual moves of provisional appointments are planning edits; manual
    reschedules of confirmed appointments are privileged, reasoned,
-   revalidated, audited, and notified.</mark>
+   revalidated, audited, and notified.
 7. A provisional appointment is never presented as a confirmed defence date.
-8. <mark class="revision">Confirmed appointments are pinned against later runs; a run may
-   propose a reschedule but cannot silently replace them.</mark>
+8. Confirmed appointments are pinned against later runs; a run may
+   propose a reschedule but cannot silently replace them.
 
 ### 9.4.1 Appointment states and visibility
 
-<mark class="revision">A **provisional** appointment is a proposed planning record produced by a
+A **provisional** appointment is a proposed planning record produced by a
 scheduling run or by manual editing. It has a date, time, room, and slot but is
 not the official defence appointment. Provisional appointments are visible in
 the clerk console only; they are not sent to students, committees, or
 supervisors and are never presented as confirmed dates. Editing or replacing a
 provisional appointment is a planning change, not a reschedule notification.
 The architecture sentence that moving a provisional appointment notifies actors
-should be amended to this policy.</mark>
+should be amended to this policy.
 
-<mark class="revision">A **firm** appointment is the confirmed official appointment for the call. The
+A **firm** appointment is the confirmed official appointment for the call. The
 persisted state is `CONFIRMED`; “firm” remains the planning term. Confirmation
 is an authorized clerk action, per appointment, with an optional bulk “confirm
 all reviewed” action. A confirmed appointment is visible to the student,
 committee, supervisors, and configured external advisors; confirmation sends
 the notification set. Changing a confirmed appointment is a reschedule: the old
 record is preserved as `SUPERSEDED`, a reason is required, all hard scheduling
-constraints are revalidated, and affected actors are notified.</mark>
+constraints are revalidated, and affected actors are notified.
 
-<mark class="revision">A confirmed appointment is pinned against later scheduling runs. A run treats
+A confirmed appointment is pinned against later scheduling runs. A run treats
 it as a fixed input; if a run proposes a change, that is a reschedule proposal
-requiring clerk confirmation, never a silent replacement.</mark>
+requiring clerk confirmation, never a silent replacement.
 
-<mark class="revision">“Firm” does not mean the defence has happened, the act is recorded, or the
-committee is final. Those are later lifecycle facts.</mark>
+“Firm” does not mean the defence has happened, the act is recorded, or the
+committee is final. Those are later lifecycle facts.
 
-<mark class="revision">**Future state extension.** Do not model firmness as a boolean. Use an
+**Future state extension.** Do not model firmness as a boolean. Use an
 appointment-state value (`PROVISIONAL`, `CONFIRMED`, `CANCELLED`,
 `SUPERSEDED`) and handle states explicitly. Later amendments or phases may add
 states or time-based frontiers, for example the point after which a committee
 member may no longer file a replacement issue. Phase 2 does not define that
 cutoff. Unknown or newly added states must fail closed: code must not treat an
-unrecognized state as provisional or confirmed by implication.</mark>
+unrecognized state as provisional or confirmed by implication.
 
 ### 9.5 Additional call
 
@@ -606,7 +658,7 @@ GET|POST /defence-calls/{call_id}/blackouts
 POST /defence-calls/{call_id}/scheduling-runs
 GET  /scheduling-runs/{run_id}
 POST /scheduling-runs/{run_id}/confirm
-<mark class="revision">POST /defence-appointments/{appointment_id}/confirm</mark>
+POST /defence-appointments/{appointment_id}/confirm
 POST /defence-appointments/{appointment_id}/move
 POST /defence-appointments/{appointment_id}/cancel
 ```
@@ -627,6 +679,13 @@ must commit atomically or record per-item outcomes explicitly.
 - A committee has exactly three distinct eligible teachers and no supervisor.
 - Hard committee rules are never relaxed without a reasoned audited waiver.
 - The committee rule version recorded on a run, and the member snapshots, are immutable once used.
+- <mark class="revision">Committee fairness uses a versioned service measure. Phase 2 counts current
+  effective committee obligations; later phases add completed service
+  obligations and participation reporting. Committee runs store the measure and
+  the service snapshot. Cancelled and replaced-out assignments are excluded;
+  replacement members are included.</mark>
+- <mark class="revision">Actual attendance is never inferred from a committee appointment;
+  `DefenceAct` is the authoritative participation record.</mark>
 - A replacement preserves the old committee and revalidates against current
   data.
 - A post-scheduling replacement also revalidates the existing
@@ -637,15 +696,15 @@ must commit atomically or record per-item outcomes explicitly.
 - A defence appointment fits one slot and one room and never double-books a
   committee member or thesis supervisor.
 - A scheduling run commits no partial plan.
-- <mark class="revision">A manual move of a provisional appointment is a planning edit; a reschedule
-  of a confirmed appointment is revalidated, audited, and notified.</mark>
-- <mark class="revision">An appointment is `CONFIRMED` only after an authorized clerk confirms the
-  provisional appointment or reschedule.</mark>
-- <mark class="revision">Provisional appointments are internal planning records; they are never
-  presented as confirmed and their edits do not notify external actors.</mark>
-- <mark class="revision">Confirmed appointments are pinned against later scheduling runs; a run may
-  propose a reschedule but cannot silently replace them.</mark>
-- <mark class="revision">Appointment states are explicit and extensible; unknown states fail closed.</mark>
+- A manual move of a provisional appointment is a planning edit; a reschedule
+  of a confirmed appointment is revalidated, audited, and notified.
+- An appointment is `CONFIRMED` only after an authorized clerk confirms the
+  provisional appointment or reschedule.
+- Provisional appointments are internal planning records; they are never
+  presented as confirmed and their edits do not notify external actors.
+- Confirmed appointments are pinned against later scheduling runs; a run may
+  propose a reschedule but cannot silently replace them.
+- Appointment states are explicit and extensible; unknown states fail closed.
 - Additional-call reuse of a committee is revalidated.
 - Every state change is audited and every notification is written to the
   outbox in the same transaction.
@@ -658,13 +717,19 @@ Test focus:
 - eligibility deadline and degree-active rules;
 - attempt enrolment-state tests;
 - committee hard/soft constraints, fairness, and infeasibility;
+- <mark class="revision">Phase 2 service-obligation fairness: effective committees only,
+  cancelled/replaced-out assignments excluded, replacement member included;</mark>
+- <mark class="revision">projection rebuild from completed service obligations when `DefenceAct`
+  becomes available; attendance and acting-president reporting separate from
+  fairness; absence does not reduce the fairness count; no mutable counter on
+  `Teacher`;</mark>
 - pre-scheduling replacement, fixed-appointment post-scheduling
   replacement, no-candidate diagnostics, optional single-defence move, and no
   cascading reschedule;
-- <mark class="revision">provisional vs confirmed appointment states, visibility, notification,
-  pinning, and unknown-state fail-closed behaviour;</mark>
-- <mark class="revision">issue filing and replacement before and after confirmation while the
-  issue-cutoff frontier remains undefined;</mark>
+- provisional vs confirmed appointment states, visibility, notification,
+  pinning, and unknown-state fail-closed behaviour;
+- issue filing and replacement before and after confirmation while the
+  issue-cutoff frontier remains undefined;
 - scheduling constraints, stale snapshot revalidation, solver time limit,
   infeasible/unknown status, and no partial commit;
 - authorization matrix and object-level access for all roles;
@@ -684,13 +749,16 @@ Phase 2 is complete when:
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
-- every committee can receive a <mark class="revision">confirmed (firm)</mark> defence appointment or an explicit
+- <mark class="revision">committee fairness uses a versioned, rebuildable service measure; Phase 2
+  stores current committee obligations, and later phases add completed service
+  obligations and participation reporting without a mutable counter;</mark>
+- every committee can receive a confirmed (firm) defence appointment or an explicit
   diagnostics task;
-- <mark class="revision">provisional appointments remain internal and are never presented as
+- provisional appointments remain internal and are never presented as
   confirmed; confirmed appointments are pinned against later runs; reschedules
-  preserve history and notify;</mark>
-- <mark class="revision">appointment states are explicit and extensible; unknown states fail closed,
-  and the committee-issue cutoff remains a future policy;</mark>
+  preserve history and notify;
+- appointment states are explicit and extensible; unknown states fail closed,
+  and the committee-issue cutoff remains a future policy;
 - rooms, slots, blackouts, and scheduling policy are administrable;
 - no hard constraint is relaxed silently, and manual intervention is audited;
 - all affected actors are notified;
@@ -706,6 +774,8 @@ Phase 2 is complete when:
 3. Write focused specs for:
    - the CSV/task contract and template versions;
    - the committee rules and rule trace;
+   - <mark class="revision">the service measure, teacher service projection, and Phase 4/5
+     transition;</mark>
    - the scheduling model and CP-SAT constraints.
 4. Approve the plan and add its work packages to the delivery index.
 5. Start P2.1 and P2.2 in parallel.
@@ -723,3 +793,19 @@ Phase 2 is complete when:
 | Phase 1 baseline | [Phase 1 plan](../phase-1/plan.md); [Phase 1 acceptance](../phase-1/acceptance.md) |
 | Style and UI rules | [Frontend style guide](../../guides/frontend-style-guide.md) |
 | Authorization | [Authorization model](../../guides/authorization-model.md) |
+
+## 16. Cross-phase obligations
+
+<div class="revision">
+
+These commitments are outside Phase 2 implementation but are required by the
+Phase 2 design and must be carried into later plans and acceptance records.
+
+| Phase | Obligation |
+|---|---|
+| 2 | Record current committee service obligations, replacement and issue history, and the service measure and policy version in committee runs. Do not store attendance or a mutable service counter. |
+| 4 | Implement `DefenceAct`; record attendance, absence, and acting president; confirm completed service obligations; rebuild `TeacherServiceProjection` for historical terms; switch fairness to completed service obligations plus outstanding current committee obligations; report attendance separately; bump the committee policy version; test the transition. |
+| 5 | Build teacher-facing service statistics from the same projection; expose confirmed attendance, non-attendance, incompatibilities, and replacements separately; apply the retention policy; do not duplicate the counter. |
+| All later phases | Preserve committee, replacement, issue, and appointment history. Never infer attendance from an appointment. Keep the service measure and policy version snapshotted in every committee run. |
+
+</div>

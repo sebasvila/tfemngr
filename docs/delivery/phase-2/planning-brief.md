@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 15 | 2026-11-15 | Added D17 for the late-enrolment policy and incremental runs; marked it pending deep study and confirmation. | `Pending` |
 | 14 | 2026-11-15 | Clarified that committee assignment does not notify; actors are notified only when the defence appointment is confirmed (firm). | `1cf233e` |
 | 13 | 2026-11-15 | Added term/call teacher availability exclusions for committee assignment and replacement, with privacy, authorization, snapshots, and diagnostics. | `ae6901c` |
 | 12 | 2026-11-15 | Corrected the eligibility-run timing to after the inscription deadline and before the enrolment window opens. | `8a31645` |
@@ -45,7 +46,7 @@ through term enrolment, committee appointment, and defence scheduling:
    cannot;
 5. a scheduling run appoints a date, time, room, and slot for each defence, or
    reports why it cannot;
-6. <mark class="revision">every transition is authorized and audited, and the required notifications are queued.</mark>
+6. every transition is authorized and audited, and the required notifications are queued.
 
 The phase does not record the defence act, attendance, evaluations, or results.
 
@@ -92,7 +93,8 @@ state. It is not inferred from candidate eligibility.
 Additional-call eligibility is a separate result for the additional call. It
 uses the same definition plus the call-specific rules selected in D12; Phase 2
 does not infer submission-based additional-call eligibility before the
-submission phase exists.
+submission phase exists. <mark class="revision">Late ordinary enrolment and its incremental
+committee/scheduling behaviour are governed by the pending D17 policy.</mark>
 
 Cross-term and cancelled-attempt rules are settled by D3.
 
@@ -187,7 +189,7 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | Record the accepted decisions D1–D5, D7, D8, D10, D11; settle D6, D9, D12–D16, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | Record the accepted decisions D1–D5, D7, D8, D10, D11; settle <mark class="revision">D6, D9, D12–D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
@@ -230,6 +232,7 @@ These decisions change the domain model or policy. They must be settled in
 | D14 Data retention and history | Pending |
 | D15 Student-facing term calendar | Pending |
 | D16 Teacher availability exclusions | Pending |
+| <mark class="revision">D17 Late enrolments and incremental runs</mark> | <mark class="revision">Pending — deep study required</mark> |
 
 ### D1. Student academic state
 
@@ -554,6 +557,58 @@ scheduling tests should be amended to include availability exclusions.
 Decision affects: data model, committee and replacement algorithms, scheduling
 inputs, authorization, privacy, UI, audit, and tests.
 
+### D17. Late enrolments and incremental runs
+
+**Decision: Pending — deep study required.**
+
+<div class="revision">
+
+§9.2 step 6 refers to late and additional enrolments, but “late” is not defined
+and the cases are materially different:
+
+- late ordinary enrolment before the main committee run;
+- late ordinary enrolment after committee assignment but before scheduling;
+- late ordinary enrolment after firm appointments;
+- additional-call enrolment.
+
+Questions to settle:
+
+1. **Cutoff.** Is “late” after `enrolment_closes_at`, after the committee run,
+   after the scheduling run, after the call submission deadline, or after the
+   defence period starts?
+2. **Acceptance.** Who may reflect a late registrar confirmation? Is a normal
+   clerk sufficient, or does it require `CLERK_ADMIN` or a privileged exception?
+3. **Eligibility.** How is a late enrolment reconciled when there is no prior
+   official eligibility result?
+4. **Committee run.** What is the trigger and scope of the incremental
+   `CommitteeRun`? Are existing committees left untouched?
+5. **Scheduling.** If appointments are already firm, does a single-thesis
+   scheduling pass run with existing appointments fixed? What happens when no
+   slot/room is feasible?
+6. **Additional call.** Does the additional call have its own enrolment window
+   or exception process?
+7. **Data model.** Which fields record the late flag/reason, run trigger/scope,
+   and fixed existing appointments?
+8. **Notifications, UI, audit, and tests.** What does the student see, who is
+   notified, and which cases must be covered?
+
+Recommended direction — not confirmed:
+
+- accept a late ordinary enrolment after `enrolment_closes_at` but before the
+  ordinary defence period starts;
+- after the defence period starts, use the additional call or a later term;
+- treat the registrar event as authoritative and reconcile a missing eligibility
+  result;
+- use a scoped incremental committee run and, if needed, a single-thesis
+  scheduling pass with existing firm appointments fixed;
+- produce a diagnostics task when no feasible appointment exists;
+- never silently move existing firm appointments or recompute existing
+  committees.
+
+This policy needs a deep study before implementation.
+
+</div>
+
 ## 7. Phase 1 carry-over
 
 | Item | State | Proposed handling |
@@ -724,8 +779,8 @@ include this read model.
 5. A thesis with no valid committee produces a clerk task with blocking
    constraints, including unavailable-teacher exclusions. Hard rules are never relaxed silently; a waiver is privileged,
    reasoned, and audited.
-6. Late and additional enrolments trigger incremental runs with the same rules.
-7. <mark class="revision">Committee assignment alone does not notify members or the student. The notification is sent only when the defence appointment is confirmed (firm), under §9.4.1.</mark>
+6. <mark class="revision">Late and additional enrolments are governed by the pending D17 policy. They must not silently reuse the main batch run; the cutoff, scoped run, and additional-call handling remain to be confirmed.</mark>
+7. Committee assignment alone does not notify members or the student. The notification is sent only when the defence appointment is confirmed (firm), under §9.4.1.
 
 ### 9.2.1 Service history for committee fairness
 
@@ -787,9 +842,9 @@ measure and transition in the Phase 2 plan.
    appointment; revalidate the same constraints. Never reschedule other
    defences automatically.
 7. Approval supersedes the old committee and, where applicable, the old
-   appointment, preserves history, and <mark class="revision">notifies the directly involved staff.
+   appointment, preserves history, and notifies the directly involved staff.
    Student and committee-wide appointment notices wait until the appointment is
-   confirmed (firm).</mark>
+   confirmed (firm).
 8. The replacement history feeds the teacher service statistics.
 
 Phase 2 does not define a final cutoff after which a committee member may no
@@ -968,8 +1023,8 @@ must commit atomically or record per-item outcomes explicitly.
 - An exclusion added after a committee exists creates a committee issue or
   diagnostic; it does not silently mutate the committee. Cancelling it affects
   future runs and replacements only.
-- <mark class="revision">Committee assignment is not externally notified. The notification set is sent
-  only when the `DefenceAppointment` is confirmed (firm).</mark>
+- Committee assignment is not externally notified. The notification set is sent
+  only when the `DefenceAppointment` is confirmed (firm).
 - Hard committee rules are never relaxed without a reasoned audited waiver.
 - The committee rule version recorded on a run, and the member snapshots, are immutable once used.
 - Committee fairness uses a versioned service measure. Phase 2 counts current
@@ -1020,6 +1075,8 @@ Test focus:
   message, and the eligibility email includes the exact inscription deadline and
   enrolment window;
 - attempt enrolment-state tests;
+- <mark class="revision">late-enrolment and incremental-run cases remain pending D17; do not implement a
+  single interpretation before the policy is settled;</mark>
 - committee hard/soft constraints, fairness, and infeasibility;
 - teacher availability exclusions: term-wide and call-specific, ordinary and
   additional calls, candidate and replacement exclusion, existing-committee
@@ -1034,8 +1091,8 @@ Test focus:
 - pre-scheduling replacement, fixed-appointment post-scheduling
   replacement, no-candidate diagnostics, optional single-defence move, and no
   cascading reschedule;
-- <mark class="revision">committee assignment sends no notification; confirming the appointment sends
-  the notification set;</mark>
+- committee assignment sends no notification; confirming the appointment sends
+  the notification set;
 - provisional vs confirmed appointment states, visibility, notification,
   pinning, and unknown-state fail-closed behaviour;
 - issue filing and replacement before and after confirmation while the
@@ -1066,6 +1123,7 @@ Phase 2 is complete when:
   Thesis, Home, and the eligibility email; a past deadline points to the
   later-term process;
 - confirmed enrolments create attempts with idempotent registrar evidence;
+- <mark class="revision">the D17 late-enrolment policy is settled, including cutoff, acceptance, incremental committee and scheduling scope, and tests;</mark>
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
@@ -1082,7 +1140,7 @@ Phase 2 is complete when:
   and the committee-issue cutoff remains a future policy;
 - rooms and their simultaneous-defence limits, slots, blackouts, and scheduling policy are administrable;
 - no hard constraint is relaxed silently, and manual intervention is audited;
-- <mark class="revision">all affected actors are notified when the relevant state is confirmed; committee assignment alone does not notify;</mark>
+- all affected actors are notified when the relevant state is confirmed; committee assignment alone does not notify;
 - the migration chain works on fresh and populated databases;
 - `make check` and `make visual` pass;
 - architecture, authorization, API, database, and operational documentation
@@ -1090,7 +1148,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. Confirm the accepted decisions D1–D5, D7, D8, D10, D11 and settle D6, D9, D12–D16.
+1. Confirm the accepted decisions D1–D5, D7, D8, D10, D11 and settle <mark class="revision">D6, D9, D12–D17</mark>.
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

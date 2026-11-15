@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 12 | 2026-11-15 | Corrected the eligibility-run timing to after the inscription deadline and before the enrolment window opens. | `Pending` |
+| 12 | 2026-11-15 | Corrected the eligibility-run timing to after the inscription deadline and before the enrolment window opens. | `8a31645` |
 | 11 | 2026-11-15 | Changed room scheduling from one defence per room to a configurable simultaneous-defence limit; removed seat capacity and clarified slot concurrency. | `92ed992` |
 | 10 | 2026-11-15 | Accepted D1–D5, D7, D8, D10, and D11; recorded D6, D9, D12–D15 as pending. | `1950ee9` |
 | 9 | 2026-11-15 | Added the student-safe term calendar and explicit inscription-deadline and enrolment-window visibility in My Thesis, the eligibility email, and the API. | `bba8b12` |

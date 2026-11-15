@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 13 | 2026-11-15 | Added term/call teacher availability exclusions for committee assignment and replacement, with privacy, authorization, snapshots, and diagnostics. | `Pending` |
 | 12 | 2026-11-15 | Corrected the eligibility-run timing to after the inscription deadline and before the enrolment window opens. | `8a31645` |
 | 11 | 2026-11-15 | Changed room scheduling from one defence per room to a configurable simultaneous-defence limit; removed seat capacity and clarified slot concurrency. | `92ed992` |
 | 10 | 2026-11-15 | Accepted D1–D5, D7, D8, D10, and D11; recorded D6, D9, D12–D15 as pending. | `1950ee9` |
@@ -120,7 +121,7 @@ the Phase 2 acceptance record is written.
 | Area | Existing capability | Phase 2 gap |
 |---|---|---|
 | Academic reference | `AcademicYear`, `Term` with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | Rooms, defence slots, blackouts, committee rule version constant, scheduling policy, and scheduling runs |
-| People | Student and teacher profiles; teacher full-time flag, areas, and degrees taught; student registrar ID | Student academic state, teacher service counters, and bulk onboarding |
+| People | Student and teacher profiles; teacher full-time flag, areas, and degrees taught; student registrar ID | <mark class="revision">Student academic state, teacher availability exclusions,</mark> teacher service counters, and bulk onboarding |
 | Thesis | Inscribed thesis, supervisors, degree snapshots, confidentiality status | Attempts with enrolment evidence, and eligibility decisions |
 | Registrar | Durable inscription task/event console with idempotency and audit | Generic task items, eligibility/enrolment tasks, inbound batch events, CSV import |
 | Authorization | Code-defined permissions and object-level checks | New permission families and role split for committee and scheduling operations |
@@ -159,6 +160,8 @@ the Phase 2 acceptance record is written.
   candidate generation, batch runs, rule traces, fairness counters, and
   infeasibility diagnostics.
 - Committee issue reporting, pre-scheduling and post-scheduling replacement modes, privileged approval, diagnostics, and history preservation.
+- <mark class="revision">Term/call teacher availability exclusions for committee assignment and
+  replacement.</mark>
 - Room, slot, and blackout reference data.
 - Scheduling policy, CP-SAT batch runs, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, manual intervention, and diagnostics.
 - Ordinary and additional call handling, including committee reuse where
@@ -183,15 +186,15 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | Record the accepted decisions D1–D5, D7, D8, D10, D11; settle D6, D9, D12–D15, write `plan.md`, and create focused specs for CSV and solver policy | — |
-| P2.1 Academic state and reference data | Student academic state (if approved), rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
+| P2.0 Policy record | Record the accepted decisions D1–D5, D7, D8, D10, D11; settle <mark class="revision">D6, D9, D12–D16</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.1 Academic state and reference data | Student academic state (if approved), <mark class="revision">teacher availability exclusions and administration</mark>, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
-| P2.4 Committee engine | Candidate generation, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
-| P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, supersession, notifications, and history | P2.4 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
+| P2.4 Committee engine | Candidate generation, <mark class="revision">availability exclusions</mark>, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
+| P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, <mark class="revision">availability revalidation</mark>, supersession, notifications, and history | P2.4 |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; <mark class="revision">availability revalidation</mark>; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
 | P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution | P2.4, P2.1 |
-| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room concurrency/slot admin, student eligibility timeline and email, student term calendar and deadline display, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
+| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, <mark class="revision">teacher availability admin</mark>, room concurrency/slot admin, student eligibility timeline and email, student term calendar and deadline display, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
 | P2.8 Quality and documentation | Migration from `0020`, invariant and authorization tests, E2E single/DDST flows, load checks, OpenAPI/client, architecture and guides | P2.1–P2.7 |
 
 P2.1 and P2.2 can run in parallel after P2.0. Committee assignment (P2.4)
@@ -225,6 +228,7 @@ These decisions change the domain model or policy. They must be settled in
 | D13 Phase 1 carry-over triage | Pending |
 | D14 Data retention and history | Pending |
 | D15 Student-facing term calendar | Pending |
+| <mark class="revision">D16 Teacher availability exclusions</mark> | <mark class="revision">Pending</mark> |
 
 ### D1. Student academic state
 
@@ -479,6 +483,80 @@ Settle how students see the relevant term dates. **Recommended:**
 Decision affects: student API, My Thesis, Home, eligibility email, authorization,
 and tests.
 
+### D16. Teacher availability exclusions
+
+**Decision: Pending.**
+
+<div class="revision">
+
+Allow an eligible teacher to be set aside for a term or a specific call because
+of leave, sabbatical, reduced load, or another known reason.
+
+Recommended model: `TeacherAvailabilityExclusion`
+
+- `teacher_id`;
+- `term_id`;
+- `defence_call_id` nullable; null means the whole term;
+- `reason_category` — leave, sabbatical, reduced load, other;
+- `private_note` — optional and restricted;
+- `status` — active or cancelled;
+- `created_by`, `approved_by`, timestamps, version.
+
+Scope:
+
+- term only → excluded from all calls in that term;
+- term and call → excluded only from that ordinary or additional call;
+- no free-text date ranges in Phase 2; add date-range availability later only if
+  needed.
+
+Algorithm behaviour:
+
+- the exclusion is a hard constraint in committee candidate generation and
+  replacement candidate selection;
+- excluded teachers are not candidate triples;
+- no silent relaxation; if no valid committee remains, create the normal
+  diagnostics task;
+- the committee run stores the exclusion snapshot it used — teacher IDs, scope,
+  and reason category, without private notes;
+- scheduling uses the same exclusions; an unavailable teacher is not a valid
+  committee member or replacement for that term/call.
+
+Later changes:
+
+- adding an exclusion after a committee exists does not mutate the committee
+  silently; surface a committee issue or diagnostic and use the replacement flow;
+- cancelling an exclusion affects future committee runs and replacements only;
+  existing committees remain unchanged;
+- excluded teachers receive no assignments; their historical service counts
+  remain in the fairness projection.
+
+Authorization and privacy:
+
+- teachers can view their own exclusions and request one;
+- `CLERK_ADMIN` records and approves operational exclusions;
+- `CLERK_PLAIN` can see that a teacher is unavailable but not the private note;
+- `VICEDEAN` can view for oversight;
+- `SUPERUSER` can correct mistakes;
+- every create, update, and cancellation is audited.
+
+UI:
+
+- a teacher-availability administration page scoped by term and optional call;
+- the committee run console shows the number of excluded teachers and reason
+  category only to authorized staff;
+- scheduling diagnostics say that a teacher is set aside for the call.
+
+A run-level one-off exclusion is a separate, later feature. It should not replace
+the term/call availability record.
+
+The architecture's committee inputs, hard constraints, replacement rules, and
+scheduling tests should be amended to include availability exclusions.
+
+Decision affects: data model, committee and replacement algorithms, scheduling
+inputs, authorization, privacy, UI, audit, and tests.
+
+</div>
+
 ## 7. Phase 1 carry-over
 
 | Item | State | Proposed handling |
@@ -497,6 +575,7 @@ and tests.
 | `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source, status (eligible/not eligible), reason, external reference, decided_at, notified_at, event_id, student_visible, whether computed only or stored |
 | `StudentTermCalendar` | Student-safe projection of the relevant term dates | Academic year/term, `inscription_deadline`, `enrolment_opens_at`, `enrolment_closes_at`; read-only; no reference access |
 | `ThesisAttempt` | One enrolment and defence cycle, including the effective enrolment state | Thesis, student, term, call, kind, status, registrar reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source, cancellation reason, unique active attempt rule |
+| <mark class="revision">`TeacherAvailabilityExclusion`</mark> | <mark class="revision">Term/call availability exclusion for an eligible teacher</mark> | <mark class="revision">Teacher, term, optional call, reason category, private note, status, actor, version; no free-text date ranges in Phase 2</mark> |
 | `CommitteeRun` | Batch appointment process | Term, `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
 | `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `policy_version` and rule snapshots |
 | `CommitteeMember` | One role in a committee | Teacher, role, area/degree/full-time snapshots, rule trace |
@@ -537,8 +616,8 @@ from committees and appointments; Phase 4 confirms completed obligations from
 
 ### 9.1 Eligibility and enrolment
 
-1. <mark class="revision">Before the enrolment window opens and after the inscription deadline, a clerk
-   or authorized administrator starts a candidate-eligibility run for a term.</mark>
+1. Before the enrolment window opens and after the inscription deadline, a clerk
+   or authorized administrator starts a candidate-eligibility run for a term.
 2. The application selects inscribed theses that satisfy the candidate
    predicate in §1.1.
 3. A bulk registrar task is created with one item per candidate; the clerk
@@ -638,14 +717,15 @@ include this read model.
 1. After the enrolment period closes, a clerk starts a committee run for the
    term.
 2. The engine loads attempts without an active committee, the thesis snapshot,
-   teachers, the current code-defined committee rule set, and the confirmed
-   service-obligation history defined in §9.2.1.
-3. Hard constraints filter candidates; the solver optimizes fairness and role
-   balance.
-4. Each committee stores the policy version, member snapshots, and a
-   human-readable rule trace.
+   teachers, <mark class="revision">active term/call availability exclusions</mark>, the current code-defined
+   committee rule set, and the confirmed service-obligation history defined in
+   §9.2.1.
+3. Hard constraints filter candidates, <mark class="revision">including teacher availability exclusions</mark>;
+   the solver optimizes fairness and role balance.
+4. Each committee stores the policy version, member snapshots, <mark class="revision">the
+   availability-exclusion snapshot</mark>, and a human-readable rule trace.
 5. A thesis with no valid committee produces a clerk task with blocking
-   constraints. Hard rules are never relaxed silently; a waiver is privileged,
+   constraints<mark class="revision">, including unavailable-teacher exclusions</mark>. Hard rules are never relaxed silently; a waiver is privileged,
    reasoned, and audited.
 6. Late and additional enrolments trigger incremental runs with the same rules.
 7. All members and the student are notified.
@@ -699,12 +779,13 @@ measure and transition in the Phase 2 plan.
 3. A replacement request names the affected committee and requests a new member
    or full committee.
 4. If no firm appointment exists, replace the committee only and revalidate all
-   hard rules, current teacher data, and service limits.
+   hard rules, current teacher data, <mark class="revision">teacher availability exclusions</mark>, and service
+   limits.
 5. If a firm appointment exists, apply the fixed-appointment default: revalidate
-   the committee rules, availability at the existing slot, simultaneous
-   committee service, supervisor attendance, room/slot fit, and the
-   consecutive-service limit. If no candidate exists, create a diagnostics
-   task.
+   the committee rules, <mark class="revision">teacher availability exclusions</mark>, availability at the
+   existing slot, simultaneous committee service, supervisor attendance,
+   room/slot fit, and the consecutive-service limit. If no candidate exists,
+   create a diagnostics task.
 6. If policy allows moving the defence, re-solve only the affected committee and
    appointment; revalidate the same constraints. Never reschedule other
    defences automatically.
@@ -722,8 +803,11 @@ be extended additively.
 
 1. Clerks configure rooms and their simultaneous-defence limits, slots, blackouts, and the call policy.
 2. A scheduling run loads the call, committees, supervisors, existing
-   appointments, room limits, and policy.
+   appointments, room limits, <mark class="revision">active teacher availability exclusions</mark>, and
+   policy.
 3. CP-SAT builds the model with hard constraints and the objective.
+   <mark class="revision">A teacher set aside for the term/call is not a valid committee member; a
+   committee containing one produces a diagnostic instead of an appointment.</mark>
    A room may host up to its `concurrent_defences` simultaneous defences;
    overlapping appointments in the same room count against the limit. A limit
    of 1 preserves exclusivity.
@@ -789,13 +873,13 @@ unrecognized state as provisional or confirmed by implication.
 
 | Actor | Phase 2 responsibilities |
 |---|---|
-| `CLERK_PLAIN` | Run and complete normal eligibility, enrolment, committee, and scheduling tasks; upload CSVs |
-| `CLERK_ADMIN` | Same as plain clerk, plus scheduling-policy/reference administration, import reprocessing, and privileged corrections |
-| `VICEDEAN` | Approve committee replacement/waiver decisions; read oversight dashboards |
+| `CLERK_PLAIN` | Run and complete normal eligibility, enrolment, committee, and scheduling tasks; upload CSVs; <mark class="revision">view operational teacher availability without private notes</mark> |
+| `CLERK_ADMIN` | Same as plain clerk, plus scheduling-policy/reference administration, <mark class="revision">teacher-availability administration</mark>, import reprocessing, and privileged corrections |
+| `VICEDEAN` | Approve committee replacement/waiver decisions; read oversight dashboards; <mark class="revision">view teacher availability</mark> |
 | `DEGREE_COORDINATOR` | Read committees and service summaries for the degrees in scope; no scheduling edits |
-| `TEACHER` | File committee issues; view own committee service and appointments |
+| `TEACHER` | File committee issues; view own committee service and appointments; <mark class="revision">request and view own availability exclusions</mark> |
 | `STUDENT` | View own eligibility, enrolment, attempt, committee, appointment, and relevant term calendar/deadlines |
-| `SUPERUSER` | Configure scheduling policy, perform audited overrides, and recover stuck runs |
+| `SUPERUSER` | Configure scheduling policy, perform audited overrides, <mark class="revision">correct availability exclusions</mark>, and recover stuck runs |
 
 Proposed permission families:
 
@@ -803,6 +887,7 @@ Proposed permission families:
 ELIGIBILITY_RUN, ELIGIBILITY_READ, ELIGIBILITY_IMPORT
 ENROLMENT_READ, ENROLMENT_IMPORT
 TERM_CALENDAR_READ   # student-scoped own term dates
+<mark class="revision">TEACHER_AVAILABILITY_READ, TEACHER_AVAILABILITY_WRITE</mark>
 COMMITTEE_READ, COMMITTEE_RUN, COMMITTEE_ISSUE, COMMITTEE_REPLACE
 SCHEDULING_READ, SCHEDULING_RUN, SCHEDULING_CONFIRM, SCHEDULING_MOVE
 ROOM_WRITE, SLOT_WRITE, SCHEDULING_POLICY_WRITE
@@ -876,6 +961,14 @@ must commit atomically or record per-item outcomes explicitly.
   a later-term message, not an active deadline.
 - The enrolment event and the attempt's enrolment state are idempotent by external reference/dedupe key.
 - A committee has exactly three distinct eligible teachers and no supervisor.
+- <mark class="revision">An active term/call availability exclusion removes the teacher from committee
+  candidate triples and replacement candidates for that scope. It is an
+  availability constraint, not an eligibility decision.</mark>
+- <mark class="revision">The committee run stores the availability-exclusion snapshot; private notes are
+  never exposed in run diagnostics or to students.</mark>
+- <mark class="revision">An exclusion added after a committee exists creates a committee issue or
+  diagnostic; it does not silently mutate the committee. Cancelling it affects
+  future runs and replacements only.</mark>
 - Hard committee rules are never relaxed without a reasoned audited waiver.
 - The committee rule version recorded on a run, and the member snapshots, are immutable once used.
 - Committee fairness uses a versioned service measure. Phase 2 counts current
@@ -927,6 +1020,10 @@ Test focus:
   enrolment window;
 - attempt enrolment-state tests;
 - committee hard/soft constraints, fairness, and infeasibility;
+- <mark class="revision">teacher availability exclusions: term-wide and call-specific, ordinary and
+  additional calls, candidate and replacement exclusion, existing-committee
+  issue/diagnostic, cancellation affecting future runs only, run snapshot,
+  private-note privacy, and authorization;</mark>
 - Phase 2 service-obligation fairness: effective committees only,
   cancelled/replaced-out assignments excluded, replacement member included;
 - projection rebuild from completed service obligations when `DefenceAct`
@@ -969,6 +1066,7 @@ Phase 2 is complete when:
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
+- <mark class="revision">teacher availability exclusions are administrable and enforced in committee and replacement runs; private notes remain restricted; later exclusions do not silently mutate committees;</mark>
 - committee fairness uses a versioned, rebuildable service measure; Phase 2
   stores current committee obligations, and later phases add completed service
   obligations and participation reporting without a mutable counter;
@@ -989,7 +1087,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. Confirm the accepted decisions D1–D5, D7, D8, D10, D11 and settle D6, D9, D12–D15.
+1. Confirm the accepted decisions D1–D5, D7, D8, D10, D11 and settle <mark class="revision">D6, D9, D12–D16</mark>.
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 9 | 2026-11-15 | Added the student-safe term calendar and explicit inscription-deadline and enrolment-window visibility in My Thesis, the eligibility email, and the API. | `Pending` |
+| 9 | 2026-11-15 | Added the student-safe term calendar and explicit inscription-deadline and enrolment-window visibility in My Thesis, the eligibility email, and the API. | `bba8b12` |
 | 8 | 2026-11-15 | Recorded the student-facing official-eligibility milestone, thesis flowchart and events-list update, and email notification, including idempotency and correction handling. | `fdac351` |
 | 7 | 2026-11-15 | Defined the Phase 2 service-obligation fairness measure and the Phase 4/5 transition to completed service obligations and participation reporting; added cross-phase obligations. | `dbad363` |
 | 6 | 2026-11-15 | Defined provisional and confirmed (firm) appointment states, their visibility, notification and pinning rules, and the additive extension point for future states such as a committee-issue cutoff. | `f060eea` |

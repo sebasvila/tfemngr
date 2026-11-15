@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 9 | 2026-11-15 | Added the student-safe term calendar and explicit inscription-deadline and enrolment-window visibility in My Thesis, the eligibility email, and the API. | `Pending` |
 | 8 | 2026-11-15 | Recorded the student-facing official-eligibility milestone, thesis flowchart and events-list update, and email notification, including idempotency and correction handling. | `fdac351` |
 | 7 | 2026-11-15 | Defined the Phase 2 service-obligation fairness measure and the Phase 4/5 transition to completed service obligations and participation reporting; added cross-phase obligations. | `dbad363` |
 | 6 | 2026-11-15 | Defined provisional and confirmed (firm) appointment states, their visibility, notification and pinning rules, and the additive extension point for future states such as a committee-issue cutoff. | `f060eea` |
@@ -32,8 +33,8 @@ through term enrolment, committee appointment, and defence scheduling:
 
 1. the application proposes candidate eligibility from its own data;
 2. a clerk exports the candidate list and imports the
-   Registrar's Office eligibility decisions, <mark class="revision">which update the student's
-   timeline and trigger the eligibility email;</mark>
+   Registrar's Office eligibility decisions, which update the student's
+   timeline and trigger the eligibility email;
 3. confirmed enrolments create thesis attempts for a term and call;
 4. a committee run appoints a valid three-teacher committee, or reports why it
    cannot;
@@ -56,10 +57,13 @@ it.
 | **Eligibility** | Registrar's Office | The official eligible/not-eligible result for a student, thesis, and term, with a reason and external reference. It is recorded as an inbound registrar event. |
 | **Enrolment** | Registrar's Office | The confirmed registration of the student for a term and call. It creates or activates the `ThesisAttempt`; eligibility alone never does. |
 
-<mark class="revision">An official eligibility result is also a student-facing fact. When the Registrar's
+An official eligibility result is also a student-facing fact. When the Registrar's
 Office marks the student eligible, the thesis flowchart and events list record the
 milestone and the student receives an email with the next step: official
-enrolment. Candidate eligibility never triggers the milestone or the email.</mark>
+enrolment. Candidate eligibility never triggers the milestone or the email.
+
+<mark class="revision">The student's term calendar shows the relevant inscription deadline and
+official enrolment window in My Thesis and the eligibility email; see §9.1.2.</mark>
 
 **Proposed candidate predicate.** A thesis is a candidate for a term when:
 
@@ -139,8 +143,10 @@ the Phase 2 acceptance record is written.
 - Student academic state and eligibility gates, if decision D1 is accepted.
 - Term candidate-eligibility computation, registrar export task, and inbound eligibility
   results.
-- <mark class="revision">Student-facing official-eligibility milestone, thesis flowchart and events-list
-  update, and email notification.</mark>
+- Student-facing official-eligibility milestone, thesis flowchart and events-list
+  update, and email notification.
+- <mark class="revision">Student-safe term calendar with the inscription deadline and enrolment
+  window in My Thesis, Home, and the eligibility email.</mark>
 - Enrolment confirmation through the registrar console or CSV,
   creating or activating attempts idempotently and recording the linked
   `RegistrarEvent`.
@@ -174,15 +180,15 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | Settle D1–D14, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | Settle <mark class="revision">D1–D15</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), rooms, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
-| P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, <mark class="revision">student eligibility milestone and notification</mark>, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
+| P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, <mark class="revision">student term calendar and deadline read model</mark>, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
 | P2.4 Committee engine | Candidate generation, hard constraints, fairness objective, batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
 | P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, supersession, notifications, and history | P2.4 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
 | P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution | P2.4, P2.1 |
-| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, <mark class="revision">student eligibility timeline and email</mark>, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
+| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, room/slot admin, student eligibility timeline and email, <mark class="revision">student term calendar and deadline display</mark>, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
 | P2.8 Quality and documentation | Migration from `0020`, invariant and authorization tests, E2E single/DDST flows, load checks, OpenAPI/client, architecture and guides | P2.1–P2.7 |
 
 P2.1 and P2.2 can run in parallel after P2.0. Committee assignment (P2.4)
@@ -217,8 +223,8 @@ and eligibility tests.
 
 The definition in §1.1 applies: eligibility is the
 Registrar's Office decision; the application only proposes candidate
-eligibility. <mark class="revision">The official eligible result also drives the student
-timeline milestone and email; candidate eligibility does not.</mark>
+eligibility. The official eligible result also drives the student
+timeline milestone and email; candidate eligibility does not.
 
 - **Recommended:** the application computes candidate eligibility with the
   predicate in §1.1; the Registrar's Office remains the official decision
@@ -390,6 +396,27 @@ history must remain explainable even after a replacement or re-run.
 Teacher service records may outlive student data; the exact period and legal
 holds remain a later retention decision.
 
+### D15. <mark class="revision">Student-facing term calendar</mark>
+
+<div class="revision">
+
+Settle how students see the relevant term dates. **Recommended:**
+
+- expose a student-safe read model with the academic year/term,
+  `inscription_deadline`, `enrolment_opens_at`, and `enrolment_closes_at`;
+- include it in `GET /my-thesis` or a narrow `GET /me/term-calendar`;
+- do not grant `REFERENCE_READ` to students;
+- define how the relevant term is selected before an eligibility result or
+  attempt exists;
+- show a later-term message when the inscription deadline has passed;
+- show the dates in the My Thesis known-dates card, flowchart and events list,
+  next action, Home, and the eligibility email.
+
+Decision affects: student API, My Thesis, Home, eligibility email, authorization,
+and tests.
+
+</div>
+
 ## 7. Phase 1 carry-over
 
 | Item | State | Proposed handling |
@@ -405,7 +432,8 @@ holds remain a later retention decision.
 | Entity | Purpose | Key constraints to settle |
 |---|---|---|
 | `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
-| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source, <mark class="revision">status (eligible/not eligible), reason, external reference, decided_at, notified_at, event_id, student_visible</mark>, whether computed only or stored |
+| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source, status (eligible/not eligible), reason, external reference, decided_at, notified_at, event_id, student_visible, whether computed only or stored |
+| <mark class="revision">`StudentTermCalendar`</mark> | <mark class="revision">Student-safe projection of the relevant term dates</mark> | <mark class="revision">Academic year/term, `inscription_deadline`, `enrolment_opens_at`, `enrolment_closes_at`; read-only; no reference access</mark> |
 | `ThesisAttempt` | One enrolment and defence cycle, including the effective enrolment state | Thesis, student, term, call, kind, status, registrar reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source, cancellation reason, unique active attempt rule |
 | `CommitteeRun` | Batch appointment process | Term, `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
 | `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `policy_version` and rule snapshots |
@@ -420,8 +448,8 @@ holds remain a later retention decision.
 | `RegistrarTaskItem` | One row of a bulk task | Task, item type, payload, status, external reference, error |
 | `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
 
-<mark class="revision">The student flowchart and events list are a read projection from the eligibility result,
-attempt, and registrar events; it is not a second mutable source of truth.</mark>
+The student flowchart and events list are a read projection from the eligibility result,
+attempt, and registrar events; it is not a second mutable source of truth.
 
 Appointment state is an extensible enum, not a boolean. New states require explicit
 service handling and fail closed.
@@ -457,10 +485,10 @@ from committees and appointments; Phase 4 confirms completed obligations from
    term/degree membership, and values.
 5. Apply records official eligibility results per row. Invalid rows stay visible with
    reasons; the batch does not silently drop them.
-   - <mark class="revision">On an eligible result, the same transaction updates the student's thesis
+   - On an eligible result, the same transaction updates the student's thesis
      flowchart and events list with an `Eligibility confirmed` milestone and queues one
      localized email to the student. Duplicate or replayed results do not
-     duplicate the milestone or email.</mark>
+     duplicate the milestone or email.
 6. The registrar confirms enrolments. The clerk applies the enrolment CSV or
    records confirmations individually.
 7. Each confirmed enrolment creates or activates a `ThesisAttempt` and records
@@ -468,8 +496,6 @@ from committees and appointments; Phase 4 confirms completed obligations from
    state.
 
 ### 9.1.1 Student-facing eligibility milestone and notification
-
-<div class="revision">
 
 The student's My Thesis flowchart and events list include an eligibility stage
 after inscription and before enrolment. Only the official Registrar's Office result
@@ -480,14 +506,15 @@ When an eligible result is applied:
 - the flowchart and events list record `Eligibility confirmed` with the term or
   academic year and the date;
 - the next-action card states that the student is officially eligible and must
-  complete the official enrolment at the Registrar's Office, with the relevant
-  window, deadline, or contact;
+  complete the official enrolment at the Registrar's Office, with the
+  <mark class="revision">inscription deadline that determined eligibility, the official enrolment
+  window, and the office contact</mark>;
 - a localized email is queued in the outbox in the same transaction;
 - duplicate or replayed results are idempotent and send no second email.
 
-The email must state the term, that the student is officially eligible, the next
-step, the official enrolment window or contact, and that the application does
-not perform the enrolment. It must not include raw registrar payloads or
+The email must state the term, that the student is officially eligible, the
+<mark class="revision">inscription deadline, the official enrolment window</mark>, the next step, and
+that the application does not perform the enrolment. It must not include raw registrar payloads or
 internal identifiers.
 
 A negative result updates the student's status and next action but does not
@@ -500,6 +527,50 @@ refined.
 
 The architecture's student workspace and notification sections should be amended
 to include this milestone and email.
+
+### 9.1.2 Student-safe term calendar and deadlines
+
+<div class="revision">
+
+Students must see the dates that decide whether and when they can enrol, without
+receiving the full reference-data catalogue.
+
+The student-safe term calendar contains only:
+
+- academic year and term name or code;
+- `inscription_deadline`;
+- `enrolment_opens_at` and `enrolment_closes_at`;
+- optionally, call submission deadlines in later phases.
+
+It is shown in:
+
+- the My Thesis known-dates card: inscription deadline and official enrolment
+  window;
+- the My Thesis flowchart and events list: the deadline that determined
+  eligibility;
+- the next-action card: the official enrolment window and office contact;
+- Home: the same next action and deadline for an inscribed thesis;
+- the eligibility email: the exact inscription deadline and enrolment window.
+
+The relevant term is the term of the official eligibility result or active
+attempt. Before either exists, use the current or next term with an open
+enrolment window. If no term is known, show “to be confirmed” and the office
+contact; do not guess.
+
+If the inscription deadline has passed, show that the thesis cannot enrol in
+that term and point to the later-term process and the Registrar's Office. Do not
+present a past deadline as an active action.
+
+Dates are localized and formatted in school time. Deadline changes in reference
+data must be reflected in the student view; an already-sent email remains
+historical and is not rewritten.
+
+API: expose a narrow `GET /me/term-calendar`, or include a `term_dates` object in
+`GET /my-thesis`. Do not grant `REFERENCE_READ` to students. The endpoint is
+student-scoped and returns only the dates above.
+
+The architecture's term and student-workspace sections should be amended to
+include this read model.
 
 </div>
 
@@ -657,7 +728,7 @@ unrecognized state as provisional or confirmed by implication.
 | `VICEDEAN` | Approve committee replacement/waiver decisions; read oversight dashboards |
 | `DEGREE_COORDINATOR` | Read committees and service summaries for the degrees in scope; no scheduling edits |
 | `TEACHER` | File committee issues; view own committee service and appointments |
-| `STUDENT` | View own eligibility, enrolment, attempt, committee, and appointment |
+| `STUDENT` | View own eligibility, enrolment, attempt, committee, appointment, <mark class="revision">and relevant term calendar/deadlines</mark> |
 | `SUPERUSER` | Configure scheduling policy, perform audited overrides, and recover stuck runs |
 
 Proposed permission families:
@@ -665,6 +736,7 @@ Proposed permission families:
 ```text
 ELIGIBILITY_RUN, ELIGIBILITY_READ, ELIGIBILITY_IMPORT
 ENROLMENT_READ, ENROLMENT_IMPORT
+<mark class="revision">TERM_CALENDAR_READ   # student-scoped own term dates</mark>
 COMMITTEE_READ, COMMITTEE_RUN, COMMITTEE_ISSUE, COMMITTEE_REPLACE
 SCHEDULING_READ, SCHEDULING_RUN, SCHEDULING_CONFIRM, SCHEDULING_MOVE
 ROOM_WRITE, SLOT_WRITE, SCHEDULING_POLICY_WRITE
@@ -693,6 +765,7 @@ POST /registrar/imports/{import_id}/apply
 GET  /theses/{thesis_id}/attempts
 GET  /attempts/{attempt_id}
 POST /attempts/{attempt_id}/cancel
+<mark class="revision">GET  /me/term-calendar</mark>
 
 POST /terms/{term_id}/committee-runs
 GET  /committee-runs/{run_id}
@@ -725,10 +798,16 @@ must commit atomically or record per-item outcomes explicitly.
 - An enrolled attempt belongs to one thesis, one term, and one call.
 - A student cannot have two active attempts for the same thesis and term.
 - Candidate eligibility is not official eligibility; official eligibility is not enrolment.
-- <mark class="revision">An official eligible result updates the student flowchart and events list and queues
+- An official eligible result updates the student flowchart and events list and queues
   exactly one localized email; duplicate results create no duplicates. Candidate
   eligibility never triggers either. A negative or missing result never shows
-  the eligible milestone.</mark>
+  the eligible milestone.
+- <mark class="revision">Students can read only their own relevant term calendar; they never receive
+  full reference-data access. Deadlines use school time and reflect the current
+  term value.</mark>
+- <mark class="revision">The student flowchart, events list, known-dates card, Home, and eligibility email
+  show the inscription deadline and enrolment window; a past deadline produces
+  a later-term message, not an active deadline.</mark>
 - The enrolment event and the attempt's enrolment state are idempotent by external reference/dedupe key.
 - A committee has exactly three distinct eligible teachers and no supervisor.
 - Hard committee rules are never relaxed without a reasoned audited waiver.
@@ -769,10 +848,14 @@ Test focus:
 - CSV template versions, dry-run, duplicate rows, unknown IDs, partial failure,
   and re-upload idempotency;
 - eligibility deadline and degree-active rules;
-- <mark class="revision">official eligible result updates the student flowchart and events list and queues one
+- official eligible result updates the student flowchart and events list and queues one
   localized email; duplicate/replayed results are idempotent; candidate
   eligibility does not notify; a negative result does not create the milestone;
-  correction/revocation is handled explicitly and leaves no stale eligible milestone;</mark>
+  correction/revocation is handled explicitly and leaves no stale eligible milestone;
+- <mark class="revision">student term-calendar access: own dates only, no reference access, localized
+  school time, deadline changes reflected, past deadline produces a later-term
+  message, and the eligibility email includes the exact inscription deadline and
+  enrolment window;</mark>
 - attempt enrolment-state tests;
 - committee hard/soft constraints, fairness, and infeasibility;
 - Phase 2 service-obligation fairness: effective committees only,
@@ -803,9 +886,12 @@ Phase 2 is complete when:
 
 - inscribed theses can be proposed as candidates, exported, and confirmed as eligible and
   enrolled;
-- <mark class="revision">official eligible students see the milestone and next step in the My
+- official eligible students see the milestone and next step in the My
   Thesis flowchart and events list and receive exactly one localized email per
-  official result;</mark>
+  official result;
+- <mark class="revision">students see the relevant inscription deadline and enrolment window in My
+  Thesis, Home, and the eligibility email; a past deadline points to the
+  later-term process;</mark>
 - confirmed enrolments create attempts with idempotent registrar evidence;
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
@@ -830,7 +916,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. Review this brief and settle D1–D14.
+1. Review this brief and settle <mark class="revision">D1–D15</mark>.
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

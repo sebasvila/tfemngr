@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 14 | 2026-11-15 | Clarified that committee assignment does not notify; actors are notified only when the defence appointment is confirmed (firm). | `Pending` |
+| 14 | 2026-11-15 | Clarified that committee assignment does not notify; actors are notified only when the defence appointment is confirmed (firm). | `1cf233e` |
 | 13 | 2026-11-15 | Added term/call teacher availability exclusions for committee assignment and replacement, with privacy, authorization, snapshots, and diagnostics. | `ae6901c` |
 | 12 | 2026-11-15 | Corrected the eligibility-run timing to after the inscription deadline and before the enrolment window opens. | `8a31645` |
 | 11 | 2026-11-15 | Changed room scheduling from one defence per room to a configurable simultaneous-defence limit; removed seat capacity and clarified slot concurrency. | `92ed992` |

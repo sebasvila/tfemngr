@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 19 | 2026-11-16 | Accepted D14: one five-year academic/teacher-service window, no legal holds, and short notification/delivery retention. | `Pending` |
 | 18 | 2026-11-15 | Accepted D6; updated the pending decision set to D9 and D12–D17. | `cee0535` |
 | 17 | 2026-11-15 | Made historical service and attendance reporting role-neutral; roles remain for committee validity, rule trace, replacement, and act organization. | `08b403d` |
 | 16 | 2026-11-15 | Annotated that the additional-call graft into the main workflow is a D17 blocker and must be decided before planning the phase. | `27d62e1` |
@@ -193,7 +194,7 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11; settle D9, D12–D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11, D14; settle D9, D12, D13, D15–D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
@@ -216,7 +217,7 @@ increment.
 These decisions change the domain model or policy. They must be settled in
 `plan.md` before implementation.
 
-**Decision status (2026-11-15):**
+<mark class="revision">**Decision status (2026-11-16):**</mark>
 
 | Decision | Status |
 |---|---|
@@ -225,7 +226,7 @@ These decisions change the domain model or policy. They must be settled in
 | D3 Attempt shape | Accepted — recommended |
 | D4 Registrar bus and CSV contract | Accepted — recommended; CSV details remain plan/spec work |
 | D5 People onboarding | Accepted — include |
-| <mark class="revision">D6 Committee rules</mark> | <mark class="revision">Accepted — code-defined rules; role-neutral service and fairness</mark> |
+| D6 Committee rules | Accepted — code-defined rules; role-neutral service and fairness |
 | D7 Committee solver | Accepted — recommended |
 | D8 Committee replacement | Accepted — recommended |
 | D9 Scheduling resources and states | Pending — room-concurrency model recommended |
@@ -233,7 +234,7 @@ These decisions change the domain model or policy. They must be settled in
 | D11 Defence act boundary | Accepted — recommended |
 | D12 Additional call and failure handling | Pending |
 | D13 Phase 1 carry-over triage | Pending |
-| D14 Data retention and history | Pending |
+| <mark class="revision">D14 Data retention and history</mark> | <mark class="revision">Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention</mark> |
 | D15 Student-facing term calendar | Pending |
 | D16 Teacher availability exclusions | Pending |
 | D17 Late enrolments and incremental runs | Pending — deep study required; additional-call workflow graft is a blocker |
@@ -312,7 +313,7 @@ need reliable student identity data.
 
 ### D6. Committee rules
 
-<mark class="revision">**Decision (2026-11-15): Accepted.**</mark>
+**Decision (2026-11-15): Accepted.**
 
 Committee rules are application requirements, not runtime-editable policy.
 They live in code under a version constant, for example
@@ -472,13 +473,38 @@ rest as deferred with a clear owner.
 
 ### D14. Data retention and history
 
-**Decision: Pending.**
+<div class="revision">
 
-Settle retention for CSV imports, committee/scheduling runs, diagnostics,
-teacher service history, and appointment changes. Committee and scheduling
-history must remain explainable even after a replacement or re-run.
-Teacher service records may outlive student data; the exact period and legal
-holds remain a later retention decision.
+**Decision (2026-11-16): Accepted.**
+
+The application is a façade: legal academic records live in the Academic
+Information System, not here. No legal-hold subsystem is required.
+
+- Academic records, teacher service records, committee and scheduling history,
+  diagnostics, and appointment changes share one five-academic-year window.
+- Teacher service remains a role-neutral projection within that window. No
+  durable service ledger outlives the academic record.
+- Raw CSV files are deleted after apply and verification. Keep metadata,
+  checksum, row outcomes, and errors.
+- Notification content is kept for about 30 days. Delivery attempts and
+  provider responses are kept for about 60 days. Failed or dead-letter
+  notifications are kept for about 90 days or until resolved, whichever is
+  shorter.
+- Notification templates and aggregate delivery metrics contain no personal
+  data and may be kept longer.
+- Replay is limited to failed or dead-letter notifications while the intent and
+  dedupe key remain. A delivered notification is not replayed; a new
+  communication uses a new dedupe key and a resend reference.
+- After the short notification window, the only option is a new resend from
+  current data. If late duplicate sends become a real concern, keep only a
+  minimal dedupe key record for up to one year.
+- Committee and scheduling history remains explainable through policy version,
+  rule trace, snapshots, and diagnostics for the academic window.
+- A verified export is produced before expunge. No legal-hold workflow applies.
+- Backups have their own rotation. A restored backup must not resend completed
+  notifications and must reapply the retention purge.
+
+</div>
 
 ### D15. Student-facing term calendar
 
@@ -1183,7 +1209,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11 and settle D9, D12–D17.</mark>
+1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11, D14 and settle D9, D12, D13, D15–D17.</mark>
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

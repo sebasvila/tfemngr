@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 19 | 2026-11-16 | Accepted D14: one five-year academic/teacher-service window, no legal holds, and short notification/delivery retention. | `Pending` |
+| 19 | 2026-11-16 | Accepted D14: one five-year academic/teacher-service window, no legal holds, and short notification/delivery retention. | `e4d761c` |
 | 18 | 2026-11-15 | Accepted D6; updated the pending decision set to D9 and D12–D17. | `cee0535` |
 | 17 | 2026-11-15 | Made historical service and attendance reporting role-neutral; roles remain for committee validity, rule trace, replacement, and act organization. | `08b403d` |
 | 16 | 2026-11-15 | Annotated that the additional-call graft into the main workflow is a D17 blocker and must be decided before planning the phase. | `27d62e1` |

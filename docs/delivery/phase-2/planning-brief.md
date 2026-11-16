@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 27 | 2026-11-16 | Accepted D17: late ordinary enrolment cutoff at the ordinary submission deadline, eligibility reconciliation, incremental committee/scheduling runs, and no late or additional-call path after cutoff. | `Pending` |
+| 27 | 2026-11-16 | Accepted D17: late ordinary enrolment cutoff at the ordinary submission deadline, eligibility reconciliation, incremental committee/scheduling runs, and no late or additional-call path after cutoff. | `a38be8f` |
 | 26 | 2026-11-16 | Accepted D15: call-scoped student term calendar, `/me/term-calendar`, eligible-only email, and supersede on correction or revocation. | `250fd74` |
 | 25 | 2026-11-16 | Documented the proposed D12 policy package: phase boundary, attempt lifecycle, term outcome, administrative cases, and actors; D12 remains pending. | `ae16401` |
 | 24 | 2026-11-16 | Accepted D18a and D18b: additional-call enrolment is ordinary enrolment with a call-scoped window, and the term workflow is call-first. | `f7ca079` |

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 21 | 2026-11-16 | Documented D12 academic principles and open questions; D12 remains pending. | `Pending` |
 | 20 | 2026-11-16 | Accepted D16 availability exclusions; added the availability-adjusted fairness conclusion to refine during phase planning. | `49a02fa` |
 | 19 | 2026-11-16 | Accepted D14: one five-year academic/teacher-service window, no legal holds, and short notification/delivery retention. | `e4d761c` |
 | 18 | 2026-11-15 | Accepted D6; updated the pending decision set to D9 and D12–D17. | `cee0535` |
@@ -195,7 +196,7 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11, D14, D16; settle D9, D12, D13, D15, D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | Record the accepted decisions D1–D8, D10, D11, D14, D16; settle D9, D12, D13, D15, D17, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
@@ -233,11 +234,11 @@ These decisions change the domain model or policy. They must be settled in
 | D9 Scheduling resources and states | Pending — room-concurrency model recommended |
 | D10 Scheduling solver | Accepted — recommended |
 | D11 Defence act boundary | Accepted — recommended |
-| D12 Additional call and failure handling | Pending |
+| <mark class="revision">D12 Additional call and failure handling</mark> | <mark class="revision">Pending — principles documented; open questions remain</mark> |
 | D13 Phase 1 carry-over triage | Pending |
 | D14 Data retention and history | Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention |
 | D15 Student-facing term calendar | Pending |
-| <mark class="revision">D16 Teacher availability exclusions</mark> | <mark class="revision">Accepted — availability exclusions; fairness-capacity adjustment to refine in plan.md</mark> |
+| D16 Teacher availability exclusions | Accepted — availability exclusions; fairness-capacity adjustment to refine in plan.md |
 | D17 Late enrolments and incremental runs | Pending — deep study required; additional-call workflow graft is a blocker |
 
 ### D1. Student academic state
@@ -451,10 +452,70 @@ stop at appointment; Phase 4 owns the act.
 
 **Decision: Pending.**
 
-Confirm that a failed ordinary submission or a missed call creates a new
-attempt, cancels the ordinary appointment, reuses the committee where eligible,
-and requires a new enrolment. Confirm what happens to an attempt when a student
-suspends, a degree is disabled, or a thesis is cancelled after inscription.
+<div class="revision">
+
+**Proposed academic principles — to confirm.**
+
+1. A student who enrols a thesis in a term must be evaluated during that term.
+2. A student enrolled in the term who does not submit for the ordinary call is
+   not evaluated in that call and becomes eligible to enrol the additional
+   call.
+3. A student not evaluated in the ordinary call who:
+   - (a) does not enrol the additional call;
+   - (b) does not submit for the additional call; or
+   - (c) fails the additional defence;
+
+   fails the thesis procedure for that term.
+4. A student with an approved submission for the ordinary call is evaluated in
+   the ordinary call and cannot use the additional call.
+
+**Definitions and proposed rules.**
+
+- “Submit for a call” means the active manuscript is approved for defence before
+  the call's submission deadline. A mere upload is not enough.
+- If no approved ordinary submission exists by the deadline, the ordinary
+  attempt expires and the student becomes eligible to enrol the additional call.
+- The additional call requires a new enrolment and creates a new attempt. The
+  ordinary appointment is cancelled. The committee is reused where eligible and
+  available; otherwise the normal replacement rules apply.
+- Once ordinary submission is approved, the additional call is unavailable. A
+  failed ordinary defence ends the thesis procedure for the term.
+- If the additional attempt is not created, not approved, or the defence fails,
+  the thesis procedure fails for the term.
+- The thesis record may be reused only through a new procedure, subject to the
+  later policy for failed theses. The exact thesis outcome and status must be
+  defined.
+- Administrative non-evaluation is not academic failure: if no committee, room,
+  or other institutional failure prevents the defence, reschedule within the
+  call or term; do not fail the student.
+- Failure is recorded at the appropriate deadline or defence outcome by a
+  defined actor or worker, with notification and audit.
+- D17 governs how the additional enrolment is grafted into the main workflow.
+
+**Open questions.**
+
+- Does “submit” mean upload or advisor approval? Proposed: advisor approval.
+- Is additional enrolment an explicit student action? Proposed: yes.
+- When exactly is the thesis failure recorded: additional enrolment deadline,
+  additional submission deadline, end of the defence period, or result
+  consolidation?
+- What is the thesis-level state or outcome after failure, and can the same
+  thesis be reused in a later procedure?
+- How do suspension, degree disablement, and thesis cancellation interact with
+  these rules?
+- Which actor or worker records failure or expiry, and how is it notified and
+  audited?
+- How are administrative non-evaluation cases represented?
+- How does D17 represent the additional enrolment, new attempt, and fixed
+  committee or appointment?
+- Does a student who does not attend the defence fail through non-attendance?
+  Phase 4 owns the result, but Phase 2 owns expiry.
+- How do ordinary and additional call deadlines interact with term end?
+
+**Dependency.** D17 must be settled before `plan.md`; the additional-call
+workflow graft is a blocker.
+
+</div>
 
 ### D13. Phase 1 carry-over triage
 
@@ -525,7 +586,7 @@ and tests.
 
 ### D16. Teacher availability exclusions
 
-<mark class="revision">**Decision (2026-11-16): Accepted.**</mark>
+**Decision (2026-11-16): Accepted.**
 
 Allow an eligible teacher to be set aside for a term or a specific call because
 of leave, sabbatical, reduced load, or another known reason.
@@ -565,8 +626,8 @@ Later changes:
   silently; surface a committee issue or diagnostic and use the replacement flow;
 - cancelling an exclusion affects future committee runs and replacements only;
   existing committees remain unchanged;
-- <mark class="revision">excluded teachers receive no assignments; fairness must use available capacity
-  rather than raw elapsed time, as described in the conclusion below.</mark>
+- excluded teachers receive no assignments; fairness must use available capacity
+  rather than raw elapsed time, as described in the conclusion below.
 
 Authorization and privacy:
 
@@ -590,9 +651,7 @@ the term/call availability record.
 The architecture's committee inputs, hard constraints, replacement rules, and
 scheduling tests should be amended to include availability exclusions.
 
-<mark class="revision">**Fairness-capacity conclusion — to refine during phase planning.**</mark>
-
-<div class="revision">
+**Fairness-capacity conclusion — to refine during phase planning.**
 
 1. Reporting and assignment fairness are different:
    - reporting counts what actually happened: services, attendance,
@@ -620,8 +679,6 @@ scheduling tests should be amended to include availability exclusions.
 
 The exact formula, whether the effect is a flag or a factor, and how historical
 exclusions are represented remain to be refined when writing `plan.md`.
-
-</div>
 
 Decision affects: data model, committee and replacement algorithms, scheduling
 inputs, authorization, privacy, UI, audit, and tests.
@@ -1169,10 +1226,10 @@ Test focus:
   additional calls, candidate and replacement exclusion, existing-committee
   issue/diagnostic, cancellation affecting future runs only, run snapshot,
   private-note privacy, and authorization;
-- <mark class="revision">availability-adjusted fairness: leave, sabbatical, reduced load, and long
+- availability-adjusted fairness: leave, sabbatical, reduced load, and long
   illness reduce capacity; conflict exclusions do not; one-off call scope; zero
   capacity; historical exclusions; no fairness debt on return; denominator
-  snapshot;</mark>
+  snapshot;
 - Phase 2 service-obligation fairness: effective committees only,
   cancelled/replaced-out assignments excluded, replacement member included;
 - role-neutral service and attendance counts: president, vocal, and acting
@@ -1222,7 +1279,7 @@ Phase 2 is complete when:
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
 - teacher availability exclusions are administrable and enforced in committee and replacement runs; private notes remain restricted; later exclusions do not silently mutate committees;
-- <mark class="revision">availability-adjusted fairness prevents leave from creating a fairness debt while service reporting remains raw and role-neutral;</mark>
+- availability-adjusted fairness prevents leave from creating a fairness debt while service reporting remains raw and role-neutral;
 - teacher service statistics are role-neutral; roles remain for committee validity, rule trace, replacement, and act organization;
 - committee fairness uses a versioned, rebuildable service measure; Phase 2
   stores current committee obligations, and later phases add completed service
@@ -1244,7 +1301,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11, D14, D16 and settle D9, D12, D13, D15, D17.</mark>
+1. Confirm the accepted decisions D1–D8, D10, D11, D14, D16 and settle D9, D12, D13, D15, D17.
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

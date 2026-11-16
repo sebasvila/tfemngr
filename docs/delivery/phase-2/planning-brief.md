@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 28 | 2026-11-16 | Accepted D9: intensional slot patterns, one slot per defence appointment, slot-based blackouts, room concurrency, and per-call K. | `Pending` |
 | 27 | 2026-11-16 | Accepted D17: late ordinary enrolment cutoff at the ordinary submission deadline, eligibility reconciliation, incremental committee/scheduling runs, and no late or additional-call path after cutoff. | `a38be8f` |
 | 26 | 2026-11-16 | Accepted D15: call-scoped student term calendar, `/me/term-calendar`, eligible-only email, and supersede on correction or revocation. | `250fd74` |
 | 25 | 2026-11-16 | Documented the proposed D12 policy package: phase boundary, attempt lifecycle, term outcome, administrative cases, and actors; D12 remains pending. | `ae16401` |
@@ -108,7 +109,7 @@ uses the same definition plus the ordinary-attempt status rule in D18a and the
 call-specific rules selected in D12; Phase 2 does not infer submission-based
 additional-call eligibility before the submission phase exists. Late ordinary
 enrolment and its incremental committee/scheduling behaviour are governed by
-<mark class="revision">the D17 policy.</mark> The additional call is part of the call-first general
+the D17 policy. The additional call is part of the call-first general
 workflow accepted in D18b.
 
 Cross-term and cancelled-attempt rules are settled by D3.
@@ -140,7 +141,7 @@ governance items.
 
 | Area | Existing capability | Phase 2 gap |
 |---|---|---|
-| Academic reference | `AcademicYear`, `Term` with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | Call-scoped enrolment windows, rooms, defence slots, blackouts, committee rule version constant, scheduling policy, and scheduling runs |
+| Academic reference | `AcademicYear`, `Term` with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | <mark class="revision">Call-scoped enrolment windows, rooms, slot patterns, generated slots, slot-based blackouts, committee rule version constant, per-call scheduling parameters, and scheduling runs</mark> |
 | People | Student and teacher profiles; teacher full-time flag, areas, and degrees taught; student registrar ID | Student academic state, teacher availability exclusions, teacher service counters, and bulk onboarding |
 | Thesis | Inscribed thesis, supervisors, degree snapshots, confidentiality status | Attempts with enrolment evidence, and eligibility decisions |
 | Registrar | Durable inscription task/event console with idempotency and audit | Generic task items, eligibility/enrolment tasks, inbound batch events, CSV import |
@@ -182,8 +183,8 @@ governance items.
 - Committee issue reporting, pre-scheduling and post-scheduling replacement modes, privileged approval, diagnostics, and history preservation.
 - Term/call teacher availability exclusions for committee assignment and
   replacement.
-- Room, slot, and blackout reference data.
-- Scheduling policy, CP-SAT batch runs, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, manual intervention, and diagnostics.
+- <mark class="revision">Room, call-scoped slot pattern, generated slot, and slot-based blackout reference data.</mark>
+- <mark class="revision">Foundation scheduling policy, per-call K and concurrency caps, CP-SAT batch runs, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, manual intervention, and diagnostics.</mark>
 - Ordinary and additional call handling with call-scoped enrolment windows,
   including committee reuse where eligible.
 - Role-specific UI for clerks, vice-deans, coordinators, teachers, and
@@ -206,15 +207,15 @@ governance items.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11, D13, D14, D15, D16, D17, D18a, D18b; settle D9, D12</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
-| P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
+| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D9, D10, D11, D13, D14, D15, D16, D17, D18a, D18b; settle D12</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, <mark class="revision">rooms and their simultaneous-defence limits, call-scoped slot patterns, generated slots, slot blackouts, per-call scheduling parameters, and administration UI/API</mark>. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling with call-scoped enrolment windows | P2.1, P2.2 |
 | P2.4 Committee engine | Candidate generation, availability exclusions, hard constraints, fairness objective, call-scoped batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
 | P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, availability revalidation, supersession, notifications, and history | P2.4 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; availability revalidation; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
-| P2.6 Scheduling engine | CP-SAT port, call snapshots, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution | P2.4, P2.1 |
-| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, teacher availability admin, room concurrency/slot admin, student eligibility timeline and email, student term calendar and deadline display, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
+| P2.6 Scheduling engine | CP-SAT port, <mark class="revision">slot-pattern snapshots, per-call K and concurrency caps</mark>, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, diagnostics, and worker execution | P2.4, P2.1 |
+| P2.7 UI and notifications | Registrar console, committee/scheduling dashboards, teacher availability admin, <mark class="revision">room concurrency/slot-pattern admin</mark>, student eligibility timeline and email, student term calendar and deadline display, student and teacher views, bilingual copy | P2.2–P2.6, P2.5b |
 | P2.8 Quality and documentation | Migration from `0020`, invariant and authorization tests, E2E single/DDST flows, load checks, OpenAPI/client, architecture and guides | P2.1–P2.7 |
 
 P2.1 and P2.2 can run in parallel after P2.0. Committee assignment (P2.4)
@@ -241,7 +242,7 @@ These decisions change the domain model or policy. They must be settled in
 | D6 Committee rules | Accepted — code-defined rules; role-neutral service and fairness |
 | D7 Committee solver | Accepted — recommended |
 | D8 Committee replacement | Accepted — recommended |
-| D9 Scheduling resources and states | Pending — room-concurrency model recommended |
+| <mark class="revision">D9 Scheduling resources and states</mark> | <mark class="revision">Accepted — slot-pattern model; one slot per appointment; room concurrency; per-call K</mark> |
 | D10 Scheduling solver | Accepted — recommended |
 | D11 Defence act boundary | Accepted — recommended |
 | D12 Additional call and failure handling | Pending — proposed package documented; awaiting review |
@@ -249,7 +250,7 @@ These decisions change the domain model or policy. They must be settled in
 | D14 Data retention and history | Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention |
 | D15 Student-facing term calendar | Accepted — call-scoped calendar; `/me/term-calendar`; eligible-only email; supersede on correction |
 | D16 Teacher availability exclusions | Accepted — availability exclusions; fairness-capacity adjustment to refine in plan.md |
-| <mark class="revision">D17 Late ordinary enrolments and incremental runs</mark> | <mark class="revision">Accepted — cutoff at ordinary submission deadline; reconciliation; incremental runs; no late path after cutoff</mark> |
+| D17 Late ordinary enrolments and incremental runs | Accepted — cutoff at ordinary submission deadline; reconciliation; incremental runs; no late path after cutoff |
 | D18a Additional-call enrolment model | Accepted — ordinary enrolment for the additional call; call-scoped window; no late path |
 | D18b Call-first term workflow | Accepted — one call-parameterized term workflow |
 
@@ -393,7 +394,8 @@ Decision affects: dependency size, determinism, diagnostics, and load tests.
 - **Post-scheduling, fixed appointment (default):** the new member must meet
   the committee rules and be free at the existing slot; the new member must not
   be serving or supervising another defence at that time; check the
-  consecutive-service limit; if no candidate exists, create a diagnostics task.
+  <mark class="revision">per-call consecutive-slot limit `K`</mark>; if no candidate exists,
+  create a diagnostics task.
 - **Post-scheduling, movable appointment:** optionally move only the affected
   defence; revalidate room, slot, committee, supervisor, and
   consecutive-service constraints; never reschedule other defences
@@ -410,36 +412,87 @@ explicitly designated chair, with a mandatory reason, online revalidation, and
 a supersession record. A teacher may file an issue but cannot approve its
 replacement.
 
+<div class="revision">
+
 ### D9. Scheduling resources, appointment states, and moves
 
-**Decision: Pending.**
+**Decision (2026-11-16): Accepted.**
 
-**Recommended room model:** `Room.concurrent_defences` is a positive integer,
-default 1, meaning the maximum number of simultaneous defences in that room.
-Seat capacity is not stored; the room conditions are assumed adequate. Slot
-concurrency is derived from room capacities unless the call defines an explicit
-global cap. A room limit of 1 reproduces the old exclusivity rule.
+**Slot model.**
 
-§9.4.1 defines the recommended appointment states, visibility, notification,
-and pinning policy. Confirm it and settle:
+- Slots are defined intensionally by a call-scoped `DefenceSlotPattern`:
+  start time, end time, slot size, and applicable dates. The pattern applies to
+  each day in the call's defence period, with optional excluded dates. All
+  slots have the same size, equal to one defence act.
+- Concrete `DefenceSlot` rows are generated for the call from the pattern and
+  snapshotted by the scheduling run.
+- One defence appointment occupies exactly one slot. `DefenceAppointment`
+  references one `DefenceSlot` and one `Room`; it has no continuous start/end
+  range and no slot set.
+- A room may host up to `Room.concurrent_defences` appointments in the same
+  slot. Default 1. An optional per-call `max_simultaneous_defences` caps the
+  call; null means room capacities only.
+- Room blackouts are slot-based: a blackout selects slots for a room and call.
+  No continuous-time blackout model.
 
-- who creates and disables rooms, slots, and blackouts;
-- the room simultaneous-defence limits and whether a call/global
-  concurrency cap is also needed;
-- whether slots belong to a call or a term;
-- the maximum consecutive defence acts `K`, availability windows, and whether
-  they are global or per call;
-- who may confirm a provisional appointment (`SCHEDULING_CONFIRM`) and whether
-  confirmation is per appointment or bulk;
-- who may move a provisional appointment, who may reschedule a confirmed
-  appointment, and the reason required for each;
-- whether provisional appointments are ever published as tentative;
-  recommended: no, because that would need a separate published-tentative
-  state.
+**Consecutive-service limit `K`.**
 
-The architecture's one-defence-per-room constraint, `Room` entity, scheduling
-inputs and hard constraints, I31, and scheduling tests must be amended to room
-concurrency.
+- `K` is a per-call parameter measured in slots.
+- A committee member may serve at most `K` consecutive slots in the call; a
+  free slot resets the count.
+- It applies to committee members, not supervisors. Supervisors are constrained
+  by conflict checks.
+- The foundation scheduling policy provides the default; the call may override.
+
+**Teacher availability exclusions.**
+
+Teacher availability exclusions are always term-scoped or term+call-scoped for
+the whole scope. No date ranges, time windows, or partial-day exclusions; D16
+is the only availability mechanism. Exclusions remain until cancelled;
+cancellation affects future runs only.
+
+**Scheduling policy.**
+
+- `SCHEDULING_POLICY_VERSION` is a code-defined foundation policy for solver
+  defaults, objective weights, and the default `K`.
+- Per-call fields: `consecutive_service_limit`, optional
+  `max_simultaneous_defences`, optional `solver_time_limit_seconds`.
+- `SchedulingRun` snapshots the policy version and generated slot pattern.
+- No `SchedulingPolicy` table or editor.
+
+**Appointment states and moves.**
+
+- States: `PROVISIONAL`, `CONFIRMED`, `CANCELLED`, `SUPERSEDED`.
+  `CANCELLED` means no replacement; `SUPERSEDED` means replaced. Unknown
+  states fail closed. No published-tentative state.
+- `CLERK_PLAIN` confirms individual provisional appointments and moves
+  provisional appointments as planning edits.
+- `CLERK_ADMIN` bulk-confirms reviewed provisional appointments, reschedules
+  confirmed appointments with a mandatory reason, and administers rooms, slots,
+  blackouts, and per-call parameters.
+- `SUPERUSER` handles stuck runs and audited overrides.
+- `VICEDEAN` reads oversight.
+- Confirmed appointments are pinned against later runs.
+- No partial plan; infeasible or unknown runs produce diagnostics.
+
+**Data model and API.**
+
+- `DefenceSlotPattern`: call, start, end, slot size, days/dates, version.
+- `DefenceSlot`: generated slot, call, pattern, date, start/end.
+- `DefenceAppointment`: `slot_id`, `room_id`, state, confirmed_by/at, pinned,
+  superseded_by, version; no start/end or slot set.
+- `RoomBlackout`: room, call, slot or slot set, reason.
+- `DefenceCall`: `consecutive_service_limit`, optional
+  `max_simultaneous_defences`, optional `solver_time_limit_seconds`.
+- `SchedulingRun`: policy version, slot-pattern snapshot, fixed appointments.
+- API: `GET|POST /defence-calls/{call_id}/slot-patterns`;
+  `GET /defence-calls/{call_id}/slots`; appointment payloads use `slot_id`.
+  `/move` and `/reschedule` take a single `slot_id`.
+- `POST /scheduling-runs/{run_id}/confirm` = bulk confirmation of reviewed
+  provisional appointments; `POST /defence-appointments/{id}/confirm` =
+  individual confirmation.
+
+</div>
 
 ### D10. Scheduling solver
 
@@ -564,8 +617,8 @@ reviews them.
   cannot use the additional call? Proposed: yes; Phase 4 records the result and
   the term outcome is `EVALUATED`.
 
-<mark class="revision">**Dependency.** D17 is accepted. D18a and D18b are accepted. D12 remains
-pending until this package is reviewed.</mark>
+**Dependency.** D17 is accepted. D18a and D18b are accepted. D12 remains
+pending until this package is reviewed.
 
 ### D13. Phase 1 carry-over triage
 
@@ -750,8 +803,6 @@ exclusions are represented remain to be refined when writing `plan.md`.
 Decision affects: data model, committee and replacement algorithms, scheduling
 inputs, authorization, privacy, UI, audit, and tests.
 
-<div class="revision">
-
 ### D17. Late ordinary enrolments and incremental runs
 
 **Decision (2026-11-16): Accepted.**
@@ -828,8 +879,6 @@ was never enrolled in the ordinary call does not get the additional call.
 
 **Dependency.** D18a and D18b are accepted. D17 no longer blocks `plan.md`.
 
-</div>
-
 ### D18. Additional call and call-first term workflow
 
 **Decision (2026-11-16): Accepted — D18a and D18b.**
@@ -890,7 +939,7 @@ was never enrolled in the ordinary call does not get the additional call.
 - D15 settles that both calls stay inside the term.
 
 D18a and D18b replace the earlier single D18 proposal. The call-first model is
-<mark class="revision">no longer a blocker; D17 is accepted.</mark>
+no longer a blocker; D17 is accepted.
 
 ## 7. Phase 1 carry-over
 
@@ -909,22 +958,23 @@ owner-managed and are promoted only by the owner.
 | Entity | Purpose | Key constraints to settle |
 |---|---|---|
 | `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
-| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | <mark class="revision">Source (including `REGISTRAR_ENROLMENT_RECONCILIATION`)</mark>, status, reason, external reference, decided_at, notified_at, event_id, <mark class="revision">`reconciliation_event_id`</mark>, `superseded_by`, correction or revocation reason, student_visible; official results are stored, candidate eligibility is computed |
+| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source (including `REGISTRAR_ENROLMENT_RECONCILIATION`), status, reason, external reference, decided_at, notified_at, event_id, `reconciliation_event_id`, `superseded_by`, correction or revocation reason, student_visible; official results are stored, candidate eligibility is computed |
 | `StudentTermCalendar` | Student-safe projection of the relevant term and call dates | Academic year/term, calls and their `enrolment_opens_at`, `enrolment_closes_at`, submission deadline and defence period, current applicable call and next action, `inscription_deadline`; read-only; no reference access |
-| `DefenceCall` | Ordinary or additional call inside a term | Kind, `enrolment_opens_at`, `enrolment_closes_at`, submission deadline, defence period, slots, and room restrictions; both calls per term or on demand is a plan detail |
-| `ThesisAttempt` | One enrolment and defence cycle, including the effective enrolment state | Thesis, student, term, call, kind, status, registrar reference, enrolment confirmation timestamp, linked `RegistrarEvent`, <mark class="revision">enrolment source (`ORDINARY`/`LATE_ORDINARY`/`ADDITIONAL`), late reason, effective enrolment date, late confirmation reference</mark>, cancellation reason, unique active attempt rule |
+| `DefenceCall` | Ordinary or additional call inside a term | Kind, `enrolment_opens_at`, `enrolment_closes_at`, submission deadline, defence period, <mark class="revision">`consecutive_service_limit`, optional `max_simultaneous_defences`, optional `solver_time_limit_seconds`, slot patterns</mark>, and room restrictions; both calls per term or on demand is a plan detail |
+| `ThesisAttempt` | One enrolment and defence cycle, including the effective enrolment state | Thesis, student, term, call, kind, status, registrar reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source (`ORDINARY`/`LATE_ORDINARY`/`ADDITIONAL`), late reason, effective enrolment date, late confirmation reference, cancellation reason, unique active attempt rule |
 | `TeacherAvailabilityExclusion` | Term/call availability exclusion for an eligible teacher | Teacher, term, optional call, reason category, private note, status, actor, version; no free-text date ranges in Phase 2 |
-| `CommitteeRun` | Batch appointment process | Call; term for grouping, <mark class="revision">scope (`CALL`/`SINGLE_ATTEMPT`), trigger (`MAIN`/`LATE_ENROLMENT`)</mark>, `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
+| `CommitteeRun` | Batch appointment process | Call; term for grouping, scope (`CALL`/`SINGLE_ATTEMPT`), trigger (`MAIN`/`LATE_ENROLMENT`), `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
 | `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `reused_from_committee_id`, `policy_version` and rule snapshots |
 | `CommitteeMember` | One role in a committee | Teacher, role, area/degree/full-time snapshots, rule trace |
 | `CommitteeIssue` | Teacher-reported incompatibility | Committee/member, teacher, reason, status, resolution link |
 | `CommitteeReplacement` | Replacement history | Old/new committee, mode (pre/post scheduling), old/new appointment, fixed/moved, reason, approver, revalidation evidence, diagnostics |
 | `Room` | Defence venue | Code, name, `concurrent_defences` (positive integer, default 1), status; no seat capacity; room conditions are assumed adequate |
-| `RoomBlackout` | Room unavailability | Room, call or time range, reason |
-| `DefenceSlot` | Bookable defence time range | Call, starts/ends; slot concurrency derived from room capacities, with an optional global cap |
-| `SchedulingRun` | Batch appointment optimisation | Call, <mark class="revision">scope (`CALL`/`SINGLE_ATTEMPT`), trigger (`MAIN`/`LATE_ENROLMENT`), fixed appointment IDs or snapshot</mark>, solver/version, parameters, seed, time limit, status, objective, diagnostics, room-concurrency snapshot |
-| `DefenceAppointment` | Date/time/room/slot for a defence | Attempt, committee, run, state enum (`PROVISIONAL`/`CONFIRMED`/`CANCELLED`/`SUPERSEDED`), confirmed_by/at, pinned, superseded_by, room occupancy/limit diagnostics, conflict diagnostics, manual-change reason |
-| `RegistrarTaskItem` | One row of a bulk task | Task, <mark class="revision">item type (including `LATE_ENROLMENT`)</mark>, call, payload, status, external reference, error |
+| `RoomBlackout` | Room unavailability | <mark class="revision">Room, call, slot or slot set, reason; slot-based, no continuous time</mark> |
+| <mark class="revision">`DefenceSlotPattern`</mark> | <mark class="revision">Intensional slot definition for a call</mark> | <mark class="revision">Call, start, end, slot size, defence period days, optional excluded dates, version; all slots have the same size, equal to one defence act</mark> |
+| <mark class="revision">`DefenceSlot`</mark> | <mark class="revision">Generated slot for a call</mark> | <mark class="revision">Call, pattern, date, start/end; one defence act per slot; concurrency derived from room capacities and the optional per-call cap</mark> |
+| `SchedulingRun` | Batch appointment optimisation | Call, scope (`CALL`/`SINGLE_ATTEMPT`), trigger (`MAIN`/`LATE_ENROLMENT`), fixed appointment IDs or snapshot, <mark class="revision">policy version, slot-pattern snapshot</mark>, solver/version, parameters, seed, time limit, status, objective, diagnostics, room-concurrency snapshot |
+| `DefenceAppointment` | Slot and room for a defence | Attempt, <mark class="revision">`slot_id`, `room_id`</mark>, committee, run, state enum (`PROVISIONAL`/`CONFIRMED`/`CANCELLED`/`SUPERSEDED`), confirmed_by/at, pinned, superseded_by, version, room occupancy/limit diagnostics, conflict diagnostics, manual-change reason; no continuous start/end or slot set |
+| `RegistrarTaskItem` | One row of a bulk task | Task, item type (including `LATE_ENROLMENT`), call, payload, status, external reference, error |
 | `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
 
 The student flowchart and events list are a read projection from the eligibility result,
@@ -971,8 +1021,8 @@ incompatibilities, and replacements; no president or vocal counters.
      localized email to the student. Duplicate or replayed results do not
      duplicate the milestone or email.
 6. The registrar confirms enrolments. The clerk applies the enrolment CSV or
-   records confirmations individually. <mark class="revision">Late ordinary confirmations
-   follow D17.</mark>
+   records confirmations individually. Late ordinary confirmations
+   follow D17.
 7. Each confirmed enrolment creates or activates a `ThesisAttempt` and records
    the linked `RegistrarEvent`, idempotently. The attempt enters the committee-ready
    state.
@@ -1079,7 +1129,7 @@ include this read model.
 5. A thesis with no valid committee produces a clerk task with blocking
    constraints, including unavailable-teacher exclusions. Hard rules are never relaxed silently; a waiver is privileged,
    reasoned, and audited.
-<mark class="revision">6. Late ordinary enrolments follow D17: accept only before the ordinary submission deadline; before the main committee run the attempt joins the main call run; after it, use a single-attempt incremental run; after firm appointments, use a single-thesis scheduling pass with firm appointments fixed. Additional-call enrolment is the ordinary enrolment for that call and is addressed by D18a.</mark>
+6. Late ordinary enrolments follow D17: accept only before the ordinary submission deadline; before the main committee run the attempt joins the main call run; after it, use a single-attempt incremental run; after firm appointments, use a single-thesis scheduling pass with firm appointments fixed. Additional-call enrolment is the ordinary enrolment for that call and is addressed by D18a.
 7. Committee assignment alone does not notify members or the student. The notification is sent only when the defence appointment is confirmed (firm), under §9.4.1.
 
 ### 9.2.1 Service history for committee fairness
@@ -1140,8 +1190,8 @@ measure and transition in the Phase 2 plan.
 5. If a firm appointment exists, apply the fixed-appointment default: revalidate
    the committee rules, teacher availability exclusions, availability at the
    existing slot, simultaneous committee service, supervisor attendance,
-   room/slot fit, and the consecutive-service limit. If no candidate exists,
-   create a diagnostics task.
+   room/slot fit, and the <mark class="revision">per-call consecutive-slot limit `K`</mark>.
+   If no candidate exists, create a diagnostics task.
 6. If policy allows moving the defence, re-solve only the affected committee and
    appointment; revalidate the same constraints. Never reschedule other
    defences automatically.
@@ -1159,16 +1209,18 @@ be extended additively.
 
 ### 9.4 Scheduling
 
-1. Clerks configure rooms and their simultaneous-defence limits, slots, blackouts, and the call policy.
-2. A scheduling run loads the call, committees, supervisors, existing
-   appointments, room limits, active teacher availability exclusions, and
-   policy.
+<mark class="revision">1. Clerks configure rooms, call-scoped slot patterns, blackouts, and per-call
+   parameters.
+2. A scheduling run loads the call, generated slots, committees, supervisors,
+   existing appointments, room limits, active term/call availability
+   exclusions, and policy.
 3. CP-SAT builds the model with hard constraints and the objective.
    A teacher set aside for the term/call is not a valid committee member; a
    committee containing one produces a diagnostic instead of an appointment.
-   A room may host up to its `concurrent_defences` simultaneous defences;
-   overlapping appointments in the same room count against the limit. A limit
-   of 1 preserves exclusivity.
+   Each appointment occupies exactly one slot. A room may host up to its
+   `concurrent_defences` appointments in the same slot; a limit of 1 preserves
+   exclusivity. No committee member exceeds the per-call consecutive-slot limit
+   `K`; a free slot resets the count.</mark>
 4. A feasible run produces provisional appointments with diagnostics; a clerk
    reviews and confirms appointments into the firm (`CONFIRMED`) state.
 5. Infeasible or unknown runs produce per-thesis diagnostics and a clerk task.
@@ -1179,9 +1231,9 @@ be extended additively.
 7. A provisional appointment is never presented as a confirmed defence date.
 8. Confirmed appointments are pinned against later runs; a run may
    propose a reschedule but cannot silently replace them.
-<mark class="revision">9. A late ordinary enrolment accepted under D17 after firm appointments uses a
+9. A late ordinary enrolment accepted under D17 after firm appointments uses a
    single-thesis scheduling pass with the existing firm appointments fixed; no
-   cascading reschedule.</mark>
+   cascading reschedule.
 
 Room concurrency is a pool limit: the scheduler does not assign a table or
 station in Phase 2. Add an optional station label later only if operations need
@@ -1189,19 +1241,22 @@ to tell committees where to sit.
 
 ### 9.4.1 Appointment states and visibility
 
-A **provisional** appointment is a proposed planning record produced by a
-scheduling run or by manual editing. It has a date, time, room, and slot but is
-not the official defence appointment. Provisional appointments are visible in
-the clerk console only; they are not sent to students, committees, or
-supervisors and are never presented as confirmed dates. Editing or replacing a
-provisional appointment is a planning change, not a reschedule notification.
+<mark class="revision">A **provisional** appointment is a proposed planning record produced by a
+scheduling run or by manual editing. It occupies exactly one slot and has a
+room but is not the official defence appointment.</mark>
+Provisional appointments are visible in the clerk console only; they are not
+sent to students, committees, or supervisors and are never presented as
+confirmed dates. Editing or replacing a provisional appointment is a planning
+change, not a reschedule notification.
+
 The architecture sentence that moving a provisional appointment notifies actors
 should be amended to this policy.
 
-A **firm** appointment is the confirmed official appointment for the call. The
-persisted state is `CONFIRMED`; “firm” remains the planning term. Confirmation
-is an authorized clerk action, per appointment, with an optional bulk “confirm
-all reviewed” action. A confirmed appointment is visible to the student,
+<mark class="revision">A **firm** appointment is the confirmed official appointment for the call. The
+persisted state is `CONFIRMED`; “firm” remains the planning term. `CLERK_PLAIN`
+confirms individual provisional appointments; `CLERK_ADMIN` may bulk-confirm
+reviewed provisional appointments.</mark>
+A confirmed appointment is visible to the student,
 committee, supervisors, and configured external advisors; confirmation sends
 the notification set. Changing a confirmed appointment is a reschedule: the old
 record is preserved as `SUPERSEDED`, a reason is required, all hard scheduling
@@ -1239,12 +1294,12 @@ restrictions; it is not a separate workflow.
 | Actor | Phase 2 responsibilities |
 |---|---|
 | `CLERK_PLAIN` | Run and complete normal eligibility, enrolment, committee, and scheduling tasks; upload CSVs; view operational teacher availability without private notes |
-| `CLERK_ADMIN` | Same as plain clerk, plus scheduling-policy/reference administration, teacher-availability administration, import reprocessing, and privileged corrections |
+| <mark class="revision">`CLERK_ADMIN`</mark> | <mark class="revision">Same as plain clerk, plus scheduling reference and per-call parameter administration, teacher-availability administration, import reprocessing, and privileged corrections</mark> |
 | `VICEDEAN` | Approve committee replacement/waiver decisions; read oversight dashboards; view teacher availability |
 | `DEGREE_COORDINATOR` | Read committees and service summaries for the degrees in scope; no scheduling edits |
 | `TEACHER` | File committee issues; view own committee service and appointments; request and view own availability exclusions |
 | `STUDENT` | View own eligibility, enrolment, attempt, committee, appointment, and relevant term calendar/deadlines |
-| `SUPERUSER` | Configure scheduling policy, perform audited overrides, correct availability exclusions, and recover stuck runs |
+| <mark class="revision">`SUPERUSER`</mark> | <mark class="revision">Configure per-call scheduling parameters, perform audited overrides, correct availability exclusions, and recover stuck runs</mark> |
 
 Proposed permission families:
 
@@ -1255,8 +1310,12 @@ TERM_CALENDAR_READ   # student-scoped own term dates
 TEACHER_AVAILABILITY_READ, TEACHER_AVAILABILITY_WRITE
 COMMITTEE_READ, COMMITTEE_RUN, COMMITTEE_ISSUE, COMMITTEE_REPLACE
 SCHEDULING_READ, SCHEDULING_RUN, SCHEDULING_CONFIRM, SCHEDULING_MOVE
-ROOM_WRITE, SLOT_WRITE, SCHEDULING_POLICY_WRITE
+ROOM_WRITE, SLOT_WRITE, BLACKOUT_WRITE, SCHEDULING_POLICY_WRITE
+SCHEDULING_RESCHEDULE
 ```
+
+<mark class="revision">D9 adds `BLACKOUT_WRITE` and `SCHEDULING_RESCHEDULE`;
+`SLOT_WRITE` covers slot patterns and generated slots.</mark>
 
 Committee rules are code-defined; there is no
 committee-policy administration permission.
@@ -1295,18 +1354,22 @@ GET  /committee-replacements/{replacement_id}
 POST /committee-replacements/{replacement_id}/approve
 
 GET|POST /rooms
-GET|POST /defence-calls/{call_id}/slots
+GET|POST /defence-calls/{call_id}/slot-patterns
+GET  /defence-calls/{call_id}/slots
 GET|POST /defence-calls/{call_id}/blackouts
 POST /defence-calls/{call_id}/scheduling-runs
 GET  /scheduling-runs/{run_id}
 POST /scheduling-runs/{run_id}/confirm
 POST /defence-appointments/{appointment_id}/confirm
 POST /defence-appointments/{appointment_id}/move
+POST /defence-appointments/{appointment_id}/reschedule
 POST /defence-appointments/{appointment_id}/cancel
 ```
 
 Enrolment is represented on the attempt, so there is no separate
-enrolment resource.
+enrolment resource. <mark class="revision">D9 changes: slot patterns are call-scoped;
+appointments use a single `slot_id`; `/reschedule` is added for confirmed
+appointments; there are no start/end times.</mark>
 
 Every mutation must use the existing CSRF/origin protection, optimistic
 versions, audit, and outbox patterns. Batch apply and scheduling confirmation
@@ -1333,15 +1396,15 @@ must commit atomically or record per-item outcomes explicitly.
   result.
 - The additional-call enrolment window opens after the ordinary submission
   deadline; both call windows stay inside the term.
-- <mark class="revision">Late ordinary enrolment is accepted only when the effective enrolment date is
+- Late ordinary enrolment is accepted only when the effective enrolment date is
   at or before the ordinary submission deadline. After the deadline the student
   cannot enter the ordinary call; use the additional call while its window is
   open, otherwise a later term. A never-enrolled student does not get the
-  additional call.</mark>
-- <mark class="revision">Incremental committee and scheduling runs are scoped to the late attempt and
-  never modify existing committees or firm appointments.</mark>
-- <mark class="revision">A reconciliation for a late enrolment does not create a student-facing
-  eligibility milestone or send the standard eligibility email.</mark>
+  additional call.
+- Incremental committee and scheduling runs are scoped to the late attempt and
+  never modify existing committees or firm appointments.
+- A reconciliation for a late enrolment does not create a student-facing
+  eligibility milestone or send the standard eligibility email.
 - Students can read only their own relevant term calendar; they never receive
   full reference-data access. The calendar returns the applicable term and call
   windows; deadlines use school time and reflect the current value.
@@ -1376,14 +1439,19 @@ must commit atomically or record per-item outcomes explicitly.
   data.
 - A post-scheduling replacement also revalidates the existing
   appointment: no simultaneous committee service or supervisor attendance,
-  room/slot fit, and the consecutive-service limit. If no feasible candidate
-  exists, create a diagnostics task; do not reschedule other defences
-  automatically.
-- A defence appointment fits one slot and a room and never exceeds the room's
-  simultaneous-defence limit. It never double-books a committee member or
-  thesis supervisor. A room limit of 1 means exclusive use.
-- Room concurrency applies to overlapping appointments, and the scheduling run
-  snapshots the room limits it used.
+  room/slot fit, and the <mark class="revision">per-call consecutive-slot limit `K`</mark>.
+  If no feasible candidate exists, create a diagnostics task; do not reschedule
+  other defences automatically.
+- <mark class="revision">Slots are generated from the call's intensional slot pattern; all slots have
+  the same size, equal to one defence act.</mark>
+- <mark class="revision">A defence appointment occupies exactly one slot and one room. It never
+  exceeds the room's simultaneous-defence limit, and a room limit of 1 means
+  exclusive use. It never double-books a committee member or supervisor.</mark>
+- <mark class="revision">Room concurrency applies to appointments in the same slot, and the scheduling
+  run snapshots the room limits and generated slots it used.</mark>
+- <mark class="revision">A committee member serves at most `K` consecutive slots in a call; a free slot
+  resets the count. Supervisors are constrained by conflict checks, not `K`.</mark>
+- <mark class="revision">Room blackouts select slots; no continuous-time blackout is used.</mark>
 - A scheduling run commits no partial plan.
 - A manual move of a provisional appointment is a planning edit; a reschedule
   of a confirmed appointment is revalidated, audited, and notified.
@@ -1417,13 +1485,13 @@ Test focus:
   later-term message, and the eligibility email includes the exact inscription
   deadline and applicable call window;
 - attempt enrolment-state tests;
-- <mark class="revision">late ordinary enrolment: before the main committee run joins the main run;
+- late ordinary enrolment: before the main committee run joins the main run;
   after it uses a single-attempt incremental run; after firm appointments uses a
   single-thesis scheduling pass with firm appointments fixed; after the ordinary
   submission deadline is rejected; a never-enrolled student does not get the
-  additional call;</mark>
-- <mark class="revision">missing eligibility reconciliation creates no milestone and no standard
-  eligibility email;</mark>
+  additional call;
+- missing eligibility reconciliation creates no milestone and no standard
+  eligibility email;
 - the call-first additional-call workflow is accepted in D18b and must be tested
   as one call-parameterized path, not a separate additional-call flow;
 - call-scoped additional-call path: ordinary and additional calls share the
@@ -1456,10 +1524,13 @@ Test focus:
   pinning, and unknown-state fail-closed behaviour;
 - issue filing and replacement before and after confirmation while the
   issue-cutoff frontier remains undefined;
-- room concurrency: limit 1 rejects a second simultaneous appointment, limit N
-  accepts N and rejects N+1, overlapping intervals are counted, different rooms
-  are independent, blackouts affect the whole room, capacity is snapshotted in
-  the run, and manual moves revalidate it;
+- <mark class="revision">slot patterns: generated slots have the same size as one defence act; one
+  appointment occupies one slot; different rooms are independent;</mark>
+- <mark class="revision">room concurrency: limit 1 rejects a second appointment in the same slot,
+  limit N accepts N and rejects N+1, blackouts select slots, capacity is
+  snapshotted in the run, and manual moves revalidate it;</mark>
+- <mark class="revision">`K`: a committee member may serve `K` consecutive slots; a free slot resets
+  the count; supervisors are not subject to `K`;</mark>
 - scheduling constraints, stale snapshot revalidation, solver time limit,
   infeasible/unknown status, and no partial commit;
 - authorization matrix and object-level access for all roles;
@@ -1483,7 +1554,7 @@ Phase 2 is complete when:
   window opens after the ordinary submission deadline; a past deadline points
   to the later-term process;
 - confirmed enrolments create attempts with idempotent registrar evidence;
-- <mark class="revision">late ordinary enrolments are accepted only before the ordinary submission deadline; after the main committee run they use a scoped incremental run; after firm appointments they use a single-thesis scheduling pass with existing firm appointments fixed; after the deadline or for a never-enrolled student the later-term process applies; additional-call attempts follow the accepted D18a/D18b model;</mark>
+- late ordinary enrolments are accepted only before the ordinary submission deadline; after the main committee run they use a scoped incremental run; after firm appointments they use a single-thesis scheduling pass with existing firm appointments fixed; after the deadline or for a never-enrolled student the later-term process applies; additional-call attempts follow the accepted D18a/D18b model;
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
@@ -1500,7 +1571,8 @@ Phase 2 is complete when:
   preserve history and notify;
 - appointment states are explicit and extensible; unknown states fail closed,
   and the committee-issue cutoff remains a future policy;
-- rooms and their simultaneous-defence limits, slots, blackouts, and scheduling policy are administrable;
+- <mark class="revision">rooms and their simultaneous-defence limits, call-scoped slot patterns, generated slots, slot-based blackouts, per-call `K`, and concurrency caps are administrable;</mark>
+- <mark class="revision">every defence appointment occupies exactly one slot, and all slots have the same size as one defence act;</mark>
 - no hard constraint is relaxed silently, and manual intervention is audited;
 - all affected actors are notified when the relevant state is confirmed; committee assignment alone does not notify;
 - the migration chain works on fresh and populated databases;
@@ -1510,7 +1582,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11, D13, D14, D15, D16, D17, D18a, D18b and settle D9, D12.</mark>
+1. <mark class="revision">Confirm the accepted decisions D1–D9, D10, D11, D13, D14, D15, D16, D17, D18a, D18b and settle D12.</mark>
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

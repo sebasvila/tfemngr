@@ -3,9 +3,9 @@
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
 **Date:** 2026-11-16<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** The latest content revision makes the TFE overview a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. The API and coordinator portal are updated accordingly. The 2026-11-16 documentation maintenance applied the revision standard, added this history, and fixed Mermaid rendering, improved diagram layout, and consolidated duplicated state-machine notes without a domain change.
+**Revision notes:** The latest content revision makes the TFE overview a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. The API and coordinator portal are updated accordingly. The 2026-11-16 documentation maintenance applied the revision standard, added this history, and fixed Mermaid rendering, improved diagram layout, removed redundant ER multiplicity labels, and consolidated duplicated state-machine notes without a domain change.
 
-**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record. The 2026-11-16 documentation maintenance made no domain change, improved Mermaid rendering and diagram layout, and consolidated duplicated state-machine notes.
+**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record. The 2026-11-16 documentation maintenance made no domain change, improved Mermaid rendering and diagram layout, removed redundant ER multiplicity labels, and consolidated duplicated state-machine notes.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
@@ -354,20 +354,20 @@ Reference data, degree structure, identity profiles, and teaching relationships.
 ```mermaid
 erDiagram
     direction TB
-    ACADEMIC_YEAR ||--o{ TERM : "contains (1 -> 0..*)"
-    TERM ||--o{ DEFENCE_CALL : "schedules (1 -> 0..*)"
-    DEFENCE_CALL ||--o{ DEFENCE_SLOT : "offers (1 -> 0..*)"
-    ROOM ||--o{ ROOM_BLACKOUT : "blocked_by (1 -> 0..*)"
-    DEFENCE_CALL ||--o{ ROOM_BLACKOUT : "restricts (1 -> 0..*)"
-    PERSON ||--o| TEACHER : "has_profile (1 -> 0..1)"
-    PERSON ||--o| STUDENT : "has_profile (1 -> 0..1)"
-    PERSON ||--o| EXTERNAL_PERSON : "has_profile (1 -> 0..1)"
-    DEGREE ||--o{ STUDENT : "has (1 -> 0..*)"
-    DEGREE ||--o{ DOUBLE_DEGREE_BASE : "defines (1 -> 0..*)"
-    DEGREE ||--o{ TEACHER_DEGREE : "taught_by (1 -> 0..*)"
-    TEACHER ||--o{ TEACHER_DEGREE : "teaches (1 -> 0..*)"
-    TEACHER ||--o{ TEACHER_AREA : "has (1 -> 0..*)"
-    KNOWLEDGE_AREA ||--o{ TEACHER_AREA : "groups (1 -> 0..*)"
+    ACADEMIC_YEAR ||--o{ TERM : "contains"
+    TERM ||--o{ DEFENCE_CALL : "schedules"
+    DEFENCE_CALL ||--o{ DEFENCE_SLOT : "offers"
+    ROOM ||--o{ ROOM_BLACKOUT : "blocked_by"
+    DEFENCE_CALL ||--o{ ROOM_BLACKOUT : "restricts"
+    PERSON ||--o| TEACHER : "has_profile"
+    PERSON ||--o| STUDENT : "has_profile"
+    PERSON ||--o| EXTERNAL_PERSON : "has_profile"
+    DEGREE ||--o{ STUDENT : "has"
+    DEGREE ||--o{ DOUBLE_DEGREE_BASE : "defines"
+    DEGREE ||--o{ TEACHER_DEGREE : "taught_by"
+    TEACHER ||--o{ TEACHER_DEGREE : "teaches"
+    TEACHER ||--o{ TEACHER_AREA : "has"
+    KNOWLEDGE_AREA ||--o{ TEACHER_AREA : "groups"
 ```
 
 ### 7.2 Topic catalogue and requests
@@ -386,14 +386,14 @@ Topic offerings, co-advisorship, confidentiality, and student requests.
 ```mermaid
 erDiagram
     direction TB
-    TEACHER ||--o{ THESIS_TOPIC : "proposes (1 -> 0..*)"
-    THESIS_TOPIC ||--o{ THESIS_TOPIC_DEGREE : "offered_for (1 -> 0..*)"
-    DEGREE ||--o{ THESIS_TOPIC_DEGREE : "receives (1 -> 0..*)"
-    THESIS_TOPIC ||--o| THESIS_TOPIC_COADVISOR : "has (1 -> 0..1)"
-    THESIS_TOPIC ||--o| THESIS_TOPIC_EXTERNAL_ADVISOR : "has (1 -> 0..1)"
-    THESIS_TOPIC ||--o| CONFIDENTIALITY_REQUEST : "requests (1 -> 0..1)"
-    STUDENT ||--o{ TOPIC_REQUEST : "raises (1 -> 0..*)"
-    THESIS_TOPIC ||--o{ TOPIC_REQUEST : "receives (1 -> 0..*)"
+    TEACHER ||--o{ THESIS_TOPIC : "proposes"
+    THESIS_TOPIC ||--o{ THESIS_TOPIC_DEGREE : "offered_for"
+    DEGREE ||--o{ THESIS_TOPIC_DEGREE : "receives"
+    THESIS_TOPIC ||--o| THESIS_TOPIC_COADVISOR : "has"
+    THESIS_TOPIC ||--o| THESIS_TOPIC_EXTERNAL_ADVISOR : "has"
+    THESIS_TOPIC ||--o| CONFIDENTIALITY_REQUEST : "requests"
+    STUDENT ||--o{ TOPIC_REQUEST : "raises"
+    THESIS_TOPIC ||--o{ TOPIC_REQUEST : "receives"
 ```
 
 Shared entities from 7.1: `DEGREE`, `TEACHER`, `STUDENT`.
@@ -414,17 +414,17 @@ Draft thesis creation, snapshots, supervisor roles, agreement, and registrar ins
 ```mermaid
 erDiagram
     direction TB
-    TOPIC_REQUEST ||--o| THESIS : "creates (1 -> 0..1)"
-    STUDENT ||--o{ THESIS : "writes (1 -> 0..*)"
-    DEGREE ||--o{ THESIS : "belongs_to (1 -> 0..*)"
-    THESIS_TOPIC ||--o{ THESIS : "originates (1 -> 0..*)"
-    THESIS ||--o{ THESIS_DEGREE : "snapshots (1 -> 0..*)"
-    THESIS ||--o{ THESIS_SUPERVISOR : "has (1 -> 0..*)"
-    TEACHER ||--o{ THESIS_SUPERVISOR : "serves (1 -> 0..*)"
-    EXTERNAL_PERSON ||--o{ THESIS_SUPERVISOR : "annotated_as (1 -> 0..*)"
-    THESIS ||--o| THESIS_AGREEMENT : "accepts (1 -> 0..1)"
-    THESIS ||--o{ REGISTRAR_TASK : "sends (1 -> 0..*)"
-    REGISTRAR_TASK ||--o| REGISTRAR_EVENT : "reflects (1 -> 0..1)"
+    TOPIC_REQUEST ||--o| THESIS : "creates"
+    STUDENT ||--o{ THESIS : "writes"
+    DEGREE ||--o{ THESIS : "belongs_to"
+    THESIS_TOPIC ||--o{ THESIS : "originates"
+    THESIS ||--o{ THESIS_DEGREE : "snapshots"
+    THESIS ||--o{ THESIS_SUPERVISOR : "has"
+    TEACHER ||--o{ THESIS_SUPERVISOR : "serves"
+    EXTERNAL_PERSON ||--o{ THESIS_SUPERVISOR : "annotated_as"
+    THESIS ||--o| THESIS_AGREEMENT : "accepts"
+    THESIS ||--o{ REGISTRAR_TASK : "sends"
+    REGISTRAR_TASK ||--o| REGISTRAR_EVENT : "reflects"
 ```
 
 Shared entities from 7.1–7.2: `TOPIC_REQUEST`, `THESIS_TOPIC`, `DEGREE`, `STUDENT`, `TEACHER`, `EXTERNAL_PERSON`.
@@ -446,20 +446,20 @@ Attempts, enrolment mirrors, committee composition, replacements, and issues.
 ```mermaid
 erDiagram
     direction TB
-    THESIS ||--o{ THESIS_ATTEMPT : "has (1 -> 0..*)"
-    TERM ||--o{ THESIS_ATTEMPT : "hosts (1 -> 0..*)"
-    DEFENCE_CALL ||--o{ THESIS_ATTEMPT : "runs (1 -> 0..*)"
-    THESIS ||--o{ THESIS_ENROLMENT : "has (1 -> 0..*)"
-    TERM ||--o{ THESIS_ENROLMENT : "hosts (1 -> 0..*)"
-    THESIS ||--o{ COMMITTEE : "assigned (1 -> 0..*)"
-    TERM ||--o{ COMMITTEE_RUN : "runs (1 -> 0..*)"
-    COMMITTEE_RUN ||--o{ COMMITTEE : "appoints (1 -> 0..*)"
-    COMMITTEE ||--o{ COMMITTEE_MEMBER : "has (1 -> 0..*)"
-    TEACHER ||--o{ COMMITTEE_MEMBER : "serves (1 -> 0..*)"
-    COMMITTEE ||--o{ COMMITTEE_REPLACEMENT : "replaced_by (1 -> 0..*)"
-    TEACHER ||--o{ COMMITTEE_ISSUE : "files (1 -> 0..*)"
-    COMMITTEE ||--o{ COMMITTEE_ISSUE : "raises (1 -> 0..*)"
-    COMMITTEE_ISSUE ||--o| COMMITTEE_REPLACEMENT : "resolves (1 -> 0..1)"
+    THESIS ||--o{ THESIS_ATTEMPT : "has"
+    TERM ||--o{ THESIS_ATTEMPT : "hosts"
+    DEFENCE_CALL ||--o{ THESIS_ATTEMPT : "runs"
+    THESIS ||--o{ THESIS_ENROLMENT : "has"
+    TERM ||--o{ THESIS_ENROLMENT : "hosts"
+    THESIS ||--o{ COMMITTEE : "assigned"
+    TERM ||--o{ COMMITTEE_RUN : "runs"
+    COMMITTEE_RUN ||--o{ COMMITTEE : "appoints"
+    COMMITTEE ||--o{ COMMITTEE_MEMBER : "has"
+    TEACHER ||--o{ COMMITTEE_MEMBER : "serves"
+    COMMITTEE ||--o{ COMMITTEE_REPLACEMENT : "replaced_by"
+    TEACHER ||--o{ COMMITTEE_ISSUE : "files"
+    COMMITTEE ||--o{ COMMITTEE_ISSUE : "raises"
+    COMMITTEE_ISSUE ||--o| COMMITTEE_REPLACEMENT : "resolves"
 ```
 
 Shared entities: `THESIS`, `TERM`, `DEFENCE_CALL`, `TEACHER`.
@@ -477,16 +477,16 @@ Scheduling runs, defence appointments, rooms, slots, and the recorded act.
 ```mermaid
 erDiagram
     direction TB
-    DEFENCE_CALL ||--o{ SCHEDULING_RUN : "plans (1 -> 0..*)"
-    SCHEDULING_RUN ||--o{ DEFENCE_APPOINTMENT : "proposes (1 -> 0..*)"
-    COMMITTEE ||--o{ DEFENCE_APPOINTMENT : "schedules (1 -> 0..*)"
-    DEFENCE_SLOT ||--o{ DEFENCE_APPOINTMENT : "hosts (1 -> 0..*)"
-    ROOM ||--o{ DEFENCE_APPOINTMENT : "hosts (1 -> 0..*)"
-    THESIS_ATTEMPT ||--o{ DEFENCE_APPOINTMENT : "books (1 -> 0..*)"
-    DEFENCE_APPOINTMENT ||--o| DEFENCE_ACT : "results_in (1 -> 0..1)"
-    DEFENCE_CALL ||--o{ DEFENCE_SLOT : "offers (1 -> 0..*)"
-    ROOM ||--o{ ROOM_BLACKOUT : "blocked_by (1 -> 0..*)"
-    DEFENCE_CALL ||--o{ ROOM_BLACKOUT : "restricts (1 -> 0..*)"
+    DEFENCE_CALL ||--o{ SCHEDULING_RUN : "plans"
+    SCHEDULING_RUN ||--o{ DEFENCE_APPOINTMENT : "proposes"
+    COMMITTEE ||--o{ DEFENCE_APPOINTMENT : "schedules"
+    DEFENCE_SLOT ||--o{ DEFENCE_APPOINTMENT : "hosts"
+    ROOM ||--o{ DEFENCE_APPOINTMENT : "hosts"
+    THESIS_ATTEMPT ||--o{ DEFENCE_APPOINTMENT : "books"
+    DEFENCE_APPOINTMENT ||--o| DEFENCE_ACT : "results_in"
+    DEFENCE_CALL ||--o{ DEFENCE_SLOT : "offers"
+    ROOM ||--o{ ROOM_BLACKOUT : "blocked_by"
+    DEFENCE_CALL ||--o{ ROOM_BLACKOUT : "restricts"
 ```
 
 Shared entities: `DEFENCE_CALL`, `DEFENCE_SLOT`, `ROOM`, `ROOM_BLACKOUT`, `COMMITTEE`, `THESIS_ATTEMPT`.
@@ -509,15 +509,15 @@ Manuscripts, files, checks, evaluation schemes, and private evaluations.
 ```mermaid
 erDiagram
     direction TB
-    THESIS_ATTEMPT ||--o{ SUBMISSION : "submits (1 -> 0..*)"
-    SUBMISSION ||--o{ SUBMISSION_VERSION : "has (1 -> 0..*)"
-    SUBMISSION_VERSION ||--o{ FILE_OBJECT : "contains (1 -> 0..*)"
-    SUBMISSION_VERSION ||--o{ CHECK_RESULT : "checked_by (1 -> 0..*)"
-    SUBMISSION ||--o| EVALUATION : "advisor_evaluation (1 -> 0..1)"
-    DEFENCE_ACT ||--o{ EVALUATION : "collects (1 -> 0..*)"
-    COMMITTEE_MEMBER ||--o{ EVALUATION : "writes (1 -> 0..*)"
-    EVALUATION_SCHEME ||--o{ RUBRIC : "defines (1 -> 0..*)"
-    RUBRIC ||--o{ RUBRIC_DIMENSION : "contains (1 -> 0..*)"
+    THESIS_ATTEMPT ||--o{ SUBMISSION : "submits"
+    SUBMISSION ||--o{ SUBMISSION_VERSION : "has"
+    SUBMISSION_VERSION ||--o{ FILE_OBJECT : "contains"
+    SUBMISSION_VERSION ||--o{ CHECK_RESULT : "checked_by"
+    SUBMISSION ||--o| EVALUATION : "advisor_evaluation"
+    DEFENCE_ACT ||--o{ EVALUATION : "collects"
+    COMMITTEE_MEMBER ||--o{ EVALUATION : "writes"
+    EVALUATION_SCHEME ||--o{ RUBRIC : "defines"
+    RUBRIC ||--o{ RUBRIC_DIMENSION : "contains"
 ```
 
 Shared entities: `THESIS_ATTEMPT`, `DEFENCE_ACT`, `COMMITTEE_MEMBER`.
@@ -538,11 +538,11 @@ Final results, grade components, honors proposals and decisions, and retention e
 ```mermaid
 erDiagram
     direction TB
-    THESIS_ATTEMPT ||--o| RESULT : "yields (1 -> 0..1)"
-    RESULT ||--o{ GRADE_COMPONENT : "stores (1 -> 0..*)"
-    RESULT ||--o| HONORS_PROPOSAL : "considered_for (1 -> 0..1)"
-    HONORS_PROPOSAL ||--o| HONORS_DECISION : "decided_by (1 -> 0..1)"
-    RETENTION_RUN ||--o{ RETENTION_EXPORT : "produces (1 -> 0..*)"
+    THESIS_ATTEMPT ||--o| RESULT : "yields"
+    RESULT ||--o{ GRADE_COMPONENT : "stores"
+    RESULT ||--o| HONORS_PROPOSAL : "considered_for"
+    HONORS_PROPOSAL ||--o| HONORS_DECISION : "decided_by"
+    RETENTION_RUN ||--o{ RETENTION_EXPORT : "produces"
 ```
 
 Shared entity: `THESIS_ATTEMPT`.
@@ -570,14 +570,14 @@ Accounts, roles, audit, notifications, and operational read/configuration tables
 ```mermaid
 erDiagram
     direction TB
-    PERSON ||--o| USER : "owns (1 -> 0..1)"
-    USER ||--o{ SESSION : "opens (1 -> 0..*)"
-    USER ||--o{ ROLE_ASSIGNMENT : "receives (1 -> 0..*)"
-    ROLE_ASSIGNMENT ||--o{ ROLE_ASSIGNMENT_SCOPE : "scopes (1 -> 0..*)"
-    USER ||--o{ AUDIT_EVENT : "acts (1 -> 0..*)"
-    USER ||--o{ CORRECTION_REQUEST : "requests (1 -> 0..*)"
-    PERSON ||--o{ NOTIFICATION : "receives (1 -> 0..*)"
-    NOTIFICATION ||--o{ EMAIL_DELIVERY : "attempts (1 -> 0..*)"
+    PERSON ||--o| USER : "owns"
+    USER ||--o{ SESSION : "opens"
+    USER ||--o{ ROLE_ASSIGNMENT : "receives"
+    ROLE_ASSIGNMENT ||--o{ ROLE_ASSIGNMENT_SCOPE : "scopes"
+    USER ||--o{ AUDIT_EVENT : "acts"
+    USER ||--o{ CORRECTION_REQUEST : "requests"
+    PERSON ||--o{ NOTIFICATION : "receives"
+    NOTIFICATION ||--o{ EMAIL_DELIVERY : "attempts"
 ```
 
 Shared entity: `PERSON`. `ReminderSchedule`, the projection tables, `KpiSnapshot`, and `PolicySet` are operational read/configuration tables with no ownership edge shown.

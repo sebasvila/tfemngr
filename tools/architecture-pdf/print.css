@@ -349,6 +349,29 @@ body {
   page-break-inside: avoid;
 }
 
+/* The revision history has a fixed compact date column and a stable commit
+ * column; without this, the ISO date wraps at the hyphens. */
+.content table.pdf-history {
+  table-layout: fixed;
+}
+
+.content table.pdf-history th:nth-child(1),
+.content table.pdf-history td:nth-child(1) {
+  width: 9mm;
+  text-align: right;
+}
+
+.content table.pdf-history th:nth-child(2),
+.content table.pdf-history td:nth-child(2) {
+  width: 24mm;
+  white-space: nowrap;
+}
+
+.content table.pdf-history th:nth-child(4),
+.content table.pdf-history td:nth-child(4) {
+  width: 36mm;
+}
+
 /* ------------------------------------------------------------------------- */
 /* Mermaid diagrams and figures                                               */
 /* ------------------------------------------------------------------------- */

@@ -107,7 +107,8 @@ function formatDate(isoDate) {
 
 function parseDocumentMeta(text) {
   const status =
-    /Status:\s*([^\n]+)/i.exec(text || "")?.[1]?.trim() || "Proposed";
+    /Status:\s*([\s\S]*?)(?=\s*(?:Date:|Requirements:|Revision notes:|$))/i
+      .exec(text || "")?.[1]?.trim() || "Proposed";
   const isoDate = /Date:\s*(\d{4}-\d{2}-\d{2})/i.exec(text || "")?.[1] || "";
   return { status, isoDate, date: formatDate(isoDate) };
 }
@@ -167,9 +168,11 @@ async function renderContent(page, pageMap, css) {
       );
     const metaText = metaElement ? metaElement.textContent : "";
     const status =
-      /Status:\s*([^\n]+)/i.exec(metaText)?.[1]?.trim() || "Proposed";
+      /Status:\s*([\s\S]*?)(?=\s*(?:Date:|Requirements:|Revision notes:|$))/i
+        .exec(metaText)?.[1]?.trim() || "Proposed";
     const isoDate =
       /Date:\s*(\d{4}-\d{2}-\d{2})/i.exec(metaText)?.[1] || "";
+    const statusShort = status.split(/;\s*/)[0].trim() || status;
     const date = isoDate
       ? new Intl.DateTimeFormat("en-GB", {
           day: "numeric",
@@ -243,7 +246,7 @@ async function renderContent(page, pageMap, css) {
       `<h2 class="pdf-toc-title">Contents</h2>` +
       `<p class="pdf-toc-meta"><strong>${escapeHtml(
         title
-      )}</strong> &middot; ${escapeHtml(status)}${
+      )}</strong> &middot; ${escapeHtml(statusShort)}${
         date ? ` &middot; ${escapeHtml(date)}` : ""
       }</p>` +
       `<div class="pdf-toc-grid">${entries}</div>`;
@@ -308,6 +311,16 @@ async function renderContent(page, pageMap, css) {
       const firstRow = table.rows?.[0];
       const columns = firstRow ? firstRow.cells.length : 0;
       const bodyRows = table.tBodies?.[0]?.rows.length || 0;
+      const headerText = firstRow
+        ? Array.from(firstRow.cells).map((cell) => clean(cell.textContent))
+        : [];
+      if (
+        headerText[0] === "#" &&
+        headerText.includes("Change set") &&
+        headerText.includes("Commit")
+      ) {
+        table.classList.add("pdf-history");
+      }
       if (columns >= 7) table.classList.add("pdf-wide");
       if (bodyRows >= 15) table.classList.add("pdf-compact");
       if (
@@ -330,6 +343,7 @@ async function renderContent(page, pageMap, css) {
       fullTitle: h1Text,
       eyebrow,
       status,
+      statusShort,
       isoDate,
       date,
       contentFingerprint,
@@ -352,7 +366,7 @@ async function renderContent(page, pageMap, css) {
 }
 
 async function renderCover(page, template, values) {
-  const coverHtml = template.replace(/\{\{([A-Z]+)\}\}/g, (_, key) => {
+  const coverHtml = template.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => {
     return Object.prototype.hasOwnProperty.call(values, key)
       ? escapeHtml(values[key])
       : "";
@@ -425,9 +439,10 @@ async function main() {
       EYEBROW: "System design · 2026",
       TITLE: data.title,
       STATUS: data.status,
+      STATUS_SHORT: data.statusShort,
       DATE: data.date || data.isoDate,
       SOURCE: "docs/architecture.md",
-      REQUIREMENTS: "docs/application.md",
+      REQUIREMENTS: "docs/product/source/application.orig.md",
       SECTIONS: String(data.sectionCount),
       DIAGRAMS: String(data.diagramCount),
     });

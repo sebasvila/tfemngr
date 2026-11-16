@@ -3,9 +3,9 @@
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
 **Date:** 2026-11-16<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** The latest content revision makes the TFE overview a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. The API and coordinator portal are updated accordingly. The 2026-11-16 documentation maintenance applied the revision standard and added this history without a domain change.
+**Revision notes:** The latest content revision makes the TFE overview a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. The API and coordinator portal are updated accordingly. The 2026-11-16 documentation maintenance applied the revision standard, added this history, and fixed Mermaid label punctuation without a domain change.
 
-**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record. The 2026-11-16 documentation maintenance made no domain change.
+**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record. The 2026-11-16 documentation maintenance made no domain change and fixed Mermaid label punctuation.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
@@ -606,12 +606,12 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> DRAFT: request accepted; owner acceptance auto-signed
+    [*] --> DRAFT: request accepted, owner acceptance auto-signed
     DRAFT --> AGREED: student accepts agreement
-    DRAFT --> [*]: student rejects; thesis and request deleted; topic published again
+    DRAFT --> [*]: student rejects, thesis and request deleted, topic published again
     AGREED --> PENDING_REGISTRAR_INSCRIPTION: registrar task created
     PENDING_REGISTRAR_INSCRIPTION --> INSCRIBED: registrar confirmation event
-    PENDING_REGISTRAR_INSCRIPTION --> CANCELLED: registrar rejection; thesis removed and topic published again
+    PENDING_REGISTRAR_INSCRIPTION --> CANCELLED: registrar rejection, thesis removed and topic published again
     DRAFT --> CANCELLED: degree disabled or assignment withdrawn
     AGREED --> CANCELLED: degree disabled or assignment withdrawn
     PENDING_REGISTRAR_INSCRIPTION --> CANCELLED: degree disabled or assignment withdrawn

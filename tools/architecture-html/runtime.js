@@ -125,7 +125,10 @@
       startOnLoad: false,
       securityLevel: "loose",
       theme: resolvedTheme() === "dark" ? "dark" : "neutral",
-      fontFamily: "inherit",
+      fontFamily: '"IBM Plex Sans", "DejaVu Sans", sans-serif',
+      themeVariables: {
+        fontFamily: '"IBM Plex Sans", "DejaVu Sans", sans-serif'
+      },
       flowchart: { useMaxWidth: true, htmlLabels: true },
       sequence: { useMaxWidth: true },
       er: { useMaxWidth: true },

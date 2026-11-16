@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 25 | 2026-11-16 | Documented the proposed D12 policy package: phase boundary, attempt lifecycle, term outcome, administrative cases, and actors; D12 remains pending. | `Pending` |
+| 25 | 2026-11-16 | Documented the proposed D12 policy package: phase boundary, attempt lifecycle, term outcome, administrative cases, and actors; D12 remains pending. | `ae16401` |
 | 24 | 2026-11-16 | Accepted D18a and D18b: additional-call enrolment is ordinary enrolment with a call-scoped window, and the term workflow is call-first. | `f7ca079` |
 | 23 | 2026-11-16 | Accepted D13: dismissed bugs-003 item 1, pruned non-delivery working notes from the carry-over, and recorded pending proposals as owner-managed. | `6e0f575` |
 | 22 | 2026-11-16 | Documented the proposed call-first term workflow and separated additional-call enrolment from late enrolment; model not accepted. | `cd6e88c` |

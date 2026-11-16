@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 20 | 2026-11-16 | Accepted D16 availability exclusions; added the availability-adjusted fairness conclusion to refine during phase planning. | `Pending` |
 | 19 | 2026-11-16 | Accepted D14: one five-year academic/teacher-service window, no legal holds, and short notification/delivery retention. | `e4d761c` |
 | 18 | 2026-11-15 | Accepted D6; updated the pending decision set to D9 and D12–D17. | `cee0535` |
 | 17 | 2026-11-15 | Made historical service and attendance reporting role-neutral; roles remain for committee validity, rule trace, replacement, and act organization. | `08b403d` |
@@ -194,7 +195,7 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11, D14; settle D9, D12, D13, D15–D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11, D14, D16; settle D9, D12, D13, D15, D17</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
@@ -217,7 +218,7 @@ increment.
 These decisions change the domain model or policy. They must be settled in
 `plan.md` before implementation.
 
-<mark class="revision">**Decision status (2026-11-16):**</mark>
+**Decision status (2026-11-16):**
 
 | Decision | Status |
 |---|---|
@@ -234,9 +235,9 @@ These decisions change the domain model or policy. They must be settled in
 | D11 Defence act boundary | Accepted — recommended |
 | D12 Additional call and failure handling | Pending |
 | D13 Phase 1 carry-over triage | Pending |
-| <mark class="revision">D14 Data retention and history</mark> | <mark class="revision">Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention</mark> |
+| D14 Data retention and history | Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention |
 | D15 Student-facing term calendar | Pending |
-| D16 Teacher availability exclusions | Pending |
+| <mark class="revision">D16 Teacher availability exclusions</mark> | <mark class="revision">Accepted — availability exclusions; fairness-capacity adjustment to refine in plan.md</mark> |
 | D17 Late enrolments and incremental runs | Pending — deep study required; additional-call workflow graft is a blocker |
 
 ### D1. Student academic state
@@ -473,8 +474,6 @@ rest as deferred with a clear owner.
 
 ### D14. Data retention and history
 
-<div class="revision">
-
 **Decision (2026-11-16): Accepted.**
 
 The application is a façade: legal academic records live in the Academic
@@ -504,8 +503,6 @@ Information System, not here. No legal-hold subsystem is required.
 - Backups have their own rotation. A restored backup must not resend completed
   notifications and must reapply the retention purge.
 
-</div>
-
 ### D15. Student-facing term calendar
 
 **Decision: Pending.**
@@ -528,7 +525,7 @@ and tests.
 
 ### D16. Teacher availability exclusions
 
-**Decision: Pending.**
+<mark class="revision">**Decision (2026-11-16): Accepted.**</mark>
 
 Allow an eligible teacher to be set aside for a term or a specific call because
 of leave, sabbatical, reduced load, or another known reason.
@@ -568,8 +565,8 @@ Later changes:
   silently; surface a committee issue or diagnostic and use the replacement flow;
 - cancelling an exclusion affects future committee runs and replacements only;
   existing committees remain unchanged;
-- excluded teachers receive no assignments; their historical service counts
-  remain in the fairness projection.
+- <mark class="revision">excluded teachers receive no assignments; fairness must use available capacity
+  rather than raw elapsed time, as described in the conclusion below.</mark>
 
 Authorization and privacy:
 
@@ -592,6 +589,39 @@ the term/call availability record.
 
 The architecture's committee inputs, hard constraints, replacement rules, and
 scheduling tests should be amended to include availability exclusions.
+
+<mark class="revision">**Fairness-capacity conclusion — to refine during phase planning.**</mark>
+
+<div class="revision">
+
+1. Reporting and assignment fairness are different:
+   - reporting counts what actually happened: services, attendance,
+     non-attendance, incompatibilities, and replacements;
+   - assignment fairness compares service relative to available capacity over
+     the rolling window.
+2. Do not invent service counts for leave periods. A teacher returning from
+   leave must not carry a fairness debt.
+3. Add a fairness-capacity effect to the exclusion, for example a
+   `capacity_reducing` flag or a capacity factor:
+   - leave, sabbatical, reduced load, and long illness reduce capacity;
+   - one-off call or date unavailability reduces capacity for that scope only;
+   - conflict-of-interest or incompatibility exclusions do not reduce general
+     capacity;
+   - “other” requires an explicit choice by the approver.
+4. The committee run must read historical exclusions over the fairness window,
+   not only currently active exclusions.
+5. Store the availability-adjusted denominator or target and the policy version
+   in `CommitteeRun`, so the assignment remains explainable.
+6. Keep teacher service reporting raw and role-neutral; only assignment fairness
+   is adjusted.
+7. Edge cases to settle in phase planning: zero capacity, one-call exclusions,
+   reduced-load fractions, multiple overlapping exclusions, cancellation, and
+   whether a boolean is sufficient or a capacity factor is needed.
+
+The exact formula, whether the effect is a flag or a factor, and how historical
+exclusions are represented remain to be refined when writing `plan.md`.
+
+</div>
 
 Decision affects: data model, committee and replacement algorithms, scheduling
 inputs, authorization, privacy, UI, audit, and tests.
@@ -1139,6 +1169,10 @@ Test focus:
   additional calls, candidate and replacement exclusion, existing-committee
   issue/diagnostic, cancellation affecting future runs only, run snapshot,
   private-note privacy, and authorization;
+- <mark class="revision">availability-adjusted fairness: leave, sabbatical, reduced load, and long
+  illness reduce capacity; conflict exclusions do not; one-off call scope; zero
+  capacity; historical exclusions; no fairness debt on return; denominator
+  snapshot;</mark>
 - Phase 2 service-obligation fairness: effective committees only,
   cancelled/replaced-out assignments excluded, replacement member included;
 - role-neutral service and attendance counts: president, vocal, and acting
@@ -1188,6 +1222,7 @@ Phase 2 is complete when:
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
 - teacher availability exclusions are administrable and enforced in committee and replacement runs; private notes remain restricted; later exclusions do not silently mutate committees;
+- <mark class="revision">availability-adjusted fairness prevents leave from creating a fairness debt while service reporting remains raw and role-neutral;</mark>
 - teacher service statistics are role-neutral; roles remain for committee validity, rule trace, replacement, and act organization;
 - committee fairness uses a versioned, rebuildable service measure; Phase 2
   stores current committee obligations, and later phases add completed service
@@ -1209,7 +1244,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11, D14 and settle D9, D12, D13, D15–D17.</mark>
+1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11, D14, D16 and settle D9, D12, D13, D15, D17.</mark>
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

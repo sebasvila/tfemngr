@@ -3,9 +3,9 @@
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
 **Date:** 2026-11-16<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** The latest content revision makes the TFE overview a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. The API and coordinator portal are updated accordingly. The 2026-11-16 documentation maintenance applied the revision standard, added this history, and fixed Mermaid label punctuation without a domain change.
+**Revision notes:** The latest content revision makes the TFE overview a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. The API and coordinator portal are updated accordingly. The 2026-11-16 documentation maintenance applied the revision standard, added this history, and fixed Mermaid rendering, improved diagram layout, and consolidated duplicated state-machine notes without a domain change.
 
-**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record. The 2026-11-16 documentation maintenance made no domain change and fixed Mermaid label punctuation.
+**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record. The 2026-11-16 documentation maintenance made no domain change, improved Mermaid rendering and diagram layout, and consolidated duplicated state-machine notes.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
@@ -218,7 +218,7 @@ The replacement path is explicit and intended to be low-friction. Move to Postgr
 ### 6.1 Layers and dependency rule
 
 ```mermaid
-flowchart TB
+flowchart LR
     SPA[React SPA] -->|HTTPS / JSON| Routers
     subgraph Backend[FastAPI application]
         Routers[API routers<br/>request/response schemas]
@@ -621,18 +621,6 @@ stateDiagram-v2
     CLOSED --> [*]
 ```
 
-Rules of thumb:
-
-- A topic is a durable offering independent of term. `DRAFT` is editable and private; `OPEN` is visible to students for the enrolled degree; `ASSIGNED` produced a thesis and is not offered again while that thesis is active or inscribed. A topic is returned to `DRAFT` rather than deleted, and re-enabling is always an explicit owner action.
-- Confidentiality approval is a prerequisite for `OPEN`, not a gate at inscription. Students see the status before requesting. A substantive edit after approval withdraws the request and requires a new vice-dean decision. The expiry worker is deferred to the public-release phase.
-- The thesis keeps an immutable source-topic reference and its own degree/base/credit, content, and supervisor snapshots. Request acceptance records the owner's agreement acceptance and leaves the thesis in `DRAFT`; the student's acceptance creates the registrar task and moves it to `PENDING_REGISTRAR_INSCRIPTION` in one transaction. Only a valid registrar event sets `INSCRIBED`.
-- A degree or base-degree disable cancels pending requests and non-inscribed theses and returns their topics to `DRAFT`; inscribed theses and assigned topics are preserved. Re-enabling a degree does not automatically reopen topics, requests, or double degrees.
-- The thesis is the durable academic relationship; the attempt is the operational cycle. A failed attempt does not delete the thesis. A passing consolidated result closes it as `COMPLETED`; a withdrawn thesis is `CLOSED`.
-- An additional call is a **new attempt** in the same term, with the same committee where possible, and its own enrolment.
-- Honors are not an attempt state; they are a separate decision attached to a passing result.
-- `NP` means *not evaluated*; a student who does not attend the defence receives `NP`, which is always a fail and cannot receive honors.
-- Incidence review is a gate on result confirmation, not a separate lifecycle.
-
 **Thesis attempt** (one enrolment and defence cycle per term and call):
 
 ```mermaid
@@ -656,9 +644,11 @@ stateDiagram-v2
 
 Rules of thumb:
 
+- A topic is a durable offering independent of term. `DRAFT` is editable and private; `OPEN` is visible to students for the enrolled degree; `ASSIGNED` produced a thesis and is not offered again while that thesis is active or inscribed. A topic is disabled rather than deleted. It can be re-enabled only when no agreement is in progress and any prior thesis is completed, closed, or cancelled.
+- Confidentiality approval is a prerequisite for `OPEN`, not a gate at inscription. Students see the status before requesting. A substantive edit after approval withdraws the request and requires a new vice-dean decision. An approved window expires and the thesis then follows public release; the expiry worker is deferred to that phase.
+- The thesis keeps an immutable source-topic reference and its own degree/base/credit, content, and supervisor snapshots. Request acceptance records the owner's agreement acceptance and leaves the thesis in `DRAFT`; the student's acceptance creates the registrar task and moves it to `PENDING_REGISTRAR_INSCRIPTION` in one transaction. Only a valid registrar event sets `INSCRIBED`.
+- A degree or base-degree disable cancels pending requests and non-inscribed theses and returns their topics to `DRAFT`; inscribed theses and assigned topics are preserved. Re-enabling a degree does not automatically reopen topics, requests, or double degrees.
 - The thesis is the durable academic relationship; the attempt is the operational cycle. A failed attempt does not delete the thesis. A passing consolidated result closes it as `COMPLETED`; a withdrawn thesis is `CLOSED`.
-- A topic is a durable offering independent of term. It is disabled rather than deleted, can be edited while disabled, and can be re-enabled only when no agreement is in progress and any prior thesis is completed, closed, or cancelled.
-- Confidentiality is a gate on inscription, not a thesis deletion or a permanent state. An approved window expires and the thesis then follows public release.
 - An additional call is a **new attempt** in the same term, with the same committee where possible, and its own enrolment.
 - Honors are not an attempt state; they are a separate decision attached to a passing result.
 - `NP` means *not evaluated*; a student who does not attend the defence receives `NP`, which is always a fail and cannot receive honors.

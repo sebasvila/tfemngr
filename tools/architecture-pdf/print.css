@@ -393,7 +393,7 @@ body {
   width: auto !important;
   height: auto !important;
   max-width: 100% !important;
-  max-height: 188mm;
+  max-height: 125mm;
   margin: 0 auto;
 }
 
@@ -403,7 +403,8 @@ body {
   margin: 3.6mm 0 4.6mm;
 }
 
-.content p.pdf-figure-lead {
+.content p.pdf-figure-lead,
+.content p.pdf-lead {
   break-after: avoid;
   page-break-after: avoid;
 }

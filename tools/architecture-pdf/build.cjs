@@ -306,6 +306,21 @@ async function renderContent(page, pageMap, css) {
       }
     }
 
+    // Keep short bold lead-ins such as "Rules of thumb:" with the list or table
+    // that follows them instead of leaving them stranded at the page bottom.
+    for (const paragraph of main.querySelectorAll("p")) {
+      const text = clean(paragraph.textContent);
+      const next = paragraph.nextElementSibling;
+      if (
+        text.length <= 80 &&
+        text.endsWith(":") &&
+        next &&
+        next.matches("ul, ol, table, .table-wrap")
+      ) {
+        paragraph.classList.add("pdf-lead");
+      }
+    }
+
     // Tables with many columns need a smaller type size and tighter padding.
     for (const table of main.querySelectorAll("table")) {
       const firstRow = table.rows?.[0];

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 23 | 2026-11-16 | Accepted D13: dismissed bugs-003 item 1, pruned non-delivery working notes from the carry-over, and recorded pending proposals as owner-managed. | `Pending` |
 | 22 | 2026-11-16 | Documented the proposed call-first term workflow and separated additional-call enrolment from late enrolment; model not accepted. | `cd6e88c` |
 | 21 | 2026-11-16 | Documented D12 academic principles and open questions; D12 remains pending. | `216404e` |
 | 20 | 2026-11-16 | Accepted D16 availability exclusions; added the availability-adjusted fairness conclusion to refine during phase planning. | `49a02fa` |
@@ -102,7 +103,7 @@ uses the same definition plus the call-specific rules selected in D12; Phase 2
 does not infer submission-based additional-call eligibility before the
 submission phase exists. Late ordinary enrolment and its incremental
 committee/scheduling behaviour are governed by the pending D17 policy.
-<mark class="revision">Whether the additional call needs a separate graft or is part of a call-first general workflow is a D18 question; the call-first model is proposed but not accepted.</mark>
+Whether the additional call needs a separate graft or is part of a call-first general workflow is a D18 question; the call-first model is proposed but not accepted.
 
 Cross-term and cancelled-attempt rules are settled by D3.
 
@@ -116,14 +117,16 @@ Phase 1 is treated as finished for planning purposes:
 - The [Phase 1 acceptance record](../phase-1/acceptance.md) records complete
   technical evidence; formal owner and reviewer signatures remain historical
   governance items.
-- [bugs-003](../phase-1/bugs-003.md) item 1 is still awaiting reproduction.
-- The working notes in `docs/product/source/TOTHINK.md` contain untriaged UI
-  observations from human testing.
-- The [confidentiality-reasons amendment](../pending/amend-confidentiality-reasons.md)
-  remains proposed and unapplied.
+- <mark class="revision">[bugs-003](../phase-1/bugs-003.md) item 1 is dismissed by the owner and
+  cross-referenced to bugs-005 item 5.</mark>
+- <mark class="revision">The [confidentiality-reasons amendment](../pending/amend-confidentiality-reasons.md)
+  remains proposed; pending proposals are owner-managed and do not block
+  Phase 2.</mark>
 
-These carry-overs do not block Phase 2 planning, but they must be triaged before
-the Phase 2 acceptance record is written.
+<mark class="revision">The dismissed item and owner-managed proposals do not block Phase 2 planning.
+The Phase 2 acceptance record revisits a pending proposal only if the owner
+activates it; formal Phase 1 owner and reviewer signatures remain historical
+governance items.</mark>
 
 ## 3. Current baseline and gaps
 
@@ -197,7 +200,7 @@ the Phase 2 acceptance record is written.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11, D14, D16; settle D9, D12, D13, D15, D17–D18</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D8, D10, D11, D13, D14, D16; settle D9, D12, D15, D17–D18</mark>, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state (if approved), teacher availability exclusions and administration, rooms and their simultaneous-defence limits, slots, blackouts, scheduling policy, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, ordinary/additional call handling | P2.1, P2.2 |
@@ -236,12 +239,12 @@ These decisions change the domain model or policy. They must be settled in
 | D10 Scheduling solver | Accepted — recommended |
 | D11 Defence act boundary | Accepted — recommended |
 | D12 Additional call and failure handling | Pending — principles documented; open questions remain |
-| D13 Phase 1 carry-over triage | Pending |
+| <mark class="revision">D13 Phase 1 carry-over triage</mark> | <mark class="revision">Accepted — item 1 dismissed; pending proposals owner-managed</mark> |
 | D14 Data retention and history | Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention |
 | D15 Student-facing term calendar | Pending |
 | D16 Teacher availability exclusions | Accepted — availability exclusions; fairness-capacity adjustment to refine in plan.md |
-| <mark class="revision">D17 Late ordinary enrolments and incremental runs</mark> | <mark class="revision">Pending — late ordinary enrolments; additional-call integration depends on D18</mark> |
-| <mark class="revision">D18 Call-first term workflow</mark> | <mark class="revision">Proposed — not accepted</mark> |
+| D17 Late ordinary enrolments and incremental runs | Pending — late ordinary enrolments; additional-call integration depends on D18 |
+| D18 Call-first term workflow | Proposed — not accepted |
 
 ### D1. Student academic state
 
@@ -506,30 +509,33 @@ stop at appointment; Phase 4 owns the act.
 - Which actor or worker records failure or expiry, and how is it notified and
   audited?
 - How are administrative non-evaluation cases represented?
-- <mark class="revision">How does D18 represent the additional enrolment, new attempt, and fixed
-  committee or appointment?</mark>
+- How does D18 represent the additional enrolment, new attempt, and fixed
+  committee or appointment?
 - Does a student who does not attend the defence fail through non-attendance?
   Phase 4 owns the result, but Phase 2 owns expiry.
 - How do ordinary and additional call deadlines interact with term end?
 
-<mark class="revision">**Dependency.** D17 and D18 must be settled before `plan.md`; the call-first
-additional-call model is proposed but not accepted.</mark>
+**Dependency.** D17 and D18 must be settled before `plan.md`; the call-first
+additional-call model is proposed but not accepted.
+
+<div class="revision">
 
 ### D13. Phase 1 carry-over triage
 
-**Decision: Pending.**
+**Decision (2026-11-16): Accepted.**
 
-Decide whether the open Phase 1 items are fixed before P2.1 or handled as a
-small maintenance track during Phase 2:
+- `bugs-003` item 1 (`/admin/people` medium-width failure) is dismissed by the
+  owner and cross-referenced to
+  [bugs-005](../phase-1/bugs-005.md) item 5. No reproduction or fix is required
+  for Phase 2.
+- Pending proposals remain in `docs/delivery/pending/` and are promoted only by
+  the owner when needed. They do not block Phase 2 and are not treated as
+  Phase 1 carry-over.
+- No open Phase 1 technical carry-over remains for Phase 2 planning. The
+  historical owner and reviewer signatures remain governance items in the
+  [Phase 1 acceptance record](../phase-1/acceptance.md).
 
-- bugs-003 item 1 (`/admin/people` medium-width failure) needs the real payload
-  and console;
-- the untriaged UI notes in `TOTHINK.md` need bug/amendment classification;
-- the confidentiality-reasons proposal remains pending and is not required for
-  Phase 2 unless the plan reopens confidentiality configuration.
-
-**Recommended:** triage before P2.1, fix the reproducible items, and record the
-rest as deferred with a clear owner.
+</div>
 
 ### D14. Data retention and history
 
@@ -681,14 +687,14 @@ exclusions are represented remain to be refined when writing `plan.md`.
 Decision affects: data model, committee and replacement algorithms, scheduling
 inputs, authorization, privacy, UI, audit, and tests.
 
-### D17. <mark class="revision">Late ordinary enrolments and incremental runs</mark>
+### D17. Late ordinary enrolments and incremental runs
 
 **Decision: Pending — deep study required.**
 
 §9.2 step 6 refers to late and additional enrolments, but “late” is not defined
-and the cases are materially different. <mark class="revision">Additional-call enrolment is
+and the cases are materially different. Additional-call enrolment is
 not a late case: it is the ordinary enrolment for the additional call and is
-addressed by D18.</mark> D17 covers late ordinary enrolment only:
+addressed by D18. D17 covers late ordinary enrolment only:
 
 - late ordinary enrolment before the main committee run;
 - late ordinary enrolment after committee assignment but before scheduling;
@@ -708,19 +714,19 @@ Questions to settle:
 5. **Scheduling.** If appointments are already firm, does a single-thesis
    scheduling pass run with existing appointments fixed? What happens when no
    slot/room is feasible?
-6. <mark class="revision">**Additional call.** The additional call has its own ordinary enrolment
-   window and no late-enrolment path; see D18.</mark>
+6. **Additional call.** The additional call has its own ordinary enrolment
+   window and no late-enrolment path; see D18.
 7. **Data model.** Which fields record the late flag/reason, run trigger/scope,
    and fixed existing appointments?
 8. **Notifications, UI, audit, and tests.** What does the student see, who is
    notified, and which cases must be covered?
-9. <mark class="revision">**Additional-call integration.** Is the additional call a separate graft or
+9. **Additional-call integration.** Is the additional call a separate graft or
    part of a call-first general workflow? See D18; the call-first model is
-   proposed but not accepted.</mark>
+   proposed but not accepted.
 
-<mark class="revision">**Blocker:** D18 must be settled before `plan.md`. Do not implement the
+**Blocker:** D18 must be settled before `plan.md`. Do not implement the
 additional call as an isolated flow until the call-first model is accepted or
-rejected.</mark>
+rejected.
 
 Recommended direction — not confirmed:
 
@@ -737,11 +743,9 @@ Recommended direction — not confirmed:
 
 This policy needs a deep study before implementation.
 
-### D18. <mark class="revision">Call-first term workflow</mark>
+### D18. Call-first term workflow
 
-<mark class="revision">**Decision: Proposed — not accepted.**</mark>
-
-<div class="revision">
+**Decision: Proposed — not accepted.**
 
 **Proposed model:** there is no separate additional-call workflow. The term
 workflow is call-parameterized. Ordinary and additional calls use the same state
@@ -799,17 +803,21 @@ ordinary-call assumptions. The same workflow simply runs for another call.
 - Is the proposed call-first model accepted, rejected, or replaced by a
   different integration model?
 
-</div>
-
 ## 7. Phase 1 carry-over
 
-| Item | State | Proposed handling |
+<div class="revision">
+
+| Item | State | Handling |
 |---|---|---|
-| [bugs-003](../phase-1/bugs-003.md) item 1 | Open; needs reproduction | Carry into Phase 2 triage; fix when the real payload/console is available |
-| `TOTHINK.md` human-testing notes | Untriaged working notes | Classify as bugs or amendments before Phase 2 acceptance |
-| [Confidentiality reasons](../pending/amend-confidentiality-reasons.md) | Proposed; unapplied | Keep pending; not a Phase 2 dependency |
+| [bugs-003](../phase-1/bugs-003.md) item 1 | Dismissed by the owner | Cross-referenced to [bugs-005](../phase-1/bugs-005.md) item 5; no Phase 2 action |
+| [Confidentiality reasons](../pending/amend-confidentiality-reasons.md) | Proposed; owner-managed | Activate only if the owner requests it; not a Phase 2 dependency |
 | Phase 1 owner/reviewer signatures | Pending governance | Keep historical; do not block Phase 2 planning |
 | Phase 1 acceptance evidence | Technical complete | Reconfirm the final gate counts when Phase 2 planning is approved |
+
+No open Phase 1 technical carry-over remains for Phase 2. Pending proposals stay
+owner-managed and are promoted only by the owner.
+
+</div>
 
 ## 8. Candidate data model
 
@@ -974,7 +982,7 @@ include this read model.
 5. A thesis with no valid committee produces a clerk task with blocking
    constraints, including unavailable-teacher exclusions. Hard rules are never relaxed silently; a waiver is privileged,
    reasoned, and audited.
-6. <mark class="revision">Late ordinary enrolments are governed by pending D17. Additional-call enrolment is the ordinary enrolment for that call and is addressed by D18. Neither may silently reuse the main batch run; cutoffs, scoped runs, and call-first integration remain to be confirmed.</mark>
+6. Late ordinary enrolments are governed by pending D17. Additional-call enrolment is the ordinary enrolment for that call and is addressed by D18. Neither may silently reuse the main batch run; cutoffs, scoped runs, and call-first integration remain to be confirmed.
 7. Committee assignment alone does not notify members or the student. The notification is sent only when the defence appointment is confirmed (firm), under §9.4.1.
 
 ### 9.2.1 Service history for committee fairness
@@ -1116,10 +1124,10 @@ unrecognized state as provisional or confirmed by implication.
 
 ### 9.5 Additional call
 
-<mark class="revision">The workflow below is a sketch. Whether it needs a separate graft or is part
+The workflow below is a sketch. Whether it needs a separate graft or is part
 of a call-first general workflow is a D18 question; the call-first model is
 proposed but not accepted. Do not implement it as an isolated flow until D18 is
-settled.</mark>
+settled.
 
 - A new attempt is created in the additional call.
 - The ordinary appointment is cancelled.
@@ -1282,9 +1290,9 @@ Test focus:
   message, and the eligibility email includes the exact inscription deadline and
   enrolment window;
 - attempt enrolment-state tests;
-- <mark class="revision">late ordinary enrolment remains pending D17; the call-first additional-call
+- late ordinary enrolment remains pending D17; the call-first additional-call
   workflow is proposed but not accepted in D18; do not implement a single
-  interpretation before both are settled;</mark>
+  interpretation before both are settled;
 - committee hard/soft constraints, fairness, and infeasibility;
 - teacher availability exclusions: term-wide and call-specific, ordinary and
   additional calls, candidate and replacement exclusion, existing-committee
@@ -1338,7 +1346,7 @@ Phase 2 is complete when:
   Thesis, Home, and the eligibility email; a past deadline points to the
   later-term process;
 - confirmed enrolments create attempts with idempotent registrar evidence;
-- <mark class="revision">the D17 late ordinary enrolment policy and the D18 additional-call integration model are settled, including cutoff, acceptance, call-first workflow or graft, incremental committee and scheduling scope, and tests;</mark>
+- the D17 late ordinary enrolment policy and the D18 additional-call integration model are settled, including cutoff, acceptance, call-first workflow or graft, incremental committee and scheduling scope, and tests;
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
@@ -1365,7 +1373,7 @@ Phase 2 is complete when:
 
 ## 14. Proposed planning sequence
 
-1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11, D14, D16 and settle D9, D12, D13, D15, D17–D18.</mark>
+1. <mark class="revision">Confirm the accepted decisions D1–D8, D10, D11, D13, D14, D16 and settle D9, D12, D15, D17–D18.</mark>
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

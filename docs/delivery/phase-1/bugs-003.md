@@ -2,11 +2,12 @@
 
 - **Phase:** 1
 - **Type:** Bug report
-- **Status:** Open — items 2–5 implemented; item 1 pending reproduction
+- **Status:** Closed — item 1 dismissed by the owner; items 2–5 implemented
 - **Opened:** 2026-11-13
 - **Reported by:** sebas
 - **Related:** plan.md; amend-002.md (TFE overview)
 - **Applied:** 2026-11-13 (items 2–5)
+- **Closed:** 2026-11-16 (item 1 dismissed; cross-referenced to bugs-005 item 5)
 - **Verification:** `make check`; `make visual`
 
 ## Original report
@@ -67,6 +68,10 @@ Result values: **Confirmed**, **Needs reproduction**, **Not reproduced**,
 **By design**, **Needs spec**.
 
 ### 1. `/admin/people` fails at medium width
+
+**Dismissed (2026-11-16).** The owner dismissed this item and cross-referenced
+it to [bugs-005](bugs-005.md) item 5. No reproduction or fix is required. The
+investigation notes below are retained for history.
 
 **Needs reproduction.** The reported page is the page-level error boundary:
 the user sees the Retry/Reload card rather than the directory. The current
@@ -155,7 +160,7 @@ general rule to the frontend style guide: second-level back actions begin with
 
 ## Implementation order
 
-1. Reproduce and fix item 1 with the failing real payload.
+1. Item 1 is dismissed by the owner; no reproduction is required.
 2. Ship the overview interaction and layout items together: 2, 3 and 4.
 3. Update the back labels in item 5 and the thesis-detail tests.
 4. Update the style guide and run frontend unit and visual checks.
@@ -164,7 +169,7 @@ general rule to the frontend style guide: second-level back actions begin with
 
 | # | Commit | Result |
 |---|---|---|
-| 1 | — | Pending reproduction |
+| 1 | — | Dismissed by the owner; cross-referenced to [bugs-005](bugs-005.md) item 5 |
 | 2 | `86e5cbf` | Topic title is plain text; an eye icon opens the offer detail in a right-side drawer; mobile topic columns fit the icon |
 | 3 | `86e5cbf` | `CountChip` counts on both tabs; the theses query loads on page entry and uses API totals |
 | 4 | `86e5cbf` | The overview tab row no longer renders the full-width divider |
@@ -176,6 +181,6 @@ project-specific skips.
 
 ## Follow-ups
 
-- Reproduce item 1 with the failing real `/admin/people` payload and add a
-  regression fixture.
+- Item 1 remains dismissed; reopen only if the owner provides a reproducible
+  payload.
 - Apply the “Back to …” label rule to any new second-level pages.

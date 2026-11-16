@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 28 | 2026-11-16 | Accepted D9: intensional slot patterns, one slot per defence appointment, slot-based blackouts, room concurrency, and per-call K. | `Pending` |
+| 28 | 2026-11-16 | Accepted D9: intensional slot patterns, one slot per defence appointment, slot-based blackouts, room concurrency, and per-call K. | `9901a81` |
 | 27 | 2026-11-16 | Accepted D17: late ordinary enrolment cutoff at the ordinary submission deadline, eligibility reconciliation, incremental committee/scheduling runs, and no late or additional-call path after cutoff. | `a38be8f` |
 | 26 | 2026-11-16 | Accepted D15: call-scoped student term calendar, `/me/term-calendar`, eligible-only email, and supersede on correction or revocation. | `250fd74` |
 | 25 | 2026-11-16 | Documented the proposed D12 policy package: phase boundary, attempt lifecycle, term outcome, administrative cases, and actors; D12 remains pending. | `ae16401` |

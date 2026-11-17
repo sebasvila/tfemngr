@@ -7,7 +7,7 @@ body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 1 | 2026-11-17 | New document. Authoritative evaluation-results terminology. | `Pending` |
+| 1 | 2026-11-17 | New document. Authoritative evaluation-results terminology. | `33edc6d` |
 
 # Evaluation results — authoritative terminology
 

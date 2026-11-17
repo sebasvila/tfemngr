@@ -1,8 +1,13 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This glossary records the academic-administration terminology adopted on 2026-11-04. It applies to OficinaTFE user-facing copy, email templates, and future documentation.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
+
+| # | Date | Change set |
+|---|---|---|
+| 2 | 2026-11-17 | Added a cross-reference to the evaluation-results guide. |
+| 1 | 2026-11-04 | New document. This glossary records the academic-administration terminology adopted on 2026-11-04. |
 
 # Academic terminology
 
@@ -43,3 +48,13 @@
 ## 4. Change rule
 
 New user-facing copy, templates, and documentation must use this glossary. If a new concept is needed, add it here before introducing a competing label.
+
+<div class="revision">
+
+## 5. See also
+
+- [Evaluation results](evaluation-results.md) is authoritative for final
+  evaluation values, `NP`, and MH. Add new evaluation-result terms there, not in
+  this glossary.
+
+</div>

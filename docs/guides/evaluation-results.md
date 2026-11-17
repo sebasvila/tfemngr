@@ -7,12 +7,13 @@ body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-17 | Added the English/Catalan label mapping, clarified source traceability, and set the guide to Current. | `Pending` |
 | 1 | 2026-11-17 | New document. Authoritative evaluation-results terminology. | `33edc6d` |
 
 # Evaluation results — authoritative terminology
 
-- **Status:** Draft for completion
-- **Owner:** To be completed
+- **Status:** <mark class="revision">Current</mark>
+- **Owner:** <mark class="revision">Project owner</mark>
 - **Applies to:** Domain model, API copy, UI, notifications, documentation, and tests
 - **Related:** [Application requirements](../product/source/application.orig.md), [Architecture](../architecture.md), [Academic terminology](academic-terminology.md)
 
@@ -65,6 +66,22 @@ the thesis defence.
 - An unrecorded evaluation has no final evaluation value. It is not `NP` and does
   not imply that an evaluation will occur later.
 - Only a passing final evaluation value can carry MH.
+
+<div class="revision">
+
+The official English and Catalan labels are:
+
+| Concept | English | Catalan | Internal identifier | Meaning |
+|---|---|---|---|---|
+| Numeric pass | Pass | **Aprovat** | `PASSED` | Final evaluation value from `5.00` to `10.00`, inclusive. |
+| Numeric fail | Fail | **Suspès** | `FAILED` | Final evaluation value from `0.00` to below `5.00`. |
+| Non-evaluation result | Not presented | **No presentat** | `NP` | Final non-evaluation value; a fail. Not an unrecorded value. |
+| Honors qualifier | Honors distinction | **Matrícula d'Honor** | `MH` | Qualifies a passing final evaluation value; it is not itself a value. |
+
+Internal identifiers remain stable in code and API. The Catalan labels are the
+user-facing terms.
+
+</div>
 
 ## 4. Honors
 
@@ -125,5 +142,5 @@ the thesis defence.
 | Concern | Source |
 |---|---|
 | Official academic record and regulations | Registrar's Office / official academic regulations (to be added) |
-| Current project requirements | [Application requirements](../product/source/application.orig.md) — to be reconciled with this guide |
-| Implementation reference | [Architecture](../architecture.md) — downstream; to be reconciled |
+| Historical source snapshot | <mark class="revision">[Application requirements](../product/source/application.orig.md) — reference input, not normative for evaluation terminology</mark> |
+| Implementation reference | <mark class="revision">[Architecture](../architecture.md) — downstream; reconciled with this guide</mark> |

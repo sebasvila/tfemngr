@@ -1,14 +1,16 @@
 # Architecture Proposal — Degree and Master Thesis Management System
 
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
-**Date:** 2026-11-16<br />
+**Date:** 2026-11-17<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** The latest content revision makes the TFE overview a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. The API and coordinator portal are updated accordingly. The 2026-11-16 documentation maintenance applied the revision standard, added this history, and fixed Mermaid rendering, improved diagram layout, removed redundant ER multiplicity labels, and consolidated duplicated state-machine notes without a domain change.
+**Revision notes:** <mark class="revision">The latest content revision removes the pre-enrolment `PLANNED` attempt state: an attempt is created only when the Registrar's Office confirms enrolment for its call, starts as `ENROLLED`, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when absent; re-enrolment after cancellation in the same call is the only reactivation, through a privileged correction.</mark>
 
-**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record. The 2026-11-16 documentation maintenance made no domain change, improved Mermaid rendering and diagram layout, removed redundant ER multiplicity labels, and consolidated duplicated state-machine notes.
+**Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 13 | 2026-11-17 | Attempts are created only by confirmed enrolment; removed `PLANNED` and the no-enrolment cancellation path; clarified late ordinary creation and same-call re-enrolment correction. | `Pending` |
+| 12 | 2026-11-17 | Reconciled evaluation-result terminology: final evaluation values, the `NP`/`unrecorded` distinction, MH as a qualifier, split attempt/result states, the result-outcome projection, approved-for-defence wording, term as a logical grouping, and no thesis reuse after failure. | `Pending` |
 | 11 | 2026-11-13 | TFE overview becomes a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. API and coordinator portal updated. Documentation link correction. | `cb77a1a`, `00e38b6` |
 | 10 | 2026-11-08 | Student My thesis workspace API row: `GET /my-thesis` returns the student's current thesis or null. | `29a14ff` |
 | 9 | 2026-11-07 | Phase 1 human-testing amendments: competing request closure, embargo-window visibility, read-only TFE overview and counterpart contact emails, registrar denial trace, student degree display, removal of in-place registrar correction, and confidentiality/embargo presentation. | `5cf773b`, `20efabd`, `fcf9e34`, `1959ebf`, `05eabee`, `8895352` |
@@ -45,7 +47,7 @@ SQLite is a reasonable initial database for a single-school workload if the syst
 - Thesis enrolment eligibility and a local mirror of registrar-confirmed enrolment, with term inscription and call submission deadlines.
 - Committee appointment, online committee replacement, defence scheduling with rooms and slots, and committee-member lifecycle.
 - Manuscript submission, plagiarism/format checks, approver review (advisor or tutor), and distribution.
-- Advisor and committee evaluation schemes, rubrics, incidence minutes, results, honors, and NP handling.
+- Advisor and committee evaluation schemes, rubrics, incidence minutes, results, honors, and final evaluation values including `NP`.
 - Confidentiality requests, vice-dean approval, confidentiality windows, and public release of finished theses.
 - Ordinary and additional defence calls.
 - Email notifications and deadline reminders, including configured external-advisor notifications.
@@ -254,7 +256,7 @@ Dependencies point inward:
 | Theses and attempts | Draft-to-inscription thesis lifecycle, snapshotted degrees/supervisors, registrar tasks/events, later attempts, eligibility, enrolment, and publication state. | Thesis, ThesisDegree, ThesisSupervisor, RegistrarTask, RegistrarEvent, ThesisAttempt, ThesisEnrolment |
 | Committees and defence | Committee runs, appointment, replacement, scheduling runs, appointments, acts, attendance, evaluations, incidences. | Committee, CommitteeMember, CommitteeRun, CommitteeReplacement, CommitteeIssue, SchedulingRun, DefenceAppointment, DefenceAct, Evaluation |
 | Submission | Manuscript versions, mandatory PDF and optional auxiliary file, checks, approver review, private notices, distribution. | Submission, SubmissionVersion, CheckResult, FileObject |
-| Results and honors | Evaluation schemes, rubrics, grade computation, NP, result confirmation, honors proposals and decisions. | EvaluationScheme, Rubric, RubricDimension, Result, GradeComponent, HonorsProposal, HonorsDecision |
+| Results and honors | Evaluation schemes, rubrics, grade computation, final evaluation values including `NP`, result confirmation, honors proposals and decisions. | EvaluationScheme, Rubric, RubricDimension, Result, GradeComponent, HonorsProposal, HonorsDecision |
 | Registrar bridge | Durable inscription tasks, inbound events, clerk console, correction/reconciliation, later CSV import/export and people onboarding. | RegistrarTask, RegistrarEvent |
 | Notifications | Templates, locales, outbox, delivery attempts, reminders, external-advisor recipients. | Notification, EmailDelivery, ReminderSchedule |
 | Reporting | Internal dashboards, public thesis directory, public KPI projections, teacher service statistics. | KpiSnapshot, PublicThesisProjection, TeacherServiceProjection |
@@ -336,7 +338,7 @@ Reference data, degree structure, identity profiles, and teaching relationships.
 | Entity | Purpose | Key notes |
 |---|---|---|
 | AcademicYear | Container of terms and policy versions. | Rollover reviewed by staff. |
-| Term | Academic period with an inscription deadline, enrolment window, and defence calls. | A thesis inscribed after the deadline cannot enrol in that term. |
+| Term | Logical academic grouping with an inscription deadline, enrolment window, and defence calls. Term begin/end dates are not modelled and do not constrain call windows or defence periods. | A thesis inscribed after the deadline cannot enrol in that term. |
 | DefenceCall | Ordinary or additional defence call inside a term. | Owns its submission deadline, defence period, slots, and room restrictions. |
 | DefenceSlot | A bookable time range for a call. | Appointments must fit inside a slot. |
 | Room | A defence venue. | Rooms can be unavailable for selected calls. |
@@ -528,9 +530,9 @@ Final results, grade components, honors proposals and decisions, and retention e
 
 | Entity | Purpose | Key notes |
 |---|---|---|
-| Result | Final thesis result for an attempt. | Stores scheme snapshot, inputs, components, two-decimal final note, and NP marker; student-visible only when consolidated. |
-| GradeComponent | A stored contribution to the final note. | Advisor note, committee note, participating member scores, weights, and NP marker, all snapshotted. |
-| HonorsProposal | Committee proposal for honors. | Only allowed at or above the configured threshold for a passing result. |
+| Result | Final thesis result for an attempt. | Stores the scheme snapshot, inputs, components, the final evaluation value (numeric two-decimal or `NP`), and any MH qualifier; student-visible only when consolidated. |
+| GradeComponent | A stored contribution to the final note. | Advisor note, committee note, participating member scores, and weights, all snapshotted. Component scores are numeric; missing components are handled by the evaluation scheme and are not `NP`. |
+| HonorsProposal | Committee proposal for honors. | Only allowed at or above the configured threshold for a passing final evaluation value. |
 | HonorsDecision | Coordinator decision per degree and term. | Must respect the maximum number of honors for that degree and term. |
 | RetentionRun | Scheduled expunge of an old academic year. | Refuses to run until a verified archive extract exists. |
 | RetentionExport | Universally readable archive of a year's data and files. | Static pages or CSV tables plus files, manifest, checksum, and clerk preservation reference; not public. |
@@ -621,25 +623,40 @@ stateDiagram-v2
     CLOSED --> [*]
 ```
 
+<div class="revision">
+
 **Thesis attempt** (one enrolment and defence cycle per term and call):
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PLANNED: attempt created for a term/call
-    PLANNED --> ENROLLED: registrar enrolment confirmed
-    PLANNED --> CANCELLED: no enrolment
+    [*] --> ENROLLED: registrar enrolment confirmed
     ENROLLED --> UNDER_REVIEW: manuscript submitted
     UNDER_REVIEW --> ENROLLED: changes requested
     UNDER_REVIEW --> APPROVED_FOR_DEFENCE: approver approves before call deadline
     APPROVED_FOR_DEFENCE --> DEFENDED: defence act held
-    DEFENDED --> EVALUATED: evaluations complete
-    DEFENDED --> NP: student absent
-    EVALUATED --> PASSED: final note at or above 5.00
-    EVALUATED --> FAILED: final note below 5.00
+    DEFENDED --> CLOSED: result consolidated
+    DEFENDED --> CLOSED: term closes without a final value
     ENROLLED --> EXPIRED: call submission deadline missed
     UNDER_REVIEW --> EXPIRED: call deadline missed before approval
     EXPIRED --> [*]: new attempt may be opened
-    NP --> [*]: fail
+    CANCELLED --> ENROLLED: privileged re-enrolment correction
+    CANCELLED --> [*]
+    CLOSED --> [*]
+```
+
+</div>
+
+**Result** (final evaluation value and consolidation):
+
+```mermaid
+stateDiagram-v2
+    [*] --> UNRECORDED
+    UNRECORDED --> COMPUTED: final evaluation value recorded
+    COMPUTED --> CONSOLIDATED: no incidence
+    COMPUTED --> PROVISIONAL: incidence minute
+    PROVISIONAL --> CONSOLIDATED: vice-dean review
+    UNRECORDED --> [*]: may remain unrecorded
+    CONSOLIDATED --> [*]
 ```
 
 Rules of thumb:
@@ -648,10 +665,13 @@ Rules of thumb:
 - Confidentiality approval is a prerequisite for `OPEN`, not a gate at inscription. Students see the status before requesting. A substantive edit after approval withdraws the request and requires a new vice-dean decision. An approved window expires and the thesis then follows public release; the expiry worker is deferred to that phase.
 - The thesis keeps an immutable source-topic reference and its own degree/base/credit, content, and supervisor snapshots. Request acceptance records the owner's agreement acceptance and leaves the thesis in `DRAFT`; the student's acceptance creates the registrar task and moves it to `PENDING_REGISTRAR_INSCRIPTION` in one transaction. Only a valid registrar event sets `INSCRIBED`.
 - A degree or base-degree disable cancels pending requests and non-inscribed theses and returns their topics to `DRAFT`; inscribed theses and assigned topics are preserved. Re-enabling a degree does not automatically reopen topics, requests, or double degrees.
-- The thesis is the durable academic relationship; the attempt is the operational cycle. A failed attempt does not delete the thesis. A passing consolidated result closes it as `COMPLETED`; a withdrawn thesis is `CLOSED`.
-- An additional call is a **new attempt** in the same term, with the same committee where possible, and its own enrolment.
-- Honors are not an attempt state; they are a separate decision attached to a passing result.
-- `NP` means *not evaluated*; a student who does not attend the defence receives `NP`, which is always a fail and cannot receive honors.
+- The thesis is the durable academic relationship; the attempt is the operational cycle. A failed or `NP` result closes the thesis record as `CLOSED`, and that record is never reused in a new procedure. A passing consolidated result closes it as `COMPLETED`; a withdrawn thesis is `CLOSED`.
+- <mark class="revision">An additional call is a **new attempt** in the same term, created only when its own enrolment is confirmed, with the same committee where possible.</mark>
+- <mark class="revision">An attempt is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`. Candidate and official eligibility never create one, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; re-enrolment after cancellation in the same call is a privileged correction that returns the same attempt to `ENROLLED`.</mark>
+- The attempt keeps process states only. `PASSED`, `FAILED`, and `NP` are result outcomes projected read-only onto the attempt for display; they are not attempt states.
+- `NP` is a final evaluation value, not a synonym for “not evaluated”. A student who has not yet been evaluated is `UNRECORDED`, not `NP`.
+- The responsible evaluator records `NP` when the academic act cannot be evaluated; non-attendance is the canonical basis, not the only one.
+- Honors are not an attempt state; MH qualifies a passing final evaluation value.
 - Incidence review is a gate on result confirmation, not a separate lifecycle.
 
 ### 7.10 Invariants and how they are enforced
@@ -662,7 +682,7 @@ Rules of thumb:
 | I02 | A topic has at most one accepted request and resulting thesis. Acceptance, topic `ASSIGNED`, request resolution, and thesis creation commit in one `BEGIN IMMEDIATE` transaction. | Topic status gate; one accepted request per topic; transactional service. |
 | I03 | A thesis is inscribed only after the owner acceptance is recorded at request acceptance, the student performs the remaining authenticated acceptance, and a clerk records a valid registrar confirmation event. Confidentiality is approved before the topic opens. | Thesis state machine; agreement actor/version fields; request-acceptance transaction auto-signs the owner; registrar event application; no direct `INSCRIBED` command. |
 | I04 | Thesis degree, base degrees, credits, title, abstract, modality, areas, supervisors, and source topic are snapshotted at creation. Later topic or reference-data edits do not change the thesis. | `Thesis` and `ThesisDegree`/`ThesisSupervisor` rows are immutable provenance; services read the snapshot. |
-| I05 | Committee appointment and submission require confirmed enrolment for the attempt. | Domain service checks enrolment status; attempt references its enrolment record. |
+| I05 | <mark class="revision">Committee appointment and submission require a confirmed enrolment for the attempt. An attempt exists only after the Registrar's Office confirms enrolment for its call.</mark> | <mark class="revision">Domain service checks the attempt's `ENROLLED` state; the attempt is created by the enrolment confirmation and has no separate enrolment record.</mark> |
 | I06 | A committee has exactly three members: one president and two vocals. | Domain service inside one transaction; unique `(committee_id, role)` and `(committee_id, teacher_id)`. |
 | I07 | No supervisor of the thesis—advisor, co-advisor, or tutor, including an external advisor—can be a committee member. | Candidate set excludes every `ThesisSupervisor` link; external persons are not committee candidates; snapshots recorded. |
 | I08 | Committee area rules are satisfied exactly: president and first vocal intersect the thesis areas, at least one covers the main area, and the second vocal follows the degree-level rule. | `CommitteePolicy` evaluator with set-based checks and degree-level variations; run output records which rules each member satisfies. |
@@ -679,20 +699,22 @@ Rules of thumb:
 | I19 | No hard deletion of academic records, except an approved retention expunge after a verified archive extract. Corrections revalidate invariants and are audited. | Soft void/status fields; correction use cases; retention service; append-only audit. |
 | I20 | Deadlines are evaluated against the term calendar, the call submission deadline, and server clock, never the browser clock. | Injectable `Clock` port; deadline instants stored per term and call. |
 | I21 | Committee members can access the complete defence dossier after approval; submitted committee evaluations and the advisor evaluation become visible to that defence's committee after the act closes, while drafts remain private. | Access grants plus an evaluation-release phase check; sensitive reads are logged. |
-| I22 | The final result, NP status, and honors information are visible to the student only after consolidation. | Result state gate and a student-scoped result projection; honors proposal and final award are included. |
+| I22 | The final result, `NP` value, and honors information are visible to the student only after consolidation. | Result state gate and a student-scoped result projection; honors proposal and final award are included. |
 | I23 | The approver is always a teacher—the advisor in modality A or the tutor in modality B. An external person never authenticates or approves. | Thesis supervisor validation; only `Teacher` accounts can perform approver actions. |
 | I24 | Supervisor composition matches the modality: A has a teacher advisor and no tutor; B has a teacher tutor and an external-person advisor. Co-advisors are optional. | Domain service validates roles and person types; unique active advisor/tutor constraints. |
 | I25 | A topic has at least one offered degree and its owner teaches every offered single degree; a DDST topic is offered to exactly one double degree and the owner must teach at least one base. A DDST topic never offers a base or another degree. Topics are never deleted. | `ThesisTopicDegree` validation and teacher-degree queries; partial cycle checks; topic state transitions and inactivity worker. |
 | I26 | A thesis can enrol in a term only if it was inscribed before that term's end-of-inscription-period. Inscription in a later term is allowed. | Eligibility service checks `thesis.inscribed_at` against the term deadline; attempts reference the term. |
 | I27 | An attempt is eligible for defence in a call only if the active submission was approved before that call's end-of-submission-period. | Call deadline check in the approver transition and defence gate; expired attempts cannot be appointed. |
 | I28 | Confidentiality is allowed only for the closed reason set and fixed windows, requires a written justification and vice-dean approval before the topic can open. Phase 1 stores no supporting documents; automatic expiry waits for the public-release phase. An approved request exposes its configured embargo window; the end date is known only once the defence has ended. | `ConfidentialityRequest` state machine; `_open_topic` validation; audit and outbox events. |
-| I29 | `NP` means not evaluated. A student who does not attend the defence receives `NP`, which is a fail; no honors proposal is allowed. | `DefenceAct` student-attendance flag; result calculator and honors gate. |
+| I29 | `NP` is a final evaluation value. The responsible evaluator may record `NP` when the act cannot be evaluated; non-attendance is the canonical basis, not the only one. `NP` is a fail and no MH can qualify it. | Result value validation; evaluator decision; honors gate. |
 | I30 | A committee replacement requires a mandatory reason, an entire hard-constraint revalidation, a new committee with an online solver, preserved history, and notification after it becomes solid. | `CommitteeReplacement` use case; same eligibility policy; audit and outbox events. |
 | I31 | Defence appointments never double-book a room, slot, committee member, or any thesis supervisor; appointments fit the call period; no member exceeds the configured consecutive-service limit. | `SchedulingRun` constraint validator; database overlap constraints where possible; manual override audited. |
 | I32 | Retention expunge happens only after a complete year extract is produced, checksummed, and verified; otherwise the year remains. Passed students are expunged with their thesis data, while teacher committee attendance may be retained longer. | Retention service, export manifest, two-step approval, audit; no generic deletion endpoint. |
 | I33 | Public information is served only from allow-listed projections. Finished theses are public by default, except while an approved confidentiality window is active; private notices, evaluations, and confidential files are never public. | Public read-model builder and confidentiality filter; public endpoints never touch transactional tables. |
 | I34 | At least one active superuser always exists, and no superuser can bypass domain invariants. | Account-management service rejects deactivating the last superuser; all privileged changes are typed and audited. |
 | I35 | Registrar inscription tasks and events are idempotent: one AGREED thesis creates one inscription task, duplicate confirmations have no additional effect, a rejection leaves a visible rejected task/event, and the failed inscription is restarted from the topic rather than corrected in place. | Unique task/event dedupe keys, transactional event application, `PENDING_REGISTRAR_INSCRIPTION` status gate, and no correction endpoint for a removed thesis. |
+| I36 | A failed or `NP` result closes the thesis record and it is never reused in a new procedure. The student must begin a fully new procedure from the start. | Thesis state gate; failed result closes the thesis as `CLOSED`; a new procedure creates a new thesis. |
+| I37 | <mark class="revision">A `ThesisAttempt` is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when absent; re-enrolment after cancellation in the same call is the only reactivation, through a privileged correction.</mark> | <mark class="revision">Enrolment application creates the attempt transactionally; no pre-enrolment state; unique active-attempt index; correction use case.</mark> |
 
 Enforcement is intentionally layered:
 
@@ -713,7 +735,7 @@ Academic rules must be configurable without code deploys, but changes must be au
 | Topic policy | Phase 1 stores the inactivity threshold as `admin_setting` key `topic.inactivity_terms` (default 2 completed academic terms); only `SUPERUSER` writes it and `CLERK_ADMIN` may read it. Offered-degree rules, TFE credits, double-degree bases, and confidentiality reasons are validated in code. Later policy versions can move this setting into a `PolicySet`. |
 | Committee policy | Supervisor exclusions, the exact area rules, degree-level variations for master theses, full-time requirement, fairness weights, replacement rules. |
 | Scheduling policy | Rooms, room blackouts, time slots, supervisor-overlap rule, maximum consecutive committee services `K`, batch objective weights, solver time limit and parameters, deterministic seed, manual override rules. |
-| Evaluation policy | Two schemes (undergraduate and master), advisor and committee rubrics, dimension weights, global advisor/committee weights, fixed pass mark 5.00, honors threshold, rounding rule, NP and two-member adjustments. |
+| Evaluation policy | Two schemes (undergraduate and master), advisor and committee rubrics, dimension weights, global advisor/committee weights, fixed pass mark 5.00, honors threshold, rounding rule, `NP` final evaluation values, and two-member adjustments. |
 | Honors policy | Maximum number of honors per degree and term, proposal requirements. |
 | Confidentiality policy | Closed reasons, fixed durations (2 years, 2 years, 6 months), supporting-document requirements, approval role, and public-release rules. |
 | Retention policy | Default retention window (for example 5 academic years), longer-lived service records, archive format, verification, and expunge approval. |
@@ -742,7 +764,7 @@ For one rubric application, the note is the weighted sum of its dimension scores
 final = advisor_weight × advisor_note + committee_weight × committee_note
 ```
 
-with the weights summing to 100%. Numeric scores are two-decimal values; final notes are quantized to two decimals using the snapshotted rounding rule. `NP` is a non-numeric result-level value, not a dimension score. A two-member defence uses the policy's adjustment for the missing member, and the result records the actual weights used. A student who does not attend receives `NP`, which is always a fail. Results store the scheme version, rubric versions, scores, computed notes, and weights so historical results remain reproducible.
+with the weights summing to 100%. Numeric scores are two-decimal values; final notes are quantized to two decimals using the snapshotted rounding rule. `NP` is a final evaluation value and is not a dimension score. The responsible evaluator may record `NP` when the act cannot be evaluated; non-attendance is the canonical basis, not the only one. A two-member defence uses the policy's adjustment for the missing member, and the result records the actual weights used. `NP` is always a fail. Results store the scheme version, rubric versions, scores, computed notes, and weights so historical results remain reproducible.
 
 ## 8. Core workflows
 
@@ -773,7 +795,7 @@ with the weights summing to 100%. Numeric scores are two-decimal values; final n
 1. An inscribed thesis may be enrolled in the first term after inscription or in a later term. The application computes **candidate eligibility** from its own data: inscribed thesis, active degree, and inscription before that term's end-of-inscription-period. Official eligibility and enrolment remain registrar decisions.
 2. It emits a registrar task to mark eligibility in the registrar application. The clerk performs the action and records an external reference.
 3. The registrar confirms enrolments. A clerk reflects them into the application through the clerk console or a CSV import; each confirmation is a **registrar event** with a dedupe key.
-4. Each confirmed enrolment is attached to a **ThesisAttempt**, with the term and the ordinary or additional `DefenceCall`. Attempts may be pre-created as `PLANNED` during eligibility, then move to `ENROLLED` on confirmation.
+4. <mark class="revision">Each confirmed enrolment creates a **ThesisAttempt** for the term and the ordinary or additional `DefenceCall`; it starts as `ENROLLED`. Candidate and official eligibility never create an attempt, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; the additional call creates a new row when its own enrolment is confirmed.</mark>
 5. After the enrolment period ends, a **committee run** proposes committees for all confirmed attempts in the term:
    - hard eligibility rules are applied;
    - fairness is optimized across the batch;
@@ -823,21 +845,21 @@ Details:
 2. If a member cannot attend, the act can proceed with two members. If the president is absent, one of the remaining members is recorded as acting president. The act stores the actual composition and adjusted weights; the committee record remains untouched.
 3. Each participating member submits a private evaluation using the **committee rubric** (two-decimal 0.00–10.00 scores per dimension). Members cannot see each other’s drafts before the act is closed; after it is closed, the submitted committee evaluations and the advisor evaluation become visible to that defence's committee.
 4. Optional **incidence minutes** are recorded per member. If any exist, the result becomes `PROVISIONAL` and requires vice-dean review before it is considered solid.
-5. If the student did not attend, the result is `NP` (not evaluated) and a fail; no honors proposal is possible.
+5. If the act cannot be evaluated, the responsible evaluator records `NP`; non-attendance is the canonical basis, not the only one. `NP` is a final evaluation value, is a fail, and cannot receive MH.
 6. Otherwise, the grade calculator applies the snapshotted **evaluation scheme**: the advisor note comes from the advisor rubric, the committee note is the mean of the participating members' notes, and the final note is the weighted mean using the scheme's global weights, quantized to two decimals. The pass mark is always 5.00. A two-member act uses the policy's adjustment and records the actual weights.
 7. If the result passes and meets the honors threshold, the committee may file a **honors proposal**.
 8. At the end of the term, the degree coordinator decides honors among proposals, respecting the maximum quota for the degree and term. The decision is audited and notified.
-9. Once consolidated, the result is visible to the student, including the honors proposal and the final honors award if one is granted. A **grade transfer task** is emitted for the registrar. A passing consolidated result moves the thesis to `COMPLETED`; a failed result leaves it inscribed for a possible new procedure.
+9. Once consolidated, the result is visible to the student, including the honors proposal and any MH distinction if one is granted. A **grade transfer task** is emitted for the registrar. A passing consolidated result moves the thesis to `COMPLETED`; a failed or `NP` result closes the thesis record as `CLOSED` and it is never reused; the student must begin a fully new procedure from the start.
 10. A finished thesis becomes public by default after consolidation, unless an approved confidentiality window is active. Public release uses the allow-listed public projection and never exposes private notices, evaluations, or confidential files.
 
-The result lifecycle is explicit: `COMPUTED -> CONSOLIDATED` when no incidence exists, or `COMPUTED -> PROVISIONAL -> CONSOLIDATED` after vice-dean review. An `NP` result (canonically, student absent) follows the same consolidation gate and is a fail. Only `CONSOLIDATED` results are student-visible or transferable to the registrar.
+The result lifecycle is explicit: `UNRECORDED -> COMPUTED -> CONSOLIDATED` when no incidence exists, or `COMPUTED -> PROVISIONAL -> CONSOLIDATED` after vice-dean review. An `NP` result (canonically, non-attendance) follows the same consolidation gate and is a fail. `UNRECORDED` means no final evaluation value has been recorded and is not `NP`. Only `CONSOLIDATED` results are student-visible or transferable to the registrar.
 
 ### 8.5 Additional call and failure
 
-- Additional call is for theses not fully submitted before the ordinary call's submission deadline. Eligibility is checked against the ordinary attempt status: the attempt must not have reached `APPROVED_FOR_DEFENCE` by that deadline. It requires a new, specific enrolment, which creates a new attempt in the additional call.
-- The ordinary appointment is cancelled; the same committee is reused where members remain eligible and available. The additional call has its own submission deadline, rooms, and slots. Any replacement is validated against the same policy.
-- If a committee considers the thesis failed, the attempt closes as `FAILED` or `NP`. The student begins again as a new procedure: either a new attempt on the same thesis or a new thesis/topic. A new procedure produces a new committee run. A topic can be re-enabled only when no active agreement or thesis still uses it.
-- Honors are never carried over from a failed or reopened attempt.
+- Additional call is for theses whose ordinary manuscript is not approved for defence before the ordinary approved-for-defence deadline. Eligibility is checked against the ordinary attempt status: the attempt must not have reached `APPROVED_FOR_DEFENCE` by that deadline. It requires a new, specific enrolment, which creates a new attempt in the additional call.
+- The ordinary appointment is cancelled; the same committee is reused where members remain eligible and available. The additional call has its own approved-for-defence deadline, rooms, and slots. Any replacement is validated against the same policy.
+- If a committee considers the thesis failed, or the act closes without an evaluation, the result is a numeric fail or `NP`. The attempt closes when that result is consolidated. The failed thesis record is closed and is never reused. The student must begin a fully new procedure from the start; any topic reuse is subject to the topic-availability rules. A new procedure produces a new thesis and committee run.
+- Honors are never carried over to a new procedure.
 
 ### 8.6 Incidences, appeals, and privileged corrections
 
@@ -869,7 +891,7 @@ Confidentiality is an administrative restriction on public access, not an intell
 
 ## 9. Committee appointment engine
 
-Committee appointment is the most rule-dense part of the system. It is designed as an explicit, inspectable batch process rather than an implicit query. One defence is served by exactly one committee; the same committee may serve the ordinary and additional defence of the same thesis, but a new procedure after failure requires a new run.
+Committee appointment is the most rule-dense part of the system. It is designed as an explicit, inspectable batch process rather than an implicit query. One defence is served by exactly one committee; the same committee may serve the ordinary and additional defence of the same thesis, but a new procedure after failure requires a new thesis record and a new run.
 
 ### 9.1 Inputs
 
@@ -1099,7 +1121,7 @@ The following are deliberately behind ports so they can be added without domain 
 | Schemes and rubrics | `GET /evaluation-schemes`, `GET /evaluation-schemes/{id}`, `POST /admin/evaluation-schemes` |
 | Results and honors | `POST /results/{id}/confirm`, `POST /honors/proposals`, `POST /honors/decisions` |
 | Registrar console | `GET /registrar/tasks`, `GET /registrar/tasks/{id}`, `POST /registrar/tasks/{id}/complete`. CSV export/imports remain later work. |
-| <mark class="revision">TFE overview</mark> | <mark class="revision">`GET /tfe-overview/topics` and `GET /tfe-overview/theses?scope=ALL` for vice-deans, degree coordinators with exact degree scopes, and staff. Topics lists only requestable open topics without a current thesis; theses lists current theses excluding cancelled records. Read-only.</mark> |
+| TFE overview | `GET /tfe-overview/topics` and `GET /tfe-overview/theses?scope=ALL` for vice-deans, degree coordinators with exact degree scopes, and staff. Topics lists only requestable open topics without a current thesis; theses lists current theses excluding cancelled records. Read-only. |
 | Student thesis | `GET /my-thesis` returns the signed-in student's current thesis, including a rejected tombstone, or `null` when none exists. |
 | Public information | `GET /public/theses`, `GET /public/theses/{id}`, `GET /public/kpis` |
 | Teacher statistics | `GET /teacher/service-stats`, `GET /teacher/committee-issues` |
@@ -1122,7 +1144,7 @@ Conventions:
   - student: dashboard, published topics for the enrolled degree, my requests, my thesis agreement/status; later submission and result;
   - teacher: my topics, topic creation/editing, request inbox, agreement review, advisees/tutees, committees, evaluations, service statistics;
   - clerk (CLERK_ADMIN/CLERK_PLAIN): registrar task inbox and outcome recording, people onboarding, operational settings read; later eligibility/enrolment, committees, scheduling, reconciliation;
-  - coordinator: <mark class="revision">degree-scoped TFE overview</mark> and later honors decisions; no Phase 1 honors screen;
+  - coordinator: degree-scoped TFE overview and later honors decisions; no Phase 1 honors screen;
   - vice-dean: confidentiality review; later incidence review, committee replacement, corrections, KPIs, audit;
   - superuser: bootstrap, user management, topic-inactivity policy, retention, audit;
   - public: thesis directory and aggregated KPI page.
@@ -1216,7 +1238,7 @@ The current identity model has four explicit profiles: **Staff, Teacher, Student
 - **Migrations:** Alembic, forward-only in production, with tested upgrade and downgrade paths where safely possible. The Phase 1 schema head is `0020_topic_request_closed_reason`, following `0015_degree_double_degree`, `0016_topics`, `0017_requests_theses`, `0018_agreement_acceptance`, and `0019_registrar_inscription`.
 - **IDs:** application-generated UUIDv7 stored as text; human-facing references are separate display codes.
 - **Time:** UTC instants in the database; the term calendar carries the school timezone for display and deadline definition.
-- **Scores and grades:** exact arithmetic with integer hundredths (basis points) or scaled integers, never floating point; numeric scores are two-decimal values in 0.00–10.00, the pass mark is 5.00, and NP is a separate non-numeric sentinel. Final notes are quantized to two decimals using the snapshotted rounding rule.
+- **Scores and grades:** exact arithmetic with integer hundredths (basis points) or scaled integers, never floating point; numeric scores are two-decimal values in 0.00–10.00, the pass mark is 5.00, and `NP` is a final non-numeric evaluation value. Final notes are quantized to two decimals using the snapshotted rounding rule.
 - **Enumerations:** text values with `CHECK` constraints; avoid database-specific enum types for portability.
 - **Database portability:** keep SQL portable across SQLite and PostgreSQL; isolate SQLite pragmas and any backend-specific SQL in the database adapter; avoid `rowid`, `INSERT OR REPLACE`, and backend-specific date/UUID functions in domain or repository code.
 - **JSON:** used for payloads, audit before/after snapshots, and policy parameters; queryable fields stay in columns.
@@ -1390,8 +1412,9 @@ The default operational retention window is moderate—about five academic years
 - A simulated crash during upload leaves no partial active version, and retrying the same checksum is idempotent.
 - A submission version rejects a missing manuscript PDF and accepts at most one optional auxiliary file inside the storage budgets.
 - Two-member defence adjusts weights and records the substitution.
-- A student who does not attend receives `NP`, meaning not evaluated; it is a fail and cannot receive honors.
-- `NP` is accepted only as a final result marker; rubric dimensions must be scored numerically before a result can be computed.
+- The responsible evaluator may record `NP` when the act cannot be evaluated; non-attendance is the canonical basis, not the only one. `NP` is a fail and cannot receive MH.
+- `NP` is a final evaluation value, not an unrecorded value. Rubric and component scores are numeric and are never `NP`.
+- A failed or `NP` result closes the thesis record; a later procedure creates a new thesis and cannot reuse the failed record.
 - Numeric rubric scores are two-decimal values in 0.00–10.00, rubric weights sum to 100%, the pass mark is 5.00, the committee note is the mean of members, and the final note uses the snapshotted advisor/committee weights and rounding rule.
 - Honors are allowed only at or above the configured threshold, not merely above it.
 - Incidence minute blocks result confirmation until vice-dean review.
@@ -1498,7 +1521,11 @@ Domain events are persisted in the outbox with the state change. They are not a 
 - **Act:** the actual defence event, including attendance, evaluations, and incidence minutes.
 - **Evaluation scheme:** the versioned undergraduate or master definition of the advisor rubric, committee rubric, global weights, honors threshold, and rounding rule. The pass mark is always 5.00.
 - **Rubric:** a weighted set of two-decimal 0.00–10.00 dimensions used by the advisor or by a committee member.
-- **NP:** a special non-numeric score meaning *not evaluated*; non-attendance is the canonical case. It is always a fail and cannot receive honors.
+- **Final evaluation value:** the value recorded for an academic act: a numeric two-decimal value or `NP`.
+- **Unrecorded:** no final evaluation value has been recorded. It is not `NP` and may remain unrecorded indefinitely.
+- **NP:** a final non-numeric evaluation value recorded when the act cannot be evaluated. Non-attendance is the canonical basis, not the only one. It is always a fail and cannot receive MH.
+- **MH:** **Matrícula d'Honor**, a distinction that qualifies a passing final evaluation value; it is not itself a value.
+- **Result:** the recorded academic result: the final evaluation value plus any MH qualifier, subject to the result lifecycle.
 - **Confidentiality window:** the time-bounded, vice-dean-approved restriction that delays public release of a thesis.
 - **Public directory:** the cached, allow-listed projection of in-development and public finished theses, including confidentiality status but never private material.
 - **Teacher service statistics:** the teacher-only projection of confirmed committee attendances, non-attendances, and filed incompatibilities.

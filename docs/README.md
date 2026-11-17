@@ -1,13 +1,18 @@
 <div class="revision-legend">
 
-<mark class="revision">Revision 2026-11-14: added the release-versioning policy and the release record.</mark>
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
+
+| # | Date | Change set |
+|---|---|---|
+| 2 | 2026-11-17 | Added the evaluation-results guide to the index and stated its precedence over historical records and source snapshots. |
+| 1 | 2026-11-14 | Added the release-versioning policy and release record. |
 
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** 2026-11-14
+**Last organized:** 2026-11-17
 
 ## 1. Start here
 
@@ -20,11 +25,14 @@
 | Authorization, roles, and data access | [Authorization model](guides/authorization-model.md) |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
 | Academic names and workflow terminology | [Academic terminology](guides/academic-terminology.md) |
+| <mark class="revision">Final evaluation values and Catalan labels</mark> | <mark class="revision">[Evaluation results](guides/evaluation-results.md)</mark> |
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |
 | Delivery record conventions | [Delivery documents](delivery/README.md) |
-| <mark class="revision">Release versioning and git tags</mark> | <mark class="revision">[Release versioning](guides/release-versioning.md) · [Release record](delivery/releases.md)</mark> |
+| Release versioning and git tags | [Release versioning](guides/release-versioning.md) · [Release record](delivery/releases.md) |
+
+<mark class="revision">For final evaluation values and `NP`/MH terminology, the evaluation-results guide prevails over historical records and source snapshots.</mark>
 
 ## 2. Delivery history
 
@@ -40,7 +48,7 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - [Phase 1 plan amendment 002 — four-profile user model](delivery/phase-1/plan-amend-002-user-model.md)
 - [Phase 2 phase index](delivery/phase-2/README.md)
 - [Phase 2 planning brief](delivery/phase-2/planning-brief.md)
-- <mark class="revision">[Release record](delivery/releases.md)</mark>
+- [Release record](delivery/releases.md)
 - [Pending delivery proposals](delivery/pending/README.md)
 - [Delivery record templates](delivery/templates/README.md)
 

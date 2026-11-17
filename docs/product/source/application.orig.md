@@ -1,3 +1,8 @@
+> **Historical source snapshot — not normative for evaluation terminology.**
+> Current final evaluation values and `NP`/MH terminology are defined in
+> [Evaluation results](../../guides/evaluation-results.md). This snapshot retains
+> its original wording.
+
 # Degree and Master Thesis Management System #
 
 ## Description ##

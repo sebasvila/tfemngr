@@ -6,6 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 32 | 2026-11-17 | Attempts are created only when the Registrar's Office confirms enrolment for their call; removed the pre-enrolment `PLANNED` state, made late ordinary enrolment a create when no attempt exists, and kept re-enrolment after cancellation as the only reactivation. | `Pending` |
+| 31 | 2026-11-17 | Editorial cleanup: removed accumulated revision highlights, aligned Phase 2/Phase 3 ownership of automatic additional-call eligibility, reconciled accepted-decision details across the brief, reconciled D12 with the evaluation-results guide, clarified approved-for-defence wording, no thesis reuse, additional-call enrolment, term grouping, and recorded the pending TFE double-call NP decision. | `Pending` |
 | 30 | 2026-11-17 | Simplified late ordinary enrolment to a single pre-deadline cutoff and made additional-call eligibility automatic from the ordinary attempt status; no separate Registrar's Office eligibility result. | `940ec96` |
 | 29 | 2026-11-16 | Cleaned up accepted-decision wording: D1/D2/D4/D6/D8/D14 consistency, retention scope, and Registrar's Office terminology. | `adcdf13` |
 | 28 | 2026-11-16 | Accepted D9: intensional slot patterns, one slot per defence appointment, slot-based blackouts, room concurrency, and per-call K. | `9901a81` |
@@ -59,7 +61,7 @@ through term enrolment, committee appointment, and defence scheduling:
 3. confirmed enrolments create thesis attempts for a term and call;
 4. a committee run appoints a valid three-teacher committee, or reports why it
    cannot;
-5. a scheduling run appoints a date, time, room, and slot for each defence, or
+5. a scheduling run appoints a slot and room for each defence, or
    reports why it cannot;
 6. every transition is authorized and audited, and the required notifications are queued.
 
@@ -75,8 +77,8 @@ it.
 | Concept | Owner | Meaning |
 |---|---|---|
 | **Candidate eligibility** | Application | A proposal that a thesis belongs on the term's eligibility export. It is computed from local facts and is not permission to enrol. |
-| **Eligibility** | Registrar's Office | The official eligible/not-eligible result for a student, thesis, and term, with a reason and external reference. It is recorded as an inbound registrar event. |
-| **Enrolment** | Registrar's Office | The confirmed registration of the student for a term and call. It creates or activates the `ThesisAttempt`; eligibility alone never does. |
+| **Eligibility** | Registrar's Office | The official eligible/not-eligible result for a student, thesis, and term, with a reason and external reference. It is recorded as an inbound `RegistrarEvent`. |
+| **Enrolment** | Registrar's Office | The confirmed registration of the student for a term and call. It <mark class="revision">creates the `ThesisAttempt`; eligibility alone never does</mark>. |
 
 An official eligibility result is also a student-facing fact. When the Registrar's
 Office marks the student eligible, the thesis flowchart and events list record the
@@ -102,10 +104,10 @@ Candidate eligibility is a proposal and can change while the term is open. The
 Registrar's Office result is authoritative. A negative result prevents the
 application from proposing that student for enrolment until a later result
 changes it. A confirmed enrolment is the authoritative
-registration fact; it creates the attempt if necessary and records its enrolled
-state. It is not inferred from candidate eligibility.
+registration fact; <mark class="revision">it creates the attempt and records its enrolled
+state</mark>. It is not inferred from candidate eligibility.
 
-<mark class="revision">Additional-call eligibility is automatic. A student with an ordinary attempt
+Additional-call eligibility is automatic. A student with an ordinary attempt
 and no approved submission by the ordinary submission deadline becomes eligible
 to enrol in the additional call. No separate Registrar's Office eligibility
 result is required; the Phase 3 worker sets the automatic eligibility at the
@@ -113,9 +115,10 @@ deadline. Additional-call enrolment remains a Registrar's Office confirmation.
 Phase 2 exposes the additional call but does not infer the submission status
 before Phase 3. Late ordinary enrolment and its incremental committee/scheduling
 behaviour are governed by D17. The additional call is part of the call-first
-general workflow accepted in D18b.</mark>
+general workflow accepted in D18b.
 
-Cross-term and cancelled-attempt rules are settled by D3.
+Attempt shape is settled by D3; cancellation and failure handling are
+governed by D12.
 
 ## 2. Phase 1 close-out basis
 
@@ -128,7 +131,7 @@ Phase 1 is treated as finished for planning purposes:
   technical evidence; formal owner and reviewer signatures remain historical
   governance items.
 - [bugs-003](../phase-1/bugs-003.md) item 1 is dismissed by the owner and
-  cross-referenced to bugs-005 item 5.
+  cross-referenced to [bugs-005](../phase-1/bugs-005.md) item 5.
 - The [confidentiality-reasons amendment](../pending/amend-confidentiality-reasons.md)
   remains proposed; pending proposals are owner-managed and do not block
   Phase 2.
@@ -144,8 +147,8 @@ governance items.
 
 | Area | Existing capability | Phase 2 gap |
 |---|---|---|
-| Academic reference | `AcademicYear`, `Term` with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | Call-scoped enrolment windows, rooms, slot patterns, generated slots, slot-based blackouts, committee rule version constant, per-call scheduling parameters, and scheduling runs |
-| People | Student and teacher profiles; teacher full-time flag, areas, and degrees taught; student academic record ID | Student academic state, teacher availability exclusions, teacher service counters, and bulk onboarding |
+| Academic reference | `AcademicYear`, `Term` as a logical grouping with inscription and enrolment windows, `DefenceCall` with ordinary/additional kind and submission/defence dates | Call-scoped enrolment windows, rooms, slot patterns, generated slots, slot-based blackouts, committee rule version constant, per-call scheduling parameters, and scheduling runs |
+| People | Student and teacher profiles; teacher full-time flag, areas, and degrees taught; student academic record ID | Student academic state, teacher availability exclusions, teacher service projection, and bulk onboarding |
 | Thesis | Inscribed thesis, supervisors, degree snapshots, confidentiality status | Attempts with enrolment evidence, and eligibility decisions |
 | Registrar | Durable inscription task/event console with idempotency and audit | Generic task items, eligibility/enrolment tasks, inbound batch events, CSV import |
 | Authorization | Code-defined permissions and object-level checks | New permission families and role split for committee and scheduling operations |
@@ -158,7 +161,7 @@ governance items.
 - No `ThesisAttempt`, `Committee`, `Room`, `DefenceSlot`, or
   `DefenceAppointment` table.
 - No CSV import/template infrastructure.
-- No bulk registrar task header/items.
+- No bulk `RegistrarTask` header/items.
 - No student academic state; only the `ACTIVE`/`DISABLED` profile status exists.
 - No fairness or service-history projection for teachers.
 - No solver, scheduling worker job, or scheduling diagnostics.
@@ -177,18 +180,21 @@ governance items.
 - Student-safe term calendar with the inscription deadline and enrolment
   window in My Thesis, Home, and the eligibility email.
 - Enrolment confirmation through the clerk console or CSV,
-  creating or activating attempts idempotently and recording the linked
+  <mark class="revision">creating attempts idempotently</mark> and recording the linked
   `RegistrarEvent`.
 - Versioned CSV templates, dry-run validation, apply, per-row outcomes, and
   audit for eligibility, enrolment, and student/teacher onboarding.
 - Committee rules defined in code under a version constant,
-  candidate generation, batch runs, rule traces, fairness counters, and
-  infeasibility diagnostics.
-- Committee issue reporting, pre-scheduling and post-scheduling replacement modes, privileged approval, diagnostics, and history preservation.
+  candidate generation, batch runs, rule traces,
+  fairness service measure, and infeasibility diagnostics.
+- Committee issue reporting, pre-scheduling and post-scheduling replacement
+  modes, privileged approval, diagnostics, and history preservation.
 - Term/call teacher availability exclusions for committee assignment and
   replacement.
 - Room, call-scoped slot pattern, generated slot, and slot-based blackout reference data.
-- Foundation scheduling policy, per-call K and concurrency caps, CP-SAT batch runs, provisional and confirmed (firm) appointments, provisional edits and confirmed reschedules, manual intervention, and diagnostics.
+- Foundation scheduling policy, per-call K and concurrency caps, CP-SAT batch
+  runs, provisional and confirmed (firm) appointments, provisional edits and
+  confirmed reschedules, manual intervention, and diagnostics.
 - Ordinary and additional call handling with call-scoped enrolment windows,
   including committee reuse where eligible.
 - Role-specific UI for clerks, vice-deans, coordinators, teachers, and
@@ -201,7 +207,8 @@ governance items.
 - Manuscripts, submission versions, checks, and approver approval.
 - Defence acts, attendance, incidence minutes, evaluations, results, honors,
   public directory, retention purge/export, and grade transfer.
-- Direct registrar API integration and automated eligibility decisions.
+- Direct Registrar's Office API integration and automated eligibility
+  decisions.
 - Corporate OIDC, object storage, and the PostgreSQL replacement path.
 - Appeals and general incidences beyond committee issues and replacement.
 - Any change to Phase 1 confidentiality reasons except the separate pending
@@ -211,10 +218,10 @@ governance items.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | Record the accepted decisions D1–D9, D10, D11, D13, D14, D15, D16, D17, D18a, D18b; settle D12, write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | Record the accepted decisions D1–D11, D13–D17, D18a, and D18b; settle D12, write `plan.md`, and create focused specs for CSV and solver policy | — |
 | P2.1 Academic state and reference data | Student academic state, teacher availability exclusions and administration, rooms and their simultaneous-defence limits, call-scoped slot patterns, generated slots, slot blackouts, per-call scheduling parameters, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
-| P2.2 Registrar bus and CSV | Generic task header/items, ordinary eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports; <mark class="revision">additional-call eligibility is automatic and needs no task type</mark> | P2.0 |
-| P2.3 Eligibility and enrolment | Candidate computation, ordinary eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, <mark class="revision">automatic additional-call eligibility</mark>, ordinary/additional call handling with call-scoped enrolment windows | P2.1, P2.2 |
+| P2.2 Registrar bus and CSV | Generic task header/items, ordinary eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports; additional-call eligibility is automatic and needs no separate Registrar's Office task type or import | P2.0 |
+| P2.3 Eligibility and enrolment | Candidate computation, ordinary eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, additional-call eligibility field and Phase 3 worker hook, ordinary/additional call handling with call-scoped enrolment windows | P2.1, P2.2 |
 | P2.4 Committee engine | Candidate generation, availability exclusions, hard constraints, fairness objective, call-scoped batch runs, rule traces, infeasibility tasks, and run console | P2.3 |
 | P2.5a Committee issues and pre-scheduling replacement | Teacher issue filing, privileged review, committee-only replacement before a firm appointment, availability revalidation, supersession, notifications, and history | P2.4 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement first; optional single-defence move; availability revalidation; diagnostics task when no feasible replacement; no cascading reschedule | P2.5a, P2.6 |
@@ -229,12 +236,12 @@ batch rescheduling step. UI work can start once the first API contract is
 stable, but each screen should ship with its API, tests, and copy in the same
 increment.
 
-## 6. Decisions needed before plan approval
+## 6. Decision record
 
-These decisions change the domain model or policy. They must be settled in
+These decisions change the domain model or policy. Most are accepted; D12 must be settled in
 `plan.md` before implementation.
 
-**Decision status (2026-11-16):**
+**Decision status (2026-11-17):**
 
 | Decision | Status |
 |---|---|
@@ -249,12 +256,12 @@ These decisions change the domain model or policy. They must be settled in
 | D9 Scheduling resources and states | Accepted — slot-pattern model; one slot per appointment; room concurrency; per-call K |
 | D10 Scheduling solver | Accepted — recommended |
 | D11 Defence act boundary | Accepted — recommended |
-| D12 Additional call and failure handling | Pending — proposed package documented; awaiting review |
+| D12 Additional call and failure handling | <mark class="revision">Pending — attempt creation settled; remaining package awaiting review</mark> |
 | D13 Phase 1 carry-over triage | Accepted — item 1 dismissed; pending proposals owner-managed |
 | D14 Data retention and history | Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention |
 | D15 Student-facing term calendar | Accepted — call-scoped calendar; `/me/term-calendar`; eligible-only email; supersede on correction |
 | D16 Teacher availability exclusions | Accepted — availability exclusions; fairness-capacity adjustment to refine in plan.md |
-| <mark class="revision">D17 Late ordinary enrolments and incremental runs</mark> | <mark class="revision">Accepted — pre-deadline cutoff; automatic additional-call eligibility; incremental runs</mark> |
+| D17 Late ordinary enrolments and incremental runs | Accepted — pre-deadline cutoff; automatic additional-call eligibility; incremental runs |
 | D18a Additional-call enrolment model | Accepted — ordinary enrolment for the additional call; call-scoped window; no late path |
 | D18b Call-first term workflow | Accepted — one call-parameterized term workflow |
 
@@ -262,15 +269,15 @@ These decisions change the domain model or policy. They must be settled in
 
 **Decision (2026-11-15): Option A.**
 
-Should Phase 2 implement the [student academic state proposal](../../product/student-academic-state-proposal.md)?
+Phase 2 implements the [student academic state proposal](../../product/student-academic-state-proposal.md).
 
-- **Option A (recommended):** add a small exclusive academic state on top of
+- **Option A (selected):** add a small exclusive academic state on top of
   `RecordStatus`, with explicit transitions and capabilities used to gate
   requesting, assignment, acceptance, and enrolment. Keep inscription gated by
   the Registrar's Office.
-- **Option B:** gate only enrolment and leave the earlier Phase 1 actions
+- **Option B (not selected):** gate only enrolment and leave the earlier Phase 1 actions
   unchanged.
-- **Option C:** defer the academic state and rely only on Registrar's Office
+- **Option C (not selected):** defer the academic state and rely only on Registrar's Office
   eligibility results.
 
 Decision affects: student model, authorization, UI copy, error messages, audit,
@@ -290,8 +297,8 @@ timeline milestone and email; candidate eligibility does not.
   through an inbound eligibility result.
 - Alternative: import the eligibility list without computing candidates.
 
-Decision affects: task payloads, CSV columns, and whether the application stores
-an eligibility decision per student/term.
+Decision affects: task payloads, CSV columns, and
+the stored official eligibility result.
 
 ### D3. Attempt shape
 
@@ -327,11 +334,9 @@ plan/spec work. Retention follows D14.**
 
 **Decision (2026-11-15): Include student and teacher onboarding in Phase 2.**
 
-The architecture lists CSV onboarding as Phase 2. Confirm whether Phase 2
-includes student and teacher onboarding imports, or whether Phase 2 only
-imports eligibility and enrolment and leaves onboarding to a later maintenance
-item. **Recommended:** include it, because eligibility and enrolment imports
-need reliable student identity data.
+Phase 2 includes student and teacher onboarding imports. The architecture lists
+CSV onboarding as Phase 2, and eligibility and enrolment imports need reliable
+student identity data.
 
 ### D6. Committee rules
 
@@ -501,7 +506,7 @@ cancellation affects future runs only.
 - **Recommended:** add OR-Tools CP-SAT as a worker-only dependency, with a
   fixed seed, time limit, persisted model parameters, and diagnostics. The
   persisted plan is authoritative; no partial commit is allowed.
-- Required answers: acceptable image-size increase, fallback behavior when the
+- Required answers: acceptable image-size increase, fallback behaviour when the
   solver is unavailable, and the maximum acceptable run time for the
   320-thesis annual ceiling.
 
@@ -509,90 +514,125 @@ cancellation affects future runs only.
 
 **Decision (2026-11-15): Recommended option accepted.**
 
-Confirm that Phase 2 stops at a confirmed (firm) `DefenceAppointment` and does **not**
-create `DefenceAct`, attendance, evaluations, or result tables. **Recommended:**
-stop at appointment; Phase 4 owns the act.
+Phase 2 stops at a confirmed (firm) `DefenceAppointment`. It does **not**
+create `DefenceAct`, attendance, evaluations, or result tables. Phase 4 owns the
+act.
 
 ### D12. Additional call and failure handling
 
-**Decision: Pending — proposed package documented; awaiting review.**
+**Decision: <mark class="revision">Pending — attempt creation settled (lazy on confirmed enrolment; no `PLANNED` state); remaining package awaiting review.</mark>**
 
 **Proposed academic principles — to confirm.**
 
-1. A student who enrols a thesis in a term must be evaluated during that term.
-2. <mark class="revision">A student enrolled in the term who does not submit for the ordinary call is
-   not evaluated in that call and becomes automatically eligible to enrol in
-   the additional call. No separate Registrar's Office eligibility result is
-   required.</mark>
-3. A student not evaluated in the ordinary call who:
-   - (a) does not enrol the additional call;
-   - (b) does not submit for the additional call; or
-   - (c) fails the additional defence;
+1. A student who enrols a thesis in a term must receive one final term outcome, even
+   if the final evaluation value remains unrecorded.
+2. A student enrolled in the term who has no ordinary manuscript approved for
+   defence becomes automatically eligible to enrol in the additional call. No
+   separate Registrar's Office eligibility result is required.
+3. A student with no ordinary manuscript approved for defence who:
+   - (a) does not enrol in the additional call; or
+   - (b) does not obtain an additional manuscript approved for defence;
 
-   fails the thesis procedure for that term.
-4. A student with an approved submission for the ordinary call is evaluated in
-   the ordinary call and cannot use the additional call.
+   fails the thesis procedure for the term. The term outcome is `NO_DEFENCE`;
+   the final evaluation value is `NP`, subject to the pending authority
+   confirmation below.
+4. A student whose ordinary manuscript is approved for defence is evaluated in
+   the ordinary call; that evaluation is final, a failed ordinary defence ends
+   the term procedure, and the additional call is unavailable.
+5. A student whose additional manuscript is approved for defence is evaluated
+   in the additional call; that evaluation is final and the student cannot
+   return to the ordinary call.
+6. A manuscript approved for defence fixes the final evaluation call. A defence
+   held in that call is an evaluation; a failed defence is a final result. If
+   the act cannot be evaluated, the responsible evaluator may record `NP` as the
+   final result. In both cases there is no other call in the term.
 
 **Definitions and proposed rules.**
 
-- “Submit for a call” means the active manuscript is approved for defence before
-  the call's submission deadline. A mere upload is not enough.
-- <mark class="revision">If no approved ordinary submission exists by the deadline, the ordinary
-  attempt expires and the student becomes automatically eligible to enrol in
-  the additional call. Additional-call enrolment still requires the Registrar's
-  Office confirmation; only eligibility is automatic.</mark>
-- The additional call requires a new enrolment and creates a new attempt. The
-  ordinary appointment is cancelled. The committee is reused where eligible and
-  available; otherwise the normal replacement rules apply.
-- Once ordinary submission is approved, the additional call is unavailable. A
-  failed ordinary defence ends the thesis procedure for the term.
-- If the additional attempt is not created, not approved, or the defence fails,
-  the thesis procedure fails for the term.
-- The thesis record may be reused only through a new procedure, subject to the
-  later policy for failed theses. The exact thesis outcome and status must be
-  defined.
+- “Approved for defence in a call” means the active manuscript is approved for
+  defence before the call's approved-for-defence deadline. The call's deadline
+  is the approved-for-defence deadline. A mere upload is not enough.
+- If no ordinary manuscript is approved for defence by the deadline, the
+  ordinary attempt expires and the student becomes automatically eligible to
+  enrol in the additional call. Additional-call enrolment still requires the
+  Registrar's Office confirmation; only eligibility is automatic.
+- Additional-call enrolment is the same external process as ordinary enrolment:
+  the student enrols in the external system, and the clerk records the
+  Registrar's Office confirmation as evidence in the application. That record
+  <mark class="revision">creates the additional attempt</mark>; the application does not perform
+  the enrolment. The ordinary appointment is cancelled. The committee is reused
+  where eligible and available; otherwise the normal replacement rules apply.
+- Once the ordinary manuscript is approved for defence, the additional call is
+  unavailable. A failed ordinary defence is the final evaluation for the term,
+  ends the term procedure, and does not create another call.
+- If the additional attempt is not created or no additional manuscript is
+  approved for defence by the additional approved-for-defence deadline, the
+  thesis procedure fails for the term; the term outcome is `NO_DEFENCE` and the
+  final evaluation value is `NP`, subject to the pending authority confirmation
+  below.
+- If a defence is held in the additional call, the result is the final
+  evaluation for the term; a failed defence ends the term procedure and does not
+  create another call.
+- A failed thesis record is closed and is never reused in a new procedure. The
+  student must begin a fully new procedure from the start in a later term; no
+  honors carry over.
 - Administrative non-evaluation is not academic failure: if no committee, room,
   or other institutional failure prevents the defence, reschedule within the
   call or term; do not fail the student.
-- Failure is recorded at the appropriate deadline or defence outcome by a
-  defined actor or worker, with notification and audit.
+- The final evaluation value or term outcome is recorded at the appropriate
+  deadline or defence outcome by a defined actor or worker, with notification
+  and audit.
 - D18a and D18b govern the additional enrolment and its call-first workflow.
 
 **Proposed D12 package — pending review.**
 
-- <mark class="revision">**Phase boundary.** Phase 2 owns enrolment, attempt creation and activation,
-  committee, appointment, cancellation, and expiry hooks. Phase 3 owns
-  submission approval, `APPROVED_FOR_DEFENCE`, submission-deadline expiry, and
+- **Phase boundary.** Phase 2 owns enrolment, <mark class="revision">attempt creation</mark>,
+  committee, appointment, cancellation, and attempt expiry hooks. Phase 3 owns
+  approval for defence, `APPROVED_FOR_DEFENCE`,
+  approved-for-defence deadline expiry, and
   the automatic additional-call eligibility flip. The Phase 3 worker sets
   `ThesisAttempt.additional_call_eligible_at` at the ordinary deadline. Phase 4
-  owns `FAILED`/`NP` results. If Phase 2 must run submission expiry itself, add
-  a minimal submission-status event; otherwise the worker is Phase 3.</mark>
-- **Attempt lifecycle.** Active statuses: `PLANNED`, `ENROLLED`,
-  `APPROVED_FOR_DEFENCE`. Terminal statuses: `EXPIRED`, `FAILED`, `NP`,
-  `CANCELLED`. One active attempt per thesis and term; one attempt row per
-  thesis, term, and call. Re-enrolment after cancellation in the same call
-  reactivates the attempt through a privileged correction. The additional call
-  gets a new attempt row. Pre-created `PLANNED` attempts during eligibility are
-  allowed. `ThesisAttempt.kind` is removed or replaced by the call or attempt
-  number; `DefenceCall.kind` remains the ordinary/additional source.
+  records final evaluation values (numeric or `NP`) and result consolidation. If Phase 2 must run approval-for-defence expiry itself, add
+  a minimal approval-for-defence status event; otherwise the worker is Phase 3.
+- <mark class="revision">**Attempt lifecycle.** Active statuses: `ENROLLED`, `UNDER_REVIEW`,
+  `APPROVED_FOR_DEFENCE`, `DEFENDED`. Terminal statuses: `EXPIRED`, `CLOSED`,
+  `CANCELLED`. `PASSED`, `FAILED`, and `NP` are result outcomes projected
+  read-only onto the attempt; they are not attempt states. `UNRECORDED` means no
+  final evaluation value has been recorded.
+  **Creation (settled).** An attempt is created only when the Registrar's Office
+  confirms enrolment for its call; its initial status is `ENROLLED`. Candidate
+  and official eligibility never create an attempt, and a never-enrolled
+  candidate has no attempt row. Late ordinary enrolment creates the ordinary
+  attempt when none exists. The additional call gets a new attempt row when
+  additional-call enrolment is confirmed; the ordinary attempt must be terminal
+  and the ordinary appointment cancelled first. Re-enrolment after cancellation
+  in the same call is the only reactivation: it returns the same attempt to
+  `ENROLLED` through a privileged correction. One active attempt per thesis and
+  term; one attempt row per thesis, term, and call. `ThesisAttempt.kind` is
+  removed or replaced by the call or attempt number; `DefenceCall.kind` remains
+  the ordinary/additional source.</mark>
 - **Term outcome.** Add `ThesisTermOutcome` per thesis and term with status
-  `PENDING`, `EVALUATED`, `NOT_EVALUATED_FAILED`, or
-  `ADMINISTRATIVE_EXCEPTION`. Ordinary attempt expiry alone does not fail the
-  term. No additional enrolment or no additional submission produces
-  `NOT_EVALUATED_FAILED`. An additional defence failure is recorded by Phase 4
-  as `FAILED` or `NP`; the term outcome is `EVALUATED`.
-- **Thesis after failure.** The thesis remains `INSCRIBED`. The student may
-  begin a new procedure in a later term with the same thesis or a new
-  thesis/topic. No honors carry over.
+  `PENDING`, `EVALUATED`, `NO_DEFENCE`, or `ADMINISTRATIVE_EXCEPTION`.
+  `NO_DEFENCE` means no defence act occurred; it is not an evaluation value.
+  Ordinary attempt expiry alone does not fail the term. No additional enrolment
+  or no additional manuscript approved for defence produces `NO_DEFENCE`; the final
+  evaluation value is `NP`, subject to the pending authority confirmation
+  below. A defence held is an evaluation: a numeric pass or fail, or `NP`
+  recorded for non-attendance, is the final value and the term outcome is
+  `EVALUATED`.
+- **Thesis after failure.** The failed thesis record is closed and is never
+  reused. The student must begin a fully new procedure from the start in a later
+  term. No honors carry over.
 - **Administrative cases.** Administrative non-evaluation reschedules within the
   call or term; if that is impossible, record `ADMINISTRATIVE_EXCEPTION` and
   carry the attempt to the next available call or term. Suspension, degree
   disablement, and thesis cancellation cancel or suspend the attempt; they do
   not fail it.
-- **Actors and notifications.** A worker records `EXPIRED` and
-  `NOT_EVALUATED_FAILED` at the deadline. Phase 4 records `FAILED`/`NP`. A clerk
-  may correct with a privileged, reasoned action. Notify the student and
-  supervisors; notify the committee if a firm appointment is cancelled.
+- **Actors and notifications.** A worker records `EXPIRED` and, when applicable,
+  the term outcome `NO_DEFENCE` at the deadline. Phase 4 records final
+  evaluation values and result consolidation. A clerk may correct with a
+  privileged, reasoned action. Notify the student and supervisors; notify the
+  committee if a firm appointment is cancelled.
   Provisional appointment cancellation is a planning edit; confirmed
   cancellation is reasoned, audited, and notified.
 - **Data-model addition.** `ThesisTermOutcome` records thesis, term, status,
@@ -600,29 +640,25 @@ stop at appointment; Phase 4 owns the act.
   reference. It is the term-level academic outcome, separate from the attempt's
   enrolment state. Exact table name and fields remain plan/spec work.
 
-These points are proposed, not accepted. D12 remains pending until the owner
-reviews them.
+<mark class="revision">These points are proposed, not accepted, except attempt creation, which is
+settled as described above. D12 remains pending until the owner reviews the
+remaining points.</mark>
 
-**Remaining open questions.**
+**Pending confirmation — TFE double-call non-evaluation.**
 
-- Does “submit” mean upload or advisor approval? Proposed: advisor approval.
-- Is additional enrolment an explicit student action? Proposed: yes.
-- Is `ThesisTermOutcome` the right representation, or should the system create a
-  synthetic additional attempt with `NOT_ENROLLED` or `EXPIRED`?
-- When are `PLANNED` attempts created relative to the candidate-eligibility run,
-  and do they count as the active attempt for the term?
-- D15 settles that both calls stay inside the term.
-- Does a student who does not attend the defence fail through non-attendance?
-  Phase 4 owns the result; the term outcome is `EVALUATED` with `NP`.
-- How do ordinary and additional call deadlines interact with term end?
-  Proposed: the additional call is within the term and all deadlines are
-  call-scoped.
-- Does a failed ordinary defence end the term procedure even though the student
-  cannot use the additional call? Proposed: yes; Phase 4 records the result and
-  the term outcome is `EVALUATED`.
+- If an ordinary attempt has no ordinary manuscript approved for defence and no
+  additional enrolment occurs or no additional manuscript is approved for
+  defence, the final evaluation value is `NP` and the term outcome is
+  `NO_DEFENCE`.
+- The authority that records `NP` is not yet confirmed. The current proposal is
+  a *sua sponte* decision of the management office; the exact office is also
+  still to be confirmed.
+- If confirmed, this is an exception to the responsible-evaluator rule in the
+  [evaluation-results guide](../../guides/evaluation-results.md) and must be
+  reconciled with it.
 
-**Dependency.** D17 is accepted. D18a and D18b are accepted. D12 remains
-pending until this package is reviewed.
+**Dependency.** D17 is accepted. D18a and D18b are accepted. Attempt creation
+is settled; D12 remains pending for the remaining points.
 
 ### D13. Phase 1 carry-over triage
 
@@ -687,16 +723,17 @@ Information System, not here. No legal-hold subsystem is required.
   active attempt. Before either exists, use the current or next term with an
   open enrolment window. If none is known, show “to be confirmed” and the
   Registrar's Office contact; do not guess.
-- <mark class="revision">Show the ordinary and additional calls. The additional call becomes visible
+- Show the ordinary and additional calls. The additional call becomes visible
   after the ordinary submission deadline only for a student with an ordinary
   attempt; a never-enrolled student does not get the additional call. The
-  student must still enrol during the additional-call window.</mark>
+  student must still enrol during the additional-call window.
 - The additional-call enrolment window opens after the ordinary submission
   deadline. Enforce date ordering:
   `inscription_deadline <= ordinary.enrolment_opens_at <
   ordinary.enrolment_closes_at <= ordinary.submission_deadline`; the additional
-  window closes before its own submission deadline; both calls stay inside the
-  term.
+  window closes before its own submission deadline. Terms are
+  logical grouping units; their beginning or end does not constrain call
+  windows or defence periods.
 - Only an eligible result triggers the standard eligibility email. Initial
   negative results do not send email.
 - Correction or revocation supersedes the eligibility milestone; it does not
@@ -791,7 +828,7 @@ scheduling tests should be amended to include availability exclusions.
 3. Add a fairness-capacity effect to the exclusion, for example a
    `capacity_reducing` flag or a capacity factor:
    - leave, sabbatical, reduced load, and long illness reduce capacity;
-   - one-off call or date unavailability reduces capacity for that scope only;
+   - a call-scoped exclusion reduces capacity for that scope only;
    - conflict-of-interest or incompatibility exclusions do not reduce general
      capacity;
    - “other” requires an explicit choice by the approver.
@@ -810,8 +847,6 @@ exclusions are represented remain to be refined when writing `plan.md`.
 
 Decision affects: data model, committee and replacement algorithms, scheduling
 inputs, authorization, privacy, UI, audit, and tests.
-
-<div class="revision">
 
 ### D17. Late ordinary enrolments and incremental runs
 
@@ -877,16 +912,14 @@ who was never enrolled in the ordinary call does not get the additional call.
 
 **Notifications and audit.**
 
-- The student is notified when late enrolment is accepted and when the committee
-  or appointment is confirmed. Committee assignment alone does not notify.
+- The student is notified when late enrolment is accepted and when the
+  appointment is confirmed. Committee assignment alone does not notify.
 - The clerk gets a task for the incremental committee run and, where needed, the
   single-thesis scheduling pass.
-- Audit the late flag, reason, actor, registrar event, and run IDs.
+- Audit the late flag, reason, actor, `RegistrarEvent`, and run IDs.
 - No external notification for provisional scheduling.
 
 **Dependency.** D18a and D18b are accepted. D17 no longer blocks `plan.md`.
-
-</div>
 
 ### D18. Additional call and call-first term workflow
 
@@ -898,11 +931,13 @@ who was never enrolled in the ordinary call does not get the additional call.
   late enrolment.
 - The additional call has its own call-scoped enrolment window; there is no
   late path.
-- <mark class="revision">A student becomes automatically eligible when the ordinary attempt has no
+- A student becomes automatically eligible when the ordinary attempt has no
   approved submission by the ordinary submission deadline. No separate
   Registrar's Office eligibility result is required. The Phase 3 worker sets
   `ThesisAttempt.additional_call_eligible_at` at the deadline.
-- Additional-call enrolment still requires the Registrar's Office confirmation.</mark>
+- Additional-call enrolment still requires the Registrar's Office confirmation.
+- The student enrols in the external system; the clerk records the Registrar's
+  Office confirmation as evidence in the application.
 - Additional enrolment creates a new attempt in the additional call.
 - The ordinary attempt expires; its ordinary appointment is cancelled.
 - The ordinary committee is reused where eligible and available; otherwise the
@@ -941,14 +976,15 @@ who was never enrolled in the ordinary call does not get the additional call.
 
 - Whether both calls are created for every term or on demand.
 - The exact additional-call enrolment dates.
-- The registrar task/item type and confirmation flow for additional-call
-  enrolment.
-- <mark class="revision">The exact Phase 3 worker timing for setting
-  `ThesisAttempt.additional_call_eligible_at`.</mark>
+- The `RegistrarTask`/`RegistrarTaskItem` type and confirmation flow for
+  additional-call enrolment.
+- The exact Phase 3 worker timing for setting
+  `ThesisAttempt.additional_call_eligible_at`.
 - The student call-selection and visibility rules are settled by D15.
 - Failure and expiry timing, under D12.
 - Which committee is reused if the ordinary committee was superseded.
-- D15 settles that both calls stay inside the term.
+- D15 settles that terms are logical grouping units and their begin/end dates
+  do not constrain call windows or defence periods.
 
 D18a and D18b replace the earlier single D18 proposal. The call-first model is
 no longer a blocker; D17 is accepted.
@@ -970,10 +1006,10 @@ owner-managed and are promoted only by the owner.
 | Entity | Purpose | Key constraints to settle |
 |---|---|---|
 | `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
-| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, not the application's candidate proposal | Source (including `REGISTRAR_ENROLMENT_RECONCILIATION`), status, reason, external reference, decided_at, notified_at, event_id, `reconciliation_event_id`, `superseded_by`, correction or revocation reason, student_visible; official results are stored, candidate eligibility is computed |
+| `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, or the application's enrolment reconciliation when no official result exists, not the application's candidate proposal | Source (including `REGISTRAR_ENROLMENT_RECONCILIATION`), status, reason, external reference, decided_at, notified_at, event_id, `reconciliation_event_id`, `superseded_by`, correction or revocation reason, student_visible; official results and reconciliation decisions are stored, candidate eligibility is computed |
 | `StudentTermCalendar` | Student-safe projection of the relevant term and call dates | Academic year/term, calls and their `enrolment_opens_at`, `enrolment_closes_at`, submission deadline and defence period, current applicable call and next action, `inscription_deadline`; read-only; no reference access |
 | `DefenceCall` | Ordinary or additional call inside a term | Kind, `enrolment_opens_at`, `enrolment_closes_at`, submission deadline, defence period, `consecutive_service_limit`, optional `max_simultaneous_defences`, optional `solver_time_limit_seconds`, slot patterns, and room restrictions; both calls per term or on demand is a plan detail |
-| <mark class="revision">`ThesisAttempt`</mark> | One enrolment and defence cycle, including the effective enrolment state | Thesis, student, term, call, kind, status, academic record reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source (`ORDINARY`/`LATE_ORDINARY`/`ADDITIONAL`), late reason, late confirmation reference, <mark class="revision">`additional_call_eligible_at`</mark> (set by Phase 3 at the ordinary deadline), cancellation reason, unique active attempt rule |
+| `ThesisAttempt` | <mark class="revision">One enrolment and defence cycle, created only when the Registrar's Office confirms enrolment for the call</mark> | <mark class="revision">Thesis, student, term, call (kind is derived from the call; D12 settles whether the attempt stores a separate kind), status (initial `ENROLLED`), academic record reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source (`ORDINARY`/`LATE_ORDINARY`/`ADDITIONAL`), late reason, late confirmation reference, `additional_call_eligible_at` (set by Phase 3 at the ordinary deadline), cancellation reason, unique active attempt rule; no `PLANNED` or pre-enrolment state</mark> |
 | `TeacherAvailabilityExclusion` | Term/call availability exclusion for an eligible teacher | Teacher, term, optional call, reason category, private note, status, actor, version; no free-text date ranges in Phase 2 |
 | `CommitteeRun` | Batch appointment process | Call; term for grouping, scope (`CALL`/`SINGLE_ATTEMPT`), trigger (`MAIN`/`LATE_ENROLMENT`), `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
 | `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `reused_from_committee_id`, `policy_version` and rule snapshots |
@@ -989,12 +1025,13 @@ owner-managed and are promoted only by the owner.
 | `RegistrarTaskItem` | One row of a bulk task | Task, item type (including `LATE_ENROLMENT`), call, payload, status, external reference, error |
 | `CsvImportBatch` / `CsvImportRow` | Validated bulk exchange evidence | Template version, checksum, uploader, row count, dry-run/apply status, row errors |
 
-The student flowchart and events list are a read projection from the eligibility result,
-attempt, and registrar events; it is not a second mutable source of truth.
+The student flowchart and events list are a read projection from the eligibility
+result, attempt, and `RegistrarEvent` records; it is not a second
+mutable source of truth.
 
-<mark class="revision">`EligibilityDecision` is the ordinary term eligibility result. Additional-call
+`EligibilityDecision` is the ordinary term eligibility result. Additional-call
 eligibility is automatic from `ThesisAttempt.additional_call_eligible_at`;
-there is no separate additional-call eligibility record or exchange.</mark>
+there is no separate additional-call eligibility record or exchange.
 
 Appointment state is an extensible enum, not a boolean. New states require explicit
 service handling and fail closed.
@@ -1006,7 +1043,8 @@ application releases.
 There is no separate `ThesisEnrolment` table. The confirmed
 enrolment is the attempt's effective enrolment state plus the linked
 `RegistrarEvent`; the event log is the external evidence and idempotency
-record.
+record. <mark class="revision">The attempt is created by that confirmation; it is never pre-created
+during eligibility.</mark>
 
 The architecture's `ThesisEnrolment` references should be
 amended to this model in the Phase 2 plan.
@@ -1026,8 +1064,9 @@ incompatibilities, and replacements; no president or vocal counters.
    or authorized administrator starts a candidate-eligibility run for a term.
 2. The application selects inscribed theses that satisfy the candidate
    predicate in §1.1.
-3. A bulk registrar task is created with one item per candidate; the clerk
-   exports the template CSV and performs the check in the Registrar's Office.
+3. A bulk `RegistrarTask` is created with one item per candidate; the
+   clerk exports the template CSV and performs the check in the Registrar's
+   Office.
 4. The clerk uploads the result. A dry run validates columns, IDs, duplicates,
    term/degree membership, and values.
 5. Apply records official eligibility results per row. Invalid rows stay visible with
@@ -1039,9 +1078,11 @@ incompatibilities, and replacements; no president or vocal counters.
 6. The Registrar's Office confirms enrolments. The clerk
    applies the enrolment CSV or records confirmations individually. Late
    ordinary confirmations follow D17.
-7. Each confirmed enrolment creates or activates a `ThesisAttempt` and records
-   the linked `RegistrarEvent`, idempotently. The attempt enters the committee-ready
-   state.
+7. <mark class="revision">Each confirmed enrolment creates a `ThesisAttempt` and records
+   the linked `RegistrarEvent`, idempotently. A never-enrolled candidate has no
+   attempt row; a late ordinary confirmation creates the ordinary attempt when
+   none exists. The attempt becomes active and eligible for committee
+   assignment.</mark>
 
 ### 9.1.1 Student-facing eligibility milestone and notification
 
@@ -1080,7 +1121,6 @@ to include this milestone and email.
 
 ### 9.1.2 Student-safe term calendar and deadlines
 
-
 Students must see the dates that decide whether and when they can enrol, without
 receiving the full reference-data catalogue.
 
@@ -1094,8 +1134,9 @@ The student-safe term calendar contains only:
 
 The additional-call enrolment window opens after the ordinary submission
 deadline. The ordinary window closes at or before the ordinary submission
-deadline; the additional window closes before its own submission deadline; both
-calls stay inside the term.
+deadline; the additional window closes before its own submission deadline.
+Terms are logical grouping units; their beginning or end does not constrain
+call windows or defence periods.
 
 It is shown in:
 
@@ -1108,16 +1149,17 @@ It is shown in:
 - the eligibility email: the exact inscription deadline and the applicable call
   enrolment window.
 
-<mark class="revision">The relevant term and call are those of the official eligibility result or
+The relevant term and call are those of the official eligibility result or
 active attempt. Before either exists, use the current or next term with an open
 enrolment window. The additional call becomes visible after the ordinary
 submission deadline only for a student with an ordinary attempt; a
 never-enrolled student does not get the additional call. If no term or call is
-known, show “to be confirmed” and the office contact; do not guess.</mark>
+known, show “to be confirmed” and the office contact; do not guess.
 
-If the inscription deadline has passed, show that the thesis cannot enrol in
-that term and point to the later-term process and the Registrar's Office. Do not
-present a past deadline as an active action.
+If the inscription deadline has passed and there is no active attempt,
+show that the thesis cannot enrol in that term and point to the later-term
+process and the Registrar's Office. Do not present a past deadline as an active
+action.
 
 Dates are localized and formatted in school time. Deadline changes in reference
 data must be reflected in the student view; an already-sent email remains
@@ -1144,13 +1186,19 @@ include this read model.
 4. Each committee stores the policy version, member snapshots, the
    availability-exclusion snapshot, and a human-readable rule trace.
 5. A thesis with no valid committee produces a clerk task with blocking
-   constraints, including unavailable-teacher exclusions. Hard rules are never relaxed silently; a waiver is privileged,
-   reasoned, and audited.
-6. Late ordinary enrolments follow D17: accept only before the ordinary submission deadline; before the main committee run the attempt joins the main call run; after it, use a single-attempt incremental run; after firm appointments, use a single-thesis scheduling pass with firm appointments fixed. Additional-call enrolment is the ordinary enrolment for that call and is addressed by D18a.
-7. Committee assignment alone does not notify members or the student. The notification is sent only when the defence appointment is confirmed (firm), under §9.4.1.
+   constraints, including unavailable-teacher exclusions. Hard rules are never
+   relaxed silently; a waiver is privileged, reasoned, and audited.
+6. Late ordinary enrolments follow D17: accept only before the ordinary
+   submission deadline; before the main committee run, the attempt joins the
+   main call run; after it, use a single-attempt incremental run; after firm
+   appointments, use a single-thesis scheduling pass with firm appointments
+   fixed. Additional-call enrolment is the ordinary enrolment for that call and
+   is addressed by D18a.
+7. Committee assignment alone does not notify members or the student. The
+   notification is sent only when the defence appointment is confirmed (firm),
+   under §9.4.1.
 
 ### 9.2.1 Service history for committee fairness
-
 
 Phase 2 has no defence-act data. Committee fairness therefore uses **current
 effective committee obligations**, not attendance.
@@ -1300,39 +1348,46 @@ The additional call uses the call-first term workflow accepted in D18b. It has
 its own enrolment window, submission deadline, defence period, slots, and room
 restrictions; it is not a separate workflow.
 
-- A new attempt is created in the additional call.
-- The ordinary attempt expires and the ordinary appointment is cancelled.
+- <mark class="revision">The new attempt is created when the Registrar's Office confirms
+  additional-call enrolment; the ordinary attempt must already be terminal.</mark>
+- <mark class="revision">The ordinary attempt expires and the ordinary appointment is cancelled; a
+  confirmed ordinary appointment is cancelled with a reason, audit, and
+  notification.</mark>
 - The ordinary committee is reused where members remain eligible and available;
-  otherwise an online replacement runs.
+  otherwise the normal replacement rules apply.
 - The additional call has its own slots and room restrictions.
 
 ## 10. Authorization proposal
 
 | Actor | Phase 2 responsibilities |
 |---|---|
-| `CLERK_PLAIN` | Run and complete normal eligibility, enrolment, committee, and scheduling tasks; upload CSVs; view operational teacher availability without private notes |
-| `CLERK_ADMIN` | Same as plain clerk, plus scheduling reference and per-call parameter administration, teacher-availability administration, import reprocessing, and privileged corrections |
+| `CLERK_PLAIN` | Run and complete normal eligibility, enrolment, committee, and scheduling tasks; record late ordinary confirmations before the cutoff; confirm individual provisional appointments and move provisional appointments as planning edits; upload CSVs; view operational teacher availability without private notes |
+| `CLERK_ADMIN` | Same as plain clerk, plus bulk confirmation of reviewed provisional appointments, scheduling reference and per-call parameter administration, teacher-availability administration, import reprocessing, and privileged corrections |
 | `VICEDEAN` | Approve committee replacement/waiver decisions; read oversight dashboards; view teacher availability |
 | `DEGREE_COORDINATOR` | Read committees and service summaries for the degrees in scope; no scheduling edits |
 | `TEACHER` | File committee issues; view own committee service and appointments; request and view own availability exclusions |
 | `STUDENT` | View own eligibility, enrolment, attempt, committee, appointment, and relevant term calendar/deadlines |
-| `SUPERUSER` | Configure per-call scheduling parameters, perform audited overrides, correct availability exclusions, and recover stuck runs |
+| `SUPERUSER` | Perform audited overrides, correct availability exclusions, and recover stuck runs |
 
 Proposed permission families:
 
 ```text
 ELIGIBILITY_RUN, ELIGIBILITY_READ, ELIGIBILITY_IMPORT
 ENROLMENT_READ, ENROLMENT_IMPORT
+PEOPLE_IMPORT   # student and teacher onboarding
 TERM_CALENDAR_READ   # student-scoped own term dates
 TEACHER_AVAILABILITY_READ, TEACHER_AVAILABILITY_WRITE
 COMMITTEE_READ, COMMITTEE_RUN, COMMITTEE_ISSUE, COMMITTEE_REPLACE
 SCHEDULING_READ, SCHEDULING_RUN, SCHEDULING_CONFIRM, SCHEDULING_MOVE
-ROOM_WRITE, SLOT_WRITE, BLACKOUT_WRITE, SCHEDULING_POLICY_WRITE
+ROOM_WRITE, SLOT_WRITE, BLACKOUT_WRITE, SCHEDULING_PARAMETER_WRITE
 SCHEDULING_RESCHEDULE
 ```
 
-D9 adds `BLACKOUT_WRITE` and `SCHEDULING_RESCHEDULE`;
-`SLOT_WRITE` covers slot patterns and generated slots.
+`PEOPLE_IMPORT` covers student and teacher onboarding; `BLACKOUT_WRITE` and
+`SCHEDULING_RESCHEDULE` cover room blackouts and confirmed reschedules;
+`SLOT_WRITE` covers slot patterns and generated slots;
+`SCHEDULING_PARAMETER_WRITE` covers per-call parameters. The foundation
+scheduling policy has no editor.
 
 Committee rules are code-defined; there is no
 committee-policy administration permission.
@@ -1342,7 +1397,7 @@ must cover every role and every endpoint.
 
 ## 11. API surface (candidate)
 
-D18b changes: committee runs are call-scoped, and the term calendar returns
+Committee runs are call-scoped, and the term calendar returns
 call-scoped enrolment windows.
 
 ```text
@@ -1384,8 +1439,8 @@ POST /defence-appointments/{appointment_id}/cancel
 ```
 
 Enrolment is represented on the attempt, so there is no separate
-enrolment resource. D9 changes: slot patterns are call-scoped;
-appointments use a single `slot_id`; `/reschedule` is added for confirmed
+enrolment resource. Slot patterns are call-scoped;
+appointments use a single `slot_id`; `/reschedule` is for confirmed
 appointments; there are no start/end times.
 
 Every mutation must use the existing CSRF/origin protection, optimistic
@@ -1395,9 +1450,15 @@ must commit atomically or record per-item outcomes explicitly.
 ## 12. Invariants and test focus
 
 - An enrolled attempt belongs to one thesis, one term, and one call.
+- <mark class="revision">An attempt is created only when the Registrar's Office confirms enrolment for
+  its call; candidate and official eligibility never create one, and a
+  never-enrolled candidate has no attempt row. Late ordinary enrolment creates
+  the ordinary attempt when none exists; re-enrolment after cancellation in the
+  same call is the only reactivation, through a privileged correction.</mark>
 - A student cannot have two active attempts for the same thesis and term.
-- An additional-call attempt is a new attempt in the additional call; an
-  expired ordinary attempt remains terminal history.
+- <mark class="revision">An additional-call attempt is a new attempt in the additional call, created
+  only when additional-call enrolment is confirmed; an expired ordinary attempt
+  remains terminal history and its ordinary appointment is cancelled first.</mark>
 - Additional-call enrolment is ordinary enrolment for that call, has a
   call-scoped window, and has no late path.
 - Committee and scheduling runs are scoped to a call; the term is derived from
@@ -1412,15 +1473,17 @@ must commit atomically or record per-item outcomes explicitly.
   deletes it. The current state and next action reflect the latest official
   result.
 - The additional-call enrolment window opens after the ordinary submission
-  deadline; both call windows stay inside the term.
-- <mark class="revision">Late ordinary enrolment is accepted only before the ordinary submission
+  deadline; terms are logical grouping units and do not constrain
+  call windows or defence periods.
+- Late ordinary enrolment is accepted only before the ordinary submission
   deadline. After the deadline the student cannot enter the ordinary call; the
   student is automatically eligible for the additional call if an ordinary
   attempt exists, otherwise a later term applies. A never-enrolled student does
-  not get the additional call.</mark>
-- <mark class="revision">Additional-call eligibility is automatic from the ordinary attempt status at
-  the ordinary submission deadline; no separate Registrar's Office eligibility
-  result or import is required.</mark>
+  not get the additional call.
+- Additional-call eligibility is automatic from the ordinary attempt status at
+  the ordinary submission deadline; the Phase 3 worker sets
+  `ThesisAttempt.additional_call_eligible_at`; no separate Registrar's Office eligibility
+  result or import is required.
 - Incremental committee and scheduling runs are scoped to the late attempt and
   never modify existing committees or firm appointments.
 - A reconciliation for a late enrolment does not create a student-facing
@@ -1504,18 +1567,23 @@ Test focus:
   submission deadline, deadline changes reflected, past deadline produces a
   later-term message, and the eligibility email includes the exact inscription
   deadline and applicable call window;
-- attempt enrolment-state tests;
-- <mark class="revision">late ordinary enrolment: before the main committee run joins the main run;
+- <mark class="revision">attempt creation: no row before confirmed enrolment; ordinary and additional
+  calls each create their own row; late ordinary enrolment creates when absent;
+  re-enrolment after cancellation reactivates the same row; the additional
+  attempt is created only on confirmed additional enrolment after the ordinary
+  attempt is terminal; no `PLANNED` or pre-enrolment state exists;</mark>
+- late ordinary enrolment: before the main committee run joins the main run;
   after it uses a single-attempt incremental run; after firm appointments uses a
   single-thesis scheduling pass with firm appointments fixed; after the ordinary
-  submission deadline is rejected; no effective-date distinction; a
-  never-enrolled student does not get the additional call;</mark>
-- <mark class="revision">automatic additional-call eligibility: set at the ordinary submission
-  deadline from the ordinary attempt status; no separate Registrar's Office
+  submission deadline is rejected; a never-enrolled student does not get the
+  additional call;
+- additional-call eligibility field and Phase 3 hand-off: Phase 2 exposes the
+  field and call window; Phase 3 sets it at the ordinary submission deadline
+  from the ordinary attempt status; no separate Registrar's Office
   eligibility task or import; additional-call enrolment still requires a
-  Registrar's Office confirmation;</mark>
-- missing eligibility reconciliation creates no milestone and no standard
-  eligibility email;
+  Registrar's Office confirmation;
+- an eligibility reconciliation for a late enrolment creates no milestone and no
+  standard eligibility email;
 - the call-first additional-call workflow is accepted in D18b and must be tested
   as one call-parameterized path, not a separate additional-call flow;
 - call-scoped additional-call path: ordinary and additional calls share the
@@ -1568,46 +1636,68 @@ Test focus:
 
 Phase 2 is complete when:
 
-- inscribed theses can be proposed as candidates, exported, and confirmed as eligible and
-  enrolled;
-- only eligible official results trigger the standard eligibility email; negative
-  results do not send it; corrections or revocations supersede the milestone and
-  notify only if the student was already notified as eligible;
+- inscribed theses can be proposed as candidates, exported, and confirmed as
+  eligible and enrolled;
+- only eligible official results trigger the standard eligibility email;
+  negative results do not send it; corrections or revocations supersede the
+  milestone and notify only if the student was already notified as eligible;
 - students see the relevant inscription deadline and applicable call enrolment
   window in My Thesis, Home, and the eligibility email; the additional-call
-  window opens after the ordinary submission deadline; a past deadline points
-  to the later-term process;
+  window opens after the ordinary submission deadline; a past deadline points to
+  the later-term process;
 - confirmed enrolments create attempts with idempotent RegistrarEvent evidence;
-- late ordinary enrolments are accepted only before the ordinary submission deadline; after the main committee run they use a scoped incremental run; after firm appointments they use a single-thesis scheduling pass with existing firm appointments fixed; after the deadline or for a never-enrolled student the later-term process applies; additional-call attempts follow the accepted D18a/D18b model;
-- <mark class="revision">automatic additional-call eligibility is set from the ordinary attempt status at the ordinary submission deadline; no separate Registrar's Office eligibility result or import is required; additional-call enrolment still requires Registrar's Office confirmation;</mark>
+- <mark class="revision">attempts are created only by confirmed enrolment, start as `ENROLLED`, and
+  never exist as a pre-enrolment proposal; late ordinary enrolment creates when
+  absent, and re-enrolment after cancellation is an audited correction;</mark>
+- late ordinary enrolments are accepted only before the ordinary submission
+  deadline; after the main committee run they use a scoped incremental run;
+  after firm appointments they use a single-thesis scheduling pass with existing
+  firm appointments fixed; after the deadline there is no late ordinary
+  path: an ordinary attempt becomes eligible for the additional call, and a
+  never-enrolled student follows the later-term process; additional-call
+  attempts follow the accepted D18a/D18b model;
+- the additional-call eligibility field and Phase 3 worker hook
+  exist; Phase 3 sets the value from the ordinary attempt status at the ordinary
+  submission deadline; no separate Registrar's Office eligibility result
+  or import is required; additional-call enrolment still requires Registrar's
+  Office confirmation;
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
-- committee issues and replacements preserve history and revalidate all rules, including the existing appointment constraints after scheduling;
-- teacher availability exclusions are administrable and enforced in committee and replacement runs; private notes remain restricted; later exclusions do not silently mutate committees;
-- availability-adjusted fairness prevents leave from creating a fairness debt while service reporting remains raw and role-neutral;
-- teacher service statistics are role-neutral; roles remain for committee validity, rule trace, replacement, and act organization;
+- committee issues and replacements preserve history and revalidate all rules,
+  including the existing appointment constraints after scheduling;
+- teacher availability exclusions are administrable and enforced in committee
+  and replacement runs; private notes remain restricted; later exclusions do not
+  silently mutate committees;
+- availability-adjusted fairness prevents leave from creating a fairness debt
+  while service reporting remains raw and role-neutral;
+- teacher service statistics are role-neutral; roles remain for committee
+  validity, rule trace, replacement, and act organization;
 - committee fairness uses a versioned, rebuildable service measure; Phase 2
   stores current committee obligations, and later phases add completed service
   obligations and participation reporting without a mutable counter;
-- every committee can receive a confirmed (firm) defence appointment or an explicit
-  diagnostics task;
+- every committee can receive a confirmed (firm) defence appointment or an
+  explicit diagnostics task;
 - provisional appointments remain internal and are never presented as
   confirmed; confirmed appointments are pinned against later runs; reschedules
   preserve history and notify;
 - appointment states are explicit and extensible; unknown states fail closed,
   and the committee-issue cutoff remains a future policy;
-- rooms and their simultaneous-defence limits, call-scoped slot patterns, generated slots, slot-based blackouts, per-call `K`, and concurrency caps are administrable;
-- every defence appointment occupies exactly one slot, and all slots have the same size as one defence act;
+- rooms and their simultaneous-defence limits, call-scoped slot patterns,
+  generated slots, slot-based blackouts, per-call `K`, and concurrency caps are
+  administrable;
+- every defence appointment occupies exactly one slot, and all slots have the
+  same size as one defence act;
 - no hard constraint is relaxed silently, and manual intervention is audited;
-- all affected actors are notified when the relevant state is confirmed; committee assignment alone does not notify;
+- all affected actors are notified when the relevant state is confirmed;
+  committee assignment alone does not notify;
 - the migration chain works on fresh and populated databases;
 - `make check` and `make visual` pass;
 - architecture, authorization, API, database, and operational documentation
-  reflect the implemented behavior.
+  reflect the implemented behaviour.
 
 ## 14. Proposed planning sequence
 
-1. Confirm the accepted decisions D1–D9, D10, D11, D13, D14, D15, D16, D17, D18a, D18b and settle D12.
+1. Record the accepted decisions D1–D11, D13–D17, D18a, and D18b; settle D12.
 2. Write `plan.md` with the selected policies and work packages.
 3. Write focused specs for:
    - the CSV/task contract and template versions;

@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 30 | 2026-11-17 | Simplified late ordinary enrolment to a single pre-deadline cutoff and made additional-call eligibility automatic from the ordinary attempt status; no separate Registrar's Office eligibility result. | `Pending` |
+| 30 | 2026-11-17 | Simplified late ordinary enrolment to a single pre-deadline cutoff and made additional-call eligibility automatic from the ordinary attempt status; no separate Registrar's Office eligibility result. | `940ec96` |
 | 29 | 2026-11-16 | Cleaned up accepted-decision wording: D1/D2/D4/D6/D8/D14 consistency, retention scope, and Registrar's Office terminology. | `adcdf13` |
 | 28 | 2026-11-16 | Accepted D9: intensional slot patterns, one slot per defence appointment, slot-based blackouts, room concurrency, and per-call K. | `9901a81` |
 | 27 | 2026-11-16 | Accepted D17: late ordinary enrolment cutoff at the ordinary submission deadline, eligibility reconciliation, incremental committee/scheduling runs, and no late or additional-call path after cutoff. | `a38be8f` |

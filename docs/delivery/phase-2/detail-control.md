@@ -96,8 +96,9 @@ source of truth.
 - If the summary and the detailed accepted text disagree, the detailed text wins
   and the summary is corrected in the next batch.
 - A detail that cannot name the contract term it changes is not phase-level.
-- **D1–D18 are accepted and frozen as the phase contract.** Details marked
-  “plan/spec work” in the brief are implementation items, not open decisions.
+- **D1–D18, D18a, and D18b are accepted and frozen as the phase
+  contract.** Details marked “plan/spec work” in the brief are implementation
+  items, not open decisions.
 - No new decision number (`D#`) unless a phase contract term changes. Plan-level
   changes use `plan-amend-NNN`; package-level decisions live in the package spec.
 
@@ -209,8 +210,8 @@ Output: the required shape.
 ## 10. Phase 2 application
 
 - The phase contract is in [Phase 2 README §3](README.md#3-phase-contract).
-- D1–D18 are frozen. The remaining “plan/spec work” notes are package-level or
-  plan-level details.
+- D1–D18, D18a, and D18b are frozen. The remaining “plan/spec work” notes are
+  package-level or plan-level details.
 - Write `plan.md` as the package map before implementation. Do not write all
   specs first.
 - Start the [detail register](detail-register.md) with the known cross-package

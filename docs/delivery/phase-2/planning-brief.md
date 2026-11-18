@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18 as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `03f1bb8` |
+| 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18, D18a, and D18b as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `03f1bb8` |
 | 33 | 2026-11-18 | Accepted D12; confirmed the TFE double-call `NO_DEFENCE`/`NP` rule, assigned the `NP` decision to the Academic Administration as a *sua sponte* decision, and aligned the responsible-evaluator exception. | `56e6598` |
 | 32 | 2026-11-17 | Attempts are created only when the Registrar's Office confirms enrolment for their call; removed the pre-enrolment `PLANNED` state, made late ordinary enrolment a create when no attempt exists, and kept re-enrolment after cancellation as the only reactivation. | `Pending` |
 | 31 | 2026-11-17 | Editorial cleanup: removed accumulated revision highlights, aligned Phase 2/Phase 3 ownership of automatic additional-call eligibility, reconciled accepted-decision details across the brief, reconciled D12 with the evaluation-results guide, clarified approved-for-defence wording, no thesis reuse, additional-call enrolment, term grouping, and recorded the pending TFE double-call NP decision. | `Pending` |
@@ -220,7 +220,7 @@ governance items.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D18; adopt the detail-control working agreement; write `plan.md` as the package map and package contracts. Focused specs are written at package kickoff, not here.</mark> | — |
+| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D18, D18a, and D18b; adopt the detail-control working agreement; write `plan.md` as the package map and package contracts. Focused specs are written at package kickoff, not here.</mark> | — |
 | P2.1 Academic state and reference data | Student academic state, teacher availability exclusions and administration, rooms and their simultaneous-defence limits, call-scoped slot patterns, generated slots, slot blackouts, per-call scheduling parameters, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, ordinary eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports; additional-call eligibility is automatic and needs no separate Registrar's Office task type or import | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, ordinary eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, additional-call eligibility field and Phase 3 worker hook, ordinary/additional call handling with call-scoped enrolment windows | P2.1, P2.2 |
@@ -240,7 +240,7 @@ increment.
 
 ## 6. Decision record
 
-These decisions change the domain model or policy. All are accepted; D12 was accepted on 2026-11-18. <mark class="revision">D1–D18 are frozen as the phase contract. Details marked “plan/spec work” are implementation items, not open decisions; no new `D#` is added unless a phase contract term changes. Remaining cross-package or deferred details are tracked in the [detail register](detail-register.md); package-local details close in the package spec or test.</mark>
+These decisions change the domain model or policy. All are accepted; D12 was accepted on 2026-11-18. <mark class="revision">D1–D18, D18a, and D18b are frozen as the phase contract. Details marked “plan/spec work” are implementation items, not open decisions; no new `D#` is added unless a phase contract term changes. Remaining cross-package or deferred details are tracked in the [detail register](detail-register.md); package-local details close in the package spec or test.</mark>
 
 **Decision status (2026-11-18):**
 
@@ -1710,7 +1710,7 @@ Phase 2 is complete when:
 
 <div class="revision">
 
-1. Record the accepted decisions D1–D18. **Done.**
+1. Record the accepted decisions D1–D18, D18a, and D18b. **Done.**
 2. Write `plan.md` as the package map: P2.0–P2.8 with one-page contracts,
    interfaces, dependencies, and acceptance tests.
 3. Approve the plan and freeze plan scope.

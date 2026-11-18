@@ -20,7 +20,7 @@
 
 Phase 1 is technically complete. The owner has indicated it can be considered finished for planning purposes; the historical owner and reviewer signatures in the [Phase 1 acceptance record](../phase-1/acceptance.md) remain pending governance items. The open Phase 1 carry-overs are recorded in the [planning brief](planning-brief.md#7-phase-1-carry-over).
 
-<mark class="revision">The Phase 2 phase-level decisions D1–D18 are accepted and frozen. Detail handling follows the [detail-control working agreement](detail-control.md), adopted as a trial through Phase 2 acceptance.</mark>
+<mark class="revision">The Phase 2 phase-level decisions D1–D18, D18a, and D18b are accepted and frozen. Detail handling follows the [detail-control working agreement](detail-control.md), adopted as a trial through Phase 2 acceptance.</mark>
 
 ## 2. Planning records
 

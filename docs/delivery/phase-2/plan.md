@@ -457,9 +457,9 @@ appropriate amendment.
 | Package | New or changed entities | Migration notes |
 |---|---|---|
 | P2.1 | `StudentAcademicState`, `TeacherAvailabilityExclusion`, `Room.concurrent_defences`, `DefenceSlotPattern`, `DefenceSlot`, `RoomBlackout`, per-call parameters on `DefenceCall` | New tables and columns; backfill `concurrent_defences = 1`; no destructive change |
-| P2.2 | `RegistrarTaskItem` types and `call_id`, `CsvImportBatch`, `CsvImportRow` | Extend the existing registrar tables; backfill defaults; retain Phase 1 rows |
+| P2.2 | `RegistrarTaskItem` types and `call_id`, `CsvImportBatch`, `CsvImportRow` | Extend the existing registrar task/event tables; add item and batch tables; backfill defaults; retain Phase 1 rows |
 | P2.3 | `EligibilityDecision`, `ThesisAttempt`, `ThesisTermOutcome` | Introduce `ThesisAttempt`; the architecture's `ThesisEnrolment` reference is removed, not migrated; no `PLANNED` state; unique active-attempt constraint; new tables |
-| P2.4 | `CommitteeRun`, `Committee`, `CommitteeMember` snapshots and policy fields | Extend existing committee tables; no policy table; service projection is a query, not a counter |
+| P2.4 | `CommitteeRun`, `Committee`, `CommitteeMember` snapshots and policy fields | New committee tables; no policy table; service projection is a query, not a counter |
 | P2.5a/b | `CommitteeIssue`, `CommitteeReplacement`, appointment links | New tables and links; preserve old committees and appointments |
 | P2.6 | `SchedulingRun`, `DefenceAppointment`, slot and room snapshots | New tables and columns; appointment state enum; pinned and superseded links |
 | P2.7 | None | UI and notifications use existing outbox and audit tables |

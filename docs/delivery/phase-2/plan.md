@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 5 | 2026-11-18 | Kicked off P2.1, froze its package contract, and recorded the initial package slices. | `Pending` |
+| 5 | 2026-11-18 | Kicked off P2.1, froze its package contract, and recorded the initial package slices. | `3276574` |
 | 4 | 2026-11-18 | Closed P2.0 after the plan-approval detail-register review. | `b8ffa6d` |
 | 3 | 2026-11-18 | Clarified the committee area set definitions and constraints; approved the plan for implementation. | `f8beddb` |
 | 2 | 2026-11-18 | Filled the plan: plan-level decisions, package contracts, data and API map, sequencing, specs, verification, and approval checklist. | `3f67141` |

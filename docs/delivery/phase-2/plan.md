@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-11-18 | Closed P2.0 after the plan-approval detail-register review. | `Pending` |
 | 3 | 2026-11-18 | Clarified the committee area set definitions and constraints; approved the plan for implementation. | `f8beddb` |
 | 2 | 2026-11-18 | Filled the plan: plan-level decisions, package contracts, data and API map, sequencing, specs, verification, and approval checklist. | `3f67141` |
 | 1 | 2026-11-18 | New document. Skeleton for the Phase 2 package map; package contracts are not yet written or approved. | `03f1bb8` |
@@ -14,7 +15,7 @@
 
 - **Phase:** 2
 - **Type:** Plan
-- **Status:** <mark class="revision">Approved — 2026-11-18</mark>
+- **Status:** Approved — 2026-11-18
 - **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`
 - **Phase contract:** [Phase 2 README §3](README.md#3-phase-contract)
 - **Working agreement:** [detail-control.md](detail-control.md)
@@ -67,7 +68,7 @@ settled for Phase 2; changing one requires a plan amendment.
 - **Full-time:** every member has `full_time_snapshot = true`.
 - **Degree:** the president and first vocal teach the thesis degree. For a DDST,
   a `TeacherDegree` link to either base degree counts.
-- <mark class="revision">**Areas.** `T` is the set of knowledge areas of the thesis; `m ∈ T` is
+- **Areas.** `T` is the set of knowledge areas of the thesis; `m ∈ T` is
   its main area; `P`, `V1`, and `S` are the area sets of the candidate
   president, first vocal, and second vocal. The president and first vocal must
   each share at least one area with the thesis: `P ∩ T ≠ ∅` and
@@ -75,7 +76,7 @@ settled for Phase 2; changing one requires a plan amendment.
   vocal: `m ∈ P ∪ V1`. The second vocal must have no shared area for an
   undergraduate thesis (`S ∩ T = ∅`) and at least one shared area for a master's
   thesis (`S ∩ T ≠ ∅`). A teacher cannot serve in two committees at overlapping
-  times.</mark>
+  times.
 - **Role is not a fairness dimension.** Service and attendance aggregate by
   teacher across roles; no role-specific counters or role-balance objective.
 - **Fairness measure:** current effective committee obligations over the current
@@ -239,7 +240,7 @@ settled for Phase 2; changing one requires a plan amendment.
 
 | Package | Contract focus | Depends on | Spec kickoff | Plan status |
 |---|---|---|---|---|
-| P2.0 Policy record | Plan, package contracts, working agreement | — | — | In progress |
+| P2.0 Policy record | Plan, package contracts, working agreement | — | — | <mark class="revision">Complete — 2026-11-18</mark> |
 | P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Contract drafted |
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Contract drafted |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Contract drafted |
@@ -269,6 +270,8 @@ not here.
 - **Acceptance tests:** all D1–D18, D18a, and D18b are recorded; the plan
   approval checklist passes; no open phase-level item lacks an owner, milestone,
   and default.
+- <mark class="revision">**Close-out:** plan approved 2026-11-18; detail register reviewed; no open
+  phase-level items.</mark>
 - **Out of scope:** implementation.
 - **Detail budget:** none.
 - **Spec:** none.

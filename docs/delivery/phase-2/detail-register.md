@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-11-18 | Closed the plan-approval review: resolved plan items, routed package-local items, and deferred the Phase 4 item. | `Pending` |
 | 2 | 2026-11-18 | Linked plan-level items to the draft plan and added a resolution column. | `3f67141` |
 | 1 | 2026-11-18 | New document. Seed register for cross-package and deferred Phase 2 details. | `03f1bb8` |
 
@@ -25,13 +26,13 @@
 
 | ID | Item | Level requested | Contract term affected | Owner | Decide by | Default | Status | Resolution |
 |---|---|---|---|---|---|---|---|---|
-| Q-001 | CSV template versioning, row-level error semantics, and dry-run/apply contract | Package spec (P2.2) | Irreversible CSV contract (D4) | P2.2 owner | P2.2 kickoff | Versioned template; dry-run validates; apply is idempotent with per-row outcomes | Open | `plan.md` §2.1 (draft); columns in CSV spec |
-| Q-002 | Per-call `K`, concurrency caps, solver time limits, and slot-pattern snapshot details | Package spec (P2.6) | Scheduling policy (D9/D10) | P2.6 owner | P2.6 kickoff | Per-call configuration with conservative defaults; CP-SAT per D10 | Open | `plan.md` §2.4 (draft); tuning in scheduling spec |
-| Q-003 | `ThesisTermOutcome` exact fields and the Phase 3/4 hand-off | Plan | Data model (D12) | Project owner | Plan approval | Fields per plan §2.5; Phase 3 sets additional-call eligibility; Phase 4 records the final value | Open | `plan.md` §2.5 (draft) |
-| Q-004 | Availability-adjusted fairness capacity adjustment | Package spec (P2.4) | Fairness policy (D16) | P2.4 owner | P2.4 kickoff | Adjust capacity by approved exclusions; raw service remains role-neutral | Open | `plan.md` §2.6 (draft); formula in committee spec |
-| Q-005 | Incremental committee and scheduling run scope after late enrolment | Plan | Incremental runs (D17) | Project owner | Plan approval | Single-attempt committee run; single-thesis scheduling with firm appointments fixed | Open | `plan.md` §2.7 (draft) |
-| Q-006 | Both calls per term or on-demand call creation | Plan | Term/call model (D18b) | Project owner | Plan approval | Create both calls per term by default; on-demand only if operations require | Open | `plan.md` §2.8 (draft) |
-| Q-007 | Academic Administration `NP` role and permission | Future (Phase 4) | Authorization (D12) | Phase 4 owner | Phase 4 planning | Academic Administration decision; exact permission in the Phase 4 plan | Open | — |
+| Q-001 | CSV template versioning, row-level error semantics, and dry-run/apply contract | Package spec (P2.2) | Irreversible CSV contract (D4) | P2.2 owner | P2.2 kickoff | Versioned template; dry-run validates; apply is idempotent with per-row outcomes | Routed | P2.2 CSV spec; plan §2.1 |
+| Q-002 | Per-call `K`, concurrency caps, solver time limits, and slot-pattern snapshot details | Package spec (P2.6) | Scheduling policy (D9/D10) | P2.6 owner | P2.6 kickoff | Per-call configuration with conservative defaults; CP-SAT per D10 | Routed | P2.6 scheduling/CP-SAT spec; plan §2.4 |
+| Q-003 | `ThesisTermOutcome` exact fields and the Phase 3/4 hand-off | Plan | Data model (D12) | Project owner | Plan approval | Fields per plan §2.5; Phase 3 sets additional-call eligibility; Phase 4 records the final value | Resolved | plan §2.5 (approved 2026-11-18) |
+| Q-004 | Availability-adjusted fairness capacity adjustment | Package spec (P2.4) | Fairness policy (D16) | P2.4 owner | P2.4 kickoff | Adjust capacity by approved exclusions; raw service remains role-neutral | Routed | P2.4 committee/service spec; plan §2.6 |
+| Q-005 | Incremental committee and scheduling run scope after late enrolment | Plan | Incremental runs (D17) | Project owner | Plan approval | Single-attempt committee run; single-thesis scheduling with firm appointments fixed | Resolved | plan §2.7 (approved 2026-11-18) |
+| Q-006 | Both calls per term or on-demand call creation | Plan | Term/call model (D18b) | Project owner | Plan approval | Create both calls per term by default; on-demand only if operations require | Resolved | plan §2.8 (approved 2026-11-18) |
+| Q-007 | Academic Administration `NP` role and permission | Future (Phase 4) | Authorization (D12) | Phase 4 owner | Phase 4 planning | Academic Administration decision; exact permission in the Phase 4 plan | Deferred | Phase 4 planning; Phase 4 owner |
 
 ## 2. Routing rules
 
@@ -45,4 +46,4 @@
 
 | Date | Review point | Outcome |
 |---|---|---|
-| — | — | — |
+| 2026-11-18 | Plan approval | Q-003, Q-005, and Q-006 resolved in plan §2.5, §2.7, and §2.8; Q-001, Q-002, and Q-004 routed to P2.2, P2.6, and P2.4 specs; Q-007 deferred to Phase 4 planning. No open phase-level items. |

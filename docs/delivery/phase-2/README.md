@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-11-18 | Closed P2.0 after the plan-approval detail-register review. | `Pending` |
 | 4 | 2026-11-18 | Approved the Phase 2 plan and updated the phase status and next step. | `f8beddb` |
 | 3 | 2026-11-18 | Recorded the draft plan for approval, linked plan-level register items, and updated the next step. | `3f67141` |
 | 2 | 2026-11-18 | Adopted the detail-control working agreement, added the phase contract and detail register, and set `plan.md` as the next step. | `03f1bb8` |
@@ -13,7 +14,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">Plan approved on 2026-11-18; implementation has not started.</mark><br />
+**Status:** <mark class="revision">P2.0 complete; implementation has not started.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -31,7 +32,7 @@ The Phase 2 phase-level decisions D1–D18, D18a, and D18b are accepted and froz
 | [planning-brief.md](planning-brief.md) | Scope, baseline gap analysis, accepted decisions, and work-package outline | Frozen for phase-level decisions |
 | [detail-control.md](detail-control.md) | Detail-control working agreement (Phase 2 trial) | Accepted |
 | [detail-register.md](detail-register.md) | Cross-package and deferred detail inbox | Active |
-| [plan.md](plan.md) | Package map, package contracts, interfaces, and sequencing | <mark class="revision">Approved — 2026-11-18</mark> |
+| [plan.md](plan.md) | Package map, package contracts, interfaces, and sequencing | Approved — 2026-11-18 |
 | `acceptance.md` | Phase 2 acceptance evidence | Not started |
 | `handoff.md` | Phase 2 handoff to Phase 3 | Not started |
 
@@ -73,11 +74,7 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-<div class="revision">
-
 1. Start P2.1 and P2.2 in parallel.
 2. Keep focused specs just-in-time: the CSV spec at P2.2 kickoff, the committee and service spec at P2.4 kickoff, and the scheduling and CP-SAT spec at P2.6 kickoff.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.
-
-</div>

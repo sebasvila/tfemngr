@@ -15,6 +15,7 @@
 # Requirements:
 #   - pandoc 3.x with Lua filter support
 #   - chromium (or chromium-browser) for headless printing
+#   - python3 and docs/mermaid.min.js only for documents with Mermaid diagrams
 
 set -euo pipefail
 
@@ -23,6 +24,8 @@ ROOT_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 CSS="$SCRIPT_DIR/print.css"
 TEMPLATE="$SCRIPT_DIR/pdf-template.html"
 TITLE_FILTER="$SCRIPT_DIR/pdf-title.lua"
+MERMAID="$ROOT_DIR/docs/mermaid.min.js"
+POSTPROCESS="$ROOT_DIR/tools/architecture-html/postprocess.py"
 
 usage() {
   cat <<'EOF'
@@ -115,6 +118,46 @@ pandoc "$DOC" \
   --include-in-header="$HEADER" \
   --output="$HTML"
 
+MERMAID_RENDER=0
+if grep -q 'class="mermaid"' "$HTML"; then
+  command -v python3 >/dev/null 2>&1 ||
+    fail "python3 is required to render Mermaid diagrams"
+
+  [ -f "$MERMAID" ] ||
+    fail "Mermaid is missing: $MERMAID (run make architecture-html once to fetch it)"
+  [ -f "$POSTPROCESS" ] ||
+    fail "Mermaid postprocessor is missing: $POSTPROCESS"
+
+  python3 "$POSTPROCESS" "$HTML" >/dev/null
+  cp "$MERMAID" "$TMPDIR_PDF/mermaid.min.js"
+
+  python3 - "$HTML" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+snippet = """<script src="mermaid.min.js"></script>
+<script>
+  window.mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "loose",
+    theme: "neutral",
+    flowchart: { useMaxWidth: true, htmlLabels: true, curve: "basis" },
+    sequence: { useMaxWidth: true, wrap: true, mirrorActors: false }
+  });
+  window.__mermaidReady = window.mermaid.run({ querySelector: ".mermaid" })
+    .catch(function (error) { console.error("Mermaid rendering failed", error); });
+</script>
+"""
+if "</body>" not in text:
+    raise SystemExit("generated HTML has no closing </body>")
+path.write_text(text.replace("</body>", snippet + "</body>"), encoding="utf-8")
+PY
+
+  MERMAID_RENDER=1
+fi
+
 CHROME_FLAGS=(
   --headless
   --disable-gpu
@@ -123,6 +166,13 @@ CHROME_FLAGS=(
   --user-data-dir="$TMPDIR_PDF/chromium"
   --print-to-pdf="$OUTPUT"
 )
+
+if [ "$MERMAID_RENDER" -eq 1 ]; then
+  CHROME_FLAGS+=(
+    --virtual-time-budget=60000
+    --run-all-compositor-stages-before-draw
+  )
+fi
 
 if [ "$(id -u)" -eq 0 ]; then
   CHROME_FLAGS+=(--no-sandbox)

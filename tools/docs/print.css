@@ -19,11 +19,13 @@
 }
 
 html {
+  -webkit-print-color-adjust: exact;
   color: var(--ink);
   font-family: "Liberation Serif", "DejaVu Serif", Georgia, serif;
   font-size: 9.4pt;
   font-kerning: normal;
   line-height: 1.43;
+  print-color-adjust: exact;
   text-rendering: optimizeLegibility;
 }
 
@@ -329,6 +331,30 @@ img,
 svg {
   height: auto;
   max-width: 100%;
+}
+
+/* Mermaid diagrams */
+
+/* Keep the Phase 2 swimlane sections on their own PDF pages. */
+h3[id^="32-"],
+h3[id^="33-"],
+h3[id^="34-"],
+h3[id^="35-"],
+h3[id^="36-"] {
+  break-before: page;
+}
+
+.mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 1em 0;
+}
+
+.mermaid svg {
+  height: auto;
+  max-height: 220mm;
+  max-width: 100%;
+  width: auto;
 }
 
 /* Revision material */

@@ -1,10 +1,14 @@
 <div class="revision-legend">
 
-<mark class="revision">New tooling.</mark> This generic Markdown-to-PDF helper was added on demand for readable local copies. It is separate from the curated architecture PDF build.
-
-<mark class="revision">Update:</mark> the title and leading metadata now appear before the contents, with a compact serif body and lighter print styling.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 3 | 2026-11-18 | Render Mermaid diagrams in generic PDFs and document the requirements. | `Pending` |
+| 2 | 2026-11-02 | Title and leading metadata moved before the contents; compact serif body and lighter print styling. | `98eb04e` |
+| 1 | 2026-10-26 | New tooling: generic Markdown-to-PDF helper. | `6ab8175` |
 
 # Markdown to PDF
 
@@ -34,19 +38,21 @@ tools/docs/build-pdf.sh docs/delivery/phase-0/acceptance.md build/pdf/acceptance
 
 The first level-1 heading becomes the PDF title. If the paragraph immediately after it starts with bold metadata fields such as `**Status:**` or `**Scope:**`, those fields are rendered as a compact grid before the contents. The contents list follows the title block, uses up to level 3, and starts the body on a new page.
 
-The conversion wraps long code lines, breaks tables cleanly, and preserves revision highlights. The body uses a smaller serif face with sans-serif headings, tables, and metadata for a lighter print layout. Title/meta extraction is in `pdf-title.lua`; the HTML shell is `pdf-template.html`. It is intentionally generic; diagrams written as Mermaid code blocks remain code blocks. Use `make architecture-pdf` for the curated architecture PDF.
+The conversion wraps long code lines, breaks tables cleanly, and preserves revision highlights. The body uses a smaller serif face with sans-serif headings, tables, and metadata for a lighter print layout. Title/meta extraction is in `pdf-title.lua`; the HTML shell is `pdf-template.html`. It is intentionally generic; <mark class="revision">Mermaid code blocks are rendered as diagrams when `docs/mermaid.min.js` is present. Tall diagrams are scaled to fit the page.</mark> Use `make architecture-pdf` for the curated architecture PDF.
 
 ## Requirements
 
-The current host already has:
+The build needs:
 
 - `pandoc` 3.x (with Lua filter support)
 - `chromium`
+- <mark class="revision">`python3` for Mermaid block post-processing</mark>
+- <mark class="revision">`docs/mermaid.min.js` in the repository; required only for documents with Mermaid diagrams</mark>
 
 If missing:
 
 ```bash
-sudo apt install pandoc chromium
+sudo apt install pandoc chromium python3
 ```
 
-No repository dependencies or Python packages are needed. The print styles prefer the Liberation fonts and fall back to DejaVu; install `fonts-liberation` if neither is available.
+<mark class="revision">No repository dependencies or Python packages are needed.</mark> The print styles prefer the Liberation fonts and fall back to DejaVu; install `fonts-liberation` if neither is available.

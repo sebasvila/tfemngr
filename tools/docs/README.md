@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 3 | 2026-11-18 | Render Mermaid diagrams in generic PDFs and document the requirements. | `Pending` |
+| 3 | 2026-11-18 | Render Mermaid diagrams in generic PDFs and document the requirements. | `cec9d87` |
 | 2 | 2026-11-02 | Title and leading metadata moved before the contents; compact serif body and lighter print styling. | `98eb04e` |
 | 1 | 2026-10-26 | New tooling: generic Markdown-to-PDF helper. | `6ab8175` |
 

@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 1 | 2026-11-18 | New document. Phase 2 detail-control working agreement adopted as a trial; supersedes the unapplied pending draft. | `Pending` |
+| 1 | 2026-11-18 | New document. Phase 2 detail-control working agreement adopted as a trial; supersedes the unapplied pending draft. | `03f1bb8` |
 
 # Phase 2 detail-control working agreement
 

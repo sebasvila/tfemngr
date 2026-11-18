@@ -6,8 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18 as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `Pending` |
-| 33 | 2026-11-18 | Accepted D12; confirmed the TFE double-call `NO_DEFENCE`/`NP` rule, assigned the `NP` decision to the Academic Administration as a *sua sponte* decision, and aligned the responsible-evaluator exception. | `Pending` |
+| 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18 as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `03f1bb8` |
+| 33 | 2026-11-18 | Accepted D12; confirmed the TFE double-call `NO_DEFENCE`/`NP` rule, assigned the `NP` decision to the Academic Administration as a *sua sponte* decision, and aligned the responsible-evaluator exception. | `56e6598` |
 | 32 | 2026-11-17 | Attempts are created only when the Registrar's Office confirms enrolment for their call; removed the pre-enrolment `PLANNED` state, made late ordinary enrolment a create when no attempt exists, and kept re-enrolment after cancellation as the only reactivation. | `Pending` |
 | 31 | 2026-11-17 | Editorial cleanup: removed accumulated revision highlights, aligned Phase 2/Phase 3 ownership of automatic additional-call eligibility, reconciled accepted-decision details across the brief, reconciled D12 with the evaluation-results guide, clarified approved-for-defence wording, no thesis reuse, additional-call enrolment, term grouping, and recorded the pending TFE double-call NP decision. | `Pending` |
 | 30 | 2026-11-17 | Simplified late ordinary enrolment to a single pre-deadline cutoff and made additional-call eligibility automatic from the ordinary attempt status; no separate Registrar's Office eligibility result. | `940ec96` |

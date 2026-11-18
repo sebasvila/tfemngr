@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 2 | 2026-11-18 | Adopted the detail-control working agreement, added the phase contract and detail register, and set `plan.md` as the next step. | `Pending` |
+| 2 | 2026-11-18 | Adopted the detail-control working agreement, added the phase contract and detail register, and set `plan.md` as the next step. | `03f1bb8` |
 | 1 | 2026-11-14 | New document. Phase 2 phase index and planning status. | `ef197ac` |
 
 # Phase 2 — Enrolment, committees, and scheduling

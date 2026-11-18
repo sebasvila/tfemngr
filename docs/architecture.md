@@ -9,7 +9,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 14 | 2026-11-18 | Reconciled `NP` authority with the evaluation-results guide: the responsible evaluator or the Academic Administration in an exceptional *sua sponte* case may record `NP`; non-attendance is one possible basis. | `Pending` |
+| 14 | 2026-11-18 | Reconciled `NP` authority with the evaluation-results guide: the responsible evaluator or the Academic Administration in an exceptional *sua sponte* case may record `NP`; non-attendance is one possible basis. | `56e6598` |
 | 13 | 2026-11-17 | Attempts are created only by confirmed enrolment; removed `PLANNED` and the no-enrolment cancellation path; clarified late ordinary creation and same-call re-enrolment correction. | `Pending` |
 | 12 | 2026-11-17 | Reconciled evaluation-result terminology: final evaluation values, the `NP`/`unrecorded` distinction, MH as a qualifier, split attempt/result states, the result-outcome projection, approved-for-defence wording, term as a logical grouping, and no thesis reuse after failure. | `Pending` |
 | 11 | 2026-11-13 | TFE overview becomes a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. API and coordinator portal updated. Documentation link correction. | `cb77a1a`, `00e38b6` |

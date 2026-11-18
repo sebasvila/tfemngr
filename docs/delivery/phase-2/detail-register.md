@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 1 | 2026-11-18 | New document. Seed register for cross-package and deferred Phase 2 details. | `Pending` |
+| 1 | 2026-11-18 | New document. Seed register for cross-package and deferred Phase 2 details. | `03f1bb8` |
 
 # Phase 2 detail register
 

@@ -7,7 +7,7 @@ body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 3 | 2026-11-18 | Aligned the guide with the accepted Academic Administration *sua sponte* authority, reconciled the `NP` rules with that exception, and cleaned up terminology and revision marks. | `Pending` |
+| 3 | 2026-11-18 | Aligned the guide with the accepted Academic Administration *sua sponte* authority, reconciled the `NP` rules with that exception, and cleaned up terminology and revision marks. | `56e6598` |
 | 2 | 2026-11-17 | Added the English/Catalan label mapping, clarified source traceability, and set the guide to Current. | `Pending` |
 | 1 | 2026-11-17 | New document. Authoritative evaluation-results terminology. | `33edc6d` |
 

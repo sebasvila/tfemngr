@@ -1,14 +1,15 @@
 # Architecture Proposal — Degree and Master Thesis Management System
 
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
-**Date:** 2026-11-17<br />
+**Date:** 2026-11-18<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** <mark class="revision">The latest content revision removes the pre-enrolment `PLANNED` attempt state: an attempt is created only when the Registrar's Office confirms enrolment for its call, starts as `ENROLLED`, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when absent; re-enrolment after cancellation in the same call is the only reactivation, through a privileged correction.</mark>
+**Revision notes:** <mark class="revision">The latest content revision reconciles `NP` authority with the evaluation-results guide: the responsible evaluator may record `NP`, and in exceptional cases the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision.</mark>
 
 **Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 14 | 2026-11-18 | Reconciled `NP` authority with the evaluation-results guide: the responsible evaluator or the Academic Administration in an exceptional *sua sponte* case may record `NP`; non-attendance is one possible basis. | `Pending` |
 | 13 | 2026-11-17 | Attempts are created only by confirmed enrolment; removed `PLANNED` and the no-enrolment cancellation path; clarified late ordinary creation and same-call re-enrolment correction. | `Pending` |
 | 12 | 2026-11-17 | Reconciled evaluation-result terminology: final evaluation values, the `NP`/`unrecorded` distinction, MH as a qualifier, split attempt/result states, the result-outcome projection, approved-for-defence wording, term as a logical grouping, and no thesis reuse after failure. | `Pending` |
 | 11 | 2026-11-13 | TFE overview becomes a management view for vice-deans, degree coordinators with exact degree scopes, and staff; it separates open topics from current theses and removes plain-teacher access. API and coordinator portal updated. Documentation link correction. | `cb77a1a`, `00e38b6` |
@@ -623,8 +624,6 @@ stateDiagram-v2
     CLOSED --> [*]
 ```
 
-<div class="revision">
-
 **Thesis attempt** (one enrolment and defence cycle per term and call):
 
 ```mermaid
@@ -643,8 +642,6 @@ stateDiagram-v2
     CANCELLED --> [*]
     CLOSED --> [*]
 ```
-
-</div>
 
 **Result** (final evaluation value and consolidation):
 
@@ -666,11 +663,11 @@ Rules of thumb:
 - The thesis keeps an immutable source-topic reference and its own degree/base/credit, content, and supervisor snapshots. Request acceptance records the owner's agreement acceptance and leaves the thesis in `DRAFT`; the student's acceptance creates the registrar task and moves it to `PENDING_REGISTRAR_INSCRIPTION` in one transaction. Only a valid registrar event sets `INSCRIBED`.
 - A degree or base-degree disable cancels pending requests and non-inscribed theses and returns their topics to `DRAFT`; inscribed theses and assigned topics are preserved. Re-enabling a degree does not automatically reopen topics, requests, or double degrees.
 - The thesis is the durable academic relationship; the attempt is the operational cycle. A failed or `NP` result closes the thesis record as `CLOSED`, and that record is never reused in a new procedure. A passing consolidated result closes it as `COMPLETED`; a withdrawn thesis is `CLOSED`.
-- <mark class="revision">An additional call is a **new attempt** in the same term, created only when its own enrolment is confirmed, with the same committee where possible.</mark>
-- <mark class="revision">An attempt is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`. Candidate and official eligibility never create one, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; re-enrolment after cancellation in the same call is a privileged correction that returns the same attempt to `ENROLLED`.</mark>
+- An additional call is a **new attempt** in the same term, created only when its own enrolment is confirmed, with the same committee where possible.
+- An attempt is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`. Candidate and official eligibility never create one, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; re-enrolment after cancellation in the same call is a privileged correction that returns the same attempt to `ENROLLED`.
 - The attempt keeps process states only. `PASSED`, `FAILED`, and `NP` are result outcomes projected read-only onto the attempt for display; they are not attempt states.
 - `NP` is a final evaluation value, not a synonym for “not evaluated”. A student who has not yet been evaluated is `UNRECORDED`, not `NP`.
-- The responsible evaluator records `NP` when the academic act cannot be evaluated; non-attendance is the canonical basis, not the only one.
+- <mark class="revision">The responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, may record `NP` when the academic act cannot be evaluated; non-attendance is one possible basis, not the only one.</mark>
 - Honors are not an attempt state; MH qualifies a passing final evaluation value.
 - Incidence review is a gate on result confirmation, not a separate lifecycle.
 
@@ -682,7 +679,7 @@ Rules of thumb:
 | I02 | A topic has at most one accepted request and resulting thesis. Acceptance, topic `ASSIGNED`, request resolution, and thesis creation commit in one `BEGIN IMMEDIATE` transaction. | Topic status gate; one accepted request per topic; transactional service. |
 | I03 | A thesis is inscribed only after the owner acceptance is recorded at request acceptance, the student performs the remaining authenticated acceptance, and a clerk records a valid registrar confirmation event. Confidentiality is approved before the topic opens. | Thesis state machine; agreement actor/version fields; request-acceptance transaction auto-signs the owner; registrar event application; no direct `INSCRIBED` command. |
 | I04 | Thesis degree, base degrees, credits, title, abstract, modality, areas, supervisors, and source topic are snapshotted at creation. Later topic or reference-data edits do not change the thesis. | `Thesis` and `ThesisDegree`/`ThesisSupervisor` rows are immutable provenance; services read the snapshot. |
-| I05 | <mark class="revision">Committee appointment and submission require a confirmed enrolment for the attempt. An attempt exists only after the Registrar's Office confirms enrolment for its call.</mark> | <mark class="revision">Domain service checks the attempt's `ENROLLED` state; the attempt is created by the enrolment confirmation and has no separate enrolment record.</mark> |
+| I05 | Committee appointment and submission require a confirmed enrolment for the attempt. An attempt exists only after the Registrar's Office confirms enrolment for its call. | Domain service checks the attempt's `ENROLLED` state; the attempt is created by the enrolment confirmation and has no separate enrolment record. |
 | I06 | A committee has exactly three members: one president and two vocals. | Domain service inside one transaction; unique `(committee_id, role)` and `(committee_id, teacher_id)`. |
 | I07 | No supervisor of the thesis—advisor, co-advisor, or tutor, including an external advisor—can be a committee member. | Candidate set excludes every `ThesisSupervisor` link; external persons are not committee candidates; snapshots recorded. |
 | I08 | Committee area rules are satisfied exactly: president and first vocal intersect the thesis areas, at least one covers the main area, and the second vocal follows the degree-level rule. | `CommitteePolicy` evaluator with set-based checks and degree-level variations; run output records which rules each member satisfies. |
@@ -706,7 +703,7 @@ Rules of thumb:
 | I26 | A thesis can enrol in a term only if it was inscribed before that term's end-of-inscription-period. Inscription in a later term is allowed. | Eligibility service checks `thesis.inscribed_at` against the term deadline; attempts reference the term. |
 | I27 | An attempt is eligible for defence in a call only if the active submission was approved before that call's end-of-submission-period. | Call deadline check in the approver transition and defence gate; expired attempts cannot be appointed. |
 | I28 | Confidentiality is allowed only for the closed reason set and fixed windows, requires a written justification and vice-dean approval before the topic can open. Phase 1 stores no supporting documents; automatic expiry waits for the public-release phase. An approved request exposes its configured embargo window; the end date is known only once the defence has ended. | `ConfidentialityRequest` state machine; `_open_topic` validation; audit and outbox events. |
-| I29 | `NP` is a final evaluation value. The responsible evaluator may record `NP` when the act cannot be evaluated; non-attendance is the canonical basis, not the only one. `NP` is a fail and no MH can qualify it. | Result value validation; evaluator decision; honors gate. |
+| I29 | <mark class="revision">`NP` is a final evaluation value. The responsible evaluator may record `NP` when the act cannot be evaluated; in exceptional cases, the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision. Non-attendance is one possible basis, not the only one. `NP` is a fail and no MH can qualify it.</mark> | <mark class="revision">Result value validation; evaluator or Academic Administration decision; honors gate.</mark> |
 | I30 | A committee replacement requires a mandatory reason, an entire hard-constraint revalidation, a new committee with an online solver, preserved history, and notification after it becomes solid. | `CommitteeReplacement` use case; same eligibility policy; audit and outbox events. |
 | I31 | Defence appointments never double-book a room, slot, committee member, or any thesis supervisor; appointments fit the call period; no member exceeds the configured consecutive-service limit. | `SchedulingRun` constraint validator; database overlap constraints where possible; manual override audited. |
 | I32 | Retention expunge happens only after a complete year extract is produced, checksummed, and verified; otherwise the year remains. Passed students are expunged with their thesis data, while teacher committee attendance may be retained longer. | Retention service, export manifest, two-step approval, audit; no generic deletion endpoint. |
@@ -714,7 +711,7 @@ Rules of thumb:
 | I34 | At least one active superuser always exists, and no superuser can bypass domain invariants. | Account-management service rejects deactivating the last superuser; all privileged changes are typed and audited. |
 | I35 | Registrar inscription tasks and events are idempotent: one AGREED thesis creates one inscription task, duplicate confirmations have no additional effect, a rejection leaves a visible rejected task/event, and the failed inscription is restarted from the topic rather than corrected in place. | Unique task/event dedupe keys, transactional event application, `PENDING_REGISTRAR_INSCRIPTION` status gate, and no correction endpoint for a removed thesis. |
 | I36 | A failed or `NP` result closes the thesis record and it is never reused in a new procedure. The student must begin a fully new procedure from the start. | Thesis state gate; failed result closes the thesis as `CLOSED`; a new procedure creates a new thesis. |
-| I37 | <mark class="revision">A `ThesisAttempt` is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when absent; re-enrolment after cancellation in the same call is the only reactivation, through a privileged correction.</mark> | <mark class="revision">Enrolment application creates the attempt transactionally; no pre-enrolment state; unique active-attempt index; correction use case.</mark> |
+| I37 | A `ThesisAttempt` is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when absent; re-enrolment after cancellation in the same call is the only reactivation, through a privileged correction. | Enrolment application creates the attempt transactionally; no pre-enrolment state; unique active-attempt index; correction use case. |
 
 Enforcement is intentionally layered:
 
@@ -764,7 +761,7 @@ For one rubric application, the note is the weighted sum of its dimension scores
 final = advisor_weight × advisor_note + committee_weight × committee_note
 ```
 
-with the weights summing to 100%. Numeric scores are two-decimal values; final notes are quantized to two decimals using the snapshotted rounding rule. `NP` is a final evaluation value and is not a dimension score. The responsible evaluator may record `NP` when the act cannot be evaluated; non-attendance is the canonical basis, not the only one. A two-member defence uses the policy's adjustment for the missing member, and the result records the actual weights used. `NP` is always a fail. Results store the scheme version, rubric versions, scores, computed notes, and weights so historical results remain reproducible.
+with the weights summing to 100%. Numeric scores are two-decimal values; final notes are quantized to two decimals using the snapshotted rounding rule. `NP` is a final evaluation value and is not a dimension score. <mark class="revision">The responsible evaluator may record `NP` when the act cannot be evaluated; in exceptional cases, the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision. Non-attendance is one possible basis, not the only one.</mark> A two-member defence uses the policy's adjustment for the missing member, and the result records the actual weights used. `NP` is always a fail. Results store the scheme version, rubric versions, scores, computed notes, and weights so historical results remain reproducible.
 
 ## 8. Core workflows
 
@@ -795,7 +792,7 @@ with the weights summing to 100%. Numeric scores are two-decimal values; final n
 1. An inscribed thesis may be enrolled in the first term after inscription or in a later term. The application computes **candidate eligibility** from its own data: inscribed thesis, active degree, and inscription before that term's end-of-inscription-period. Official eligibility and enrolment remain registrar decisions.
 2. It emits a registrar task to mark eligibility in the registrar application. The clerk performs the action and records an external reference.
 3. The registrar confirms enrolments. A clerk reflects them into the application through the clerk console or a CSV import; each confirmation is a **registrar event** with a dedupe key.
-4. <mark class="revision">Each confirmed enrolment creates a **ThesisAttempt** for the term and the ordinary or additional `DefenceCall`; it starts as `ENROLLED`. Candidate and official eligibility never create an attempt, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; the additional call creates a new row when its own enrolment is confirmed.</mark>
+4. Each confirmed enrolment creates a **ThesisAttempt** for the term and the ordinary or additional `DefenceCall`; it starts as `ENROLLED`. Candidate and official eligibility never create an attempt, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; the additional call creates a new row when its own enrolment is confirmed.
 5. After the enrolment period ends, a **committee run** proposes committees for all confirmed attempts in the term:
    - hard eligibility rules are applied;
    - fairness is optimized across the batch;
@@ -845,14 +842,14 @@ Details:
 2. If a member cannot attend, the act can proceed with two members. If the president is absent, one of the remaining members is recorded as acting president. The act stores the actual composition and adjusted weights; the committee record remains untouched.
 3. Each participating member submits a private evaluation using the **committee rubric** (two-decimal 0.00–10.00 scores per dimension). Members cannot see each other’s drafts before the act is closed; after it is closed, the submitted committee evaluations and the advisor evaluation become visible to that defence's committee.
 4. Optional **incidence minutes** are recorded per member. If any exist, the result becomes `PROVISIONAL` and requires vice-dean review before it is considered solid.
-5. If the act cannot be evaluated, the responsible evaluator records `NP`; non-attendance is the canonical basis, not the only one. `NP` is a final evaluation value, is a fail, and cannot receive MH.
+5. <mark class="revision">If the act cannot be evaluated, the responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, records `NP`; non-attendance is one possible basis, not the only one. `NP` is a final evaluation value, is a fail, and cannot receive MH.</mark>
 6. Otherwise, the grade calculator applies the snapshotted **evaluation scheme**: the advisor note comes from the advisor rubric, the committee note is the mean of the participating members' notes, and the final note is the weighted mean using the scheme's global weights, quantized to two decimals. The pass mark is always 5.00. A two-member act uses the policy's adjustment and records the actual weights.
 7. If the result passes and meets the honors threshold, the committee may file a **honors proposal**.
 8. At the end of the term, the degree coordinator decides honors among proposals, respecting the maximum quota for the degree and term. The decision is audited and notified.
 9. Once consolidated, the result is visible to the student, including the honors proposal and any MH distinction if one is granted. A **grade transfer task** is emitted for the registrar. A passing consolidated result moves the thesis to `COMPLETED`; a failed or `NP` result closes the thesis record as `CLOSED` and it is never reused; the student must begin a fully new procedure from the start.
 10. A finished thesis becomes public by default after consolidation, unless an approved confidentiality window is active. Public release uses the allow-listed public projection and never exposes private notices, evaluations, or confidential files.
 
-The result lifecycle is explicit: `UNRECORDED -> COMPUTED -> CONSOLIDATED` when no incidence exists, or `COMPUTED -> PROVISIONAL -> CONSOLIDATED` after vice-dean review. An `NP` result (canonically, non-attendance) follows the same consolidation gate and is a fail. `UNRECORDED` means no final evaluation value has been recorded and is not `NP`. Only `CONSOLIDATED` results are student-visible or transferable to the registrar.
+The result lifecycle is explicit: `UNRECORDED -> COMPUTED -> CONSOLIDATED` when no incidence exists, or `COMPUTED -> PROVISIONAL -> CONSOLIDATED` after vice-dean review. <mark class="revision">An `NP` result (with non-attendance as one possible basis) follows the same consolidation gate and is a fail.</mark> `UNRECORDED` means no final evaluation value has been recorded and is not `NP`. Only `CONSOLIDATED` results are student-visible or transferable to the registrar.
 
 ### 8.5 Additional call and failure
 
@@ -1412,7 +1409,7 @@ The default operational retention window is moderate—about five academic years
 - A simulated crash during upload leaves no partial active version, and retrying the same checksum is idempotent.
 - A submission version rejects a missing manuscript PDF and accepts at most one optional auxiliary file inside the storage budgets.
 - Two-member defence adjusts weights and records the substitution.
-- The responsible evaluator may record `NP` when the act cannot be evaluated; non-attendance is the canonical basis, not the only one. `NP` is a fail and cannot receive MH.
+- <mark class="revision">The responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, may record `NP` when the act cannot be evaluated; non-attendance is one possible basis, not the only one. `NP` is a fail and cannot receive MH.</mark>
 - `NP` is a final evaluation value, not an unrecorded value. Rubric and component scores are numeric and are never `NP`.
 - A failed or `NP` result closes the thesis record; a later procedure creates a new thesis and cannot reuse the failed record.
 - Numeric rubric scores are two-decimal values in 0.00–10.00, rubric weights sum to 100%, the pass mark is 5.00, the committee note is the mean of members, and the final note uses the snapshotted advisor/committee weights and rounding rule.
@@ -1523,7 +1520,8 @@ Domain events are persisted in the outbox with the state change. They are not a 
 - **Rubric:** a weighted set of two-decimal 0.00–10.00 dimensions used by the advisor or by a committee member.
 - **Final evaluation value:** the value recorded for an academic act: a numeric two-decimal value or `NP`.
 - **Unrecorded:** no final evaluation value has been recorded. It is not `NP` and may remain unrecorded indefinitely.
-- **NP:** a final non-numeric evaluation value recorded when the act cannot be evaluated. Non-attendance is the canonical basis, not the only one. It is always a fail and cannot receive MH.
+- <mark class="revision">**NP:** a final non-numeric evaluation value recorded by the responsible evaluator or, in exceptional cases, by the Academic Administration as a *sua sponte* decision, when the act cannot be evaluated. Non-attendance is one possible basis, not the only one. It is always a fail and cannot receive MH.</mark>
+- <mark class="revision">**Academic Administration:** the wider administrative function; in exceptional cases, it may decide the final evaluation value, including `NP`, as a *sua sponte* decision.</mark>
 - **MH:** **Matrícula d'Honor**, a distinction that qualifies a passing final evaluation value; it is not itself a value.
 - **Result:** the recorded academic result: the final evaluation value plus any MH qualifier, subject to the result lifecycle.
 - **Confidentiality window:** the time-bounded, vice-dean-approved restriction that delays public release of a thesis.

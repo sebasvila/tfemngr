@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-11-18 | Clarified the committee area set definitions and constraints; approved the plan for implementation. | `Pending` |
 | 2 | 2026-11-18 | Filled the plan: plan-level decisions, package contracts, data and API map, sequencing, specs, verification, and approval checklist. | `3f67141` |
 | 1 | 2026-11-18 | New document. Skeleton for the Phase 2 package map; package contracts are not yet written or approved. | `03f1bb8` |
 
@@ -13,14 +14,12 @@
 
 - **Phase:** 2
 - **Type:** Plan
-- **Status:** <mark class="revision">Draft for approval — not approved</mark>
+- **Status:** <mark class="revision">Approved — 2026-11-18</mark>
 - **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`
 - **Phase contract:** [Phase 2 README §3](README.md#3-phase-contract)
 - **Working agreement:** [detail-control.md](detail-control.md)
 - **Register:** [detail-register.md](detail-register.md)
 - **Acceptance:** `acceptance.md` — not started
-
-<div class="revision">
 
 ## 1. Purpose
 
@@ -68,10 +67,15 @@ settled for Phase 2; changing one requires a plan amendment.
 - **Full-time:** every member has `full_time_snapshot = true`.
 - **Degree:** the president and first vocal teach the thesis degree. For a DDST,
   a `TeacherDegree` link to either base degree counts.
-- **Areas:** `P ∩ T ≠ ∅`; `V1 ∩ T ≠ ∅`; the thesis main area `m ∈ P ∪ V1`;
-  second vocal: undergraduate `S ∩ T = ∅`, master `S ∩ T ≠ ∅`. `V1` denotes the
-  first vocal; this resolves the architecture's naming typo. A teacher cannot
-  serve in two committees at overlapping times.
+- <mark class="revision">**Areas.** `T` is the set of knowledge areas of the thesis; `m ∈ T` is
+  its main area; `P`, `V1`, and `S` are the area sets of the candidate
+  president, first vocal, and second vocal. The president and first vocal must
+  each share at least one area with the thesis: `P ∩ T ≠ ∅` and
+  `V1 ∩ T ≠ ∅`. The thesis main area must be covered by the president or first
+  vocal: `m ∈ P ∪ V1`. The second vocal must have no shared area for an
+  undergraduate thesis (`S ∩ T = ∅`) and at least one shared area for a master's
+  thesis (`S ∩ T ≠ ∅`). A teacher cannot serve in two committees at overlapping
+  times.</mark>
 - **Role is not a fairness dimension.** Service and attendance aggregate by
   teacher across roles; no role-specific counters or role-balance objective.
 - **Fairness measure:** current effective committee obligations over the current
@@ -550,5 +554,3 @@ replacement algorithm is package-local.
 - The [detail register](detail-register.md) has been reviewed and is small.
 - The migration chain and the 320-thesis load assumption are accepted.
 - The plan is approved by the owner before implementation starts.
-
-</div>

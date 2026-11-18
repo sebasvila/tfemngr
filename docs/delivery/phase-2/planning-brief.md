@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18 as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `Pending` |
 | 33 | 2026-11-18 | Accepted D12; confirmed the TFE double-call `NO_DEFENCE`/`NP` rule, assigned the `NP` decision to the Academic Administration as a *sua sponte* decision, and aligned the responsible-evaluator exception. | `Pending` |
 | 32 | 2026-11-17 | Attempts are created only when the Registrar's Office confirms enrolment for their call; removed the pre-enrolment `PLANNED` state, made late ordinary enrolment a create when no attempt exists, and kept re-enrolment after cancellation as the only reactivation. | `Pending` |
 | 31 | 2026-11-17 | Editorial cleanup: removed accumulated revision highlights, aligned Phase 2/Phase 3 ownership of automatic additional-call eligibility, reconciled accepted-decision details across the brief, reconciled D12 with the evaluation-results guide, clarified approved-for-defence wording, no thesis reuse, additional-call enrolment, term grouping, and recorded the pending TFE double-call NP decision. | `Pending` |
@@ -44,11 +45,11 @@
 
 - **Phase:** 2
 - **Type:** Planning brief
-- **Status:** Draft for review
+- **Status:** <mark class="revision">Phase-level decisions accepted and frozen; `plan.md` is next.</mark>
 - **Opened:** 2026-11-14
 - **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`
 - **Plan:** Not written yet; this brief precedes `plan.md`
-- **Related:** [Architecture §16](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, §10.1; [application requirements](../../product/source/application.orig.md)
+- **Related:** [Architecture §16](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, §10.1; [application requirements](../../product/source/application.orig.md); <mark class="revision">[detail-control working agreement](detail-control.md), [detail register](detail-register.md)</mark>
 
 ## 1. Outcome
 
@@ -219,7 +220,7 @@ governance items.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | Record the accepted decisions <mark class="revision">D1–D17</mark>, D18a, and D18b; write `plan.md`, and create focused specs for CSV and solver policy | — |
+| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D18; adopt the detail-control working agreement; write `plan.md` as the package map and package contracts. Focused specs are written at package kickoff, not here.</mark> | — |
 | P2.1 Academic state and reference data | Student academic state, teacher availability exclusions and administration, rooms and their simultaneous-defence limits, call-scoped slot patterns, generated slots, slot blackouts, per-call scheduling parameters, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, ordinary eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports; additional-call eligibility is automatic and needs no separate Registrar's Office task type or import | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, ordinary eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, additional-call eligibility field and Phase 3 worker hook, ordinary/additional call handling with call-scoped enrolment windows | P2.1, P2.2 |
@@ -239,7 +240,7 @@ increment.
 
 ## 6. Decision record
 
-These decisions change the domain model or policy. <mark class="revision">All are accepted; D12 was accepted on 2026-11-18.</mark>
+These decisions change the domain model or policy. All are accepted; D12 was accepted on 2026-11-18. <mark class="revision">D1–D18 are frozen as the phase contract. Details marked “plan/spec work” are implementation items, not open decisions; no new `D#` is added unless a phase contract term changes. Remaining cross-package or deferred details are tracked in the [detail register](detail-register.md); package-local details close in the package spec or test.</mark>
 
 **Decision status (2026-11-18):**
 
@@ -256,7 +257,7 @@ These decisions change the domain model or policy. <mark class="revision">All ar
 | D9 Scheduling resources and states | Accepted — slot-pattern model; one slot per appointment; room concurrency; per-call K |
 | D10 Scheduling solver | Accepted — recommended |
 | D11 Defence act boundary | Accepted — recommended |
-| D12 Additional call and failure handling | <mark class="revision">Accepted — attempt creation, term outcome, and Academic Administration `NP` decision confirmed</mark> |
+| D12 Additional call and failure handling | Accepted — attempt creation, term outcome, and Academic Administration `NP` decision confirmed |
 | D13 Phase 1 carry-over triage | Accepted — item 1 dismissed; pending proposals owner-managed |
 | D14 Data retention and history | Accepted — five-year academic/service window; no legal holds; 30/60/90-day notification retention |
 | D15 Student-facing term calendar | Accepted — call-scoped calendar; `/me/term-calendar`; eligible-only email; supersede on correction |
@@ -520,9 +521,9 @@ act.
 
 ### D12. Additional call and failure handling
 
-**Decision (2026-11-18): <mark class="revision">Accepted</mark>.**
+**Decision (2026-11-18): Accepted.**
 
-<mark class="revision">**Academic principles.**</mark>
+**Academic principles.**
 
 1. A student who enrols a thesis in a term must receive one final term outcome, even
    if the final evaluation value remains unrecorded.
@@ -533,9 +534,9 @@ act.
    - (a) does not enrol in the additional call; or
    - (b) does not obtain an additional manuscript approved for defence;
 
-   fails the thesis procedure for the term. <mark class="revision">The term outcome is
+   fails the thesis procedure for the term. The term outcome is
    `NO_DEFENCE`; the final evaluation value is `NP`, recorded by the Academic
-   Administration as a *sua sponte* decision.</mark>
+   Administration as a *sua sponte* decision.
 4. A student whose ordinary manuscript is approved for defence is evaluated in
    the ordinary call; that evaluation is final, a failed ordinary defence ends
    the term procedure, and the additional call is unavailable.
@@ -544,12 +545,12 @@ act.
    return to the ordinary call.
 6. A manuscript approved for defence fixes the final evaluation call. A defence
    held in that call is an evaluation; a failed defence is a final result. If
-   the act cannot be evaluated, <mark class="revision">the responsible evaluator, or the
+   the act cannot be evaluated, the responsible evaluator, or the
    Academic Administration in an exceptional *sua sponte* case, may record `NP`
-   as the final evaluation value.</mark> In both cases there is no other call in
+   as the final evaluation value. In both cases there is no other call in
    the term.
 
-<mark class="revision">**Definitions and rules.**</mark>
+**Definitions and rules.**
 
 - “Approved for defence in a call” means the active manuscript is approved for
   defence before the call's approved-for-defence deadline. The call's deadline
@@ -569,9 +570,9 @@ act.
   ends the term procedure, and does not create another call.
 - If the additional attempt is not created or no additional manuscript is
   approved for defence by the additional approved-for-defence deadline, the
-  thesis procedure fails for the term; <mark class="revision">the term outcome is
+  thesis procedure fails for the term; the term outcome is
   `NO_DEFENCE` and the final evaluation value is `NP`, recorded by the Academic
-  Administration as a *sua sponte* decision.</mark>
+  Administration as a *sua sponte* decision.
 - If a defence is held in the additional call, the result is the final
   evaluation for the term; a failed defence ends the term procedure and does not
   create another call.
@@ -586,7 +587,7 @@ act.
   and audit.
 - D18a and D18b govern the additional enrolment and its call-first workflow.
 
-<mark class="revision">**D12 package.**</mark>
+**D12 package.**
 
 - **Phase boundary.** Phase 2 owns enrolment, attempt creation,
   committee, appointment, cancellation, and attempt expiry hooks. Phase 3 owns
@@ -617,9 +618,9 @@ act.
   `PENDING`, `EVALUATED`, `NO_DEFENCE`, or `ADMINISTRATIVE_EXCEPTION`.
   `NO_DEFENCE` means no defence act occurred; it is not an evaluation value.
   Ordinary attempt expiry alone does not fail the term. No additional enrolment
-  or no additional manuscript approved for defence produces `NO_DEFENCE`; <mark class="revision">the
+  or no additional manuscript approved for defence produces `NO_DEFENCE`; the
   final evaluation value is `NP`, recorded by the Academic Administration as a
-  *sua sponte* decision.</mark> A defence held is an evaluation: a numeric pass
+  *sua sponte* decision. A defence held is an evaluation: a numeric pass
   or fail, or `NP` recorded for non-attendance, is the final value and the term
   outcome is `EVALUATED`.
 - **Thesis after failure.** The failed thesis record is closed and is never
@@ -642,20 +643,20 @@ act.
   reference. It is the term-level academic outcome, separate from the attempt's
   enrolment state. Exact table name and fields remain plan/spec work.
 
-<mark class="revision">**TFE double-call non-evaluation — confirmed.**</mark>
+**TFE double-call non-evaluation — confirmed.**
 
-- <mark class="revision">If an ordinary attempt has no ordinary manuscript approved for defence and no
+- If an ordinary attempt has no ordinary manuscript approved for defence and no
   additional enrolment occurs or no additional manuscript is approved for
   defence, the final evaluation value is `NP` and the term outcome is
-  `NO_DEFENCE`.</mark>
-- <mark class="revision">The Academic Administration records the `NP` as a *sua sponte*
-  decision; the exact role and permission are plan/spec work.</mark>
-- <mark class="revision">This is the exceptional case described in the
+  `NO_DEFENCE`.
+- The Academic Administration records the `NP` as a *sua sponte*
+  decision; the exact role and permission are plan/spec work.
+- This is the exceptional case described in the
   [evaluation-results guide](../../guides/evaluation-results.md), which allows
   the Academic Administration to decide the final evaluation value as a
-  *sua sponte* decision. Keep the plan and the guide aligned.</mark>
+  *sua sponte* decision. Keep the plan and the guide aligned.
 
-**Dependency.** <mark class="revision">D12 is accepted; D17, D18a, and D18b are accepted dependencies.</mark>
+**Dependency.** D12 is accepted; D17, D18a, and D18b are accepted dependencies.
 
 ### D13. Phase 1 carry-over triage
 
@@ -1006,8 +1007,8 @@ owner-managed and are promoted only by the owner.
 | `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, or the application's enrolment reconciliation when no official result exists, not the application's candidate proposal | Source (including `REGISTRAR_ENROLMENT_RECONCILIATION`), status, reason, external reference, decided_at, notified_at, event_id, `reconciliation_event_id`, `superseded_by`, correction or revocation reason, student_visible; official results and reconciliation decisions are stored, candidate eligibility is computed |
 | `StudentTermCalendar` | Student-safe projection of the relevant term and call dates | Academic year/term, calls and their `enrolment_opens_at`, `enrolment_closes_at`, submission deadline and defence period, current applicable call and next action, `inscription_deadline`; read-only; no reference access |
 | `DefenceCall` | Ordinary or additional call inside a term | Kind, `enrolment_opens_at`, `enrolment_closes_at`, submission deadline, defence period, `consecutive_service_limit`, optional `max_simultaneous_defences`, optional `solver_time_limit_seconds`, slot patterns, and room restrictions; both calls per term or on demand is a plan detail |
-| `ThesisAttempt` | One enrolment and defence cycle, created only when the Registrar's Office confirms enrolment for the call | Thesis, student, term, call (kind is derived from the call; <mark class="revision">no separate `kind` field</mark>), status (initial `ENROLLED`), academic record reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source (`ORDINARY`/`LATE_ORDINARY`/`ADDITIONAL`), late reason, late confirmation reference, `additional_call_eligible_at` (set by Phase 3 at the ordinary deadline), cancellation reason, unique active attempt rule; no `PLANNED` or pre-enrolment state |
-| <mark class="revision">`ThesisTermOutcome`</mark> | Term-level academic outcome, one per thesis and term | Thesis, term, status (`PENDING`/`EVALUATED`/`NO_DEFENCE`/`ADMINISTRATIVE_EXCEPTION`), reason, source event or attempt, decided_at, actor, notification/audit reference; separate from attempt state; `NO_DEFENCE` is not an evaluation value; `NP` in the confirmed double-call non-evaluation case is recorded by the Academic Administration as a *sua sponte* decision |
+| `ThesisAttempt` | One enrolment and defence cycle, created only when the Registrar's Office confirms enrolment for the call | Thesis, student, term, call (kind is derived from the call; no separate `kind` field), status (initial `ENROLLED`), academic record reference, enrolment confirmation timestamp, linked `RegistrarEvent`, enrolment source (`ORDINARY`/`LATE_ORDINARY`/`ADDITIONAL`), late reason, late confirmation reference, `additional_call_eligible_at` (set by Phase 3 at the ordinary deadline), cancellation reason, unique active attempt rule; no `PLANNED` or pre-enrolment state |
+| `ThesisTermOutcome` | Term-level academic outcome, one per thesis and term | Thesis, term, status (`PENDING`/`EVALUATED`/`NO_DEFENCE`/`ADMINISTRATIVE_EXCEPTION`), reason, source event or attempt, decided_at, actor, notification/audit reference; separate from attempt state; `NO_DEFENCE` is not an evaluation value; `NP` in the confirmed double-call non-evaluation case is recorded by the Academic Administration as a *sua sponte* decision |
 | `TeacherAvailabilityExclusion` | Term/call availability exclusion for an eligible teacher | Teacher, term, optional call, reason category, private note, status, actor, version; no free-text date ranges in Phase 2 |
 | `CommitteeRun` | Batch appointment process | Call; term for grouping, scope (`CALL`/`SINGLE_ATTEMPT`), trigger (`MAIN`/`LATE_ENROLMENT`), `policy_version` constant and evaluated parameters, status, diagnostics, run actor |
 | `Committee` | Three-teacher committee for an attempt | Run, attempt, status, superseded-by link, `reused_from_committee_id`, `policy_version` and rule snapshots |
@@ -1461,10 +1462,10 @@ must commit atomically or record per-item outcomes explicitly.
   call-scoped window, and has no late path.
 - Committee and scheduling runs are scoped to a call; the term is derived from
   the call.
-- <mark class="revision">A term outcome is recorded once per thesis and term; `NO_DEFENCE` means no
+- A term outcome is recorded once per thesis and term; `NO_DEFENCE` means no
   defence act occurred and is not an evaluation value. The confirmed TFE
   double-call `NP` is recorded by the Academic Administration as a *sua sponte*
-  decision.</mark>
+  decision.
 - Candidate eligibility is not official eligibility; official eligibility is not enrolment.
 - Only an eligible official result updates the student flowchart and events list
   and queues exactly one localized standard eligibility email; duplicate results
@@ -1584,10 +1585,10 @@ Test focus:
   from the ordinary attempt status; no separate Registrar's Office
   eligibility task or import; additional-call enrolment still requires a
   Registrar's Office confirmation;
-- <mark class="revision">term outcome: one `ThesisTermOutcome` per thesis and term; `NO_DEFENCE` is
+- term outcome: one `ThesisTermOutcome` per thesis and term; `NO_DEFENCE` is
   not an evaluation value; the Academic Administration records the confirmed
   TFE double-call `NP` as a *sua sponte* decision; the Phase 3/4 hand-off is
-  explicit;</mark>
+  explicit;
 - an eligibility reconciliation for a late enrolment creates no milestone and no
   standard eligibility email;
 - the call-first additional-call workflow is accepted in D18b and must be tested
@@ -1667,10 +1668,10 @@ Phase 2 is complete when:
   submission deadline; no separate Registrar's Office eligibility result
   or import is required; additional-call enrolment still requires Registrar's
   Office confirmation;
-- <mark class="revision">the accepted D12 attempt lifecycle and term-outcome model are recorded; the
+- the accepted D12 attempt lifecycle and term-outcome model are recorded; the
   `ThesisTermOutcome` data model and Phase 3/4 hand-off for automatic
   additional-call eligibility, attempt expiry, `NO_DEFENCE`, and the Academic
-  Administration `NP` decision are recorded and tested where Phase 2 owns them;</mark>
+  Administration `NP` decision are recorded and tested where Phase 2 owns them;
 - every enrolled attempt can receive a valid committee or an explicit
   diagnostics task;
 - committee issues and replacements preserve history and revalidate all rules,
@@ -1705,19 +1706,21 @@ Phase 2 is complete when:
 - architecture, authorization, API, database, and operational documentation
   reflect the implemented behaviour.
 
-## 14. Proposed planning sequence
+## 14. <mark class="revision">Planning sequence</mark>
 
-1. <mark class="revision">Record the accepted decisions D1–D17, D18a, and D18b.</mark>
-2. Write `plan.md` with the selected policies and work packages.
-3. Write focused specs for:
-   - the CSV/task contract and template versions;
-   - the committee rules and rule trace;
-   - the service measure, teacher service projection, and Phase 4/5
-     transition;
-   - the scheduling model and CP-SAT constraints.
-4. Approve the plan and add its work packages to the delivery index.
-5. Start P2.1 and P2.2 in parallel.
+<div class="revision">
+
+1. Record the accepted decisions D1–D18. **Done.**
+2. Write `plan.md` as the package map: P2.0–P2.8 with one-page contracts,
+   interfaces, dependencies, and acceptance tests.
+3. Approve the plan and freeze plan scope.
+4. Start P2.1 and P2.2 in parallel.
+5. Write each focused spec at package kickoff: CSV for P2.2, committee rules and
+   the service projection for P2.4, and scheduling/CP-SAT for P2.6. Do not write
+   them all upfront.
 6. Add the Phase 2 acceptance record only after implementation evidence exists.
+
+</div>
 
 ## 15. Source traceability
 
@@ -1740,7 +1743,7 @@ Phase 2 design and must be carried into later plans and acceptance records.
 | Phase | Obligation |
 |---|---|
 | 2 | Record current committee service obligations, replacement and issue history, and the service measure and policy version in committee runs. Do not store attendance or a mutable service counter. |
-| <mark class="revision">3</mark> | <mark class="revision">Implement submission/approval, `APPROVED_FOR_DEFENCE`, the approved-for-defence deadline, deadline expiry, and the worker that sets `ThesisAttempt.additional_call_eligible_at`; test the Phase 2 hand-off.</mark> |
-| 4 | Implement `DefenceAct`; record attendance, absence, and acting president; <mark class="revision">record final evaluation values (numeric or `NP`) and result consolidation, including the Academic Administration `NP` decision in the confirmed double-call non-evaluation case;</mark> confirm completed service obligations; rebuild `TeacherServiceProjection` for historical terms; switch fairness to completed service obligations plus outstanding current committee obligations; report attendance separately; bump the committee policy version; test the transition. |
+| 3 | Implement submission/approval, `APPROVED_FOR_DEFENCE`, the approved-for-defence deadline, deadline expiry, and the worker that sets `ThesisAttempt.additional_call_eligible_at`; test the Phase 2 hand-off. |
+| 4 | Implement `DefenceAct`; record attendance, absence, and acting president; record final evaluation values (numeric or `NP`) and result consolidation, including the Academic Administration `NP` decision in the confirmed double-call non-evaluation case; confirm completed service obligations; rebuild `TeacherServiceProjection` for historical terms; switch fairness to completed service obligations plus outstanding current committee obligations; report attendance separately; bump the committee policy version; test the transition. |
 | 5 | Build role-neutral teacher-facing service statistics from the same projection; expose confirmed attendance, non-attendance, incompatibilities, and replacements separately; implement the retention purge/export and apply the policy; do not duplicate the counter. |
 | All later phases | Preserve committee, replacement, issue, and appointment history. Never infer attendance from an appointment. Keep the service measure and policy version snapshotted in every committee run. |

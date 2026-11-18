@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 3 | 2026-11-18 | Closed the plan-approval review: resolved plan items, routed package-local items, and deferred the Phase 4 item. | `Pending` |
+| 3 | 2026-11-18 | Closed the plan-approval review: resolved plan items, routed package-local items, and deferred the Phase 4 item. | `b8ffa6d` |
 | 2 | 2026-11-18 | Linked plan-level items to the draft plan and added a resolution column. | `3f67141` |
 | 1 | 2026-11-18 | New document. Seed register for cross-package and deferred Phase 2 details. | `03f1bb8` |
 

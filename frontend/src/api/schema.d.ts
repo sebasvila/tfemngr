@@ -865,6 +865,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/defence-calls/{call_id}/blackouts/{blackout_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release a room blackout
+         * @description Release one room blackout so the room becomes available again.
+         */
+        post: operations["release_room_blackout_api_v1_defence_calls__call_id__blackouts__blackout_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/defence-calls/{call_id}/slot-patterns": {
         parameters: {
             query?: never;
@@ -898,7 +918,7 @@ export interface paths {
         };
         /**
          * List generated slots for a call
-         * @description Return the generated slots for one call, ordered by date and time.
+         * @description Return generated slots for one call, optionally filtered to one date.
          */
         get: operations["list_slots_api_v1_defence_calls__call_id__slots_get"];
         put?: never;
@@ -29249,6 +29269,451 @@ export interface operations {
             };
         };
     };
+    release_room_blackout_api_v1_defence_calls__call_id__blackouts__blackout_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                call_id: string;
+                blackout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RFC 9457 problem details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
     list_slot_patterns_api_v1_defence_calls__call_id__slot_patterns_get: {
         parameters: {
             query?: {
@@ -30151,6 +30616,7 @@ export interface operations {
     list_slots_api_v1_defence_calls__call_id__slots_get: {
         parameters: {
             query?: {
+                slot_date?: string | null;
                 limit?: number;
                 offset?: number;
             };

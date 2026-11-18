@@ -6,6 +6,10 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 10 | 2026-11-18 | Implemented the slots-form improvements and completed the blackout-release frontend; `make check` and `make visual` are green. | — |
+| 9 | 2026-11-18 | Accepted the blackout-release plan amendment and implemented its backend endpoint; the frontend release action remains gated on visual approval. | — |
+| 8 | 2026-11-18 | Filed bugs-002 for the people-policy tabs, availability table and drawer, and overlap validation. | — |
+| 7 | 2026-11-18 | Filed the P2.1 slots-form improvement report and the blackout-release plan amendment; recorded that P2.1 is not yet accepted and implementation is gated on visual approval. | — |
 | 6 | 2026-11-18 | Kicked off P2.1 and marked it in progress. | `3276574` |
 | 5 | 2026-11-18 | Closed P2.0 after the plan-approval detail-register review. | `b8ffa6d` |
 | 4 | 2026-11-18 | Approved the Phase 2 plan and updated the phase status and next step. | `f8beddb` |
@@ -15,7 +19,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.1 in progress; P2.2 not started.</mark><br />
+**Status:** P2.1 in progress; not accepted; P2.2 not started.<br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -38,6 +42,16 @@ The Phase 2 phase-level decisions D1–D18, D18a, and D18b are accepted and froz
 | `handoff.md` | Phase 2 handoff to Phase 3 | Not started |
 
 The Phase 2 plan must be approved before implementation starts. The brief is not an implementation contract; the plan is.
+
+### 2.1 Delivery records
+
+| Record | Type | Status | Scope |
+|---|---|---|---|
+| [bugs-001.md](bugs-001.md) | Bug report | <mark class="revision">Implemented</mark> | Slots admin form improvements |
+| [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | <mark class="revision">Implemented</mark> | Single room-blackout release action |
+| [bugs-002.md](bugs-002.md) | Bug report | Open | People policy tabs, availability table and drawer, and overlap validation |
+
+<mark class="revision">The slots-form improvements and the blackout-release frontend are implemented and verified. `bugs-002` remains open. P2.1 is still not accepted.</mark>
 
 ## 3. Phase contract
 
@@ -75,7 +89,7 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.1 is in progress; start P2.2 in parallel.</mark>
+1. P2.1 is in progress; start P2.2 in parallel.
 2. Keep focused specs just-in-time: the CSV spec at P2.2 kickoff, the committee and service spec at P2.4 kickoff, and the scheduling and CP-SAT spec at P2.6 kickoff.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

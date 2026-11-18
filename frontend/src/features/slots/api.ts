@@ -1,5 +1,5 @@
 import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
+import { unwrap, unwrapVoid } from "../../api/request";
 import type { components } from "../../api/schema";
 
 type DefenceCallList = components["schemas"]["DefenceCallList"];
@@ -50,10 +50,16 @@ export async function upsertSlotPattern(
   );
 }
 
-export async function listSlots(callId: string): Promise<DefenceSlotList> {
+export async function listSlots(
+  callId: string,
+  slotDate?: string,
+): Promise<DefenceSlotList> {
   return unwrap(
     await api.GET("/api/v1/defence-calls/{call_id}/slots", {
-      params: { path: { call_id: callId }, query: { limit: 100, offset: 0 } },
+      params: {
+        path: { call_id: callId },
+        query: { limit: 100, offset: 0, slot_date: slotDate },
+      },
     }),
   );
 }
@@ -75,5 +81,19 @@ export async function createBlackouts(
       params: { path: { call_id: callId } },
       body,
     }),
+  );
+}
+
+export async function releaseBlackout(
+  callId: string,
+  blackoutId: string,
+): Promise<void> {
+  return unwrapVoid(
+    await api.POST(
+      "/api/v1/defence-calls/{call_id}/blackouts/{blackout_id}/release",
+      {
+        params: { path: { call_id: callId, blackout_id: blackoutId } },
+      },
+    ),
   );
 }

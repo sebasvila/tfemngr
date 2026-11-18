@@ -1,0 +1,258 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { appRoutes } from "../test/api";
+import { makeSession, makeUserForRole } from "../test/fixtures";
+import { installFetchMock, jsonResponse, route } from "../test/http";
+import { renderRoute } from "../test/renderRoute";
+
+const session = makeSession(
+  makeUserForRole("CLERK_ADMIN", {
+    mfa_enabled: true,
+    mfa_required: true,
+  }),
+);
+
+const call = {
+  id: "call-1",
+  term_id: "term-1",
+  code: "T1-ORD",
+  name: "Ordinary call",
+  kind: "ORDINARY",
+  submission_deadline: "2026-11-15T23:59:00Z",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-03",
+  status: "ACTIVE",
+  consecutive_service_limit: null,
+  max_simultaneous_defences: null,
+  solver_time_limit_seconds: null,
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
+const room = {
+  id: "room-1",
+  code: "AULA-1",
+  name: "Aula 1",
+  concurrent_defences: 1,
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
+const pattern = {
+  id: "pattern-1",
+  call_id: "call-1",
+  start_time: "09:00:00",
+  end_time: "11:00:00",
+  slot_size_minutes: 60,
+  excluded_dates: ["2026-12-02"],
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
+const slots = [
+  {
+    id: "slot-1",
+    call_id: "call-1",
+    pattern_id: "pattern-1",
+    slot_date: "2026-12-01",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    created_at: "2026-11-01T09:00:00Z",
+  },
+  {
+    id: "slot-2",
+    call_id: "call-1",
+    pattern_id: "pattern-1",
+    slot_date: "2026-12-01",
+    start_time: "10:00:00",
+    end_time: "11:00:00",
+    created_at: "2026-11-01T09:00:00Z",
+  },
+  {
+    id: "slot-3",
+    call_id: "call-1",
+    pattern_id: "pattern-1",
+    slot_date: "2026-12-03",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    created_at: "2026-11-01T09:00:00Z",
+  },
+  {
+    id: "slot-4",
+    call_id: "call-1",
+    pattern_id: "pattern-1",
+    slot_date: "2026-12-03",
+    start_time: "10:00:00",
+    end_time: "11:00:00",
+    created_at: "2026-11-01T09:00:00Z",
+  },
+];
+
+const blackout = {
+  id: "blackout-1",
+  call_id: "call-1",
+  room_id: "room-1",
+  slot_id: "slot-1",
+  slot_date: "2026-12-01",
+  start_time: "09:00:00",
+  end_time: "10:00:00",
+  reason: "Maintenance",
+  created_at: "2026-11-01T09:00:00Z",
+};
+
+function list(items: unknown[], limit = 100) {
+  return {
+    items,
+    total: items.length,
+    limit,
+    offset: 0,
+  };
+}
+
+describe("slots administration", () => {
+  let released = false;
+  let createdBody: unknown = null;
+  let patternBody: unknown = null;
+
+  beforeEach(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+    released = false;
+    createdBody = null;
+    patternBody = null;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+  function installRoutes() {
+    installFetchMock(
+      appRoutes(session, [
+        route("GET", "/api/v1/defence-calls", () => jsonResponse(list([call]))),
+        route("GET", "/api/v1/rooms", () => jsonResponse(list([room]))),
+        route("GET", "/api/v1/defence-calls/call-1/slot-patterns", () =>
+          jsonResponse(list([pattern], 1)),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/slots", (request) => {
+          const slotDate = new URL(request.url).searchParams.get("slot_date");
+          const items = slotDate
+            ? slots.filter((slot) => slot.slot_date === slotDate)
+            : slots;
+          return jsonResponse(list(items));
+        }),
+        route("GET", "/api/v1/defence-calls/call-1/blackouts", () =>
+          jsonResponse(list(released ? [] : [blackout])),
+        ),
+        route(
+          "POST",
+          "/api/v1/defence-calls/call-1/blackouts",
+          async (request) => {
+            createdBody = await request.clone().json();
+            return jsonResponse(list([blackout], 1), 201);
+          },
+        ),
+        route(
+          "POST",
+          /^\/api\/v1\/defence-calls\/call-1\/blackouts\/blackout-1\/release$/,
+          () => {
+            released = true;
+            return new Response(null, { status: 204 });
+          },
+        ),
+        route(
+          "POST",
+          "/api/v1/defence-calls/call-1/slot-patterns",
+          async (request) => {
+            patternBody = await request.clone().json();
+            return jsonResponse(pattern);
+          },
+        ),
+      ]),
+    );
+  }
+
+  it("blocks and releases a room in the selected date and slot", async () => {
+    installRoutes();
+    renderRoute("/admin/slots");
+
+    expect(await screen.findByLabelText("Defence call")).toBeInTheDocument();
+    expect(
+      await screen.findByText("1 of 3 defence dates excluded."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: /Wed, 2 Dec 2026/ }),
+    ).toBeChecked();
+
+    const blockedSlot = await screen.findByRole("checkbox", {
+      name: /09:00–10:00/,
+    });
+    expect(blockedSlot).toBeDisabled();
+
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /10:00–11:00/ }),
+    );
+    fireEvent.change(screen.getByLabelText("Reason"), {
+      target: { value: "Maintenance" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Block selected slots" }),
+    );
+
+    await waitFor(() =>
+      expect(createdBody).toEqual({
+        room_id: "room-1",
+        slot_ids: ["slot-2"],
+        reason: "Maintenance",
+      }),
+    );
+    expect(await screen.findByText("Room blackout saved.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Release blackout" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByText(/AULA-1 — Aula 1/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Release blackout" }),
+    );
+
+    await waitFor(() => expect(released).toBe(true));
+    expect(await screen.findByText("Room blackout released.")).toBeInTheDocument();
+  });
+
+  it("asks before replacing an existing pattern", async () => {
+    installRoutes();
+    renderRoute("/admin/slots");
+
+    await screen.findByText("1 of 3 defence dates excluded.");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByText(/4 generated slots and remove the current room blackouts \(1\)/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace pattern" }),
+    );
+
+    await waitFor(() =>
+      expect(patternBody).toEqual({
+        start_time: "09:00:00",
+        end_time: "11:00:00",
+        slot_size_minutes: 60,
+        excluded_dates: ["2026-12-02"],
+      }),
+    );
+    expect(
+      await screen.findByText("Slot pattern saved and slots regenerated."),
+    ).toBeInTheDocument();
+  });
+});

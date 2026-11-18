@@ -251,6 +251,80 @@ const registrarTask = {
   version: 1,
 };
 
+const slotsCall = {
+  id: "call-slots",
+  term_id: "term-1",
+  code: "T1-ORD",
+  name: "Ordinary call",
+  kind: "ORDINARY",
+  submission_deadline: "2026-11-15T23:59:00Z",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-03",
+  status: "ACTIVE",
+  consecutive_service_limit: null,
+  max_simultaneous_defences: null,
+  solver_time_limit_seconds: null,
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
+const slotsRoom = {
+  id: "room-slots",
+  code: "AULA-1",
+  name: "Aula 1",
+  concurrent_defences: 1,
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
+const slotsPattern = {
+  id: "pattern-slots",
+  call_id: "call-slots",
+  start_time: "09:00:00",
+  end_time: "11:00:00",
+  slot_size_minutes: 60,
+  excluded_dates: ["2026-12-02"],
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
+const slots = [
+  {
+    id: "slot-1",
+    call_id: "call-slots",
+    pattern_id: "pattern-slots",
+    slot_date: "2026-12-01",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    created_at: "2026-11-01T09:00:00Z",
+  },
+  {
+    id: "slot-2",
+    call_id: "call-slots",
+    pattern_id: "pattern-slots",
+    slot_date: "2026-12-01",
+    start_time: "10:00:00",
+    end_time: "11:00:00",
+    created_at: "2026-11-01T09:00:00Z",
+  },
+];
+
+const slotsBlackout = {
+  id: "blackout-1",
+  call_id: "call-slots",
+  room_id: "room-slots",
+  slot_id: "slot-1",
+  slot_date: "2026-12-01",
+  start_time: "09:00:00",
+  end_time: "10:00:00",
+  reason: "Maintenance",
+  created_at: "2026-11-01T09:00:00Z",
+};
+
 async function installApi(
   page: Page,
   session: ReturnType<typeof sessionFor> | null,
@@ -351,6 +425,27 @@ test("home", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await capture(page, testInfo, "home");
+});
+
+test("slots administration form", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/defence-calls": list([slotsCall]),
+    "/api/v1/rooms": list([slotsRoom]),
+    "/api/v1/defence-calls/call-slots/slot-patterns": list([slotsPattern]),
+    "/api/v1/defence-calls/call-slots/slots": list(slots),
+    "/api/v1/defence-calls/call-slots/blackouts": list([slotsBlackout]),
+  });
+  await page.goto("/admin/slots");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Defence slots" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("1 of 3 defence dates excluded."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Release blackout" }),
+  ).toBeVisible();
+  await capture(page, testInfo, "slots-administration");
 });
 
 test("overview dense tables and mobile column reduction", async ({

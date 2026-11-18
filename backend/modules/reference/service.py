@@ -351,6 +351,18 @@ def _blackout_read(value: RoomBlackout, slot: DefenceSlot) -> RoomBlackoutRead:
     )
 
 
+def _blackout_snapshot(value: RoomBlackout, slot: DefenceSlot) -> dict[str, Any]:
+    return {
+        "room_id": value.room_id,
+        "call_id": value.call_id,
+        "slot_id": value.slot_id,
+        "slot_date": slot.slot_date.isoformat(),
+        "start_time": slot.start_time.isoformat(),
+        "end_time": slot.end_time.isoformat(),
+        "reason": value.reason,
+    }
+
+
 def _year_snapshot(value: AcademicYear) -> dict[str, Any]:
     return {
         "code": value.code,
@@ -1540,6 +1552,16 @@ class ReferenceDataService:
                 raise _not_found("The defence call does not exist.")
             if call.status != RecordStatus.ACTIVE.value:
                 raise _validation("call_id", "The defence call is not active.")
+            outside_period = [
+                item
+                for item in excluded
+                if item < call.defence_starts_on or item > call.defence_ends_on
+            ]
+            if outside_period:
+                raise _validation(
+                    "excluded_dates",
+                    "Excluded dates must be inside the defence period.",
+                )
 
             slots_to_create: list[tuple[date, time, time]] = []
             day = call.defence_starts_on
@@ -1619,6 +1641,7 @@ class ReferenceDataService:
         actor: Actor,
         *,
         call_id: str,
+        slot_date: date | None,
         limit: int,
         offset: int,
     ) -> DefenceSlotList:
@@ -1630,6 +1653,7 @@ class ReferenceDataService:
             rows, total = repository.list_slots(
                 db_session,
                 call_id=call_id,
+                slot_date=slot_date,
                 limit=limit,
                 offset=offset,
             )
@@ -1737,4 +1761,37 @@ class ReferenceDataService:
                 total=len(created),
                 limit=len(created),
                 offset=0,
+            )
+
+    def release_room_blackout(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        blackout_id: str,
+        context: RequestContext,
+    ) -> None:
+        self._require(actor, Permission.BLACKOUT_WRITE)
+        with self.database.write_session() as db_session:
+            call = repository.get_defence_call(db_session, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            row = repository.get_room_blackout(db_session, blackout_id)
+            if row is None or row.call_id != call_id:
+                raise _not_found("The room blackout does not exist.")
+            slot = repository.get_slot(db_session, row.slot_id)
+            if slot is None:
+                raise _not_found("The room blackout does not exist.")
+            before = _blackout_snapshot(row, slot)
+            db_session.delete(row)
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="reference.room_blackout.released",
+                entity_type="room_blackout",
+                entity_id=blackout_id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
             )

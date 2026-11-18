@@ -5,6 +5,7 @@ export {
   formatSchoolDate,
   formatSchoolDateTime,
   formatSchoolTime,
+  formatSchoolWeekdayDate,
   intlLocale,
   SCHOOL_TIMEZONE,
 } from "./format";

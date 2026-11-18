@@ -18,6 +18,16 @@ export function formatSchoolDate(value: string, locale: Locale): string {
   }).format(new Date(`${value}T12:00:00Z`));
 }
 
+export function formatSchoolWeekdayDate(value: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: SCHOOL_TIMEZONE,
+  }).format(new Date(`${value}T12:00:00Z`));
+}
+
 export function formatSchoolDateTime(value: string, locale: Locale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
     dateStyle: "medium",

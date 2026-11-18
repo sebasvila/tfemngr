@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -609,14 +610,16 @@ def list_slots(
     call_id: str,
     actor: Annotated[Actor, Depends(require_permission(Permission.REFERENCE_READ))],
     service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    slot_date: Annotated[date | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> DefenceSlotList:
-    """Return the generated slots for one call, ordered by date and time."""
+    """Return generated slots for one call, optionally filtered to one date."""
 
     return service.list_slots(
         actor,
         call_id=call_id,
+        slot_date=slot_date,
         limit=limit,
         offset=offset,
     )
@@ -665,5 +668,27 @@ def create_room_blackouts(
         actor,
         call_id=call_id,
         payload=payload,
+        context=context,
+    )
+
+
+@router.post(
+    "/defence-calls/{call_id}/blackouts/{blackout_id}/release",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Release a room blackout",
+)
+def release_room_blackout(
+    call_id: str,
+    blackout_id: str,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.BLACKOUT_WRITE))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> None:
+    """Release one room blackout so the room becomes available again."""
+
+    service.release_room_blackout(
+        actor,
+        call_id=call_id,
+        blackout_id=blackout_id,
         context=context,
     )

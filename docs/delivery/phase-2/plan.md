@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-11-18 | Accepted plan-amend-001 and added the room-blackout release action to the P2.1 contract and acceptance tests. | — |
 | 5 | 2026-11-18 | Kicked off P2.1, froze its package contract, and recorded the initial package slices. | `3276574` |
 | 4 | 2026-11-18 | Closed P2.0 after the plan-approval detail-register review. | `b8ffa6d` |
 | 3 | 2026-11-18 | Clarified the committee area set definitions and constraints; approved the plan for implementation. | `f8beddb` |
@@ -242,7 +243,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | Package | Contract focus | Depends on | Spec kickoff | Plan status |
 |---|---|---|---|---|
 | P2.0 Policy record | Plan, package contracts, working agreement | — | — | Complete — 2026-11-18 |
-| P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | <mark class="revision">In progress — contract frozen 2026-11-18</mark> |
+| P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | In progress — contract frozen 2026-11-18 |
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Contract drafted |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Contract drafted |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
@@ -284,23 +285,25 @@ not here.
   scheduling parameters are administrable and available to later packages.
 - **Interfaces:** `StudentAcademicState`; `TeacherAvailabilityExclusion`;
   `Room.concurrent_defences`; `DefenceSlotPattern`; `DefenceSlot`;
-  `RoomBlackout`; per-call `consecutive_service_limit`,
+  `RoomBlackout`; <mark class="revision">room-blackout release action;</mark>
+  per-call `consecutive_service_limit`,
   `max_simultaneous_defences`, and `solver_time_limit_seconds`; admin APIs and
   screens.
 - **Acceptance tests:** academic-state transitions and gates; availability scope,
   privacy, and cancellation; room concurrency limits; slot generation and
-  one-defence-per-slot; blackout selection; per-call parameters; authorization;
-  audit; migration; frontend checks.
+  one-defence-per-slot; blackout selection;
+  <mark class="revision">blackout release and audit;</mark> per-call parameters;
+  authorization; audit; migration; frontend checks.
 - **Out of scope:** committee and scheduling algorithms; eligibility runs;
   student or clerk workflow screens beyond administration.
 - **Detail budget:** UI layout, copy, and exact field names close in the package.
 - **Spec:** none; package contract and tests.
-- <mark class="revision">**Kickoff:** 2026-11-18; owner: Project owner; contract frozen. No
+- **Kickoff:** 2026-11-18; owner: Project owner; contract frozen. No
   separate spec. Initial slices: (1) student academic state and teacher
   availability exclusions; (2) rooms and per-call scheduling parameters;
   (3) slot patterns, generated slots, and slot blackouts. Each slice ships its
   API/UI, authorization, audit, migration, and tests. P2.1 runs in parallel with
-  P2.2.</mark>
+  P2.2.
 
 ### P2.2 — Registrar bus and CSV
 

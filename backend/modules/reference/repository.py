@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from sqlalchemy import func, or_, select
@@ -389,10 +390,13 @@ def list_slots(
     session: Session,
     *,
     call_id: str,
+    slot_date: date | None,
     limit: int,
     offset: int,
 ) -> tuple[list[DefenceSlot], int]:
-    conditions = [DefenceSlot.call_id == call_id]
+    conditions: list[Any] = [DefenceSlot.call_id == call_id]
+    if slot_date is not None:
+        conditions.append(DefenceSlot.slot_date == slot_date)
     return _page(
         session,
         DefenceSlot,
@@ -405,6 +409,10 @@ def list_slots(
 
 def get_slot(session: Session, slot_id: str) -> DefenceSlot | None:
     return session.get(DefenceSlot, slot_id)
+
+
+def get_room_blackout(session: Session, blackout_id: str) -> RoomBlackout | None:
+    return session.get(RoomBlackout, blackout_id)
 
 
 def list_room_blackouts(

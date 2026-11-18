@@ -7,7 +7,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from backend.modules.audit.models import AuditEvent
 from backend.modules.identity.roles import Role
 from backend.platform.db import Database
 from tests.support import complete_mfa, create_account
@@ -221,6 +223,14 @@ def test_slot_pattern_generation_and_room_blackouts(
         "2026-12-03",
     ]
 
+    filtered = clerk_client.get(
+        f"/api/v1/defence-calls/{call['id']}/slots",
+        params={"slot_date": "2026-12-03"},
+    )
+    assert filtered.status_code == 200, filtered.text
+    assert filtered.json()["total"] == 2
+    assert {item["slot_date"] for item in filtered.json()["items"]} == {"2026-12-03"}
+
     listed_by_plain = plain_clerk_client.get(f"/api/v1/defence-calls/{call['id']}/slots")
     assert listed_by_plain.status_code == 200, listed_by_plain.text
 
@@ -345,6 +355,16 @@ def test_slot_pattern_validation_and_cross_call_blackouts(
     )
     assert fully_excluded.status_code == 422
 
+    outside_period = save_pattern(
+        {
+            "start_time": "09:00:00",
+            "end_time": "11:00:00",
+            "slot_size_minutes": 60,
+            "excluded_dates": ["2026-11-30"],
+        }
+    )
+    assert outside_period.status_code == 422
+
     other_pattern = clerk_client.post(
         f"/api/v1/defence-calls/{other_call['id']}/slot-patterns",
         json={
@@ -370,3 +390,108 @@ def test_slot_pattern_validation_and_cross_call_blackouts(
         headers=csrf(clerk_client),
     )
     assert cross_call.status_code == 422
+
+
+def test_room_blackout_release_authorization_and_audit(
+    clerk_client: TestClient,
+    plain_clerk_client: TestClient,
+    database: Database,
+) -> None:
+    year = create_year(clerk_client)
+    term = create_term(clerk_client, year_id=str(year["id"]))
+    call = clerk_client.post(
+        "/api/v1/defence-calls",
+        json={
+            "term_id": term["id"],
+            "code": "T1-RELEASE",
+            "name": "Release call",
+            "kind": "ORDINARY",
+            "submission_deadline": "2026-11-15T23:59:00+00:00",
+            "defence_starts_on": "2026-12-01",
+            "defence_ends_on": "2026-12-02",
+        },
+        headers=csrf(clerk_client),
+    ).json()
+    other_call = clerk_client.post(
+        "/api/v1/defence-calls",
+        json={
+            "term_id": term["id"],
+            "code": "T1-RELEASE-2",
+            "name": "Other release call",
+            "kind": "ADDITIONAL",
+            "submission_deadline": "2026-11-15T23:59:00+00:00",
+            "defence_starts_on": "2026-12-01",
+            "defence_ends_on": "2026-12-02",
+        },
+        headers=csrf(clerk_client),
+    ).json()
+    room = clerk_client.post(
+        "/api/v1/rooms",
+        json={"code": "AULA-RELEASE", "name": "Release room"},
+        headers=csrf(clerk_client),
+    ).json()
+    pattern = clerk_client.post(
+        f"/api/v1/defence-calls/{call['id']}/slot-patterns",
+        json={
+            "start_time": "09:00:00",
+            "end_time": "11:00:00",
+            "slot_size_minutes": 60,
+        },
+        headers=csrf(clerk_client),
+    )
+    assert pattern.status_code == 200, pattern.text
+    slots = clerk_client.get(f"/api/v1/defence-calls/{call['id']}/slots").json()["items"]
+    slot_ids = [item["id"] for item in slots[:2]]
+
+    created = clerk_client.post(
+        f"/api/v1/defence-calls/{call['id']}/blackouts",
+        json={
+            "room_id": room["id"],
+            "slot_ids": slot_ids,
+            "reason": "Room maintenance",
+        },
+        headers=csrf(clerk_client),
+    )
+    assert created.status_code == 201, created.text
+    blackout_id = created.json()["items"][0]["id"]
+
+    forbidden = plain_clerk_client.post(
+        f"/api/v1/defence-calls/{call['id']}/blackouts/{blackout_id}/release",
+        headers=csrf(plain_clerk_client),
+    )
+    assert forbidden.status_code == 403
+
+    wrong_call = clerk_client.post(
+        f"/api/v1/defence-calls/{other_call['id']}/blackouts/{blackout_id}/release",
+        headers=csrf(clerk_client),
+    )
+    assert wrong_call.status_code == 404
+
+    released = clerk_client.post(
+        f"/api/v1/defence-calls/{call['id']}/blackouts/{blackout_id}/release",
+        headers=csrf(clerk_client),
+    )
+    assert released.status_code == 204, released.text
+    listed = clerk_client.get(f"/api/v1/defence-calls/{call['id']}/blackouts")
+    assert listed.json()["total"] == 1
+
+    recreated = clerk_client.post(
+        f"/api/v1/defence-calls/{call['id']}/blackouts",
+        json={
+            "room_id": room["id"],
+            "slot_ids": [slot_ids[0]],
+            "reason": "Room maintenance again",
+        },
+        headers=csrf(clerk_client),
+    )
+    assert recreated.status_code == 201, recreated.text
+
+    missing = clerk_client.post(
+        f"/api/v1/defence-calls/{call['id']}/blackouts/{blackout_id}/release",
+        headers=csrf(clerk_client),
+    )
+    assert missing.status_code == 404
+
+    with database.read_session() as session:
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+    assert "reference.room_blackout.released" in actions

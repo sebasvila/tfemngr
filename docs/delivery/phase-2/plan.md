@@ -6,107 +6,549 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-18 | Filled the plan: plan-level decisions, package contracts, data and API map, sequencing, specs, verification, and approval checklist. | `Pending` |
 | 1 | 2026-11-18 | New document. Skeleton for the Phase 2 package map; package contracts are not yet written or approved. | `03f1bb8` |
 
 # Phase 2 plan — Enrolment, committees, and scheduling
 
 - **Phase:** 2
 - **Type:** Plan
-- **Status:** Draft skeleton — not approved
+- **Status:** <mark class="revision">Draft for approval — not approved</mark>
 - **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`
 - **Phase contract:** [Phase 2 README §3](README.md#3-phase-contract)
 - **Working agreement:** [detail-control.md](detail-control.md)
 - **Register:** [detail-register.md](detail-register.md)
 - **Acceptance:** `acceptance.md` — not started
 
+<div class="revision">
+
 ## 1. Purpose
 
-This plan turns the phase contract into a package map. It defines each package's
-interfaces, dependencies, acceptance tests, and detail budget. It does not
-resolve package-local details; those close in the package spec or tests.
+This plan turns the phase contract into a package map. It settles the choices
+the planning brief delegated to `plan.md`, defines each package's interfaces,
+dependencies, acceptance tests, and detail budget, and fixes the sequence in
+which the packages are built.
 
-The plan is the implementation contract. The planning brief is the accepted
-policy record; the phase README is the phase contract summary.
+It does not resolve package-local details. Those close in the package spec or
+tests, under the [detail-control working agreement](detail-control.md). The plan
+is the implementation contract; the planning brief is the accepted policy
+record; the [Phase 2 README](README.md) is the phase contract summary.
 
-## 2. Package map
+## 2. Plan-level decisions
 
-| Package | Contract focus | Depends on | Spec kickoff | Status |
+These decisions were delegated by the planning brief to this plan. They are
+settled for Phase 2; changing one requires a plan amendment.
+
+### 2.1 CSV exchange (D4)
+
+- One template version per exchange type. The version is a required header
+  field; an unknown version is rejected. Templates are code-defined and ship
+  with the application. There is no runtime template editor.
+- **Dry run** validates schema, version, required columns, IDs, duplicates,
+  term/degree membership, and values. It writes nothing and returns per-row
+  outcomes plus a batch summary.
+- **Apply** revalidates the same rules in one transaction. Valid rows are
+  written; invalid rows are recorded with reasons and do not block valid rows.
+  An unexpected failure rolls back the batch. No row is silently dropped.
+- Re-upload is idempotent by template version, checksum, and external reference.
+  A duplicate checksum is a no-op; a changed file is a new batch.
+- Raw files are deleted after apply and verification. Metadata, checksum, row
+  outcomes, and errors are retained under D14.
+- Student and teacher onboarding use the same batch model.
+- Exact column sets and template names are in the CSV spec (P2.2).
+
+### 2.2 Committee rules and fairness (D6)
+
+- **Policy version:** `COMMITTEE_POLICY_VERSION = "committee-policy-v1"`,
+  code-defined. No policy table or editor. Existing committees remain valid after
+  a policy version change; new runs use the new version.
+- **Composition:** exactly three distinct teachers, one president and two
+  vocals. No supervisor (advisor, co-advisor, tutor, or external advisor) may
+  serve.
+- **Full-time:** every member has `full_time_snapshot = true`.
+- **Degree:** the president and first vocal teach the thesis degree. For a DDST,
+  a `TeacherDegree` link to either base degree counts.
+- **Areas:** `P ∩ T ≠ ∅`; `V1 ∩ T ≠ ∅`; the thesis main area `m ∈ P ∪ V1`;
+  second vocal: undergraduate `S ∩ T = ∅`, master `S ∩ T ≠ ∅`. `V1` denotes the
+  first vocal; this resolves the architecture's naming typo. A teacher cannot
+  serve in two committees at overlapping times.
+- **Role is not a fairness dimension.** Service and attendance aggregate by
+  teacher across roles; no role-specific counters or role-balance objective.
+- **Fairness measure:** current effective committee obligations over the current
+  and previous academic year. Exclude replaced-out and cancelled assignments;
+  include replacement members. Do not infer attendance. Phase 4 replaces current
+  obligations with completed service obligations and adds attendance reporting;
+  the policy version is bumped.
+- **Objective:** minimize the maximum weighted service count, then variance;
+  break ties by least-recently-served and stable teacher ID.
+- **Additional-call reuse:** reuse the ordinary committee when every member
+  remains eligible and available; otherwise use the replacement flow. Record
+  `reused_from_committee_id`.
+- **Rule trace:** per member, store full-time, area, and degree snapshots, the
+  rules satisfied, and the service count used. The run stores the policy
+  version, service snapshot, availability snapshot, and diagnostics.
+- **No hard relaxation.** An infeasible thesis produces a diagnostics task. A
+  privileged waiver requires a reason, is audited, and is visible on the run.
+- **Algorithm:** deterministic backtracking with most-constrained-first ordering
+  and repair behind a `CommitteePlanner` port. OR-Tools for committees is an
+  escalation path, enabled only by a plan amendment if the P2.4 load test
+  exceeds the measured ceiling.
+- **Notification:** committee assignment alone does not notify. The notification
+  set is sent only when the defence appointment is confirmed (firm).
+
+### 2.3 Replacement modes (D8)
+
+- **Default:** single-member replacement.
+- **Full-committee replacement** requires privileged approval and a reason; use
+  it when the issue is committee-wide or no single member is feasible.
+- **Pre-scheduling:** replace the committee only; no appointment constraints.
+- **Post-scheduling, fixed appointment (default):** keep the existing slot and
+  room; revalidate committee rules, availability, simultaneous committee
+  service, supervisor conflicts at that time, room/slot fit, and `K`. If no
+  candidate exists, create a diagnostics task.
+- **Post-scheduling, movable:** move only the affected defence; revalidate all
+  constraints. Never reschedule other defences automatically.
+- Preserve the old committee and appointment; the new committee supersedes
+  them; notify the directly involved staff when the appointment is firm.
+- The issue cutoff remains undefined; the state model must be extensible.
+
+### 2.4 Scheduling and solver (D9/D10)
+
+- **Slots:** call-scoped `DefenceSlotPattern`; generated `DefenceSlot` rows; one
+  appointment occupies exactly one slot and one room. Room concurrency defaults
+  to 1 and may be configured per room. An optional per-call
+  `max_simultaneous_defences` caps the call. Blackouts select slots. `K` is a
+  per-call consecutive-service limit for committee members; supervisors are
+  constrained by conflict checks, not `K`.
+- **Solver:** OR-Tools CP-SAT in the worker only, with a fixed seed, persisted
+  model parameters, and a time limit. Statuses are `OPTIMAL`, `FEASIBLE`,
+  `INFEASIBLE`, and `UNKNOWN`. The persisted plan is authoritative. No partial
+  plan is committed.
+- **Time limit:** default 300 seconds per call; per-call override. The P2.6
+  load test at the 320-thesis annual ceiling must complete within the limit;
+  otherwise tune the model or amend the plan.
+- **Image delta:** measure the OR-Tools image increase in P2.6. A delta above
+  400 MB compressed is a stop-and-review trigger, not an automatic failure.
+- **Fallback:** no alternative solver in Phase 2. A missing OR-Tools installation
+  is a deployment failure; `INFEASIBLE` or `UNKNOWN` produces diagnostics. Clerks
+  may still edit provisional appointments manually.
+- **Appointment states:** `PROVISIONAL`, `CONFIRMED`, `CANCELLED`,
+  `SUPERSEDED`; unknown states fail closed. Confirmed appointments are pinned.
+  Provisional appointments are internal. Moving a provisional appointment is a
+  planning edit; rescheduling a confirmed appointment is privileged, reasoned,
+  revalidated, audited, and notified.
+- **Notification:** confirming an appointment sends the notification set to the
+  student, committee, supervisors, and configured external advisors. Rescheduling
+  notifies the affected actors; provisional edits do not.
+- **Roles:** `CLERK_PLAIN` confirms individual provisional appointments and
+  moves provisional appointments; `CLERK_ADMIN` bulk-confirms reviewed
+  provisional appointments and reschedules confirmed appointments; `SUPERUSER`
+  recovers stuck runs and audited overrides; `VICEDEAN` reads oversight.
+
+### 2.5 Term outcome and Phase 3/4 hand-off (D12)
+
+- Add `thesis_term_outcome`: one row per thesis and term, with `thesis_id`,
+  `term_id`, status, reason, `source_attempt_id`, `source_event_id`,
+  `decided_at`, `actor_id`, notification/audit reference, and version. The
+  unique key is `(thesis_id, term_id)`.
+- Statuses: `PENDING`, `EVALUATED`, `NO_DEFENCE`, `ADMINISTRATIVE_EXCEPTION`.
+- Attempt statuses: active `ENROLLED`, `UNDER_REVIEW`, `APPROVED_FOR_DEFENCE`,
+  `DEFENDED`; terminal `EXPIRED`, `CLOSED`, `CANCELLED`. `PASSED`, `FAILED`, and
+  `NP` are result outcomes projected read-only onto the attempt, not attempt
+  states.
+- Create `PENDING` when the first attempt for the thesis and term is created.
+- Phase 2 owns the model and hand-off hooks. Phase 3 sets
+  `ThesisAttempt.additional_call_eligible_at` and `NO_DEFENCE` at the deadlines.
+  Phase 4 records the final evaluation value and `EVALUATED`.
+- Phase 2 does not implement the Phase 3 worker.
+- `NO_DEFENCE` is not an evaluation value. No `NP` is recorded in Phase 2.
+- Institutional failure that prevents a defence uses `ADMINISTRATIVE_EXCEPTION`;
+  it is not an academic failure.
+
+### 2.6 Availability capacity (D16)
+
+- `TeacherAvailabilityExclusion.capacity_factor` is a decimal in `[0, 1]`.
+- Defaults: leave, sabbatical, and long illness use `0`; reduced load uses a
+  configured fraction; `other` requires an explicit choice by the approver.
+- A term-scoped exclusion applies to both calls; a call-scoped exclusion applies
+  only to that call.
+- Overlapping exclusions use the minimum factor for the overlap; do not
+  multiply factors.
+- Historical exclusions over the fairness window are included. Cancellation
+  stops future effect and does not rewrite history without a privileged
+  correction.
+- Zero capacity means no fairness target and no assignment; the teacher is not
+  penalized on return.
+- The committee run stores the availability-adjusted denominator or target and
+  the policy version. Private notes never enter the snapshot.
+- The exact formula is in the committee and service spec (P2.4).
+
+### 2.7 Late and incremental runs (D17)
+
+- Late ordinary enrolment is accepted only before the ordinary submission
+  (approved-for-defence) deadline. After it, there is no late ordinary path.
+- Before the main committee run, the late attempt joins the main call run.
+- After the main committee run, use `CommitteeRun(scope=SINGLE_ATTEMPT,
+  trigger=LATE_ENROLMENT)`; existing committees remain untouched; fairness uses
+  the current snapshot; if no committee is found, produce a diagnostics task.
+- Before the main scheduling run, the attempt joins the normal run.
+- After firm appointments, use `SchedulingRun(scope=SINGLE_ATTEMPT,
+  trigger=LATE_ENROLMENT)` with the existing firm appointments fixed and
+  pinned. No cascading reschedule; if no feasible plan exists, produce a
+  diagnostics task.
+- If no official eligibility result exists, record an `EligibilityDecision`
+  reconciliation with source `REGISTRAR_ENROLMENT_RECONCILIATION`, linked to the
+  enrolment event. It creates no milestone and sends no standard eligibility
+  email.
+- Attempt fields: `enrolment_source` (`ORDINARY`/`LATE_ORDINARY`/`ADDITIONAL`),
+  `late_reason`, `late_confirmation_reference`, and
+  `additional_call_eligible_at`. Run fields: `scope`, `trigger`, and the fixed
+  appointment snapshot.
+- Re-enrolment after cancellation in the same call returns the same attempt to
+  `ENROLLED` through a privileged correction; no other reactivation is allowed.
+
+### 2.8 Call model and additional call (D18)
+
+- Both calls are created per term by default, configured in reference data.
+  `(term, kind)` is unique. On-demand call creation requires a plan amendment.
+- `DefenceCall` gains `enrolment_opens_at` and `enrolment_closes_at`. Date order:
+  `inscription_deadline <= ordinary.enrolment_opens_at <
+  ordinary.enrolment_closes_at <= ordinary.submission_deadline`; the additional
+  window opens after the ordinary submission deadline and closes before its own
+  submission deadline.
+- Additional-call enrolment uses an `ENROLMENT` `RegistrarTaskItem` with
+  `call_id`. `LATE_ENROLMENT` is only for late ordinary enrolment. There is no
+  additional-call eligibility task or import.
+- The Phase 3 worker sets `additional_call_eligible_at` at the ordinary
+  submission deadline when no approved submission exists. Phase 2 exposes the
+  field and the test hook.
+- An additional attempt is created only on confirmed additional-call enrolment;
+  the ordinary attempt must be terminal and the ordinary appointment cancelled
+  first. One active attempt per thesis and term; one attempt row per thesis,
+  term, and call.
+- Reuse the current effective committee for the ordinary attempt. If the
+  ordinary committee was superseded, use the current active committee; if none
+  exists, run a single-attempt committee run. Record `reused_from_committee_id`.
+- Exact additional-call dates are reference data, not plan constants.
+
+## 3. Package map
+
+| Package | Contract focus | Depends on | Spec kickoff | Plan status |
 |---|---|---|---|---|
-| P2.0 Policy record | Plan, package contracts, working agreement | — | — | Next |
-| P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Skeleton |
-| P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Skeleton |
-| P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts | P2.1, P2.2 | Uses CSV spec | Skeleton |
-| P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Skeleton |
-| P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Skeleton |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Skeleton |
-| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Skeleton |
-| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Skeleton |
-| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Skeleton |
+| P2.0 Policy record | Plan, package contracts, working agreement | — | — | In progress |
+| P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Contract drafted |
+| P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Contract drafted |
+| P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Contract drafted |
+| P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
+| P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
+| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Contract drafted |
+| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
+| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
 
-## 3. Package contract template
+The project owner is the default owner of every package; a package may name a
+delegate at kickoff. The delegate is recorded in this plan or the detail
+register.
 
-Every package contract must state:
+## 4. Package contracts
 
-- **Outcome** — the observable result of the package.
-- **Inputs and outputs** — data, events, and user-visible effects.
-- **Interfaces** — API, CSV, events, and UI contracts that other packages rely on.
-- **Dependencies** — packages and decisions that must be settled first.
-- **Acceptance tests** — the tests that prove the contract, including negative and authorization cases.
-- **Out of scope** — what the package deliberately does not do.
-- **Detail budget** — the planning effort cap and the defaults to apply when it is reached.
-- **Spec link** — the just-in-time spec, when the package has one.
+Every contract below is the package-level interface. A package-local detail that
+is not an interface or an acceptance test belongs in the package spec or test,
+not here.
 
-Package contracts are written here as the plan is filled in. A package-local
-detail that is not an interface or an acceptance test does not belong in this
-section; it belongs in the package spec.
+### P2.0 — Policy record
 
-## 4. Interfaces and sequencing
+- **Outcome:** the accepted decisions, working agreement, plan, and package
+  contracts are recorded; the detail register is reviewed; the plan is approved.
+- **Interfaces:** the planning brief, this plan, the phase contract, the working
+  agreement, and the detail register.
+- **Acceptance tests:** all D1–D18, D18a, and D18b are recorded; the plan
+  approval checklist passes; no open phase-level item lacks an owner, milestone,
+  and default.
+- **Out of scope:** implementation.
+- **Detail budget:** none.
+- **Spec:** none.
 
-The package order follows the planning brief §5:
+### P2.1 — Academic state and reference data
+
+- **Outcome:** student academic state, teacher availability exclusions, rooms,
+  call-scoped slot patterns, generated slots, slot blackouts, and per-call
+  scheduling parameters are administrable and available to later packages.
+- **Interfaces:** `StudentAcademicState`; `TeacherAvailabilityExclusion`;
+  `Room.concurrent_defences`; `DefenceSlotPattern`; `DefenceSlot`;
+  `RoomBlackout`; per-call `consecutive_service_limit`,
+  `max_simultaneous_defences`, and `solver_time_limit_seconds`; admin APIs and
+  screens.
+- **Acceptance tests:** academic-state transitions and gates; availability scope,
+  privacy, and cancellation; room concurrency limits; slot generation and
+  one-defence-per-slot; blackout selection; per-call parameters; authorization;
+  audit; migration; frontend checks.
+- **Out of scope:** committee and scheduling algorithms; eligibility runs;
+  student or clerk workflow screens beyond administration.
+- **Detail budget:** UI layout, copy, and exact field names close in the package.
+- **Spec:** none; package contract and tests.
+
+### P2.2 — Registrar bus and CSV
+
+- **Outcome:** a generic registrar task header with typed items, eligibility,
+  enrolment, and onboarding exchange types, versioned CSV dry-run/apply,
+  idempotent events, and audit and error reports.
+- **Interfaces:** `RegistrarTask`, `RegistrarTaskItem`, `CsvImportBatch`,
+  `CsvImportRow`; template versions; import endpoints; event dedupe keys; row
+  outcomes.
+- **Acceptance tests:** the §2.1 CSV decisions; duplicate rows; unknown IDs;
+  partial failure; re-upload idempotency; raw-file deletion; onboarding;
+  authorization; migration.
+- **Out of scope:** candidate eligibility computation; committee and scheduling;
+  direct registrar API integration.
+- **Detail budget:** exact column sets, template names, and row error codes
+  close in the CSV spec.
+- **Spec:** CSV spec at P2.2 kickoff.
+
+### P2.3 — Eligibility and enrolment
+
+- **Outcome:** candidate eligibility, official eligibility import, the student
+  eligibility milestone and email, the student term calendar, confirmed
+  enrolment creating attempts, late ordinary handling, the additional-call
+  eligibility field, and the term-outcome model and hand-off.
+- **Interfaces:** `POST /terms/{term_id}/eligibility-runs`;
+  `GET /terms/{term_id}/eligibility`; `GET /theses/{thesis_id}/attempts`;
+  `GET /attempts/{attempt_id}`; `POST /attempts/{attempt_id}/cancel`;
+  `GET /me/term-calendar`; `EligibilityDecision`; `ThesisAttempt`;
+  `ThesisTermOutcome`; `RegistrarEvent`.
+- **Acceptance tests:** candidate predicate; official result; milestone and
+  email idempotency; correction/revocation; term calendar; attempt creation;
+  attempt cancellation and privileged re-enrolment correction; late ordinary;
+  additional-call field and Phase 3 hand-off; term outcome; authorization;
+  migration.
+- **Out of scope:** committee and scheduling; the Phase 3 worker; Phase 4
+  evaluation and result consolidation.
+- **Detail budget:** endpoint payloads and UI copy close in the package; the
+  CSV spec owns the import columns.
+- **Spec:** uses the CSV spec; no separate spec.
+
+### P2.4 — Committee engine
+
+- **Outcome:** candidate generation, hard constraints, fairness, call-scoped
+  batch runs, rule traces, diagnostics, and the service projection.
+- **Interfaces:** `POST /defence-calls/{call_id}/committee-runs`;
+  `GET /committee-runs/{run_id}`; `GET /committees/{committee_id}`;
+  `CommitteeRun`; `Committee`; `CommitteeMember`; `CommitteePlanner` port.
+- **Acceptance tests:** the §2.2 committee decisions; hard and soft constraints;
+  fairness; availability exclusions; additional-call reuse; infeasibility and
+  diagnostics; rule trace; policy version; service measure; load at the
+  320-thesis ceiling.
+- **Out of scope:** replacement (P2.5); scheduling (P2.6).
+- **Detail budget:** exact tie-break weights, diagnostics text, and UI close in
+  the package.
+- **Spec:** committee and service spec at P2.4 kickoff.
+
+### P2.5a — Committee issues and pre-scheduling replacement
+
+- **Outcome:** a teacher can file an issue; a privileged reviewer can approve a
+  replacement before a firm appointment; the replacement revalidates all rules
+  and preserves history.
+- **Interfaces:** `POST /committees/{committee_id}/issues`;
+  `POST /committees/{committee_id}/replacements`;
+  `GET /committee-replacements/{replacement_id}`;
+  `POST /committee-replacements/{replacement_id}/approve`; `CommitteeIssue`;
+  `CommitteeReplacement`.
+- **Acceptance tests:** mandatory reason; approval; full revalidation; old
+  committee preserved; no notification before a firm appointment; authorization;
+  audit.
+- **Out of scope:** post-scheduling replacement (P2.5b).
+- **Detail budget:** issue reasons, review UI, and replacement diagnostics close
+  in the package.
+- **Spec:** none; package contract and tests.
+
+### P2.5b — Post-scheduling replacement
+
+- **Outcome:** a fixed-appointment replacement keeps the slot and room and
+  revalidates every constraint; an optional single-defence move is available;
+  no other defence is rescheduled.
+- **Interfaces:** the replacement endpoints; appointment supersession;
+  `CommitteeReplacement` with old/new appointment links.
+- **Acceptance tests:** fixed slot and room; `K`; supervisor conflicts; no
+  candidate produces diagnostics; only the affected defence moves; history and
+  notifications.
+- **Out of scope:** batch rescheduling or cascading changes.
+- **Detail budget:** move UI and diagnostics close in the package.
+- **Spec:** none; package contract and tests.
+
+### P2.6 — Scheduling engine
+
+- **Outcome:** CP-SAT scheduling runs produce provisional appointments, clerks
+  confirm them into firm appointments, and moves, reschedules, diagnostics, and
+  worker execution are supported.
+- **Interfaces:** `POST /defence-calls/{call_id}/scheduling-runs`;
+  `GET /scheduling-runs/{run_id}`; `POST /scheduling-runs/{run_id}/confirm`;
+  `POST /defence-appointments/{appointment_id}/confirm`;
+  `POST /defence-appointments/{appointment_id}/move`;
+  `POST /defence-appointments/{appointment_id}/reschedule`;
+  `POST /defence-appointments/{appointment_id}/cancel`; `SchedulingRun`;
+  `DefenceAppointment`; `SchedulingPlanner` port; worker job.
+- **Acceptance tests:** the §2.4 scheduling decisions; slots; room concurrency;
+  `K`; supervisor conflicts; provisional and firm states; pinning; stale
+  snapshots; infeasible and unknown results; no partial commit; solver
+  availability; image delta measurement; load; authorization; migration.
+- **Out of scope:** the defence act, attendance, and evaluation.
+- **Detail budget:** solver parameter tuning and diagnostics text close in the
+  scheduling spec.
+- **Spec:** scheduling and CP-SAT spec at P2.6 kickoff.
+
+### P2.7 — UI and notifications
+
+- **Outcome:** role-specific screens for clerks, vice-deans, coordinators,
+  teachers, and students; the student term calendar; the eligibility email; and
+  the confirmed-appointment notification set.
+- **Interfaces:** the APIs above; the i18n catalogue; notification templates and
+  the outbox.
+- **Acceptance tests:** role visibility; provisional versus firm presentation;
+  calendar and deadline display; eligibility email; notification set;
+  authorization; visual checks at 390 and 1440 px.
+- **Out of scope:** new domain behavior.
+- **Detail budget:** screen layout and copy close in the package, following the
+  frontend style guide.
+- **Spec:** none; package contract and tests.
+
+### P2.8 — Quality and documentation
+
+- **Outcome:** invariant and authorization tests, single-degree and DDST E2E
+  paths, the 320-thesis load test, OpenAPI/client updates, architecture and guide
+  updates, and the acceptance record.
+- **Interfaces:** CI, the OpenAPI document, generated client, and documentation.
+- **Acceptance tests:** `make check`; `make visual`; OpenAPI/client drift;
+  migration on fresh and populated databases; load; documentation freshness;
+  acceptance evidence mapped to the definition of done.
+- **Out of scope:** new features or policy changes.
+- **Detail budget:** none.
+- **Spec:** none.
+
+## 5. Interfaces and sequencing
 
 - P2.0 precedes everything.
-- P2.1 and P2.2 can run in parallel.
+- P2.1 and P2.2 run in parallel.
 - P2.3 follows both.
 - P2.4 precedes P2.6.
 - P2.5a follows P2.4; P2.5b follows P2.5a and P2.6.
-- P2.7 starts when the first API contract is stable and ships each screen with its API, tests, and copy.
+- P2.7 starts when the first API contract is stable and ships each screen with
+  its API, tests, and copy.
 - P2.8 runs continuously and closes the phase.
 
-Cross-package interfaces to fix in the plan:
+Cross-package interfaces to fix before the dependent package starts:
 
-- registrar CSV and event contract;
-- attempt and committee contract;
-- committee and appointment contract;
-- notification and audit contract;
-- authorization and student-safe projection boundaries.
+- **CSV and event contract** (P2.2 → P2.3): template versions, row outcomes,
+  dedupe keys, and event application.
+- **Attempt and committee contract** (P2.3 → P2.4): active attempts, thesis
+  snapshots, supervisor sets, and term/call identity.
+- **Committee and appointment contract** (P2.4 → P2.6): member sets, roles,
+  availability snapshot, and reuse.
+- **Notification and audit contract** (all → P2.7): every state change writes an
+  audit event and every notification is queued in the same transaction.
+- **Authorization and student-safe projection** (P2.3/P2.7): object-level
+  checks, own-data access, and no reference-data access for students.
 
-## 5. Specs and detail closure
+Freeze points: the phase contract freezes at plan approval; a package contract
+freezes when the package starts. After a freeze, changes need evidence and the
+appropriate amendment.
+
+## 6. Data model and migration map
+
+| Package | New or changed entities | Migration notes |
+|---|---|---|
+| P2.1 | `StudentAcademicState`, `TeacherAvailabilityExclusion`, `Room.concurrent_defences`, `DefenceSlotPattern`, `DefenceSlot`, `RoomBlackout`, per-call parameters on `DefenceCall` | New tables and columns; backfill `concurrent_defences = 1`; no destructive change |
+| P2.2 | `RegistrarTaskItem` types and `call_id`, `CsvImportBatch`, `CsvImportRow` | Extend the existing registrar tables; backfill defaults; retain Phase 1 rows |
+| P2.3 | `EligibilityDecision`, `ThesisAttempt`, `ThesisTermOutcome` | Introduce `ThesisAttempt`; the architecture's `ThesisEnrolment` reference is removed, not migrated; no `PLANNED` state; unique active-attempt constraint; new tables |
+| P2.4 | `CommitteeRun`, `Committee`, `CommitteeMember` snapshots and policy fields | Extend existing committee tables; no policy table; service projection is a query, not a counter |
+| P2.5a/b | `CommitteeIssue`, `CommitteeReplacement`, appointment links | New tables and links; preserve old committees and appointments |
+| P2.6 | `SchedulingRun`, `DefenceAppointment`, slot and room snapshots | New tables and columns; appointment state enum; pinned and superseded links |
+| P2.7 | None | UI and notifications use existing outbox and audit tables |
+| P2.8 | None | Documentation and tests only |
+
+The migration chain is linear from `0020_topic_request_closed_reason`. Each
+package adds its own Alembic revision; no package edits a prior revision. The
+chain is tested on a fresh database and a populated Phase 1 database.
+
+The architecture's `ThesisEnrolment` references are amended to `ThesisAttempt`
+in P2.8. There is no `PLANNED` state and no pre-enrolment attempt row. The
+service projection is rebuildable; Phase 2 does not add a mutable counter on
+`Teacher`.
+
+## 7. Authorization and API surface
+
+The permission families in the [planning brief §10](planning-brief.md#10-authorization-proposal)
+are the plan baseline. Exact names may change in implementation, but every
+endpoint must have an object-level check and an authorization-matrix test.
+
+| Package | Permission focus | Endpoint focus |
+|---|---|---|
+| P2.1 | `TEACHER_AVAILABILITY_READ/WRITE`, `ROOM_WRITE`, `SLOT_WRITE`, `BLACKOUT_WRITE`, `SCHEDULING_PARAMETER_WRITE` | rooms, slot patterns, slots, blackouts, availability, per-call parameters |
+| P2.2 | `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, `PEOPLE_IMPORT` | registrar tasks, imports, dry-run, apply |
+| P2.3 | `ELIGIBILITY_RUN/READ`, `ENROLMENT_READ`, `TERM_CALENDAR_READ` | eligibility runs, attempts, own term calendar |
+| P2.4 | `COMMITTEE_READ`, `COMMITTEE_RUN` | committee runs, committees, rule traces |
+| P2.5a/b | `COMMITTEE_ISSUE`, `COMMITTEE_REPLACE` | issues, replacements, approvals |
+| P2.6 | `SCHEDULING_READ/RUN/CONFIRM/MOVE/RESCHEDULE` | scheduling runs, appointments, moves, reschedules |
+| P2.7 | Uses the package permissions above | UI and notification delivery |
+| P2.8 | Test coverage only | authorization matrix and object-level checks |
+
+Every mutation uses the existing CSRF/origin protection, optimistic versions,
+audit, and outbox patterns. Batch apply and scheduling confirmation commit
+atomically or record per-item outcomes explicitly.
+
+## 8. Specs and detail closure
 
 Focused specs are just-in-time:
 
-| Spec | Package | Kickoff |
-|---|---|---|
-| CSV/task contract and template versions | P2.2 | P2.2 start |
-| Committee rules, rule trace, service projection, and fairness | P2.4 | P2.4 start |
-| Scheduling model, slot patterns, rooms, and CP-SAT | P2.6 | P2.6 start |
+| Spec | Package | Kickoff | Stop condition |
+|---|---|---|---|
+| CSV/task contract and template versions | P2.2 | P2.2 start | CSV acceptance tests pass |
+| Committee rules, rule trace, service projection, and fairness | P2.4 | P2.4 start | Committee acceptance tests pass |
+| Scheduling model, slot patterns, rooms, and CP-SAT | P2.6 | P2.6 start | Scheduling acceptance tests pass |
 
 A local detail closes in the package spec or test. It enters the
 [detail register](detail-register.md) only if it crosses a package boundary or
 must be deferred beyond the package. Defects go to `bugs-NNN`; scope changes go
 to `plan-amend-NNN`.
 
-## 6. Verification and acceptance
+The term-outcome fields and the Phase 3/4 hand-off are settled in §2.5; they do
+not need a separate spec. The replacement modes are settled in §2.3; the
+replacement algorithm is package-local.
 
-- Package acceptance tests are defined in each package contract.
-- The phase definition of done is in the [planning brief §13](planning-brief.md#13-definition-of-done-draft).
-- The migration chain runs on fresh and populated databases.
-- `make check` and `make visual` pass.
-- The `acceptance.md` record is written only after implementation evidence exists.
+## 9. Verification and acceptance
 
-## 7. Plan approval checklist
+- Unit and integration tests for every package contract.
+- Migration from `0020` on fresh and populated databases.
+- Authorization matrix and object-level access for every role and endpoint.
+- One single-degree and one DDST end-to-end path through scheduling.
+- Committee and scheduling load tests at the 320-thesis annual ceiling.
+- Visual checks at 390 and 1440 px.
+- `make check`, `make visual`, OpenAPI/client drift, and documentation
+  freshness.
+- The `acceptance.md` record is written only after implementation evidence
+  exists and maps each definition-of-done item to evidence.
+
+## 10. Risks, assumptions, and defaults
+
+| Item | Plan default | Review trigger |
+|---|---|---|
+| CSV apply | Atomic batch with per-row outcomes; invalid rows do not block valid rows | CSV spec or first import test shows a need for all-or-nothing |
+| Committee solver | Deterministic backtracking | P2.4 load test exceeds the measured ceiling |
+| Scheduling solver | CP-SAT, 300-second default per call | P2.6 load test exceeds the limit |
+| Solver image | OR-Tools worker dependency | Measured delta above 400 MB compressed |
+| Solver fallback | No alternative solver; diagnostics and manual provisional edits | Operations cannot recover a stuck or unavailable run |
+| Calls per term | Both calls created by default | Operations require on-demand creation |
+| Availability capacity | `capacity_factor` in `[0, 1]`, minimum factor on overlap | The committee spec finds the factor insufficient |
+| Term outcome | Phase 2 creates `PENDING`; Phase 3/4 transition | The Phase 3 hand-off cannot be tested |
+
+## 11. Plan approval checklist
 
 - The phase contract is unchanged, or each change is explicitly recorded.
-- Every package has an owner, a contract, interfaces, dependencies, acceptance tests, and a detail budget.
+- Every package has an owner, a contract, interfaces, dependencies, acceptance
+  tests, and a detail budget.
 - No open phase-level item lacks an owner, a decide-by milestone, and a default.
 - Specs are scheduled at package kickoff, not all before approval.
 - The [detail register](detail-register.md) has been reviewed and is small.
+- The migration chain and the 320-thesis load assumption are accepted.
+- The plan is approved by the owner before implementation starts.
+
+</div>

@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 2 | 2026-11-18 | Filled the plan: plan-level decisions, package contracts, data and API map, sequencing, specs, verification, and approval checklist. | `Pending` |
+| 2 | 2026-11-18 | Filled the plan: plan-level decisions, package contracts, data and API map, sequencing, specs, verification, and approval checklist. | `3f67141` |
 | 1 | 2026-11-18 | New document. Skeleton for the Phase 2 package map; package contracts are not yet written or approved. | `03f1bb8` |
 
 # Phase 2 plan — Enrolment, committees, and scheduling

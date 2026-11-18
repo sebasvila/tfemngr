@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 2 | 2026-11-18 | Linked plan-level items to the draft plan and added a resolution column. | `Pending` |
+| 2 | 2026-11-18 | Linked plan-level items to the draft plan and added a resolution column. | `3f67141` |
 | 1 | 2026-11-18 | New document. Seed register for cross-package and deferred Phase 2 details. | `03f1bb8` |
 
 # Phase 2 detail register

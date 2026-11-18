@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-11-18 | Kicked off P2.1 and marked it in progress. | `Pending` |
 | 5 | 2026-11-18 | Closed P2.0 after the plan-approval detail-register review. | `b8ffa6d` |
 | 4 | 2026-11-18 | Approved the Phase 2 plan and updated the phase status and next step. | `f8beddb` |
 | 3 | 2026-11-18 | Recorded the draft plan for approval, linked plan-level register items, and updated the next step. | `3f67141` |
@@ -14,7 +15,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.0 complete; implementation has not started.</mark><br />
+**Status:** <mark class="revision">P2.1 in progress; P2.2 not started.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -74,7 +75,7 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. Start P2.1 and P2.2 in parallel.
+1. <mark class="revision">P2.1 is in progress; start P2.2 in parallel.</mark>
 2. Keep focused specs just-in-time: the CSV spec at P2.2 kickoff, the committee and service spec at P2.4 kickoff, and the scheduling and CP-SAT spec at P2.6 kickoff.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

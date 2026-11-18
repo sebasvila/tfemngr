@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-11-18 | Kicked off P2.1, froze its package contract, and recorded the initial package slices. | `Pending` |
 | 4 | 2026-11-18 | Closed P2.0 after the plan-approval detail-register review. | `b8ffa6d` |
 | 3 | 2026-11-18 | Clarified the committee area set definitions and constraints; approved the plan for implementation. | `f8beddb` |
 | 2 | 2026-11-18 | Filled the plan: plan-level decisions, package contracts, data and API map, sequencing, specs, verification, and approval checklist. | `3f67141` |
@@ -240,8 +241,8 @@ settled for Phase 2; changing one requires a plan amendment.
 
 | Package | Contract focus | Depends on | Spec kickoff | Plan status |
 |---|---|---|---|---|
-| P2.0 Policy record | Plan, package contracts, working agreement | — | — | <mark class="revision">Complete — 2026-11-18</mark> |
-| P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Contract drafted |
+| P2.0 Policy record | Plan, package contracts, working agreement | — | — | Complete — 2026-11-18 |
+| P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | <mark class="revision">In progress — contract frozen 2026-11-18</mark> |
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Contract drafted |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Contract drafted |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
@@ -270,8 +271,8 @@ not here.
 - **Acceptance tests:** all D1–D18, D18a, and D18b are recorded; the plan
   approval checklist passes; no open phase-level item lacks an owner, milestone,
   and default.
-- <mark class="revision">**Close-out:** plan approved 2026-11-18; detail register reviewed; no open
-  phase-level items.</mark>
+- **Close-out:** plan approved 2026-11-18; detail register reviewed; no open
+  phase-level items.
 - **Out of scope:** implementation.
 - **Detail budget:** none.
 - **Spec:** none.
@@ -294,6 +295,12 @@ not here.
   student or clerk workflow screens beyond administration.
 - **Detail budget:** UI layout, copy, and exact field names close in the package.
 - **Spec:** none; package contract and tests.
+- <mark class="revision">**Kickoff:** 2026-11-18; owner: Project owner; contract frozen. No
+  separate spec. Initial slices: (1) student academic state and teacher
+  availability exclusions; (2) rooms and per-call scheduling parameters;
+  (3) slot patterns, generated slots, and slot blackouts. Each slice ships its
+  API/UI, authorization, audit, migration, and tests. P2.1 runs in parallel with
+  P2.2.</mark>
 
 ### P2.2 — Registrar bus and CSV
 

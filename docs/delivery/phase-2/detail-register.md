@@ -25,10 +25,10 @@
 
 | ID | Item | Level requested | Contract term affected | Owner | Decide by | Default | Status | Resolution |
 |---|---|---|---|---|---|---|---|---|
-| Q-001 | CSV template versioning, row-level error semantics, and dry-run/apply contract | Package spec (P2.2) | Irreversible CSV contract (D4) | P2.2 owner | P2.2 kickoff | Versioned template; dry-run validates; apply is idempotent with per-row outcomes | Open | — |
-| Q-002 | Per-call `K`, concurrency caps, solver time limits, and slot-pattern snapshot details | Package spec (P2.6) | Scheduling policy (D9/D10) | P2.6 owner | P2.6 kickoff | Per-call configuration with conservative defaults; CP-SAT per D10 | Open | — |
+| Q-001 | CSV template versioning, row-level error semantics, and dry-run/apply contract | Package spec (P2.2) | Irreversible CSV contract (D4) | P2.2 owner | P2.2 kickoff | Versioned template; dry-run validates; apply is idempotent with per-row outcomes | Open | `plan.md` §2.1 (draft); columns in CSV spec |
+| Q-002 | Per-call `K`, concurrency caps, solver time limits, and slot-pattern snapshot details | Package spec (P2.6) | Scheduling policy (D9/D10) | P2.6 owner | P2.6 kickoff | Per-call configuration with conservative defaults; CP-SAT per D10 | Open | `plan.md` §2.4 (draft); tuning in scheduling spec |
 | Q-003 | `ThesisTermOutcome` exact fields and the Phase 3/4 hand-off | Plan | Data model (D12) | Project owner | Plan approval | Fields per plan §2.5; Phase 3 sets additional-call eligibility; Phase 4 records the final value | Open | `plan.md` §2.5 (draft) |
-| Q-004 | Availability-adjusted fairness capacity adjustment | Package spec (P2.4) | Fairness policy (D16) | P2.4 owner | P2.4 kickoff | Adjust capacity by approved exclusions; raw service remains role-neutral | Open | — |
+| Q-004 | Availability-adjusted fairness capacity adjustment | Package spec (P2.4) | Fairness policy (D16) | P2.4 owner | P2.4 kickoff | Adjust capacity by approved exclusions; raw service remains role-neutral | Open | `plan.md` §2.6 (draft); formula in committee spec |
 | Q-005 | Incremental committee and scheduling run scope after late enrolment | Plan | Incremental runs (D17) | Project owner | Plan approval | Single-attempt committee run; single-thesis scheduling with firm appointments fixed | Open | `plan.md` §2.7 (draft) |
 | Q-006 | Both calls per term or on-demand call creation | Plan | Term/call model (D18b) | Project owner | Plan approval | Create both calls per term by default; on-demand only if operations require | Open | `plan.md` §2.8 (draft) |
 | Q-007 | Academic Administration `NP` role and permission | Future (Phase 4) | Authorization (D12) | Phase 4 owner | Phase 4 planning | Academic Administration decision; exact permission in the Phase 4 plan | Open | — |

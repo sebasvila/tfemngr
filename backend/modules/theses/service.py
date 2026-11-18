@@ -32,6 +32,7 @@ from backend.modules.notifications.workflow import (
     notify_teacher,
 )
 from backend.modules.people import repository as people_repository
+from backend.modules.people.academic import require_student_capability
 from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree
@@ -350,6 +351,11 @@ class ThesisService:
         try:
             with self.database.write_session() as session:
                 student = self._student(session, actor)
+                require_student_capability(
+                    session,
+                    student_id=student.id,
+                    capability="request_topic",
+                )
                 degree = repository.degree_by_id(session, student.degree_id)
                 if degree is None or degree.status != RecordStatus.ACTIVE.value:
                     raise _validation(
@@ -551,6 +557,11 @@ class ThesisService:
                 student = session.get(Student, request.student_id)
                 if student is None or student.status != RecordStatus.ACTIVE.value:
                     raise _validation("student_id", "The student is not active.")
+                require_student_capability(
+                    session,
+                    student_id=student.id,
+                    capability="be_assigned",
+                )
                 degree = repository.degree_by_id(session, request.degree_id)
                 if degree is None or degree.status != RecordStatus.ACTIVE.value:
                     raise _validation("degree_id", "The requested degree is not active.")
@@ -943,6 +954,11 @@ class ThesisService:
             if student is not None and thesis.student_id == student.id:
                 if student.status != RecordStatus.ACTIVE.value:
                     raise _forbidden("The student profile is not active.")
+                require_student_capability(
+                    session,
+                    student_id=student.id,
+                    capability="accept_agreement",
+                )
                 if agreement.student_accepted_at is not None:
                     raise _conflict("The student has already accepted this agreement.")
                 agreement.student_accepted_at = now

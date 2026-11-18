@@ -1,0 +1,100 @@
+import { api } from "../../api/client";
+import { unwrap } from "../../api/request";
+import type { components } from "../../api/schema";
+
+type StudentAcademicStateRead =
+  components["schemas"]["StudentAcademicStateRead"];
+type StudentAcademicStateUpdate =
+  components["schemas"]["StudentAcademicStateUpdate"];
+type TeacherAvailabilityExclusionCreate =
+  components["schemas"]["TeacherAvailabilityExclusionCreate"];
+type TeacherAvailabilityExclusionUpdate =
+  components["schemas"]["TeacherAvailabilityExclusionUpdate"];
+type TeacherAvailabilityExclusionList =
+  components["schemas"]["TeacherAvailabilityExclusionList"];
+type StudentList = components["schemas"]["StudentList"];
+type TeacherList = components["schemas"]["TeacherList"];
+type TermList = components["schemas"]["TermList"];
+type DefenceCallList = components["schemas"]["DefenceCallList"];
+
+export async function listStudentsForPolicy(): Promise<StudentList> {
+  return unwrap(
+    await api.GET("/api/v1/students", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function listTeachersForPolicy(): Promise<TeacherList> {
+  return unwrap(
+    await api.GET("/api/v1/teachers", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function listTermsForPolicy(): Promise<TermList> {
+  return unwrap(
+    await api.GET("/api/v1/terms", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function listCallsForPolicy(): Promise<DefenceCallList> {
+  return unwrap(
+    await api.GET("/api/v1/defence-calls", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function getStudentAcademicState(
+  studentId: string,
+): Promise<StudentAcademicStateRead> {
+  return unwrap(
+    await api.GET("/api/v1/students/{student_id}/academic-state", {
+      params: { path: { student_id: studentId } },
+    }),
+  );
+}
+
+export async function updateStudentAcademicState(
+  studentId: string,
+  body: StudentAcademicStateUpdate,
+): Promise<StudentAcademicStateRead> {
+  return unwrap(
+    await api.PUT("/api/v1/students/{student_id}/academic-state", {
+      params: { path: { student_id: studentId } },
+      body,
+    }),
+  );
+}
+
+export async function listTeacherAvailability(): Promise<TeacherAvailabilityExclusionList> {
+  return unwrap(
+    await api.GET("/api/v1/teacher-availability-exclusions", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function createTeacherAvailability(
+  body: TeacherAvailabilityExclusionCreate,
+): Promise<components["schemas"]["TeacherAvailabilityExclusionRead"]> {
+  return unwrap(
+    await api.POST("/api/v1/teacher-availability-exclusions", { body }),
+  );
+}
+
+export async function updateTeacherAvailability(
+  exclusionId: string,
+  body: TeacherAvailabilityExclusionUpdate,
+): Promise<components["schemas"]["TeacherAvailabilityExclusionRead"]> {
+  return unwrap(
+    await api.PATCH("/api/v1/teacher-availability-exclusions/{exclusion_id}", {
+      params: { path: { exclusion_id: exclusionId } },
+      body,
+    }),
+  );
+}

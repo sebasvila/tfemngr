@@ -68,6 +68,12 @@ class Permission(StrEnum):
     REFERENCE_WRITE = "REFERENCE_WRITE"
     PEOPLE_READ = "PEOPLE_READ"
     PEOPLE_WRITE = "PEOPLE_WRITE"
+    TEACHER_AVAILABILITY_READ = "TEACHER_AVAILABILITY_READ"
+    TEACHER_AVAILABILITY_WRITE = "TEACHER_AVAILABILITY_WRITE"
+    ROOM_WRITE = "ROOM_WRITE"
+    SLOT_WRITE = "SLOT_WRITE"
+    BLACKOUT_WRITE = "BLACKOUT_WRITE"
+    SCHEDULING_PARAMETER_WRITE = "SCHEDULING_PARAMETER_WRITE"
     OUTBOX_READ = "OUTBOX_READ"
     OUTBOX_MANAGE = "OUTBOX_MANAGE"
     MFA_POLICY_MANAGE = "MFA_POLICY_MANAGE"
@@ -119,6 +125,12 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.REFERENCE_WRITE,
             Permission.PEOPLE_READ,
             Permission.PEOPLE_WRITE,
+            Permission.TEACHER_AVAILABILITY_READ,
+            Permission.TEACHER_AVAILABILITY_WRITE,
+            Permission.ROOM_WRITE,
+            Permission.SLOT_WRITE,
+            Permission.BLACKOUT_WRITE,
+            Permission.SCHEDULING_PARAMETER_WRITE,
             Permission.OUTBOX_READ,
             Permission.OUTBOX_MANAGE,
             Permission.TOPIC_READ,
@@ -132,6 +144,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         {
             Permission.REFERENCE_READ,
             Permission.PEOPLE_READ,
+            Permission.TEACHER_AVAILABILITY_READ,
             Permission.TOPIC_READ,
             Permission.THESIS_READ,
             Permission.REGISTRAR_TASK_READ,
@@ -143,6 +156,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         {
             Permission.TOPIC_READ,
             Permission.THESIS_READ,
+            Permission.TEACHER_AVAILABILITY_READ,
             Permission.CONFIDENTIALITY_DECIDE,
         }
     ),
@@ -154,6 +168,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TOPIC_REQUEST,
             Permission.THESIS_READ,
             Permission.THESIS_ACCEPT,
+            Permission.TEACHER_AVAILABILITY_READ,
             Permission.CONFIDENTIALITY_REQUEST,
         }
     ),

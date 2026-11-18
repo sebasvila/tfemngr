@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
-from backend.shared.domain import RecordStatus
+from backend.shared.domain import (
+    RecordStatus,
+    StudentAcademicStatus,
+    TeacherAvailabilityReason,
+    TeacherAvailabilityStatus,
+)
 
 
 class TeacherCreate(BaseModel):
@@ -166,6 +172,86 @@ class ExternalPersonRead(BaseModel):
 
 class ExternalPersonList(BaseModel):
     items: list[ExternalPersonRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class StudentAcademicStateRead(BaseModel):
+    student_id: str
+    state: StudentAcademicStatus
+    reason: str
+    effective_at: datetime
+    created_by: str | None
+    updated_by: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class StudentAcademicStateUpdate(BaseModel):
+    state: StudentAcademicStatus
+    reason: str = Field(min_length=3, max_length=2000)
+    version: int = Field(ge=1)
+
+
+class TeacherAvailabilityExclusionCreate(BaseModel):
+    teacher_id: str = Field(min_length=1, max_length=36)
+    term_id: str = Field(min_length=1, max_length=36)
+    defence_call_id: str | None = Field(default=None, max_length=36)
+    reason_category: TeacherAvailabilityReason
+    private_note: str | None = Field(default=None, max_length=2000)
+    capacity_factor: Decimal | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        max_digits=3,
+        decimal_places=2,
+    )
+
+
+class TeacherAvailabilityExclusionUpdate(BaseModel):
+    reason_category: TeacherAvailabilityReason | None = None
+    private_note: str | None = Field(default=None, max_length=2000)
+    capacity_factor: Decimal | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        max_digits=3,
+        decimal_places=2,
+    )
+    status: TeacherAvailabilityStatus | None = None
+    version: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def _at_least_one_change(self) -> TeacherAvailabilityExclusionUpdate:
+        if not self.model_fields_set - {"version"}:
+            raise ValueError("provide at least one field to update")
+        return self
+
+
+class TeacherAvailabilityExclusionRead(BaseModel):
+    id: str
+    teacher_id: str
+    teacher_first_name: str
+    teacher_last_name: str
+    term_id: str
+    term_code: str
+    defence_call_id: str | None
+    defence_call_code: str | None
+    reason_category: TeacherAvailabilityReason
+    private_note: str | None
+    capacity_factor: Decimal
+    status: TeacherAvailabilityStatus
+    created_by: str | None
+    approved_by: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class TeacherAvailabilityExclusionList(BaseModel):
+    items: list[TeacherAvailabilityExclusionRead]
     total: int
     limit: int
     offset: int

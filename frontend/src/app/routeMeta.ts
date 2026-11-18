@@ -183,6 +183,16 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       roles: ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"],
     },
   },
+  "/admin/slots": {
+    path: "/admin/slots",
+    labelKey: "slots.title",
+    access: ["SUPERUSER", "CLERK_ADMIN"],
+    nav: {
+      group: "admin",
+      labelKey: "nav.slots",
+      roles: ["SUPERUSER", "CLERK_ADMIN"],
+    },
+  },
   "/admin/people": {
     path: "/admin/people",
     labelKey: "directory.title",
@@ -191,6 +201,16 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       group: "admin",
       labelKey: "nav.directory",
       roles: ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"],
+    },
+  },
+  "/admin/people-policy": {
+    path: "/admin/people-policy",
+    labelKey: "people.policy.title",
+    access: ["SUPERUSER", "CLERK_ADMIN"],
+    nav: {
+      group: "admin",
+      labelKey: "nav.peoplePolicy",
+      roles: ["SUPERUSER", "CLERK_ADMIN"],
     },
   },
   "/admin/outbox": {

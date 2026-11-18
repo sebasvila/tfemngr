@@ -18,10 +18,16 @@ from backend.modules.identity.models import (
 )
 from backend.modules.identity.passwords import hash_password
 from backend.modules.identity.roles import OPTIONAL_ROLES, ROLE_PROFILE_TYPE, Role
-from backend.modules.people.models import Person, Staff, Student, Teacher
+from backend.modules.people.models import (
+    Person,
+    Staff,
+    Student,
+    StudentAcademicState,
+    Teacher,
+)
 from backend.modules.reference.models import Degree
 from backend.platform.db import Database
-from backend.shared.domain import DegreeLevel, RecordStatus
+from backend.shared.domain import DegreeLevel, RecordStatus, StudentAcademicStatus
 
 
 def _degree(session: Session) -> Degree:
@@ -57,12 +63,19 @@ def ensure_profiles_for_roles(session: Session, person: Person, roles: tuple[Rol
     if wants_teacher and person.teacher is None:
         session.add(Teacher(person_id=person.id, status=RecordStatus.ACTIVE.value))
     if wants_student and person.student is None:
+        student = Student(
+            person_id=person.id,
+            registrar_user_id=None,
+            degree_id=_degree(session).id,
+            status=RecordStatus.ACTIVE.value,
+        )
+        session.add(student)
+        session.flush()
         session.add(
-            Student(
-                person_id=person.id,
-                registrar_user_id=None,
-                degree_id=_degree(session).id,
-                status=RecordStatus.ACTIVE.value,
+            StudentAcademicState(
+                student_id=student.id,
+                state=StudentAcademicStatus.ENROLLED.value,
+                reason="Test student profile.",
             )
         )
     session.flush()

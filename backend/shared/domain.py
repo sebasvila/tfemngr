@@ -162,3 +162,30 @@ class DefenceCallKind(StrEnum):
 
     ORDINARY = "ORDINARY"
     ADDITIONAL = "ADDITIONAL"
+
+
+class StudentAcademicStatus(StrEnum):
+    """Academic condition of a student, separate from profile enablement."""
+
+    ENROLLED = "ENROLLED"
+    TFE_PENDING_ENROLMENT = "TFE_PENDING_ENROLMENT"
+    SUSPENDED = "SUSPENDED"
+    ON_LEAVE = "ON_LEAVE"
+    GRADUATED = "GRADUATED"
+    NOT_ELIGIBLE = "NOT_ELIGIBLE"
+
+
+class TeacherAvailabilityReason(StrEnum):
+    """Reason for setting a teacher aside for a term or call."""
+
+    LEAVE = "LEAVE"
+    SABBATICAL = "SABBATICAL"
+    REDUCED_LOAD = "REDUCED_LOAD"
+    OTHER = "OTHER"
+
+
+class TeacherAvailabilityStatus(StrEnum):
+    """Lifecycle of a teacher availability exclusion."""
+
+    ACTIVE = "ACTIVE"
+    CANCELLED = "CANCELLED"

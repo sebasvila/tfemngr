@@ -96,4 +96,6 @@ export const shell = {
   "nav.oversightGroup": "Supervisió",
   "nav.topicsNeutral": "Ofertes",
   "nav.myThesis": "El meu TFE",
+  "nav.peoplePolicy": "Política de persones",
+  "nav.slots": "Franges de defensa",
 } as const;

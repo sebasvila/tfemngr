@@ -96,4 +96,6 @@ export const shell = {
   "nav.oversightGroup": "Oversight",
   "nav.topicsNeutral": "Topics",
   "nav.myThesis": "My thesis",
+  "nav.peoplePolicy": "People policy",
+  "nav.slots": "Defence slots",
 } as const;

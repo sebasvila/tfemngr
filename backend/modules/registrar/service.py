@@ -21,6 +21,7 @@ from backend.modules.notifications.workflow import (
     recipient_for_student,
     recipient_for_teacher,
 )
+from backend.modules.people.academic import require_student_capability
 from backend.modules.registrar import repository
 from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
 from backend.modules.registrar.schemas import (
@@ -375,6 +376,11 @@ class RegistrarService:
                 else thesis.registrar_reference
             )
             if payload.outcome is RegistrarOutcome.CONFIRMED:
+                require_student_capability(
+                    session,
+                    student_id=thesis.student_id,
+                    capability="be_inscribed",
+                )
                 task.status = RegistrarTaskStatus.COMPLETED.value
                 task.rejection_reason = None
                 thesis.status = ThesisStatus.INSCRIBED.value

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+import json
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,9 +17,13 @@ from backend.modules.reference import repository
 from backend.modules.reference.models import (
     AcademicYear,
     DefenceCall,
+    DefenceSlot,
+    DefenceSlotPattern,
     Degree,
     DoubleDegreeBase,
     KnowledgeArea,
+    Room,
+    RoomBlackout,
     Term,
 )
 from backend.modules.reference.schemas import (
@@ -27,6 +33,11 @@ from backend.modules.reference.schemas import (
     DefenceCallCreate,
     DefenceCallList,
     DefenceCallRead,
+    DefenceSlotList,
+    DefenceSlotPatternCreate,
+    DefenceSlotPatternList,
+    DefenceSlotPatternRead,
+    DefenceSlotRead,
     DegreeBaseRead,
     DegreeCreate,
     DegreeList,
@@ -34,6 +45,12 @@ from backend.modules.reference.schemas import (
     KnowledgeAreaCreate,
     KnowledgeAreaList,
     KnowledgeAreaRead,
+    RoomBlackoutCreate,
+    RoomBlackoutList,
+    RoomBlackoutRead,
+    RoomCreate,
+    RoomList,
+    RoomRead,
     TermCreate,
     TermList,
     TermRead,
@@ -242,10 +259,95 @@ def _defence_call_read(value: DefenceCall) -> DefenceCallRead:
         submission_deadline=as_utc(value.submission_deadline),
         defence_starts_on=value.defence_starts_on,
         defence_ends_on=value.defence_ends_on,
+        consecutive_service_limit=value.consecutive_service_limit,
+        max_simultaneous_defences=value.max_simultaneous_defences,
+        solver_time_limit_seconds=value.solver_time_limit_seconds,
         status=RecordStatus(value.status),
         version=value.version,
         created_at=value.created_at,
         updated_at=value.updated_at,
+    )
+
+
+def _room_read(value: Room) -> RoomRead:
+    return RoomRead(
+        id=value.id,
+        code=value.code,
+        name=value.name,
+        concurrent_defences=value.concurrent_defences,
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _room_snapshot(value: Room) -> dict[str, Any]:
+    return {
+        "code": value.code,
+        "name": value.name,
+        "concurrent_defences": value.concurrent_defences,
+        "status": value.status,
+        "version": value.version,
+    }
+
+
+def _excluded_dates(value: DefenceSlotPattern) -> list[date]:
+    try:
+        raw = json.loads(value.excluded_dates_json)
+    except (TypeError, ValueError):
+        return []
+    return [date.fromisoformat(item) for item in raw if isinstance(item, str)]
+
+
+def _slot_pattern_snapshot(value: DefenceSlotPattern) -> dict[str, Any]:
+    return {
+        "call_id": value.call_id,
+        "start_time": value.start_time.isoformat(),
+        "end_time": value.end_time.isoformat(),
+        "slot_size_minutes": value.slot_size_minutes,
+        "excluded_dates": [item.isoformat() for item in _excluded_dates(value)],
+        "version": value.version,
+    }
+
+
+def _slot_pattern_read(value: DefenceSlotPattern) -> DefenceSlotPatternRead:
+    return DefenceSlotPatternRead(
+        id=value.id,
+        call_id=value.call_id,
+        start_time=value.start_time,
+        end_time=value.end_time,
+        slot_size_minutes=value.slot_size_minutes,
+        excluded_dates=_excluded_dates(value),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _slot_read(value: DefenceSlot) -> DefenceSlotRead:
+    return DefenceSlotRead(
+        id=value.id,
+        call_id=value.call_id,
+        pattern_id=value.pattern_id,
+        slot_date=value.slot_date,
+        start_time=value.start_time,
+        end_time=value.end_time,
+        created_at=value.created_at,
+    )
+
+
+def _blackout_read(value: RoomBlackout, slot: DefenceSlot) -> RoomBlackoutRead:
+    return RoomBlackoutRead(
+        id=value.id,
+        room_id=value.room_id,
+        call_id=value.call_id,
+        slot_id=value.slot_id,
+        slot_date=slot.slot_date,
+        start_time=slot.start_time,
+        end_time=slot.end_time,
+        reason=value.reason,
+        created_at=value.created_at,
     )
 
 
@@ -307,6 +409,9 @@ def _defence_call_snapshot(value: DefenceCall) -> dict[str, Any]:
         "submission_deadline": as_utc(value.submission_deadline).isoformat(),
         "defence_starts_on": value.defence_starts_on.isoformat(),
         "defence_ends_on": value.defence_ends_on.isoformat(),
+        "consecutive_service_limit": value.consecutive_service_limit,
+        "max_simultaneous_defences": value.max_simultaneous_defences,
+        "solver_time_limit_seconds": value.solver_time_limit_seconds,
         "status": value.status,
         "version": value.version,
     }
@@ -1152,6 +1257,9 @@ class ReferenceDataService:
                     submission_deadline=as_utc(payload.submission_deadline),
                     defence_starts_on=payload.defence_starts_on,
                     defence_ends_on=payload.defence_ends_on,
+                    consecutive_service_limit=payload.consecutive_service_limit,
+                    max_simultaneous_defences=payload.max_simultaneous_defences,
+                    solver_time_limit_seconds=payload.solver_time_limit_seconds,
                     status=_status_value(payload.status),
                 )
                 db_session.add(row)
@@ -1236,6 +1344,13 @@ class ReferenceDataService:
                 row.submission_deadline = as_utc(submission_deadline)
                 row.defence_starts_on = defence_starts_on
                 row.defence_ends_on = defence_ends_on
+                for field in (
+                    "consecutive_service_limit",
+                    "max_simultaneous_defences",
+                    "solver_time_limit_seconds",
+                ):
+                    if field in changes:
+                        setattr(row, field, changes[field])
                 if "status" in changes:
                     row.status = _status_value(changes["status"])
                 row.updated_at = utc_now()
@@ -1254,3 +1369,372 @@ class ReferenceDataService:
                 return _defence_call_read(row)
         except IntegrityError as exc:
             raise _conflict("A defence call with this code already exists in the term.") from exc
+
+    # Rooms --------------------------------------------------------------
+
+    def list_rooms(
+        self,
+        actor: Actor,
+        *,
+        search: str | None,
+        status: RecordStatus | None,
+        limit: int,
+        offset: int,
+    ) -> RoomList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            rows, total = repository.list_rooms(
+                db_session,
+                search=search,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return RoomList(
+                items=[_room_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_room(self, actor: Actor, room_id: str) -> RoomRead:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            row = repository.get_room(db_session, room_id)
+            if row is None:
+                raise _not_found("The room does not exist.")
+            return _room_read(row)
+
+    def create_room(
+        self,
+        actor: Actor,
+        payload: RoomCreate,
+        context: RequestContext,
+    ) -> RoomRead:
+        self._require(actor, Permission.ROOM_WRITE)
+        code = _clean_code(payload.code)
+        name = _clean_text(payload.name)
+        try:
+            with self.database.write_session() as db_session:
+                if repository.get_room_by_code(db_session, code) is not None:
+                    raise _conflict("A room with this code already exists.")
+                row = Room(
+                    code=code,
+                    name=name,
+                    concurrent_defences=payload.concurrent_defences,
+                    status=_status_value(payload.status),
+                )
+                db_session.add(row)
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.room.created",
+                    entity_type="room",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after=_room_snapshot(row),
+                )
+                return _room_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A room with this code already exists.") from exc
+
+    def update_room(
+        self,
+        actor: Actor,
+        *,
+        room_id: str,
+        changes: dict[str, Any],
+        version: int,
+        context: RequestContext,
+    ) -> RoomRead:
+        self._require(actor, Permission.ROOM_WRITE)
+        try:
+            with self.database.write_session() as db_session:
+                row = repository.get_room(db_session, room_id)
+                if row is None:
+                    raise _not_found("The room does not exist.")
+                if row.version != version:
+                    raise _stale()
+                for field in ("code", "name", "concurrent_defences", "status"):
+                    _require_change(changes, field)
+                before = _room_snapshot(row)
+                if "code" in changes:
+                    code = _clean_code(changes["code"])
+                    existing = repository.get_room_by_code(db_session, code)
+                    if existing is not None and existing.id != row.id:
+                        raise _conflict("A room with this code already exists.")
+                    row.code = code
+                if "name" in changes:
+                    row.name = _clean_text(changes["name"])
+                if "concurrent_defences" in changes:
+                    row.concurrent_defences = int(changes["concurrent_defences"])
+                if "status" in changes:
+                    row.status = _status_value(changes["status"])
+                row.updated_at = utc_now()
+                db_session.flush()
+                record_audit(
+                    db_session,
+                    action="reference.room.updated",
+                    entity_type="room",
+                    entity_id=row.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    before=before,
+                    after=_room_snapshot(row),
+                )
+                return _room_read(row)
+        except IntegrityError as exc:
+            raise _conflict("A room with this code already exists.") from exc
+
+    # Defence slots and room blackouts ------------------------------------
+
+    def list_slot_patterns(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        limit: int,
+        offset: int,
+    ) -> DefenceSlotPatternList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            call = repository.get_defence_call(db_session, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            pattern = repository.get_slot_pattern(db_session, call_id)
+            items = [_slot_pattern_read(pattern)] if pattern is not None else []
+            return DefenceSlotPatternList(
+                items=items,
+                total=len(items),
+                limit=limit,
+                offset=offset,
+            )
+
+    def upsert_slot_pattern(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        payload: DefenceSlotPatternCreate,
+        context: RequestContext,
+    ) -> DefenceSlotPatternRead:
+        self._require(actor, Permission.SLOT_WRITE)
+        start_minutes = payload.start_time.hour * 60 + payload.start_time.minute
+        end_minutes = payload.end_time.hour * 60 + payload.end_time.minute
+        duration = end_minutes - start_minutes
+        if duration <= 0:
+            raise _validation("end_time", "The end time must be after the start time.")
+        if duration % payload.slot_size_minutes != 0:
+            raise _validation(
+                "slot_size_minutes",
+                "The defence window must be divisible into equal slots.",
+            )
+        excluded = sorted(set(payload.excluded_dates))
+
+        with self.database.write_session() as db_session:
+            call = repository.get_defence_call(db_session, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            if call.status != RecordStatus.ACTIVE.value:
+                raise _validation("call_id", "The defence call is not active.")
+
+            slots_to_create: list[tuple[date, time, time]] = []
+            day = call.defence_starts_on
+            excluded_set = set(excluded)
+            while day <= call.defence_ends_on:
+                if day not in excluded_set:
+                    cursor = datetime.combine(day, payload.start_time)
+                    day_end = datetime.combine(day, payload.end_time)
+                    while cursor < day_end:
+                        next_cursor = cursor + timedelta(minutes=payload.slot_size_minutes)
+                        slots_to_create.append(
+                            (
+                                day,
+                                cursor.time(),
+                                next_cursor.time(),
+                            )
+                        )
+                        cursor = next_cursor
+                day += timedelta(days=1)
+            if not slots_to_create:
+                raise _validation(
+                    "excluded_dates",
+                    "The slot pattern produces no slots in the defence period.",
+                )
+
+            excluded_json = json.dumps([item.isoformat() for item in excluded])
+            pattern = repository.get_slot_pattern(db_session, call_id)
+            before = _slot_pattern_snapshot(pattern) if pattern is not None else None
+            if pattern is None:
+                pattern = DefenceSlotPattern(
+                    call_id=call_id,
+                    start_time=payload.start_time,
+                    end_time=payload.end_time,
+                    slot_size_minutes=payload.slot_size_minutes,
+                    excluded_dates_json=excluded_json,
+                )
+                db_session.add(pattern)
+            else:
+                db_session.execute(delete(RoomBlackout).where(RoomBlackout.call_id == call_id))
+                db_session.execute(delete(DefenceSlot).where(DefenceSlot.call_id == call_id))
+                pattern.start_time = payload.start_time
+                pattern.end_time = payload.end_time
+                pattern.slot_size_minutes = payload.slot_size_minutes
+                pattern.excluded_dates_json = excluded_json
+                pattern.updated_at = utc_now()
+            db_session.flush()
+
+            for slot_date, start_time, end_time in slots_to_create:
+                db_session.add(
+                    DefenceSlot(
+                        call_id=call_id,
+                        pattern_id=pattern.id,
+                        slot_date=slot_date,
+                        start_time=start_time,
+                        end_time=end_time,
+                    )
+                )
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="reference.slot_pattern.upserted",
+                entity_type="defence_slot_pattern",
+                entity_id=pattern.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after={
+                    **_slot_pattern_snapshot(pattern),
+                    "generated_slots": len(slots_to_create),
+                },
+            )
+            return _slot_pattern_read(pattern)
+
+    def list_slots(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        limit: int,
+        offset: int,
+    ) -> DefenceSlotList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            call = repository.get_defence_call(db_session, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            rows, total = repository.list_slots(
+                db_session,
+                call_id=call_id,
+                limit=limit,
+                offset=offset,
+            )
+            return DefenceSlotList(
+                items=[_slot_read(row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def list_room_blackouts(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        room_id: str | None,
+        limit: int,
+        offset: int,
+    ) -> RoomBlackoutList:
+        self._require(actor, Permission.REFERENCE_READ)
+        with self.database.read_session() as db_session:
+            call = repository.get_defence_call(db_session, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            rows, total = repository.list_room_blackouts(
+                db_session,
+                call_id=call_id,
+                room_id=room_id,
+                limit=limit,
+                offset=offset,
+            )
+            items: list[RoomBlackoutRead] = []
+            for row in rows:
+                slot = repository.get_slot(db_session, row.slot_id)
+                if slot is not None:
+                    items.append(_blackout_read(row, slot))
+            return RoomBlackoutList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def create_room_blackouts(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        payload: RoomBlackoutCreate,
+        context: RequestContext,
+    ) -> RoomBlackoutList:
+        self._require(actor, Permission.BLACKOUT_WRITE)
+        reason = _clean_text(payload.reason, "reason")
+        with self.database.write_session() as db_session:
+            call = repository.get_defence_call(db_session, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            room = repository.get_room(db_session, payload.room_id)
+            if room is None:
+                raise _validation("room_id", "The room does not exist.")
+            if room.status != RecordStatus.ACTIVE.value:
+                raise _validation("room_id", "The room is not active.")
+            slots: list[DefenceSlot] = []
+            for slot_id in dict.fromkeys(payload.slot_ids):
+                slot = repository.get_slot(db_session, slot_id)
+                if slot is None:
+                    raise _validation("slot_ids", "One or more slots do not exist.")
+                if slot.call_id != call_id:
+                    raise _validation(
+                        "slot_ids",
+                        "One or more slots do not belong to the defence call.",
+                    )
+                slots.append(slot)
+            created: list[RoomBlackout] = []
+            for slot in slots:
+                row = RoomBlackout(
+                    room_id=room.id,
+                    call_id=call_id,
+                    slot_id=slot.id,
+                    reason=reason,
+                )
+                db_session.add(row)
+                created.append(row)
+            try:
+                db_session.flush()
+            except IntegrityError as exc:
+                raise _conflict("One or more selected slots are already blacked out.") from exc
+            record_audit(
+                db_session,
+                action="reference.room_blackouts.created",
+                entity_type="room_blackout",
+                entity_id=room.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "call_id": call_id,
+                    "room_id": room.id,
+                    "slot_ids": [slot.id for slot in slots],
+                    "reason": reason,
+                },
+            )
+            return RoomBlackoutList(
+                items=[_blackout_read(row, slot) for row, slot in zip(created, slots, strict=True)],
+                total=len(created),
+                limit=len(created),
+                offset=0,
+            )

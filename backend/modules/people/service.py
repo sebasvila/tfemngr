@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
@@ -15,19 +16,33 @@ from backend.modules.identity.provisioning import provision_person_account
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.service import clear_mfa_if_ineligible
 from backend.modules.people import repository
-from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
+from backend.modules.people.academic import ensure_student_academic_state
+from backend.modules.people.models import (
+    ExternalPerson,
+    Person,
+    Student,
+    StudentAcademicState,
+    Teacher,
+    TeacherAvailabilityExclusion,
+)
 from backend.modules.people.schemas import (
     ExternalPersonCreate,
     ExternalPersonList,
     ExternalPersonRead,
+    StudentAcademicStateRead,
+    StudentAcademicStateUpdate,
     StudentCreate,
     StudentList,
     StudentRead,
+    TeacherAvailabilityExclusionCreate,
+    TeacherAvailabilityExclusionList,
+    TeacherAvailabilityExclusionRead,
     TeacherCreate,
     TeacherList,
     TeacherRead,
 )
 from backend.modules.reference import repository as reference_repository
+from backend.modules.reference.models import DefenceCall, Term
 from backend.platform.db import Database
 from backend.platform.errors import ProblemException
 from backend.platform.problems import (
@@ -45,7 +60,12 @@ from backend.platform.problems import (
 from backend.platform.problems import (
     validation,
 )
-from backend.shared.domain import RecordStatus
+from backend.shared.domain import (
+    RecordStatus,
+    StudentAcademicStatus,
+    TeacherAvailabilityReason,
+    TeacherAvailabilityStatus,
+)
 from backend.shared.time import utc_now
 
 
@@ -217,6 +237,91 @@ def _external_person_snapshot(value: ExternalPerson) -> dict[str, Any]:
         "status": value.status,
         "version": value.version,
     }
+
+
+def _academic_state_read(value: StudentAcademicState) -> StudentAcademicStateRead:
+    return StudentAcademicStateRead(
+        student_id=value.student_id,
+        state=StudentAcademicStatus(value.state),
+        reason=value.reason,
+        effective_at=value.effective_at,
+        created_by=value.created_by,
+        updated_by=value.updated_by,
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _academic_state_snapshot(value: StudentAcademicState) -> dict[str, Any]:
+    return {
+        "student_id": value.student_id,
+        "state": value.state,
+        "reason": value.reason,
+        "effective_at": value.effective_at.isoformat(),
+        "version": value.version,
+    }
+
+
+def _capacity_factor_for(
+    reason: TeacherAvailabilityReason,
+    supplied: Decimal | None,
+    *,
+    current: Decimal | None = None,
+) -> Decimal:
+    if supplied is not None:
+        return supplied.quantize(Decimal("0.01"))
+    if reason in {TeacherAvailabilityReason.LEAVE, TeacherAvailabilityReason.SABBATICAL}:
+        return Decimal("0.00")
+    if current is not None:
+        return current
+    raise _validation(
+        "capacity_factor",
+        "A capacity factor is required for reduced load and other exclusions.",
+    )
+
+
+def _availability_snapshot(value: TeacherAvailabilityExclusion) -> dict[str, Any]:
+    """Audit snapshot without the restricted private note."""
+
+    return {
+        "teacher_id": value.teacher_id,
+        "term_id": value.term_id,
+        "defence_call_id": value.defence_call_id,
+        "reason_category": value.reason_category,
+        "capacity_factor": str(value.capacity_factor),
+        "status": value.status,
+        "version": value.version,
+    }
+
+
+def _availability_read(
+    value: TeacherAvailabilityExclusion,
+    *,
+    teacher: Teacher,
+    term: Term,
+    defence_call: DefenceCall | None,
+    include_private_note: bool,
+) -> TeacherAvailabilityExclusionRead:
+    return TeacherAvailabilityExclusionRead(
+        id=value.id,
+        teacher_id=value.teacher_id,
+        teacher_first_name=teacher.person.first_name,
+        teacher_last_name=teacher.person.last_name,
+        term_id=value.term_id,
+        term_code=term.code,
+        defence_call_id=value.defence_call_id,
+        defence_call_code=defence_call.code if defence_call is not None else None,
+        reason_category=TeacherAvailabilityReason(value.reason_category),
+        private_note=value.private_note if include_private_note else None,
+        capacity_factor=value.capacity_factor,
+        status=TeacherAvailabilityStatus(value.status),
+        created_by=value.created_by,
+        approved_by=value.approved_by,
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
 
 
 def _validate_areas(db_session: Session, area_ids: list[str]) -> list[str]:
@@ -715,6 +820,11 @@ class PeopleService:
                 )
                 db_session.add(row)
                 db_session.flush()
+                ensure_student_academic_state(
+                    db_session,
+                    student_id=row.id,
+                    actor_id=actor.user_id,
+                )
                 try:
                     account, created = provision_person_account(
                         db_session,
@@ -1010,3 +1120,305 @@ class PeopleService:
                 return _external_person_read(row)
         except IntegrityError as exc:
             raise _conflict("A person with this email address already exists.") from exc
+
+    # Student academic state ---------------------------------------------
+
+    def get_student_academic_state(
+        self,
+        actor: Actor,
+        student_id: str,
+    ) -> StudentAcademicStateRead:
+        self._require(actor, Permission.PEOPLE_READ)
+        with self.database.read_session() as db_session:
+            student = repository.get_student(db_session, student_id)
+            if student is None:
+                raise _not_found("The student does not exist.")
+            state = repository.get_student_academic_state(db_session, student_id)
+            if state is None:
+                raise _not_found("The student academic state is not initialized.")
+            return _academic_state_read(state)
+
+    def get_my_academic_state(self, actor: Actor) -> StudentAcademicStateRead:
+        self._require(actor, Permission.THESIS_READ)
+        with self.database.read_session() as db_session:
+            student = repository.get_student_by_person_id(
+                db_session,
+                actor.user.person_id,
+            )
+            if student is None or student.status != RecordStatus.ACTIVE.value:
+                raise _forbidden("An active Student profile is required.")
+            state = repository.get_student_academic_state(db_session, student.id)
+            if state is None:
+                raise _not_found("The student academic state is not initialized.")
+            return _academic_state_read(state)
+
+    def update_student_academic_state(
+        self,
+        actor: Actor,
+        *,
+        student_id: str,
+        payload: StudentAcademicStateUpdate,
+        context: RequestContext,
+    ) -> StudentAcademicStateRead:
+        self._require(actor, Permission.PEOPLE_WRITE)
+        with self.database.write_session() as db_session:
+            student = repository.get_student(db_session, student_id)
+            if student is None:
+                raise _not_found("The student does not exist.")
+            state = repository.get_student_academic_state(db_session, student_id)
+            if state is None:
+                raise _not_found("The student academic state is not initialized.")
+            if state.version != payload.version:
+                raise _stale()
+
+            before = _academic_state_snapshot(state)
+            reason = payload.reason.strip()
+            if len(reason) < 3:
+                raise _validation("reason", "A reason is required.")
+            state.state = payload.state.value
+            state.reason = reason
+            state.effective_at = utc_now()
+            state.updated_by = actor.user_id
+            state.updated_at = utc_now()
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="people.student.academic_state.updated",
+                entity_type="student_academic_state",
+                entity_id=state.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after=_academic_state_snapshot(state),
+            )
+            return _academic_state_read(state)
+
+    # Teacher availability -----------------------------------------------
+
+    def _is_availability_admin(self, actor: Actor) -> bool:
+        return actor.is_superuser or bool(
+            actor.roles & {Role.CLERK_ADMIN, Role.CLERK_PLAIN, Role.VICEDEAN}
+        )
+
+    def _can_view_availability_note(self, actor: Actor, teacher: Teacher) -> bool:
+        if actor.is_superuser or Role.CLERK_ADMIN in actor.roles or Role.VICEDEAN in actor.roles:
+            return True
+        return actor.user.person_id == teacher.person_id
+
+    def _availability_row(
+        self,
+        db_session: Session,
+        row: TeacherAvailabilityExclusion,
+        actor: Actor,
+    ) -> TeacherAvailabilityExclusionRead:
+        teacher = repository.get_teacher(db_session, row.teacher_id)
+        term = reference_repository.get_term(db_session, row.term_id)
+        if teacher is None or term is None:
+            raise _not_found("The availability exclusion scope does not exist.")
+        call = (
+            reference_repository.get_defence_call(db_session, row.defence_call_id)
+            if row.defence_call_id is not None
+            else None
+        )
+        return _availability_read(
+            row,
+            teacher=teacher,
+            term=term,
+            defence_call=call,
+            include_private_note=self._can_view_availability_note(actor, teacher),
+        )
+
+    def list_teacher_availability(
+        self,
+        actor: Actor,
+        *,
+        teacher_id: str | None,
+        term_id: str | None,
+        defence_call_id: str | None,
+        status: TeacherAvailabilityStatus | None,
+        limit: int,
+        offset: int,
+    ) -> TeacherAvailabilityExclusionList:
+        self._require(actor, Permission.TEACHER_AVAILABILITY_READ)
+        with self.database.read_session() as db_session:
+            if not self._is_availability_admin(actor):
+                teacher = repository.get_teacher_by_person_id(
+                    db_session,
+                    actor.user.person_id,
+                )
+                if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
+                    raise _forbidden("An active Teacher profile is required.")
+                if teacher_id is not None and teacher_id != teacher.id:
+                    raise _forbidden("Teachers can only read their own exclusions.")
+                teacher_id = teacher.id
+            rows, total = repository.list_teacher_availability(
+                db_session,
+                teacher_id=teacher_id,
+                term_id=term_id,
+                defence_call_id=defence_call_id,
+                status=status,
+                limit=limit,
+                offset=offset,
+            )
+            return TeacherAvailabilityExclusionList(
+                items=[self._availability_row(db_session, row, actor) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_teacher_availability(
+        self,
+        actor: Actor,
+        exclusion_id: str,
+    ) -> TeacherAvailabilityExclusionRead:
+        self._require(actor, Permission.TEACHER_AVAILABILITY_READ)
+        with self.database.read_session() as db_session:
+            row = repository.get_teacher_availability(db_session, exclusion_id)
+            if row is None:
+                raise _not_found("The availability exclusion does not exist.")
+            if not self._is_availability_admin(actor):
+                teacher = repository.get_teacher_by_person_id(
+                    db_session,
+                    actor.user.person_id,
+                )
+                if teacher is None or row.teacher_id != teacher.id:
+                    raise _forbidden("Teachers can only read their own exclusions.")
+            return self._availability_row(db_session, row, actor)
+
+    def list_my_teacher_availability(
+        self,
+        actor: Actor,
+    ) -> TeacherAvailabilityExclusionList:
+        self._require(actor, Permission.TEACHER_AVAILABILITY_READ)
+        with self.database.read_session() as db_session:
+            teacher = repository.get_teacher_by_person_id(db_session, actor.user.person_id)
+            if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
+                raise _forbidden("An active Teacher profile is required.")
+            rows, total = repository.list_teacher_availability(
+                db_session,
+                teacher_id=teacher.id,
+                term_id=None,
+                defence_call_id=None,
+                status=None,
+                limit=100,
+                offset=0,
+            )
+            return TeacherAvailabilityExclusionList(
+                items=[self._availability_row(db_session, row, actor) for row in rows],
+                total=total,
+                limit=100,
+                offset=0,
+            )
+
+    def create_teacher_availability(
+        self,
+        actor: Actor,
+        payload: TeacherAvailabilityExclusionCreate,
+        context: RequestContext,
+    ) -> TeacherAvailabilityExclusionRead:
+        self._require(actor, Permission.TEACHER_AVAILABILITY_WRITE)
+        with self.database.write_session() as db_session:
+            teacher = repository.get_teacher(db_session, payload.teacher_id)
+            if teacher is None:
+                raise _validation("teacher_id", "The teacher does not exist.")
+            if teacher.status != RecordStatus.ACTIVE.value:
+                raise _validation("teacher_id", "The teacher is not active.")
+            term = reference_repository.get_term(db_session, payload.term_id)
+            if term is None:
+                raise _validation("term_id", "The term does not exist.")
+            if term.status != RecordStatus.ACTIVE.value:
+                raise _validation("term_id", "The term is not active.")
+            if payload.defence_call_id is not None:
+                call = reference_repository.get_defence_call(
+                    db_session,
+                    payload.defence_call_id,
+                )
+                if call is None:
+                    raise _validation("defence_call_id", "The defence call does not exist.")
+                if call.status != RecordStatus.ACTIVE.value:
+                    raise _validation("defence_call_id", "The defence call is not active.")
+                if call.term_id != term.id:
+                    raise _validation(
+                        "defence_call_id",
+                        "The defence call does not belong to the selected term.",
+                    )
+            reason = TeacherAvailabilityReason(payload.reason_category)
+            factor = _capacity_factor_for(reason, payload.capacity_factor)
+            row = TeacherAvailabilityExclusion(
+                teacher_id=teacher.id,
+                term_id=term.id,
+                defence_call_id=payload.defence_call_id,
+                reason_category=reason.value,
+                private_note=_clean_optional(payload.private_note),
+                capacity_factor=factor,
+                status=TeacherAvailabilityStatus.ACTIVE.value,
+                created_by=actor.user_id,
+                approved_by=actor.user_id,
+            )
+            db_session.add(row)
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="people.teacher_availability.created",
+                entity_type="teacher_availability_exclusion",
+                entity_id=row.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after=_availability_snapshot(row),
+            )
+            return self._availability_row(db_session, row, actor)
+
+    def update_teacher_availability(
+        self,
+        actor: Actor,
+        *,
+        exclusion_id: str,
+        changes: dict[str, Any],
+        version: int,
+        context: RequestContext,
+    ) -> TeacherAvailabilityExclusionRead:
+        self._require(actor, Permission.TEACHER_AVAILABILITY_WRITE)
+        with self.database.write_session() as db_session:
+            row = repository.get_teacher_availability(db_session, exclusion_id)
+            if row is None:
+                raise _not_found("The availability exclusion does not exist.")
+            if row.version != version:
+                raise _stale()
+
+            before = _availability_snapshot(row)
+            current_reason = TeacherAvailabilityReason(row.reason_category)
+            requested_reason = (
+                TeacherAvailabilityReason(changes["reason_category"])
+                if "reason_category" in changes
+                else current_reason
+            )
+            if "reason_category" in changes:
+                row.reason_category = requested_reason.value
+            if "private_note" in changes:
+                row.private_note = _clean_optional(changes["private_note"])
+            if "capacity_factor" in changes or "reason_category" in changes:
+                supplied = changes.get("capacity_factor")
+                row.capacity_factor = _capacity_factor_for(
+                    requested_reason,
+                    supplied,
+                    current=row.capacity_factor if requested_reason == current_reason else None,
+                )
+            if "status" in changes:
+                row.status = TeacherAvailabilityStatus(changes["status"]).value
+            row.updated_at = utc_now()
+            db_session.flush()
+            record_audit(
+                db_session,
+                action="people.teacher_availability.updated",
+                entity_type="teacher_availability_exclusion",
+                entity_id=row.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after=_availability_snapshot(row),
+            )
+            return self._availability_row(db_session, row, actor)

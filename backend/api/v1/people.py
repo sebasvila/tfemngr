@@ -20,17 +20,23 @@ from backend.modules.people.schemas import (
     ExternalPersonList,
     ExternalPersonRead,
     ExternalPersonUpdate,
+    StudentAcademicStateRead,
+    StudentAcademicStateUpdate,
     StudentCreate,
     StudentList,
     StudentRead,
     StudentUpdate,
+    TeacherAvailabilityExclusionCreate,
+    TeacherAvailabilityExclusionList,
+    TeacherAvailabilityExclusionRead,
+    TeacherAvailabilityExclusionUpdate,
     TeacherCreate,
     TeacherList,
     TeacherRead,
     TeacherUpdate,
 )
 from backend.modules.people.service import PeopleService
-from backend.shared.domain import RecordStatus
+from backend.shared.domain import RecordStatus, TeacherAvailabilityStatus
 
 router = APIRouter(
     tags=["people"],
@@ -200,6 +206,172 @@ def update_student(
         version=payload.version,
         context=context,
     )
+
+
+@router.get(
+    "/students/{student_id}/academic-state",
+    response_model=StudentAcademicStateRead,
+    summary="Read a student's academic state",
+)
+def get_student_academic_state(
+    student_id: str,
+    actor: Annotated[Actor, Depends(require_permission(Permission.PEOPLE_READ))],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+) -> StudentAcademicStateRead:
+    """Return the exclusive academic state of one student."""
+
+    return service.get_student_academic_state(actor, student_id)
+
+
+@router.put(
+    "/students/{student_id}/academic-state",
+    response_model=StudentAcademicStateRead,
+    summary="Update a student's academic state",
+)
+def update_student_academic_state(
+    student_id: str,
+    payload: StudentAcademicStateUpdate,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.PEOPLE_WRITE))],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> StudentAcademicStateRead:
+    """Set the academic state with a mandatory reason and optimistic version."""
+
+    return service.update_student_academic_state(
+        actor,
+        student_id=student_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.get(
+    "/me/academic-state",
+    response_model=StudentAcademicStateRead,
+    summary="Read my academic state",
+)
+def get_my_academic_state(
+    actor: Annotated[Actor, Depends(require_permission(Permission.THESIS_READ))],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+) -> StudentAcademicStateRead:
+    """Return the signed-in student's own academic state."""
+
+    return service.get_my_academic_state(actor)
+
+
+@router.get(
+    "/teacher-availability-exclusions",
+    response_model=TeacherAvailabilityExclusionList,
+    summary="List teacher availability exclusions",
+)
+def list_teacher_availability(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TEACHER_AVAILABILITY_READ)),
+    ],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+    teacher_id: Annotated[str | None, Query(max_length=36)] = None,
+    term_id: Annotated[str | None, Query(max_length=36)] = None,
+    defence_call_id: Annotated[str | None, Query(max_length=36)] = None,
+    availability_status: Annotated[
+        TeacherAvailabilityStatus | None,
+        Query(alias="status"),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> TeacherAvailabilityExclusionList:
+    """Return availability exclusions with restricted private notes."""
+
+    return service.list_teacher_availability(
+        actor,
+        teacher_id=teacher_id,
+        term_id=term_id,
+        defence_call_id=defence_call_id,
+        status=availability_status,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post(
+    "/teacher-availability-exclusions",
+    response_model=TeacherAvailabilityExclusionRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a teacher availability exclusion",
+)
+def create_teacher_availability(
+    payload: TeacherAvailabilityExclusionCreate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.TEACHER_AVAILABILITY_WRITE)),
+    ],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> TeacherAvailabilityExclusionRead:
+    """Record a term- or call-scoped teacher availability exclusion."""
+
+    return service.create_teacher_availability(actor, payload, context)
+
+
+@router.get(
+    "/teacher-availability-exclusions/{exclusion_id}",
+    response_model=TeacherAvailabilityExclusionRead,
+    summary="Read a teacher availability exclusion",
+)
+def get_teacher_availability(
+    exclusion_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TEACHER_AVAILABILITY_READ)),
+    ],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+) -> TeacherAvailabilityExclusionRead:
+    """Return one availability exclusion."""
+
+    return service.get_teacher_availability(actor, exclusion_id)
+
+
+@router.patch(
+    "/teacher-availability-exclusions/{exclusion_id}",
+    response_model=TeacherAvailabilityExclusionRead,
+    summary="Update or cancel a teacher availability exclusion",
+)
+def update_teacher_availability(
+    exclusion_id: str,
+    payload: TeacherAvailabilityExclusionUpdate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.TEACHER_AVAILABILITY_WRITE)),
+    ],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> TeacherAvailabilityExclusionRead:
+    """Update an exclusion using the current optimistic version."""
+
+    return service.update_teacher_availability(
+        actor,
+        exclusion_id=exclusion_id,
+        changes=payload.model_dump(exclude_unset=True, exclude={"version"}),
+        version=payload.version,
+        context=context,
+    )
+
+
+@router.get(
+    "/me/teacher-availability-exclusions",
+    response_model=TeacherAvailabilityExclusionList,
+    summary="List my teacher availability exclusions",
+)
+def list_my_teacher_availability(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TEACHER_AVAILABILITY_READ)),
+    ],
+    service: Annotated[PeopleService, Depends(get_people_service)],
+) -> TeacherAvailabilityExclusionList:
+    """Return the signed-in teacher's own exclusions, including private notes."""
+
+    return service.list_my_teacher_availability(actor)
 
 
 @router.get(

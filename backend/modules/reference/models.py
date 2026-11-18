@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 
 from sqlalchemy import (
@@ -13,6 +13,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Time,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -244,6 +245,45 @@ class KnowledgeArea(Base):
         return f"KnowledgeArea(code={self.code!r}, status={self.status!r})"
 
 
+class Room(Base):
+    """A defence venue with a configurable simultaneous-defence limit."""
+
+    __tablename__ = "room"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_room_code"),
+        CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_room_status"),
+        CheckConstraint(
+            "concurrent_defences >= 1",
+            name="ck_room_concurrent_defences",
+        ),
+        CheckConstraint("version >= 1", name="ck_room_version"),
+        Index("ix_room_status", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    concurrent_defences: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=RecordStatus.ACTIVE.value,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return f"Room(code={self.code!r}, concurrent_defences={self.concurrent_defences!r})"
+
+
 class DefenceCall(Base):
     """A defence call inside a term; scheduling is added in Phase 2."""
 
@@ -255,6 +295,18 @@ class DefenceCall(Base):
         CheckConstraint(
             "defence_starts_on <= defence_ends_on",
             name="ck_defence_call_dates",
+        ),
+        CheckConstraint(
+            "consecutive_service_limit IS NULL OR consecutive_service_limit >= 1",
+            name="ck_defence_call_k",
+        ),
+        CheckConstraint(
+            "max_simultaneous_defences IS NULL OR max_simultaneous_defences >= 1",
+            name="ck_defence_call_simultaneous",
+        ),
+        CheckConstraint(
+            "solver_time_limit_seconds IS NULL OR solver_time_limit_seconds >= 1",
+            name="ck_defence_call_solver_time",
         ),
         CheckConstraint("version >= 1", name="ck_defence_call_version"),
         Index("ix_defence_call_term_id", "term_id"),
@@ -273,6 +325,9 @@ class DefenceCall(Base):
     submission_deadline: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     defence_starts_on: Mapped[date] = mapped_column(Date(), nullable=False)
     defence_ends_on: Mapped[date] = mapped_column(Date(), nullable=False)
+    consecutive_service_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_simultaneous_defences: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    solver_time_limit_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
@@ -291,3 +346,116 @@ class DefenceCall(Base):
 
     def __repr__(self) -> str:
         return f"DefenceCall(code={self.code!r}, term_id={self.term_id!r})"
+
+
+class DefenceSlotPattern(Base):
+    """One call-scoped intensional slot pattern."""
+
+    __tablename__ = "defence_slot_pattern"
+    __table_args__ = (
+        UniqueConstraint("call_id", name="uq_defence_slot_pattern_call"),
+        CheckConstraint("start_time < end_time", name="ck_defence_slot_pattern_times"),
+        CheckConstraint(
+            "slot_size_minutes >= 1",
+            name="ck_defence_slot_pattern_size",
+        ),
+        CheckConstraint("version >= 1", name="ck_defence_slot_pattern_version"),
+        Index("ix_defence_slot_pattern_call_id", "call_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    call_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("defence_call.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    start_time: Mapped[time] = mapped_column(Time(), nullable=False)
+    end_time: Mapped[time] = mapped_column(Time(), nullable=False)
+    slot_size_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    excluded_dates_json: Mapped[str] = mapped_column(Text(), nullable=False, default="[]")
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return f"DefenceSlotPattern(call_id={self.call_id!r}, version={self.version!r})"
+
+
+class DefenceSlot(Base):
+    """A concrete generated slot for a call."""
+
+    __tablename__ = "defence_slot"
+    __table_args__ = (
+        UniqueConstraint(
+            "call_id",
+            "slot_date",
+            "start_time",
+            name="uq_defence_slot_call_datetime",
+        ),
+        CheckConstraint("start_time < end_time", name="ck_defence_slot_times"),
+        Index("ix_defence_slot_call_id", "call_id"),
+        Index("ix_defence_slot_date", "slot_date"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    call_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("defence_call.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    pattern_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("defence_slot_pattern.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    slot_date: Mapped[date] = mapped_column(Date(), nullable=False)
+    start_time: Mapped[time] = mapped_column(Time(), nullable=False)
+    end_time: Mapped[time] = mapped_column(Time(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+
+    def __repr__(self) -> str:
+        return (
+            "DefenceSlot("
+            f"call_id={self.call_id!r}, date={self.slot_date!r}, "
+            f"start={self.start_time!r})"
+        )
+
+
+class RoomBlackout(Base):
+    """A room unavailable in one generated slot."""
+
+    __tablename__ = "room_blackout"
+    __table_args__ = (
+        UniqueConstraint("room_id", "slot_id", name="uq_room_blackout_room_slot"),
+        Index("ix_room_blackout_call_id", "call_id"),
+        Index("ix_room_blackout_slot_id", "slot_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    room_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("room.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    call_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("defence_call.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    slot_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("defence_slot.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+
+    def __repr__(self) -> str:
+        return f"RoomBlackout(room_id={self.room_id!r}, slot_id={self.slot_id!r})"

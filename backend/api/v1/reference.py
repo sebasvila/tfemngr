@@ -23,6 +23,10 @@ from backend.modules.reference.schemas import (
     DefenceCallList,
     DefenceCallRead,
     DefenceCallUpdate,
+    DefenceSlotList,
+    DefenceSlotPatternCreate,
+    DefenceSlotPatternList,
+    DefenceSlotPatternRead,
     DegreeCreate,
     DegreeList,
     DegreeRead,
@@ -31,6 +35,12 @@ from backend.modules.reference.schemas import (
     KnowledgeAreaList,
     KnowledgeAreaRead,
     KnowledgeAreaUpdate,
+    RoomBlackoutCreate,
+    RoomBlackoutList,
+    RoomCreate,
+    RoomList,
+    RoomRead,
+    RoomUpdate,
     TermCreate,
     TermList,
     TermRead,
@@ -387,6 +397,85 @@ def update_knowledge_area(
 
 
 @router.get(
+    "/rooms",
+    response_model=RoomList,
+    summary="List rooms",
+)
+def list_rooms(
+    actor: Annotated[Actor, Depends(require_permission(Permission.REFERENCE_READ))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    search: Annotated[str | None, Query(max_length=200)] = None,
+    record_status: Annotated[RecordStatus | None, Query(alias="status")] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> RoomList:
+    """Return defence rooms."""
+
+    return service.list_rooms(
+        actor,
+        search=search,
+        status=record_status,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post(
+    "/rooms",
+    response_model=RoomRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a room",
+)
+def create_room(
+    payload: RoomCreate,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.ROOM_WRITE))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> RoomRead:
+    """Create a defence room with a simultaneous-defence limit."""
+
+    return service.create_room(actor, payload, context)
+
+
+@router.get(
+    "/rooms/{room_id}",
+    response_model=RoomRead,
+    summary="Read a room",
+)
+def get_room(
+    room_id: str,
+    actor: Annotated[Actor, Depends(require_permission(Permission.REFERENCE_READ))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+) -> RoomRead:
+    """Return one room."""
+
+    return service.get_room(actor, room_id)
+
+
+@router.patch(
+    "/rooms/{room_id}",
+    response_model=RoomRead,
+    summary="Update or disable a room",
+)
+def update_room(
+    room_id: str,
+    payload: RoomUpdate,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.ROOM_WRITE))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> RoomRead:
+    """Update a room using its current optimistic version."""
+
+    return service.update_room(
+        actor,
+        room_id=room_id,
+        changes=payload.model_dump(exclude_unset=True, exclude={"version"}),
+        version=payload.version,
+        context=context,
+    )
+
+
+@router.get(
     "/defence-calls",
     response_model=DefenceCallList,
     summary="List defence calls",
@@ -463,5 +552,118 @@ def update_defence_call(
         call_id=call_id,
         changes=payload.model_dump(exclude_unset=True, exclude={"version"}),
         version=payload.version,
+        context=context,
+    )
+
+
+@router.get(
+    "/defence-calls/{call_id}/slot-patterns",
+    response_model=DefenceSlotPatternList,
+    summary="List a call's slot patterns",
+)
+def list_slot_patterns(
+    call_id: str,
+    actor: Annotated[Actor, Depends(require_permission(Permission.REFERENCE_READ))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    limit: Annotated[int, Query(ge=1, le=10)] = 1,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DefenceSlotPatternList:
+    """Return the current slot pattern for a call."""
+
+    return service.list_slot_patterns(
+        actor,
+        call_id=call_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post(
+    "/defence-calls/{call_id}/slot-patterns",
+    response_model=DefenceSlotPatternRead,
+    summary="Create or replace a call's slot pattern",
+)
+def upsert_slot_pattern(
+    call_id: str,
+    payload: DefenceSlotPatternCreate,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.SLOT_WRITE))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DefenceSlotPatternRead:
+    """Generate concrete slots from the call's intensional pattern."""
+
+    return service.upsert_slot_pattern(
+        actor,
+        call_id=call_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.get(
+    "/defence-calls/{call_id}/slots",
+    response_model=DefenceSlotList,
+    summary="List generated slots for a call",
+)
+def list_slots(
+    call_id: str,
+    actor: Annotated[Actor, Depends(require_permission(Permission.REFERENCE_READ))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DefenceSlotList:
+    """Return the generated slots for one call, ordered by date and time."""
+
+    return service.list_slots(
+        actor,
+        call_id=call_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/defence-calls/{call_id}/blackouts",
+    response_model=RoomBlackoutList,
+    summary="List room blackouts for a call",
+)
+def list_room_blackouts(
+    call_id: str,
+    actor: Annotated[Actor, Depends(require_permission(Permission.REFERENCE_READ))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    room_id: Annotated[str | None, Query(max_length=36)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> RoomBlackoutList:
+    """Return slot-based room blackouts for a call."""
+
+    return service.list_room_blackouts(
+        actor,
+        call_id=call_id,
+        room_id=room_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post(
+    "/defence-calls/{call_id}/blackouts",
+    response_model=RoomBlackoutList,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create slot-based room blackouts",
+)
+def create_room_blackouts(
+    call_id: str,
+    payload: RoomBlackoutCreate,
+    actor: Annotated[Actor, Depends(require_permission_mutation(Permission.BLACKOUT_WRITE))],
+    service: Annotated[ReferenceDataService, Depends(get_reference_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> RoomBlackoutList:
+    """Black out one or more generated slots for a room."""
+
+    return service.create_room_blackouts(
+        actor,
+        call_id=call_id,
+        payload=payload,
         context=context,
     )

@@ -10,9 +10,13 @@ from sqlalchemy.orm import Session
 from backend.modules.reference.models import (
     AcademicYear,
     DefenceCall,
+    DefenceSlot,
+    DefenceSlotPattern,
     Degree,
     DoubleDegreeBase,
     KnowledgeArea,
+    Room,
+    RoomBlackout,
     Term,
 )
 from backend.shared.domain import RecordStatus
@@ -343,3 +347,82 @@ def _page(
     total = int(session.scalar(count_statement) or 0)
     rows = list(session.scalars(statement.order_by(*order_by).limit(limit).offset(offset)).all())
     return rows, total
+
+
+def get_room(session: Session, room_id: str) -> Room | None:
+    return session.get(Room, room_id)
+
+
+def get_room_by_code(session: Session, code: str) -> Room | None:
+    return session.scalar(select(Room).where(Room.code == code))
+
+
+def list_rooms(
+    session: Session,
+    *,
+    search: str | None,
+    status: RecordStatus | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[Room], int]:
+    conditions: list[Any] = []
+    if search and search.strip():
+        pattern = _like(search)
+        conditions.append(or_(Room.code.ilike(pattern), Room.name.ilike(pattern)))
+    if status is not None:
+        conditions.append(Room.status == status.value)
+    return _page(
+        session,
+        Room,
+        conditions=conditions,
+        order_by=[Room.code],
+        limit=limit,
+        offset=offset,
+    )
+
+
+def get_slot_pattern(session: Session, call_id: str) -> DefenceSlotPattern | None:
+    return session.scalar(select(DefenceSlotPattern).where(DefenceSlotPattern.call_id == call_id))
+
+
+def list_slots(
+    session: Session,
+    *,
+    call_id: str,
+    limit: int,
+    offset: int,
+) -> tuple[list[DefenceSlot], int]:
+    conditions = [DefenceSlot.call_id == call_id]
+    return _page(
+        session,
+        DefenceSlot,
+        conditions=conditions,
+        order_by=[DefenceSlot.slot_date, DefenceSlot.start_time],
+        limit=limit,
+        offset=offset,
+    )
+
+
+def get_slot(session: Session, slot_id: str) -> DefenceSlot | None:
+    return session.get(DefenceSlot, slot_id)
+
+
+def list_room_blackouts(
+    session: Session,
+    *,
+    call_id: str,
+    room_id: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[RoomBlackout], int]:
+    conditions: list[Any] = [RoomBlackout.call_id == call_id]
+    if room_id:
+        conditions.append(RoomBlackout.room_id == room_id)
+    return _page(
+        session,
+        RoomBlackout,
+        conditions=conditions,
+        order_by=[RoomBlackout.created_at, RoomBlackout.id],
+        limit=limit,
+        offset=offset,
+    )

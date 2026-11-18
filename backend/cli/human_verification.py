@@ -20,6 +20,7 @@ from backend.modules.identity.mfa import new_mfa_secret, provisioning_uri
 from backend.modules.identity.models import RoleAssignment, User, UserStatus
 from backend.modules.identity.passwords import hash_password, verify_password
 from backend.modules.identity.roles import ROLE_PROFILE_TYPE, Role
+from backend.modules.people.academic import ensure_student_academic_state
 from backend.modules.people.models import (
     ExternalPerson,
     Person,
@@ -205,6 +206,7 @@ def _ensure_student(
         student.registrar_user_id = registrar_user_id
         student.status = RecordStatus.ACTIVE.value
     session.flush()
+    ensure_student_academic_state(session, student_id=student.id)
     return student
 
 

@@ -167,14 +167,22 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
       ) : null}
 
       {fullSession && settingsReader ? (
-        <NavLink
-          to="/admin/settings"
-          className={navLink}
-          title={compact ? t("nav.settings") : undefined}
-        >
-          {compact ? <CompactNavIcon name="settings" /> : null}
-          <span>{t("nav.settings")}</span>
-        </NavLink>
+        <>
+          <NavLink to="/admin/people-policy" className={navLink}>
+            <span>{t("nav.peoplePolicy")}</span>
+          </NavLink>
+          <NavLink to="/admin/slots" className={navLink}>
+            <span>{t("nav.slots")}</span>
+          </NavLink>
+          <NavLink
+            to="/admin/settings"
+            className={navLink}
+            title={compact ? t("nav.settings") : undefined}
+          >
+            {compact ? <CompactNavIcon name="settings" /> : null}
+            <span>{t("nav.settings")}</span>
+          </NavLink>
+        </>
       ) : null}
 
       {superuser ? (

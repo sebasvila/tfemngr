@@ -12,11 +12,16 @@ from backend.modules.people.models import (
     ExternalPerson,
     Person,
     Student,
+    StudentAcademicState,
     Teacher,
     TeacherArea,
+    TeacherAvailabilityExclusion,
     TeacherDegree,
 )
-from backend.shared.domain import RecordStatus
+from backend.shared.domain import (
+    RecordStatus,
+    TeacherAvailabilityStatus,
+)
 
 
 def _like(value: str) -> str:
@@ -313,3 +318,75 @@ def _page(
     total = int(session.scalar(count_statement) or 0)
     rows = list(session.scalars(statement.order_by(*order_by).limit(limit).offset(offset)).all())
     return rows, total
+
+
+def get_student_academic_state(
+    session: Session,
+    student_id: str,
+) -> StudentAcademicState | None:
+    """Return the academic-state row for a student."""
+
+    return session.scalar(
+        select(StudentAcademicState).where(StudentAcademicState.student_id == student_id)
+    )
+
+
+def get_teacher_availability(
+    session: Session,
+    exclusion_id: str,
+) -> TeacherAvailabilityExclusion | None:
+    """Return one teacher availability exclusion."""
+
+    return session.get(TeacherAvailabilityExclusion, exclusion_id)
+
+
+def list_teacher_availability(
+    session: Session,
+    *,
+    teacher_id: str | None,
+    term_id: str | None,
+    defence_call_id: str | None,
+    status: TeacherAvailabilityStatus | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[TeacherAvailabilityExclusion], int]:
+    """List exclusions, newest first, with optional scope filters."""
+
+    conditions: list[Any] = []
+    if teacher_id:
+        conditions.append(TeacherAvailabilityExclusion.teacher_id == teacher_id)
+    if term_id:
+        conditions.append(TeacherAvailabilityExclusion.term_id == term_id)
+    if defence_call_id:
+        conditions.append(TeacherAvailabilityExclusion.defence_call_id == defence_call_id)
+    if status is not None:
+        conditions.append(TeacherAvailabilityExclusion.status == status.value)
+    count_statement = select(func.count()).select_from(TeacherAvailabilityExclusion)
+    statement = select(TeacherAvailabilityExclusion)
+    if conditions:
+        count_statement = count_statement.where(*conditions)
+        statement = statement.where(*conditions)
+    total = int(session.scalar(count_statement) or 0)
+    rows = list(
+        session.scalars(
+            statement.order_by(
+                TeacherAvailabilityExclusion.created_at.desc(),
+                TeacherAvailabilityExclusion.id,
+            )
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
+def get_student_by_person_id(session: Session, person_id: str) -> Student | None:
+    """Return the student profile linked to a person."""
+
+    return session.scalar(select(Student).where(Student.person_id == person_id))
+
+
+def get_teacher_by_person_id(session: Session, person_id: str) -> Teacher | None:
+    """Return the teacher profile linked to a person."""
+
+    return session.scalar(select(Teacher).where(Teacher.person_id == person_id))

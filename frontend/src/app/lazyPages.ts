@@ -12,6 +12,9 @@ export const DirectoryPage = lazy(() =>
 export const ForgotPasswordPage = lazy(() =>
   import("../pages/ForgotPasswordPage").then((module) => ({ default: module.ForgotPasswordPage })),
 );
+export const PeoplePolicyPage = lazy(() =>
+  import("../pages/PeoplePolicyPage").then((module) => ({ default: module.PeoplePolicyPage })),
+);
 export const ReferenceDataPage = lazy(() =>
   import("../pages/foundation/ReferenceDataPage").then((module) => ({ default: module.ReferenceDataPage })),
 );
@@ -47,6 +50,9 @@ export const RequestsPage = lazy(() =>
 );
 export const SettingsPage = lazy(() =>
   import("../pages/tfe/SettingsPage").then((module) => ({ default: module.SettingsPage })),
+);
+export const SlotsPage = lazy(() =>
+  import("../pages/SlotsPage").then((module) => ({ default: module.SlotsPage })),
 );
 export const SystemPage = lazy(() =>
   import("../pages/SystemPage").then((module) => ({ default: module.SystemPage })),

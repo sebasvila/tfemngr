@@ -6,6 +6,7 @@ export const FOUNDATION_ENDPOINTS = {
   terms: "/api/v1/terms",
   degrees: "/api/v1/degrees",
   areas: "/api/v1/knowledge-areas",
+  rooms: "/api/v1/rooms",
   defenceCalls: "/api/v1/defence-calls",
 } as const;
 

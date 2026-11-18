@@ -18,8 +18,9 @@ type Term = components["schemas"]["TermRead"];
 type Degree = components["schemas"]["DegreeRead"];
 type KnowledgeArea = components["schemas"]["KnowledgeAreaRead"];
 type DefenceCall = components["schemas"]["DefenceCallRead"];
+type Room = components["schemas"]["RoomRead"];
 
-type Tab = "years" | "terms" | "degrees" | "areas" | "calls";
+type Tab = "years" | "terms" | "degrees" | "areas" | "rooms" | "calls";
 
 function statusPayload(values: FormValues, mode: "create" | "edit"): Record<string, unknown> {
   return mode === "edit" && asString(values, "status")
@@ -29,6 +30,11 @@ function statusPayload(values: FormValues, mode: "create" | "edit"): Record<stri
 
 function textPayload(values: FormValues, names: string[]): Record<string, unknown> {
   return Object.fromEntries(names.map((name) => [name, asString(values, name)]));
+}
+
+function optionalInt(values: FormValues, name: string): number | null {
+  const value = asString(values, name).trim();
+  return value ? Number(value) : null;
 }
 
 function codeAndName(item: { code: string; name: string }): string {
@@ -467,6 +473,67 @@ export function ReferenceDataPage() {
     itemLabel: codeAndName,
   };
 
+  const roomConfig: ResourceConfig<Room> = {
+    key: "reference-rooms",
+    title: t("reference.room.title"),
+    singular: t("reference.room.singular"),
+    description: t("reference.room.description"),
+    endpoint: FOUNDATION_ENDPOINTS.rooms,
+    fields: [
+      {
+        name: "code",
+        label: t("reference.room.code"),
+        type: "text",
+        required: true,
+        placeholder: "AULA-1",
+      },
+      { name: "name", label: t("reference.room.name"), type: "text", required: true },
+      {
+        name: "concurrent_defences",
+        label: t("reference.room.concurrentDefences"),
+        type: "number",
+        required: true,
+        min: 1,
+        help: t("reference.room.concurrentHelp"),
+      },
+      {
+        name: "status",
+        label: t("reference.field.status"),
+        type: "select",
+        create: false,
+        options: statusOptions,
+      },
+    ],
+    columns: [
+      {
+        header: t("reference.room.column"),
+        render: (item) => (
+          <>
+            <strong>{item.code}</strong>
+            <span className="cell-subtitle">{item.name}</span>
+          </>
+        ),
+      },
+      {
+        header: t("reference.room.concurrentDefences"),
+        render: (item) => item.concurrent_defences,
+      },
+    ],
+    initialValues: { code: "", name: "", concurrent_defences: "1" },
+    toForm: (item) => ({
+      code: item.code,
+      name: item.name,
+      concurrent_defences: String(item.concurrent_defences),
+      status: item.status,
+    }),
+    toPayload: (values, mode) => ({
+      ...textPayload(values, ["code", "name"]),
+      concurrent_defences: Number(asString(values, "concurrent_defences")),
+      ...statusPayload(values, mode),
+    }),
+    itemLabel: codeAndName,
+  };
+
   const callConfig: ResourceConfig<DefenceCall> = {
     key: "reference-defence-calls",
     title: t("reference.call.title"),
@@ -519,6 +586,27 @@ export function ReferenceDataPage() {
         required: true,
       },
       {
+        name: "consecutive_service_limit",
+        label: t("reference.call.consecutiveServiceLimit"),
+        type: "number",
+        min: 1,
+        help: t("reference.call.consecutiveServiceHelp"),
+      },
+      {
+        name: "max_simultaneous_defences",
+        label: t("reference.call.maxSimultaneousDefences"),
+        type: "number",
+        min: 1,
+        help: t("reference.call.maxSimultaneousHelp"),
+      },
+      {
+        name: "solver_time_limit_seconds",
+        label: t("reference.call.solverTimeLimit"),
+        type: "number",
+        min: 1,
+        help: t("reference.call.solverTimeHelp"),
+      },
+      {
         name: "status",
         label: t("reference.field.status"),
         type: "select",
@@ -562,6 +650,9 @@ export function ReferenceDataPage() {
       submission_deadline: "",
       defence_starts_on: "",
       defence_ends_on: "",
+      consecutive_service_limit: "",
+      max_simultaneous_defences: "",
+      solver_time_limit_seconds: "",
     },
     toForm: (item) => ({
       term_id: item.term_id,
@@ -571,12 +662,24 @@ export function ReferenceDataPage() {
       submission_deadline: toDateTimeInput(item.submission_deadline),
       defence_starts_on: item.defence_starts_on,
       defence_ends_on: item.defence_ends_on,
+      consecutive_service_limit: item.consecutive_service_limit
+        ? String(item.consecutive_service_limit)
+        : "",
+      max_simultaneous_defences: item.max_simultaneous_defences
+        ? String(item.max_simultaneous_defences)
+        : "",
+      solver_time_limit_seconds: item.solver_time_limit_seconds
+        ? String(item.solver_time_limit_seconds)
+        : "",
       status: item.status,
     }),
     toPayload: (values, mode) => ({
       ...(mode === "create" ? { term_id: asString(values, "term_id") } : {}),
       ...textPayload(values, ["code", "name", "kind", "defence_starts_on", "defence_ends_on"]),
       submission_deadline: new Date(asString(values, "submission_deadline")).toISOString(),
+      consecutive_service_limit: optionalInt(values, "consecutive_service_limit"),
+      max_simultaneous_defences: optionalInt(values, "max_simultaneous_defences"),
+      solver_time_limit_seconds: optionalInt(values, "solver_time_limit_seconds"),
       ...statusPayload(values, mode),
     }),
     onSaved: refreshOptions,
@@ -588,6 +691,7 @@ export function ReferenceDataPage() {
     terms: t("reference.tab.terms"),
     degrees: t("reference.tab.degrees"),
     areas: t("reference.tab.areas"),
+    rooms: t("reference.tab.rooms"),
     calls: t("reference.tab.calls"),
   };
 
@@ -599,6 +703,8 @@ export function ReferenceDataPage() {
         return <CrudPanel key="degrees" config={degreeConfig} readOnly={readOnly} />;
       case "areas":
         return <CrudPanel key="areas" config={areaConfig} readOnly={readOnly} />;
+      case "rooms":
+        return <CrudPanel key="rooms" config={roomConfig} readOnly={readOnly} />;
       case "calls":
         return <CrudPanel key="calls" config={callConfig} readOnly={readOnly} />;
       default:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
@@ -12,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -20,7 +22,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.modules.people.names import short_person_name
 from backend.platform.db import Base
-from backend.shared.domain import RecordStatus
+from backend.shared.domain import (
+    RecordStatus,
+    StudentAcademicStatus,
+    TeacherAvailabilityReason,
+    TeacherAvailabilityStatus,
+)
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import UTCDateTime, utc_now
 
@@ -33,6 +40,9 @@ def _values(enum_type: type[StrEnum]) -> str:
 
 
 _STATUS_VALUES = _values(RecordStatus)
+_ACADEMIC_STATE_VALUES = _values(StudentAcademicStatus)
+_AVAILABILITY_REASON_VALUES = _values(TeacherAvailabilityReason)
+_AVAILABILITY_STATUS_VALUES = _values(TeacherAvailabilityStatus)
 
 
 class Person(Base):
@@ -329,3 +339,124 @@ class ExternalPerson(Base):
 
     def __repr__(self) -> str:
         return f"ExternalPerson(person_id={self.person_id!r}, status={self.status!r})"
+
+
+class StudentAcademicState(Base):
+    """Exclusive academic condition of a student, separate from profile status."""
+
+    __tablename__ = "student_academic_state"
+    __table_args__ = (
+        UniqueConstraint("student_id", name="uq_student_academic_state_student"),
+        CheckConstraint(
+            f"state IN ({_ACADEMIC_STATE_VALUES})",
+            name="ck_student_academic_state_state",
+        ),
+        CheckConstraint("version >= 1", name="ck_student_academic_state_version"),
+        Index("ix_student_academic_state_state", "state"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    student_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("student.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    state: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=StudentAcademicStatus.ENROLLED.value,
+    )
+    reason: Mapped[str] = mapped_column(Text(), nullable=False, default="")
+    effective_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+    )
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return f"StudentAcademicState(student_id={self.student_id!r}, state={self.state!r})"
+
+
+class TeacherAvailabilityExclusion(Base):
+    """A teacher set aside for a term or a specific defence call."""
+
+    __tablename__ = "teacher_availability_exclusion"
+    __table_args__ = (
+        CheckConstraint(
+            f"reason_category IN ({_AVAILABILITY_REASON_VALUES})",
+            name="ck_teacher_availability_reason",
+        ),
+        CheckConstraint(
+            f"status IN ({_AVAILABILITY_STATUS_VALUES})",
+            name="ck_teacher_availability_status",
+        ),
+        CheckConstraint(
+            "capacity_factor >= 0 AND capacity_factor <= 1",
+            name="ck_teacher_availability_capacity",
+        ),
+        CheckConstraint("version >= 1", name="ck_teacher_availability_version"),
+        Index("ix_teacher_availability_teacher_id", "teacher_id"),
+        Index("ix_teacher_availability_term_id", "term_id"),
+        Index("ix_teacher_availability_call_id", "defence_call_id"),
+        Index("ix_teacher_availability_status", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    teacher_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("teacher.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    term_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("term.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    defence_call_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("defence_call.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    reason_category: Mapped[str] = mapped_column(String(24), nullable=False)
+    private_note: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    capacity_factor: Mapped[Decimal] = mapped_column(
+        Numeric(3, 2),
+        nullable=False,
+        default=Decimal("1.00"),
+    )
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=TeacherAvailabilityStatus.ACTIVE.value,
+    )
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return (
+            "TeacherAvailabilityExclusion("
+            f"teacher_id={self.teacher_id!r}, term_id={self.term_id!r}, "
+            f"status={self.status!r})"
+        )

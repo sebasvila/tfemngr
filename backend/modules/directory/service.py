@@ -58,6 +58,7 @@ from backend.modules.identity.roles import (
 from backend.modules.identity.schemas import RoleGrant
 from backend.modules.identity.service import clear_mfa_if_ineligible
 from backend.modules.people import repository as people_repository
+from backend.modules.people.academic import ensure_student_academic_state
 from backend.modules.people.models import ExternalPerson, Person, Staff, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.platform.db import Database
@@ -667,6 +668,11 @@ class DirectoryService:
                 )
                 db_session.add(student)
                 db_session.flush()
+                ensure_student_academic_state(
+                    db_session,
+                    student_id=student.id,
+                    actor_id=actor.user_id,
+                )
                 record_audit(
                     db_session,
                     action="people.student.created",
@@ -947,6 +953,12 @@ class DirectoryService:
                 }:
                     db_session.add(profile)
                     db_session.flush()
+                    if payload.kind is PersonRelationship.STUDENT:
+                        ensure_student_academic_state(
+                            db_session,
+                            student_id=profile.id,
+                            actor_id=actor.user_id,
+                        )
                 entity_id = profile.id
                 if person.account is None:
                     try:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -202,6 +202,113 @@ class KnowledgeAreaList(BaseModel):
     offset: int
 
 
+class RoomCreate(BaseModel):
+    code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=200)
+    concurrent_defences: int = Field(default=1, ge=1, le=100)
+    status: RecordStatus = RecordStatus.ACTIVE
+
+
+class RoomUpdate(BaseModel):
+    code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    concurrent_defences: int | None = Field(default=None, ge=1, le=100)
+    status: RecordStatus | None = None
+    version: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def _at_least_one_change(self) -> RoomUpdate:
+        if not self.model_fields_set - {"version"}:
+            raise ValueError("provide at least one field to update")
+        return self
+
+
+class RoomRead(BaseModel):
+    id: str
+    code: str
+    name: str
+    concurrent_defences: int
+    status: RecordStatus
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class RoomList(BaseModel):
+    items: list[RoomRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class DefenceSlotPatternCreate(BaseModel):
+    start_time: time
+    end_time: time
+    slot_size_minutes: int = Field(ge=1, le=1440)
+    excluded_dates: list[date] = Field(default_factory=list)
+
+
+class DefenceSlotPatternRead(BaseModel):
+    id: str
+    call_id: str
+    start_time: time
+    end_time: time
+    slot_size_minutes: int
+    excluded_dates: list[date]
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class DefenceSlotPatternList(BaseModel):
+    items: list[DefenceSlotPatternRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class DefenceSlotRead(BaseModel):
+    id: str
+    call_id: str
+    pattern_id: str
+    slot_date: date
+    start_time: time
+    end_time: time
+    created_at: datetime
+
+
+class DefenceSlotList(BaseModel):
+    items: list[DefenceSlotRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class RoomBlackoutCreate(BaseModel):
+    room_id: str = Field(min_length=1, max_length=36)
+    slot_ids: list[str] = Field(min_length=1, max_length=200)
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class RoomBlackoutRead(BaseModel):
+    id: str
+    room_id: str
+    call_id: str
+    slot_id: str
+    slot_date: date
+    start_time: time
+    end_time: time
+    reason: str
+    created_at: datetime
+
+
+class RoomBlackoutList(BaseModel):
+    items: list[RoomBlackoutRead]
+    total: int
+    limit: int
+    offset: int
+
+
 class DefenceCallCreate(BaseModel):
     term_id: str = Field(min_length=1, max_length=36)
     code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
@@ -210,6 +317,9 @@ class DefenceCallCreate(BaseModel):
     submission_deadline: datetime
     defence_starts_on: date
     defence_ends_on: date
+    consecutive_service_limit: int | None = Field(default=None, ge=1)
+    max_simultaneous_defences: int | None = Field(default=None, ge=1)
+    solver_time_limit_seconds: int | None = Field(default=None, ge=1)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
@@ -220,6 +330,9 @@ class DefenceCallUpdate(BaseModel):
     submission_deadline: datetime | None = None
     defence_starts_on: date | None = None
     defence_ends_on: date | None = None
+    consecutive_service_limit: int | None = Field(default=None, ge=1)
+    max_simultaneous_defences: int | None = Field(default=None, ge=1)
+    solver_time_limit_seconds: int | None = Field(default=None, ge=1)
     status: RecordStatus | None = None
     version: int = Field(ge=1)
 
@@ -239,6 +352,9 @@ class DefenceCallRead(BaseModel):
     submission_deadline: datetime
     defence_starts_on: date
     defence_ends_on: date
+    consecutive_service_limit: int | None
+    max_simultaneous_defences: int | None
+    solver_time_limit_seconds: int | None
     status: RecordStatus
     version: int
     created_at: datetime

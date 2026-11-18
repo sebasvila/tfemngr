@@ -23,10 +23,12 @@ import {
   MyThesisWorkspacePage,
   OutboxPage,
   OverviewPage,
+  PeoplePolicyPage,
   ReferenceDataPage,
   RegistrarPage,
   RequestsPage,
   SettingsPage,
+  SlotsPage,
   SystemPage,
   ThesisPage,
   ThesesInProgressPage,
@@ -119,6 +121,14 @@ export const routes: RouteObject[] = [
       {
         path: "admin/reference",
         element: protectedPage("/admin/reference", <ReferenceDataPage />),
+      },
+      {
+        path: "admin/people-policy",
+        element: protectedPage("/admin/people-policy", <PeoplePolicyPage />),
+      },
+      {
+        path: "admin/slots",
+        element: protectedPage("/admin/slots", <SlotsPage />),
       },
       {
         path: "admin/people",

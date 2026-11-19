@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 26 | 2026-11-19 | Kicked off P2.5a, froze the issue-filing and pre-scheduling replacement contract, and recorded the package slices. | — |
+| 26 | 2026-11-19 | Kicked off P2.5a, froze the issue-filing and pre-scheduling replacement contract, and recorded the package slices. | `562b599` |
 | 25 | 2026-11-19 | Closed P2.4 after slice 4: final authorization and CSRF review, migration-chain verification, foundation E2E committee run, and package close-out. | — |
 | 24 | 2026-11-19 | Implemented and verified P2.4 slice 3: call-scoped and single-attempt runs, fairness orchestration, rule traces, diagnostics task, audit, idempotent reruns, additional-call reuse, availability snapshots, API/OpenAPI, the 224-attempt peak-call load benchmark with SQLite and PostgreSQL measurements, and the synchronous-execution decision with its measured rationale. | — |
 | 23 | 2026-11-19 | Implemented and verified P2.4 slice 2: candidate generation, hard constraints, deterministic planner port, and single-attempt planning. | — |

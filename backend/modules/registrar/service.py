@@ -293,6 +293,8 @@ def create_task_item_in_transaction(
     person_id: str | None = None,
     term_id: str | None = None,
     call_id: str | None = None,
+    error_code: str | None = None,
+    error_message: str | None = None,
     actor_user_id: str | None,
     request_id: str | None,
     ip_address: str | None,
@@ -319,6 +321,8 @@ def create_task_item_in_transaction(
         person_id=person_id,
         term_id=term_id,
         call_id=call_id,
+        error_code=error_code,
+        error_message=error_message,
     )
     session.add(item)
     session.flush()

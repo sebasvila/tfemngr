@@ -310,6 +310,19 @@ def test_phase_one_role_and_object_surface_authorization(
             assert response.status_code == 404, (role, endpoint, response.text)
 
         response = client.post(
+            "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/committee-runs",
+            headers=csrf(client),
+            json={"scope": "CALL", "trigger": "MAIN"},
+        )
+        committee_run_roles = {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        }
+        expected = 404 if role in committee_run_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
             "/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility-runs",
             headers=csrf(client),
         )

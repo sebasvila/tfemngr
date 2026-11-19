@@ -109,6 +109,9 @@ jobs:
       - name: Integration smoke
         run: pytest -o addopts="" tests/test_postgres_smoke.py
 
+      - name: Peak-call load benchmark
+        run: pytest -o addopts="" -m load tests/test_committee_load.py
+
   frontend:
     name: Frontend
     runs-on: ubuntu-latest

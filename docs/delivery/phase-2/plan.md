@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 24 | 2026-11-19 | Implemented and verified P2.4 slice 3: call-scoped and single-attempt runs, fairness orchestration, rule traces, diagnostics task, audit, idempotent reruns, additional-call reuse, availability snapshots, API/OpenAPI, the 224-attempt peak-call load benchmark with SQLite and PostgreSQL measurements, and the synchronous-execution decision with its measured rationale. | — |
 | 23 | 2026-11-19 | Implemented and verified P2.4 slice 2: candidate generation, hard constraints, deterministic planner port, and single-attempt planning. | — |
 | 22 | 2026-11-19 | Implemented and verified P2.4 slice 1: committee run, committee, and member models, policy constant, permissions, migration, service projection, and read APIs. | — |
 | 21 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its completed-service and attendance rework to Phase 4 as Q-009. | — |
@@ -417,6 +418,17 @@ not here.
 - **Interfaces:** `POST /defence-calls/{call_id}/committee-runs`;
   `GET /committee-runs/{run_id}`; `GET /committees/{committee_id}`;
   `CommitteeRun`; `Committee`; `CommitteeMember`; `CommitteePlanner` port.
+- **Execution:** <mark class="revision">committee runs execute synchronously
+  inside the API request. The 224-attempt peak-call benchmark records 1.5 s for
+  the pure planner, 2.6 s end to end on SQLite, and 3.2 s on PostgreSQL at
+  about 200 MiB peak RSS, so a worker task architecture is not justified for
+  Phase 2. A worker would add a job-claim table, polling, and retry semantics
+  without a measured need. Revisit if a production run exceeds roughly 10 s or
+  approaches the 60 s review trigger, if it measurably delays other writes or
+  requests, if concurrent call runs need isolation, or if the OR-Tools
+  escalation path is enabled. The run statuses and
+  `GET /committee-runs/{run_id}` keep a later worker switch open without a data
+  model change.</mark>
 - **Acceptance tests:** the §2.2 committee decisions; hard and soft constraints;
   fairness; availability exclusions; additional-call reuse; infeasibility and
   diagnostics; rule trace; policy version; service measure; load at the
@@ -433,13 +445,16 @@ not here.
 - **Slices:** (1) committee run, committee, and member models, policy constant,
   permissions, migration, service projection, and read surfaces; (2) candidate
   generation, hard constraints, deterministic planner port, and single-attempt
-  planning; (3) call-scoped batch runs, fairness objective, rule traces,
-  diagnostics task, audit, and idempotent reruns; (4) additional-call reuse,
-  availability-adjusted snapshots, API/OpenAPI, authorization matrix, load and
-  E2E verification, and package close-out.
-- **Status:** <mark class="revision">In progress — slices 1–2 implemented and
-  verified 2026-11-19; slices 3–4 pending. The Phase 2 fairness measure is
-  interim; Q-009 owns the Phase 4 rework.</mark>
+  planning; (3) <mark class="revision">call-scoped and single-attempt runs,
+  fairness orchestration, rule traces, diagnostics task, audit, idempotent
+  reruns, additional-call reuse, availability snapshots, API/OpenAPI, and the
+  224-attempt peak-call load benchmark;</mark> (4) final authorization review,
+  migration and E2E verification, and package close-out.
+- **Status:** <mark class="revision">In progress — slices 1–3 implemented and
+  verified 2026-11-19; slice 4 pending. The peak-call benchmark records 1.5 s
+  for the pure planner, 2.6 s end to end on SQLite, and 3.2 s on PostgreSQL,
+  with 159 MiB, 201 MiB, and 217 MiB peak RSS respectively. The Phase 2
+  fairness measure is interim; Q-009 owns the Phase 4 rework.</mark>
 
 ### P2.5a — Committee issues and pre-scheduling replacement
 

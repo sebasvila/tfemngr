@@ -6,13 +6,42 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from backend.api.deps import get_committee_service, no_store, require_permission
-from backend.modules.committees.schemas import CommitteeRead, CommitteeRunRead
+from backend.api.deps import (
+    get_committee_service,
+    get_request_context,
+    no_store,
+    require_permission,
+    require_permission_mutation,
+)
+from backend.modules.committees.schemas import (
+    CommitteeRead,
+    CommitteeRunCreate,
+    CommitteeRunRead,
+)
 from backend.modules.committees.service import CommitteeService
-from backend.modules.identity.context import Actor
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
 
 router = APIRouter(tags=["committees"], dependencies=[Depends(no_store)])
+
+
+@router.post(
+    "/defence-calls/{call_id}/committee-runs",
+    response_model=CommitteeRunRead,
+    status_code=201,
+    summary="Run committee planning for a call or one attempt",
+)
+def create_committee_run(
+    call_id: str,
+    payload: CommitteeRunCreate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.COMMITTEE_RUN)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> CommitteeRunRead:
+    return service.create_run(actor, call_id, payload, context)
 
 
 @router.get(

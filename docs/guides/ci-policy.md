@@ -1,8 +1,13 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This guide records the CI and verification policy adopted on 2026-11-04. It applies to future workflow changes and local verification habits.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 2 | 2026-11-19 | Recorded the peak-call committee load benchmark, its `load` marker, `make test-load`, and its place in the parallel PostgreSQL job. | — |
+| 1 | 2026-11-04 | New document. Adopted the CI and verification policy. | — |
 
 # CI and verification policy
 
@@ -23,11 +28,11 @@ The policy separates:
 Runs on every code push and pull request:
 
 - backend lint, type formatting, type check, tests, OpenAPI drift, dependency audit;
-- <mark class="revision">backend tests enforce a minimum 80% line-coverage threshold and run `alembic check` against a migrated SQLite database;</mark>
-- <mark class="revision">a PostgreSQL 16 matrix job runs migrations, `alembic check`, and the authenticated API smoke test;</mark>
+- backend tests enforce a minimum 80% line-coverage threshold and run `alembic check` against a migrated SQLite database;
+- a PostgreSQL 16 matrix job runs migrations, `alembic check`, the authenticated API smoke test, and the peak-call load benchmark;
 - frontend generated-client drift, lint, type check, tests, production build, dependency audit.
 
-Target: <mark class="revision">finish in about four to five minutes; backend, PostgreSQL and frontend jobs run in parallel.</mark>
+Target: finish in about four to five minutes; backend, PostgreSQL and frontend jobs run in parallel.
 
 ### Integration lane
 
@@ -61,9 +66,10 @@ Future CI changes must preserve these rules:
 ## 4. Local verification
 
 - Run `make check` before pushing code. It is still the full local gate for lint, type check, tests, generated contracts, and the production frontend build.
-- <mark class="revision">`make test` runs the backend suite with the same 80% coverage gate as CI. `make schema-check` migrates a temporary database and verifies that migrations match the SQLAlchemy metadata.</mark>
-- <mark class="revision">The PostgreSQL smoke test is skipped unless `TFEM_TEST_POSTGRES_URL` points at a disposable PostgreSQL database. CI provides that database; local runs normally use SQLite.</mark>
-- <mark class="revision">Run `make visual-install` once and `make visual` when a change affects layout, drawers, tabs or feedback. It runs Playwright/Chromium at 390 and 1440 px and writes screenshots to `artifacts/visual/`; it is not part of the fast `make check` lane.</mark>
+- `make test` runs the backend suite with the same 80% coverage gate as CI. `make schema-check` migrates a temporary database and verifies that migrations match the SQLAlchemy metadata.
+- The PostgreSQL smoke test is skipped unless `TFEM_TEST_POSTGRES_URL` points at a disposable PostgreSQL database. CI provides that database; local runs normally use SQLite.
+- <mark class="revision">`make test-load` runs the 224-attempt committee peak-call benchmark and prints a `COMMITTEE_LOAD` record with elapsed time and peak RSS. The `load` marker keeps it out of the default `pytest` selection, so `make test` and `make check` stay quick; CI runs it in the parallel PostgreSQL job against SQLite and PostgreSQL. A run above 60 seconds or 1 GiB prints a warning and never fails the job; correctness and determinism failures do.</mark>
+- Run `make visual-install` once and `make visual` when a change affects layout, drawers, tabs or feedback. It runs Playwright/Chromium at 390 and 1440 px and writes screenshots to `artifacts/visual/`; it is not part of the fast `make check` lane.
 - Do not run the Compose stack before every push. Use `make up` when the running environment needs the change.
 - Use `gh run watch --exit-status` only when a result is needed immediately. Otherwise rely on GitHub notifications for the integration lane.
 - If a fast-lane check fails, fix it before starting unrelated work. If only the integration lane fails, keep the fast lane result and address the container failure separately.

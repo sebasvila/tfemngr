@@ -79,3 +79,9 @@ class CommitteeRunRead(BaseModel):
     version: int
     created_at: datetime
     updated_at: datetime
+
+
+class CommitteeRunCreate(BaseModel):
+    scope: CommitteeRunScope
+    trigger: CommitteeRunTrigger
+    attempt_id: str | None = None

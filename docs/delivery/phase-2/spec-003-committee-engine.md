@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-11-19 | Recorded the synchronous committee-run execution decision and its measured rationale; no contract change. | — |
 | 3 | 2026-11-19 | Clarified that P2.1 rejects overlapping active exclusions for the same teacher and term; the minimum-factor rule is defensive. Tightened the capacity formula to require the exclusion term to match the call term. | — |
 | 2 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its rework to Phase 4 as detail-register Q-009. | — |
 | 1 | 2026-11-19 | New document. P2.4 kickoff: freezes the committee policy, hard constraints, availability-adjusted fairness measure, service projection, planner port, run lifecycle, snapshots, diagnostics, API, and authorization. | `73a68c4` |
@@ -287,6 +288,14 @@ COMMITTEE_TRIGGER_INVALID`.
 
 The current API runs synchronously and returns a terminal status. The statuses
 remain explicit for future worker execution.
+
+<mark class="revision">The synchronous choice is deliberate for Phase 2. The
+224-attempt peak-call benchmark records 1.5 s for the pure planner and 2.6–3.2 s
+end to end at about 200 MiB peak RSS, so worker execution would add a job queue,
+polling, and retry semantics without a measured need. Revisit when a production
+run exceeds roughly 10 s or approaches the 60 s review trigger, when it
+measurably delays other writes or requests, when concurrent call runs require
+isolation, or when the OR-Tools escalation path is enabled.</mark>
 
 ### 8.3 Idempotency
 

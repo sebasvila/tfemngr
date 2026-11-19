@@ -12,6 +12,14 @@ from backend.shared.domain import CommitteeMemberRole, DegreeLevel
 
 _MIN_SERVICE_AT = datetime.min.replace(tzinfo=UTC)
 _DEFAULT_NODE_BUDGET = 50_000
+# A call run can hold a few hundred targets. Materialising and comparing every
+# hard-constraint-valid triple for every target is cubic in the teacher pool, so
+# the planner keeps a deterministic, fairness-ordered shortlist per target and a
+# bounded branch width. The shortlist is exhaustive whenever a target has fewer
+# valid triples than the limit, so feasibility is never lost.
+_DEFAULT_TRIPLE_LIMIT = 24
+_SEARCH_SCAN_WIDTH = 12
+_SEARCH_BRANCH_WIDTH = 4
 
 
 @dataclass(frozen=True)
@@ -96,6 +104,9 @@ class CommitteePlanResult:
     policy_version: str
     assignments: tuple[PlannedCommittee, ...]
     diagnostics: tuple[CommitteePlanDiagnostic, ...]
+    nodes_visited: int = 0
+    budget_exhausted: bool = False
+    candidate_count: int = 0
 
 
 @dataclass(frozen=True)
@@ -104,6 +115,7 @@ class CommitteePlanRequest:
     targets: tuple[CommitteeTarget, ...]
     teachers: tuple[PlannerTeacher, ...]
     node_budget: int = _DEFAULT_NODE_BUDGET
+    triple_limit: int = _DEFAULT_TRIPLE_LIMIT
 
 
 class CommitteePlanner(Protocol):
@@ -137,16 +149,63 @@ def _second_vocal_area_matches(teacher: PlannerTeacher, target: CommitteeTarget)
     return not shared
 
 
+def member_rule_violations(
+    target: CommitteeTarget,
+    teacher: PlannerTeacher,
+    role: CommitteeMemberRole,
+) -> tuple[str, ...]:
+    """Return the hard rules a role candidate violates.
+
+    Used to revalidate an additional-call committee before reuse. The empty
+    tuple means the member is still eligible for that role.
+    """
+
+    violations: list[str] = []
+    if not teacher.full_time:
+        violations.append("FULL_TIME")
+    if teacher.teacher_id in target.supervisor_teacher_ids:
+        violations.append("SUPERVISOR")
+    if role is CommitteeMemberRole.SECOND_VOCAL:
+        if not _second_vocal_area_matches(teacher, target):
+            violations.append("SECOND_VOCAL_AREA")
+    else:
+        if not _degree_matches(teacher, target):
+            violations.append("DEGREE")
+        if not _area_matches(teacher, target):
+            violations.append(f"{role.value}_AREA")
+    if teacher.availability_factor <= 0:
+        violations.append("AVAILABILITY")
+    if teacher.capacity_units <= 0:
+        violations.append("SERVICE_CAPACITY")
+    return tuple(violations)
+
+
+def _static_key(teacher: PlannerTeacher) -> tuple[Decimal, datetime, str]:
+    return (
+        _weighted_load(teacher),
+        teacher.last_served_at or _MIN_SERVICE_AT,
+        teacher.teacher_id,
+    )
+
+
 def generate_candidates(
     target: CommitteeTarget,
     teachers: tuple[PlannerTeacher, ...],
+    *,
+    limit: int | None = None,
 ) -> CandidateSet:
-    """Generate every hard-constraint-valid triple for one target."""
+    """Generate hard-constraint-valid triples for one target.
+
+    Without ``limit`` every valid triple is returned. With a limit, pools are
+    walked from the lowest current weighted load, oldest service, and stable
+    teacher ID, and generation stops once the limit is reached. When a target
+    has fewer valid triples than the limit the result is exhaustive.
+    """
 
     assignable = tuple(
         sorted(
             (teacher for teacher in teachers if _is_assignable(teacher, target)),
-            key=lambda teacher: teacher.teacher_id,
+            key=_static_key,
         )
     )
     president = tuple(
@@ -164,11 +223,15 @@ def generate_candidates(
     )
 
     triples: list[CandidateTriple] = []
+    complete = True
     for candidate_president, candidate_first, candidate_second in product(
         president,
         first_vocal,
         second_vocal,
     ):
+        if limit is not None and len(triples) >= limit:
+            complete = False
+            break
         teacher_ids = {
             candidate_president.teacher_id,
             candidate_first.teacher_id,
@@ -185,7 +248,6 @@ def generate_candidates(
                 second_vocal=candidate_second,
             )
         )
-    triples.sort(key=lambda triple: tuple(member.teacher_id for member in triple.members))
 
     blocking: list[str] = []
     if not assignable:
@@ -197,7 +259,7 @@ def generate_candidates(
             blocking.append("FIRST_VOCAL_UNAVAILABLE")
         if not second_vocal:
             blocking.append("SECOND_VOCAL_UNAVAILABLE")
-        if not triples and president and first_vocal and second_vocal:
+        if not triples and complete and president and first_vocal and second_vocal:
             if not any(
                 target.main_area_id in (p.area_ids | v.area_ids)
                 for p in president
@@ -262,79 +324,218 @@ def _planned_member(
     )
 
 
-def _loads(
-    teachers: tuple[PlannerTeacher, ...],
-) -> dict[str, Decimal]:
+def plan_member(
+    target: CommitteeTarget,
+    teacher: PlannerTeacher,
+    role: CommitteeMemberRole,
+) -> PlannedMember:
+    """Build one member snapshot for a target, used by committee reuse."""
+
+    return _planned_member(target, teacher, role)
+
+
+class _LoadState:
+    """Incremental weighted-load state with O(1) apply and undo.
+
+    The planning objective needs, after each candidate triple, the maximum
+    weighted load and the variance across assignable teachers. Both are kept
+    exactly with ``Decimal`` values so plan comparisons never depend on binary
+    floating-point rounding.
+    """
+
+    __slots__ = (
+        "values",
+        "total",
+        "squares",
+        "maximum",
+        "count",
+        "_float_values",
+        "_float_total",
+        "_float_squares",
+        "_float_maximum",
+    )
+
+    def __init__(self, values: dict[str, Decimal]) -> None:
+        self.values = values
+        self.count = len(values)
+        self.total = sum(values.values(), Decimal("0"))
+        self.squares = sum((value * value for value in values.values()), Decimal("0"))
+        self.maximum = max(values.values()) if values else Decimal("0")
+        self._float_values = {teacher_id: float(value) for teacher_id, value in values.items()}
+        self._float_total = sum(self._float_values.values())
+        self._float_squares = sum(value * value for value in self._float_values.values())
+        self._float_maximum = max(self._float_values.values(), default=0.0)
+
+    def projected(self, triple: CandidateTriple, increments: dict[str, Decimal]) -> tuple[Any, ...]:
+        """Return the branch-ordering key after applying ``triple``.
+
+        Ordering only decides which branches a bounded search explores first, so
+        it uses floating point for speed. The plan comparison at every leaf and
+        the returned plan use exact ``Decimal`` arithmetic instead.
+        """
+
+        total = self._float_total
+        squares = self._float_squares
+        maximum = self._float_maximum
+        for member in triple.members:
+            delta = float(increments[member.teacher_id])
+            current = self._float_values[member.teacher_id]
+            raised = current + delta
+            total += delta
+            squares += (raised * raised) - (current * current)
+            if raised > maximum:
+                maximum = raised
+        spread = (self.count * squares) - (total * total)
+        return (maximum, spread, self._recency(triple))
+
+    def apply(
+        self,
+        triple: CandidateTriple,
+        increments: dict[str, Decimal],
+    ) -> tuple[
+        list[tuple[str, Decimal]],
+        Decimal,
+        Decimal,
+        Decimal,
+        list[tuple[str, float]],
+        float,
+        float,
+        float,
+    ]:
+        previous_values: list[tuple[str, Decimal]] = []
+        previous_float_values: list[tuple[str, float]] = []
+        previous_total = self.total
+        previous_squares = self.squares
+        previous_maximum = self.maximum
+        previous_float_total = self._float_total
+        previous_float_squares = self._float_squares
+        previous_float_maximum = self._float_maximum
+        for member in triple.members:
+            delta = increments[member.teacher_id]
+            current = self.values[member.teacher_id]
+            previous_values.append((member.teacher_id, current))
+            raised = current + delta
+            self.values[member.teacher_id] = raised
+            self.squares += (raised * raised) - (current * current)
+            if raised > self.maximum:
+                self.maximum = raised
+
+            float_delta = float(delta)
+            float_current = self._float_values[member.teacher_id]
+            previous_float_values.append((member.teacher_id, float_current))
+            float_raised = float_current + float_delta
+            self._float_values[member.teacher_id] = float_raised
+            self._float_squares += (float_raised * float_raised) - (float_current * float_current)
+            if float_raised > self._float_maximum:
+                self._float_maximum = float_raised
+        self.total = previous_total + sum(
+            (increments[member.teacher_id] for member in triple.members),
+            Decimal("0"),
+        )
+        self._float_total = previous_float_total + sum(
+            (float(increments[member.teacher_id]) for member in triple.members),
+            0.0,
+        )
+        return (
+            previous_values,
+            previous_total,
+            previous_squares,
+            previous_maximum,
+            previous_float_values,
+            previous_float_total,
+            previous_float_squares,
+            previous_float_maximum,
+        )
+
+    def undo(
+        self,
+        snapshot: tuple[
+            list[tuple[str, Decimal]],
+            Decimal,
+            Decimal,
+            Decimal,
+            list[tuple[str, float]],
+            float,
+            float,
+            float,
+        ],
+    ) -> None:
+        (
+            previous_values,
+            total,
+            squares,
+            maximum,
+            previous_float_values,
+            float_total,
+            float_squares,
+            float_maximum,
+        ) = snapshot
+        for teacher_id, value in previous_values:
+            self.values[teacher_id] = value
+        for teacher_id, float_value in previous_float_values:
+            self._float_values[teacher_id] = float_value
+        self.total = total
+        self.squares = squares
+        self.maximum = maximum
+        self._float_total = float_total
+        self._float_squares = float_squares
+        self._float_maximum = float_maximum
+
+    def plan_key(self, chosen: list[tuple[CommitteeTarget, CandidateTriple]]) -> tuple[Any, ...]:
+        """Return the exact lexicographic objective key of a complete plan.
+
+        Kept as the reference definition of the objective for tests and
+        diagnostics; the search compares the cheap leading pair first and uses
+        per-target recency ranks only when that pair ties.
+        """
+
+        spread = (self.count * self.squares) - (self.total * self.total)
+        recency = tuple(
+            (
+                member.last_served_at or _MIN_SERVICE_AT,
+                member.teacher_id,
+            )
+            for _target, triple in chosen
+            for member in triple.members
+        )
+        teacher_ids = tuple(
+            member.teacher_id for _target, triple in chosen for member in triple.members
+        )
+        return (self.maximum, spread, recency, teacher_ids)
+
+    @property
+    def head_key(self) -> tuple[Decimal, Decimal]:
+        """Return the cheap leading part of the plan objective."""
+
+        return (
+            self.maximum,
+            (self.count * self.squares) - (self.total * self.total),
+        )
+
+    @staticmethod
+    def _recency(triple: CandidateTriple) -> tuple[tuple[datetime, str], ...]:
+        return tuple(
+            (member.last_served_at or _MIN_SERVICE_AT, member.teacher_id)
+            for member in triple.members
+        )
+
+
+def _load_state(teachers: tuple[PlannerTeacher, ...]) -> _LoadState:
+    return _LoadState(
+        {
+            teacher.teacher_id: _weighted_load(teacher)
+            for teacher in teachers
+            if teacher.capacity_units > 0
+        }
+    )
+
+
+def _increments(teachers: tuple[PlannerTeacher, ...]) -> dict[str, Decimal]:
     return {
-        teacher.teacher_id: _weighted_load(teacher)
+        teacher.teacher_id: Decimal("1") / teacher.capacity_units
         for teacher in teachers
         if teacher.capacity_units > 0
     }
-
-
-def _objective_key(
-    loads: dict[str, Decimal],
-    triple: CandidateTriple,
-) -> tuple[Any, ...]:
-    values = tuple(loads.values()) or (Decimal("0"),)
-    maximum = max(values)
-    mean = sum(values, Decimal("0")) / Decimal(len(values))
-    variance = sum((value - mean) ** 2 for value in values)
-    recency = tuple(
-        (
-            member.last_served_at or _MIN_SERVICE_AT,
-            member.teacher_id,
-        )
-        for member in triple.members
-    )
-    return (
-        maximum,
-        variance,
-        recency,
-        tuple(member.teacher_id for member in triple.members),
-    )
-
-
-def _plan_key(
-    loads: dict[str, Decimal],
-    chosen: list[tuple[CommitteeTarget, CandidateTriple]],
-) -> tuple[Any, ...]:
-    values = tuple(loads.values()) or (Decimal("0"),)
-    maximum = max(values)
-    mean = sum(values, Decimal("0")) / Decimal(len(values))
-    variance = sum((value - mean) ** 2 for value in values)
-    recency = tuple(
-        (
-            member.last_served_at or _MIN_SERVICE_AT,
-            member.teacher_id,
-        )
-        for _target, triple in chosen
-        for member in triple.members
-    )
-    teacher_ids = tuple(
-        member.teacher_id for _target, triple in chosen for member in triple.members
-    )
-    return (maximum, variance, recency, teacher_ids)
-
-
-def _candidate_key(
-    loads: dict[str, Decimal],
-    triple: CandidateTriple,
-) -> tuple[Any, ...]:
-    projected = dict(loads)
-    for member in triple.members:
-        projected[member.teacher_id] = projected[member.teacher_id] + Decimal("1")
-    return _objective_key(projected, triple)
-
-
-def _applied_loads(
-    loads: dict[str, Decimal],
-    triple: CandidateTriple,
-) -> dict[str, Decimal]:
-    projected = dict(loads)
-    for member in triple.members:
-        projected[member.teacher_id] = projected[member.teacher_id] + Decimal("1")
-    return projected
 
 
 def _assignment(target: CommitteeTarget, triple: CandidateTriple) -> PlannedCommittee:
@@ -362,7 +563,11 @@ class DeterministicBacktrackingPlanner:
 
     def plan(self, request: CommitteePlanRequest) -> CommitteePlanResult:
         candidates = {
-            target.attempt_id: generate_candidates(target, request.teachers)
+            target.attempt_id: generate_candidates(
+                target,
+                request.teachers,
+                limit=request.triple_limit,
+            )
             for target in request.targets
         }
         targets = tuple(
@@ -388,57 +593,92 @@ class DeterministicBacktrackingPlanner:
             for target in request.targets
             if not candidates[target.attempt_id].triples
         )
+        candidate_count = sum(
+            len(candidates[target.attempt_id].triples) for target in request.targets
+        )
         if not targets:
             return CommitteePlanResult(
                 policy_version=request.policy_version,
                 assignments=(),
                 diagnostics=diagnostics,
+                candidate_count=candidate_count,
             )
 
-        base_loads = _loads(request.teachers)
-        best: tuple[tuple[Any, ...], tuple[tuple[CommitteeTarget, CandidateTriple], ...]] | None = (
-            None
-        )
+        state = _load_state(request.teachers)
+        increments = _increments(request.teachers)
+        ranks = {
+            target.attempt_id: {
+                triple: rank
+                for rank, triple in enumerate(
+                    sorted(
+                        candidates[target.attempt_id].triples,
+                        key=lambda triple: (
+                            _LoadState._recency(triple),
+                            tuple(member.teacher_id for member in triple.members),
+                        ),
+                    )
+                )
+            }
+            for target in targets
+        }
+        best: (
+            tuple[
+                tuple[Decimal, Decimal, int],
+                tuple[tuple[CommitteeTarget, CandidateTriple], ...],
+            ]
+            | None
+        ) = None
+        rank_base = request.triple_limit + 1
         nodes = 0
+        budget_exhausted = False
 
         def search(
             index: int,
-            loads: dict[str, Decimal],
             chosen: list[tuple[CommitteeTarget, CandidateTriple]],
+            sequence: int,
         ) -> None:
-            nonlocal best, nodes
+            nonlocal best, nodes, budget_exhausted
             nodes += 1
             if nodes > request.node_budget:
+                budget_exhausted = True
                 return
             if index == len(targets):
-                key = _plan_key(loads, chosen)
+                head = state.head_key
+                key = (head[0], head[1], sequence)
                 if best is None or key < best[0]:
                     best = (key, tuple(chosen))
                 return
             target = targets[index]
-            ordered = sorted(
-                candidates[target.attempt_id].triples,
-                key=lambda triple: _candidate_key(loads, triple),
-            )
-            for triple in ordered:
+            shortlist = candidates[target.attempt_id].triples
+            scored = [
+                (state.projected(triple, increments), triple)
+                for triple in shortlist[:_SEARCH_SCAN_WIDTH]
+            ]
+            scored.sort(key=lambda item: item[0])
+            for _key, triple in scored[:_SEARCH_BRANCH_WIDTH]:
+                snapshot = state.apply(triple, increments)
                 chosen.append((target, triple))
-                search(index + 1, _applied_loads(loads, triple), chosen)
+                search(
+                    index + 1,
+                    chosen,
+                    (sequence * rank_base) + ranks[target.attempt_id][triple],
+                )
                 chosen.pop()
-                if nodes > request.node_budget:
+                state.undo(snapshot)
+                if budget_exhausted:
                     return
 
-        search(0, base_loads, [])
+        search(0, [], 0)
 
         if best is None:
             chosen: list[tuple[CommitteeTarget, CandidateTriple]] = []
-            loads = dict(base_loads)
             for target in targets:
                 triple = min(
                     candidates[target.attempt_id].triples,
-                    key=lambda candidate: _candidate_key(loads, candidate),
+                    key=lambda candidate: state.projected(candidate, increments),
                 )
                 chosen.append((target, triple))
-                loads = _applied_loads(loads, triple)
+                state.apply(triple, increments)
         else:
             chosen = list(best[1])
 
@@ -448,4 +688,7 @@ class DeterministicBacktrackingPlanner:
             policy_version=request.policy_version,
             assignments=tuple(_assignment(target, triple) for target, triple in chosen),
             diagnostics=diagnostics,
+            nodes_visited=nodes,
+            budget_exhausted=budget_exhausted,
+            candidate_count=candidate_count,
         )

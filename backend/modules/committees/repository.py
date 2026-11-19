@@ -11,7 +11,12 @@ from backend.modules.committees.models import Committee, CommitteeMember, Commit
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import AcademicYear, DefenceCall, Term
-from backend.shared.domain import CommitteeStatus, RecordStatus, TeacherAvailabilityStatus
+from backend.shared.domain import (
+    CommitteeStatus,
+    DefenceCallKind,
+    RecordStatus,
+    TeacherAvailabilityStatus,
+)
 
 
 def get_run(session: Session, run_id: str) -> CommitteeRun | None:
@@ -145,6 +150,69 @@ def list_members(session: Session, committee_id: str) -> list[CommitteeMember]:
             .where(CommitteeMember.committee_id == committee_id)
             .order_by(CommitteeMember.role)
         ).all()
+    )
+
+
+def list_attempts_for_call(
+    session: Session,
+    call_id: str,
+    *,
+    active_only: bool = True,
+) -> list[ThesisAttempt]:
+    query = select(ThesisAttempt).where(ThesisAttempt.call_id == call_id)
+    if active_only:
+        query = query.where(ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES))
+    return list(session.scalars(query.order_by(ThesisAttempt.created_at, ThesisAttempt.id)).all())
+
+
+def active_committee_for_attempt(
+    session: Session,
+    attempt_id: str,
+) -> Committee | None:
+    return session.scalar(
+        select(Committee).where(
+            Committee.attempt_id == attempt_id,
+            Committee.status == CommitteeStatus.ACTIVE.value,
+        )
+    )
+
+
+def active_committee_ids_for_attempts(
+    session: Session,
+    attempt_ids: list[str],
+) -> set[str]:
+    if not attempt_ids:
+        return set()
+    return set(
+        session.scalars(
+            select(Committee.attempt_id).where(
+                Committee.attempt_id.in_(attempt_ids),
+                Committee.status == CommitteeStatus.ACTIVE.value,
+            )
+        ).all()
+    )
+
+
+def active_ordinary_committee_for_thesis(
+    session: Session,
+    *,
+    thesis_id: str,
+    term_id: str,
+) -> Committee | None:
+    """Return the active ordinary-call committee for a thesis and term."""
+
+    return session.scalar(
+        select(Committee)
+        .join(ThesisAttempt, ThesisAttempt.id == Committee.attempt_id)
+        .join(DefenceCall, DefenceCall.id == Committee.call_id)
+        .where(
+            ThesisAttempt.thesis_id == thesis_id,
+            Committee.term_id == term_id,
+            Committee.status == CommitteeStatus.ACTIVE.value,
+            DefenceCall.kind == DefenceCallKind.ORDINARY.value,
+        )
+        .order_by(Committee.created_at.desc(), Committee.id.desc())
+        .limit(1)
     )
 
 

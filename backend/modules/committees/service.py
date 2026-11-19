@@ -11,41 +11,61 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.modules.audit.service import record_audit
 from backend.modules.committees import repository
 from backend.modules.committees.models import Committee, CommitteeMember, CommitteeRun
 from backend.modules.committees.planner import (
+    CommitteePlanDiagnostic,
     CommitteePlanner,
     CommitteePlanRequest,
     CommitteePlanResult,
     CommitteeTarget,
     DeterministicBacktrackingPlanner,
+    PlannedMember,
     PlannerTeacher,
+    member_rule_violations,
+    plan_member,
 )
-from backend.modules.committees.policy import COMMITTEE_POLICY_VERSION
+from backend.modules.committees.policy import (
+    COMMITTEE_FAIRNESS_WINDOW_YEARS,
+    COMMITTEE_POLICY_VERSION,
+    COMMITTEE_ROLES,
+)
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
     CommitteeMemberRead,
     CommitteeRead,
+    CommitteeRunCreate,
     CommitteeRunRead,
 )
-from backend.modules.enrolment.models import ThesisAttempt
-from backend.modules.identity.context import Actor
+from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.overview import overview_access
 from backend.modules.identity.roles import Permission
 from backend.modules.people import repository as people_repository
 from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
-from backend.modules.reference.models import DefenceCall, Degree
+from backend.modules.reference.models import DefenceCall, Degree, Term
+from backend.modules.registrar.models import RegistrarTask
+from backend.modules.registrar.service import create_task_item_in_transaction
 from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.platform.db import Database
+from backend.platform.errors import ErrorCode
 from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
+from backend.platform.problems import problem as _problem
 from backend.shared.domain import (
     CommitteeMemberRole,
     CommitteeRunScope,
     CommitteeRunStatus,
     CommitteeRunTrigger,
     CommitteeStatus,
+    DefenceCallKind,
+    RegistrarTaskItemType,
+    RegistrarTaskStatus,
+    RegistrarTaskType,
+    ThesisAttemptEnrolmentSource,
 )
+from backend.shared.time import utc_now
 
 
 @dataclass(frozen=True)
@@ -58,6 +78,20 @@ class TeacherServiceSnapshot:
     weighted_load: Decimal | None
     last_served_at: datetime | None
     committee_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _PlannerContext:
+    """Frozen teacher inputs shared by every target in one run."""
+
+    teachers: tuple[PlannerTeacher, ...]
+    by_id: dict[str, PlannerTeacher]
+    service: dict[str, TeacherServiceSnapshot]
+    exclusions: tuple[TeacherAvailabilityExclusion, ...]
+    call_factors: dict[str, Decimal]
+
+
+_LOAD_QUANTUM = Decimal("0.000001")
 
 
 def _json_list(value: str) -> list[str]:
@@ -332,75 +366,623 @@ class CommitteeService:
             call = session.get(DefenceCall, attempt.call_id)
             if call is None:
                 raise _not_found("The defence call does not exist.")
-            thesis = self._thesis_for_attempt(session, attempt)
-            degree_rows = list(
-                session.scalars(
-                    select(ThesisDegree)
-                    .where(ThesisDegree.thesis_id == thesis.id)
-                    .order_by(ThesisDegree.kind, ThesisDegree.degree_id)
-                ).all()
+            planner_context = self._planner_context(session, term, call)
+            target = self._target_for_attempts(session, [attempt], call, term)[attempt.id]
+            return CommitteePlanRequest(
+                policy_version=COMMITTEE_POLICY_VERSION,
+                targets=(target,),
+                teachers=planner_context.teachers,
             )
-            accepted_degrees = {row.degree_id for row in degree_rows}
-            degree = session.get(Degree, thesis.degree_id)
-            if degree is None:
-                raise _not_found("The thesis degree does not exist.")
-            level = degree_rows[0].level if degree_rows else degree.level
-            supervisor_ids = {
-                teacher_id
-                for teacher_id in session.scalars(
-                    select(ThesisSupervisor.teacher_id).where(
-                        ThesisSupervisor.thesis_id == thesis.id,
-                        ThesisSupervisor.teacher_id.is_not(None),
-                    )
-                ).all()
-                if teacher_id is not None
-            }
-            teachers = repository.list_active_teachers(session)
-            teacher_ids = {teacher.id for teacher in teachers}
-            areas = people_repository.area_ids_for_teachers(
-                session,
-                sorted(teacher_ids),
-            )
-            degrees = people_repository.degree_ids_for_teachers(
-                session,
-                sorted(teacher_ids),
-            )
-            service = {
-                snapshot.teacher_id: snapshot
-                for snapshot in self._service_projection(session, term.id)
-            }
-            exclusions = repository.list_active_exclusions(
-                session,
-                teacher_ids=teacher_ids,
-                term_ids={term.id},
-            )
-            exclusions_by_teacher: dict[str, list[TeacherAvailabilityExclusion]] = {}
-            for exclusion in exclusions:
-                exclusions_by_teacher.setdefault(exclusion.teacher_id, []).append(exclusion)
 
-            planner_teachers: list[PlannerTeacher] = []
-            for teacher in teachers:
-                snapshot = service.get(teacher.id)
-                if snapshot is None:
-                    continue
-                factors = [Decimal("1")]
-                for exclusion in exclusions_by_teacher.get(teacher.id, []):
-                    if exclusion.defence_call_id in (None, call.id):
-                        factors.append(exclusion.capacity_factor)
-                planner_teachers.append(
-                    PlannerTeacher(
-                        teacher_id=teacher.id,
-                        full_time=teacher.full_time,
-                        area_ids=frozenset(areas.get(teacher.id, [])),
-                        degree_ids=frozenset(degrees.get(teacher.id, [])),
-                        availability_factor=min(factors),
-                        service_count=snapshot.service_count,
-                        capacity_units=snapshot.capacity_units,
-                        last_served_at=snapshot.last_served_at,
+    def plan_attempt(self, attempt_id: str) -> CommitteePlanResult:
+        """Plan one attempt without persisting a run or committee."""
+
+        return self.planner.plan(self.build_plan_request(attempt_id))
+
+    def create_run(
+        self,
+        actor: Actor,
+        call_id: str,
+        payload: CommitteeRunCreate,
+        context: RequestContext,
+    ) -> CommitteeRunRead:
+        """Execute one call-scoped or single-attempt committee run.
+
+        Everything the run produces commits in one transaction: the run row,
+        committees, members, diagnostics, the reconciliation task, and audit.
+        An unexpected failure rolls the whole transaction back, as the contract
+        requires; the endpoint then reports an unexpected error.
+        """
+
+        self._require(actor, Permission.COMMITTEE_RUN)
+        with self.database.write_session() as session:
+            call = session.get(DefenceCall, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            term = repository.get_term(session, call.term_id)
+            if term is None:
+                raise _not_found("The term does not exist.")
+
+            targets_attempts = self._select_targets(session, call, payload)
+            planner_context = self._planner_context(session, term, call)
+            target_by_attempt = self._target_for_attempts(session, targets_attempts, call, term)
+
+            started_at = utc_now()
+            run = CommitteeRun(
+                call_id=call.id,
+                term_id=term.id,
+                scope=payload.scope.value,
+                trigger=payload.trigger.value,
+                status=CommitteeRunStatus.RUNNING.value,
+                policy_version=COMMITTEE_POLICY_VERSION,
+                parameters_json=json.dumps(
+                    self._parameters(payload),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+                service_snapshot_json=json.dumps(
+                    self._service_snapshot(planner_context),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+                availability_snapshot_json=json.dumps(
+                    self._availability_snapshot(planner_context),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+                diagnostics_json="[]",
+                requested_by_user_id=actor.user_id,
+                started_at=started_at,
+            )
+            session.add(run)
+            session.flush()
+            record_audit(
+                session,
+                action="committee.run.requested",
+                entity_type="committee_run",
+                entity_id=run.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "call_id": call.id,
+                    "term_id": term.id,
+                    "scope": run.scope,
+                    "trigger": run.trigger,
+                    "target_count": len(targets_attempts),
+                    "policy_version": run.policy_version,
+                },
+            )
+
+            diagnostics: list[CommitteePlanDiagnostic] = []
+            planned_targets: list[CommitteeTarget] = []
+            for attempt in targets_attempts:
+                target = target_by_attempt[attempt.id]
+                if self._is_additional_target(attempt, call):
+                    reused = self._try_reuse(
+                        session,
+                        run=run,
+                        target=target,
+                        thesis_id=attempt.thesis_id,
+                        term_id=term.id,
+                        planner_context=planner_context,
                     )
+                    if reused is not None:
+                        diagnostics.extend(reused)
+                        continue
+                planned_targets.append(target)
+
+            result = self.planner.plan(
+                CommitteePlanRequest(
+                    policy_version=COMMITTEE_POLICY_VERSION,
+                    targets=tuple(planned_targets),
+                    teachers=planner_context.teachers,
+                )
+            )
+            attempt_by_id = {attempt.id: attempt for attempt in targets_attempts}
+            for assignment in result.assignments:
+                self._write_committee(
+                    session,
+                    run=run,
+                    target=target_by_attempt[assignment.attempt_id],
+                    members=assignment.members,
+                    reused_from_committee_id=None,
+                    actor=actor,
+                    context=context,
+                )
+            diagnostics.extend(result.diagnostics)
+
+            assigned = len(repository.list_committees_for_run(session, run.id))
+            status = CommitteeRunStatus.PARTIAL if diagnostics else CommitteeRunStatus.COMPLETED
+            run.status = status.value
+            run.diagnostics_json = json.dumps(
+                [
+                    {
+                        "code": diagnostic.code,
+                        "attempt_id": diagnostic.attempt_id,
+                        "thesis_id": diagnostic.thesis_id,
+                        "message": diagnostic.message,
+                        "blocking_rules": list(diagnostic.blocking_rules),
+                    }
+                    for diagnostic in diagnostics
+                ],
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            run.completed_at = utc_now()
+
+            if diagnostics:
+                self._create_reconciliation_task(
+                    session,
+                    run=run,
+                    diagnostics=diagnostics,
+                    attempt_by_id=attempt_by_id,
+                    calls={call.id: call},
+                    term=term,
+                    actor=actor,
+                    context=context,
                 )
 
-            target = CommitteeTarget(
+            record_audit(
+                session,
+                action="committee.run.completed",
+                entity_type="committee_run",
+                entity_id=run.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "status": run.status,
+                    "target_count": len(targets_attempts),
+                    "assigned_count": assigned,
+                    "diagnostic_count": len(diagnostics),
+                },
+            )
+            session.flush()
+            return self._run_read(session, run)
+
+    def _select_targets(
+        self,
+        session: Session,
+        call: DefenceCall,
+        payload: CommitteeRunCreate,
+    ) -> list[ThesisAttempt]:
+        scope = payload.scope
+        trigger = payload.trigger
+        if scope is CommitteeRunScope.CALL:
+            if trigger is not CommitteeRunTrigger.MAIN or payload.attempt_id is not None:
+                raise _problem(
+                    422,
+                    ErrorCode.COMMITTEE_TRIGGER_INVALID,
+                    "A call-scoped run requires the MAIN trigger and no attempt.",
+                )
+            attempts = repository.list_attempts_for_call(session, call.id)
+            taken = repository.active_committee_ids_for_attempts(
+                session,
+                [attempt.id for attempt in attempts],
+            )
+            return [attempt for attempt in attempts if attempt.id not in taken]
+
+        if payload.attempt_id is None or trigger is CommitteeRunTrigger.MAIN:
+            raise _problem(
+                422,
+                ErrorCode.COMMITTEE_TRIGGER_INVALID,
+                "A single-attempt run requires an attempt and a late or additional trigger.",
+            )
+        attempt = repository.get_attempt(session, payload.attempt_id)
+        if attempt is None or attempt.call_id != call.id:
+            raise _not_found("The enrolment attempt does not exist in this call.")
+        if attempt.status not in ACTIVE_ATTEMPT_STATUSES:
+            raise _problem(
+                422,
+                ErrorCode.COMMITTEE_TRIGGER_INVALID,
+                "The attempt is not active and cannot receive a committee.",
+            )
+        if repository.active_committee_for_attempt(session, attempt.id) is not None:
+            raise _problem(
+                409,
+                ErrorCode.COMMITTEE_ALREADY_ASSIGNED,
+                "The attempt already has an active committee.",
+            )
+        if trigger is CommitteeRunTrigger.LATE_ENROLMENT:
+            if (
+                call.kind != DefenceCallKind.ORDINARY.value
+                or attempt.enrolment_source != ThesisAttemptEnrolmentSource.LATE_ORDINARY.value
+            ):
+                raise _problem(
+                    422,
+                    ErrorCode.COMMITTEE_TRIGGER_INVALID,
+                    "A late-enrolment run requires a late ordinary attempt.",
+                )
+        elif not self._is_additional_target(attempt, call):
+            raise _problem(
+                422,
+                ErrorCode.COMMITTEE_TRIGGER_INVALID,
+                "An additional-call run requires an additional-call attempt.",
+            )
+        return [attempt]
+
+    @staticmethod
+    def _is_additional_target(attempt: ThesisAttempt, call: DefenceCall) -> bool:
+        return (
+            attempt.enrolment_source == ThesisAttemptEnrolmentSource.ADDITIONAL.value
+            or call.kind == DefenceCallKind.ADDITIONAL.value
+        )
+
+    def _try_reuse(
+        self,
+        session: Session,
+        *,
+        run: CommitteeRun,
+        target: CommitteeTarget,
+        thesis_id: str,
+        term_id: str,
+        planner_context: _PlannerContext,
+    ) -> list[CommitteePlanDiagnostic] | None:
+        """Copy an ordinary-call committee when every member is still eligible.
+
+        Returns diagnostics when a source committee exists but fails
+        revalidation, and ``None`` when there is no source committee to reuse so
+        the target falls through to the planner.
+        """
+
+        source = repository.active_ordinary_committee_for_thesis(
+            session,
+            thesis_id=thesis_id,
+            term_id=term_id,
+        )
+        if source is None:
+            return None
+        source_members = repository.list_members(session, source.id)
+        violations: dict[str, list[str]] = {}
+        planned: list[PlannedMember] = []
+        for source_member in source_members:
+            teacher = planner_context.by_id.get(source_member.teacher_id)
+            if teacher is None:
+                violations[source_member.teacher_id] = ["NOT_ACTIVE"]
+                continue
+            role = CommitteeMemberRole(source_member.role)
+            failed = list(member_rule_violations(target, teacher, role))
+            if failed:
+                violations[source_member.teacher_id] = failed
+                continue
+            planned.append(plan_member(target, teacher, role))
+
+        presidents = [member for member in planned if member.role is CommitteeMemberRole.PRESIDENT]
+        first_vocals = [
+            member for member in planned if member.role is CommitteeMemberRole.FIRST_VOCAL
+        ]
+        if not violations and presidents and first_vocals:
+            covered = set(presidents[0].area_ids) | set(first_vocals[0].area_ids)
+            if target.main_area_id not in covered:
+                violations[presidents[0].teacher_id] = ["MAIN_AREA_COVERAGE"]
+
+        if violations:
+            details = ", ".join(
+                f"{teacher_id}: {'/'.join(rules)}"
+                for teacher_id, rules in sorted(violations.items())
+            )
+            diagnostic = CommitteePlanDiagnostic(
+                code="COMMITTEE_REUSE_REJECTED",
+                attempt_id=target.attempt_id,
+                thesis_id=target.thesis_id,
+                message=(
+                    "The ordinary-call committee can no longer be reused because a member "
+                    f"failed revalidation ({details})."
+                ),
+                blocking_rules=tuple(
+                    sorted({rule for rules in violations.values() for rule in rules})
+                ),
+            )
+            record_audit(
+                session,
+                action="committee.reuse.rejected",
+                entity_type="committee",
+                entity_id=source.id,
+                actor_user_id=run.requested_by_user_id,
+                after={
+                    "run_id": run.id,
+                    "attempt_id": target.attempt_id,
+                    "blocking_rules": list(diagnostic.blocking_rules),
+                },
+            )
+            return [diagnostic]
+
+        if len(planned) != len(COMMITTEE_ROLES):
+            return [
+                CommitteePlanDiagnostic(
+                    code="COMMITTEE_REUSE_REJECTED",
+                    attempt_id=target.attempt_id,
+                    thesis_id=target.thesis_id,
+                    message="The ordinary-call committee is incomplete and cannot be reused.",
+                    blocking_rules=("INCOMPLETE_COMMITTEE",),
+                )
+            ]
+
+        self._write_committee(
+            session,
+            run=run,
+            target=target,
+            members=tuple(planned),
+            reused_from_committee_id=source.id,
+            actor=None,
+            context=None,
+            audit_action="committee.reuse.accepted",
+        )
+        return []
+
+    def _write_committee(
+        self,
+        session: Session,
+        *,
+        run: CommitteeRun,
+        target: CommitteeTarget,
+        members: tuple[PlannedMember, ...],
+        reused_from_committee_id: str | None,
+        actor: Actor | None,
+        context: RequestContext | None,
+        audit_action: str = "committee.created",
+    ) -> Committee:
+        committee = Committee(
+            run_id=run.id,
+            attempt_id=target.attempt_id,
+            term_id=target.term_id,
+            call_id=target.call_id,
+            status=CommitteeStatus.ACTIVE.value,
+            policy_version=run.policy_version,
+            reused_from_committee_id=reused_from_committee_id,
+        )
+        session.add(committee)
+        session.flush()
+        for member in members:
+            session.add(
+                CommitteeMember(
+                    committee_id=committee.id,
+                    teacher_id=member.teacher_id,
+                    role=member.role.value,
+                    full_time_snapshot=member.full_time_snapshot,
+                    area_ids_snapshot=json.dumps(list(member.area_ids)),
+                    degree_ids_snapshot=json.dumps(list(member.degree_ids)),
+                    service_count_snapshot=member.service_count,
+                    weighted_load_snapshot=member.weighted_load.quantize(_LOAD_QUANTUM),
+                    rule_trace_json=json.dumps(
+                        member.rule_trace, ensure_ascii=False, sort_keys=True
+                    ),
+                )
+            )
+        record_audit(
+            session,
+            action=audit_action,
+            entity_type="committee",
+            entity_id=committee.id,
+            actor_user_id=actor.user_id if actor is not None else run.requested_by_user_id,
+            request_id=context.request_id if context is not None else None,
+            ip_address=context.ip_address if context is not None else None,
+            after={
+                "run_id": run.id,
+                "attempt_id": target.attempt_id,
+                "roles": [member.role.value for member in members],
+                "reused_from_committee_id": reused_from_committee_id,
+            },
+        )
+        return committee
+
+    def _create_reconciliation_task(
+        self,
+        session: Session,
+        *,
+        run: CommitteeRun,
+        diagnostics: list[CommitteePlanDiagnostic],
+        attempt_by_id: dict[str, ThesisAttempt],
+        calls: dict[str, DefenceCall],
+        term: Term,
+        actor: Actor,
+        context: RequestContext,
+    ) -> None:
+        dedupe_key = f"committee-run:{run.id}"
+        task = RegistrarTask(
+            task_type=RegistrarTaskType.RECONCILIATION.value,
+            status=RegistrarTaskStatus.PENDING.value,
+            dedupe_key=dedupe_key,
+            notes="Committee run needs clerk reconciliation.",
+        )
+        session.add(task)
+        session.flush()
+        for diagnostic in diagnostics:
+            attempt = attempt_by_id.get(diagnostic.attempt_id or "")
+            call = calls.get(attempt.call_id) if attempt is not None else None
+            create_task_item_in_transaction(
+                session,
+                task,
+                item_type=RegistrarTaskItemType.RECONCILIATION,
+                external_reference=f"committee-run:{run.id}:attempt:{diagnostic.attempt_id}",
+                thesis_id=diagnostic.thesis_id,
+                student_id=attempt.student_id if attempt is not None else None,
+                term_id=term.id,
+                call_id=call.id if call is not None else None,
+                error_code=diagnostic.code,
+                error_message=diagnostic.message,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+            )
+        record_audit(
+            session,
+            action="committee.diagnostics.created",
+            entity_type="committee_run",
+            entity_id=run.id,
+            actor_user_id=actor.user_id,
+            request_id=context.request_id,
+            ip_address=context.ip_address,
+            after={"task_id": task.id, "diagnostic_count": len(diagnostics)},
+        )
+
+    @staticmethod
+    def _parameters(payload: CommitteeRunCreate) -> dict[str, Any]:
+        return {
+            "policy_version": COMMITTEE_POLICY_VERSION,
+            "fairness_window_years": COMMITTEE_FAIRNESS_WINDOW_YEARS,
+            "roles": [role.value for role in COMMITTEE_ROLES],
+            "objective": [
+                "MINIMIZE_MAX_WEIGHTED_LOAD",
+                "MINIMIZE_WEIGHTED_LOAD_VARIANCE",
+                "PREFER_OLDER_LAST_SERVED_AT",
+                "ASCENDING_TEACHER_ID",
+            ],
+            "service_measure": "CURRENT_EFFECTIVE_COMMITTEE_OBLIGATIONS",
+            "capacity_rule": "SUM_OF_CALL_FACTORS_OVER_FAIRNESS_WINDOW",
+            "scope": payload.scope.value,
+            "trigger": payload.trigger.value,
+        }
+
+    @staticmethod
+    def _service_snapshot(planner_context: _PlannerContext) -> list[dict[str, Any]]:
+        return [
+            {
+                "teacher_id": snapshot.teacher_id,
+                "service_count": snapshot.service_count,
+                "capacity_units": str(snapshot.capacity_units),
+                "weighted_load": (
+                    str(snapshot.weighted_load) if snapshot.weighted_load is not None else None
+                ),
+                "last_served_at": (
+                    snapshot.last_served_at.isoformat()
+                    if snapshot.last_served_at is not None
+                    else None
+                ),
+                "committee_ids": list(snapshot.committee_ids),
+            }
+            for snapshot in planner_context.service.values()
+        ]
+
+    @staticmethod
+    def _availability_snapshot(planner_context: _PlannerContext) -> dict[str, Any]:
+        exclusions = [
+            {
+                "exclusion_id": exclusion.id,
+                "teacher_id": exclusion.teacher_id,
+                "term_id": exclusion.term_id,
+                "call_id": exclusion.defence_call_id,
+                "scope": "CALL" if exclusion.defence_call_id is not None else "TERM",
+                "reason_category": exclusion.reason_category,
+                "capacity_factor": str(exclusion.capacity_factor),
+            }
+            for exclusion in planner_context.exclusions
+        ]
+        return {
+            "exclusions": exclusions,
+            "call_factors": {
+                teacher_id: str(factor)
+                for teacher_id, factor in sorted(planner_context.call_factors.items())
+            },
+        }
+
+    def _planner_context(
+        self,
+        session: Session,
+        term: Term,
+        call: DefenceCall,
+    ) -> _PlannerContext:
+        teachers = repository.list_active_teachers(session)
+        teacher_ids = {teacher.id for teacher in teachers}
+        areas = people_repository.area_ids_for_teachers(session, sorted(teacher_ids))
+        degrees = people_repository.degree_ids_for_teachers(session, sorted(teacher_ids))
+        service = {
+            snapshot.teacher_id: snapshot for snapshot in self._service_projection(session, term.id)
+        }
+        exclusions = repository.list_active_exclusions(
+            session,
+            teacher_ids=teacher_ids,
+            term_ids={term.id},
+        )
+        by_teacher: dict[str, list[TeacherAvailabilityExclusion]] = {}
+        for exclusion in exclusions:
+            by_teacher.setdefault(exclusion.teacher_id, []).append(exclusion)
+
+        planner_teachers: list[PlannerTeacher] = []
+        call_factors: dict[str, Decimal] = {}
+        for teacher in teachers:
+            snapshot = service.get(teacher.id)
+            if snapshot is None:
+                continue
+            factors = [Decimal("1")]
+            for exclusion in by_teacher.get(teacher.id, []):
+                if exclusion.defence_call_id in (None, call.id):
+                    factors.append(exclusion.capacity_factor)
+            factor = min(factors)
+            call_factors[teacher.id] = factor
+            planner_teachers.append(
+                PlannerTeacher(
+                    teacher_id=teacher.id,
+                    full_time=teacher.full_time,
+                    area_ids=frozenset(areas.get(teacher.id, [])),
+                    degree_ids=frozenset(degrees.get(teacher.id, [])),
+                    availability_factor=factor,
+                    service_count=snapshot.service_count,
+                    capacity_units=snapshot.capacity_units,
+                    last_served_at=snapshot.last_served_at,
+                )
+            )
+        return _PlannerContext(
+            teachers=tuple(planner_teachers),
+            by_id={teacher.teacher_id: teacher for teacher in planner_teachers},
+            service=service,
+            exclusions=tuple(exclusions),
+            call_factors=call_factors,
+        )
+
+    def _target_for_attempts(
+        self,
+        session: Session,
+        attempts: list[ThesisAttempt],
+        call: DefenceCall,
+        term: Term,
+    ) -> dict[str, CommitteeTarget]:
+        """Load frozen target inputs for the requested attempts in batches."""
+
+        if not attempts:
+            return {}
+        thesis_ids = {attempt.thesis_id for attempt in attempts}
+        theses = {
+            thesis.id: thesis
+            for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+        }
+        degree_rows: dict[str, list[ThesisDegree]] = {}
+        for row in session.scalars(
+            select(ThesisDegree)
+            .where(ThesisDegree.thesis_id.in_(thesis_ids))
+            .order_by(ThesisDegree.thesis_id, ThesisDegree.kind, ThesisDegree.degree_id)
+        ).all():
+            degree_rows.setdefault(row.thesis_id, []).append(row)
+        supervisors: dict[str, set[str]] = {}
+        for thesis_id, teacher_id in session.execute(
+            select(ThesisSupervisor.thesis_id, ThesisSupervisor.teacher_id).where(
+                ThesisSupervisor.thesis_id.in_(thesis_ids),
+                ThesisSupervisor.teacher_id.is_not(None),
+            )
+        ).all():
+            if teacher_id is not None:
+                supervisors.setdefault(thesis_id, set()).add(teacher_id)
+        degree_ids = {
+            thesis.degree_id for thesis in theses.values() if thesis.degree_id is not None
+        }
+        degrees = {
+            degree.id: degree
+            for degree in session.scalars(select(Degree).where(Degree.id.in_(degree_ids))).all()
+        }
+
+        targets: dict[str, CommitteeTarget] = {}
+        for attempt in attempts:
+            thesis = theses.get(attempt.thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            rows = degree_rows.get(thesis.id, [])
+            degree = degrees.get(thesis.degree_id)
+            if degree is None:
+                raise _not_found("The thesis degree does not exist.")
+            level = rows[0].level if rows else degree.level
+            accepted_degrees = {row.degree_id for row in rows}
+            targets[attempt.id] = CommitteeTarget(
                 attempt_id=attempt.id,
                 thesis_id=thesis.id,
                 term_id=term.id,
@@ -413,15 +995,6 @@ class CommitteeService:
                     if area_id is not None
                 ),
                 main_area_id=thesis.main_area_id,
-                supervisor_teacher_ids=frozenset(supervisor_ids),
+                supervisor_teacher_ids=frozenset(supervisors.get(thesis.id, set())),
             )
-            return CommitteePlanRequest(
-                policy_version=COMMITTEE_POLICY_VERSION,
-                targets=(target,),
-                teachers=tuple(planner_teachers),
-            )
-
-    def plan_attempt(self, attempt_id: str) -> CommitteePlanResult:
-        """Plan one attempt without persisting a run or committee."""
-
-        return self.planner.plan(self.build_plan_request(attempt_id))
+        return targets

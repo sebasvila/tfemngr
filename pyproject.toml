@@ -46,7 +46,10 @@ include = ["backend*", "worker*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q -m 'not load'"
+markers = [
+  "load: peak-call committee load benchmark; run explicitly with -m load",
+]
 
 [tool.ruff]
 target-version = "py312"

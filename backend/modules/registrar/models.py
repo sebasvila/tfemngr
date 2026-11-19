@@ -175,7 +175,7 @@ class RegistrarTaskItem(Base):
         nullable=False,
         default=RegistrarTaskItemStatus.PENDING.value,
     )
-    external_reference: Mapped[str] = mapped_column(String(80), nullable=False)
+    external_reference: Mapped[str] = mapped_column(String(200), nullable=False)
     csv_row_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("csv_import_row.id", ondelete="SET NULL"),

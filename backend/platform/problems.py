@@ -41,6 +41,12 @@ def stale(detail: str = _DEFAULT_STALE) -> ProblemException:
     )
 
 
+def problem(status_code: int, code: ErrorCode, detail: str) -> ProblemException:
+    """Build a deliberate problem response with a specific error code."""
+
+    return ProblemException(status_code=status_code, code=code, detail=detail)
+
+
 def validation(
     field: str,
     message: str,

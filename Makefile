@@ -26,7 +26,7 @@ ARCHITECTURE_OUTPUT_DIR ?= build
 COVERAGE := --cov=backend --cov=worker --cov-report=term-missing --cov-fail-under=80
 SCHEMA_CHECK_DB ?= /tmp/tfemngr-schema-check.db
 
-.PHONY: help install migrate seed bootstrap backend-run worker-run maintenance lint format typecheck test schema-check \
+.PHONY: help install migrate seed bootstrap backend-run worker-run maintenance lint format typecheck test test-load schema-check \
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
 	frontend-typecheck frontend-test visual visual-install docker-build up down logs backup backup-verify e2e-smoke \
 	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
@@ -49,6 +49,7 @@ help:
 		'  format              Format Python code' \
 		'  typecheck           Run Python and frontend type checks' \
 		'  test                Run Python tests with coverage' \
+		'  test-load           Run the peak-call committee load benchmark' \
 		'  schema-check        Verify migrations match the SQLAlchemy metadata' \
 		'  openapi             Regenerate the OpenAPI document and typed SPA client' \
 		'  api-check           Verify generated API artifacts are current' \
@@ -136,6 +137,9 @@ typecheck:
 
 test:
 	$(PYTEST) $(COVERAGE)
+
+test-load:
+	$(PYTEST) -o addopts="" -m load
 
 schema-check:
 	rm -f $(SCHEMA_CHECK_DB)

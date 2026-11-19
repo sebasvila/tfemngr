@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -201,3 +202,35 @@ def test_planner_uses_recency_as_a_tie_break() -> None:
 
     assert result.assignments
     assert "president-old" in {member.teacher_id for member in result.assignments[0].members}
+
+
+def test_triple_limit_bounds_candidate_materialisation() -> None:
+    target = _target()
+    teachers = tuple(
+        _teacher(f"teacher-{index}", areas=("area-main",)) for index in range(20)
+    ) + tuple(_teacher(f"second-{index}", areas=("area-other",), degrees=()) for index in range(10))
+
+    bounded = generate_candidates(target, teachers, limit=5)
+
+    assert len(bounded.triples) == 5
+    assert bounded.blocking_rules == ()
+
+
+def test_planner_reports_search_statistics() -> None:
+    target = _target()
+    request = CommitteePlanRequest(
+        policy_version="committee-policy-v1",
+        targets=(target, replace(target, attempt_id="attempt-2", thesis_id="thesis-2")),
+        teachers=(
+            _teacher("president", areas=("area-main",)),
+            _teacher("first", areas=("area-secondary",)),
+            _teacher("second", areas=("area-other",), degrees=()),
+        ),
+        node_budget=100,
+    )
+
+    result = DeterministicBacktrackingPlanner().plan(request)
+
+    assert result.nodes_visited >= 1
+    assert result.budget_exhausted is False
+    assert result.candidate_count > 0

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-11-19 | Clarified that P2.1 rejects overlapping active exclusions for the same teacher and term; the minimum-factor rule is defensive. Tightened the capacity formula to require the exclusion term to match the call term. | — |
 | 2 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its rework to Phase 4 as detail-register Q-009. | — |
 | 1 | 2026-11-19 | New document. P2.4 kickoff: freezes the committee policy, hard constraints, availability-adjusted fairness measure, service projection, planner port, run lifecycle, snapshots, diagnostics, API, and authorization. | `73a68c4` |
 
@@ -124,10 +125,15 @@ decision.
 
 - A term-scoped exclusion applies to both calls in the term.
 - A call-scoped exclusion applies only to that call.
+- P2.1 rejects a new active exclusion that overlaps an existing active exclusion
+  for the same teacher and term: whole-term versus any same-term exclusion, the
+  same call, or calls whose defence periods overlap. Different terms remain
+  independent. A run therefore normally sees at most one applicable exclusion
+  per teacher and call.
 - The factor for a teacher and call is the minimum of `1` and every active
   exclusion's `capacity_factor` that matches the teacher and either the term or
-  the call. Overlapping exclusions use the minimum; factors are never
-  multiplied.
+  the call. The minimum rule is a defensive fallback for legacy or corrected
+  data; it is not an expected normal input. Factors are never multiplied.
 - A zero factor removes the teacher from that call's candidate triples.
 - A cancelled exclusion has no effect on new runs. It does not rewrite a prior
   run's snapshot or an existing committee.
@@ -168,12 +174,15 @@ For each call `c` in the window:
 ```text
 factor(t, c) = min({1} ∪ {exclusion.capacity_factor |
                           exclusion is ACTIVE, matches t,
+                          exclusion.term = c.term,
                           and (exclusion.call is null or exclusion.call = c)})
 
 capacity_units(t) = Σ factor(t, c) over calls in the window
 ```
 
 - Term-scoped exclusions affect both calls; call-scoped exclusions affect one.
+- An exclusion from another term never applies. The term match is required even
+  for call-scoped exclusions, whose call already implies a term.
 - A call that does not exist contributes nothing.
 - `capacity_units(t) = 0` means no assignment and no fairness target. The
   teacher is not carried forward as a debt on return.
@@ -461,8 +470,9 @@ The contract is verified by tests for:
 2. every hard constraint in §4, including supervisor exclusion, full-time,
    degree, the area set rules, main-area coverage, the second-vocal level rule,
    distinct members, and zero availability;
-3. capacity factors use the minimum across overlapping exclusions, term versus
-   call scope, and calls that exist in the window;
+3. capacity factors use the minimum across defensively overlapping exclusions,
+   require the exclusion term to match, honour term versus call scope, and
+   ignore calls that do not exist in the window;
 4. zero capacity removes a teacher from assignment and is not carried as debt;
 5. the service projection counts current effective obligations, excludes
    replaced-out and cancelled assignments, includes replacement and

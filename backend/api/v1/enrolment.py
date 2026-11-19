@@ -16,6 +16,7 @@ from backend.api.deps import (
 from backend.modules.enrolment.schemas import (
     EligibilityDecisionList,
     EligibilityRunRead,
+    ThesisAttemptCancel,
     ThesisAttemptList,
     ThesisAttemptRead,
 )
@@ -103,3 +104,21 @@ def get_attempt(
     service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
 ) -> ThesisAttemptRead:
     return service.get_attempt(actor, attempt_id)
+
+
+@router.post(
+    "/attempts/{attempt_id}/cancel",
+    response_model=ThesisAttemptRead,
+    summary="Cancel an active enrolment attempt",
+)
+def cancel_attempt(
+    attempt_id: str,
+    payload: ThesisAttemptCancel,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.ENROLMENT_CANCEL)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> ThesisAttemptRead:
+    return service.cancel_attempt(actor, attempt_id, payload, context)

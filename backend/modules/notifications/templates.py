@@ -397,6 +397,27 @@ ELIGIBILITY_CORRECTION_TEMPLATE = _workflow_template(
         "Contact: the Registrar's Office."
     ),
 )
+LATE_ENROLMENT_ACCEPTED_TEMPLATE = _workflow_template(
+    key="late-enrolment-accepted",
+    ca_subject="OficinaTFE — matrícula tardana confirmada: {title}",
+    en_subject="OficinaTFE — late enrolment confirmed: {title}",
+    ca_body=(
+        "Hola,\n\n"
+        "La Secretaria acadèmica ha confirmat la vostra matrícula tardana al "
+        "treball «{title}» per al terme {term}, crida {call}.\n\n"
+        "Motiu registrat: {reason}\n\n"
+        "La matrícula ja consta al sistema. Si cal revisar alguna dada, "
+        "adreceu-vos a la Secretaria acadèmica."
+    ),
+    en_body=(
+        "Hello,\n\n"
+        "The Registrar's Office confirmed your late enrolment in the thesis "
+        "“{title}” for term {term}, call {call}.\n\n"
+        "Recorded reason: {reason}\n\n"
+        "The enrolment is now recorded. If any detail needs review, contact the "
+        "Registrar's Office."
+    ),
+)
 THESIS_CANCELLED_TEMPLATE = _workflow_template(
     key="thesis-cancelled",
     ca_subject="OficinaTFE — treball cancel·lat: {title}",
@@ -510,6 +531,7 @@ _WORKFLOW_TEMPLATES = (
     REGISTRAR_REJECTED_TEMPLATE,
     ELIGIBILITY_CONFIRMED_TEMPLATE,
     ELIGIBILITY_CORRECTION_TEMPLATE,
+    LATE_ENROLMENT_ACCEPTED_TEMPLATE,
     THESIS_CANCELLED_TEMPLATE,
     REQUEST_CANCELLED_TEMPLATE,
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,

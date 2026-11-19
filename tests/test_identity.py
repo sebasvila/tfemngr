@@ -1068,6 +1068,8 @@ def test_permission_matrix() -> None:
     assert Permission.ELIGIBILITY_RUN in permissions_for_roles({Role.CLERK_PLAIN})
     assert Permission.ELIGIBILITY_READ in permissions_for_roles({Role.VICEDEAN})
     assert Permission.ENROLMENT_READ in permissions_for_roles({Role.STUDENT})
+    assert Permission.ENROLMENT_CANCEL in permissions_for_roles({Role.CLERK_ADMIN})
+    assert Permission.ENROLMENT_CANCEL not in permissions_for_roles({Role.CLERK_PLAIN})
     assert Permission.TERM_CALENDAR_READ in permissions_for_roles({Role.STUDENT})
     assert Permission.TERM_CALENDAR_READ not in permissions_for_roles({Role.TEACHER})
     assert grantable_roles({Role.CLERK_ADMIN}) < all_roles

@@ -446,12 +446,14 @@ def test_eligibility_and_enrolment_rows_are_validated(
         },
     )
     assert enrolment_response.status_code == 201, enrolment_response.text
-    not_ready = admin.post(
+    applied = admin.post(
         f"/api/v1/registrar/imports/{enrolment_response.json()['id']}/apply",
         headers=headers,
     )
-    assert not_ready.status_code == 409, not_ready.text
-    assert not_ready.json()["code"] == "IMPORT_HANDLER_NOT_READY"
+    assert applied.status_code == 200, applied.text
+    assert applied.json()["status"] == "APPLIED"
+    assert applied.json()["applied_count"] == 0
+    assert applied.json()["rows"][0]["status"] == "INVALID"
 
 
 def test_import_permissions_require_a_clerk_import_role(

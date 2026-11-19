@@ -17,6 +17,7 @@ from backend.modules.enrolment.schemas import (
     EligibilityDecisionList,
     EligibilityDecisionRead,
     EligibilityRunRead,
+    ThesisAttemptCancel,
     ThesisAttemptList,
     ThesisAttemptRead,
     ThesisTermOutcomeRead,
@@ -30,8 +31,10 @@ from backend.modules.registrar import repository as registrar_repository
 from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.modules.theses.service import ThesisService
 from backend.platform.db import Database
+from backend.platform.problems import conflict as _conflict
 from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
+from backend.platform.problems import stale as _stale
 from backend.shared.domain import (
     EligibilityResult,
     EligibilitySource,
@@ -301,6 +304,44 @@ class EnrolmentService:
             if attempt is None:
                 raise _not_found("The thesis attempt does not exist.")
             self.theses.get_thesis(actor, attempt.thesis_id)
+            outcome = repository.get_term_outcome(
+                session,
+                thesis_id=attempt.thesis_id,
+                term_id=attempt.term_id,
+            )
+            return _attempt_read(attempt, outcome)
+
+    def cancel_attempt(
+        self,
+        actor: Actor,
+        attempt_id: str,
+        payload: ThesisAttemptCancel,
+        context: RequestContext,
+    ) -> ThesisAttemptRead:
+        self._require(actor, Permission.ENROLMENT_CANCEL)
+        with self.database.write_session() as session:
+            attempt = repository.get_attempt(session, attempt_id)
+            if attempt is None:
+                raise _not_found("The thesis attempt does not exist.")
+            if attempt.version != payload.version:
+                raise _stale()
+            if attempt.status not in ACTIVE_ATTEMPT_STATUSES:
+                raise _conflict("Only an active attempt can be cancelled.")
+            attempt.status = ThesisAttemptStatus.CANCELLED.value
+            attempt.cancellation_reason = payload.reason.strip()
+            record_audit(
+                session,
+                action="enrolment.attempt.cancelled",
+                entity_type="thesis_attempt",
+                entity_id=attempt.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "status": attempt.status,
+                    "cancellation_reason": attempt.cancellation_reason,
+                },
+            )
             outcome = repository.get_term_outcome(
                 session,
                 thesis_id=attempt.thesis_id,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.shared.domain import (
     EligibilityResult,
@@ -106,3 +106,8 @@ class ThesisAttemptList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class ThesisAttemptCancel(BaseModel):
+    reason: str = Field(min_length=1, max_length=2000)
+    version: int = Field(ge=1)

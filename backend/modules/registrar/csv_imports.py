@@ -581,6 +581,12 @@ class ImportValidator:
                 "late_reason",
                 "late_reason is only valid for a late ordinary enrolment.",
             )
+        elif not (call.enrolment_opens_at.date() <= enrolled_on <= call.enrolment_closes_at.date()):
+            raise RowError(
+                "ROW_WINDOW_CLOSED",
+                "enrolled_on",
+                "The confirmation is outside the call's enrolment window.",
+            )
         return SubjectLinks(
             thesis_id=thesis.id,
             student_id=student.id,

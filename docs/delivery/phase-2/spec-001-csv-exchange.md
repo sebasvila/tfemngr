@@ -6,50 +6,36 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-11-19 | Split the P2.2 documentation: kept the public CSV exchange contract here and moved the internal bus, storage, API, onboarding apply, and package planning to spec-002 and `plan.md`. | — |
 | 2 | 2026-11-19 | Clarified that template names and column sets are reversible package-local details. Non-key columns may be revised on clerk feedback; versioning, external-reference idempotency, checksums, row outcomes, and the no-silent-drop rule remain fixed. | — |
 | 1 | 2026-11-19 | New document. P2.2 kickoff: freezes the registrar task/item bus, the four CSV templates, dry-run and apply semantics, row outcomes, idempotency, retention, and authorization. | `4d28b3e` |
 
-# Spec 001 — Registrar bus and CSV exchange
+# Spec 001 — CSV exchange contract
 
 - **Phase:** 2
 - **Type:** Spec
-- **Status:** <mark class="revision">Active — package-local detail; column sets are revisable on clerk feedback</mark>
+- **Status:** <mark class="revision">Active — public CSV contract; non-key columns revisable on clerk feedback</mark>
 - **Opened:** 2026-11-19
 - **Package:** [P2.2 Registrar bus and CSV](plan.md#p22--registrar-bus-and-csv)
 - **Owner:** Project owner
-- **Related:** [Plan §2.1 CSV exchange](plan.md#21-csv-exchange-d4), [detail register Q-001](detail-register.md#1-open-items), [architecture §10.1](../../architecture.md#101-registrar-bridge)
-
-## 1. Purpose and boundary
-
-This spec closes the package-local decisions that D4 delegated to the P2.2
-kickoff: the task/item bus shape, exact template names and column sets, row
-outcomes, dry-run and apply semantics, idempotency, retention, and
-authorization.
-
-P2.2 owns:
-
-- the generic `RegistrarTask` header and `RegistrarTaskItem` rows;
-- the `CsvImportBatch` and `CsvImportRow` transport records;
-- the code-defined template registry and downloadable headers;
-- upload, dry-run, apply, error-report, and discard endpoints;
-- student and teacher onboarding apply, including account provisioning;
-- the event envelope, dedupe keys, audit records, and raw-file deletion.
-
-P2.3 owns the domain application of eligibility and enrolment: candidate
-computation, `EligibilityDecision`, `ThesisAttempt`, milestone notifications,
-and the term calendar. P2.2 freezes their templates and validation rules and
-exposes the apply-handler boundary. Until the P2.3 handlers are registered,
-applying those two templates returns `409 IMPORT_HANDLER_NOT_READY`; the batch
-stays validated and no domain state changes.
-
-Out of scope: clerk-console screens (P2.7), candidate computation, attempts,
-committees, scheduling, direct registrar API integration, and the grade-transfer
-template (Phase 5). Additional-call eligibility is automatic under D18a and has
-no template or task type.
+- **Related:** [Plan §2.1 CSV exchange](plan.md#21-csv-exchange-d4), [spec-002 — registrar import bus](spec-002-registrar-import-bus.md), [detail register Q-001](detail-register.md#1-open-items), [architecture §10.1](../../architecture.md#101-registrar-bridge)
 
 <div class="revision">
 
-### 1.1 Reversibility and clerk feedback
+## 1. Scope and audience
+
+This is the public CSV contract for clerks and administrators who produce or
+consume registrar files. It defines the template names, columns, file rules,
+validation outcomes, dry-run/apply semantics, idempotency, and reversibility.
+
+The internal task, item, batch, and event storage, the import API, onboarding
+apply, and retention implementation are in
+[spec-002](spec-002-registrar-import-bus.md). Eligibility and enrolment domain
+application belongs to P2.3. Clerk-console screens belong to P2.7.
+
+</div>
+
+## 2. Reversibility and clerk feedback
 
 The template names, column sets, optional fields, and row error codes are
 package-local details and deliberately reversible. Before a template is used in
@@ -73,29 +59,30 @@ full-time flag. Free-text notes and optional identity or profile fields are the
 first candidates for adjustment. A clerk request that changes only those
 non-key fields is a spec revision, not a plan change.
 
-</div>
+<div class="revision">
 
-## 2. Template registry
+## 3. Template registry
 
 Templates are code-defined and versioned. There is no runtime template editor.
 The current registry is closed: only the four entries below are accepted.
 
-| Template ID | File name | Direction | Apply owner | Permission |
-|---|---|---|---|---|
-| `eligibility-v1` | `tfemngr-eligibility-v1.csv` | Inbound registrar result | P2.3 | `ELIGIBILITY_IMPORT` |
-| `enrolment-v1` | `tfemngr-enrolment-v1.csv` | Inbound registrar confirmation | P2.3 | `ENROLMENT_IMPORT` |
-| `student-onboarding-v1` | `tfemngr-student-onboarding-v1.csv` | Inbound people onboarding | P2.2 | `PEOPLE_IMPORT` |
-| `teacher-onboarding-v1` | `tfemngr-teacher-onboarding-v1.csv` | Inbound people onboarding | P2.2 | `PEOPLE_IMPORT` |
+| Template ID | File name | Purpose | Permission |
+|---|---|---|---|
+| `eligibility-v1` | `tfemngr-eligibility-v1.csv` | Registrar eligibility result | `ELIGIBILITY_IMPORT` |
+| `enrolment-v1` | `tfemngr-enrolment-v1.csv` | Registrar enrolment confirmation | `ENROLMENT_IMPORT` |
+| `student-onboarding-v1` | `tfemngr-student-onboarding-v1.csv` | Student onboarding | `PEOPLE_IMPORT` |
+| `teacher-onboarding-v1` | `tfemngr-teacher-onboarding-v1.csv` | Teacher onboarding | `PEOPLE_IMPORT` |
 
 The template ID is also the value of the `template_version` column. A file that
-mixes template IDs is rejected. <mark class="revision">A future version adds a
-new template ID and column set; historical batches keep the version that
-produced them.</mark>
+mixes template IDs is rejected. A future version adds a new template ID and
+column set; historical batches keep the version that produced them.
 
 A template download returns the exact header row only. It contains no example
 rows that could be applied by accident. Downloads are UTF-8 with LF endings.
 
-## 3. File format
+</div>
+
+## 4. File format
 
 - UTF-8; an optional byte-order mark is accepted and stripped.
 - Comma-separated with RFC 4180 quoting. Embedded commas, quotes, and line
@@ -120,9 +107,9 @@ rows that could be applied by accident. Downloads are UTF-8 with LF endings.
 A file checksum is the SHA-256 of the raw uploaded bytes. The checksum is
 compared before parsing for re-upload idempotency.
 
-## 4. Column sets
+## 5. Column sets
 
-### 4.1 Eligibility — `eligibility-v1`
+### 5.1 Eligibility — `eligibility-v1`
 
 | # | Column | Required | Rules |
 |---|---|---|---|
@@ -144,7 +131,7 @@ result for the same scope must supersede the earlier reference. A correction or
 revocation is a new `NOT_ELIGIBLE` or `ELIGIBLE` row with a new
 `external_reference`; reusing a reference with different content is a conflict.
 
-### 4.2 Enrolment — `enrolment-v1`
+### 5.2 Enrolment — `enrolment-v1`
 
 | # | Column | Required | Rules |
 |---|---|---|---|
@@ -166,10 +153,10 @@ enrolment window. `ADDITIONAL` requires an additional call and a confirmation
 inside its window. `LATE_ORDINARY` requires an ordinary call, a confirmation
 before the ordinary submission deadline, and a late reason. Additional-call
 enrolment is never late. The P2.3 handler enforces attempt state, cancellation,
-and re-enrolment rules; the P2.2 validator enforces every fact available from
+and re-enrolment rules; the validator enforces every fact available from
 reference data and rejects a row it cannot validate safely.
 
-### 4.3 Student onboarding — `student-onboarding-v1`
+### 5.3 Student onboarding — `student-onboarding-v1`
 
 | # | Column | Required | Rules |
 |---|---|---|---|
@@ -184,7 +171,7 @@ reference data and rejects a row it cannot validate safely.
 | 9 | `degree_code` | Yes | Existing active `Degree.code`. |
 | 10 | `notes` | No | At most 2,000 characters. |
 
-### 4.4 Teacher onboarding — `teacher-onboarding-v1`
+### 5.4 Teacher onboarding — `teacher-onboarding-v1`
 
 | # | Column | Required | Rules |
 |---|---|---|---|
@@ -205,9 +192,9 @@ reference data and rejects a row it cannot validate safely.
 A teacher with no areas remains onboarded but is not eligible for committee
 assignment until an administrator adds areas.
 
-## 5. Validation and row outcomes
+## 6. Validation and row outcomes
 
-### 5.1 File-level outcomes
+### 6.1 File-level outcomes
 
 A file-level failure rejects the whole upload. No batch rows are evaluated and
 no task, item, or event is created.
@@ -222,9 +209,8 @@ no task, item, or event is created.
 | `FILE_HEADER` | Header missing, duplicated, reordered, or not the registered set. |
 | `FILE_TEMPLATE_UNKNOWN` | Missing or unknown `template_version`. |
 | `FILE_TEMPLATE_MIXED` | More than one template ID in the file. |
-| `IMPORT_HANDLER_NOT_READY` | Apply requested before the template's handler is registered. |
 
-### 5.2 Row-level outcomes
+### 6.2 Row-level outcomes
 
 Rows are evaluated independently. An invalid row never blocks a valid row.
 
@@ -251,9 +237,9 @@ Row status is `VALID` after a clean dry run, `INVALID` after a failed
 validation, `APPLIED` after a successful apply, or `NO_OP` for
 `ROW_ALREADY_APPLIED`.
 
-## 6. Dry run, apply, and idempotency
+## 7. Dry run, apply, and idempotency
 
-### 6.1 Dry run
+### 7.1 Dry run
 
 Upload creates a batch and evaluates every row. It writes only transport
 metadata: batch, rows, checksum, outcomes, and audit. It creates no task, item,
@@ -263,7 +249,7 @@ A clean dry run leaves the batch `VALIDATED`. A file-level failure leaves it
 `REJECTED`. A row-level failure leaves the batch `VALIDATED` with that row
 `INVALID`; the remaining rows are still usable.
 
-### 6.2 Apply
+### 7.2 Apply
 
 Apply revalidates the same rules in one transaction against current data.
 
@@ -282,7 +268,11 @@ unexpected rollback, `DISCARDED` after an explicit discard, or `REJECTED` after
 a file-level failure. Row counts and per-row outcomes remain visible in every
 terminal state.
 
-### 6.3 Re-upload and row idempotency
+<mark class="revision">A missing apply handler is a batch-level apply error, not
+a file error: the request returns `409 IMPORT_HANDLER_NOT_READY` and the
+validated batch stays unchanged.</mark>
+
+### 7.3 Re-upload and row idempotency
 
 - The same template and checksum returns the existing batch, including its
   outcome, without reparsing or creating a second batch.
@@ -293,184 +283,32 @@ terminal state.
   `ROW_REFERENCE_CONFLICT` and creates a reconciliation item; it never
   overwrites the earlier event.
 
-## 7. Task, item, and event contract
+<div class="revision">
 
-`RegistrarTask` remains the durable console header. P2.2 makes the Phase 1
-thesis-specific columns nullable for non-inscription task types and adds a check
-that they remain present for `THESIS_INSCRIPTION`. Phase 1 rows are preserved.
+## 8. Contract verification
 
-New task types:
+The CSV contract is verified by contract tests for:
 
-- `ELIGIBILITY_IMPORT`
-- `ENROLMENT_IMPORT`
-- `PEOPLE_IMPORT`
-- `RECONCILIATION`
+1. all four template downloads matching the registered headers;
+2. clean dry runs for each template without domain writes;
+3. rejection of mixed or unknown template versions at file level;
+4. duplicate rows marked `ROW_DUPLICATE_IN_FILE`;
+5. unknown year, term, call, student, thesis, degree, area, and account
+   references producing `ROW_UNKNOWN_REFERENCE` with the correct field;
+6. mismatched records producing `ROW_MISMATCH`,
+   `ROW_SUPERSEDES_REQUIRED`, or `ROW_WINDOW_CLOSED` as applicable;
+7. a valid row applying while an invalid row is recorded in the same batch;
+8. re-upload of identical bytes returning the same batch and creating no
+   second event;
+9. raw files being deleted after apply, discard, and rejection while metadata
+   and row outcomes remain.
 
-`ELIGIBILITY_EXPORT` and the Phase 3 grade-transfer type remain future
-consumers of the same header.
+## 9. Out of contract
 
-`RegistrarTaskItem` is one row of bulk work:
+This spec does not define the internal task/item/event model, storage, import
+API, onboarding apply, or retention implementation; those are in
+[spec-002](spec-002-registrar-import-bus.md). It also does not define
+eligibility and enrolment domain application (P2.3) or clerk-console screens
+(P2.7).
 
-| Field | Rule |
-|---|---|
-| `id` | UUIDv7. |
-| `task_id` | Parent `RegistrarTask`. |
-| `item_type` | `ELIGIBILITY_RESULT`, `ENROLMENT_CONFIRMATION`, `LATE_ENROLMENT`, `STUDENT_ONBOARDING`, `TEACHER_ONBOARDING`, or `RECONCILIATION`. |
-| `status` | `PENDING`, `APPLIED`, `NO_OP`, `FAILED`, `SKIPPED`, or `CANCELLED`. |
-| `external_reference` | Row idempotency key. |
-| `csv_row_id` | Optional link to `CsvImportRow`. |
-| `event_id` | Optional link to the resulting `RegistrarEvent`. |
-| `thesis_id`, `student_id`, `teacher_id`, `person_id`, `term_id`, `call_id` | Nullable subject links; only the links that apply are set. |
-| `error_code`, `error_message` | Present for failed or reconciliation items. |
-| `version`, `created_at`, `updated_at` | Standard optimistic concurrency and timestamps. |
-
-An apply creates one task per batch with type `ELIGIBILITY_IMPORT`,
-`ENROLMENT_IMPORT`, or `PEOPLE_IMPORT`, and one item per row. The task dedupe key
-is `csv-import:{batch_id}`. The task is `COMPLETED` when at least one item is
-applied or a no-op and all items are terminal; `FAILED` when no item applied and
-at least one failed; `CANCELLED` when the batch is discarded. Failed items remain
-visible in a completed task.
-
-`RegistrarEvent` keeps the Phase 1 inscription contract. P2.2 adds a nullable
-`item_id`, nullable student, teacher, and person links, and allows null
-`thesis_id` and `academic_year_id` for non-thesis event types. Phase 1 events
-remain valid with their existing task, thesis, and academic-year links.
-
-Event types added by P2.2:
-
-- `STUDENT_ONBOARDED`
-- `TEACHER_ONBOARDED`
-- `ELIGIBILITY_RECORDED` (created by the P2.3 handler)
-- `ENROLMENT_CONFIRMED` (created by the P2.3 handler)
-
-The event dedupe key is `csv:{template_id}:{external_reference}`. Event status is
-`APPLIED` for an applied row or `RECONCILIATION` for an ambiguous row. Invalid
-rows do not create events. A no-op row does not create a second event.
-
-## 8. Onboarding apply
-
-Student and teacher onboarding apply end to end in P2.2.
-
-Matching order is: corporate `user_id` (`login_id`), then email, then student
-`registrar_user_id` or teacher `employee_id`. If two identifiers in the row
-resolve to different people, the row is `ROW_PROFILE_CONFLICT`. An existing
-account keeps its `login_id`; a supplied `user_id` that differs from the matched
-account is also a profile conflict.
-
-For a new person, apply creates the canonical `Person`, the student or teacher
-profile, and a pending-first-login account with the supplied `user_id` as
-`login_id`. It queues the existing activation flow. For a matched person, apply
-updates the supplied identity fields and profile fields, links or reuses the
-account, and replaces the teacher area and degree sets with the file values.
-External-only people cannot receive an internal profile.
-
-A student profile receives the default `StudentAcademicState` through the
-existing onboarding helper. A teacher with no area codes is still created; the
-row notes that committee eligibility remains false until areas are added.
-
-## 9. Data model
-
-P2.2 adds or changes:
-
-- `RegistrarTask`: nullable generic fields; new task types; `call_id` remains on
-  the item, not the header.
-- `RegistrarTaskItem`: new table, unique `(task_id, external_reference)`.
-- `CsvImportBatch`: id, template ID, file name, checksum, size, row counts,
-  status, uploader, `task_id`, timestamps, and raw-file state.
-- `CsvImportRow`: batch, row number, external reference, normalized payload,
-  status, error code, field, message, entity links, and event link; unique
-  `(batch_id, row_number)`.
-- `RegistrarEvent`: nullable item and subject links; Phase 1 constraints relaxed
-  only where needed; dedupe key remains globally unique.
-- Permission catalogue: `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, and
-  `PEOPLE_IMPORT`, granted to `CLERK_PLAIN`, `CLERK_ADMIN`, and `SUPERUSER`.
-
-Raw uploaded bytes are staged in the runtime data area with clerk-only access.
-They are deleted immediately after a terminal apply, discard, or rejection, and
-an abandoned dry run is deleted after 24 hours. Metadata, checksum, row
-outcomes, and errors remain under the five-year D14 window. No endpoint serves
-the raw file after deletion.
-
-## 10. API surface
-
-All endpoints are under `/api/v1/registrar`. Mutations use the existing CSRF,
-origin, no-store, optimistic-version, audit, and problem-detail conventions.
-
-| Method and path | Permission | Behaviour |
-|---|---|---|
-| `GET /import-templates` | Template import permission | List template IDs, columns, and versions. |
-| `GET /import-templates/{template_id}` | Template import permission | Download the header-only CSV. |
-| `POST /imports` | Template import permission | Multipart upload; runs the dry run and returns the batch. |
-| `GET /imports` | Template import permission | List batches with filters and pagination. |
-| `GET /imports/{batch_id}` | Template import permission | Batch detail with row outcomes. |
-| `POST /imports/{batch_id}/apply` | Template import permission | Revalidate and apply; returns the batch. |
-| `GET /imports/{batch_id}/errors` | Template import permission | Download an error-report CSV. |
-| `DELETE /imports/{batch_id}` | Template import permission | Discard a validated batch and delete the raw file. |
-
-The template permission is selected from the batch template:
-`ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, or `PEOPLE_IMPORT`. Import listings
-are filtered to the templates the actor may import. The task endpoints extend
-`GET /registrar/tasks` and `GET /registrar/tasks/{task_id}` with item summaries
-and item detail. A template handler that is not registered produces `409` with
-code `IMPORT_HANDLER_NOT_READY`.
-
-## 11. Acceptance tests
-
-P2.2 is accepted when these tests pass:
-
-1. All four template downloads match the registered headers exactly.
-2. A clean file for each template passes dry run without domain writes.
-3. A mixed or unknown template version is rejected at file level.
-4. Duplicate rows mark later occurrences `ROW_DUPLICATE_IN_FILE`.
-5. Unknown year, term, call, student, thesis, degree, area, and account
-   references produce `ROW_UNKNOWN_REFERENCE` with the correct field.
-6. Student/thesis, term/year, call/term, degree/profile, and supersession
-   mismatches produce `ROW_MISMATCH`, `ROW_SUPERSEDES_REQUIRED`, or
-   `ROW_WINDOW_CLOSED` as applicable.
-7. A file with one valid and one invalid row applies the valid row, records the
-   invalid one, and reports both outcomes.
-8. Re-uploading the same bytes returns the same batch and creates no second
-   event; reusing a reference with changed content is a reconciliation
-   conflict.
-9. Onboarding creates a person, profile, pending-first-login account with the
-   supplied `user_id`, activation email intent, audit entries, task, item, and
-   event.
-10. Re-applying onboarding updates a matched person without duplicating the
-    profile or account; conflicting identifiers produce `ROW_PROFILE_CONFLICT`.
-11. Raw files are gone after apply, discard, and rejection; metadata and row
-    outcomes remain.
-12. The authorization matrix covers `ELIGIBILITY_IMPORT`,
-    `ENROLMENT_IMPORT`, and `PEOPLE_IMPORT` for every role.
-13. The migration preserves Phase 1 tasks and events, adds the item and batch
-    tables, and leaves the task and event constraints valid on SQLite and
-    PostgreSQL.
-14. Eligibility and enrolment dry runs follow this spec; apply returns
-    `IMPORT_HANDLER_NOT_READY` until P2.3 registers its handlers.
-15. The OpenAPI document and generated frontend client include the new
-    endpoints and schemas.
-
-## 12. P2.2 slices
-
-1. **Bus core and migration.** Task/item/event extensions, task types and item
-   types, permissions, task read/detail items, audit, migration, and tests.
-2. **Template registry and CSV engine.** Four templates, parser, upload and dry
-   run, batch/row persistence, checksum idempotency, error report, raw-file
-   retention and deletion, and tests.
-3. **Onboarding apply.** Student and teacher handlers, account provisioning,
-   matching and update rules, events and items, partial failure, and endpoint
-   tests.
-4. **Handoff and verification.** Register the apply-handler boundary for P2.3,
-   return `IMPORT_HANDLER_NOT_READY` for eligibility and enrolment, regenerate
-   OpenAPI/client, and complete the authorization, migration, and end-to-end
-   tests.
-
-UI for upload, dry-run results, error reports, and task items ships in P2.7.
-
-## 13. Deferred details
-
-- Grade-transfer template and task type: Phase 5.
-- Eligibility and enrolment domain application: P2.3.
-- Clerk-console screens and localized copy: P2.7.
-- Raw-file malware scanning and object storage: future infrastructure change;
-  the first release stores staged files outside the database and restricts
-  access to clerks.
+</div>

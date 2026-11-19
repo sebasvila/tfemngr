@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 35 | 2026-11-19 | Recorded the documentation-placement rule: package planning stays in `plan.md`, specs are contract-only, and public exchange contracts are split from internal implementation contracts. Refreshed the stale plan pointers. | — |
 | 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18, D18a, and D18b as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `03f1bb8` |
 | 33 | 2026-11-18 | Accepted D12; confirmed the TFE double-call `NO_DEFENCE`/`NP` rule, assigned the `NP` decision to the Academic Administration as a *sua sponte* decision, and aligned the responsible-evaluator exception. | `56e6598` |
 | 32 | 2026-11-17 | Attempts are created only when the Registrar's Office confirms enrolment for their call; removed the pre-enrolment `PLANNED` state, made late ordinary enrolment a create when no attempt exists, and kept re-enrolment after cancellation as the only reactivation. | `Pending` |
@@ -45,11 +46,11 @@
 
 - **Phase:** 2
 - **Type:** Planning brief
-- **Status:** <mark class="revision">Phase-level decisions accepted and frozen; `plan.md` is next.</mark>
+- **Status:** <mark class="revision">Phase-level decisions accepted and frozen; implementation follows the approved plan and package contracts.</mark>
 - **Opened:** 2026-11-14
 - **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`
-- **Plan:** Not written yet; this brief precedes `plan.md`
-- **Related:** [Architecture §16](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, §10.1; [application requirements](../../product/source/application.orig.md); <mark class="revision">[detail-control working agreement](detail-control.md), [detail register](detail-register.md)</mark>
+- **Plan:** <mark class="revision">[plan.md](plan.md) — approved 2026-11-18.</mark>
+- **Related:** [Architecture §16](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, §10.1; [application requirements](../../product/source/application.orig.md); [detail-control working agreement](detail-control.md), [detail register](detail-register.md)
 
 ## 1. Outcome
 
@@ -220,7 +221,7 @@ governance items.
 
 | Package | Deliverable | Depends on |
 |---|---|---|
-| P2.0 Policy record | <mark class="revision">Record the accepted decisions D1–D18, D18a, and D18b; adopt the detail-control working agreement; write `plan.md` as the package map and package contracts. Focused specs are written at package kickoff, not here.</mark> | — |
+| P2.0 Policy record | Record the accepted decisions D1–D18, D18a, and D18b; adopt the detail-control working agreement; write `plan.md` as the package map and package contracts. Focused specs are written at package kickoff, not here. | — |
 | P2.1 Academic state and reference data | Student academic state, teacher availability exclusions and administration, rooms and their simultaneous-defence limits, call-scoped slot patterns, generated slots, slot blackouts, per-call scheduling parameters, and administration UI/API. Committee rules are code-defined and need no reference-data UI. | P2.0 |
 | P2.2 Registrar bus and CSV | Generic task header/items, ordinary eligibility/enrolment/onboarding task types, CSV template/dry-run/apply, idempotent events, audit and error reports; additional-call eligibility is automatic and needs no separate Registrar's Office task type or import | P2.0 |
 | P2.3 Eligibility and enrolment | Candidate computation, ordinary eligibility export/import, student eligibility milestone and notification, student term calendar and deadline read model, attempts with confirmed enrolment state, additional-call eligibility field and Phase 3 worker hook, ordinary/additional call handling with call-scoped enrolment windows | P2.1, P2.2 |
@@ -240,7 +241,7 @@ increment.
 
 ## 6. Decision record
 
-These decisions change the domain model or policy. All are accepted; D12 was accepted on 2026-11-18. <mark class="revision">D1–D18, D18a, and D18b are frozen as the phase contract. Details marked “plan/spec work” are implementation items, not open decisions; no new `D#` is added unless a phase contract term changes. Remaining cross-package or deferred details are tracked in the [detail register](detail-register.md); package-local details close in the package spec or test.</mark>
+These decisions change the domain model or policy. All are accepted; D12 was accepted on 2026-11-18. D1–D18, D18a, and D18b are frozen as the phase contract. Details marked “plan/spec work” are implementation items, not open decisions; no new `D#` is added unless a phase contract term changes. Remaining cross-package or deferred details are tracked in the [detail register](detail-register.md); package-local details close in the package spec or test.
 
 **Decision status (2026-11-18):**
 
@@ -1706,9 +1707,7 @@ Phase 2 is complete when:
 - architecture, authorization, API, database, and operational documentation
   reflect the implemented behaviour.
 
-## 14. <mark class="revision">Planning sequence</mark>
-
-<div class="revision">
+## 14. Planning sequence
 
 1. Record the accepted decisions D1–D18, D18a, and D18b. **Done.**
 2. Write `plan.md` as the package map: P2.0–P2.8 with one-page contracts,
@@ -1719,6 +1718,28 @@ Phase 2 is complete when:
    the service projection for P2.4, and scheduling/CP-SAT for P2.6. Do not write
    them all upfront.
 6. Add the Phase 2 acceptance record only after implementation evidence exists.
+
+<div class="revision">
+
+### 14.1 Documentation placement
+
+Apply this rule systematically to every package and to later phases:
+
+- `plan.md` is the only home for package outcome, dependencies, boundaries,
+  kickoff, slices, status, acceptance, out-of-scope, and close-out.
+- A spec is a technical contract only. It does not carry package status,
+  kickoff, slices, acceptance ownership, or close-out.
+- Split specs by audience and contract boundary. A public or clerk-facing
+  exchange contract, such as CSV templates and columns, stays separate from the
+  internal implementation contract, such as task/item/event storage, APIs, and
+  apply handlers.
+- Keep one contract per spec. Link related specs instead of copying their
+  content.
+- A package may have no spec, one spec, or several specs. P2.1 has none; P2.2
+  has the public CSV contract in `spec-001-csv-exchange.md` and the internal
+  import-bus contract in `spec-002-registrar-import-bus.md`.
+- When a package starts, record its slices in `plan.md`. When a spec is
+  written, link it from the package block and the spec index.
 
 </div>
 

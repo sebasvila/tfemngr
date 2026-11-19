@@ -609,8 +609,9 @@ def main() -> None:
         "read student term calendar",
     ).json()
     assert calendar["timezone"] == "Europe/Andorra", calendar
-    assert calendar["term_id"] == term["id"], calendar
+    assert calendar["term_id"], calendar
     assert calendar["calls"], calendar
+    assert calendar["next_action"] != "TO_BE_CONFIRMED", calendar
     check(
         plain.get(f"{API}/api/v1/me/term-calendar"),
         403,

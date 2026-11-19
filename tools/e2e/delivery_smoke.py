@@ -52,6 +52,15 @@ def compose_exec(service: str, *args: str) -> str:
     return run([*COMPOSE, "exec", "-T", service, *args]).stdout.strip()
 
 
+def expected_schema_revision() -> str:
+    return compose_exec(
+        "api",
+        "python",
+        "-c",
+        "from backend.platform.schema import head_revision; print(head_revision())",
+    )
+
+
 def wait_for_http(url: str, *, verify: bool = True, timeout: float = 90) -> None:
     deadline = time.monotonic() + timeout
     last_error = ""
@@ -102,7 +111,8 @@ def main() -> None:
     wait_for_backup_health()
 
     readiness = requests.get(f"{WEB}/health/ready", timeout=5).json()
-    assert readiness["checks"]["schema_revision"] == "0020_topic_request_closed_reason", readiness
+    expected_revision = expected_schema_revision()
+    assert readiness["checks"]["schema_revision"] == expected_revision, readiness
     assert_http2()
 
     index_response = requests.get(f"{TLS}/", timeout=5, verify=False)
@@ -301,7 +311,7 @@ def main() -> None:
             ]
         ).stdout.strip()
         counts = json.loads(restored)
-        assert counts["schema"] == "0020_topic_request_closed_reason", counts
+        assert counts["schema"] == expected_revision, counts
         assert counts["years"] >= 1, counts
         assert counts["degrees"] >= 2, counts
         assert counts["areas"] >= 3, counts

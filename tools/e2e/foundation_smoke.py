@@ -95,6 +95,28 @@ def wait_for_mail(recipient: str, timeout: float = 30) -> list[dict]:
     raise SystemExit(f"no Mailpit message arrived for {recipient}")
 
 
+def expected_schema_revision() -> str:
+    result = subprocess.run(
+        [
+            *COMPOSE,
+            "exec",
+            "-T",
+            "api",
+            "python",
+            "-c",
+            "from backend.platform.schema import head_revision; print(head_revision())",
+        ],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(result.stdout)
+        print(result.stderr)
+        raise SystemExit("schema head query failed")
+    return result.stdout.strip()
+
+
 def create_and_assign(
     admin: requests.Session,
     *,
@@ -270,7 +292,7 @@ database.dispose()
 
 def main() -> None:
     readiness = check(requests.get(f"{API}/health/ready"), 200, "readiness").json()
-    assert readiness["checks"]["schema_revision"] == "0020_topic_request_closed_reason", readiness
+    assert readiness["checks"]["schema_revision"] == expected_schema_revision(), readiness
 
     admin = requests.Session()
     state = login(admin, ADMIN_EMAIL, ADMIN_INITIAL)

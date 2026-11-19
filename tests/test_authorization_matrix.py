@@ -324,6 +324,21 @@ def test_phase_one_role_and_object_surface_authorization(
         assert response.status_code == expected, (role, response.text)
 
         response = client.post(
+            "/api/v1/committees/00000000-0000-0000-0000-000000000000/issues",
+            headers=csrf(client),
+            json={"reason": "Matrix authorization check."},
+        )
+        # VICEDEAN and DEGREE_COORDINATOR carry a Teacher profile baseline.
+        issue_roles = {
+            Role.SUPERUSER,
+            Role.TEACHER,
+            Role.VICEDEAN,
+            Role.DEGREE_COORDINATOR,
+        }
+        expected = 404 if role in issue_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
             "/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility-runs",
             headers=csrf(client),
         )

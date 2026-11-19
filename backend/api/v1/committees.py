@@ -14,6 +14,8 @@ from backend.api.deps import (
     require_permission_mutation,
 )
 from backend.modules.committees.schemas import (
+    CommitteeIssueCreate,
+    CommitteeIssueRead,
     CommitteeRead,
     CommitteeReplacementRead,
     CommitteeRunCreate,
@@ -75,6 +77,25 @@ def get_committee(
     service: Annotated[CommitteeService, Depends(get_committee_service)],
 ) -> CommitteeRead:
     return service.get_committee(actor, committee_id)
+
+
+@router.post(
+    "/committees/{committee_id}/issues",
+    response_model=CommitteeIssueRead,
+    status_code=201,
+    summary="File a committee issue",
+)
+def file_committee_issue(
+    committee_id: str,
+    payload: CommitteeIssueCreate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.COMMITTEE_ISSUE)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> CommitteeIssueRead:
+    return service.file_issue(actor, committee_id, payload, context)
 
 
 @router.get(

@@ -6,7 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.shared.domain import (
     CommitteeIssueStatus,
@@ -88,6 +88,11 @@ class CommitteeRunCreate(BaseModel):
     scope: CommitteeRunScope
     trigger: CommitteeRunTrigger
     attempt_id: str | None = None
+
+
+class CommitteeIssueCreate(BaseModel):
+    committee_member_id: str | None = None
+    reason: str = Field(min_length=1, max_length=2000)
 
 
 class CommitteeIssueRead(BaseModel):

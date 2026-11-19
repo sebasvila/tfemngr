@@ -39,6 +39,7 @@ from backend.modules.committees.policy import (
 )
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
+    CommitteeIssueCreate,
     CommitteeIssueRead,
     CommitteeMemberRead,
     CommitteeRead,
@@ -61,6 +62,7 @@ from backend.platform.errors import ErrorCode
 from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
 from backend.platform.problems import problem as _problem
+from backend.platform.problems import validation as _validation
 from backend.shared.domain import (
     CommitteeIssueStatus,
     CommitteeMemberRole,
@@ -289,6 +291,95 @@ class CommitteeService:
             if not self._can_read_committee(actor, session, committee, attempt, thesis):
                 raise _forbidden("You cannot read this committee.")
             return self._committee_read(session, committee)
+
+    def file_issue(
+        self,
+        actor: Actor,
+        committee_id: str,
+        payload: CommitteeIssueCreate,
+        context: RequestContext,
+    ) -> CommitteeIssueRead:
+        self._require(actor, Permission.COMMITTEE_ISSUE)
+        with self.database.write_session() as session:
+            committee = repository.get_committee(session, committee_id)
+            if committee is None:
+                raise _not_found("The committee does not exist.")
+            if committee.status != CommitteeStatus.ACTIVE.value:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_ISSUE_NOT_ACCEPTED,
+                    "Only an active committee accepts issues.",
+                )
+            attempt = repository.get_attempt(session, committee.attempt_id)
+            if attempt is None:
+                raise _not_found("The enrolment attempt does not exist.")
+            thesis = self._thesis_for_attempt(session, attempt)
+            teacher = session.scalar(
+                select(Teacher).where(Teacher.person_id == actor.user.person_id)
+            )
+            if teacher is None:
+                raise _forbidden("An active Teacher profile is required.")
+            membership = repository.committee_member_for_teacher(
+                session,
+                committee_id=committee.id,
+                teacher_id=teacher.id,
+            )
+            supervisor_ids = repository.thesis_supervisor_teacher_ids(
+                session,
+                thesis.id,
+            )
+            if membership is None and teacher.id not in supervisor_ids:
+                raise _forbidden("Only a committee member or thesis supervisor can file an issue.")
+
+            target_member = None
+            if payload.committee_member_id is not None:
+                target_member = session.scalar(
+                    select(CommitteeMember).where(
+                        CommitteeMember.id == payload.committee_member_id,
+                        CommitteeMember.committee_id == committee.id,
+                    )
+                )
+                if target_member is None:
+                    raise _validation(
+                        "committee_member_id",
+                        "The committee member does not belong to this committee.",
+                    )
+                if target_member.teacher_id == teacher.id:
+                    raise _validation(
+                        "committee_member_id",
+                        "You cannot file an issue against yourself.",
+                    )
+
+            reason = payload.reason.strip()
+            if not reason:
+                raise _validation("reason", "A reason is required.")
+            issue = CommitteeIssue(
+                committee_id=committee.id,
+                committee_member_id=target_member.id if target_member is not None else None,
+                teacher_id=teacher.id,
+                created_by_user_id=actor.user_id,
+                reason=reason,
+                status=CommitteeIssueStatus.OPEN.value,
+            )
+            session.add(issue)
+            session.flush()
+            record_audit(
+                session,
+                action="committee.issue.filed",
+                entity_type="committee_issue",
+                entity_id=issue.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "committee_id": committee.id,
+                    "committee_member_id": issue.committee_member_id,
+                    "teacher_id": issue.teacher_id,
+                    "reason": issue.reason,
+                    "status": issue.status,
+                },
+            )
+            return _issue_read(issue)
 
     def _replacement_read(
         self,

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 29 | 2026-11-19 | Implemented and verified P2.5a slice 2: committee issue filing with state, object-level, reason, CSRF, and audit checks. | — |
 | 28 | 2026-11-19 | Implemented and verified P2.5a slice 1: issue and replacement models, permissions, migration, the internal replacement run trigger, and the replacement read surface. | — |
 | 27 | 2026-11-19 | Recorded Q-010 for a possible committee-issue cutoff date after P2.5b; Phase 2 keeps no date cutoff. | — |
 | 26 | 2026-11-19 | Kicked off P2.5a, froze the issue-filing and pre-scheduling replacement contract, and recorded the package slices. | `562b599` |
@@ -487,7 +488,9 @@ not here.
   complete.
 - **Authorization and gates:** <mark class="revision">a `TEACHER` with
   `COMMITTEE_ISSUE` files an issue; only an `ACTIVE` committee accepts one, and
-  `SUPERSEDED` or `CANCELLED` committees reject it. Phase 2 has no issue date
+  `SUPERSEDED` or `CANCELLED` committees reject it. The filing teacher must be
+  a committee member or a thesis supervisor; a named member must belong to the
+  committee and cannot be the filer. Phase 2 has no issue date
   cutoff; a later cutoff is tracked as [Q-010](detail-register.md#1-open-items)
   and requires an additive plan amendment. A teacher cannot approve
   a replacement. `COMMITTEE_REPLACE` covers the privileged review and approval
@@ -506,8 +509,8 @@ not here.
   replacement request and approval with full revalidation, committee
   supersession, history, diagnostics, and audit; (4) API/OpenAPI, authorization
   matrix, migration and E2E verification, and package close-out.
-- **Status:** <mark class="revision">In progress — slice 1 implemented and
-  verified 2026-11-19; slices 2–4 pending.</mark>
+- **Status:** <mark class="revision">In progress — slices 1–2 implemented and
+  verified 2026-11-19; slices 3–4 pending.</mark>
 
 ### P2.5b — Post-scheduling replacement
 

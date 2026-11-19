@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from backend.modules.audit.models import AuditEvent
 from backend.modules.committees.models import (
     Committee,
     CommitteeIssue,
@@ -43,7 +44,7 @@ from backend.modules.reference.models import (
     Term,
 )
 from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
-from backend.modules.theses.models import Thesis, ThesisDegree
+from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.shared.domain import (
@@ -672,6 +673,109 @@ def test_single_attempt_planning_uses_the_pure_planner(
         CommitteeMemberRole.SECOND_VOCAL,
     }
     assert result.diagnostics == ()
+
+
+def test_teacher_can_file_an_issue_against_an_active_committee(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+) -> None:
+    with database.read_session() as session:
+        member = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.teacher_id == committee_fixture.member_teacher_id,
+            )
+        )
+        other = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.teacher_id == committee_fixture.other_teacher_id,
+            )
+        )
+        assert member is not None and other is not None
+        member_id = member.id
+
+    with _client(app, MEMBER_EMAIL) as client:
+        response = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={
+                "committee_member_id": other.id,
+                "reason": "The member cannot serve on this committee.",
+            },
+        )
+        assert response.status_code == 201, response.text
+        body = response.json()
+        assert body["status"] == "OPEN"
+        assert body["teacher_id"] == committee_fixture.member_teacher_id
+        assert body["committee_member_id"] == other.id
+
+        self_issue = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={
+                "committee_member_id": member_id,
+                "reason": "The member cannot serve on this committee.",
+            },
+        )
+        assert self_issue.status_code == 422, self_issue.text
+
+        inactive = client.post(
+            f"/api/v1/committees/{committee_fixture.superseded_committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={"reason": "The committee has already been replaced."},
+        )
+        assert inactive.status_code == 409, inactive.text
+        assert inactive.json()["code"] == "COMMITTEE_ISSUE_NOT_ACCEPTED"
+
+        no_csrf = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            json={"reason": "Missing CSRF."},
+        )
+        assert no_csrf.status_code == 403, no_csrf.text
+        assert no_csrf.json()["code"] == "CSRF_INVALID"
+
+    with database.read_session() as session:
+        issue = session.get(CommitteeIssue, body["id"])
+        assert issue is not None
+        assert issue.reason == "The member cannot serve on this committee."
+        audit = session.scalar(
+            select(AuditEvent).where(
+                AuditEvent.action == "committee.issue.filed",
+                AuditEvent.entity_id == body["id"],
+            )
+        )
+        assert audit is not None
+
+    with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
+        denied = unrelated.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": unrelated.cookies["tfemngr_csrf"]},
+            json={"reason": "I am not involved in this committee."},
+        )
+        assert denied.status_code == 403, denied.text
+
+    # A thesis supervisor may also file, even when not a committee member.
+    with database.write_session() as session:
+        supervisor = session.scalar(
+            select(Teacher).where(Teacher.person.has(email=UNRELATED_TEACHER_EMAIL))
+        )
+        assert supervisor is not None
+        session.add(
+            ThesisSupervisor(
+                thesis_id=committee_fixture.thesis_id,
+                teacher_id=supervisor.id,
+                role="ADVISOR",
+            )
+        )
+    with _client(app, UNRELATED_TEACHER_EMAIL) as supervisor_client:
+        response = supervisor_client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": supervisor_client.cookies["tfemngr_csrf"]},
+            json={"reason": "I have a conflict with this committee."},
+        )
+        assert response.status_code == 201, response.text
 
 
 def test_replacement_read_surface_and_object_access(

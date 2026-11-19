@@ -17,6 +17,7 @@ from backend.modules.committees.models import (
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import AcademicYear, DefenceCall, Term
+from backend.modules.theses.models import ThesisSupervisor
 from backend.shared.domain import (
     CommitteeStatus,
     DefenceCallKind,
@@ -234,6 +235,22 @@ def committee_member_for_teacher(
             CommitteeMember.teacher_id == teacher_id,
         )
     )
+
+
+def thesis_supervisor_teacher_ids(
+    session: Session,
+    thesis_id: str,
+) -> set[str]:
+    return {
+        teacher_id
+        for teacher_id in session.scalars(
+            select(ThesisSupervisor.teacher_id).where(
+                ThesisSupervisor.thesis_id == thesis_id,
+                ThesisSupervisor.teacher_id.is_not(None),
+            )
+        ).all()
+        if teacher_id is not None
+    }
 
 
 def get_issue(session: Session, issue_id: str) -> CommitteeIssue | None:

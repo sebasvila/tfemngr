@@ -26,6 +26,7 @@ from backend.shared.domain import (
     CommitteeIssueStatus,
     CommitteeMemberRole,
     CommitteeReplacementMode,
+    CommitteeReplacementScope,
     CommitteeReplacementStatus,
     CommitteeRunScope,
     CommitteeRunStatus,
@@ -48,6 +49,7 @@ _ROLE_VALUES = _values(CommitteeMemberRole)
 _ISSUE_STATUS_VALUES = _values(CommitteeIssueStatus)
 _REPLACEMENT_STATUS_VALUES = _values(CommitteeReplacementStatus)
 _REPLACEMENT_MODE_VALUES = _values(CommitteeReplacementMode)
+_REPLACEMENT_SCOPE_VALUES = _values(CommitteeReplacementScope)
 _ACTIVE_COMMITTEE = f"status = '{CommitteeStatus.ACTIVE.value}'"
 
 
@@ -325,11 +327,24 @@ class CommitteeReplacement(Base):
             f"status IN ({_REPLACEMENT_STATUS_VALUES})",
             name="ck_committee_replacement_status",
         ),
+        CheckConstraint(
+            f"scope IN ({_REPLACEMENT_SCOPE_VALUES})",
+            name="ck_committee_replacement_scope",
+        ),
         CheckConstraint("version >= 1", name="ck_committee_replacement_version"),
         Index("ix_committee_replacement_issue_id", "issue_id"),
         Index("ix_committee_replacement_old_committee_id", "old_committee_id"),
         Index("ix_committee_replacement_new_committee_id", "new_committee_id"),
         Index("ix_committee_replacement_run_id", "run_id"),
+        Index("ix_committee_replacement_scope", "scope"),
+        Index(
+            "ix_committee_replacement_replaced_member_id",
+            "replaced_committee_member_id",
+        ),
+        Index(
+            "ix_committee_replacement_requested_teacher_id",
+            "requested_teacher_id",
+        ),
         Index("ix_committee_replacement_status", "status"),
         Index("ix_committee_replacement_created_at", "created_at"),
     )
@@ -360,12 +375,28 @@ class CommitteeReplacement(Base):
         nullable=False,
         default=CommitteeReplacementMode.PRE_SCHEDULING.value,
     )
+    scope: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=CommitteeReplacementScope.SINGLE_MEMBER.value,
+    )
+    replaced_committee_member_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("committee_member.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    requested_teacher_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("teacher.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
         default=CommitteeReplacementStatus.PENDING.value,
     )
     reason: Mapped[str] = mapped_column(Text(), nullable=False)
+    decision_reason: Mapped[str | None] = mapped_column(Text(), nullable=True)
     requested_by_user_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("auth_user.id", ondelete="SET NULL"),

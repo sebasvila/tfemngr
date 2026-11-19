@@ -338,6 +338,27 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 404 if role in issue_roles else 403
         assert response.status_code == expected, (role, response.text)
 
+        replace_roles = {Role.SUPERUSER, Role.VICEDEAN}
+        response = client.post(
+            "/api/v1/committees/00000000-0000-0000-0000-000000000000/replacements",
+            headers=csrf(client),
+            json={
+                "scope": "SINGLE_MEMBER",
+                "replaced_committee_member_id": "00000000-0000-0000-0000-000000000000",
+                "reason": "Matrix authorization check.",
+            },
+        )
+        expected = 404 if role in replace_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
+            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/approve",
+            headers=csrf(client),
+            json={"version": 1, "reason": "Matrix authorization check."},
+        )
+        expected = 404 if role in replace_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
         response = client.post(
             "/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility-runs",
             headers=csrf(client),

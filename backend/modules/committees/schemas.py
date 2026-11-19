@@ -12,6 +12,7 @@ from backend.shared.domain import (
     CommitteeIssueStatus,
     CommitteeMemberRole,
     CommitteeReplacementMode,
+    CommitteeReplacementScope,
     CommitteeReplacementStatus,
     CommitteeRunScope,
     CommitteeRunStatus,
@@ -108,6 +109,19 @@ class CommitteeIssueRead(BaseModel):
     updated_at: datetime
 
 
+class CommitteeReplacementCreate(BaseModel):
+    issue_id: str | None = None
+    scope: CommitteeReplacementScope = CommitteeReplacementScope.SINGLE_MEMBER
+    replaced_committee_member_id: str | None = None
+    requested_teacher_id: str | None = None
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class CommitteeReplacementApprove(BaseModel):
+    version: int = Field(ge=1)
+    reason: str = Field(min_length=1, max_length=2000)
+
+
 class CommitteeReplacementRead(BaseModel):
     id: str
     issue_id: str | None
@@ -116,8 +130,12 @@ class CommitteeReplacementRead(BaseModel):
     new_committee_id: str | None
     run_id: str | None
     mode: CommitteeReplacementMode
+    scope: CommitteeReplacementScope
+    replaced_committee_member_id: str | None
+    requested_teacher_id: str | None
     status: CommitteeReplacementStatus
     reason: str
+    decision_reason: str | None
     requested_by_user_id: str | None
     approved_by_user_id: str | None
     approved_at: datetime | None

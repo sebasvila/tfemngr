@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 30 | 2026-11-19 | Implemented and verified P2.5a slice 3: pre-scheduling replacement request and approval, full revalidation, committee supersession, history, diagnostics, and audit. | — |
 | 29 | 2026-11-19 | Implemented and verified P2.5a slice 2: committee issue filing with state, object-level, reason, CSRF, and audit checks. | — |
 | 28 | 2026-11-19 | Implemented and verified P2.5a slice 1: issue and replacement models, permissions, migration, the internal replacement run trigger, and the replacement read surface. | — |
 | 27 | 2026-11-19 | Recorded Q-010 for a possible committee-issue cutoff date after P2.5b; Phase 2 keeps no date cutoff. | — |
@@ -509,8 +510,8 @@ not here.
   replacement request and approval with full revalidation, committee
   supersession, history, diagnostics, and audit; (4) API/OpenAPI, authorization
   matrix, migration and E2E verification, and package close-out.
-- **Status:** <mark class="revision">In progress — slices 1–2 implemented and
-  verified 2026-11-19; slices 3–4 pending.</mark>
+- **Status:** <mark class="revision">In progress — slices 1–3 implemented and
+  verified 2026-11-19; slice 4 pending.</mark>
 
 ### P2.5b — Post-scheduling replacement
 

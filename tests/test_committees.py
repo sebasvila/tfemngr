@@ -28,6 +28,7 @@ from backend.modules.committees.service import CommitteeService
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.models import User
 from backend.modules.identity.roles import Role
+from backend.modules.notifications.models import OutboxEvent
 from backend.modules.people.models import (
     Person,
     Student,
@@ -776,6 +777,139 @@ def test_teacher_can_file_an_issue_against_an_active_committee(
             json={"reason": "I have a conflict with this committee."},
         )
         assert response.status_code == 201, response.text
+
+
+def test_single_member_replacement_approval_preserves_history(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    with database.read_session() as session:
+        second_vocal = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.role == CommitteeMemberRole.SECOND_VOCAL.value,
+            )
+        )
+        assert second_vocal is not None
+
+    with _client(app, MEMBER_EMAIL) as member:
+        issue_response = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={"reason": "The second vocal cannot continue."},
+        )
+        assert issue_response.status_code == 201, issue_response.text
+        issue_id = issue_response.json()["id"]
+        denied = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={
+                "issue_id": issue_id,
+                "replaced_committee_member_id": second_vocal.id,
+                "reason": "The second vocal cannot continue.",
+            },
+        )
+        assert denied.status_code == 403, denied.text
+
+    requested = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "issue_id": issue_id,
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": second_vocal.id,
+            "reason": "The second vocal cannot continue.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    assert replacement["status"] == "PENDING"
+    assert replacement["issue_id"] == issue_id
+
+    approved = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        headers=headers,
+        json={
+            "version": replacement["version"],
+            "reason": "Reviewed and approved by the vice-dean.",
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    body = approved.json()
+    assert body["status"] == "APPROVED"
+    assert body["new_committee_id"] is not None
+    assert body["run_id"] is not None
+    assert body["new_committee"]["status"] == "ACTIVE"
+    assert len(body["new_committee"]["members"]) == 3
+    assert body["old_committee"]["status"] == "SUPERSEDED"
+    new_second_vocal = next(
+        member for member in body["new_committee"]["members"] if member["role"] == "SECOND_VOCAL"
+    )
+    assert new_second_vocal["teacher_id"] != second_vocal.teacher_id
+    assert body["decision_reason"] == "Reviewed and approved by the vice-dean."
+
+    with database.read_session() as session:
+        old = session.get(Committee, committee_fixture.committee_id)
+        assert old is not None
+        assert old.status == "SUPERSEDED"
+        assert old.superseded_by_id == body["new_committee_id"]
+        issue = session.get(CommitteeIssue, issue_id)
+        assert issue is not None
+        assert issue.status == "RESOLVED"
+        run = session.get(CommitteeRun, body["run_id"])
+        assert run is not None
+        assert run.trigger == "REPLACEMENT"
+        assert run.scope == "SINGLE_ATTEMPT"
+        assert session.scalar(select(OutboxEvent)) is None
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert {
+            "committee.replacement.requested",
+            "committee.replacement.approved",
+            "committee.superseded",
+            "committee.issue.resolved",
+        } <= actions
+
+
+def test_full_replacement_without_candidates_creates_diagnostics(
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    requested = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "FULL_COMMITTEE",
+            "reason": "The committee as a whole has a conflict.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    approved = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        headers=headers,
+        json={
+            "version": replacement["version"],
+            "reason": "Reviewed for full replacement.",
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    body = approved.json()
+    assert body["status"] == "PENDING"
+    assert body["new_committee_id"] is None
+    assert body["run_id"] is not None
+    assert body["diagnostics"]
+    with database.read_session() as session:
+        task = session.scalar(
+            select(RegistrarTask).where(
+                RegistrarTask.dedupe_key == f"committee-run:{body['run_id']}"
+            )
+        )
+        assert task is not None
 
 
 def test_replacement_read_surface_and_object_access(

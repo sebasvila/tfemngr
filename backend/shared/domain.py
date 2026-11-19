@@ -304,6 +304,13 @@ class CommitteeReplacementMode(StrEnum):
     POST_SCHEDULING_MOVABLE = "POST_SCHEDULING_MOVABLE"
 
 
+class CommitteeReplacementScope(StrEnum):
+    """Whether one member or the full committee is replaced."""
+
+    SINGLE_MEMBER = "SINGLE_MEMBER"
+    FULL_COMMITTEE = "FULL_COMMITTEE"
+
+
 class StudentAcademicStatus(StrEnum):
     """Academic condition of a student, separate from profile enablement."""
 

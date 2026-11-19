@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 16 | 2026-11-19 | Implemented and verified P2.3 slice 1: call-scoped enrolment windows, eligibility, attempt, and term-outcome models, permissions, migration, and read APIs. | — |
 | 15 | 2026-11-19 | Kicked off P2.3, froze its package contract, and recorded the four slices. | `49ee5db` |
 | 14 | 2026-11-19 | Closed P2.2 after slices 1–4: contract tests, authorization matrix, migrations, OpenAPI/client, and foundation E2E verified. | — |
 | 13 | 2026-11-19 | Implemented and verified P2.2 slice 3: student and teacher onboarding apply, account provisioning, task/item/event creation, and idempotent apply behavior. | — |
@@ -261,7 +262,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.0 Policy record | Plan, package contracts, working agreement | — | — | Complete — 2026-11-18 |
 | P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Complete — approved 2026-11-19 |
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Complete — approved 2026-11-19 |
-| P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | <mark class="revision">In progress — contract frozen 2026-11-19</mark> |
+| P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | In progress — contract frozen 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
@@ -378,10 +379,10 @@ not here.
 - **Detail budget:** endpoint payloads and UI copy close in the package; the
   CSV spec owns the import columns.
 - **Spec:** uses [spec-001-csv-exchange.md](spec-001-csv-exchange.md); no separate spec.
-- <mark class="revision">**Kickoff:** 2026-11-19; owner: Project owner; contract
+- **Kickoff:** 2026-11-19; owner: Project owner; contract
   frozen. P2.1 and P2.2 are complete; P2.3 reuses the frozen CSV contract and
-  the registrar import bus.</mark>
-- <mark class="revision">**Slices:** (1) data model, call-scoped enrolment
+  the registrar import bus.
+- **Slices:** (1) data model, call-scoped enrolment
   windows, permissions, migration, and read surfaces for
   `EligibilityDecision`, `ThesisAttempt`, and `ThesisTermOutcome`; (2)
   candidate eligibility run, official eligibility apply handler, student
@@ -389,8 +390,9 @@ not here.
   attempt creation and cancellation, privileged re-enrolment, late ordinary,
   additional-call eligibility field, and term outcome; (4) term calendar,
   authorization matrix, OpenAPI/client, migration and E2E verification, and
-  package close-out.</mark>
-- <mark class="revision">**Status:** In progress — contract frozen 2026-11-19.</mark>
+  package close-out.
+- **Status:** <mark class="revision">In progress — slice 1 implemented and
+  verified 2026-11-19; slices 2–4 pending.</mark>
 
 ### P2.4 — Committee engine
 

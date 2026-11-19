@@ -1,0 +1,88 @@
+"""API schemas for eligibility decisions, attempts, and term outcomes."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel
+
+from backend.shared.domain import (
+    EligibilityResult,
+    EligibilitySource,
+    ThesisAttemptEnrolmentSource,
+    ThesisAttemptStatus,
+    ThesisTermOutcomeStatus,
+)
+
+
+class EligibilityDecisionRead(BaseModel):
+    id: str
+    thesis_id: str
+    student_id: str
+    term_id: str
+    result: EligibilityResult
+    source: EligibilitySource
+    reason_code: str | None
+    reason_text: str | None
+    external_reference: str
+    decided_at: datetime
+    notified_at: datetime | None
+    event_id: str | None
+    reconciliation_event_id: str | None
+    superseded_by_id: str | None
+    correction_reason: str | None
+    student_visible: bool
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class EligibilityDecisionList(BaseModel):
+    items: list[EligibilityDecisionRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class ThesisTermOutcomeRead(BaseModel):
+    id: str
+    thesis_id: str
+    term_id: str
+    status: ThesisTermOutcomeStatus
+    reason: str | None
+    source_event_id: str | None
+    source_attempt_id: str | None
+    decided_at: datetime | None
+    actor_user_id: str | None
+    notification_reference: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class ThesisAttemptRead(BaseModel):
+    id: str
+    thesis_id: str
+    student_id: str
+    term_id: str
+    call_id: str
+    status: ThesisAttemptStatus
+    academic_record_reference: str | None
+    enrolment_source: ThesisAttemptEnrolmentSource
+    enrolment_confirmed_at: datetime
+    registrar_event_id: str
+    late_reason: str | None
+    late_confirmation_reference: str | None
+    additional_call_eligible_at: datetime | None
+    cancellation_reason: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    term_outcome: ThesisTermOutcomeRead | None = None
+
+
+class ThesisAttemptList(BaseModel):
+    items: list[ThesisAttemptRead]
+    total: int
+    limit: int
+    offset: int

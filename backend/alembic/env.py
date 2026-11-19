@@ -11,6 +11,7 @@ from sqlalchemy.engine import Connection
 from backend.config import get_settings
 from backend.modules.admin import models as admin_models  # noqa: F401
 from backend.modules.audit import models as audit_models  # noqa: F401
+from backend.modules.enrolment import models as enrolment_models  # noqa: F401
 from backend.modules.identity import models as identity_models  # noqa: F401
 from backend.modules.notifications import models as notification_models  # noqa: F401
 from backend.modules.people import models as people_models  # noqa: F401

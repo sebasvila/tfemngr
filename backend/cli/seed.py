@@ -116,6 +116,8 @@ SEED_CALL = {
     "name": "Ordinary defence call",
     "kind": DefenceCallKind.ORDINARY,
     "submission_deadline": datetime(2027, 5, 15, 23, 59, tzinfo=UTC),
+    "enrolment_opens_at": datetime(2027, 2, 1, 8, 0, tzinfo=UTC),
+    "enrolment_closes_at": datetime(2027, 2, 28, 23, 59, tzinfo=UTC),
     "defence_starts_on": date(2027, 6, 1),
     "defence_ends_on": date(2027, 6, 19),
 }

@@ -229,6 +229,12 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             item_columns = {
                 column["name"] for column in inspect(connection).get_columns("registrar_task_item")
             }
+            call_columns = {
+                column["name"] for column in inspect(connection).get_columns("defence_call")
+            }
+            attempt_columns = {
+                column["name"] for column in inspect(connection).get_columns("thesis_attempt")
+            }
         assert status.is_current
         assert status.current_revision == head_revision()
         assert "closed_reason" in request_columns
@@ -238,6 +244,15 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "kind" in degree_columns
         assert "tfe_credits" in degree_columns
         assert {"item_id", "student_id", "teacher_id", "person_id"} <= event_columns
+        assert {"enrolment_opens_at", "enrolment_closes_at"} <= call_columns
+        assert {
+            "thesis_id",
+            "student_id",
+            "term_id",
+            "call_id",
+            "enrolment_source",
+            "additional_call_eligible_at",
+        } <= attempt_columns
         assert {
             "task_id",
             "item_type",
@@ -272,6 +287,9 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "registrar_task_item" in tables
         assert "csv_import_batch" in tables
         assert "csv_import_row" in tables
+        assert "eligibility_decision" in tables
+        assert "thesis_attempt" in tables
+        assert "thesis_term_outcome" in tables
         assert "registrar_event" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables
@@ -324,6 +342,9 @@ def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
             assert "registrar_task_item" in tables
             assert "csv_import_batch" in tables
             assert "csv_import_row" in tables
+            assert "eligibility_decision" in tables
+            assert "thesis_attempt" in tables
+            assert "thesis_term_outcome" in tables
             assert "registrar_event" in tables
             assert (
                 session.scalar(text("SELECT version_num FROM alembic_version")) == head_revision()

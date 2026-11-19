@@ -194,6 +194,49 @@ class DefenceCallKind(StrEnum):
     ADDITIONAL = "ADDITIONAL"
 
 
+class EligibilityResult(StrEnum):
+    """Official Registrar's Office eligibility result."""
+
+    ELIGIBLE = "ELIGIBLE"
+    NOT_ELIGIBLE = "NOT_ELIGIBLE"
+
+
+class EligibilitySource(StrEnum):
+    """Origin of an official eligibility decision."""
+
+    REGISTRAR_RESULT = "REGISTRAR_RESULT"
+    REGISTRAR_ENROLMENT_RECONCILIATION = "REGISTRAR_ENROLMENT_RECONCILIATION"
+
+
+class ThesisAttemptStatus(StrEnum):
+    """Lifecycle of an enrolment attempt."""
+
+    ENROLLED = "ENROLLED"
+    UNDER_REVIEW = "UNDER_REVIEW"
+    APPROVED_FOR_DEFENCE = "APPROVED_FOR_DEFENCE"
+    DEFENDED = "DEFENDED"
+    EXPIRED = "EXPIRED"
+    CLOSED = "CLOSED"
+    CANCELLED = "CANCELLED"
+
+
+class ThesisAttemptEnrolmentSource(StrEnum):
+    """How an enrolment attempt entered its call."""
+
+    ORDINARY = "ORDINARY"
+    LATE_ORDINARY = "LATE_ORDINARY"
+    ADDITIONAL = "ADDITIONAL"
+
+
+class ThesisTermOutcomeStatus(StrEnum):
+    """Term-level academic outcome for a thesis."""
+
+    PENDING = "PENDING"
+    EVALUATED = "EVALUATED"
+    NO_DEFENCE = "NO_DEFENCE"
+    ADMINISTRATIVE_EXCEPTION = "ADMINISTRATIVE_EXCEPTION"
+
+
 class StudentAcademicStatus(StrEnum):
     """Academic condition of a student, separate from profile enablement."""
 

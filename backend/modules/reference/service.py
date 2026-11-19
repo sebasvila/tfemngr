@@ -257,6 +257,8 @@ def _defence_call_read(value: DefenceCall) -> DefenceCallRead:
         name=value.name,
         kind=DefenceCallKind(value.kind),
         submission_deadline=as_utc(value.submission_deadline),
+        enrolment_opens_at=as_utc(value.enrolment_opens_at),
+        enrolment_closes_at=as_utc(value.enrolment_closes_at),
         defence_starts_on=value.defence_starts_on,
         defence_ends_on=value.defence_ends_on,
         consecutive_service_limit=value.consecutive_service_limit,
@@ -419,6 +421,8 @@ def _defence_call_snapshot(value: DefenceCall) -> dict[str, Any]:
         "name": value.name,
         "kind": value.kind,
         "submission_deadline": as_utc(value.submission_deadline).isoformat(),
+        "enrolment_opens_at": as_utc(value.enrolment_opens_at).isoformat(),
+        "enrolment_closes_at": as_utc(value.enrolment_closes_at).isoformat(),
         "defence_starts_on": value.defence_starts_on.isoformat(),
         "defence_ends_on": value.defence_ends_on.isoformat(),
         "consecutive_service_limit": value.consecutive_service_limit,
@@ -479,6 +483,8 @@ def _validate_call_dates(
     *,
     term: Term,
     submission_deadline: datetime,
+    enrolment_opens_at: datetime,
+    enrolment_closes_at: datetime,
     defence_starts_on: date,
     defence_ends_on: date,
 ) -> None:
@@ -499,6 +505,18 @@ def _validate_call_dates(
         raise _validation(
             "submission_deadline",
             "The submission deadline cannot be after the defence period starts.",
+        )
+    opens = as_utc(enrolment_opens_at)
+    closes = as_utc(enrolment_closes_at)
+    if opens >= closes:
+        raise _validation(
+            "enrolment_closes_at",
+            "The enrolment window must close after it opens.",
+        )
+    if closes > deadline:
+        raise _validation(
+            "enrolment_closes_at",
+            "The enrolment window cannot close after the submission deadline.",
         )
 
 
@@ -1241,9 +1259,13 @@ class ReferenceDataService:
                 term = repository.get_term(db_session, payload.term_id)
                 if term is None:
                     raise _not_found("The term does not exist.")
+                enrolment_opens_at = payload.enrolment_opens_at or term.enrolment_opens_at
+                enrolment_closes_at = payload.enrolment_closes_at or term.enrolment_closes_at
                 _validate_call_dates(
                     term=term,
                     submission_deadline=payload.submission_deadline,
+                    enrolment_opens_at=enrolment_opens_at,
+                    enrolment_closes_at=enrolment_closes_at,
                     defence_starts_on=payload.defence_starts_on,
                     defence_ends_on=payload.defence_ends_on,
                 )
@@ -1267,6 +1289,8 @@ class ReferenceDataService:
                     name=name,
                     kind=payload.kind.value,
                     submission_deadline=as_utc(payload.submission_deadline),
+                    enrolment_opens_at=as_utc(enrolment_opens_at),
+                    enrolment_closes_at=as_utc(enrolment_closes_at),
                     defence_starts_on=payload.defence_starts_on,
                     defence_ends_on=payload.defence_ends_on,
                     consecutive_service_limit=payload.consecutive_service_limit,
@@ -1326,9 +1350,13 @@ class ReferenceDataService:
                 )
                 defence_starts_on = changes.get("defence_starts_on", row.defence_starts_on)
                 defence_ends_on = changes.get("defence_ends_on", row.defence_ends_on)
+                enrolment_opens_at = changes.get("enrolment_opens_at", row.enrolment_opens_at)
+                enrolment_closes_at = changes.get("enrolment_closes_at", row.enrolment_closes_at)
                 _validate_call_dates(
                     term=term,
                     submission_deadline=submission_deadline,
+                    enrolment_opens_at=enrolment_opens_at,
+                    enrolment_closes_at=enrolment_closes_at,
                     defence_starts_on=defence_starts_on,
                     defence_ends_on=defence_ends_on,
                 )
@@ -1354,6 +1382,8 @@ class ReferenceDataService:
                     row.name = _clean_text(changes["name"])
                 row.kind = kind_value
                 row.submission_deadline = as_utc(submission_deadline)
+                row.enrolment_opens_at = as_utc(enrolment_opens_at)
+                row.enrolment_closes_at = as_utc(enrolment_closes_at)
                 row.defence_starts_on = defence_starts_on
                 row.defence_ends_on = defence_ends_on
                 for field in (

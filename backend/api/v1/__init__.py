@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from backend.api.v1.admin import router as admin_router
 from backend.api.v1.auth import router as auth_router
 from backend.api.v1.directory import router as directory_router
+from backend.api.v1.enrolment import router as enrolment_router
 from backend.api.v1.outbox import router as outbox_router
 from backend.api.v1.overview import router as overview_router
 from backend.api.v1.people import router as people_router
@@ -22,6 +23,7 @@ api_router = APIRouter(prefix="/api/v1", responses=COMMON_ERROR_RESPONSES)
 api_router.include_router(auth_router)
 api_router.include_router(admin_router)
 api_router.include_router(directory_router)
+api_router.include_router(enrolment_router)
 api_router.include_router(outbox_router)
 api_router.include_router(reference_router)
 api_router.include_router(registrar_router)

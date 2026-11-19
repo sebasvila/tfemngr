@@ -89,6 +89,10 @@ class Permission(StrEnum):
     ELIGIBILITY_IMPORT = "ELIGIBILITY_IMPORT"
     ENROLMENT_IMPORT = "ENROLMENT_IMPORT"
     PEOPLE_IMPORT = "PEOPLE_IMPORT"
+    ELIGIBILITY_RUN = "ELIGIBILITY_RUN"
+    ELIGIBILITY_READ = "ELIGIBILITY_READ"
+    ENROLMENT_READ = "ENROLMENT_READ"
+    TERM_CALENDAR_READ = "TERM_CALENDAR_READ"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -144,6 +148,9 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_IMPORT,
             Permission.ENROLMENT_IMPORT,
             Permission.PEOPLE_IMPORT,
+            Permission.ELIGIBILITY_RUN,
+            Permission.ELIGIBILITY_READ,
+            Permission.ENROLMENT_READ,
         }
     ),
     Role.CLERK_PLAIN: frozenset(
@@ -159,6 +166,9 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_IMPORT,
             Permission.ENROLMENT_IMPORT,
             Permission.PEOPLE_IMPORT,
+            Permission.ELIGIBILITY_RUN,
+            Permission.ELIGIBILITY_READ,
+            Permission.ENROLMENT_READ,
         }
     ),
     Role.VICEDEAN: frozenset(
@@ -167,6 +177,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.THESIS_READ,
             Permission.TEACHER_AVAILABILITY_READ,
             Permission.CONFIDENTIALITY_DECIDE,
+            Permission.ELIGIBILITY_READ,
+            Permission.ENROLMENT_READ,
         }
     ),
     Role.TEACHER: frozenset(
@@ -179,6 +191,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.THESIS_ACCEPT,
             Permission.TEACHER_AVAILABILITY_READ,
             Permission.CONFIDENTIALITY_REQUEST,
+            Permission.ENROLMENT_READ,
         }
     ),
     Role.DEGREE_COORDINATOR: frozenset(),
@@ -188,6 +201,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TOPIC_REQUEST,
             Permission.THESIS_READ,
             Permission.THESIS_ACCEPT,
+            Permission.ENROLMENT_READ,
+            Permission.TERM_CALENDAR_READ,
         }
     ),
 }

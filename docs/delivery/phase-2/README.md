@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 32 | 2026-11-19 | Implemented and verified P2.3 slice 1: call-scoped enrolment windows, eligibility, attempt, and term-outcome models, permissions, migration, and read APIs. | — |
 | 31 | 2026-11-19 | Kicked off P2.3, froze its package contract, and recorded the four slices. | `49ee5db` |
 | 30 | 2026-11-19 | Closed P2.2 after slices 1–4: contract tests, authorization matrix, migrations, OpenAPI/client, and foundation E2E verified. | — |
 | 29 | 2026-11-19 | Implemented and verified P2.2 slice 3: student and teacher onboarding apply, account provisioning, task/item/event creation, and idempotent apply behavior. | — |
@@ -40,7 +41,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.3 in progress; package contract frozen 2026-11-19.</mark><br />
+**Status:** <mark class="revision">P2.3 in progress — slice 1 implemented; package contract frozen 2026-11-19.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -81,8 +82,8 @@ All P2.1 delivery records are implemented and the package is approved.
 [spec-001](spec-001-csv-exchange.md) and
 [spec-002](spec-002-registrar-import-bus.md); both specs remain active, and
 their template names, non-key columns, and row error codes are reversible
-package-local details. <mark class="revision">P2.3 is in progress using the
-frozen CSV contract.</mark>
+package-local details. P2.3 is in progress using the
+frozen CSV contract.
 
 ## 3. Phase contract
 
@@ -120,8 +121,9 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.3 is in progress; implement its four slices in
-   [plan.md](plan.md#p23--eligibility-and-enrolment), reusing
+1. <mark class="revision">P2.3 slice 1 is implemented. Continue with slice 2
+   (candidate eligibility run, official eligibility apply handler, student
+   milestone and email, correction and revocation) using
    [spec-001](spec-001-csv-exchange.md) and the registrar import bus.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,

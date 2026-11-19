@@ -297,6 +297,10 @@ class DefenceCall(Base):
             name="ck_defence_call_dates",
         ),
         CheckConstraint(
+            "enrolment_opens_at < enrolment_closes_at",
+            name="ck_defence_call_enrolment_window",
+        ),
+        CheckConstraint(
             "consecutive_service_limit IS NULL OR consecutive_service_limit >= 1",
             name="ck_defence_call_k",
         ),
@@ -311,6 +315,11 @@ class DefenceCall(Base):
         CheckConstraint("version >= 1", name="ck_defence_call_version"),
         Index("ix_defence_call_term_id", "term_id"),
         Index("ix_defence_call_deadline", "submission_deadline"),
+        Index(
+            "ix_defence_call_enrolment_window",
+            "enrolment_opens_at",
+            "enrolment_closes_at",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
@@ -323,6 +332,8 @@ class DefenceCall(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     kind: Mapped[str] = mapped_column(String(24), nullable=False)
     submission_deadline: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    enrolment_opens_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    enrolment_closes_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     defence_starts_on: Mapped[date] = mapped_column(Date(), nullable=False)
     defence_ends_on: Mapped[date] = mapped_column(Date(), nullable=False)
     consecutive_service_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)

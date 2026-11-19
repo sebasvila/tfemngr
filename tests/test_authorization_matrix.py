@@ -267,3 +267,31 @@ def test_phase_one_role_and_object_surface_authorization(
     for role, client in role_clients.items():
         response = client.get("/api/v1/theses/00000000-0000-0000-0000-000000000000")
         assert response.status_code == 404, (role, response.text)
+
+    eligibility_roles = {
+        Role.SUPERUSER,
+        Role.CLERK_ADMIN,
+        Role.CLERK_PLAIN,
+        Role.VICEDEAN,
+    }
+    enrolment_roles = {
+        Role.SUPERUSER,
+        Role.CLERK_ADMIN,
+        Role.CLERK_PLAIN,
+        Role.VICEDEAN,
+        Role.TEACHER,
+        Role.DEGREE_COORDINATOR,
+        Role.STUDENT,
+    }
+    for role, client in role_clients.items():
+        response = client.get("/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility")
+        expected = 404 if role in eligibility_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.get("/api/v1/theses/00000000-0000-0000-0000-000000000000/attempts")
+        expected = 404 if role in enrolment_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.get("/api/v1/attempts/00000000-0000-0000-0000-000000000000")
+        expected = 404 if role in enrolment_roles else 403
+        assert response.status_code == expected, (role, response.text)

@@ -315,6 +315,8 @@ class DefenceCallCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     kind: DefenceCallKind
     submission_deadline: datetime
+    enrolment_opens_at: datetime | None = None
+    enrolment_closes_at: datetime | None = None
     defence_starts_on: date
     defence_ends_on: date
     consecutive_service_limit: int | None = Field(default=None, ge=1)
@@ -328,6 +330,8 @@ class DefenceCallUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     kind: DefenceCallKind | None = None
     submission_deadline: datetime | None = None
+    enrolment_opens_at: datetime | None = None
+    enrolment_closes_at: datetime | None = None
     defence_starts_on: date | None = None
     defence_ends_on: date | None = None
     consecutive_service_limit: int | None = Field(default=None, ge=1)
@@ -350,6 +354,8 @@ class DefenceCallRead(BaseModel):
     name: str
     kind: DefenceCallKind
     submission_deadline: datetime
+    enrolment_opens_at: datetime
+    enrolment_closes_at: datetime
     defence_starts_on: date
     defence_ends_on: date
     consecutive_service_limit: int | None

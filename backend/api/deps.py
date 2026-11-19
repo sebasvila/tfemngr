@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from backend.config import Settings
 from backend.modules.admin.service import AdminSettingsService
 from backend.modules.directory.service import DirectoryService
+from backend.modules.enrolment.service import EnrolmentService
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.service import AuthService, IssuedSession
@@ -82,6 +83,11 @@ def get_thesis_service(request: Request) -> ThesisService:
 
 def get_registrar_service(request: Request) -> RegistrarService:
     service: RegistrarService = request.app.state.registrar_service
+    return service
+
+
+def get_enrolment_service(request: Request) -> EnrolmentService:
+    service: EnrolmentService = request.app.state.enrolment_service
     return service
 
 

@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 1 | 2026-11-19 | New document. P2.4 kickoff: freezes the committee policy, hard constraints, availability-adjusted fairness measure, service projection, planner port, run lifecycle, snapshots, diagnostics, API, and authorization. | — |
+| 1 | 2026-11-19 | New document. P2.4 kickoff: freezes the committee policy, hard constraints, availability-adjusted fairness measure, service projection, planner port, run lifecycle, snapshots, diagnostics, API, and authorization. | `73a68c4` |
 
 # Spec 003 — Committee engine and service contract
 

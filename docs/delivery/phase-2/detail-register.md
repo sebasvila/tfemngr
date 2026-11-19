@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 7 | 2026-11-19 | Resolved Q-004 at P2.4 kickoff; linked the committee/service contract. | — |
+| 7 | 2026-11-19 | Resolved Q-004 at P2.4 kickoff; linked the committee/service contract. | `73a68c4` |
 | 6 | 2026-11-19 | Linked Q-001 to the split public CSV contract and internal import-bus contract; no new cross-package items. | — |
 | 5 | 2026-11-19 | Resolved Q-001 at P2.2 kickoff and linked the frozen CSV/task spec. | `4d28b3e` |
 | 4 | 2026-11-19 | Added Q-008: teacher self-view of active availability exclusions in the future teacher profile/committee-service area. | — |

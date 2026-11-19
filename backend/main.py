@@ -19,6 +19,7 @@ from backend.api.v1 import api_router
 from backend.config import Settings
 from backend.config import settings as base_settings
 from backend.modules.admin.service import AdminSettingsService
+from backend.modules.committees.service import CommitteeService
 from backend.modules.directory.service import DirectoryService
 from backend.modules.enrolment.eligibility_apply import register_eligibility_handler
 from backend.modules.enrolment.enrolment_apply import register_enrolment_handler
@@ -97,6 +98,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     application.state.auth_service = AuthService(database, active_settings, rate_limiter)
     application.state.user_admin_service = UserAdminService(database, active_settings)
     application.state.directory_service = DirectoryService(database, active_settings)
+    application.state.committee_service = CommitteeService(database)
     application.state.reference_service = ReferenceDataService(database)
     application.state.admin_settings_service = AdminSettingsService(database)
     application.state.people_service = PeopleService(database, active_settings)

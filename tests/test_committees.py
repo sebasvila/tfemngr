@@ -1,0 +1,674 @@
+"""Committee model, read-surface, authorization, and projection tests."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time
+from decimal import Decimal
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from backend.modules.committees.models import Committee, CommitteeMember, CommitteeRun
+from backend.modules.committees.policy import COMMITTEE_POLICY_VERSION
+from backend.modules.committees.service import CommitteeService
+from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.identity.models import User
+from backend.modules.identity.roles import Role
+from backend.modules.people.models import (
+    Person,
+    Student,
+    Teacher,
+    TeacherArea,
+    TeacherAvailabilityExclusion,
+    TeacherDegree,
+)
+from backend.modules.reference.models import (
+    AcademicYear,
+    DefenceCall,
+    Degree,
+    KnowledgeArea,
+    Term,
+)
+from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
+from backend.modules.theses.models import Thesis, ThesisDegree
+from backend.modules.topics.models import ThesisTopic
+from backend.platform.db import Database
+from backend.shared.domain import (
+    CommitteeMemberRole,
+    CommitteeRunScope,
+    CommitteeRunStatus,
+    CommitteeRunTrigger,
+    CommitteeStatus,
+    DefenceCallKind,
+    RecordStatus,
+    RegistrarEventStatus,
+    RegistrarEventType,
+    RegistrarTaskStatus,
+    RegistrarTaskType,
+    TeacherAvailabilityReason,
+    TeacherAvailabilityStatus,
+    ThesisAttemptEnrolmentSource,
+    ThesisAttemptStatus,
+    ThesisDegreeKind,
+    ThesisStatus,
+    ThesisTopicStatus,
+)
+from backend.shared.time import utc_now
+from tests.support import complete_mfa, create_account, set_role_scopes
+
+STUDENT_EMAIL = "committee.student@example.com"
+MEMBER_EMAIL = "committee.member@example.com"
+OTHER_TEACHER_EMAIL = "committee.other@example.com"
+UNRELATED_TEACHER_EMAIL = "committee.unrelated@example.com"
+COORDINATOR_EMAIL = "committee.coordinator@example.com"
+PASSWORD = "Committee-Horse-Battery-2026!Aa"
+
+
+@dataclass(frozen=True)
+class CommitteeFixture:
+    run_id: str
+    committee_id: str
+    thesis_id: str
+    attempt_id: str
+    member_teacher_id: str
+    other_teacher_id: str
+    degree_id: str
+    current_term_id: str
+    current_call_id: str
+    previous_committee_id: str
+    superseded_committee_id: str
+
+
+def _login(client: TestClient, email: str) -> None:
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"login_id": email.split("@", 1)[0], "password": PASSWORD},
+    )
+    assert response.status_code == 200, response.text
+    if response.json().get("next_step") == "MFA_SETUP":
+        complete_mfa(client)
+
+
+@contextmanager
+def _client(app: FastAPI, email: str) -> Iterator[TestClient]:
+    with TestClient(app) as client:
+        _login(client, email)
+        yield client
+
+
+def _person(session, *, first: str, last: str, email: str) -> Person:
+    person = Person(first_name=first, last_name=last, email=email)
+    session.add(person)
+    session.flush()
+    return person
+
+
+def _teacher(session, *, email: str, full_time: bool = True) -> Teacher:
+    person = _person(session, first="Committee", last=email.split("@")[0], email=email)
+    teacher = Teacher(
+        person_id=person.id,
+        full_time=full_time,
+        status=RecordStatus.ACTIVE.value,
+    )
+    session.add(teacher)
+    session.flush()
+    return teacher
+
+
+def _year(session, *, code: str, starts_on: date, ends_on: date) -> AcademicYear:
+    year = AcademicYear(
+        code=code,
+        name=f"Committee year {code}",
+        starts_on=starts_on,
+        ends_on=ends_on,
+        status=RecordStatus.ACTIVE.value,
+    )
+    session.add(year)
+    session.flush()
+    return year
+
+
+def _term(
+    session,
+    *,
+    year: AcademicYear,
+    code: str,
+    starts_on: date,
+    ends_on: date,
+) -> Term:
+    term = Term(
+        academic_year_id=year.id,
+        code=code,
+        name=f"Committee term {code}",
+        sequence=1,
+        starts_on=starts_on,
+        ends_on=ends_on,
+        inscription_deadline=datetime.combine(
+            starts_on + (ends_on - starts_on) / 2, time(23, 59), tzinfo=UTC
+        ),
+        enrolment_opens_at=datetime.combine(starts_on, time(8), tzinfo=UTC),
+        enrolment_closes_at=datetime.combine(
+            starts_on + (ends_on - starts_on) / 2, time(23, 59), tzinfo=UTC
+        ),
+        status=RecordStatus.ACTIVE.value,
+    )
+    session.add(term)
+    session.flush()
+    return term
+
+
+def _call(session, *, term: Term, code: str) -> DefenceCall:
+    call = DefenceCall(
+        term_id=term.id,
+        code=code,
+        name=f"Committee call {code}",
+        kind=DefenceCallKind.ORDINARY.value,
+        submission_deadline=datetime.combine(
+            term.ends_on - (term.ends_on - term.starts_on) / 4, time(23, 59), tzinfo=UTC
+        ),
+        enrolment_opens_at=term.enrolment_opens_at,
+        enrolment_closes_at=term.enrolment_closes_at,
+        defence_starts_on=term.starts_on + (term.ends_on - term.starts_on) / 2,
+        defence_ends_on=term.ends_on,
+        status=RecordStatus.ACTIVE.value,
+    )
+    session.add(call)
+    session.flush()
+    return call
+
+
+def _thesis(
+    session,
+    *,
+    student: Student,
+    teacher: Teacher,
+    degree: Degree,
+    area: KnowledgeArea,
+    reference: str,
+) -> Thesis:
+    topic = ThesisTopic(
+        owner_teacher_id=teacher.id,
+        title=f"Committee thesis {reference}",
+        abstract="Committee thesis abstract.",
+        modality="A",
+        main_area_id=area.id,
+        status=ThesisTopicStatus.ASSIGNED.value,
+    )
+    session.add(topic)
+    session.flush()
+    thesis = Thesis(
+        student_id=student.id,
+        source_topic_id=topic.id,
+        degree_id=degree.id,
+        title=topic.title,
+        abstract=topic.abstract,
+        modality="A",
+        main_area_id=area.id,
+        credits=12,
+        registrar_reference=reference,
+        status=ThesisStatus.INSCRIBED.value,
+    )
+    session.add(thesis)
+    session.flush()
+    session.add(
+        ThesisDegree(
+            thesis_id=thesis.id,
+            degree_id=degree.id,
+            kind=ThesisDegreeKind.PRIMARY.value,
+            code=degree.code,
+            name=degree.name,
+            level=degree.level,
+            tfe_credits=12,
+        )
+    )
+    return thesis
+
+
+def _attempt(
+    session,
+    *,
+    thesis: Thesis,
+    student: Student,
+    term: Term,
+    call: DefenceCall,
+    suffix: str,
+) -> ThesisAttempt:
+    task = RegistrarTask(
+        task_type=RegistrarTaskType.THESIS_INSCRIPTION.value,
+        status=RegistrarTaskStatus.COMPLETED.value,
+        thesis_id=thesis.id,
+        student_name=student.person.display_name,
+        degree_codes="COM-DEG",
+        title=thesis.title,
+        modality=thesis.modality,
+        credits=thesis.credits,
+        approver_name="Committee Approver",
+        dedupe_key=f"committee-task-{suffix}",
+    )
+    session.add(task)
+    session.flush()
+    event = RegistrarEvent(
+        task_id=task.id,
+        thesis_id=thesis.id,
+        student_id=student.id,
+        event_type=RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED.value,
+        status=RegistrarEventStatus.APPLIED.value,
+        external_reference=f"COM-INSC-{suffix}",
+        academic_year_id=term.academic_year_id,
+        dedupe_key=f"committee-event-{suffix}",
+        applied_at=utc_now(),
+    )
+    session.add(event)
+    session.flush()
+    attempt = ThesisAttempt(
+        thesis_id=thesis.id,
+        student_id=student.id,
+        term_id=term.id,
+        call_id=call.id,
+        status=ThesisAttemptStatus.ENROLLED.value,
+        enrolment_source=ThesisAttemptEnrolmentSource.ORDINARY.value,
+        enrolment_confirmed_at=utc_now(),
+        registrar_event_id=event.id,
+    )
+    session.add(attempt)
+    session.flush()
+    return attempt
+
+
+def _run(
+    session,
+    *,
+    term: Term,
+    call: DefenceCall,
+    user_id: str,
+    suffix: str,
+) -> CommitteeRun:
+    run = CommitteeRun(
+        call_id=call.id,
+        term_id=term.id,
+        scope=CommitteeRunScope.CALL.value,
+        trigger=CommitteeRunTrigger.MAIN.value,
+        status=CommitteeRunStatus.COMPLETED.value,
+        policy_version=COMMITTEE_POLICY_VERSION,
+        parameters_json=json.dumps({"fairness_window_years": 2}),
+        service_snapshot_json="[]",
+        availability_snapshot_json="[]",
+        diagnostics_json="[]",
+        requested_by_user_id=user_id,
+        started_at=utc_now(),
+        completed_at=utc_now(),
+    )
+    session.add(run)
+    session.flush()
+    return run
+
+
+def _committee(
+    session,
+    *,
+    run: CommitteeRun,
+    attempt: ThesisAttempt,
+    status: CommitteeStatus = CommitteeStatus.ACTIVE,
+    reused_from_committee_id: str | None = None,
+) -> Committee:
+    committee = Committee(
+        run_id=run.id,
+        attempt_id=attempt.id,
+        term_id=attempt.term_id,
+        call_id=attempt.call_id,
+        status=status.value,
+        policy_version=COMMITTEE_POLICY_VERSION,
+        reused_from_committee_id=reused_from_committee_id,
+    )
+    session.add(committee)
+    session.flush()
+    return committee
+
+
+def _member(
+    session,
+    *,
+    committee: Committee,
+    teacher: Teacher,
+    role: CommitteeMemberRole,
+    service_count: int = 0,
+) -> CommitteeMember:
+    member = CommitteeMember(
+        committee_id=committee.id,
+        teacher_id=teacher.id,
+        role=role.value,
+        full_time_snapshot=teacher.full_time,
+        area_ids_snapshot=json.dumps(["area-1"]),
+        degree_ids_snapshot=json.dumps(["degree-1"]),
+        service_count_snapshot=service_count,
+        weighted_load_snapshot=Decimal("0.500000"),
+        rule_trace_json=json.dumps(
+            {
+                "full_time": True,
+                "degree": True,
+                "area_rules": ["PRESIDENT_AREA", "MAIN_AREA"],
+                "supervisor": False,
+            }
+        ),
+    )
+    session.add(member)
+    session.flush()
+    return member
+
+
+def _seed(
+    database: Database,
+    *,
+    with_previous_year: bool = False,
+) -> CommitteeFixture:
+    create_account(database, email=STUDENT_EMAIL, password=PASSWORD, roles=(Role.STUDENT,))
+    create_account(database, email=MEMBER_EMAIL, password=PASSWORD, roles=(Role.TEACHER,))
+    create_account(database, email=OTHER_TEACHER_EMAIL, password=PASSWORD, roles=(Role.TEACHER,))
+    create_account(
+        database,
+        email=UNRELATED_TEACHER_EMAIL,
+        password=PASSWORD,
+        roles=(Role.TEACHER,),
+    )
+    create_account(
+        database,
+        email=COORDINATOR_EMAIL,
+        password=PASSWORD,
+        roles=(Role.DEGREE_COORDINATOR,),
+    )
+
+    with database.write_session() as session:
+        admin = session.scalar(select(User).where(User.login_id == "admin"))
+        assert admin is not None
+        degree = Degree(
+            code="COM-DEG",
+            name="Committee degree",
+            level="UNDERGRADUATE",
+            tfe_credits=12,
+            status=RecordStatus.ACTIVE.value,
+        )
+        area = KnowledgeArea(code="COM-AREA", name="Committee area")
+        session.add_all([degree, area])
+        session.flush()
+        current_year = _year(
+            session,
+            code="COM-2026",
+            starts_on=date(2026, 9, 1),
+            ends_on=date(2027, 8, 31),
+        )
+        current_term = _term(
+            session,
+            year=current_year,
+            code="COM-T1",
+            starts_on=date(2026, 9, 1),
+            ends_on=date(2027, 1, 31),
+        )
+        current_call = _call(session, term=current_term, code="COM-ORD")
+
+        student = session.scalar(select(Student).where(Student.person.has(email=STUDENT_EMAIL)))
+        assert student is not None
+        student.degree_id = degree.id
+        member = session.scalar(select(Teacher).where(Teacher.person.has(email=MEMBER_EMAIL)))
+        assert member is not None
+        other = session.scalar(select(Teacher).where(Teacher.person.has(email=OTHER_TEACHER_EMAIL)))
+        assert other is not None
+        third = _teacher(session, email="committee.third@example.com")
+        for teacher in (member, other, third):
+            session.add(TeacherArea(teacher_id=teacher.id, area_id=area.id))
+            session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree.id))
+        thesis = _thesis(
+            session,
+            student=student,
+            teacher=member,
+            degree=degree,
+            area=area,
+            reference="COM-THESIS-1",
+        )
+        attempt = _attempt(
+            session,
+            thesis=thesis,
+            student=student,
+            term=current_term,
+            call=current_call,
+            suffix="CURRENT",
+        )
+        run = _run(
+            session, term=current_term, call=current_call, user_id=admin.id, suffix="CURRENT"
+        )
+        committee = _committee(session, run=run, attempt=attempt)
+        for teacher, role in (
+            (member, CommitteeMemberRole.PRESIDENT),
+            (other, CommitteeMemberRole.FIRST_VOCAL),
+            (third, CommitteeMemberRole.SECOND_VOCAL),
+        ):
+            _member(session, committee=committee, teacher=teacher, role=role)
+
+        superseded_run = _run(
+            session,
+            term=current_term,
+            call=current_call,
+            user_id=admin.id,
+            suffix="SUPERSEDED",
+        )
+        superseded = _committee(
+            session,
+            run=superseded_run,
+            attempt=attempt,
+            status=CommitteeStatus.SUPERSEDED,
+        )
+        _member(
+            session,
+            committee=superseded,
+            teacher=member,
+            role=CommitteeMemberRole.PRESIDENT,
+            service_count=0,
+        )
+
+        previous_committee_id = ""
+        if with_previous_year:
+            previous_year = _year(
+                session,
+                code="COM-2025",
+                starts_on=date(2025, 9, 1),
+                ends_on=date(2026, 8, 31),
+            )
+            previous_term = _term(
+                session,
+                year=previous_year,
+                code="COM-P1",
+                starts_on=date(2025, 9, 1),
+                ends_on=date(2026, 1, 31),
+            )
+            previous_call = _call(session, term=previous_term, code="COM-P-ORD")
+            previous_thesis = _thesis(
+                session,
+                student=student,
+                teacher=member,
+                degree=degree,
+                area=area,
+                reference="COM-THESIS-0",
+            )
+            previous_attempt = _attempt(
+                session,
+                thesis=previous_thesis,
+                student=student,
+                term=previous_term,
+                call=previous_call,
+                suffix="PREVIOUS",
+            )
+            previous_run = _run(
+                session,
+                term=previous_term,
+                call=previous_call,
+                user_id=admin.id,
+                suffix="PREVIOUS",
+            )
+            previous_committee = _committee(
+                session,
+                run=previous_run,
+                attempt=previous_attempt,
+            )
+            _member(
+                session,
+                committee=previous_committee,
+                teacher=member,
+                role=CommitteeMemberRole.PRESIDENT,
+            )
+            previous_committee_id = previous_committee.id
+            session.add(
+                TeacherAvailabilityExclusion(
+                    teacher_id=member.id,
+                    term_id=current_term.id,
+                    defence_call_id=current_call.id,
+                    reason_category=TeacherAvailabilityReason.REDUCED_LOAD.value,
+                    capacity_factor=Decimal("0.50"),
+                    status=TeacherAvailabilityStatus.ACTIVE.value,
+                    created_by=admin.id,
+                    approved_by=admin.id,
+                )
+            )
+
+        fixture = CommitteeFixture(
+            run_id=run.id,
+            committee_id=committee.id,
+            thesis_id=thesis.id,
+            attempt_id=attempt.id,
+            member_teacher_id=member.id,
+            other_teacher_id=other.id,
+            degree_id=degree.id,
+            current_term_id=current_term.id,
+            current_call_id=current_call.id,
+            previous_committee_id=previous_committee_id,
+            superseded_committee_id=superseded.id,
+        )
+
+    set_role_scopes(
+        database,
+        email=COORDINATOR_EMAIL,
+        role=Role.DEGREE_COORDINATOR,
+        degree_ids=(fixture.degree_id,),
+    )
+    return fixture
+
+
+@pytest.fixture
+def committee_fixture(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> CommitteeFixture:
+    del app, superuser_client
+    return _seed(database, with_previous_year=True)
+
+
+def test_committee_read_surfaces_and_object_access(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    run = admin.get(f"/api/v1/committee-runs/{committee_fixture.run_id}")
+    assert run.status_code == 200, run.text
+    body = run.json()
+    assert body["status"] == "COMPLETED"
+    assert body["policy_version"] == COMMITTEE_POLICY_VERSION
+    assert body["assigned_count"] == 1
+    assert body["target_count"] == 1
+    assert body["committees"][0]["thesis_id"] == committee_fixture.thesis_id
+    assert len(body["committees"][0]["members"]) == 3
+
+    detail = admin.get(f"/api/v1/committees/{committee_fixture.committee_id}")
+    assert detail.status_code == 200, detail.text
+    committee = detail.json()
+    assert committee["status"] == "ACTIVE"
+    assert committee["policy_version"] == COMMITTEE_POLICY_VERSION
+    assert {member["role"] for member in committee["members"]} == {
+        "PRESIDENT",
+        "FIRST_VOCAL",
+        "SECOND_VOCAL",
+    }
+
+    with _client(app, STUDENT_EMAIL) as student:
+        own = student.get(f"/api/v1/committees/{committee_fixture.committee_id}")
+        assert own.status_code == 200, own.text
+        denied = student.get(f"/api/v1/committee-runs/{committee_fixture.run_id}")
+        assert denied.status_code == 403
+
+    with _client(app, MEMBER_EMAIL) as member:
+        assert member.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code == 200
+
+    with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
+        assert (
+            unrelated.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code == 403
+        )
+
+    with _client(app, COORDINATOR_EMAIL) as coordinator:
+        assert (
+            coordinator.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code
+            == 200
+        )
+
+
+def test_committee_service_projection_uses_interim_measure(
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del superuser_client
+    fixture = committee_fixture
+    service = CommitteeService(database)
+    snapshots = {
+        snapshot.teacher_id: snapshot
+        for snapshot in service.get_service_projection(fixture.current_term_id)
+    }
+    member = snapshots[fixture.member_teacher_id]
+    assert member.service_count == 2
+    assert member.capacity_units == Decimal("1.5")
+    assert member.weighted_load == Decimal("2") / Decimal("1.5")
+    assert set(member.committee_ids) == {
+        fixture.previous_committee_id,
+        fixture.committee_id,
+    }
+    assert fixture.superseded_committee_id not in member.committee_ids
+    assert member.last_served_at is not None
+
+    other = snapshots[fixture.other_teacher_id]
+    assert other.service_count == 1
+    assert other.capacity_units == Decimal("2")
+    assert other.weighted_load == Decimal("0.5")
+
+
+def test_committee_member_roles_and_active_committee_are_unique(
+    database: Database,
+    committee_fixture: CommitteeFixture,
+) -> None:
+    with pytest.raises(IntegrityError), database.write_session() as session:
+        run = _run(
+            session,
+            term=session.get(Term, committee_fixture.current_term_id),
+            call=session.get(DefenceCall, committee_fixture.current_call_id),
+            user_id=session.scalar(select(User).where(User.login_id == "admin")).id,
+            suffix="CONFLICT",
+        )
+        attempt = session.get(ThesisAttempt, committee_fixture.attempt_id)
+        assert attempt is not None
+        _committee(session, run=run, attempt=attempt)
+
+    with pytest.raises(IntegrityError), database.write_session() as session:
+        committee = session.get(Committee, committee_fixture.committee_id)
+        teacher = session.get(Teacher, committee_fixture.other_teacher_id)
+        assert committee is not None and teacher is not None
+        _member(
+            session,
+            committee=committee,
+            teacher=teacher,
+            role=CommitteeMemberRole.PRESIDENT,
+        )

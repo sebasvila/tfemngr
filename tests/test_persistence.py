@@ -235,6 +235,15 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             attempt_columns = {
                 column["name"] for column in inspect(connection).get_columns("thesis_attempt")
             }
+            run_columns = {
+                column["name"] for column in inspect(connection).get_columns("committee_run")
+            }
+            committee_columns = {
+                column["name"] for column in inspect(connection).get_columns("committee")
+            }
+            member_columns = {
+                column["name"] for column in inspect(connection).get_columns("committee_member")
+            }
         assert status.is_current
         assert status.current_revision == head_revision()
         assert "closed_reason" in request_columns
@@ -253,6 +262,38 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             "enrolment_source",
             "additional_call_eligible_at",
         } <= attempt_columns
+        assert {
+            "call_id",
+            "term_id",
+            "scope",
+            "trigger",
+            "status",
+            "policy_version",
+            "service_snapshot_json",
+            "availability_snapshot_json",
+            "diagnostics_json",
+        } <= run_columns
+        assert {
+            "run_id",
+            "attempt_id",
+            "term_id",
+            "call_id",
+            "status",
+            "policy_version",
+            "reused_from_committee_id",
+            "superseded_by_id",
+        } <= committee_columns
+        assert {
+            "committee_id",
+            "teacher_id",
+            "role",
+            "full_time_snapshot",
+            "area_ids_snapshot",
+            "degree_ids_snapshot",
+            "service_count_snapshot",
+            "weighted_load_snapshot",
+            "rule_trace_json",
+        } <= member_columns
         assert {
             "task_id",
             "item_type",
@@ -290,6 +331,9 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "eligibility_decision" in tables
         assert "thesis_attempt" in tables
         assert "thesis_term_outcome" in tables
+        assert "committee_run" in tables
+        assert "committee" in tables
+        assert "committee_member" in tables
         assert "registrar_event" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables
@@ -345,6 +389,9 @@ def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
             assert "eligibility_decision" in tables
             assert "thesis_attempt" in tables
             assert "thesis_term_outcome" in tables
+            assert "committee_run" in tables
+            assert "committee" in tables
+            assert "committee_member" in tables
             assert "registrar_event" in tables
             assert (
                 session.scalar(text("SELECT version_num FROM alembic_version")) == head_revision()

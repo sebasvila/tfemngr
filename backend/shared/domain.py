@@ -237,6 +237,47 @@ class ThesisTermOutcomeStatus(StrEnum):
     ADMINISTRATIVE_EXCEPTION = "ADMINISTRATIVE_EXCEPTION"
 
 
+class CommitteeRunScope(StrEnum):
+    """Batch scope of a committee run."""
+
+    CALL = "CALL"
+    SINGLE_ATTEMPT = "SINGLE_ATTEMPT"
+
+
+class CommitteeRunTrigger(StrEnum):
+    """Reason a committee run was requested."""
+
+    MAIN = "MAIN"
+    LATE_ENROLMENT = "LATE_ENROLMENT"
+    ADDITIONAL_CALL = "ADDITIONAL_CALL"
+
+
+class CommitteeRunStatus(StrEnum):
+    """Lifecycle of a committee run."""
+
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    PARTIAL = "PARTIAL"
+    FAILED = "FAILED"
+
+
+class CommitteeStatus(StrEnum):
+    """Lifecycle of an appointed committee."""
+
+    ACTIVE = "ACTIVE"
+    SUPERSEDED = "SUPERSEDED"
+    CANCELLED = "CANCELLED"
+
+
+class CommitteeMemberRole(StrEnum):
+    """Role of one teacher inside a committee."""
+
+    PRESIDENT = "PRESIDENT"
+    FIRST_VOCAL = "FIRST_VOCAL"
+    SECOND_VOCAL = "SECOND_VOCAL"
+
+
 class StudentAcademicStatus(StrEnum):
     """Academic condition of a student, separate from profile enablement."""
 

@@ -94,6 +94,8 @@ class Permission(StrEnum):
     ENROLMENT_READ = "ENROLMENT_READ"
     ENROLMENT_CANCEL = "ENROLMENT_CANCEL"
     TERM_CALENDAR_READ = "TERM_CALENDAR_READ"
+    COMMITTEE_READ = "COMMITTEE_READ"
+    COMMITTEE_RUN = "COMMITTEE_RUN"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -153,6 +155,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_READ,
             Permission.ENROLMENT_READ,
             Permission.ENROLMENT_CANCEL,
+            Permission.COMMITTEE_READ,
+            Permission.COMMITTEE_RUN,
         }
     ),
     Role.CLERK_PLAIN: frozenset(
@@ -171,6 +175,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_RUN,
             Permission.ELIGIBILITY_READ,
             Permission.ENROLMENT_READ,
+            Permission.COMMITTEE_READ,
+            Permission.COMMITTEE_RUN,
         }
     ),
     Role.VICEDEAN: frozenset(
@@ -181,6 +187,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.CONFIDENTIALITY_DECIDE,
             Permission.ELIGIBILITY_READ,
             Permission.ENROLMENT_READ,
+            Permission.COMMITTEE_READ,
         }
     ),
     Role.TEACHER: frozenset(
@@ -194,9 +201,14 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TEACHER_AVAILABILITY_READ,
             Permission.CONFIDENTIALITY_REQUEST,
             Permission.ENROLMENT_READ,
+            Permission.COMMITTEE_READ,
         }
     ),
-    Role.DEGREE_COORDINATOR: frozenset(),
+    Role.DEGREE_COORDINATOR: frozenset(
+        {
+            Permission.COMMITTEE_READ,
+        }
+    ),
     Role.STUDENT: frozenset(
         {
             Permission.TOPIC_READ,
@@ -205,6 +217,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.THESIS_ACCEPT,
             Permission.ENROLMENT_READ,
             Permission.TERM_CALENDAR_READ,
+            Permission.COMMITTEE_READ,
         }
     ),
 }

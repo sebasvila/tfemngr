@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import Settings
 from backend.modules.admin.service import AdminSettingsService
+from backend.modules.committees.service import CommitteeService
 from backend.modules.directory.service import DirectoryService
 from backend.modules.enrolment.service import EnrolmentService
 from backend.modules.identity.context import Actor, RequestContext
@@ -48,6 +49,11 @@ def get_user_admin_service(request: Request) -> UserAdminService:
 
 def get_directory_service(request: Request) -> DirectoryService:
     service: DirectoryService = request.app.state.directory_service
+    return service
+
+
+def get_committee_service(request: Request) -> CommitteeService:
+    service: CommitteeService = request.app.state.committee_service
     return service
 
 

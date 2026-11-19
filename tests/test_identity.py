@@ -1072,6 +1072,12 @@ def test_permission_matrix() -> None:
     assert Permission.ENROLMENT_CANCEL not in permissions_for_roles({Role.CLERK_PLAIN})
     assert Permission.TERM_CALENDAR_READ in permissions_for_roles({Role.STUDENT})
     assert Permission.TERM_CALENDAR_READ not in permissions_for_roles({Role.TEACHER})
+    assert Permission.COMMITTEE_READ in permissions_for_roles({Role.STUDENT})
+    assert Permission.COMMITTEE_READ in permissions_for_roles({Role.TEACHER})
+    assert Permission.COMMITTEE_READ in permissions_for_roles({Role.DEGREE_COORDINATOR})
+    assert Permission.COMMITTEE_READ in permissions_for_roles({Role.VICEDEAN})
+    assert Permission.COMMITTEE_RUN in permissions_for_roles({Role.CLERK_PLAIN})
+    assert Permission.COMMITTEE_RUN not in permissions_for_roles({Role.VICEDEAN})
     assert grantable_roles({Role.CLERK_ADMIN}) < all_roles
     assert Role.SUPERUSER not in grantable_roles({Role.CLERK_ADMIN})
     assert can_manage_user({Role.CLERK_ADMIN}, {Role.CLERK_PLAIN})

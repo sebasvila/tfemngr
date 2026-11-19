@@ -1,0 +1,81 @@
+"""API schemas for committee runs, committees, and members."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel
+
+from backend.shared.domain import (
+    CommitteeMemberRole,
+    CommitteeRunScope,
+    CommitteeRunStatus,
+    CommitteeRunTrigger,
+    CommitteeStatus,
+)
+
+
+class CommitteeMemberRead(BaseModel):
+    id: str
+    committee_id: str
+    teacher_id: str
+    role: CommitteeMemberRole
+    full_time_snapshot: bool
+    area_ids: list[str]
+    degree_ids: list[str]
+    service_count: int
+    weighted_load: Decimal
+    rule_trace: dict[str, Any]
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class CommitteeRead(BaseModel):
+    id: str
+    run_id: str
+    attempt_id: str
+    thesis_id: str
+    term_id: str
+    call_id: str
+    status: CommitteeStatus
+    policy_version: str
+    reused_from_committee_id: str | None
+    superseded_by_id: str | None
+    members: list[CommitteeMemberRead]
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class CommitteeDiagnosticRead(BaseModel):
+    code: str
+    attempt_id: str | None
+    thesis_id: str | None
+    message: str
+    blocking_rules: list[str]
+
+
+class CommitteeRunRead(BaseModel):
+    id: str
+    call_id: str
+    term_id: str
+    scope: CommitteeRunScope
+    trigger: CommitteeRunTrigger
+    status: CommitteeRunStatus
+    policy_version: str
+    parameters: dict[str, Any]
+    target_count: int
+    assigned_count: int
+    reused_count: int
+    diagnostic_count: int
+    diagnostics: list[CommitteeDiagnosticRead]
+    committees: list[CommitteeRead]
+    requested_by_user_id: str | None
+    started_at: datetime | None
+    completed_at: datetime | None
+    version: int
+    created_at: datetime
+    updated_at: datetime

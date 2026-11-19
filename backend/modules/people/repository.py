@@ -340,6 +340,25 @@ def get_teacher_availability(
     return session.get(TeacherAvailabilityExclusion, exclusion_id)
 
 
+def list_active_teacher_availability(
+    session: Session,
+    *,
+    teacher_id: str,
+    term_id: str,
+) -> list[TeacherAvailabilityExclusion]:
+    """Return the active exclusions for a teacher in one term."""
+
+    return list(
+        session.scalars(
+            select(TeacherAvailabilityExclusion).where(
+                TeacherAvailabilityExclusion.teacher_id == teacher_id,
+                TeacherAvailabilityExclusion.term_id == term_id,
+                TeacherAvailabilityExclusion.status == TeacherAvailabilityStatus.ACTIVE.value,
+            )
+        )
+    )
+
+
 def list_teacher_availability(
     session: Session,
     *,

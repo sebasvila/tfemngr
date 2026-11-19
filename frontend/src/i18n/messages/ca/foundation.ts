@@ -215,6 +215,15 @@ export const foundation = {
   "slots.slotSize": "Durada de la franja (minuts)",
   "slots.patternInvalidHelp":
       "La finestra diària s'ha de dividir en franges iguals d'almenys un minut.",
+  "slots.validationWindowRequired":
+      "Introduïu l'inici i el final de la finestra diària.",
+  "slots.validationWindowOrder":
+      "La finestra diària ha d'acabar després de començar.",
+  "slots.validationSlotSize":
+      "La durada de la franja ha de ser un nombre enter de minuts més gran que zero.",
+  "slots.validationNotDivisible":
+      "La finestra de {{duration}} minuts no es pot dividir en franges iguals de {{size}} minuts. Trieu una durada que divideixi {{duration}} exactament.",
+  "slots.defenceDates": "Dates de defensa",
   "slots.patternInvalid":
       "Reviseu la finestra diària i la durada de la franja. La finestra s'ha de dividir en franges iguals.",
   "slots.replaceWarning":

@@ -558,11 +558,21 @@ export const identity = {
   "people.policy.title": "Política de persones",
   "people.policy.lede":
       "Establiu l'estat acadèmic que condiciona les accions de l'estudiantat i les exclusions de disponibilitat que utilitzen les comissions i la programació.",
+  "people.policy.tabsLabel": "Seccions de política de persones",
+  "people.policy.tabAcademic": "Estat acadèmic",
+  "people.policy.tabAvailability": "Disponibilitat del professorat",
+  "people.policy.stateSaveFailed":
+      "No s'ha pogut actualitzar l'estat acadèmic. Reviseu l'estat i el motiu i torneu-ho a provar.",
   "people.policy.academicTitle": "Estat acadèmic de l'estudiantat",
   "people.policy.academicLede":
       "Un estat exclusiu per sobre de l'estat del perfil. Cal un motiu per a cada canvi.",
   "people.policy.student": "Estudiant",
   "people.policy.currentState": "Estat actual",
+  "people.policy.savedState": "Estat desat: {{state}}",
+  "people.policy.cancelExclusionTitle": "Voleu cancel·lar aquesta exclusió de disponibilitat?",
+  "people.policy.cancelExclusionBody":
+      "{{teacher}} tornarà a estar disponible per a {{period}}. L'exclusió es mantindrà a la taula com a cancel·lada.",
+  "people.policy.cancelExclusionConfirm": "Sí, cancel·la l'exclusió",
   "people.policy.version": "Versió",
   "people.policy.stateField": "Estat acadèmic",
   "people.policy.reason": "Motiu",
@@ -570,8 +580,19 @@ export const identity = {
   "people.policy.noStudent": "No hi ha estudiants disponibles.",
   "people.policy.availabilityTitle": "Disponibilitat del professorat",
   "people.policy.availabilityLede":
-      "Aparteu un professor o professora durant tot un semestre o una convocatòria. Les exclusions solapades utilitzen el factor de capacitat més baix.",
-  "people.policy.teacher": "Professor/a",
+      "Aparteu un professor o professora durant tot un semestre o una convocatòria. Les exclusions solapades es rebutgen.",
+  "people.policy.availabilityDrawerTitle": "Afegeix una exclusió de disponibilitat",
+  "people.policy.availabilityDrawerDescription":
+      "Registreu un període de tot el semestre o d'una convocatòria concreta en què el professorat no es pugui assignar.",
+  "people.policy.availabilityCreateFailed":
+      "No s'ha pogut desar l'exclusió de disponibilitat. Reviseu el professorat, el semestre i el període i torneu-ho a provar.",
+  "people.policy.availabilityCancelFailed":
+      "No s'ha pogut cancel·lar l'exclusió de disponibilitat. Actualitzeu la pàgina i torneu-ho a provar.",
+  "people.policy.availabilityOverlap":
+      "Aquest professor o professora ja té una exclusió de disponibilitat activa que se solapa amb aquest període. Cancel·leu l'exclusió existent o trieu un altre període.",
+  "people.policy.existingForScope":
+      "Exclusions actives per a aquest professorat i semestre",
+  "people.policy.teacher": "Professor",
   "people.policy.term": "Semestre",
   "people.policy.call": "Convocatòria",
   "people.policy.reasonCategory": "Categoria del motiu",
@@ -589,11 +610,11 @@ export const identity = {
   "people.policy.wholeTerm": "Tot el semestre",
   "people.policy.selectPlaceholder": "Selecciona…",
   "people.policy.saveFailed": "No s'ha pogut desar el canvi de política de persones.",
-  "people.policy.state.enrolled": "Matriculat/ada",
+  "people.policy.state.enrolled": "Matriculat",
   "people.policy.state.pending": "Matrícula del TFE pendent",
-  "people.policy.state.suspended": "Suspès/ssa",
+  "people.policy.state.suspended": "Suspès",
   "people.policy.state.onLeave": "De baixa",
-  "people.policy.state.graduated": "Graduat/ada",
+  "people.policy.state.graduated": "Graduat",
   "people.policy.state.notEligible": "No elegible",
   "people.policy.reason.leave": "Baixa",
   "people.policy.reason.sabbatical": "Any sabàtic",

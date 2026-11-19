@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report
-- **Status:** Open
+- **Status:** Implemented
 - **Opened:** 2026-11-18
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md) §4 P2.1; [bugs-001](bugs-001.md); [frontend style guide](../../guides/frontend-style-guide.md)
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-11-18
+- **Verification:** `make check`; `make visual`
 
 ## Original report
 
@@ -22,7 +22,7 @@ The project owner reviewed the P2.1 `/admin/people-policy` page and reported:
 | # | Result | Effort | Notes |
 |---|---|---|---|
 | 1 | Confirmed | S | Two tabs using the shared `Tabs` and `tabPanelProps`; remove the duplicate intro panel and the displayed version fact. |
-| 2 | Confirmed | M | Table of exceptions plus a lazy-loaded right drawer following `/topics`. |
+| 2 | Confirmed | M | Table of exceptions plus a right-side drawer following `/topics`. |
 | 3 | Confirmed | M | Backend overlap validation; no migration; `409` plus drawer feedback. |
 
 ### 1. Tabbed page schema
@@ -39,7 +39,7 @@ The academic tab keeps the student selector, current-state summary, and state fo
 
 - Keep the table of existing availability exceptions in the tab.
 - Put **Add exclusion** in the panel heading.
-- Open a right-side `Drawer`, lazy-loaded through `DrawerBoundary`.
+- Open a right-side `Drawer` following the `/topics` interaction pattern.
 - Drawer fields: teacher, term, defence call (optional, filtered by term), reason category, capacity factor, and private note.
 - Changing the term clears the selected call.
 - On save, close the drawer, invalidate the availability query, and show a success notice.
@@ -111,11 +111,19 @@ Frontend:
 
 ## Resolution
 
-Pending. This record remains **Open** until the tabbed layout, drawer, overlap validation, and verification are complete.
+Implemented on 2026-11-18:
+
+- `/admin/people-policy` now uses **Academic state** and **Teacher availability** tabs, with `?tab=academic` and `?tab=availability` support.
+- The duplicate page intro and the optimistic-concurrency version are removed from the academic panel.
+- Teacher availability uses a responsive table plus a right-side add drawer, following the `/topics` interaction pattern.
+- The drawer shows active exclusions for the selected teacher and term, disables submit on a known overlap, and explains server `409` conflicts with action-specific copy.
+- The service rejects overlapping active exclusions: whole-term versus any same-term exclusion, the same call, and different calls in the same term whose defence periods overlap. Cancelled exclusions are ignored; different terms remain independent.
+- Backend coverage is in `tests/test_academic_state_availability.py`; component coverage is in `frontend/src/pages/PeoplePolicy.test.tsx`; the visual suite captures both tabs and the drawer at 1440 and 390 px.
+
+Verification: `make check` passed with 178 backend tests passed, 1 skipped, 84.96% coverage, and 244 frontend tests across 45 files. `make visual` passed 23 checks with 3 intentional skips.
 
 ## Follow-ups
 
-- No plan amendment: this is package-local behaviour within the existing availability API. Record the overlap acceptance rule in the P2.1 package spec/tests.
-- Cross-term date overlap is currently allowed because terms are the scope. Revisit only if the owner wants a different rule.
-- No visual-artifact gate is recorded for this report; the `/topics` page is the interaction reference.
-- Concurrency: the overlap check is service-level only.
+- No plan amendment: this is package-local behaviour within the existing availability API.
+- Cross-term date overlap remains allowed because terms are the scope.
+- No visual-artifact gate applies to this report; the `/topics` page is the interaction reference.

@@ -551,11 +551,21 @@ export const identity = {
   "people.policy.title": "People policy",
   "people.policy.lede":
       "Set the academic state that gates student actions and the availability exclusions used by committee and scheduling runs.",
+  "people.policy.tabsLabel": "People policy sections",
+  "people.policy.tabAcademic": "Academic state",
+  "people.policy.tabAvailability": "Teacher availability",
+  "people.policy.stateSaveFailed":
+      "We could not update the academic state. Check the state and reason and try again.",
   "people.policy.academicTitle": "Student academic state",
   "people.policy.academicLede":
       "An exclusive state on top of the student profile status. A reason is required for every change.",
   "people.policy.student": "Student",
   "people.policy.currentState": "Current state",
+  "people.policy.savedState": "Saved state: {{state}}",
+  "people.policy.cancelExclusionTitle": "Cancel this availability exclusion?",
+  "people.policy.cancelExclusionBody":
+      "{{teacher}} will become available again for {{period}}. The exclusion remains in the table as cancelled.",
+  "people.policy.cancelExclusionConfirm": "Yes, cancel exclusion",
   "people.policy.version": "Version",
   "people.policy.stateField": "Academic state",
   "people.policy.reason": "Reason",
@@ -563,7 +573,18 @@ export const identity = {
   "people.policy.noStudent": "No students are available.",
   "people.policy.availabilityTitle": "Teacher availability",
   "people.policy.availabilityLede":
-      "Set a teacher aside for a whole term or a specific call. Overlapping exclusions use the lowest capacity factor.",
+      "Set a teacher aside for a whole term or a specific call. Overlapping exclusions are rejected.",
+  "people.policy.availabilityDrawerTitle": "Add availability exclusion",
+  "people.policy.availabilityDrawerDescription":
+      "Record a whole-term or call-specific period when the teacher cannot be assigned.",
+  "people.policy.availabilityCreateFailed":
+      "We could not save the availability exclusion. Check the teacher, term, and period and try again.",
+  "people.policy.availabilityCancelFailed":
+      "We could not cancel the availability exclusion. Refresh the page and try again.",
+  "people.policy.availabilityOverlap":
+      "This teacher already has an active availability exclusion that overlaps this period. Cancel the existing exclusion first or choose another period.",
+  "people.policy.existingForScope":
+      "Active exclusions for this teacher and term",
   "people.policy.teacher": "Teacher",
   "people.policy.term": "Term",
   "people.policy.call": "Defence call",

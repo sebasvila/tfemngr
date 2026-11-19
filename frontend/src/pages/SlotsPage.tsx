@@ -140,12 +140,29 @@ export function SlotsPage() {
   );
 
   const slotSizeNumber = Number(slotSize);
-  const slotCountPerDay = slotCountFor(startTime, endTime, slotSizeNumber);
-  const patternValid =
-    slotCountPerDay > 0 &&
-    startTime < endTime &&
-    Number.isInteger(slotSizeNumber) &&
-    slotSizeNumber >= 1;
+  const windowMinutes = minutesOf(endTime) - minutesOf(startTime);
+  const windowInvalid = !startTime || !endTime || windowMinutes <= 0;
+  const slotSizeInvalid =
+    !windowInvalid &&
+    (!Number.isInteger(slotSizeNumber) || slotSizeNumber < 1);
+  const windowNotDivisible =
+    !windowInvalid &&
+    !slotSizeInvalid &&
+    windowMinutes % slotSizeNumber !== 0;
+  const patternFeedback = !startTime || !endTime
+    ? t("slots.validationWindowRequired")
+    : windowInvalid
+      ? t("slots.validationWindowOrder")
+      : slotSizeInvalid
+        ? t("slots.validationSlotSize")
+        : windowNotDivisible
+          ? t("slots.validationNotDivisible", {
+              duration: windowMinutes,
+              size: slotSizeNumber,
+            })
+          : null;
+  const slotCountPerDay = patternFeedback ? 0 : slotCountFor(startTime, endTime, slotSizeNumber);
+  const patternValid = patternFeedback === null;
   const generatedSlotCount = activeDates.length * slotCountPerDay;
 
   useEffect(() => {
@@ -428,7 +445,7 @@ export function SlotsPage() {
               </select>
             </label>
             {selectedCall ? (
-              <dl className="facts">
+              <dl className="facts facts-tight">
                 <div>
                   <dt>{t("slots.defencePeriod")}</dt>
                   <dd>{periodLabel}</dd>
@@ -497,6 +514,10 @@ export function SlotsPage() {
               <input
                 type="time"
                 value={startTime}
+                aria-invalid={windowInvalid}
+                aria-describedby={
+                  windowInvalid ? "slots-pattern-feedback" : undefined
+                }
                 onChange={(event) => setStartTime(event.target.value)}
                 required
               />
@@ -506,6 +527,10 @@ export function SlotsPage() {
               <input
                 type="time"
                 value={endTime}
+                aria-invalid={windowInvalid}
+                aria-describedby={
+                  windowInvalid ? "slots-pattern-feedback" : undefined
+                }
                 onChange={(event) => setEndTime(event.target.value)}
                 required
               />
@@ -517,15 +542,57 @@ export function SlotsPage() {
                 min={1}
                 max={1440}
                 value={slotSize}
+                aria-invalid={slotSizeInvalid || windowNotDivisible}
+                aria-describedby={
+                  slotSizeInvalid || windowNotDivisible
+                    ? "slots-pattern-feedback"
+                    : undefined
+                }
                 onChange={(event) => setSlotSize(event.target.value)}
                 required
               />
             </label>
           </div>
-          <p className="field-help">{t("slots.patternInvalidHelp")}</p>
-          <div>
+          {patternFeedback ? (
+            <p
+              className="field-error"
+              id="slots-pattern-feedback"
+              role="alert"
+              aria-live="polite"
+            >
+              {patternFeedback}
+            </p>
+          ) : (
+            <p className="field-help">{t("slots.patternInvalidHelp")}</p>
+          )}
+          <fieldset className="checkbox-panel">
+            <legend>{t("slots.defenceDates")}</legend>
+            <div className="checkbox-panel-head">
+              <p className="field-help">
+                {t("slots.excludedCount", {
+                  count: excludedDates.length,
+                  total: callDates.length,
+                })}
+              </p>
+              <div className="button-row">
+                <button
+                  className="button button-secondary button-small"
+                  type="button"
+                  onClick={() => setExcludedDates([...callDates].sort())}
+                >
+                  {t("slots.selectAll")}
+                </button>
+                <button
+                  className="button button-secondary button-small"
+                  type="button"
+                  onClick={() => setExcludedDates([])}
+                >
+                  {t("slots.clearAll")}
+                </button>
+              </div>
+            </div>
             <p className="field-help">{t("slots.excludedHelp")}</p>
-            <div className="checkbox-grid">
+            <div className="checkbox-grid checkbox-grid-auto">
               {callDates.map((date) => (
                 <label className="checkbox-row" key={date}>
                   <input
@@ -546,29 +613,12 @@ export function SlotsPage() {
                 </label>
               ))}
             </div>
-            <p className="field-help">
-              {t("slots.excludedCount", {
-                count: excludedDates.length,
-                total: callDates.length,
-              })}
-            </p>
-            <div className="button-row">
-              <button
-                className="button button-secondary button-small"
-                type="button"
-                onClick={() => setExcludedDates([...callDates].sort())}
-              >
-                {t("slots.selectAll")}
-              </button>
-              <button
-                className="button button-secondary button-small"
-                type="button"
-                onClick={() => setExcludedDates([])}
-              >
-                {t("slots.clearAll")}
-              </button>
-            </div>
-          </div>
+            {activeDates.length === 0 ? (
+              <p className="field-error" role="alert">
+                {t("slots.noActiveDates")}
+              </p>
+            ) : null}
+          </fieldset>
           <div className="button-row">
             <button
               className="button"
@@ -594,9 +644,6 @@ export function SlotsPage() {
             <h3>{t("slots.blockRoomTitle")}</h3>
             <p className="panel-note-copy">{t("slots.blockRoomLede")}</p>
           </div>
-          <span className="field-help">
-            {t("slots.selectedSlots", { count: selectedSlotIds.length })}
-          </span>
         </div>
         {roomsQuery.isError ? <ProblemAlert error={roomsQuery.error} /> : null}
         {blackoutError ? (
@@ -646,40 +693,44 @@ export function SlotsPage() {
                   ))}
                 </select>
               </label>
-              <div>
-                <span className="field-help" id="slots-blackout-date-label">
-                  {t("slots.blackoutDate")}
-                </span>
-                <div
-                  className="button-row"
-                  role="group"
-                  aria-labelledby="slots-blackout-date-label"
-                >
-                  {activeDates.map((date) => (
-                    <button
-                      className={
-                        date === selectedDay
-                          ? "button button-small"
-                          : "button button-secondary button-small"
-                      }
-                      key={date}
-                      type="button"
-                      aria-pressed={date === selectedDay}
-                      onClick={() => setSelectedDay(date)}
-                    >
-                      {formatSchoolWeekdayDate(date, locale)}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <label>
+                <span>{t("slots.reason")}</span>
+                <input
+                  type="text"
+                  value={reason}
+                  maxLength={500}
+                  onChange={(event) => setReason(event.target.value)}
+                  required
+                />
+              </label>
             </div>
-            {!roomId ? (
-              <p className="field-help">{t("slots.selectRoom")}</p>
-            ) : null}
-            <div>
-              <p className="field-help" id="slots-room-slots-label">
+            <fieldset className="checkbox-panel">
+              <legend>{t("slots.blackoutDate")}</legend>
+              <div className="button-row">
+                {activeDates.map((date) => (
+                  <button
+                    className={
+                      date === selectedDay
+                        ? "button"
+                        : "button button-secondary"
+                    }
+                    key={date}
+                    type="button"
+                    aria-pressed={date === selectedDay}
+                    onClick={() => setSelectedDay(date)}
+                  >
+                    {formatSchoolWeekdayDate(date, locale)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="checkbox-panel">
+              <legend>
                 {t("slots.slotsForRoom", { room: selectedRoomLabel })}
-              </p>
+              </legend>
+              {!roomId ? (
+                <p className="field-help">{t("slots.selectRoom")}</p>
+              ) : null}
               {slotsQuery.isError ? <ProblemAlert error={slotsQuery.error} /> : null}
               {slotsQuery.isPending ? (
                 <p className="loading-line" role="status">
@@ -688,16 +739,14 @@ export function SlotsPage() {
               ) : slots.length === 0 ? (
                 <p className="empty-state">{t("slots.noSlotsForDay")}</p>
               ) : (
-                <div
-                  className="checkbox-grid"
-                  role="group"
-                  aria-labelledby="slots-room-slots-label"
-                >
+                <div className="checkbox-grid checkbox-grid-auto">
                   {slots.map((slot) => {
                     const blocked = blockedSlotIds.has(slot.id);
                     return (
                       <label
-                        className={`checkbox-row${blocked ? " slot-blocked" : ""}`}
+                        className={`checkbox-row slot-choice${
+                          blocked ? " slot-blocked" : ""
+                        }`}
                         key={slot.id}
                       >
                         <input
@@ -721,34 +770,25 @@ export function SlotsPage() {
                   })}
                 </div>
               )}
-            </div>
-            <div className="form-grid">
-              <label>
-                <span>{t("slots.reason")}</span>
-                <input
-                  type="text"
-                  value={reason}
-                  maxLength={500}
-                  onChange={(event) => setReason(event.target.value)}
-                  required
-                />
-              </label>
-              <div className="button-row">
-                <button
-                  className="button"
-                  type="submit"
-                  disabled={
-                    blackoutBusy ||
-                    !blackoutsReady ||
-                    !roomId ||
-                    !selectedDay ||
-                    selectedSlotIds.length === 0 ||
-                    !reason.trim()
-                  }
-                >
-                  {blackoutBusy ? t("common.saving") : t("slots.blockSelected")}
-                </button>
-              </div>
+            </fieldset>
+            <div className="form-actions">
+              <span className="field-help">
+                {t("slots.selectedSlots", { count: selectedSlotIds.length })}
+              </span>
+              <button
+                className="button"
+                type="submit"
+                disabled={
+                  blackoutBusy ||
+                  !blackoutsReady ||
+                  !roomId ||
+                  !selectedDay ||
+                  selectedSlotIds.length === 0 ||
+                  !reason.trim()
+                }
+              >
+                {blackoutBusy ? t("common.saving") : t("slots.blockSelected")}
+              </button>
             </div>
           </form>
         )}
@@ -760,7 +800,6 @@ export function SlotsPage() {
             <h3>{t("slots.existingTitle")}</h3>
             <p className="panel-note-copy">{t("slots.existingLede")}</p>
           </div>
-          {blackouts.length > 0 ? <CountChip count={blackouts.length} /> : null}
         </div>
         {releaseError ? (
           <ProblemAlert

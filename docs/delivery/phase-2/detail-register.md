@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-11-19 | Added Q-008: teacher self-view of active availability exclusions in the future teacher profile/committee-service area. | — |
 | 3 | 2026-11-18 | Closed the plan-approval review: resolved plan items, routed package-local items, and deferred the Phase 4 item. | `b8ffa6d` |
 | 2 | 2026-11-18 | Linked plan-level items to the draft plan and added a resolution column. | `3f67141` |
 | 1 | 2026-11-18 | New document. Seed register for cross-package and deferred Phase 2 details. | `03f1bb8` |
@@ -33,6 +34,7 @@
 | Q-005 | Incremental committee and scheduling run scope after late enrolment | Plan | Incremental runs (D17) | Project owner | Plan approval | Single-attempt committee run; single-thesis scheduling with firm appointments fixed | Resolved | plan §2.7 (approved 2026-11-18) |
 | Q-006 | Both calls per term or on-demand call creation | Plan | Term/call model (D18b) | Project owner | Plan approval | Create both calls per term by default; on-demand only if operations require | Resolved | plan §2.8 (approved 2026-11-18) |
 | Q-007 | Academic Administration `NP` role and permission | Future (Phase 4) | Authorization (D12) | Phase 4 owner | Phase 4 planning | Academic Administration decision; exact permission in the Phase 4 plan | Deferred | Phase 4 planning; Phase 4 owner |
+| Q-008 | Teacher self-view of their own active availability exclusions near committee services in the teacher profile | Package spec (P2.7) | Teacher availability visibility and role screens (D16; P2.7) | P2.7 owner | P2.7 kickoff | Show active exclusions only; hide cancelled exclusions; treat an exclusion as past when its term or call end date is before today; reuse the existing `/me/teacher-availability-exclusions` projection or add a filtered read model | Deferred | P2.7 teacher profile/committee-service screen; define exact past-date rule in the P2.7 spec |
 
 ## 2. Routing rules
 

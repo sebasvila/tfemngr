@@ -6,6 +6,19 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 23 | 2026-11-19 | Approved P2.1 after the minor UI and copy fixes; marked the work package complete and moved the next step to P2.2. | — |
+| 22 | 2026-11-19 | Implemented the ten minor P2.1 UI and copy fixes in bugs-003; `make check` and `make visual` are green. | — |
+| 21 | 2026-11-19 | Added the Existing-blackouts total-count item to the consolidated bugs-003 record. | — |
+| 20 | 2026-11-19 | Added the Block-a-room visual-structure item to the consolidated bugs-003 record. | — |
+| 19 | 2026-11-19 | Added the Block-a-room slot-column item to the consolidated bugs-003 record. | — |
+| 18 | 2026-11-19 | Added the slot-pattern validation-feedback item to the consolidated bugs-003 record. | — |
+| 17 | 2026-11-19 | Added the date-selection controls item to the consolidated bugs-003 record. | — |
+| 16 | 2026-11-19 | Added the slot-pattern date-grid item to the consolidated bugs-003 record. | — |
+| 15 | 2026-11-19 | Added the slots facts-layout item to the consolidated bugs-003 record. | — |
+| 14 | 2026-11-19 | Consolidated the minor P2.1 fixes into bugs-003, added the academic-state duplication, and superseded bugs-004. | — |
+| 13 | 2026-11-19 | Filed bugs-004 for the cancel-exclusion action using the destructive button treatment and confirmation. | — |
+| 12 | 2026-11-19 | Filed bugs-003 for Catalan copy that uses composed gender forms instead of the normative masculine generic. | — |
+| 11 | 2026-11-18 | Implemented bugs-002: people-policy tabs, availability drawer, and overlapping-period validation; verification is green. | — |
 | 10 | 2026-11-18 | Implemented the slots-form improvements and completed the blackout-release frontend; `make check` and `make visual` are green. | — |
 | 9 | 2026-11-18 | Accepted the blackout-release plan amendment and implemented its backend endpoint; the frontend release action remains gated on visual approval. | — |
 | 8 | 2026-11-18 | Filed bugs-002 for the people-policy tabs, availability table and drawer, and overlap validation. | — |
@@ -19,7 +32,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** P2.1 in progress; not accepted; P2.2 not started.<br />
+**Status:** <mark class="revision">P2.1 complete and approved 2026-11-19</mark>; P2.2 not started.<br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -47,11 +60,13 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 
 | Record | Type | Status | Scope |
 |---|---|---|---|
-| [bugs-001.md](bugs-001.md) | Bug report | <mark class="revision">Implemented</mark> | Slots admin form improvements |
-| [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | <mark class="revision">Implemented</mark> | Single room-blackout release action |
-| [bugs-002.md](bugs-002.md) | Bug report | Open | People policy tabs, availability table and drawer, and overlap validation |
+| [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
+| [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
+| [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
+| [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
+| [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 
-<mark class="revision">The slots-form improvements and the blackout-release frontend are implemented and verified. `bugs-002` remains open. P2.1 is still not accepted.</mark>
+<mark class="revision">All P2.1 delivery records are implemented and the package is approved. `bugs-004` remains superseded. P2.2 is the next package.</mark>
 
 ## 3. Phase contract
 
@@ -89,7 +104,7 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. P2.1 is in progress; start P2.2 in parallel.
+1. <mark class="revision">P2.1 is complete; start P2.2.</mark>
 2. Keep focused specs just-in-time: the CSV spec at P2.2 kickoff, the committee and service spec at P2.4 kickoff, and the scheduling and CP-SAT spec at P2.6 kickoff.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

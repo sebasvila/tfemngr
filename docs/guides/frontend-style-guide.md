@@ -1,44 +1,19 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This frontend style guide records the visual direction accepted on 2026-10-27. It is normative for future frontend work; page-specific information architecture and content can still be discussed separately.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
 
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> Added the focused right-side drawer pattern, the directory layout proposal artifact, and the rule that inapplicable actions are not offered. The drawer is for occasional create/edit tasks; it does not replace the persistent rail.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> Added the permanent error-message policy: primary copy states the user's intent and next action, not API detail or data-model wording. Technical diagnostics are secondary and opt-in.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> Added the home action landing proposal to the reference artifacts for page-specific discussion.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> Added the Catalan topic terminology: user-facing Catalan uses **Oferta** / **Ofertes de projecte**, while `Topic` and `ThesisTopic` remain internal identifiers. Added the approved-confidentiality label and embargo-window presentation. Added the request-table IA proposal artifact and the grouped-request/student-thesis-state table rule. Added the oversight and contact-privacy proposal artifact, the read-only oversight/contact-email presentation rule, the shortened closed-assigned-other request label, the rule that the signed-in user's own email is never repeated, the thesis detail proposal artifact, the student “El meu TFE” workspace proposal, and the teacher TFE workspace proposal that settles the offer/request/thesis model, the two topic tabs, and the read-only co-advised theses in the portfolio.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> Added the confirmation-dialog rule and the shared `ConfirmDialog` component: which actions ask first, how the question and its consequences are worded, and how focus behaves.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> Added the feedback rules: every success notice is a status region, and `panel-note` is a panel modifier, never a paragraph style.
-
-</div>
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 8 | 2026-11-19 | Added the Catalan masculine-generic rule; documented specific validation feedback, compact facts, auto-fill checkbox grids, bordered slot choices, and form action rows. | — |
+| 7 | — | Added the feedback rules for status regions and panel notes. | — |
+| 6 | — | Added the confirmation-dialog rule and the shared `ConfirmDialog` component. | — |
+| 5 | — | Added Catalan topic terminology, confidentiality and request-table rules, oversight privacy, thesis detail, and workspace proposals. | — |
+| 4 | — | Added the home action landing proposal to the reference artifacts. | — |
+| 3 | — | Added the permanent error-message policy and opt-in technical diagnostics. | — |
+| 2 | — | Added the right-side drawer pattern, directory layout proposal, and the inapplicable-actions rule. | — |
+| 1 | 2026-10-27 | New document. Frontend visual direction and shared primitives. | — |
 
 # OficinaTFE frontend style guide
 
@@ -113,7 +88,7 @@ Rules:
 - **Mono:** identifiers, schema revisions, tokens, and code:
   `"SFMono-Regular", Consolas, "Liberation Mono", monospace`.
 - Body text: 15 px / 1.55.
-- <mark class="revision">Shell page title: 17–20 px in the top bar, sans, one line, and the single `h1`. In-page display headings, such as a public landing or an empty state, use 30–46 px on desktop and 26–30 px on mobile in the serif face.</mark>
+- Shell page title: 17–20 px in the top bar, sans, one line, and the single `h1`. In-page display headings, such as a public landing or an empty state, use 30–46 px on desktop and 26–30 px on mobile in the serif face.
 - Table body: 13 px minimum in production; metadata and labels 11–12 px with adequate contrast. Never set interface text below 11 px; continuous text stays at 12 px or above. Form controls use 16 px on mobile so iOS Safari does not zoom on focus.
 - Do not use continuous text below 12 px.
 - Use uppercase labels sparingly: 10–11 px, letter-spaced, for section kickers and table headers.
@@ -135,23 +110,23 @@ Rules:
 - Persistent left rail, 218 px.
 - Teachers, vice-deans, clerks and administrators use this rail; the slim rail is reserved for students without a staff role.
 - Dark ink surface with light text.
-- <mark class="revision">Navigation rows are 32 px high at pointer widths and 44 px on touch. Keep the account separator pinned above the scrolling list so scrolled labels never paint over it.</mark>
+- Navigation rows are 32 px high at pointer widths and 44 px on touch. Keep the account separator pinned above the scrolling list so scrolled labels never paint over it.
 - Group labels in small uppercase text.
-- <mark class="revision">Rail groups run **Workspace**, **My TFE**, **Oversight**, then **Administration sections**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. A single **Account / Compte** link sits above the identity block, never under Administration sections. Do not add a separate Password link or an Account group label.</mark>
-- <mark class="revision">A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. Every second-level back action begins with **Back to** / **Tornar a** and names the destination, for example **Back to TFE overview** or **Back to My theses**. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.</mark>
+- Rail groups run **Workspace**, **My TFE**, **Oversight**, then **Administration sections**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. A single **Account / Compte** link sits above the identity block, never under Administration sections. Do not add a separate Password link or an Account group label.
+- A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. Every second-level back action begins with **Back to** / **Tornar a** and names the destination, for example **Back to TFE overview** or **Back to My theses**. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.
 - Active item uses a quiet highlight and a 2 px light-blue edge.
 - Page top bar: breadcrumb, current academic context, account avatar.
 - Main content width: up to 1240 px with 27–32 px page padding.
 
 ### Desktop student
 
-- <mark class="revision">Slim rail, 88 px, so 11 px labels fit without a horizontal scrollbar. Keep horizontal overflow hidden in the rail and account group.</mark>
+- Slim rail, 88 px, so 11 px labels fit without a horizontal scrollbar. Keep horizontal overflow hidden in the rail and account group.
 - Logo only at the top.
-- <mark class="revision">Primary entries: **Home**; **My thesis** once a thesis exists, otherwise **Topics catalogue** while the student may still request; **My requests**; and one **Account** entry in the compact icon-and-label pattern.</mark>
+- Primary entries: **Home**; **My thesis** once a thesis exists, otherwise **Topics catalogue** while the student may still request; **My requests**; and one **Account** entry in the compact icon-and-label pattern.
 - Icon plus short label; the full label is available through `title`. Never break a word to make it fit.
 - No administrative groups, no “El meu espai” heading, no secondary card in the rail.
 - Account avatar at the bottom.
-- <mark class="revision">The Account page lives at `/account`; `/account/mfa` redirects there. Password change stays at `/account/password` and is reached from the password card, not from the rail.</mark>
+- The Account page lives at `/account`; `/account/mfa` redirects there. Password change stays at `/account/password` and is reached from the password card, not from the rail.
 
 ### Mobile
 
@@ -171,10 +146,10 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 - The current page title belongs in the application top bar as the single `h1`; the rail provides global navigation. The document title mirrors it as `<page title> · OficinaTFE`, in the active language.
 - Do not repeat the rail's first-level navigation as a tab row. Keep only the second-level tabs that select a sub-view, such as teacher/student/external or year/term/degree.
-- <mark class="revision">The dual-role teacher/student switcher is a real tablist: each tab names the shared panel with `aria-controls`, only the active tab is in the tab order, Left/Right wrap, Home/End jump, and the selected tab uses a quiet surface rather than the page-primary fill.</mark>
+- The dual-role teacher/student switcher is a real tablist: each tab names the shared panel with `aria-controls`, only the active tab is in the tab order, Left/Right wrap, Home/End jump, and the selected tab uses a quiet surface rather than the page-primary fill.
 - Do not add a hero, kicker, and description above every operational page. Start with the work: filters, tabs, table, form, or empty state.
 - Use a compact context line only when it changes the user's decision; omit descriptions that merely restate the page title.
-- <mark class="revision">Do not add an introductory lede above every table. Add one only when it states a scope, permission, filter, or workflow consequence that is not obvious from the table itself. Keep it to one line; otherwise omit it and let the table, filters, and empty state carry the context.</mark>
+- Do not add an introductory lede above every table. Add one only when it states a scope, permission, filter, or workflow consequence that is not obvious from the table itself. Keep it to one line; otherwise omit it and let the table, filters, and empty state carry the context.
 - Primary actions belong near the object they affect; on mobile they follow the data rather than preceding it.
 - Avoid repeating the same title in a header and a card.
 
@@ -189,29 +164,29 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 ### Data tables and records
 
 - Desktop: hairline rows, compact 13 px body, uppercase 11 px headers, sticky header where the dataset is long.
-- <mark class="revision">Table type roles: 14 px primary cell, 13 px body, 12 px metadata/chips/controls, 11 px column headers. Use only weights 400, 600, and 700.</mark>
-- <mark class="revision">Table density: 10 px vertical / 12 px horizontal cell padding, 22 px chips and statuses, 32 px row actions, 40 px filter and page controls.</mark>
-- <mark class="revision">Compact table person names use the computed short form (`P. Garriga`, `JM. Giménez`) with the full name in the tooltip. Full names remain in detail pages, drawers, forms, and confirmation dialogs; search and sorting always use the full name.</mark>
-- Row actions stay in the final column. <mark class="revision">Destructive actions require confirmation.</mark>
-- <mark class="revision">Row action policy: render one or two actions directly. Render three or more directly when the table has enough horizontal space; otherwise use the shared row menu. A row rendered as a panel or card never uses the row menu. The shared `RowActions` component implements this with explicit `inlineFrom` breakpoints per table: one or two actions are always inline, panel layout is always inline, and three or more switch to the menu below their breakpoint. A table may use one breakpoint for every action count or a per-count map when wider action sets need more room. Do not use an overflow-measurement heuristic that moves buttons after render.</mark>
-- <mark class="revision">Default a list by the name it displays. The row menu is a fixed popover portalled outside the table, anchored to its trigger; opening it must not move the trigger or reflow the table. Escape closes it and returns focus to the trigger; an outside click closes it without stealing focus from the clicked control, and choosing an action closes it.</mark>
-- <mark class="revision">Action emphasis: blue fill belongs to the page-level primary action. Row actions use neutral secondary or quiet treatments; their hover uses the dedicated control wash, never the table row wash. A destructive row action keeps the danger treatment and its confirmation dialog even when it is rendered directly; do not hide it in the overflow menu solely for safety.</mark>
-- <mark class="revision">When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.</mark>
-- <mark class="revision">Teacher request tables group rows under a topic header and show the group count with the shared `CountChip`; student request tables keep one row per request and make the derived thesis state explicit. Do not repeat a topic status that the current view already guarantees, and do not mix request state and thesis state in one status badge.</mark>
-- <mark class="revision">Do not keep a column that is empty for every row in the current view. Omit it and carry the state in the row where it belongs. A closed request without a thesis reads **Closed — no thesis**, not **No thesis yet**. When a task and its thesis both carry state, label the columns **Task status** and **Thesis status**.</mark>
-- <mark class="revision">Read-only oversight tables show names and operational state, never contact-email columns. Email addresses appear only in counterpart contexts as `mailto:` links: published topic supervision, the owner request inbox, and thesis supervision/detail.</mark>
-- <mark class="revision">A registration stamp is only *pending* once its prerequisite exists; before that it reads *not reached*. Number repeated supervisor roles inside their own role, so two co-advisors are 1 and 2.</mark>
-- <mark class="revision">The thesis detail for non-student readers is four blocks in a fixed order: a **Thesis state** card with only the status badge, next-step note, and actions; a **Thesis work** block with the title and the full abstract expanded by default; an **Academic facts** block with student, degree and level, credits, modality, and every supervisor; and a **Registered stamps** block listing accepted, pending, rejected, and later-phase registrations.</mark>
-- <mark class="revision">A student with an active thesis uses **My thesis / El meu TFE** instead of the catalogue; the entry appears in the rail only while a thesis exists, never as a redirect stub. Its default tab shows the process diagram, the next action for the current state, known dates, and supervision. Its detail tab reuses the thesis detail with the state card removed.</mark>
-- <mark class="revision">A request closed because the topic was assigned to another student is shown as **Closed / Tancada** with the short copy **Topic assigned to another student / Oferta assignada a un altre estudiant**. Do not label it as a teacher rejection or a withdrawal.</mark>
-- <mark class="revision">Rail labels name the destination, not the domain: the student catalogue is **Topics catalogue / Catàleg d'ofertes**, the teacher workspace is **My topics / Les meves ofertes**, the teacher request list is **Request inbox / Safata de sol·licituds**, and the student thesis workspace is **My thesis / El meu TFE**. The rail group is **My TFE / El meu TFE**, not the application name.</mark>
-- <mark class="revision">The teacher's topic page has two tabs: **Offers / Ofertes** (draft, in approval, open) and **Assigned / Assignades**, a read-only reference. An assigned topic never appears among the offers, whatever the thesis stage; a cancelled thesis stays on the assigned tab with its rejection trace. Links use one treatment everywhere: the accent colour plus a 1 px underline, thicker on hover, with a visible focus ring. The rule must survive muted containers: an inline link inside `cell-subtitle`, `thesis-fact-sub`, `panel-footnote` or `field-help` keeps the accent colour, so no ancestor's grey text can hide it. A link styled as a button keeps its button shape without the underline. A clamped line box (`-webkit-box` with a line clamp) does not paint text decorations, so an underlined trigger uses a plain block instead. A title that is a link keeps the table's bold ink colour and only the underline marks it, so **My theses** and **My topics** read as titles while remaining links. The Registrar's Office list links each thesis the same way. The offer title opens the full abstract in My topics, as it does in the student catalogue; the catalogue never shows the last-interest line, which belongs to the owner. Tab labels carry the count in the shared `CountChip`, as in **Offers** followed by the count. **Reuse as new offer** only prefills the new-offer form; nothing is created until the teacher submits.</mark>
-- <mark class="revision">Once a thesis exists the teacher follows it in **My theses / Els meus TFEs** (`/theses-in-progress`), which lists theses where the teacher owns the topic or supervises any role, including read-only co-advised theses. Rows are grouped by who holds the ball — needs your action, waiting for the student, waiting for the Registrar's Office, inscribed, cancelled — and empty groups disappear. Co-advised rows never enter *needs your action* and carry a read-only tag. Cancelled and rejected theses stay with their assigned topic instead. The request inbox opens on pending decisions, with the count shown in the rail and an all-caught-up empty state. Decided requests never appear in the inbox; they are reached only through the topic they belong to, from the Assigned tab. A student always sees every request of their own, pending or decided. In the student detail, approval and inscription are only *pending* once the preceding step exists: before the agreement is complete they read *not reached*, never *pending*. Assignment already records the advisor's or tutor's acceptance, so the teacher is never asked to accept an agreement again; only the student's acceptance remains. A page shows its primary action once, in the panel heading above the content, so the position does not move when the list is empty. A thesis opened from the assigned tab returns to that tab (`?from=assigned`), not to the portfolio. An inscribed thesis leaves the request inbox. <mark class="revision">A nested destination such as the request history keeps its parent rail item active and uses its own page title; it carries a named back link to the parent list.</mark> Other page titles are the rail label, shown once in the top bar as the `h1`; page sections use their own `h2`.</mark>
-- <mark class="revision">Do not repeat the signed-in user's own email in contact columns, table subtitles, or supervision lists. Other counterpart emails remain visible.</mark>
+- Table type roles: 14 px primary cell, 13 px body, 12 px metadata/chips/controls, 11 px column headers. Use only weights 400, 600, and 700.
+- Table density: 10 px vertical / 12 px horizontal cell padding, 22 px chips and statuses, 32 px row actions, 40 px filter and page controls.
+- Compact table person names use the computed short form (`P. Garriga`, `JM. Giménez`) with the full name in the tooltip. Full names remain in detail pages, drawers, forms, and confirmation dialogs; search and sorting always use the full name.
+- Row actions stay in the final column. Destructive actions require confirmation.
+- Row action policy: render one or two actions directly. Render three or more directly when the table has enough horizontal space; otherwise use the shared row menu. A row rendered as a panel or card never uses the row menu. The shared `RowActions` component implements this with explicit `inlineFrom` breakpoints per table: one or two actions are always inline, panel layout is always inline, and three or more switch to the menu below their breakpoint. A table may use one breakpoint for every action count or a per-count map when wider action sets need more room. Do not use an overflow-measurement heuristic that moves buttons after render.
+- Default a list by the name it displays. The row menu is a fixed popover portalled outside the table, anchored to its trigger; opening it must not move the trigger or reflow the table. Escape closes it and returns focus to the trigger; an outside click closes it without stealing focus from the clicked control, and choosing an action closes it.
+- Action emphasis: blue fill belongs to the page-level primary action. Row actions use neutral secondary or quiet treatments; their hover uses the dedicated control wash, never the table row wash. A destructive row action keeps the danger treatment and its confirmation dialog even when it is rendered directly; do not hide it in the overflow menu solely for safety.
+- When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.
+- Teacher request tables group rows under a topic header and show the group count with the shared `CountChip`; student request tables keep one row per request and make the derived thesis state explicit. Do not repeat a topic status that the current view already guarantees, and do not mix request state and thesis state in one status badge.
+- Do not keep a column that is empty for every row in the current view. Omit it and carry the state in the row where it belongs. A closed request without a thesis reads **Closed — no thesis**, not **No thesis yet**. When a task and its thesis both carry state, label the columns **Task status** and **Thesis status**.
+- Read-only oversight tables show names and operational state, never contact-email columns. Email addresses appear only in counterpart contexts as `mailto:` links: published topic supervision, the owner request inbox, and thesis supervision/detail.
+- A registration stamp is only *pending* once its prerequisite exists; before that it reads *not reached*. Number repeated supervisor roles inside their own role, so two co-advisors are 1 and 2.
+- The thesis detail for non-student readers is four blocks in a fixed order: a **Thesis state** card with only the status badge, next-step note, and actions; a **Thesis work** block with the title and the full abstract expanded by default; an **Academic facts** block with student, degree and level, credits, modality, and every supervisor; and a **Registered stamps** block listing accepted, pending, rejected, and later-phase registrations.
+- A student with an active thesis uses **My thesis / El meu TFE** instead of the catalogue; the entry appears in the rail only while a thesis exists, never as a redirect stub. Its default tab shows the process diagram, the next action for the current state, known dates, and supervision. Its detail tab reuses the thesis detail with the state card removed.
+- A request closed because the topic was assigned to another student is shown as **Closed / Tancada** with the short copy **Topic assigned to another student / Oferta assignada a un altre estudiant**. Do not label it as a teacher rejection or a withdrawal.
+- Rail labels name the destination, not the domain: the student catalogue is **Topics catalogue / Catàleg d'ofertes**, the teacher workspace is **My topics / Les meves ofertes**, the teacher request list is **Request inbox / Safata de sol·licituds**, and the student thesis workspace is **My thesis / El meu TFE**. The rail group is **My TFE / El meu TFE**, not the application name.
+- The teacher's topic page has two tabs: **Offers / Ofertes** (draft, in approval, open) and **Assigned / Assignades**, a read-only reference. An assigned topic never appears among the offers, whatever the thesis stage; a cancelled thesis stays on the assigned tab with its rejection trace. Links use one treatment everywhere: the accent colour plus a 1 px underline, thicker on hover, with a visible focus ring. The rule must survive muted containers: an inline link inside `cell-subtitle`, `thesis-fact-sub`, `panel-footnote` or `field-help` keeps the accent colour, so no ancestor's grey text can hide it. A link styled as a button keeps its button shape without the underline. A clamped line box (`-webkit-box` with a line clamp) does not paint text decorations, so an underlined trigger uses a plain block instead. A title that is a link keeps the table's bold ink colour and only the underline marks it, so **My theses** and **My topics** read as titles while remaining links. The Registrar's Office list links each thesis the same way. The offer title opens the full abstract in My topics, as it does in the student catalogue; the catalogue never shows the last-interest line, which belongs to the owner. Tab labels carry the count in the shared `CountChip`, as in **Offers** followed by the count. **Reuse as new offer** only prefills the new-offer form; nothing is created until the teacher submits.
+- Once a thesis exists the teacher follows it in **My theses / Els meus TFEs** (`/theses-in-progress`), which lists theses where the teacher owns the topic or supervises any role, including read-only co-advised theses. Rows are grouped by who holds the ball — needs your action, waiting for the student, waiting for the Registrar's Office, inscribed, cancelled — and empty groups disappear. Co-advised rows never enter *needs your action* and carry a read-only tag. Cancelled and rejected theses stay with their assigned topic instead. The request inbox opens on pending decisions, with the count shown in the rail and an all-caught-up empty state. Decided requests never appear in the inbox; they are reached only through the topic they belong to, from the Assigned tab. A student always sees every request of their own, pending or decided. In the student detail, approval and inscription are only *pending* once the preceding step exists: before the agreement is complete they read *not reached*, never *pending*. Assignment already records the advisor's or tutor's acceptance, so the teacher is never asked to accept an agreement again; only the student's acceptance remains. A page shows its primary action once, in the panel heading above the content, so the position does not move when the list is empty. A thesis opened from the assigned tab returns to that tab (`?from=assigned`), not to the portfolio. An inscribed thesis leaves the request inbox. A nested destination such as the request history keeps its parent rail item active and uses its own page title; it carries a named back link to the parent list. Other page titles are the rail label, shown once in the top bar as the `h1`; page sections use their own `h2`.
+- Do not repeat the signed-in user's own email in contact columns, table subtitles, or supervision lists. Other counterpart emails remain visible.
 - Mobile: replace the table with labelled record cards. Every card shows the primary identifier, status, and the two or three fields needed to decide the next action.
-- <mark class="revision">Dense TFE task lists switch to record cards at 980 px; other tables keep the 760 px breakpoint. The card leads with the identifier, hides an empty action row, and does not use a spanning label that leaves dead space. The TFE overview is the exception: it keeps a compact table at every width, removes the modality column below 1200 px and the remaining lower-priority columns below 980 px, and keeps its filters available.</mark>
-- <mark class="revision">A management table expected to hold hundreds of rows uses compact row padding, text statuses instead of chips, truncated titles with the full title in a tooltip, and no pagination controls. It is continuous; filters narrow the visible set in place.</mark>
-- <mark class="revision">The thesis process is a horizontal track on wide screens and a vertical stepper on phones. All stages stay visible; do not hide later stages behind horizontal scrolling.</mark>
+- Dense TFE task lists switch to record cards at 980 px; other tables keep the 760 px breakpoint. The card leads with the identifier, hides an empty action row, and does not use a spanning label that leaves dead space. The TFE overview is the exception: it keeps a compact table at every width, removes the modality column below 1200 px and the remaining lower-priority columns below 980 px, and keeps its filters available.
+- A management table expected to hold hundreds of rows uses compact row padding, text statuses instead of chips, truncated titles with the full title in a tooltip, and no pagination controls. It is continuous; filters narrow the visible set in place.
+- The thesis process is a horizontal track on wide screens and a vertical stepper on phones. All stages stay visible; do not hide later stages behind horizontal scrolling.
 - Never hide the only path to an action inside a hover-only element.
 
 ### Forms
@@ -220,12 +195,13 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Labels above fields, help text below, errors adjacent to the field and summarized at the top.
 - Required fields are explicit; optional fields say “optional”.
 - Long forms use a clear primary action area; do not rely on a button buried below an unbounded list.
-- <mark class="revision">Validation errors use the shared localized problem renderer. Do not render raw server detail, domain status names, or internal field identifiers as the primary message.</mark>
-- <mark class="revision">Do not render controls for actions that the current state or permissions make impossible. Show the current state and a short reason instead; keep backend validation as the final guard.</mark>
-- <mark class="revision">Read-only settings show the saved values as text, without editable controls, character counters, or editing instructions.</mark>
-- <mark class="revision">Keep the submit action enabled and validate a missing required choice in place, next to the field. Do not leave the button disabled without an adjacent reason.</mark>
+- Validation errors use the shared localized problem renderer. Do not render raw server detail, domain status names, or internal field identifiers as the primary message.
+- Do not render controls for actions that the current state or permissions make impossible. Show the current state and a short reason instead; keep backend validation as the final guard.
+- Read-only settings show the saved values as text, without editable controls, character counters, or editing instructions.
+- Keep the submit action enabled and validate a missing required choice in place, next to the field. Do not leave the button disabled without an adjacent reason.
+- <mark class="revision">For incompatible numeric values, show a specific inline message with the actual numbers and connect it to the input through `aria-invalid` and `aria-describedby`. A generic help line or a disabled button alone is not sufficient feedback.</mark>
+- <mark class="revision">Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.</mark>
 
-<div class="revision">
 
 ### Markdown content
 
@@ -237,7 +213,6 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - In tables, show a short plain-text excerpt rather than a block of rendered Markdown. Clamp it to three lines and open the full rendered abstract in a drawer on click.
 - Forms that edit Markdown show a short format hint and a live rendered preview.
 
-</div>
 
 ### Drawers
 
@@ -248,7 +223,6 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Drawers are not a second navigation pattern: do not put the rail, page navigation, or a duplicate quick-action menu inside one.
 - Group long forms into short, labelled sections. For the directory, the creation sections are Identity, Profile, and Access.
 
-<div class="revision">
 
 ### Confirmation dialogs
 
@@ -259,12 +233,11 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Focus starts on Cancel, stays inside the dialog, and returns to the control that opened it. Escape, the scrim, and Cancel dismiss the dialog, except while the action runs. Escape closes only the dialog, never an underlying drawer.
 - When a form field reaches the same consequence as a row action, for example a Status select that disables a record, saving the form asks with the same dialog.
 
-</div>
 
 ### Status and metadata
 
-- <mark class="revision">Status is a small badge with text, a subtle tinted background, and a fine border. Do not add decorative status dots.</mark>
-- <mark class="revision">Counts, page ranges and page sizes use the shared neutral `CountChip`. **Assigned** is a neutral state; the pending tone is reserved for work still waiting.</mark>
+- Status is a small badge with text, a subtle tinted background, and a fine border. Do not add decorative status dots.
+- Counts, page ranges and page sizes use the shared neutral `CountChip`. **Assigned** is a neutral state; the pending tone is reserved for work still waiting.
 - Role scopes use short text chips, for example `Coordinadora · GINF · MINF`.
 - Technical identifiers use mono and secondary colour.
 - Never render the optimistic-concurrency `version` in user-facing tables or forms. It is an implementation detail: keep it in React state and API payloads, and surface conflicts through the localized stale-version message.
@@ -273,13 +246,13 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 ### Error messages and technical diagnostics
 
-<mark class="revision">This is a permanent UI policy.</mark>
+This is a permanent UI policy.
 
 1. **The primary message belongs to the UI, not the API.** It must say what the user was trying to do and what they can do next. The server `detail` is developer-facing diagnostic text and is never the primary message.
 2. **Never use raw data-model wording as user copy.** Values such as `DRAFT`, `PENDING_REGISTRAR_INSCRIPTION`, `ThesisTopic`, degree codes, record IDs, entity names, or internal field paths are not explanations. Translate them into the user's task language, or omit them.
 3. **Prefer action-specific copy.** When a page knows the operation, pass a localized `message` to `ProblemAlert`, for example “We could not save this topic. Check the selected degrees and try again.” The generic stable-code copy is the fallback, not the preferred message.
 4. **Field messages are also user copy.** Render the localized field label and an actionable sentence. Unknown server field messages fall back to “This value is not valid.” Do not echo the server sentence.
-5. **<mark class="revision">Technical diagnostics always sit behind an opt-in disclosure.</mark>** <mark class="revision">Keep the stable problem code and trace ID inside a collapsed “technical details” control. Raw detail may be added there only when it is safe and useful for support; redact secrets and never make it the headline. An ordinary wrong password must not display diagnostics.</mark> `ProblemAlert` exposes this through `showTechnicalDetails`.
+5. **Technical diagnostics always sit behind an opt-in disclosure.** Keep the stable problem code and trace ID inside a collapsed “technical details” control. Raw detail may be added there only when it is safe and useful for support; redact secrets and never make it the headline. An ordinary wrong password must not display diagnostics. `ProblemAlert` exposes this through `showTechnicalDetails`.
 6. **Backend details remain diagnostic.** API authors may write precise domain-language details for logs and support, but clients must not display them directly.
 7. **Tests must prove the boundary.** At minimum, a component test must verify that a realistic server `detail` is absent from the rendered primary message and that the intent-specific localized copy is present.
 
@@ -303,10 +276,11 @@ Examples:
 
 - All user-facing strings go through the Catalan/English resources; no hardcoded copy.
 - Catalan is the default; English is the fallback and must remain complete.
-- <mark class="revision">Error messages follow the error-copy policy above: stable problem codes, intent-specific localized primary copy, localized field guidance, and diagnostics only in a secondary disclosure. Never render raw API `detail` text as the primary message.</mark>
-- <mark class="revision">Describe the `OPEN` topic state as **Published / Publicat** in status labels, headings, actions, help text, and notification emails. Use “open” only for generic UI actions such as opening a record, never as the user-facing topic state. Keep `OPEN` as the internal API and data-model identifier.</mark>
-- <mark class="revision">In Catalan UI copy, name the topic entity **Oferta** or **Oferta de projecte**. Use **Ofertes de projecte** for page titles and empty states, and **Ofertes** for navigation, table headers, buttons, and compact labels. Keep `Topic` and `ThesisTopic` as internal code and API identifiers.</mark>
-- <mark class="revision">For a topic with an approved confidentiality decision, show **Confidential / Confidencial** rather than the generic **Approved / Aprovat**. Until the defence has ended, show the configured window as **Embargo: {{count}} months / Embargament: {{count}} mesos**. Once a defence end date exists, the calculated end may be shown as **Embargo until {{date}} / Embargament fins a {{date}}**.</mark>
+- Error messages follow the error-copy policy above: stable problem codes, intent-specific localized primary copy, localized field guidance, and diagnostics only in a secondary disclosure. Never render raw API `detail` text as the primary message.
+- Describe the `OPEN` topic state as **Published / Publicat** in status labels, headings, actions, help text, and notification emails. Use “open” only for generic UI actions such as opening a record, never as the user-facing topic state. Keep `OPEN` as the internal API and data-model identifier.
+- In Catalan UI copy, name the topic entity **Oferta** or **Oferta de projecte**. Use **Ofertes de projecte** for page titles and empty states, and **Ofertes** for navigation, table headers, buttons, and compact labels. Keep `Topic` and `ThesisTopic` as internal code and API identifiers.
+- <mark class="revision">Use the normative masculine as the generic form in Catalan copy. Do not write composed gender forms such as “Matriculat/ada” or “Professor/a”; write “Matriculat” and “Professor”. Slash-separated role alternatives such as “Director / Tutor” are not gender forms.</mark>
+- For a topic with an approved confidentiality decision, show **Confidential / Confidencial** rather than the generic **Approved / Aprovat**. Until the defence has ended, show the configured window as **Embargo: {{count}} months / Embargament: {{count}} mesos**. Once a defence end date exists, the calculated end may be shown as **Embargo until {{date}} / Embargament fins a {{date}}**.
 - Maintain minimum contrast for small text and controls.
 - Keep keyboard navigation, skip links, visible focus, reduced motion, and labelled controls.
 - Do not rely on colour alone for status or errors.
@@ -345,12 +319,12 @@ Open the visual reference:
 - [People, mobile cards](../design/frontend-style-reference.html?screen=people&viewport=mobile)
 - [Directory layout proposal](../design/directory-layout-proposal.html)
 - [Directory edit proposal](../design/directory-edit-proposal.html)
-- <mark class="revision">[Home action landing proposal](../design/home-action-landing-proposal.html)</mark>
-- <mark class="revision">[Request table IA proposal](../design/request-table-ia-proposal.html)</mark>
-- <mark class="revision">[Oversight and contact privacy proposal](../design/oversight-privacy-proposal.html)</mark>
-- <mark class="revision">[Thesis detail proposal](../design/thesis-detail-proposal.html)</mark>
-- <mark class="revision">[Student “El meu TFE” proposal](../design/student-my-thesis-proposal.html)</mark>
-- <mark class="revision">[Teacher TFE workspace proposal](../design/teacher-tfe-workspace-proposal.html)</mark>
+- [Home action landing proposal](../design/home-action-landing-proposal.html)
+- [Request table IA proposal](../design/request-table-ia-proposal.html)
+- [Oversight and contact privacy proposal](../design/oversight-privacy-proposal.html)
+- [Thesis detail proposal](../design/thesis-detail-proposal.html)
+- [Student “El meu TFE” proposal](../design/student-my-thesis-proposal.html)
+- [Teacher TFE workspace proposal](../design/teacher-tfe-workspace-proposal.html)
 - [Login](../design/frontend-style-reference.html?screen=login&viewport=mobile)
 
 The artifact is a visual prototype, not a production page specification. It demonstrates the shell, palette, type, table-to-card behaviour, role rail, and mobile form rules.
@@ -372,5 +346,5 @@ The artifact is a visual prototype, not a production page specification. It demo
 
 ## 14. Feedback and notices
 
-- <mark class="revision">A success notice uses `form-success` with `role="status"`, so it is announced without moving focus.</mark>
-- <mark class="revision">`panel-note` is a panel modifier. Use `panel-note-copy` for an explanatory paragraph; never put `panel-note` on a `<p>`.</mark>
+- A success notice uses `form-success` with `role="status"`, so it is announced without moving focus.
+- `panel-note` is a panel modifier. Use `panel-note-copy` for an explanatory paragraph; never put `panel-note` on a `<p>`.

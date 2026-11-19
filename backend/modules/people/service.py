@@ -324,6 +324,46 @@ def _availability_read(
     )
 
 
+def _availability_overlap(
+    db_session: Session,
+    *,
+    teacher_id: str,
+    term_id: str,
+    defence_call_id: str | None,
+    new_call: DefenceCall | None,
+) -> bool:
+    """Return whether an active exclusion overlaps the requested period."""
+
+    existing = repository.list_active_teacher_availability(
+        db_session,
+        teacher_id=teacher_id,
+        term_id=term_id,
+    )
+    if not existing:
+        return False
+    if defence_call_id is None:
+        return True
+    if new_call is None:
+        return True
+    for row in existing:
+        if row.defence_call_id is None:
+            return True
+        if row.defence_call_id == defence_call_id:
+            return True
+        other_call = reference_repository.get_defence_call(
+            db_session,
+            row.defence_call_id,
+        )
+        if other_call is None:
+            continue
+        if (
+            new_call.defence_starts_on <= other_call.defence_ends_on
+            and other_call.defence_starts_on <= new_call.defence_ends_on
+        ):
+            return True
+    return False
+
+
 def _validate_areas(db_session: Session, area_ids: list[str]) -> list[str]:
     unique = _unique_ids(area_ids)
     for area_id in unique:
@@ -1330,20 +1370,32 @@ class PeopleService:
                 raise _validation("term_id", "The term does not exist.")
             if term.status != RecordStatus.ACTIVE.value:
                 raise _validation("term_id", "The term is not active.")
+            new_call: DefenceCall | None = None
             if payload.defence_call_id is not None:
-                call = reference_repository.get_defence_call(
+                new_call = reference_repository.get_defence_call(
                     db_session,
                     payload.defence_call_id,
                 )
-                if call is None:
+                if new_call is None:
                     raise _validation("defence_call_id", "The defence call does not exist.")
-                if call.status != RecordStatus.ACTIVE.value:
+                if new_call.status != RecordStatus.ACTIVE.value:
                     raise _validation("defence_call_id", "The defence call is not active.")
-                if call.term_id != term.id:
+                if new_call.term_id != term.id:
                     raise _validation(
                         "defence_call_id",
                         "The defence call does not belong to the selected term.",
                     )
+            if _availability_overlap(
+                db_session,
+                teacher_id=teacher.id,
+                term_id=term.id,
+                defence_call_id=payload.defence_call_id,
+                new_call=new_call,
+            ):
+                raise _conflict(
+                    "The teacher already has an active availability exclusion "
+                    "that overlaps this period."
+                )
             reason = TeacherAvailabilityReason(payload.reason_category)
             factor = _capacity_factor_for(reason, payload.capacity_factor)
             row = TeacherAvailabilityExclusion(

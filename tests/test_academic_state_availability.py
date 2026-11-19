@@ -315,3 +315,132 @@ def test_new_student_starts_enrolled(clerk_client: TestClient) -> None:
     state = clerk_client.get(f"/api/v1/students/{student['id']}/academic-state")
     assert state.status_code == 200, state.text
     assert state.json()["state"] == "ENROLLED"
+
+
+def test_teacher_availability_rejects_overlapping_periods(
+    clerk_client: TestClient,
+) -> None:
+    year = create_year(clerk_client)
+    term = create_term(clerk_client, year_id=str(year["id"]))
+    other_term = create_term(
+        clerk_client,
+        year_id=str(year["id"]),
+        code="T2",
+        sequence=2,
+    )
+    ordinary = create_call(
+        clerk_client,
+        term_id=str(term["id"]),
+        code="T1-ORD-OVERLAP",
+    )
+    additional = create_call(
+        clerk_client,
+        term_id=str(term["id"]),
+        code="T1-ADD-OVERLAP",
+        kind="ADDITIONAL",
+    )
+    disjoint_response = clerk_client.post(
+        "/api/v1/defence-calls",
+        json={
+            "term_id": term["id"],
+            "code": "T1-ADD-DISJOINT",
+            "name": "Disjoint additional call",
+            "kind": "ADDITIONAL",
+            "submission_deadline": "2026-11-15T23:59:00+00:00",
+            "defence_starts_on": "2026-12-19",
+            "defence_ends_on": "2026-12-24",
+        },
+        headers=csrf(clerk_client),
+    )
+    assert disjoint_response.status_code == 201, disjoint_response.text
+    disjoint = disjoint_response.json()
+
+    teacher_response = clerk_client.post(
+        "/api/v1/teachers",
+        json={
+            "first_name": "Overlap",
+            "last_name": "Teacher",
+            "email": "overlap-teacher@example.com",
+        },
+        headers=csrf(clerk_client),
+    )
+    assert teacher_response.status_code == 201, teacher_response.text
+    teacher = teacher_response.json()
+
+    def create_exclusion(
+        *,
+        term_id: str,
+        defence_call_id: str | None = None,
+    ) -> object:
+        return clerk_client.post(
+            "/api/v1/teacher-availability-exclusions",
+            json={
+                "teacher_id": teacher["id"],
+                "term_id": term_id,
+                "defence_call_id": defence_call_id,
+                "reason_category": "LEAVE",
+            },
+            headers=csrf(clerk_client),
+        )
+
+    whole_term = create_exclusion(term_id=str(term["id"]))
+    assert whole_term.status_code == 201, whole_term.text
+    overlap_whole = create_exclusion(
+        term_id=str(term["id"]),
+        defence_call_id=str(ordinary["id"]),
+    )
+    assert overlap_whole.status_code == 409
+    assert overlap_whole.json()["code"] == "CONFLICT"
+
+    cancelled = clerk_client.patch(
+        f"/api/v1/teacher-availability-exclusions/{whole_term.json()['id']}",
+        json={"status": "CANCELLED", "version": whole_term.json()["version"]},
+        headers=csrf(clerk_client),
+    )
+    assert cancelled.status_code == 200, cancelled.text
+
+    ordinary_exclusion = create_exclusion(
+        term_id=str(term["id"]),
+        defence_call_id=str(ordinary["id"]),
+    )
+    assert ordinary_exclusion.status_code == 201, ordinary_exclusion.text
+
+    duplicate = create_exclusion(
+        term_id=str(term["id"]),
+        defence_call_id=str(ordinary["id"]),
+    )
+    assert duplicate.status_code == 409
+
+    overlapping_call = create_exclusion(
+        term_id=str(term["id"]),
+        defence_call_id=str(additional["id"]),
+    )
+    assert overlapping_call.status_code == 409
+
+    disjoint_call = create_exclusion(
+        term_id=str(term["id"]),
+        defence_call_id=str(disjoint["id"]),
+    )
+    assert disjoint_call.status_code == 201, disjoint_call.text
+
+    whole_again = create_exclusion(term_id=str(term["id"]))
+    assert whole_again.status_code == 409
+
+    other_term_exclusion = create_exclusion(term_id=str(other_term["id"]))
+    assert other_term_exclusion.status_code == 201, other_term_exclusion.text
+
+    cancelled_ordinary = clerk_client.patch(
+        f"/api/v1/teacher-availability-exclusions/{ordinary_exclusion.json()['id']}",
+        json={
+            "status": "CANCELLED",
+            "version": ordinary_exclusion.json()["version"],
+        },
+        headers=csrf(clerk_client),
+    )
+    assert cancelled_ordinary.status_code == 200, cancelled_ordinary.text
+
+    recreated = create_exclusion(
+        term_id=str(term["id"]),
+        defence_call_id=str(ordinary["id"]),
+    )
+    assert recreated.status_code == 201, recreated.text

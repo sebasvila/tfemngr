@@ -325,6 +325,75 @@ const slotsBlackout = {
   created_at: "2026-11-01T09:00:00Z",
 };
 
+const policyStudent = {
+  id: "student-policy",
+  first_name: "Ada",
+  last_name: "Student",
+  email: "ada@example.com",
+  status: "ACTIVE",
+  version: 1,
+};
+
+const policyTeacher = {
+  id: "teacher-policy",
+  first_name: "Ana",
+  last_name: "Pérez",
+  email: "ana@example.com",
+  status: "ACTIVE",
+  version: 1,
+};
+
+const policyTerm = {
+  id: "term-policy",
+  code: "T1",
+  name: "First term",
+  status: "ACTIVE",
+  version: 1,
+};
+
+const policyCall = {
+  id: "call-policy",
+  term_id: "term-policy",
+  code: "T1-ORD",
+  name: "Ordinary call",
+  status: "ACTIVE",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-18",
+  version: 1,
+};
+
+const policyState = {
+  student_id: "student-policy",
+  state: "ENROLLED",
+  reason: "Initial state",
+  version: 1,
+  created_by: null,
+  updated_by: null,
+  effective_at: "2026-11-01T09:00:00Z",
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
+const policyAvailability = {
+  id: "policy-availability-1",
+  teacher_id: "teacher-policy",
+  teacher_first_name: "Ana",
+  teacher_last_name: "Pérez",
+  term_id: "term-policy",
+  term_code: "T1",
+  defence_call_id: null,
+  defence_call_code: null,
+  reason_category: "LEAVE",
+  private_note: null,
+  capacity_factor: "0.00",
+  status: "ACTIVE",
+  created_by: "user-admin",
+  approved_by: "user-admin",
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
 async function installApi(
   page: Page,
   session: ReturnType<typeof sessionFor> | null,
@@ -446,6 +515,40 @@ test("slots administration form", async ({ page }, testInfo) => {
     page.getByRole("button", { name: "Release blackout" }),
   ).toBeVisible();
   await capture(page, testInfo, "slots-administration");
+});
+
+test("people policy tabs and availability drawer", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/students": list([policyStudent]),
+    "/api/v1/teachers": list([policyTeacher]),
+    "/api/v1/terms": list([policyTerm]),
+    "/api/v1/defence-calls": list([policyCall]),
+    "/api/v1/students/student-policy/academic-state": policyState,
+    "/api/v1/teacher-availability-exclusions": list([policyAvailability]),
+  });
+  await page.goto("/admin/people-policy");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "People policy" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Academic state" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("combobox", { name: "Academic state" }),
+  ).toHaveValue("ENROLLED");
+  await capture(page, testInfo, "people-policy-academic");
+
+  await page.getByRole("tab", { name: "Teacher availability" }).click();
+  await expect(page.getByText("Pérez, Ana")).toBeVisible();
+  await capture(page, testInfo, "people-policy-availability-table");
+  const addButton = page.getByRole("button", { name: "Add exclusion" });
+  await expect(addButton).toBeEnabled();
+  await addButton.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Add availability exclusion" }),
+  ).toBeVisible();
+  await capture(page, testInfo, "people-policy-availability");
 });
 
 test("overview dense tables and mobile column reduction", async ({

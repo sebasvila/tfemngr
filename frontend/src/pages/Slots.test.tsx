@@ -255,4 +255,33 @@ describe("slots administration", () => {
       await screen.findByText("Slot pattern saved and slots regenerated."),
     ).toBeInTheDocument();
   });
+
+  it("explains when the slot length does not divide the window", async () => {
+    installRoutes();
+    renderRoute("/admin/slots");
+
+    await screen.findByText("1 of 3 defence dates excluded.");
+    const slotLength = screen.getByRole("spinbutton", {
+      name: "Slot length (minutes)",
+    });
+    fireEvent.change(slotLength, { target: { value: "45" } });
+
+    expect(
+      await screen.findByText(/120-minute window cannot be divided/),
+    ).toBeInTheDocument();
+    expect(slotLength).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByRole("button", { name: "Save changes" }),
+    ).toBeDisabled();
+
+    fireEvent.change(slotLength, { target: { value: "30" } });
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/120-minute window cannot be divided/),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("button", { name: "Save changes" }),
+    ).toBeEnabled();
+  });
 });

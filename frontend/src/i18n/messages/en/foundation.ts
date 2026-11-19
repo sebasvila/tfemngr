@@ -211,6 +211,15 @@ export const foundation = {
   "slots.slotSize": "Slot length (minutes)",
   "slots.patternInvalidHelp":
       "The daily window must divide into equal slots of at least one minute.",
+  "slots.validationWindowRequired":
+      "Enter both the start and end of the daily window.",
+  "slots.validationWindowOrder":
+      "The daily window must end after it starts.",
+  "slots.validationSlotSize":
+      "Slot length must be a whole number of minutes greater than zero.",
+  "slots.validationNotDivisible":
+      "The {{duration}}-minute window cannot be divided into equal {{size}}-minute slots. Choose a length that divides {{duration}} exactly.",
+  "slots.defenceDates": "Defence dates",
   "slots.patternInvalid":
       "Check the daily window and slot length. The window must divide into equal slots.",
   "slots.replaceWarning":

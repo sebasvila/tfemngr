@@ -67,6 +67,7 @@
 
   .lede { font-size: .88rem; }
   .status-grid, .form-grid, .checkbox-grid, .filter-row { grid-template-columns: 1fr; }
+  .form-actions { justify-content: flex-start; }
   .panel { padding: 16px 14px; }
   .panel-heading { align-items: flex-start; }
   .panel-heading:has(.filter-row) { flex-direction: column; align-items: stretch; }

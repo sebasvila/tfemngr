@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 19 | 2026-11-19 | Closed P2.3 after slices 1–4: student term calendar, authorization matrix, migrations, OpenAPI/client, `make check`, and foundation E2E smoke verified. | — |
 | 18 | 2026-11-19 | Implemented and verified P2.3 slice 3: enrolment apply handler, attempt creation and cancellation, privileged re-enrolment, late ordinary, additional-call hand-off, eligibility reconciliation, and term outcome. | — |
 | 17 | 2026-11-19 | Implemented and verified P2.3 slice 2: candidate eligibility run, official eligibility apply handler, eligibility milestone/email, and correction/revocation. | — |
 | 16 | 2026-11-19 | Implemented and verified P2.3 slice 1: call-scoped enrolment windows, eligibility, attempt, and term-outcome models, permissions, migration, and read APIs. | — |
@@ -264,7 +265,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.0 Policy record | Plan, package contracts, working agreement | — | — | Complete — 2026-11-18 |
 | P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Complete — approved 2026-11-19 |
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Complete — approved 2026-11-19 |
-| P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | In progress — contract frozen 2026-11-19 |
+| P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
@@ -393,8 +394,15 @@ not here.
   additional-call eligibility field, and term outcome; (4) term calendar,
   authorization matrix, OpenAPI/client, migration and E2E verification, and
   package close-out.
-- **Status:** <mark class="revision">In progress — slices 1–3 implemented and
-  verified 2026-11-19; slice 4 pending.</mark>
+- **Status:** <mark class="revision">Complete — approved 2026-11-19.</mark>
+- **Close-out:** complete and approved 2026-11-19; all four slices are
+  implemented. The student term calendar is student-scoped, call-scoped, and
+  returns only the applicable dates and next action. Contract tests, the
+  authorization matrix, SQLite and PostgreSQL migration checks, OpenAPI/client
+  drift, `make check`, and the foundation E2E smoke are green. CSV template
+  names, non-key columns, and row error codes remain revisable package-local
+  details under §2.1; the package contract and transport invariants remain
+  frozen.
 
 ### P2.4 — Committee engine
 

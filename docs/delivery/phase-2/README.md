@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 35 | 2026-11-19 | Closed P2.3 after slices 1–4: student term calendar, authorization matrix, migrations, OpenAPI/client, `make check`, and foundation E2E smoke verified. | — |
 | 34 | 2026-11-19 | Implemented and verified P2.3 slice 3: enrolment apply handler, attempt creation and cancellation, privileged re-enrolment, late ordinary, additional-call hand-off, eligibility reconciliation, and term outcome. | — |
 | 33 | 2026-11-19 | Implemented and verified P2.3 slice 2: candidate eligibility run, official eligibility apply handler, eligibility milestone/email, and correction/revocation. | — |
 | 32 | 2026-11-19 | Implemented and verified P2.3 slice 1: call-scoped enrolment windows, eligibility, attempt, and term-outcome models, permissions, migration, and read APIs. | — |
@@ -43,7 +44,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.3 in progress — slices 1–3 implemented; package contract frozen 2026-11-19.</mark><br />
+**Status:** <mark class="revision">P2.3 complete — approved 2026-11-19; next is P2.4.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -84,8 +85,8 @@ All P2.1 delivery records are implemented and the package is approved.
 [spec-001](spec-001-csv-exchange.md) and
 [spec-002](spec-002-registrar-import-bus.md); both specs remain active, and
 their template names, non-key columns, and row error codes are reversible
-package-local details. P2.3 is in progress using the
-frozen CSV contract.
+package-local details. P2.3 is complete under the frozen CSV contract and the
+registrar import bus.
 
 ## 3. Phase contract
 
@@ -123,10 +124,9 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.3 slice 3 is implemented. Continue with slice 4
-   (student term calendar, authorization matrix, OpenAPI/client, migration and
-   E2E verification, and package close-out) using
-   [spec-001](spec-001-csv-exchange.md) and the registrar import bus.</mark>
+1. <mark class="revision">P2.3 is complete and approved. Start P2.4 (committee
+   engine) with the committee and service spec, then implement the package
+   slices.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

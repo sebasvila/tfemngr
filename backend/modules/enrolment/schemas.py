@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
 from backend.shared.domain import (
+    DefenceCallKind,
     EligibilityResult,
     EligibilitySource,
     ThesisAttemptEnrolmentSource,
@@ -111,3 +113,41 @@ class ThesisAttemptList(BaseModel):
 class ThesisAttemptCancel(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
     version: int = Field(ge=1)
+
+
+class TermCalendarAction(StrEnum):
+    """The student's next action in the applicable term and call."""
+
+    ENROL = "ENROL"
+    WAIT_FOR_ELIGIBILITY = "WAIT_FOR_ELIGIBILITY"
+    WAIT_FOR_WINDOW = "WAIT_FOR_WINDOW"
+    ENROLLED = "ENROLLED"
+    CONTACT_REGISTRAR = "CONTACT_REGISTRAR"
+    TO_BE_CONFIRMED = "TO_BE_CONFIRMED"
+
+
+class StudentTermCalendarCallRead(BaseModel):
+    call_id: str
+    code: str
+    name: str
+    kind: DefenceCallKind
+    enrolment_opens_at: datetime
+    enrolment_closes_at: datetime
+    submission_deadline: datetime
+    defence_starts_on: date
+    defence_ends_on: date
+    is_current: bool
+
+
+class StudentTermCalendarRead(BaseModel):
+    thesis_id: str | None
+    academic_year_id: str | None
+    academic_year_code: str | None
+    term_id: str | None
+    term_code: str | None
+    term_name: str | None
+    inscription_deadline: datetime | None
+    timezone: str
+    current_call_id: str | None
+    next_action: TermCalendarAction
+    calls: list[StudentTermCalendarCallRead]

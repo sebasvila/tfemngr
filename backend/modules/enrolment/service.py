@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy import select
 
+from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.enrolment import repository
 from backend.modules.enrolment.models import (
@@ -17,6 +20,9 @@ from backend.modules.enrolment.schemas import (
     EligibilityDecisionList,
     EligibilityDecisionRead,
     EligibilityRunRead,
+    StudentTermCalendarCallRead,
+    StudentTermCalendarRead,
+    TermCalendarAction,
     ThesisAttemptCancel,
     ThesisAttemptList,
     ThesisAttemptRead,
@@ -24,9 +30,10 @@ from backend.modules.enrolment.schemas import (
 )
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
+from backend.modules.people import repository as people_repository
 from backend.modules.people.academic import capabilities_for_student
 from backend.modules.people.models import Student
-from backend.modules.reference.models import Degree
+from backend.modules.reference.models import DefenceCall, Degree, Term
 from backend.modules.registrar import repository as registrar_repository
 from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.modules.theses.service import ThesisService
@@ -36,6 +43,7 @@ from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
 from backend.platform.problems import stale as _stale
 from backend.shared.domain import (
+    DefenceCallKind,
     EligibilityResult,
     EligibilitySource,
     RecordStatus,
@@ -115,11 +123,66 @@ def _attempt_read(
     )
 
 
+def _select_calendar_term(terms: list[Term], now: datetime) -> Term | None:
+    open_terms = [
+        term for term in terms if term.enrolment_opens_at <= now <= term.enrolment_closes_at
+    ]
+    if open_terms:
+        return min(open_terms, key=lambda term: (term.enrolment_closes_at, term.id))
+    upcoming = [term for term in terms if term.enrolment_opens_at > now]
+    if upcoming:
+        return min(upcoming, key=lambda term: (term.enrolment_opens_at, term.id))
+    return terms[0] if terms else None
+
+
+def _select_calendar_call(
+    calls: list[DefenceCall],
+    now: datetime,
+) -> DefenceCall | None:
+    open_calls = [
+        call for call in calls if call.enrolment_opens_at <= now <= call.enrolment_closes_at
+    ]
+    if open_calls:
+        return min(open_calls, key=lambda call: (call.enrolment_closes_at, call.id))
+    upcoming = [call for call in calls if call.enrolment_opens_at > now]
+    if upcoming:
+        return min(upcoming, key=lambda call: (call.enrolment_opens_at, call.id))
+    if not calls:
+        return None
+    return max(calls, key=lambda call: (call.enrolment_closes_at, call.id))
+
+
+def _calendar_action(
+    *,
+    now: datetime,
+    term: Term,
+    current_call: DefenceCall | None,
+    attempt: ThesisAttempt | None,
+    decision: EligibilityDecision | None,
+) -> TermCalendarAction:
+    if attempt is not None:
+        return TermCalendarAction.ENROLLED
+    if decision is None and now > term.inscription_deadline:
+        return TermCalendarAction.CONTACT_REGISTRAR
+    if current_call is None:
+        return TermCalendarAction.TO_BE_CONFIRMED
+    if decision is not None and decision.result != EligibilityResult.ELIGIBLE.value:
+        return TermCalendarAction.CONTACT_REGISTRAR
+    if current_call.enrolment_opens_at <= now <= current_call.enrolment_closes_at:
+        if decision is not None:
+            return TermCalendarAction.ENROL
+        return TermCalendarAction.WAIT_FOR_ELIGIBILITY
+    if now < current_call.enrolment_opens_at:
+        return TermCalendarAction.WAIT_FOR_WINDOW
+    return TermCalendarAction.CONTACT_REGISTRAR
+
+
 class EnrolmentService:
     """Read eligibility, attempts, and term outcomes with object-level access."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(self, database: Database, settings: Settings) -> None:
         self.database = database
+        self.settings = settings
         self.theses = ThesisService(database)
 
     def _require(self, actor: Actor, permission: Permission) -> None:
@@ -310,6 +373,127 @@ class EnrolmentService:
                 term_id=attempt.term_id,
             )
             return _attempt_read(attempt, outcome)
+
+    def get_term_calendar(self, actor: Actor) -> StudentTermCalendarRead:
+        self._require(actor, Permission.TERM_CALENDAR_READ)
+        now = utc_now()
+        with self.database.read_session() as session:
+            student = people_repository.get_student_by_person_id(
+                session,
+                actor.user.person_id,
+            )
+            if student is None or student.status != RecordStatus.ACTIVE.value:
+                raise _forbidden("An active Student profile is required.")
+
+            attempt = repository.get_active_attempt_for_student(session, student.id)
+            decision = (
+                None
+                if attempt is not None
+                else repository.get_current_official_decision_for_student(session, student.id)
+            )
+            thesis: Thesis | None = None
+            term: Term | None = None
+            current_call: DefenceCall | None = None
+            if attempt is not None:
+                thesis = session.get(Thesis, attempt.thesis_id)
+                term = session.get(Term, attempt.term_id)
+                current_call = session.get(DefenceCall, attempt.call_id)
+            elif decision is not None:
+                thesis = session.get(Thesis, decision.thesis_id)
+                term = session.get(Term, decision.term_id)
+            else:
+                thesis = repository.get_latest_inscribed_thesis(session, student.id)
+                term = _select_calendar_term(
+                    repository.list_terms_with_open_or_upcoming_window(
+                        session,
+                        now=now,
+                    ),
+                    now,
+                )
+
+            if term is None:
+                return StudentTermCalendarRead(
+                    thesis_id=thesis.id if thesis is not None else None,
+                    academic_year_id=None,
+                    academic_year_code=None,
+                    term_id=None,
+                    term_code=None,
+                    term_name=None,
+                    inscription_deadline=None,
+                    timezone=self.settings.timezone,
+                    current_call_id=None,
+                    next_action=TermCalendarAction.TO_BE_CONFIRMED,
+                    calls=[],
+                )
+
+            year = repository.get_academic_year(session, term.academic_year_id)
+            calls = repository.list_calls_for_term(session, term.id)
+            ordinary = next(
+                (call for call in calls if call.kind == DefenceCallKind.ORDINARY.value),
+                None,
+            )
+            additional = next(
+                (call for call in calls if call.kind == DefenceCallKind.ADDITIONAL.value),
+                None,
+            )
+            ordinary_attempt = repository.get_ordinary_attempt_for_student(
+                session,
+                student_id=student.id,
+                term_id=term.id,
+            )
+            visible = [ordinary] if ordinary is not None else []
+            if (
+                additional is not None
+                and ordinary is not None
+                and ordinary_attempt is not None
+                and now >= ordinary.submission_deadline
+            ):
+                visible.append(additional)
+            if current_call is None:
+                current_call = _select_calendar_call(visible, now)
+            elif all(call.id != current_call.id for call in visible):
+                visible.append(current_call)
+            visible.sort(
+                key=lambda call: (
+                    0 if call.kind == DefenceCallKind.ORDINARY.value else 1,
+                    call.enrolment_opens_at,
+                    call.id,
+                )
+            )
+
+            return StudentTermCalendarRead(
+                thesis_id=thesis.id if thesis is not None else None,
+                academic_year_id=term.academic_year_id,
+                academic_year_code=year.code if year is not None else None,
+                term_id=term.id,
+                term_code=term.code,
+                term_name=term.name,
+                inscription_deadline=term.inscription_deadline,
+                timezone=self.settings.timezone,
+                current_call_id=current_call.id if current_call is not None else None,
+                next_action=_calendar_action(
+                    now=now,
+                    term=term,
+                    current_call=current_call,
+                    attempt=attempt,
+                    decision=decision,
+                ),
+                calls=[
+                    StudentTermCalendarCallRead(
+                        call_id=call.id,
+                        code=call.code,
+                        name=call.name,
+                        kind=DefenceCallKind(call.kind),
+                        enrolment_opens_at=call.enrolment_opens_at,
+                        enrolment_closes_at=call.enrolment_closes_at,
+                        submission_deadline=call.submission_deadline,
+                        defence_starts_on=call.defence_starts_on,
+                        defence_ends_on=call.defence_ends_on,
+                        is_current=current_call is not None and call.id == current_call.id,
+                    )
+                    for call in visible
+                ],
+            )
 
     def cancel_attempt(
         self,

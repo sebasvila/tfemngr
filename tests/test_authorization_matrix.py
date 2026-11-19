@@ -295,3 +295,28 @@ def test_phase_one_role_and_object_surface_authorization(
         response = client.get("/api/v1/attempts/00000000-0000-0000-0000-000000000000")
         expected = 404 if role in enrolment_roles else 403
         assert response.status_code == expected, (role, response.text)
+
+        response = client.get("/api/v1/me/term-calendar")
+        expected = 200 if role is Role.STUDENT else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
+            "/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility-runs",
+            headers=csrf(client),
+        )
+        eligibility_run_roles = {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        }
+        expected = 404 if role in eligibility_run_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
+            "/api/v1/attempts/00000000-0000-0000-0000-000000000000/cancel",
+            headers=csrf(client),
+            json={"reason": "Matrix authorization check.", "version": 1},
+        )
+        cancel_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
+        expected = 404 if role in cancel_roles else 403
+        assert response.status_code == expected, (role, response.text)

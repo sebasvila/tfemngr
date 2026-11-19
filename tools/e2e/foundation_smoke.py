@@ -33,6 +33,7 @@ ADMIN_INITIAL = "Smoke-Initial-2026!Aa"
 ADMIN_FINAL = "Smoke-Final-2026!Bb"
 CLERK_PASSWORD = "Clerk-Smoke-2026!Aa"
 TEACHER_PASSWORD = "Teacher-Smoke-2026!Aa"
+STUDENT_PASSWORD = "Student-Smoke-2026!Aa"
 
 
 def check(response: requests.Response, status: int, label: str) -> requests.Response:
@@ -565,6 +566,56 @@ def main() -> None:
     )
     assert student_person["account"]["state"] == "FIRST_LOGIN_PENDING", student_person
     assert student_person["account"]["roles"] == ["STUDENT"], student_person
+    activation = check(
+        admin.post(
+            f"{API}/api/v1/admin/users/{student['user_id']}/activation-token",
+            headers=csrf(admin),
+        ),
+        200,
+        "issue student activation token",
+    ).json()
+    check(
+        requests.post(
+            f"{API}/api/v1/auth/activate",
+            json={"token": activation["token"], "password": STUDENT_PASSWORD},
+        ),
+        204,
+        "activate student",
+    )
+    student_session = requests.Session()
+    student_state = login(student_session, "student.e2e@example.com", STUDENT_PASSWORD)
+    if student_state["next_step"] == "MFA_SETUP":
+        setup = check(
+            student_session.post(
+                f"{API}/api/v1/auth/mfa/setup",
+                headers=csrf(student_session),
+            ),
+            200,
+            "start student MFA setup",
+        ).json()
+        student_state = check(
+            student_session.post(
+                f"{API}/api/v1/auth/mfa/enable",
+                headers=csrf(student_session),
+                json={"code": pyotp.TOTP(setup["secret"]).now()},
+            ),
+            200,
+            "enable student MFA",
+        ).json()
+    assert student_state["next_step"] is None, student_state
+    calendar = check(
+        student_session.get(f"{API}/api/v1/me/term-calendar"),
+        200,
+        "read student term calendar",
+    ).json()
+    assert calendar["timezone"] == "Europe/Andorra", calendar
+    assert calendar["term_id"] == term["id"], calendar
+    assert calendar["calls"], calendar
+    check(
+        plain.get(f"{API}/api/v1/me/term-calendar"),
+        403,
+        "teacher denied student term calendar",
+    )
 
     check(
         clerk.get(f"{API}/api/v1/registrar/import-templates"),

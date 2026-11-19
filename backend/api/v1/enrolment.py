@@ -16,6 +16,7 @@ from backend.api.deps import (
 from backend.modules.enrolment.schemas import (
     EligibilityDecisionList,
     EligibilityRunRead,
+    StudentTermCalendarRead,
     ThesisAttemptCancel,
     ThesisAttemptList,
     ThesisAttemptRead,
@@ -65,6 +66,23 @@ def list_term_eligibility(
         limit=limit,
         offset=offset,
     )
+
+
+@router.get(
+    "/me/term-calendar",
+    response_model=StudentTermCalendarRead,
+    summary="Read my student term calendar",
+)
+def get_my_term_calendar(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TERM_CALENDAR_READ)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+) -> StudentTermCalendarRead:
+    """Return the student's applicable term and call dates and next action."""
+
+    return service.get_term_calendar(actor)
 
 
 @router.get(

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 27 | 2026-11-19 | Recorded Q-010 for a possible committee-issue cutoff date after P2.5b; Phase 2 keeps no date cutoff. | — |
 | 26 | 2026-11-19 | Kicked off P2.5a, froze the issue-filing and pre-scheduling replacement contract, and recorded the package slices. | `562b599` |
 | 25 | 2026-11-19 | Closed P2.4 after slice 4: final authorization and CSRF review, migration-chain verification, foundation E2E committee run, and package close-out. | — |
 | 24 | 2026-11-19 | Implemented and verified P2.4 slice 3: call-scoped and single-attempt runs, fairness orchestration, rule traces, diagnostics task, audit, idempotent reruns, additional-call reuse, availability snapshots, API/OpenAPI, the 224-attempt peak-call load benchmark with SQLite and PostgreSQL measurements, and the synchronous-execution decision with its measured rationale. | — |
@@ -486,7 +487,8 @@ not here.
 - **Authorization and gates:** <mark class="revision">a `TEACHER` with
   `COMMITTEE_ISSUE` files an issue; only an `ACTIVE` committee accepts one, and
   `SUPERSEDED` or `CANCELLED` committees reject it. Phase 2 has no issue date
-  cutoff; a later cutoff is an additive plan amendment. A teacher cannot approve
+  cutoff; a later cutoff is tracked as [Q-010](detail-register.md#1-open-items)
+  and requires an additive plan amendment. A teacher cannot approve
   a replacement. `COMMITTEE_REPLACE` covers the privileged review and approval
   path, with the `VICEDEAN` as the Phase 2 reviewer and `SUPERUSER` as the
   audited override.</mark>

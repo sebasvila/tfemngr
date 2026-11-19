@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 9 | 2026-11-19 | Added Q-010: defer a possible committee-issue cutoff date until after P2.5b, with an additive plan-amendment path. | — |
 | 8 | 2026-11-19 | Added Q-009: defer the fairness-measure rework to Phase 4 because P2.3 has no defence-act or attendance data; linked spec-003 as the interim contract. | — |
 | 7 | 2026-11-19 | Resolved Q-004 at P2.4 kickoff; linked the committee/service contract. | `73a68c4` |
 | 6 | 2026-11-19 | Linked Q-001 to the split public CSV contract and internal import-bus contract; no new cross-package items. | — |
@@ -40,6 +41,7 @@
 | Q-007 | Academic Administration `NP` role and permission | Future (Phase 4) | Authorization (D12) | Phase 4 owner | Phase 4 planning | Academic Administration decision; exact permission in the Phase 4 plan | Deferred | Phase 4 planning; Phase 4 owner |
 | Q-008 | Teacher self-view of their own active availability exclusions near committee services in the teacher profile | Package spec (P2.7) | Teacher availability visibility and role screens (D16; P2.7) | P2.7 owner | P2.7 kickoff | Show active exclusions only; hide cancelled exclusions; treat an exclusion as past when its term or call end date is before today; reuse the existing `/me/teacher-availability-exclusions` projection or add a filtered read model | Deferred | P2.7 teacher profile/committee-service screen; define exact past-date rule in the P2.7 spec |
 | Q-009 | Redo the committee fairness measure using completed service obligations and attendance | Future (Phase 4) | Fairness policy (D6/D12) | Phase 4 owner | Phase 4 planning | Keep the interim Phase 2 current-obligation measure until Phase 4; then rebuild the projection, switch to completed service obligations plus outstanding current obligations, report attendance separately, and bump the committee policy version | Deferred | <mark class="revision">[spec-003 §6.6](spec-003-committee-engine.md#66-future-rework) is the interim contract; Phase 4 planning/implementation owns the rework</mark> |
+| Q-010 | Add a cutoff date or cutoff state for filing committee issues | Future (after P2.5b) | Committee issue filing window (D8; P2.5a) | Project owner | After P2.5b close-out, before Phase 2 acceptance | Keep the current Phase 2 behavior: a teacher may file while the committee is `ACTIVE` and the appointment is provisional or confirmed; no date cutoff. If adopted, add a nullable cutoff timestamp or explicit state additively; existing issues remain valid and the gate applies only to new filings | Deferred | <mark class="revision">Evaluate after P2.5b; adoption is a plan amendment and an additive migration/API change, not a package-local default</mark> |
 
 ## 2. Routing rules
 
@@ -57,3 +59,4 @@
 | 2026-11-19 | P2.2 kickoff | Q-001 resolved by the frozen [CSV/task spec](spec-001-csv-exchange.md); no new cross-package items. |
 | 2026-11-19 | P2.4 kickoff | Q-004 resolved by [spec-003 §5–§6](spec-003-committee-engine.md#5-availability-exclusions); no new cross-package items. |
 | 2026-11-19 | Owner direction | P2.3 lacks enough service data for a final fairness measure. Q-009 defers the completed-service and attendance rework to Phase 4; spec-003 §6 remains the interim Phase 2 contract. |
+| 2026-11-19 | Owner direction | Q-010 records a possible committee-issue cutoff for review after P2.5b. Phase 2 keeps no date cutoff; any future gate is additive. |

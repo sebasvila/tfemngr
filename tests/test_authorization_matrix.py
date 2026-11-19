@@ -229,6 +229,16 @@ def test_phase_one_role_and_object_surface_authorization(
             Role.CLERK_ADMIN,
             Role.CLERK_PLAIN,
         },
+        "/api/v1/registrar/import-templates": {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        },
+        "/api/v1/registrar/imports": {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        },
         "/api/v1/admin/settings/topic-inactivity": {
             Role.SUPERUSER,
             Role.CLERK_ADMIN,

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 14 | 2026-11-19 | Closed P2.2 after slices 1–4: contract tests, authorization matrix, migrations, OpenAPI/client, and foundation E2E verified. | — |
 | 13 | 2026-11-19 | Implemented and verified P2.2 slice 3: student and teacher onboarding apply, account provisioning, task/item/event creation, and idempotent apply behavior. | — |
 | 12 | 2026-11-19 | Implemented and verified P2.2 slice 2: template registry, CSV parser/dry-run, batch/row persistence, checksum idempotency, error reports, and raw-file retention. | — |
 | 11 | 2026-11-19 | Implemented and verified P2.2 slice 1: generic task/item/event bus, permissions, migration, and task detail items. | — |
@@ -258,7 +259,7 @@ settled for Phase 2; changing one requires a plan amendment.
 |---|---|---|---|---|
 | P2.0 Policy record | Plan, package contracts, working agreement | — | — | Complete — 2026-11-18 |
 | P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Complete — approved 2026-11-19 |
-| P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | In progress — contract frozen 2026-11-19 |
+| P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | <mark class="revision">Complete — approved 2026-11-19</mark> |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Contract drafted |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
@@ -348,10 +349,12 @@ not here.
   (4) the eligibility and enrolment apply-handler boundary for P2.3 plus
   authorization, migration, OpenAPI, and end-to-end tests. UI for import
   results ships in P2.7.
-- **Status:** <mark class="revision">In progress — slices 1–3 implemented and
-  verified 2026-11-19; slice 4 pending.</mark> CSV template names, non-key
-  column sets, and row error codes are revisable package-local details under
-  §2.1; the package contract and transport invariants remain frozen.
+- **Close-out:** <mark class="revision">complete and approved 2026-11-19; all
+  four slices are implemented. Contract tests, authorization matrix, SQLite and
+  PostgreSQL migration checks, OpenAPI/client drift, `make check`, and the
+  foundation E2E smoke are green.</mark> CSV template names, non-key column
+  sets, and row error codes are revisable package-local details under §2.1;
+  the package contract and transport invariants remain frozen.
 
 ### P2.3 — Eligibility and enrolment
 

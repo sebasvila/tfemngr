@@ -566,6 +566,56 @@ def main() -> None:
     assert student_person["account"]["state"] == "FIRST_LOGIN_PENDING", student_person
     assert student_person["account"]["roles"] == ["STUDENT"], student_person
 
+    check(
+        clerk.get(f"{API}/api/v1/registrar/import-templates"),
+        200,
+        "list registrar import templates",
+    )
+    check(
+        plain.get(f"{API}/api/v1/registrar/import-templates"),
+        403,
+        "plain teacher denied import templates",
+    )
+    onboarding_csv = (
+        "template_version,external_reference,user_id,first_name,last_name,email,"
+        "id_card_number,registrar_user_id,degree_code,notes\n"
+        "student-onboarding-v1,e2e-onboarding-1,import.e2e,E2E,Imported,"
+        "import.e2e@example.com,,E2E-IMPORT-REG-1,E2E-MASTER,\n"
+    )
+    onboarding_upload = check(
+        clerk.post(
+            f"{API}/api/v1/registrar/imports",
+            headers=csrf(clerk),
+            files={"file": ("students.csv", onboarding_csv, "text/csv")},
+        ),
+        201,
+        "upload onboarding CSV",
+    ).json()
+    assert onboarding_upload["status"] == "VALIDATED", onboarding_upload
+    onboarding_apply = check(
+        clerk.post(
+            f"{API}/api/v1/registrar/imports/{onboarding_upload['id']}/apply",
+            headers=csrf(clerk),
+        ),
+        200,
+        "apply onboarding CSV",
+    ).json()
+    assert onboarding_apply["status"] == "APPLIED", onboarding_apply
+    assert onboarding_apply["applied_count"] == 1, onboarding_apply
+    imported_directory = check(
+        clerk.get(
+            f"{API}/api/v1/admin/people",
+            params={"search": "import.e2e"},
+        ),
+        200,
+        "read imported directory record",
+    ).json()
+    imported_person = next(
+        item for item in imported_directory["items"] if item["student"] is not None
+    )
+    assert imported_person["account"]["state"] == "FIRST_LOGIN_PENDING", imported_person
+    assert imported_person["account"]["roles"] == ["STUDENT"], imported_person
+
     external = check(
         clerk.post(
             f"{API}/api/v1/external-persons",

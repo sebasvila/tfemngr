@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 20 | 2026-11-19 | Kicked off P2.4, froze the committee and service contract in spec-003, and recorded the four package slices. | — |
 | 19 | 2026-11-19 | Closed P2.3 after slices 1–4: student term calendar, authorization matrix, migrations, OpenAPI/client, `make check`, and foundation E2E smoke verified. | — |
 | 18 | 2026-11-19 | Implemented and verified P2.3 slice 3: enrolment apply handler, attempt creation and cancellation, privileged re-enrolment, late ordinary, additional-call hand-off, eligibility reconciliation, and term outcome. | — |
 | 17 | 2026-11-19 | Implemented and verified P2.3 slice 2: candidate eligibility run, official eligibility apply handler, eligibility milestone/email, and correction/revocation. | — |
@@ -266,7 +267,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Complete — approved 2026-11-19 |
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Complete — approved 2026-11-19 |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
-| P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
+| P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | In progress — contract frozen 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Contract drafted |
@@ -418,7 +419,21 @@ not here.
 - **Out of scope:** replacement (P2.5); scheduling (P2.6).
 - **Detail budget:** exact tie-break weights, diagnostics text, and UI close in
   the package.
-- **Spec:** committee and service spec at P2.4 kickoff.
+- **Spec:** [spec-003-committee-engine.md](spec-003-committee-engine.md)
+  (committee rules, service measure, planner, run lifecycle, API, and
+  diagnostics).
+- **Contract tests:** [spec-003 §14](spec-003-committee-engine.md#14-contract-verification).
+- **Kickoff:** 2026-11-19; owner: Project owner; contract frozen. P2.3 is
+  complete; P2.4 consumes active attempts and thesis snapshots.
+- **Slices:** (1) committee run, committee, and member models, policy constant,
+  permissions, migration, service projection, and read surfaces; (2) candidate
+  generation, hard constraints, deterministic planner port, and single-attempt
+  planning; (3) call-scoped batch runs, fairness objective, rule traces,
+  diagnostics task, audit, and idempotent reruns; (4) additional-call reuse,
+  availability-adjusted snapshots, API/OpenAPI, authorization matrix, load and
+  E2E verification, and package close-out.
+- **Status:** <mark class="revision">In progress — contract frozen 2026-11-19;
+  slices 1–4 pending.</mark>
 
 ### P2.5a — Committee issues and pre-scheduling replacement
 
@@ -579,7 +594,7 @@ Focused specs are just-in-time:
 | Spec | Package | Kickoff | Stop condition |
 |---|---|---|---|
 | [CSV exchange contract](spec-001-csv-exchange.md) and [registrar import bus](spec-002-registrar-import-bus.md) | P2.2 | P2.2 start — done 2026-11-19 | CSV and import-bus contract tests pass |
-| Committee rules, rule trace, service projection, and fairness | P2.4 | P2.4 start | Committee acceptance tests pass |
+| [Committee engine and service contract](spec-003-committee-engine.md) | P2.4 | P2.4 start — done 2026-11-19 | Committee acceptance tests pass |
 | Scheduling model, slot patterns, rooms, and CP-SAT | P2.6 | P2.6 start | Scheduling acceptance tests pass |
 
 A local detail closes in the package spec or test. It enters the

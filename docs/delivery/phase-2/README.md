@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 36 | 2026-11-19 | Kicked off P2.4, froze the committee and service contract in spec-003, and recorded the four package slices. | — |
 | 35 | 2026-11-19 | Closed P2.3 after slices 1–4: student term calendar, authorization matrix, migrations, OpenAPI/client, `make check`, and foundation E2E smoke verified. | — |
 | 34 | 2026-11-19 | Implemented and verified P2.3 slice 3: enrolment apply handler, attempt creation and cancellation, privileged re-enrolment, late ordinary, additional-call hand-off, eligibility reconciliation, and term outcome. | — |
 | 33 | 2026-11-19 | Implemented and verified P2.3 slice 2: candidate eligibility run, official eligibility apply handler, eligibility milestone/email, and correction/revocation. | — |
@@ -44,7 +45,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.3 complete — approved 2026-11-19; next is P2.4.</mark><br />
+**Status:** <mark class="revision">P2.4 in progress — contract frozen 2026-11-19; slices 1–4 pending.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -79,6 +80,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
+| [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |
 
 All P2.1 delivery records are implemented and the package is approved.
 `bugs-004` remains superseded. P2.2 is complete under
@@ -86,7 +88,8 @@ All P2.1 delivery records are implemented and the package is approved.
 [spec-002](spec-002-registrar-import-bus.md); both specs remain active, and
 their template names, non-key columns, and row error codes are reversible
 package-local details. P2.3 is complete under the frozen CSV contract and the
-registrar import bus.
+registrar import bus. P2.4 is in progress under
+[spec-003](spec-003-committee-engine.md).
 
 ## 3. Phase contract
 
@@ -124,15 +127,15 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.3 is complete and approved. Start P2.4 (committee
-   engine) with the committee and service spec, then implement the package
-   slices.</mark>
+1. <mark class="revision">P2.4 kickoff is complete: spec-003 freezes the
+   committee and service contract. Implement slice 1 (models, policy constant,
+   permissions, migration, service projection, and read surfaces) next.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop
    rules fixed. Keep specs contract-only: package status, slices, acceptance,
-   and close-out stay in `plan.md`. Keep the remaining focused specs
-   just-in-time: the committee and service spec at P2.4 kickoff and the
-   scheduling and CP-SAT spec at P2.6 kickoff.
+   and close-out stay in `plan.md`. The committee and service spec is frozen;
+   keep the remaining focused spec just-in-time: the scheduling and CP-SAT spec
+   at P2.6 kickoff.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

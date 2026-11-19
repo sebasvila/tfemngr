@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 26 | 2026-11-19 | Kicked off P2.5a, froze the issue-filing and pre-scheduling replacement contract, and recorded the package slices. | — |
 | 25 | 2026-11-19 | Closed P2.4 after slice 4: final authorization and CSRF review, migration-chain verification, foundation E2E committee run, and package close-out. | — |
 | 24 | 2026-11-19 | Implemented and verified P2.4 slice 3: call-scoped and single-attempt runs, fairness orchestration, rule traces, diagnostics task, audit, idempotent reruns, additional-call reuse, availability snapshots, API/OpenAPI, the 224-attempt peak-call load benchmark with SQLite and PostgreSQL measurements, and the synchronous-execution decision with its measured rationale. | — |
 | 23 | 2026-11-19 | Implemented and verified P2.4 slice 2: candidate generation, hard constraints, deterministic planner port, and single-attempt planning. | — |
@@ -275,7 +276,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Complete — approved 2026-11-19 |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
-| P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
+| P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | In progress — contract frozen 2026-11-19 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Contract drafted |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
@@ -480,6 +481,29 @@ not here.
 - **Detail budget:** issue reasons, review UI, and replacement diagnostics close
   in the package.
 - **Spec:** none; package contract and tests.
+- **Kickoff:** 2026-11-19; owner: Project owner; contract frozen. P2.4 is
+  complete.
+- **Authorization and gates:** <mark class="revision">a `TEACHER` with
+  `COMMITTEE_ISSUE` files an issue; only an `ACTIVE` committee accepts one, and
+  `SUPERSEDED` or `CANCELLED` committees reject it. Phase 2 has no issue date
+  cutoff; a later cutoff is an additive plan amendment. A teacher cannot approve
+  a replacement. `COMMITTEE_REPLACE` covers the privileged review and approval
+  path, with the `VICEDEAN` as the Phase 2 reviewer and `SUPERUSER` as the
+  audited override.</mark>
+- **State and provenance:** <mark class="revision">P2.5a is pre-scheduling, so
+  no appointment exists. The old committee is preserved as history and marked
+  `SUPERSEDED`; the replacement committee becomes `ACTIVE` and the
+  `CommitteeReplacement` record carries the reason, approver, and revalidation
+  evidence. Replacement-run provenance closes in slice 1 without changing the
+  P2.4 committee read contract.</mark>
+- **Slices:** (1) `CommitteeIssue` and `CommitteeReplacement` models,
+  permissions, migration, and replacement read surface; (2) issue filing with
+  committee-state, object-level, reason, and audit checks; (3) pre-scheduling
+  replacement request and approval with full revalidation, committee
+  supersession, history, diagnostics, and audit; (4) API/OpenAPI, authorization
+  matrix, migration and E2E verification, and package close-out.
+- **Status:** <mark class="revision">In progress — contract frozen 2026-11-19;
+  slices 1–4 pending.</mark>
 
 ### P2.5b — Post-scheduling replacement
 

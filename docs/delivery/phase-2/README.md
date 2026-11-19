@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 42 | 2026-11-19 | Kicked off P2.5a, froze the issue-filing and pre-scheduling replacement contract, and recorded the package slices. | — |
 | 41 | 2026-11-19 | Closed P2.4 after slice 4: final authorization and CSRF review, migration-chain verification, foundation E2E committee run, and package close-out. | — |
 | 40 | 2026-11-19 | Implemented and verified P2.4 slice 3: call-scoped and single-attempt runs, fairness, rule traces, diagnostics, audit, idempotent reruns, additional-call reuse, availability snapshots, API/OpenAPI, and the 224-attempt peak-call load benchmark. | — |
 | 39 | 2026-11-19 | Implemented and verified P2.4 slice 2: candidate generation, hard constraints, deterministic planner port, and single-attempt planning. | — |
@@ -50,7 +51,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.4 complete — approved 2026-11-19; next is P2.5a. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.5a in progress — contract frozen 2026-11-19; slices 1–4 pending. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -95,7 +96,7 @@ their template names, non-key columns, and row error codes are reversible
 package-local details. P2.3 is complete under the frozen CSV contract and the
 registrar import bus. P2.4 is complete under
 [spec-003](spec-003-committee-engine.md); its fairness measure remains interim
-under Q-009.
+under Q-009. P2.5a is in progress with a package-local contract.
 
 ## 3. Phase contract
 
@@ -133,9 +134,9 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.4 is complete and approved. Start P2.5a
-   (committee issues and pre-scheduling replacement) from the package contract
-   in `plan.md`.</mark>
+1. <mark class="revision">P2.5a kickoff is complete: the issue-filing and
+   pre-scheduling replacement contract is frozen in `plan.md`. Implement slice 1
+   (models, permissions, migration, and replacement read surface) next.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

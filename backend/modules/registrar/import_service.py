@@ -44,7 +44,10 @@ from backend.platform.errors import ErrorCode, ProblemException
 from backend.platform.problems import conflict, forbidden, not_found, validation
 from backend.shared.time import utc_now
 
-ApplyHandler = Callable[[Session, Actor, CsvImportBatch, RequestContext], None]
+ApplyHandler = Callable[
+    [Session, Settings, Actor, CsvImportBatch, RequestContext],
+    None,
+]
 _APPLY_HANDLERS: dict[str, ApplyHandler] = {}
 
 
@@ -319,8 +322,13 @@ class RegistrarImportService:
                     code=ErrorCode.IMPORT_HANDLER_NOT_READY,
                     detail="The apply handler for this template is not registered yet.",
                 )
-            handler(session, actor, batch, context)
-            return self._detail(session, batch)
+            raw_path = batch.raw_file_path
+            handler(session, self.settings, actor, batch, context)
+            batch.raw_file_path = None
+            detail = self._detail(session, batch)
+        if raw_path:
+            Path(raw_path).unlink(missing_ok=True)
+        return detail
 
     def discard_batch(
         self,

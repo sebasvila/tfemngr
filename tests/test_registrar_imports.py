@@ -8,10 +8,19 @@ from datetime import timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from backend.modules.identity.models import User, UserStatus
 from backend.modules.identity.roles import Role
+from backend.modules.people.models import Person, Student, Teacher
 from backend.modules.registrar.import_service import prune_abandoned_import_files
-from backend.modules.registrar.models import CsvImportBatch
+from backend.modules.registrar.models import (
+    CsvImportBatch,
+    CsvImportRow,
+    RegistrarEvent,
+    RegistrarTask,
+    RegistrarTaskItem,
+)
 from backend.modules.registrar.templates import (
     ELIGIBILITY_TEMPLATE,
     STUDENT_ONBOARDING_TEMPLATE,
@@ -145,12 +154,68 @@ def test_templates_upload_dry_run_idempotency_and_discard(
     assert teacher.status_code == 201, teacher.text
     assert teacher.json()["valid_count"] == 1
 
-    apply = admin.post(
+    applied = admin.post(
         f"/api/v1/registrar/imports/{batch['id']}/apply",
         headers=headers,
     )
-    assert apply.status_code == 409, apply.text
-    assert apply.json()["code"] == "IMPORT_HANDLER_NOT_READY"
+    assert applied.status_code == 200, applied.text
+    applied_body = applied.json()
+    assert applied_body["status"] == "APPLIED"
+    assert applied_body["applied_count"] == 1
+    assert applied_body["rows"][0]["status"] == "APPLIED"
+    assert applied_body["rows"][0]["event_id"] is not None
+    assert not raw_path.exists()
+
+    with database.read_session() as session:
+        person = session.scalar(select(Person).where(Person.email == "import.student@example.com"))
+        assert person is not None
+        assert person.first_name == "Imported"
+        student = session.scalar(select(Student).where(Student.registrar_user_id == "REG-IMPORT-1"))
+        assert student is not None
+        assert student.person_id == person.id
+        user = session.scalar(select(User).where(User.login_id == "import.student"))
+        assert user is not None
+        assert user.status == UserStatus.PENDING_FIRST_LOGIN.value
+        task = session.scalar(
+            select(RegistrarTask).where(RegistrarTask.dedupe_key == f"csv-import:{batch['id']}")
+        )
+        assert task is not None
+        assert task.status == "COMPLETED"
+        item = session.scalar(select(RegistrarTaskItem).where(RegistrarTaskItem.task_id == task.id))
+        assert item is not None
+        assert item.status == "APPLIED"
+        assert item.event_id is not None
+        event = session.get(RegistrarEvent, item.event_id)
+        assert event is not None
+        assert event.event_type == "STUDENT_ONBOARDED"
+        assert event.status == "APPLIED"
+        assert event.student_id == student.id
+        assert event.person_id == person.id
+        import_row = session.scalar(
+            select(CsvImportRow).where(CsvImportRow.batch_id == batch["id"])
+        )
+        assert import_row is not None
+        assert import_row.status == "APPLIED"
+        assert import_row.event_id == event.id
+        batch_row = session.get(CsvImportBatch, batch["id"])
+        assert batch_row is not None
+        assert batch_row.raw_file_path is None
+
+    teacher_apply = admin.post(
+        f"/api/v1/registrar/imports/{teacher.json()['id']}/apply",
+        headers=headers,
+    )
+    assert teacher_apply.status_code == 200, teacher_apply.text
+    assert teacher_apply.json()["status"] == "APPLIED"
+    with database.read_session() as session:
+        teacher_row = session.scalar(select(Teacher).where(Teacher.employee_id == "EMP-IMPORT-1"))
+        assert teacher_row is not None
+        assert teacher_row.full_time is True
+        teacher_person = session.scalar(
+            select(Person).where(Person.email == "import.teacher@example.com")
+        )
+        assert teacher_person is not None
+        assert teacher_row.person_id == teacher_person.id
 
     errors = admin.get(f"/api/v1/registrar/imports/{batch['id']}/errors")
     assert errors.status_code == 200, errors.text
@@ -158,13 +223,108 @@ def test_templates_upload_dry_run_idempotency_and_discard(
         "row_number,external_reference,status,error_code,error_field,error_message"
     )
 
+    discard_row = _student_row(degree_code, external_reference="discard-row")
+    discard_row["user_id"] = "discard.student"
+    discard_row["email"] = "discard.student@example.com"
+    discard_row["registrar_user_id"] = "REG-DISCARD-1"
+    discard_csv = _csv(STUDENT_ONBOARDING_TEMPLATE.columns, [discard_row])
+    discard_upload = admin.post(
+        "/api/v1/registrar/imports",
+        headers=headers,
+        files={"file": ("discard.csv", discard_csv, "text/csv")},
+    )
+    assert discard_upload.status_code == 201, discard_upload.text
+    discard_id = discard_upload.json()["id"]
+    with database.read_session() as session:
+        discard_batch = session.get(CsvImportBatch, discard_id)
+        assert discard_batch is not None
+        discard_path = Path(discard_batch.raw_file_path or "")
+        assert discard_path.exists()
     discarded = admin.delete(
-        f"/api/v1/registrar/imports/{batch['id']}",
+        f"/api/v1/registrar/imports/{discard_id}",
         headers=headers,
     )
     assert discarded.status_code == 200, discarded.text
     assert discarded.json()["status"] == "DISCARDED"
-    assert not raw_path.exists()
+    assert not discard_path.exists()
+
+
+def test_onboarding_apply_is_idempotent_by_external_reference(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_code = _degree_code(admin, headers)
+
+    first = _csv(STUDENT_ONBOARDING_TEMPLATE.columns, [_student_row(degree_code)])
+    uploaded = admin.post(
+        "/api/v1/registrar/imports",
+        headers=headers,
+        files={"file": ("students-1.csv", first, "text/csv")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    first_batch = uploaded.json()
+    applied = admin.post(
+        f"/api/v1/registrar/imports/{first_batch['id']}/apply",
+        headers=headers,
+    )
+    assert applied.status_code == 200, applied.text
+
+    second_row = _student_row(degree_code, external_reference="student-row-2")
+    second_row["user_id"] = "import.student2"
+    second_row["email"] = "import.student2@example.com"
+    second_row["registrar_user_id"] = "REG-IMPORT-2"
+    second = _csv(
+        STUDENT_ONBOARDING_TEMPLATE.columns,
+        [_student_row(degree_code), second_row],
+    )
+    uploaded = admin.post(
+        "/api/v1/registrar/imports",
+        headers=headers,
+        files={"file": ("students-2.csv", second, "text/csv")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    second_batch = uploaded.json()
+    assert second_batch["rows"][0]["status"] == "NO_OP"
+    assert second_batch["rows"][0]["error_code"] == "ROW_ALREADY_APPLIED"
+    assert second_batch["rows"][1]["status"] == "VALID"
+
+    applied = admin.post(
+        f"/api/v1/registrar/imports/{second_batch['id']}/apply",
+        headers=headers,
+    )
+    assert applied.status_code == 200, applied.text
+    body = applied.json()
+    assert body["status"] == "APPLIED"
+    assert body["applied_count"] == 1
+    assert [row["status"] for row in body["rows"]] == ["NO_OP", "APPLIED"]
+
+    with database.read_session() as session:
+        task = session.scalar(
+            select(RegistrarTask).where(
+                RegistrarTask.dedupe_key == f"csv-import:{second_batch['id']}"
+            )
+        )
+        assert task is not None
+        items = list(
+            session.scalars(
+                select(RegistrarTaskItem)
+                .where(RegistrarTaskItem.task_id == task.id)
+                .order_by(RegistrarTaskItem.created_at)
+            ).all()
+        )
+        assert [item.status for item in items] == ["NO_OP", "APPLIED"]
+        events = list(
+            session.scalars(select(RegistrarEvent).where(RegistrarEvent.task_id == task.id)).all()
+        )
+        assert len(events) == 1
+        assert events[0].event_type == "STUDENT_ONBOARDED"
+
+    repeated = admin.post(
+        f"/api/v1/registrar/imports/{second_batch['id']}/apply",
+        headers=headers,
+    )
+    assert repeated.status_code == 409, repeated.text
 
 
 def test_import_row_and_file_errors(
@@ -249,6 +409,13 @@ def test_eligibility_and_enrolment_rows_are_validated_without_domain_apply(
     assert body["status"] == "VALIDATED"
     assert body["rows"][0]["error_code"] == "ROW_UNKNOWN_REFERENCE"
     assert body["rows"][0]["error_field"] == "academic_year_code"
+
+    not_ready = admin.post(
+        f"/api/v1/registrar/imports/{body['id']}/apply",
+        headers=headers,
+    )
+    assert not_ready.status_code == 409, not_ready.text
+    assert not_ready.json()["code"] == "IMPORT_HANDLER_NOT_READY"
 
 
 def test_import_permissions_require_a_clerk_import_role(

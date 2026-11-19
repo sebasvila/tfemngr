@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 13 | 2026-11-19 | Implemented and verified P2.2 slice 3: student and teacher onboarding apply, account provisioning, task/item/event creation, and idempotent apply behavior. | — |
 | 12 | 2026-11-19 | Implemented and verified P2.2 slice 2: template registry, CSV parser/dry-run, batch/row persistence, checksum idempotency, error reports, and raw-file retention. | — |
 | 11 | 2026-11-19 | Implemented and verified P2.2 slice 1: generic task/item/event bus, permissions, migration, and task detail items. | — |
 | 10 | 2026-11-19 | Split the P2.2 documentation into a public CSV contract and an internal import-bus contract; moved package slices, status, and contract-test links into the package blocks and aligned the P2.1/P2.2 record fields. | — |
@@ -347,8 +348,8 @@ not here.
   (4) the eligibility and enrolment apply-handler boundary for P2.3 plus
   authorization, migration, OpenAPI, and end-to-end tests. UI for import
   results ships in P2.7.
-- **Status:** <mark class="revision">In progress — slices 1–2 implemented and
-  verified 2026-11-19; slices 3–4 pending.</mark> CSV template names, non-key
+- **Status:** <mark class="revision">In progress — slices 1–3 implemented and
+  verified 2026-11-19; slice 4 pending.</mark> CSV template names, non-key
   column sets, and row error codes are revisable package-local details under
   §2.1; the package contract and transport invariants remain frozen.
 

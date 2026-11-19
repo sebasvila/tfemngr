@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 29 | 2026-11-19 | Implemented and verified P2.2 slice 3: student and teacher onboarding apply, account provisioning, task/item/event creation, and idempotent apply behavior. | — |
 | 28 | 2026-11-19 | Implemented and verified P2.2 slice 2: template registry, CSV parser/dry-run, batch/row persistence, checksum idempotency, error reports, and raw-file retention. | — |
 | 27 | 2026-11-19 | Implemented and verified P2.2 slice 1: generic task/item/event bus, permissions, migration, and task detail items. | — |
 | 26 | 2026-11-19 | Split the P2.2 documentation into a public CSV contract and an internal import-bus contract; moved package slices/status into the plan and recorded the documentation-placement rule. | — |
@@ -37,7 +38,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.2 in progress — slices 1–2 implemented; package contract frozen, CSV non-key columns revisable on clerk feedback.</mark><br />
+**Status:** <mark class="revision">P2.2 in progress — slices 1–3 implemented; package contract frozen, CSV non-key columns revisable on clerk feedback.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -115,9 +116,10 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.2 slice 2 is implemented. Continue with slice 3
-   (student and teacher onboarding apply, account provisioning, and idempotent
-   events) using [spec-001](spec-001-csv-exchange.md) and
+1. <mark class="revision">P2.2 slice 3 is implemented. Continue with slice 4
+   (P2.3 eligibility/enrolment handler hand-off, authorization matrix,
+   end-to-end verification, and package close-out) using
+   [spec-001](spec-001-csv-exchange.md) and
    [spec-002](spec-002-registrar-import-bus.md).</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,

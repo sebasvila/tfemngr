@@ -26,6 +26,7 @@ from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
 from backend.modules.registrar.import_service import RegistrarImportService
+from backend.modules.registrar.onboarding_apply import register_onboarding_handlers
 from backend.modules.registrar.service import RegistrarService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
@@ -38,6 +39,7 @@ from backend.platform.rate_limit import SlidingWindowRateLimiter
 from backend.platform.schema import require_current_schema
 
 logger = logging.getLogger(__name__)
+register_onboarding_handlers()
 
 
 def create_app(app_settings: Settings | None = None) -> FastAPI:

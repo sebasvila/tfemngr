@@ -665,6 +665,19 @@ def test_additional_call_reuse_rejection_creates_a_diagnostic(
         assert item.error_code == "COMMITTEE_REUSE_REJECTED"
 
 
+def test_committee_run_requires_csrf(
+    run_fixture: RunFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    client, _, _ = superuser_client
+    response = client.post(
+        f"/api/v1/defence-calls/{run_fixture.ordinary_call_id}/committee-runs",
+        json={"scope": "CALL", "trigger": "MAIN"},
+    )
+    assert response.status_code == 403, response.text
+    assert response.json()["code"] == "CSRF_INVALID"
+
+
 def test_committee_run_authorization_and_missing_call(
     database: Database,
     run_fixture: RunFixture,

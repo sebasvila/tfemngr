@@ -616,6 +616,9 @@ def test_committee_read_surfaces_and_object_access(
             coordinator.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code
             == 200
         )
+        assert (
+            coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}").status_code == 200
+        )
 
 
 def test_committee_service_projection_uses_interim_measure(

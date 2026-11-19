@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 25 | 2026-11-19 | Closed P2.4 after slice 4: final authorization and CSRF review, migration-chain verification, foundation E2E committee run, and package close-out. | — |
 | 24 | 2026-11-19 | Implemented and verified P2.4 slice 3: call-scoped and single-attempt runs, fairness orchestration, rule traces, diagnostics task, audit, idempotent reruns, additional-call reuse, availability snapshots, API/OpenAPI, the 224-attempt peak-call load benchmark with SQLite and PostgreSQL measurements, and the synchronous-execution decision with its measured rationale. | — |
 | 23 | 2026-11-19 | Implemented and verified P2.4 slice 2: candidate generation, hard constraints, deterministic planner port, and single-attempt planning. | — |
 | 22 | 2026-11-19 | Implemented and verified P2.4 slice 1: committee run, committee, and member models, policy constant, permissions, migration, service projection, and read APIs. | — |
@@ -273,7 +274,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Complete — approved 2026-11-19 |
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Complete — approved 2026-11-19 |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
-| P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | In progress — contract frozen 2026-11-19 |
+| P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Contract drafted |
@@ -450,11 +451,17 @@ not here.
   reruns, additional-call reuse, availability snapshots, API/OpenAPI, and the
   224-attempt peak-call load benchmark;</mark> (4) final authorization review,
   migration and E2E verification, and package close-out.
-- **Status:** <mark class="revision">In progress — slices 1–3 implemented and
-  verified 2026-11-19; slice 4 pending. The peak-call benchmark records 1.5 s
-  for the pure planner, 2.6 s end to end on SQLite, and 3.2 s on PostgreSQL,
-  with 159 MiB, 201 MiB, and 217 MiB peak RSS respectively. The Phase 2
-  fairness measure is interim; Q-009 owns the Phase 4 rework.</mark>
+- **Status:** <mark class="revision">Complete — approved 2026-11-19.</mark>
+- **Close-out:** complete and approved 2026-11-19; all four slices are
+  implemented. The package delivers call-scoped and single-attempt committee
+  runs, hard constraints, the interim fairness measure, deterministic planning,
+  rule traces, additional-call reuse, diagnostics, audit, synchronous API,
+  OpenAPI/client, and the peak-call benchmark. Authorization, CSRF,
+  object-level access, SQLite and PostgreSQL migration checks, `make check`,
+  load measurements, and the foundation E2E committee run are green. The
+  measured 224-attempt run supports synchronous execution for Phase 2. The
+  fairness measure remains interim under [Q-009](detail-register.md#1-open-items);
+  Phase 4 owns the completed-service and attendance rework.
 
 ### P2.5a — Committee issues and pre-scheduling replacement
 

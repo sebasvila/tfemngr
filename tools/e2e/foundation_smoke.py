@@ -219,6 +219,180 @@ def create_and_assign(
     return session
 
 
+def seed_committee_case() -> dict[str, str]:
+    """Seed one inscribed thesis and attempt for the committee run smoke."""
+
+    code = """
+import json
+from sqlalchemy import select
+
+from backend.config import settings
+from backend.modules.admin import models as admin_models  # noqa: F401
+from backend.modules.audit import models as audit_models  # noqa: F401
+from backend.modules.committees import models as committee_models  # noqa: F401
+from backend.modules.enrolment import models as enrolment_models  # noqa: F401
+from backend.modules.identity import models as identity_models  # noqa: F401
+from backend.modules.notifications import models as notification_models  # noqa: F401
+from backend.modules.people import models as people_models  # noqa: F401
+from backend.modules.reference import models as reference_models  # noqa: F401
+from backend.modules.registrar import models as registrar_models  # noqa: F401
+from backend.modules.theses import models as theses_models  # noqa: F401
+from backend.modules.topics import models as topics_models  # noqa: F401
+from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.people.models import Person, Student, Teacher, TeacherArea, TeacherDegree
+from backend.modules.reference.models import DefenceCall, Degree, KnowledgeArea, Term
+from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
+from backend.modules.theses.models import Thesis, ThesisDegree
+from backend.modules.topics.models import ThesisTopic
+from backend.platform.db import Database
+from backend.shared.domain import (
+    RecordStatus,
+    RegistrarEventStatus,
+    RegistrarEventType,
+    RegistrarTaskStatus,
+    RegistrarTaskType,
+    ThesisAttemptEnrolmentSource,
+    ThesisAttemptStatus,
+    ThesisDegreeKind,
+    ThesisStatus,
+    ThesisTopicStatus,
+)
+from backend.shared.time import utc_now
+
+database = Database(settings.database_url)
+with database.write_session() as session:
+    student = session.scalar(
+        select(Student)
+        .join(Person, Person.id == Student.person_id)
+        .where(Person.email == "student.e2e@example.com")
+    )
+    owner = session.scalar(
+        select(Teacher)
+        .join(Person, Person.id == Teacher.person_id)
+        .where(Person.email == "teacher.person.e2e@example.com")
+    )
+    degree = session.scalar(select(Degree).where(Degree.code == "E2E-MASTER"))
+    area = session.scalar(select(KnowledgeArea).where(KnowledgeArea.code == "E2E-AREA"))
+    term = session.scalar(select(Term).where(Term.code == "E2E-T1"))
+    call = session.scalar(select(DefenceCall).where(DefenceCall.code == "E2E-CALL"))
+    assert all((student, owner, degree, area, term, call))
+    for index in (1, 2):
+        email = f"committee.e2e.teacher{index}@example.com"
+        teacher = session.scalar(
+            select(Teacher)
+            .join(Person, Person.id == Teacher.person_id)
+            .where(Person.email == email)
+        )
+        if teacher is None:
+            person = Person(
+                first_name="Committee",
+                last_name=f"E2E {index}",
+                email=email,
+            )
+            session.add(person)
+            session.flush()
+            teacher = Teacher(
+                person_id=person.id,
+                full_time=True,
+                status=RecordStatus.ACTIVE.value,
+            )
+            session.add(teacher)
+            session.flush()
+            session.add(TeacherArea(teacher_id=teacher.id, area_id=area.id))
+            session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree.id))
+
+    topic = ThesisTopic(
+        owner_teacher_id=owner.id,
+        title="E2E committee thesis",
+        abstract="E2E committee thesis abstract.",
+        modality="A",
+        main_area_id=area.id,
+        status=ThesisTopicStatus.ASSIGNED.value,
+    )
+    session.add(topic)
+    session.flush()
+    thesis = Thesis(
+        student_id=student.id,
+        source_topic_id=topic.id,
+        degree_id=degree.id,
+        title=topic.title,
+        abstract=topic.abstract,
+        modality="A",
+        main_area_id=area.id,
+        credits=12,
+        registrar_reference="E2E-COMMITTEE-THESIS",
+        status=ThesisStatus.INSCRIBED.value,
+    )
+    session.add(thesis)
+    session.flush()
+    session.add(
+        ThesisDegree(
+            thesis_id=thesis.id,
+            degree_id=degree.id,
+            kind=ThesisDegreeKind.PRIMARY.value,
+            code=degree.code,
+            name=degree.name,
+            level=degree.level,
+            tfe_credits=12,
+        )
+    )
+    task = RegistrarTask(
+        task_type=RegistrarTaskType.THESIS_INSCRIPTION.value,
+        status=RegistrarTaskStatus.COMPLETED.value,
+        thesis_id=thesis.id,
+        student_name=student.person.display_name,
+        degree_codes=degree.code,
+        title=thesis.title,
+        modality=thesis.modality,
+        credits=thesis.credits,
+        approver_name=owner.person.display_name,
+        dedupe_key="e2e-committee-task",
+    )
+    session.add(task)
+    session.flush()
+    event = RegistrarEvent(
+        task_id=task.id,
+        thesis_id=thesis.id,
+        student_id=student.id,
+        event_type=RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED.value,
+        status=RegistrarEventStatus.APPLIED.value,
+        external_reference="E2E-COMMITTEE-INSC",
+        academic_year_id=term.academic_year_id,
+        dedupe_key="e2e-committee-event",
+        applied_at=utc_now(),
+    )
+    session.add(event)
+    session.flush()
+    attempt = ThesisAttempt(
+        thesis_id=thesis.id,
+        student_id=student.id,
+        term_id=term.id,
+        call_id=call.id,
+        status=ThesisAttemptStatus.ENROLLED.value,
+        enrolment_source=ThesisAttemptEnrolmentSource.ORDINARY.value,
+        enrolment_confirmed_at=utc_now(),
+        registrar_event_id=event.id,
+    )
+    session.add(attempt)
+    session.flush()
+    output = {"attempt_id": attempt.id, "call_id": call.id}
+print(json.dumps(output))
+database.dispose()
+"""
+    result = subprocess.run(
+        [*COMPOSE, "exec", "-T", "api", "python", "-"],
+        cwd=PROJECT_ROOT,
+        input=code,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(result.stdout)
+        print(result.stderr)
+        raise SystemExit("committee seed failed")
+    return json.loads(result.stdout)
+
+
 def audit_counts() -> dict[str, int]:
     code = """
 import json
@@ -566,6 +740,7 @@ def main() -> None:
     )
     assert student_person["account"]["state"] == "FIRST_LOGIN_PENDING", student_person
     assert student_person["account"]["roles"] == ["STUDENT"], student_person
+    committee_case = seed_committee_case()
     activation = check(
         admin.post(
             f"{API}/api/v1/admin/users/{student['user_id']}/activation-token",
@@ -616,6 +791,30 @@ def main() -> None:
         plain.get(f"{API}/api/v1/me/term-calendar"),
         403,
         "teacher denied student term calendar",
+    )
+
+    committee_run = check(
+        admin.post(
+            f"{API}/api/v1/defence-calls/{committee_case['call_id']}/committee-runs",
+            headers=csrf(admin),
+            json={"scope": "CALL", "trigger": "MAIN"},
+        ),
+        201,
+        "run committees",
+    ).json()
+    assert committee_run["status"] == "COMPLETED", committee_run
+    assert committee_run["assigned_count"] == 1, committee_run
+    committee = committee_run["committees"][0]
+    assert len(committee["members"]) == 3, committee
+    check(
+        student_session.get(f"{API}/api/v1/committees/{committee['id']}"),
+        200,
+        "read own committee",
+    )
+    check(
+        plain.get(f"{API}/api/v1/committees/{committee['id']}"),
+        403,
+        "teacher denied unrelated committee",
     )
 
     check(

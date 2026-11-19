@@ -118,3 +118,65 @@ class RegistrarTaskComplete(BaseModel):
         elif self.rejection_reason is not None:
             raise ValueError("rejection_reason is only valid when rejecting")
         return self
+
+
+class CsvTemplateRead(BaseModel):
+    id: str
+    filename: str
+    permission: str
+    columns: list[str]
+
+
+class CsvTemplateList(BaseModel):
+    items: list[CsvTemplateRead]
+
+
+class CsvImportRowRead(BaseModel):
+    id: str
+    batch_id: str
+    row_number: int
+    external_reference: str | None
+    status: str
+    error_code: str | None
+    error_field: str | None
+    error_message: str | None
+    thesis_id: str | None
+    student_id: str | None
+    teacher_id: str | None
+    person_id: str | None
+    term_id: str | None
+    call_id: str | None
+    event_id: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class CsvImportBatchRead(BaseModel):
+    id: str
+    template_id: str
+    status: str
+    file_name: str
+    checksum: str
+    file_size: int
+    row_count: int
+    valid_count: int
+    invalid_count: int
+    applied_count: int
+    uploaded_by_user_id: str | None
+    task_id: str | None
+    error_code: str | None
+    error_message: str | None
+    created_at: datetime
+    updated_at: datetime
+    applied_at: datetime | None
+
+
+class CsvImportBatchDetail(CsvImportBatchRead):
+    rows: list[CsvImportRowRead]
+
+
+class CsvImportBatchList(BaseModel):
+    items: list[CsvImportBatchRead]
+    total: int
+    limit: int
+    offset: int

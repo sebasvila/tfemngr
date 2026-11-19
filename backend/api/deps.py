@@ -17,6 +17,7 @@ from backend.modules.identity.user_admin import UserAdminService
 from backend.modules.notifications.service import OutboxService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
+from backend.modules.registrar.import_service import RegistrarImportService
 from backend.modules.registrar.service import RegistrarService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
@@ -81,6 +82,11 @@ def get_thesis_service(request: Request) -> ThesisService:
 
 def get_registrar_service(request: Request) -> RegistrarService:
     service: RegistrarService = request.app.state.registrar_service
+    return service
+
+
+def get_registrar_import_service(request: Request) -> RegistrarImportService:
+    service: RegistrarImportService = request.app.state.registrar_import_service
     return service
 
 

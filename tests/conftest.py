@@ -57,11 +57,12 @@ def database(migrated_database_url: str) -> Iterator[Database]:
 
 
 @pytest.fixture
-def app_settings(migrated_database_url: str) -> Settings:
+def app_settings(migrated_database_url: str, tmp_path: Path) -> Settings:
     return Settings(
         environment="test",
         log_level="WARNING",
         database_url=migrated_database_url,
+        runtime_dir=str(tmp_path / "runtime"),
         secret_key=SecretStr("test-only-secret"),
         web_origins="http://localhost:5173",
     )

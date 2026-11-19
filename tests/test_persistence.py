@@ -270,6 +270,8 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "thesis_agreement" in tables
         assert "registrar_task" in tables
         assert "registrar_task_item" in tables
+        assert "csv_import_batch" in tables
+        assert "csv_import_row" in tables
         assert "registrar_event" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables
@@ -320,6 +322,8 @@ def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
             assert "thesis_agreement" in tables
             assert "registrar_task" in tables
             assert "registrar_task_item" in tables
+            assert "csv_import_batch" in tables
+            assert "csv_import_row" in tables
             assert "registrar_event" in tables
             assert (
                 session.scalar(text("SELECT version_num FROM alembic_version")) == head_revision()

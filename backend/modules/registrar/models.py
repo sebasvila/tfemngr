@@ -39,6 +39,8 @@ _TASK_TYPE_VALUES = _values(RegistrarTaskType)
 _TASK_STATUS_VALUES = _values(RegistrarTaskStatus)
 _ITEM_TYPE_VALUES = _values(RegistrarTaskItemType)
 _ITEM_STATUS_VALUES = _values(RegistrarTaskItemStatus)
+_BATCH_STATUS_VALUES = "'VALIDATED', 'APPLIED', 'FAILED', 'DISCARDED', 'REJECTED'"
+_ROW_STATUS_VALUES = "'VALID', 'INVALID', 'APPLIED', 'NO_OP'"
 _EVENT_TYPE_VALUES = _values(RegistrarEventType)
 _EVENT_STATUS_VALUES = _values(RegistrarEventStatus)
 _REJECTION_REASON_VALUES = _values(RegistrarRejectionReason)
@@ -158,6 +160,7 @@ class RegistrarTaskItem(Base):
         Index("ix_registrar_task_item_person_id", "person_id"),
         Index("ix_registrar_task_item_term_id", "term_id"),
         Index("ix_registrar_task_item_call_id", "call_id"),
+        Index("ix_registrar_task_item_csv_row_id", "csv_row_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
@@ -173,7 +176,11 @@ class RegistrarTaskItem(Base):
         default=RegistrarTaskItemStatus.PENDING.value,
     )
     external_reference: Mapped[str] = mapped_column(String(80), nullable=False)
-    csv_row_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    csv_row_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("csv_import_row.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     event_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     thesis_id: Mapped[str | None] = mapped_column(
         String(36),
@@ -305,3 +312,147 @@ class RegistrarEvent(Base):
 
     def __repr__(self) -> str:
         return f"RegistrarEvent(event_type={self.event_type!r}, status={self.status!r})"
+
+
+class CsvImportBatch(Base):
+    """A validated or rejected registrar CSV upload."""
+
+    __tablename__ = "csv_import_batch"
+    __table_args__ = (
+        UniqueConstraint(
+            "template_id",
+            "checksum",
+            name="uq_csv_import_batch_template_checksum",
+        ),
+        CheckConstraint(
+            f"status IN ({_BATCH_STATUS_VALUES})",
+            name="ck_csv_import_batch_status",
+        ),
+        CheckConstraint("file_size >= 0", name="ck_csv_import_batch_file_size"),
+        CheckConstraint("version >= 1", name="ck_csv_import_batch_version"),
+        Index("ix_csv_import_batch_template_id", "template_id"),
+        Index("ix_csv_import_batch_status", "status"),
+        Index("ix_csv_import_batch_checksum", "checksum"),
+        Index("ix_csv_import_batch_created_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    template_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="VALIDATED")
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    valid_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    invalid_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    applied_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    uploaded_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    task_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("registrar_task.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    raw_file_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+    applied_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return (
+            f"CsvImportBatch(template_id={self.template_id!r}, "
+            f"status={self.status!r}, checksum={self.checksum!r})"
+        )
+
+
+class CsvImportRow(Base):
+    """One parsed row and its validation or apply outcome."""
+
+    __tablename__ = "csv_import_row"
+    __table_args__ = (
+        UniqueConstraint("batch_id", "row_number", name="uq_csv_import_row_number"),
+        CheckConstraint(
+            f"status IN ({_ROW_STATUS_VALUES})",
+            name="ck_csv_import_row_status",
+        ),
+        Index("ix_csv_import_row_batch_id", "batch_id"),
+        Index("ix_csv_import_row_status", "status"),
+        Index("ix_csv_import_row_external_reference", "external_reference"),
+        Index("ix_csv_import_row_thesis_id", "thesis_id"),
+        Index("ix_csv_import_row_student_id", "student_id"),
+        Index("ix_csv_import_row_teacher_id", "teacher_id"),
+        Index("ix_csv_import_row_person_id", "person_id"),
+        Index("ix_csv_import_row_term_id", "term_id"),
+        Index("ix_csv_import_row_call_id", "call_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    batch_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("csv_import_batch.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    row_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    external_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    payload_json: Mapped[str] = mapped_column(Text(), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="VALID")
+    error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    error_field: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    thesis_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("thesis.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    student_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("student.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    teacher_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("teacher.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    person_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    term_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("term.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    call_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("defence_call.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    event_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"CsvImportRow(batch_id={self.batch_id!r}, "
+            f"row_number={self.row_number!r}, status={self.status!r})"
+        )

@@ -7,7 +7,13 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.modules.committees.models import Committee, CommitteeMember, CommitteeRun
+from backend.modules.committees.models import (
+    Committee,
+    CommitteeIssue,
+    CommitteeMember,
+    CommitteeReplacement,
+    CommitteeRun,
+)
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import AcademicYear, DefenceCall, Term
@@ -228,3 +234,14 @@ def committee_member_for_teacher(
             CommitteeMember.teacher_id == teacher_id,
         )
     )
+
+
+def get_issue(session: Session, issue_id: str) -> CommitteeIssue | None:
+    return session.get(CommitteeIssue, issue_id)
+
+
+def get_replacement(
+    session: Session,
+    replacement_id: str,
+) -> CommitteeReplacement | None:
+    return session.get(CommitteeReplacement, replacement_id)

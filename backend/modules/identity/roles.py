@@ -96,6 +96,8 @@ class Permission(StrEnum):
     TERM_CALENDAR_READ = "TERM_CALENDAR_READ"
     COMMITTEE_READ = "COMMITTEE_READ"
     COMMITTEE_RUN = "COMMITTEE_RUN"
+    COMMITTEE_ISSUE = "COMMITTEE_ISSUE"
+    COMMITTEE_REPLACE = "COMMITTEE_REPLACE"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -188,6 +190,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_READ,
             Permission.ENROLMENT_READ,
             Permission.COMMITTEE_READ,
+            Permission.COMMITTEE_REPLACE,
         }
     ),
     Role.TEACHER: frozenset(
@@ -202,6 +205,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.CONFIDENTIALITY_REQUEST,
             Permission.ENROLMENT_READ,
             Permission.COMMITTEE_READ,
+            Permission.COMMITTEE_ISSUE,
         }
     ),
     Role.DEGREE_COORDINATOR: frozenset(

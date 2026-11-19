@@ -23,7 +23,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from backend.modules.committees.policy import COMMITTEE_POLICY_VERSION
 from backend.platform.db import Base
 from backend.shared.domain import (
+    CommitteeIssueStatus,
     CommitteeMemberRole,
+    CommitteeReplacementMode,
+    CommitteeReplacementStatus,
     CommitteeRunScope,
     CommitteeRunStatus,
     CommitteeRunTrigger,
@@ -42,6 +45,9 @@ _TRIGGER_VALUES = _values(CommitteeRunTrigger)
 _RUN_STATUS_VALUES = _values(CommitteeRunStatus)
 _COMMITTEE_STATUS_VALUES = _values(CommitteeStatus)
 _ROLE_VALUES = _values(CommitteeMemberRole)
+_ISSUE_STATUS_VALUES = _values(CommitteeIssueStatus)
+_REPLACEMENT_STATUS_VALUES = _values(CommitteeReplacementStatus)
+_REPLACEMENT_MODE_VALUES = _values(CommitteeReplacementMode)
 _ACTIVE_COMMITTEE = f"status = '{CommitteeStatus.ACTIVE.value}'"
 
 
@@ -245,3 +251,147 @@ class CommitteeMember(Base):
 
     def __repr__(self) -> str:
         return f"CommitteeMember(committee_id={self.committee_id!r}, role={self.role!r})"
+
+
+class CommitteeIssue(Base):
+    """One teacher-reported incompatibility with a committee or member."""
+
+    __tablename__ = "committee_issue"
+    __table_args__ = (
+        CheckConstraint(
+            f"status IN ({_ISSUE_STATUS_VALUES})",
+            name="ck_committee_issue_status",
+        ),
+        CheckConstraint("version >= 1", name="ck_committee_issue_version"),
+        Index("ix_committee_issue_committee_id", "committee_id"),
+        Index("ix_committee_issue_committee_member_id", "committee_member_id"),
+        Index("ix_committee_issue_teacher_id", "teacher_id"),
+        Index("ix_committee_issue_status", "status"),
+        Index("ix_committee_issue_created_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    committee_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("committee.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    committee_member_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("committee_member.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    teacher_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("teacher.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    created_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    reason: Mapped[str] = mapped_column(Text(), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=CommitteeIssueStatus.OPEN.value,
+    )
+    version: Mapped[int] = mapped_column(Integer(), nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return f"CommitteeIssue(committee_id={self.committee_id!r}, status={self.status!r})"
+
+
+class CommitteeReplacement(Base):
+    """One pre- or post-scheduling committee replacement request."""
+
+    __tablename__ = "committee_replacement"
+    __table_args__ = (
+        CheckConstraint(
+            f"mode IN ({_REPLACEMENT_MODE_VALUES})",
+            name="ck_committee_replacement_mode",
+        ),
+        CheckConstraint(
+            f"status IN ({_REPLACEMENT_STATUS_VALUES})",
+            name="ck_committee_replacement_status",
+        ),
+        CheckConstraint("version >= 1", name="ck_committee_replacement_version"),
+        Index("ix_committee_replacement_issue_id", "issue_id"),
+        Index("ix_committee_replacement_old_committee_id", "old_committee_id"),
+        Index("ix_committee_replacement_new_committee_id", "new_committee_id"),
+        Index("ix_committee_replacement_run_id", "run_id"),
+        Index("ix_committee_replacement_status", "status"),
+        Index("ix_committee_replacement_created_at", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    issue_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("committee_issue.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    old_committee_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("committee.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    new_committee_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("committee.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    run_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("committee_run.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    mode: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=CommitteeReplacementMode.PRE_SCHEDULING.value,
+    )
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=CommitteeReplacementStatus.PENDING.value,
+    )
+    reason: Mapped[str] = mapped_column(Text(), nullable=False)
+    requested_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    approved_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    revalidation_json: Mapped[str] = mapped_column(Text(), nullable=False, default="{}")
+    diagnostics_json: Mapped[str] = mapped_column(Text(), nullable=False, default="[]")
+    version: Mapped[int] = mapped_column(Integer(), nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return (
+            "CommitteeReplacement("
+            f"old_committee_id={self.old_committee_id!r}, status={self.status!r})"
+        )

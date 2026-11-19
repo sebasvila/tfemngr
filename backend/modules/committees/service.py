@@ -13,7 +13,13 @@ from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
 from backend.modules.committees import repository
-from backend.modules.committees.models import Committee, CommitteeMember, CommitteeRun
+from backend.modules.committees.models import (
+    Committee,
+    CommitteeIssue,
+    CommitteeMember,
+    CommitteeReplacement,
+    CommitteeRun,
+)
 from backend.modules.committees.planner import (
     CommitteePlanDiagnostic,
     CommitteePlanner,
@@ -33,8 +39,10 @@ from backend.modules.committees.policy import (
 )
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
+    CommitteeIssueRead,
     CommitteeMemberRead,
     CommitteeRead,
+    CommitteeReplacementRead,
     CommitteeRunCreate,
     CommitteeRunRead,
 )
@@ -54,7 +62,10 @@ from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
 from backend.platform.problems import problem as _problem
 from backend.shared.domain import (
+    CommitteeIssueStatus,
     CommitteeMemberRole,
+    CommitteeReplacementMode,
+    CommitteeReplacementStatus,
     CommitteeRunScope,
     CommitteeRunStatus,
     CommitteeRunTrigger,
@@ -104,6 +115,21 @@ def _json_list(value: str) -> list[str]:
 def _json_dict(value: str) -> dict[str, Any]:
     parsed = json.loads(value)
     return parsed if isinstance(parsed, dict) else {}
+
+
+def _issue_read(value: CommitteeIssue) -> CommitteeIssueRead:
+    return CommitteeIssueRead(
+        id=value.id,
+        committee_id=value.committee_id,
+        committee_member_id=value.committee_member_id,
+        teacher_id=value.teacher_id,
+        created_by_user_id=value.created_by_user_id,
+        reason=value.reason,
+        status=CommitteeIssueStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
 
 
 def _member_read(value: CommitteeMember) -> CommitteeMemberRead:
@@ -263,6 +289,103 @@ class CommitteeService:
             if not self._can_read_committee(actor, session, committee, attempt, thesis):
                 raise _forbidden("You cannot read this committee.")
             return self._committee_read(session, committee)
+
+    def _replacement_read(
+        self,
+        session: Session,
+        replacement: CommitteeReplacement,
+    ) -> CommitteeReplacementRead:
+        old_committee = (
+            repository.get_committee(session, replacement.old_committee_id)
+            if replacement.old_committee_id
+            else None
+        )
+        new_committee = (
+            repository.get_committee(session, replacement.new_committee_id)
+            if replacement.new_committee_id
+            else None
+        )
+        issue = (
+            repository.get_issue(session, replacement.issue_id) if replacement.issue_id else None
+        )
+        return CommitteeReplacementRead(
+            id=replacement.id,
+            issue_id=replacement.issue_id,
+            issue=_issue_read(issue) if issue is not None else None,
+            old_committee_id=replacement.old_committee_id,
+            new_committee_id=replacement.new_committee_id,
+            run_id=replacement.run_id,
+            mode=CommitteeReplacementMode(replacement.mode),
+            status=CommitteeReplacementStatus(replacement.status),
+            reason=replacement.reason,
+            requested_by_user_id=replacement.requested_by_user_id,
+            approved_by_user_id=replacement.approved_by_user_id,
+            approved_at=replacement.approved_at,
+            revalidation=_json_dict(replacement.revalidation_json),
+            diagnostics=[
+                CommitteeDiagnosticRead.model_validate(item)
+                for item in json.loads(replacement.diagnostics_json)
+            ],
+            old_committee=(
+                self._committee_read(session, old_committee) if old_committee is not None else None
+            ),
+            new_committee=(
+                self._committee_read(session, new_committee) if new_committee is not None else None
+            ),
+            version=replacement.version,
+            created_at=replacement.created_at,
+            updated_at=replacement.updated_at,
+        )
+
+    def get_replacement(
+        self,
+        actor: Actor,
+        replacement_id: str,
+    ) -> CommitteeReplacementRead:
+        self._require(actor, Permission.COMMITTEE_READ)
+        with self.database.read_session() as session:
+            replacement = repository.get_replacement(session, replacement_id)
+            if replacement is None:
+                raise _not_found("The committee replacement does not exist.")
+            old_committee = repository.get_committee(
+                session,
+                replacement.old_committee_id,
+            )
+            if old_committee is None:
+                raise _not_found("The replaced committee does not exist.")
+            attempt = repository.get_attempt(session, old_committee.attempt_id)
+            if attempt is None:
+                raise _not_found("The enrolment attempt does not exist.")
+            thesis = self._thesis_for_attempt(session, attempt)
+            allowed = self._can_read_committee(
+                actor,
+                session,
+                old_committee,
+                attempt,
+                thesis,
+            )
+            if not allowed and replacement.new_committee_id is not None:
+                new_committee = repository.get_committee(
+                    session,
+                    replacement.new_committee_id,
+                )
+                if new_committee is not None:
+                    new_attempt = repository.get_attempt(
+                        session,
+                        new_committee.attempt_id,
+                    )
+                    if new_attempt is not None:
+                        new_thesis = self._thesis_for_attempt(session, new_attempt)
+                        allowed = self._can_read_committee(
+                            actor,
+                            session,
+                            new_committee,
+                            new_attempt,
+                            new_thesis,
+                        )
+            if not allowed:
+                raise _forbidden("You cannot read this committee replacement.")
+            return self._replacement_read(session, replacement)
 
     def get_service_projection(self, term_id: str) -> list[TeacherServiceSnapshot]:
         """Return the interim measure for every active teacher in the window."""

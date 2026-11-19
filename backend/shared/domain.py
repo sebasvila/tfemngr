@@ -250,6 +250,7 @@ class CommitteeRunTrigger(StrEnum):
     MAIN = "MAIN"
     LATE_ENROLMENT = "LATE_ENROLMENT"
     ADDITIONAL_CALL = "ADDITIONAL_CALL"
+    REPLACEMENT = "REPLACEMENT"
 
 
 class CommitteeRunStatus(StrEnum):
@@ -276,6 +277,31 @@ class CommitteeMemberRole(StrEnum):
     PRESIDENT = "PRESIDENT"
     FIRST_VOCAL = "FIRST_VOCAL"
     SECOND_VOCAL = "SECOND_VOCAL"
+
+
+class CommitteeIssueStatus(StrEnum):
+    """Lifecycle of a teacher-reported committee issue."""
+
+    OPEN = "OPEN"
+    RESOLVED = "RESOLVED"
+    DISMISSED = "DISMISSED"
+    WITHDRAWN = "WITHDRAWN"
+
+
+class CommitteeReplacementStatus(StrEnum):
+    """Lifecycle of a committee replacement request."""
+
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class CommitteeReplacementMode(StrEnum):
+    """Replacement timing relative to a firm appointment."""
+
+    PRE_SCHEDULING = "PRE_SCHEDULING"
+    POST_SCHEDULING_FIXED = "POST_SCHEDULING_FIXED"
+    POST_SCHEDULING_MOVABLE = "POST_SCHEDULING_MOVABLE"
 
 
 class StudentAcademicStatus(StrEnum):

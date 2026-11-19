@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-11-19 | Added the internal `REPLACEMENT` run trigger used by P2.5a replacement provenance; it is not accepted by the public run request. | — |
 | 4 | 2026-11-19 | Recorded the synchronous committee-run execution decision and its measured rationale; no contract change. | — |
 | 3 | 2026-11-19 | Clarified that P2.1 rejects overlapping active exclusions for the same teacher and term; the minimum-factor rule is defensive. Tightened the capacity formula to require the exclusion term to match the call term. | — |
 | 2 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its rework to Phase 4 as detail-register Q-009. | — |
@@ -263,10 +264,14 @@ amendment; it is not a Phase 2 default.
 | `CALL` | `MAIN` | All active attempts in the call without an active committee. |
 | `SINGLE_ATTEMPT` | `LATE_ENROLMENT` | One late ordinary attempt after the main run. |
 | `SINGLE_ATTEMPT` | `ADDITIONAL_CALL` | One additional-call attempt. |
+| `SINGLE_ATTEMPT` | `REPLACEMENT` | Internal provenance for a P2.5a replacement; not accepted by the public run request. |
 
 `ADDITIONAL_CALL` is the incremental trigger for additional-call continuity. It
 does not change the rule that `LATE_ENROLMENT` is reserved for late ordinary
 enrolment; it is a committee-run trigger, not a registrar task-item type.
+`REPLACEMENT` is an internal trigger written by the P2.5a replacement flow; a
+client submitting it to the public run endpoint is rejected as
+`COMMITTEE_TRIGGER_INVALID`.
 
 A `SINGLE_ATTEMPT` request carries `attempt_id`. The attempt must belong to the
 call and match the trigger: `LATE_ENROLMENT` requires an ordinary-call attempt
@@ -338,7 +343,7 @@ One row per run.
 | `id` | UUIDv7. |
 | `call_id`, `term_id` | Call scope and derived grouping term. |
 | `scope` | `CALL` or `SINGLE_ATTEMPT`. |
-| `trigger` | `MAIN`, `LATE_ENROLMENT`, or `ADDITIONAL_CALL`. |
+| `trigger` | `MAIN`, `LATE_ENROLMENT`, `ADDITIONAL_CALL`, or the internal `REPLACEMENT`. |
 | `status` | §8.2. |
 | `policy_version` | `committee-policy-v1` at run time. |
 | `parameters_json` | Fairness window, role set, objective order, and evaluated constants. |

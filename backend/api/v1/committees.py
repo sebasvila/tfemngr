@@ -15,6 +15,7 @@ from backend.api.deps import (
 )
 from backend.modules.committees.schemas import (
     CommitteeRead,
+    CommitteeReplacementRead,
     CommitteeRunCreate,
     CommitteeRunRead,
 )
@@ -74,3 +75,19 @@ def get_committee(
     service: Annotated[CommitteeService, Depends(get_committee_service)],
 ) -> CommitteeRead:
     return service.get_committee(actor, committee_id)
+
+
+@router.get(
+    "/committee-replacements/{replacement_id}",
+    response_model=CommitteeReplacementRead,
+    summary="Read a committee replacement request",
+)
+def get_committee_replacement(
+    replacement_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_READ)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+) -> CommitteeReplacementRead:
+    return service.get_replacement(actor, replacement_id)

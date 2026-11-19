@@ -15,7 +15,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from backend.modules.committees.models import Committee, CommitteeMember, CommitteeRun
+from backend.modules.committees.models import (
+    Committee,
+    CommitteeIssue,
+    CommitteeMember,
+    CommitteeReplacement,
+    CommitteeRun,
+)
 from backend.modules.committees.policy import COMMITTEE_POLICY_VERSION
 from backend.modules.committees.service import CommitteeService
 from backend.modules.enrolment.models import ThesisAttempt
@@ -41,7 +47,10 @@ from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.shared.domain import (
+    CommitteeIssueStatus,
     CommitteeMemberRole,
+    CommitteeReplacementMode,
+    CommitteeReplacementStatus,
     CommitteeRunScope,
     CommitteeRunStatus,
     CommitteeRunTrigger,
@@ -663,6 +672,75 @@ def test_single_attempt_planning_uses_the_pure_planner(
         CommitteeMemberRole.SECOND_VOCAL,
     }
     assert result.diagnostics == ()
+
+
+def test_replacement_read_surface_and_object_access(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    with database.write_session() as session:
+        admin_user = session.scalar(select(User).where(User.login_id == "admin"))
+        assert admin_user is not None
+        run = CommitteeRun(
+            call_id=committee_fixture.current_call_id,
+            term_id=committee_fixture.current_term_id,
+            scope=CommitteeRunScope.SINGLE_ATTEMPT.value,
+            trigger=CommitteeRunTrigger.REPLACEMENT.value,
+            status=CommitteeRunStatus.COMPLETED.value,
+            policy_version=COMMITTEE_POLICY_VERSION,
+            parameters_json="{}",
+            service_snapshot_json="[]",
+            availability_snapshot_json="[]",
+            diagnostics_json="[]",
+            requested_by_user_id=admin_user.id,
+            started_at=utc_now(),
+            completed_at=utc_now(),
+        )
+        session.add(run)
+        session.flush()
+        issue = CommitteeIssue(
+            committee_id=committee_fixture.committee_id,
+            teacher_id=committee_fixture.member_teacher_id,
+            created_by_user_id=admin_user.id,
+            reason="Member cannot continue.",
+            status=CommitteeIssueStatus.OPEN.value,
+        )
+        session.add(issue)
+        session.flush()
+        replacement = CommitteeReplacement(
+            issue_id=issue.id,
+            old_committee_id=committee_fixture.committee_id,
+            run_id=run.id,
+            mode=CommitteeReplacementMode.PRE_SCHEDULING.value,
+            status=CommitteeReplacementStatus.PENDING.value,
+            reason="Member cannot continue.",
+            requested_by_user_id=admin_user.id,
+            revalidation_json=json.dumps({"rules": ["FULL_TIME", "AREA"]}),
+            diagnostics_json="[]",
+        )
+        session.add(replacement)
+        session.flush()
+        replacement_id = replacement.id
+
+    response = admin.get(f"/api/v1/committee-replacements/{replacement_id}")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "PENDING"
+    assert body["mode"] == "PRE_SCHEDULING"
+    assert body["run_id"] is not None
+    assert body["issue"]["status"] == "OPEN"
+    assert body["old_committee"]["id"] == committee_fixture.committee_id
+    assert body["new_committee"] is None
+    assert body["revalidation"] == {"rules": ["FULL_TIME", "AREA"]}
+
+    with _client(app, STUDENT_EMAIL) as student:
+        assert student.get(f"/api/v1/committee-replacements/{replacement_id}").status_code == 200
+
+    with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
+        assert unrelated.get(f"/api/v1/committee-replacements/{replacement_id}").status_code == 403
 
 
 def test_committee_member_roles_and_active_committee_are_unique(

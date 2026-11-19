@@ -9,7 +9,10 @@ from typing import Any
 from pydantic import BaseModel
 
 from backend.shared.domain import (
+    CommitteeIssueStatus,
     CommitteeMemberRole,
+    CommitteeReplacementMode,
+    CommitteeReplacementStatus,
     CommitteeRunScope,
     CommitteeRunStatus,
     CommitteeRunTrigger,
@@ -85,3 +88,38 @@ class CommitteeRunCreate(BaseModel):
     scope: CommitteeRunScope
     trigger: CommitteeRunTrigger
     attempt_id: str | None = None
+
+
+class CommitteeIssueRead(BaseModel):
+    id: str
+    committee_id: str
+    committee_member_id: str | None
+    teacher_id: str
+    created_by_user_id: str | None
+    reason: str
+    status: CommitteeIssueStatus
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class CommitteeReplacementRead(BaseModel):
+    id: str
+    issue_id: str | None
+    issue: CommitteeIssueRead | None
+    old_committee_id: str
+    new_committee_id: str | None
+    run_id: str | None
+    mode: CommitteeReplacementMode
+    status: CommitteeReplacementStatus
+    reason: str
+    requested_by_user_id: str | None
+    approved_by_user_id: str | None
+    approved_at: datetime | None
+    revalidation: dict[str, Any]
+    diagnostics: list[CommitteeDiagnosticRead]
+    old_committee: CommitteeRead | None
+    new_committee: CommitteeRead | None
+    version: int
+    created_at: datetime
+    updated_at: datetime

@@ -305,6 +305,7 @@ def test_phase_one_role_and_object_surface_authorization(
         for endpoint in (
             "/api/v1/committee-runs/00000000-0000-0000-0000-000000000000",
             "/api/v1/committees/00000000-0000-0000-0000-000000000000",
+            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000",
         ):
             response = client.get(endpoint)
             assert response.status_code == 404, (role, endpoint, response.text)

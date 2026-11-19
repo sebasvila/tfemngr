@@ -244,6 +244,13 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             member_columns = {
                 column["name"] for column in inspect(connection).get_columns("committee_member")
             }
+            issue_columns = {
+                column["name"] for column in inspect(connection).get_columns("committee_issue")
+            }
+            replacement_columns = {
+                column["name"]
+                for column in inspect(connection).get_columns("committee_replacement")
+            }
         assert status.is_current
         assert status.current_revision == head_revision()
         assert "closed_reason" in request_columns
@@ -295,6 +302,28 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             "rule_trace_json",
         } <= member_columns
         assert {
+            "committee_id",
+            "committee_member_id",
+            "teacher_id",
+            "created_by_user_id",
+            "reason",
+            "status",
+        } <= issue_columns
+        assert {
+            "issue_id",
+            "old_committee_id",
+            "new_committee_id",
+            "run_id",
+            "mode",
+            "status",
+            "reason",
+            "requested_by_user_id",
+            "approved_by_user_id",
+            "approved_at",
+            "revalidation_json",
+            "diagnostics_json",
+        } <= replacement_columns
+        assert {
             "task_id",
             "item_type",
             "status",
@@ -334,6 +363,8 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "committee_run" in tables
         assert "committee" in tables
         assert "committee_member" in tables
+        assert "committee_issue" in tables
+        assert "committee_replacement" in tables
         assert "registrar_event" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables
@@ -392,6 +423,8 @@ def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
             assert "committee_run" in tables
             assert "committee" in tables
             assert "committee_member" in tables
+            assert "committee_issue" in tables
+            assert "committee_replacement" in tables
             assert "registrar_event" in tables
             assert (
                 session.scalar(text("SELECT version_num FROM alembic_version")) == head_revision()

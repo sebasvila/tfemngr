@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 28 | 2026-11-19 | Implemented and verified P2.5a slice 1: issue and replacement models, permissions, migration, the internal replacement run trigger, and the replacement read surface. | — |
 | 27 | 2026-11-19 | Recorded Q-010 for a possible committee-issue cutoff date after P2.5b; Phase 2 keeps no date cutoff. | — |
 | 26 | 2026-11-19 | Kicked off P2.5a, froze the issue-filing and pre-scheduling replacement contract, and recorded the package slices. | `562b599` |
 | 25 | 2026-11-19 | Closed P2.4 after slice 4: final authorization and CSRF review, migration-chain verification, foundation E2E committee run, and package close-out. | — |
@@ -496,16 +497,17 @@ not here.
   no appointment exists. The old committee is preserved as history and marked
   `SUPERSEDED`; the replacement committee becomes `ACTIVE` and the
   `CommitteeReplacement` record carries the reason, approver, and revalidation
-  evidence. Replacement-run provenance closes in slice 1 without changing the
-  P2.4 committee read contract.</mark>
+  evidence. A replacement-scoped `CommitteeRun` with
+  `scope=SINGLE_ATTEMPT, trigger=REPLACEMENT` provides internal provenance; the
+  public run endpoint rejects that trigger.</mark>
 - **Slices:** (1) `CommitteeIssue` and `CommitteeReplacement` models,
   permissions, migration, and replacement read surface; (2) issue filing with
   committee-state, object-level, reason, and audit checks; (3) pre-scheduling
   replacement request and approval with full revalidation, committee
   supersession, history, diagnostics, and audit; (4) API/OpenAPI, authorization
   matrix, migration and E2E verification, and package close-out.
-- **Status:** <mark class="revision">In progress — contract frozen 2026-11-19;
-  slices 1–4 pending.</mark>
+- **Status:** <mark class="revision">In progress — slice 1 implemented and
+  verified 2026-11-19; slices 2–4 pending.</mark>
 
 ### P2.5b — Post-scheduling replacement
 

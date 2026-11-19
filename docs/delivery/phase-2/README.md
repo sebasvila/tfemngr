@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 37 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its completed-service and attendance rework to Phase 4 as Q-009. | — |
 | 36 | 2026-11-19 | Kicked off P2.4, froze the committee and service contract in spec-003, and recorded the four package slices. | `73a68c4` |
 | 35 | 2026-11-19 | Closed P2.3 after slices 1–4: student term calendar, authorization matrix, migrations, OpenAPI/client, `make check`, and foundation E2E smoke verified. | — |
 | 34 | 2026-11-19 | Implemented and verified P2.3 slice 3: enrolment apply handler, attempt creation and cancellation, privileged re-enrolment, late ordinary, additional-call hand-off, eligibility reconciliation, and term outcome. | — |
@@ -45,7 +46,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.4 in progress — contract frozen 2026-11-19; slices 1–4 pending.</mark><br />
+**Status:** <mark class="revision">P2.4 in progress — contract frozen 2026-11-19; slices 1–4 pending. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1

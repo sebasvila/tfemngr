@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its rework to Phase 4 as detail-register Q-009. | — |
 | 1 | 2026-11-19 | New document. P2.4 kickoff: freezes the committee policy, hard constraints, availability-adjusted fairness measure, service projection, planner port, run lifecycle, snapshots, diagnostics, API, and authorization. | `73a68c4` |
 
 # Spec 003 — Committee engine and service contract
@@ -16,7 +17,7 @@
 - **Opened:** 2026-11-19
 - **Package:** [P2.4 Committee engine](plan.md#p24--committee-engine)
 - **Owner:** Project owner
-- **Related:** [Plan §2.2 committee rules and fairness](plan.md#22-committee-rules-and-fairness-d6), [plan §2.6 availability capacity](plan.md#26-availability-capacity-d16), [plan §2.7 late and incremental runs](plan.md#27-late-and-incremental-runs-d17), [architecture §9](../../architecture.md#9-committee-appointment-engine), [detail register Q-004](detail-register.md#1-open-items)
+- **Related:** [Plan §2.2 committee rules and fairness](plan.md#22-committee-rules-and-fairness-d6), [plan §2.6 availability capacity](plan.md#26-availability-capacity-d16), [plan §2.7 late and incremental runs](plan.md#27-late-and-incremental-runs-d17), [architecture §9](../../architecture.md#9-committee-appointment-engine), [detail register Q-004](detail-register.md#1-open-items), [detail register Q-009](detail-register.md#1-open-items)
 
 ## 1. Scope and audience
 
@@ -24,7 +25,7 @@ This spec defines the committee-engine contract:
 
 - the code-defined committee policy and its version;
 - candidate generation and hard constraints;
-- the availability-adjusted fairness measure and the service projection;
+- the interim availability-adjusted fairness measure and the service projection;
 - the deterministic planner port and planning objective;
 - call-scoped and single-attempt run lifecycles;
 - committee, member, run, and rule-trace snapshots;
@@ -135,8 +136,15 @@ decision.
 
 ## 6. Service measure and capacity
 
-Phase 2 has no defence acts or attendance. Fairness uses **current effective
-committee obligations**.
+> **Interim measure.** This section freezes the Phase 2 measure only. P2.3
+> supplies attempts and enrolment but no defence-act, attendance, or completed
+> service data, so this measure cannot be treated as the final fairness model.
+> [Detail-register Q-009](detail-register.md#1-open-items) routes the rework to
+> Phase 4 planning, where completed service obligations and attendance are
+> available and the committee policy version is bumped.
+
+Phase 2 has no defence acts or attendance. The interim fairness measure uses
+**current effective committee obligations**.
 
 ### 6.1 Raw service count
 
@@ -193,6 +201,15 @@ The service measure is a rebuildable query over committees, members, attempts,
 terms, and calls. It is not a stored counter and has no separate source of
 truth. A run stores a snapshot of the measure it used so the assignment remains
 explainable after later changes.
+
+### 6.6 Future rework
+
+Phase 4 replaces the interim measure with **completed service obligations** and
+separately reported attendance, rebuilds the service projection for historical
+terms, and bumps the committee policy version. The Phase 2 projection shape,
+run snapshots, policy-version field, and rule-trace contract are intended to
+survive that change; the measure definition and policy version do not. The
+rework is owned by [Q-009](detail-register.md#1-open-items), not P2.4.
 
 ## 7. Planning objective and planner port
 
@@ -471,7 +488,9 @@ The contract is verified by tests for:
 15. a synthetic 224-attempt peak-call run completes on the reference CI runner;
     record elapsed time and peak memory. A run above 60 seconds or 1 GiB is a
     stop-and-review trigger for the OR-Tools escalation path, not an automatic
-    failure.
+    failure;
+16. the run records the interim Phase 2 measure and policy version, so the
+    Phase 4 rework can identify historical runs without rewriting them.
 
 ## 15. Out of scope
 
@@ -482,4 +501,6 @@ This spec does not define:
 - scheduling runs, rooms, slots, blackouts, appointments, or firm notifications
   (P2.6);
 - clerk-console or student-facing committee screens and copy (P2.7);
-- committee-policy administration, a policy table, or a mutable service counter.
+- committee-policy administration, a policy table, or a mutable service counter;
+- the completed-service and attendance fairness rework owned by Phase 4 and
+  [Q-009](detail-register.md#1-open-items).

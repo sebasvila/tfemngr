@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 8 | 2026-11-19 | Added Q-009: defer the fairness-measure rework to Phase 4 because P2.3 has no defence-act or attendance data; linked spec-003 as the interim contract. | — |
 | 7 | 2026-11-19 | Resolved Q-004 at P2.4 kickoff; linked the committee/service contract. | `73a68c4` |
 | 6 | 2026-11-19 | Linked Q-001 to the split public CSV contract and internal import-bus contract; no new cross-package items. | — |
 | 5 | 2026-11-19 | Resolved Q-001 at P2.2 kickoff and linked the frozen CSV/task spec. | `4d28b3e` |
@@ -38,6 +39,7 @@
 | Q-006 | Both calls per term or on-demand call creation | Plan | Term/call model (D18b) | Project owner | Plan approval | Create both calls per term by default; on-demand only if operations require | Resolved | plan §2.8 (approved 2026-11-18) |
 | Q-007 | Academic Administration `NP` role and permission | Future (Phase 4) | Authorization (D12) | Phase 4 owner | Phase 4 planning | Academic Administration decision; exact permission in the Phase 4 plan | Deferred | Phase 4 planning; Phase 4 owner |
 | Q-008 | Teacher self-view of their own active availability exclusions near committee services in the teacher profile | Package spec (P2.7) | Teacher availability visibility and role screens (D16; P2.7) | P2.7 owner | P2.7 kickoff | Show active exclusions only; hide cancelled exclusions; treat an exclusion as past when its term or call end date is before today; reuse the existing `/me/teacher-availability-exclusions` projection or add a filtered read model | Deferred | P2.7 teacher profile/committee-service screen; define exact past-date rule in the P2.7 spec |
+| Q-009 | Redo the committee fairness measure using completed service obligations and attendance | Future (Phase 4) | Fairness policy (D6/D12) | Phase 4 owner | Phase 4 planning | Keep the interim Phase 2 current-obligation measure until Phase 4; then rebuild the projection, switch to completed service obligations plus outstanding current obligations, report attendance separately, and bump the committee policy version | Deferred | <mark class="revision">[spec-003 §6.6](spec-003-committee-engine.md#66-future-rework) is the interim contract; Phase 4 planning/implementation owns the rework</mark> |
 
 ## 2. Routing rules
 
@@ -54,3 +56,4 @@
 | 2026-11-18 | Plan approval | Q-003, Q-005, and Q-006 resolved in plan §2.5, §2.7, and §2.8; Q-001, Q-002, and Q-004 routed to P2.2, P2.6, and P2.4 specs; Q-007 deferred to Phase 4 planning. No open phase-level items. |
 | 2026-11-19 | P2.2 kickoff | Q-001 resolved by the frozen [CSV/task spec](spec-001-csv-exchange.md); no new cross-package items. |
 | 2026-11-19 | P2.4 kickoff | Q-004 resolved by [spec-003 §5–§6](spec-003-committee-engine.md#5-availability-exclusions); no new cross-package items. |
+| 2026-11-19 | Owner direction | P2.3 lacks enough service data for a final fairness measure. Q-009 defers the completed-service and attendance rework to Phase 4; spec-003 §6 remains the interim Phase 2 contract. |

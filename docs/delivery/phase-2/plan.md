@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 21 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its completed-service and attendance rework to Phase 4 as Q-009. | — |
 | 20 | 2026-11-19 | Kicked off P2.4, froze the committee and service contract in spec-003, and recorded the four package slices. | `73a68c4` |
 | 19 | 2026-11-19 | Closed P2.3 after slices 1–4: student term calendar, authorization matrix, migrations, OpenAPI/client, `make check`, and foundation E2E smoke verified. | — |
 | 18 | 2026-11-19 | Implemented and verified P2.3 slice 3: enrolment apply handler, attempt creation and cancellation, privileged re-enrolment, late ordinary, additional-call hand-off, eligibility reconciliation, and term outcome. | — |
@@ -102,11 +103,13 @@ settled for Phase 2; changing one requires a plan amendment.
   times.
 - **Role is not a fairness dimension.** Service and attendance aggregate by
   teacher across roles; no role-specific counters or role-balance objective.
-- **Fairness measure:** current effective committee obligations over the current
-  and previous academic year. Exclude replaced-out and cancelled assignments;
-  include replacement members. Do not infer attendance. Phase 4 replaces current
-  obligations with completed service obligations and adds attendance reporting;
-  the policy version is bumped.
+- **Fairness measure:** the Phase 2 formula in [spec-003 §6](spec-003-committee-engine.md#6-service-measure-and-capacity)
+  is interim because P2.3 has no defence-act or attendance data. It counts
+  current effective committee obligations over the current and previous academic
+  year, excludes replaced-out and cancelled assignments, includes replacement
+  members, and does not infer attendance. [Q-009](detail-register.md#1-open-items)
+  owns the Phase 4 rework to completed service obligations and attendance
+  reporting; that change bumps the policy version.
 - **Objective:** minimize the maximum weighted service count, then variance;
   break ties by least-recently-served and stable teacher ID.
 - **Additional-call reuse:** reuse the ordinary committee when every member
@@ -433,7 +436,8 @@ not here.
   availability-adjusted snapshots, API/OpenAPI, authorization matrix, load and
   E2E verification, and package close-out.
 - **Status:** <mark class="revision">In progress — contract frozen 2026-11-19;
-  slices 1–4 pending.</mark>
+  slices 1–4 pending. The Phase 2 fairness measure is interim; Q-009 owns the
+  Phase 4 rework.</mark>
 
 ### P2.5a — Committee issues and pre-scheduling replacement
 

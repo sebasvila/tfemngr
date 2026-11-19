@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 24 | 2026-11-19 | Kicked off P2.2; linked the frozen CSV/task spec and recorded the package slices. | `Pending` |
 | 23 | 2026-11-19 | Approved P2.1 after the minor UI and copy fixes; marked the work package complete and moved the next step to P2.2. | — |
 | 22 | 2026-11-19 | Implemented the ten minor P2.1 UI and copy fixes in bugs-003; `make check` and `make visual` are green. | — |
 | 21 | 2026-11-19 | Added the Existing-blackouts total-count item to the consolidated bugs-003 record. | — |
@@ -32,7 +33,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.1 complete and approved 2026-11-19</mark>; P2.2 not started.<br />
+**Status:** <mark class="revision">P2.2 in progress; contract and CSV spec frozen 2026-11-19</mark>.<br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -65,8 +66,11 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
+| <mark class="revision">[spec-001-csv-exchange.md](spec-001-csv-exchange.md)</mark> | Spec | <mark class="revision">Active — frozen at P2.2 kickoff</mark> | <mark class="revision">Registrar bus, CSV templates, dry-run/apply, and row outcomes</mark> |
 
-<mark class="revision">All P2.1 delivery records are implemented and the package is approved. `bugs-004` remains superseded. P2.2 is the next package.</mark>
+All P2.1 delivery records are implemented and the package is approved.
+`bugs-004` remains superseded. <mark class="revision">P2.2 is in progress under
+[spec-001-csv-exchange.md](spec-001-csv-exchange.md).</mark>
 
 ## 3. Phase contract
 
@@ -104,7 +108,10 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.1 is complete; start P2.2.</mark>
-2. Keep focused specs just-in-time: the CSV spec at P2.2 kickoff, the committee and service spec at P2.4 kickoff, and the scheduling and CP-SAT spec at P2.6 kickoff.
+1. <mark class="revision">P2.2 is in progress; implement its four slices in
+   [spec-001-csv-exchange.md](spec-001-csv-exchange.md).</mark>
+2. <mark class="revision">The CSV spec is frozen. Keep the remaining focused
+   specs just-in-time: the committee and service spec at P2.4 kickoff and the
+   scheduling and CP-SAT spec at P2.6 kickoff.</mark>
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

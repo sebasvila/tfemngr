@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-11-19 | Resolved Q-001 at P2.2 kickoff and linked the frozen CSV/task spec. | `Pending` |
 | 4 | 2026-11-19 | Added Q-008: teacher self-view of active availability exclusions in the future teacher profile/committee-service area. | — |
 | 3 | 2026-11-18 | Closed the plan-approval review: resolved plan items, routed package-local items, and deferred the Phase 4 item. | `b8ffa6d` |
 | 2 | 2026-11-18 | Linked plan-level items to the draft plan and added a resolution column. | `3f67141` |
@@ -27,7 +28,7 @@
 
 | ID | Item | Level requested | Contract term affected | Owner | Decide by | Default | Status | Resolution |
 |---|---|---|---|---|---|---|---|---|
-| Q-001 | CSV template versioning, row-level error semantics, and dry-run/apply contract | Package spec (P2.2) | Irreversible CSV contract (D4) | P2.2 owner | P2.2 kickoff | Versioned template; dry-run validates; apply is idempotent with per-row outcomes | Routed | P2.2 CSV spec; plan §2.1 |
+| Q-001 | CSV template versioning, row-level error semantics, and dry-run/apply contract | Package spec (P2.2) | Irreversible CSV contract (D4) | P2.2 owner | P2.2 kickoff | Versioned template; dry-run validates; apply is idempotent with per-row outcomes | <mark class="revision">Resolved</mark> | <mark class="revision">[spec-001-csv-exchange.md](spec-001-csv-exchange.md); plan §2.1</mark> |
 | Q-002 | Per-call `K`, concurrency caps, solver time limits, and slot-pattern snapshot details | Package spec (P2.6) | Scheduling policy (D9/D10) | P2.6 owner | P2.6 kickoff | Per-call configuration with conservative defaults; CP-SAT per D10 | Routed | P2.6 scheduling/CP-SAT spec; plan §2.4 |
 | Q-003 | `ThesisTermOutcome` exact fields and the Phase 3/4 hand-off | Plan | Data model (D12) | Project owner | Plan approval | Fields per plan §2.5; Phase 3 sets additional-call eligibility; Phase 4 records the final value | Resolved | plan §2.5 (approved 2026-11-18) |
 | Q-004 | Availability-adjusted fairness capacity adjustment | Package spec (P2.4) | Fairness policy (D16) | P2.4 owner | P2.4 kickoff | Adjust capacity by approved exclusions; raw service remains role-neutral | Routed | P2.4 committee/service spec; plan §2.6 |
@@ -49,3 +50,4 @@
 | Date | Review point | Outcome |
 |---|---|---|
 | 2026-11-18 | Plan approval | Q-003, Q-005, and Q-006 resolved in plan §2.5, §2.7, and §2.8; Q-001, Q-002, and Q-004 routed to P2.2, P2.6, and P2.4 specs; Q-007 deferred to Phase 4 planning. No open phase-level items. |
+| <mark class="revision">2026-11-19</mark> | <mark class="revision">P2.2 kickoff</mark> | <mark class="revision">Q-001 resolved by the frozen [CSV/task spec](spec-001-csv-exchange.md); no new cross-package items.</mark> |

@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 24 | 2026-11-19 | Kicked off P2.2; linked the frozen CSV/task spec and recorded the package slices. | `Pending` |
+| 24 | 2026-11-19 | Kicked off P2.2; linked the frozen CSV/task spec and recorded the package slices. | `4d28b3e` |
 | 23 | 2026-11-19 | Approved P2.1 after the minor UI and copy fixes; marked the work package complete and moved the next step to P2.2. | — |
 | 22 | 2026-11-19 | Implemented the ten minor P2.1 UI and copy fixes in bugs-003; `make check` and `make visual` are green. | — |
 | 21 | 2026-11-19 | Added the Existing-blackouts total-count item to the consolidated bugs-003 record. | — |

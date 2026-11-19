@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 8 | 2026-11-19 | Kicked off P2.2, froze its contract, linked spec-001, and recorded the four slices. | `Pending` |
+| 8 | 2026-11-19 | Kicked off P2.2, froze its contract, linked spec-001, and recorded the four slices. | `4d28b3e` |
 | 7 | 2026-11-19 | Approved P2.1 after implementation and bugs-003; marked the package complete and moved the next step to P2.2. | — |
 | 6 | 2026-11-18 | Accepted plan-amend-001 and added the room-blackout release action to the P2.1 contract and acceptance tests. | — |
 | 5 | 2026-11-18 | Kicked off P2.1, froze its package contract, and recorded the initial package slices. | `3276574` |

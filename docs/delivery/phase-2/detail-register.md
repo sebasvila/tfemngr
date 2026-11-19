@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 5 | 2026-11-19 | Resolved Q-001 at P2.2 kickoff and linked the frozen CSV/task spec. | `Pending` |
+| 5 | 2026-11-19 | Resolved Q-001 at P2.2 kickoff and linked the frozen CSV/task spec. | `4d28b3e` |
 | 4 | 2026-11-19 | Added Q-008: teacher self-view of active availability exclusions in the future teacher profile/committee-service area. | — |
 | 3 | 2026-11-18 | Closed the plan-approval review: resolved plan items, routed package-local items, and deferred the Phase 4 item. | `b8ffa6d` |
 | 2 | 2026-11-18 | Linked plan-level items to the draft plan and added a resolution column. | `3f67141` |

@@ -510,6 +510,8 @@ def _apply_batch(
         applied += 1
 
     batch.applied_count = applied
+    batch.valid_count = applied + no_ops
+    batch.invalid_count = failed
     batch.status = "APPLIED"
     batch.applied_at = utc_now()
     task.completed_by_user_id = actor.user_id

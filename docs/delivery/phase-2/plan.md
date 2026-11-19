@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 9 | 2026-11-19 | Clarified that CSV template names, column sets, and row error codes are reversible package-local details; key identifiers and transport invariants remain fixed. | — |
 | 8 | 2026-11-19 | Kicked off P2.2, froze its contract, linked spec-001, and recorded the four slices. | `4d28b3e` |
 | 7 | 2026-11-19 | Approved P2.1 after implementation and bugs-003; marked the package complete and moved the next step to P2.2. | — |
 | 6 | 2026-11-18 | Accepted plan-amend-001 and added the room-blackout release action to the P2.1 contract and acceptance tests. | — |
@@ -60,6 +61,13 @@ settled for Phase 2; changing one requires a plan amendment.
   outcomes, and errors are retained under D14.
 - Student and teacher onboarding use the same batch model.
 - Exact column sets and template names are in the CSV spec (P2.2).
+- <mark class="revision">Template names, column sets, optional fields, and row error
+  codes are reversible package-local details. Clerk feedback may revise
+  non-key columns through a spec revision without a plan amendment. The
+  versioned-template requirement, `external_reference` idempotency, the
+  checksum rule, row-level outcomes, and the no-silent-drop rule remain
+  fixed. Changes after operational use ship as a new template version for new
+  uploads, and historical batches keep the version that produced them.</mark>
 
 ### 2.2 Committee rules and fairness (D6)
 
@@ -246,7 +254,7 @@ settled for Phase 2; changing one requires a plan amendment.
 |---|---|---|---|---|
 | P2.0 Policy record | Plan, package contracts, working agreement | — | — | Complete — 2026-11-18 |
 | P2.1 Academic state and reference data | Academic state, availability, rooms, slots, per-call parameters | P2.0 | Package-local | Complete — approved 2026-11-19 |
-| P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | <mark class="revision">In progress — contract frozen 2026-11-19</mark> |
+| P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | In progress — contract frozen 2026-11-19 |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Contract drafted |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Contract drafted |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Contract drafted |
@@ -323,14 +331,17 @@ not here.
   direct registrar API integration.
 - **Detail budget:** exact column sets, template names, and row error codes
   close in the CSV spec.
-- **Spec:** <mark class="revision">[spec-001-csv-exchange.md](spec-001-csv-exchange.md), frozen at P2.2 kickoff.</mark>
-- <mark class="revision">**Kickoff:** 2026-11-19; owner: Project owner; contract frozen.
+- **Spec:** [spec-001-csv-exchange.md](spec-001-csv-exchange.md), frozen at P2.2 kickoff.
+- **Kickoff:** 2026-11-19; owner: Project owner; contract frozen.
   Initial slices: (1) task/item/event bus, permissions, migration, and task
   reads; (2) template registry, CSV upload/dry-run, batches, rows, checksums,
   error reports, and raw-file retention; (3) student and teacher onboarding
   apply with account provisioning and idempotent events; (4) the eligibility
   and enrolment apply-handler boundary for P2.3 plus authorization, migration,
-  OpenAPI, and end-to-end tests. UI for import results ships in P2.7.</mark>
+  OpenAPI, and end-to-end tests. UI for import results ships in P2.7.
+  <mark class="revision">CSV template names, non-key column sets, and row error
+  codes are revisable package-local details under §2.1; the package contract
+  and transport invariants remain frozen.</mark>
 
 ### P2.3 — Eligibility and enrolment
 
@@ -352,7 +363,7 @@ not here.
   evaluation and result consolidation.
 - **Detail budget:** endpoint payloads and UI copy close in the package; the
   CSV spec owns the import columns.
-- **Spec:** <mark class="revision">uses [spec-001-csv-exchange.md](spec-001-csv-exchange.md); no separate spec.</mark>
+- **Spec:** uses [spec-001-csv-exchange.md](spec-001-csv-exchange.md); no separate spec.
 
 ### P2.4 — Committee engine
 
@@ -528,7 +539,7 @@ Focused specs are just-in-time:
 
 | Spec | Package | Kickoff | Stop condition |
 |---|---|---|---|
-| <mark class="revision">[CSV/task contract and template versions](spec-001-csv-exchange.md)</mark> | P2.2 | <mark class="revision">P2.2 start — done 2026-11-19</mark> | <mark class="revision">CSV acceptance tests pass</mark> |
+| [CSV/task contract and template versions](spec-001-csv-exchange.md) | P2.2 | P2.2 start — done 2026-11-19 | CSV acceptance tests pass |
 | Committee rules, rule trace, service projection, and fairness | P2.4 | P2.4 start | Committee acceptance tests pass |
 | Scheduling model, slot patterns, rooms, and CP-SAT | P2.6 | P2.6 start | Scheduling acceptance tests pass |
 

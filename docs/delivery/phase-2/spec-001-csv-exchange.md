@@ -6,13 +6,14 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-19 | Clarified that template names and column sets are reversible package-local details. Non-key columns may be revised on clerk feedback; versioning, external-reference idempotency, checksums, row outcomes, and the no-silent-drop rule remain fixed. | — |
 | 1 | 2026-11-19 | New document. P2.2 kickoff: freezes the registrar task/item bus, the four CSV templates, dry-run and apply semantics, row outcomes, idempotency, retention, and authorization. | `4d28b3e` |
 
 # Spec 001 — Registrar bus and CSV exchange
 
 - **Phase:** 2
 - **Type:** Spec
-- **Status:** Active — frozen at P2.2 kickoff, 2026-11-19
+- **Status:** <mark class="revision">Active — package-local detail; column sets are revisable on clerk feedback</mark>
 - **Opened:** 2026-11-19
 - **Package:** [P2.2 Registrar bus and CSV](plan.md#p22--registrar-bus-and-csv)
 - **Owner:** Project owner
@@ -46,6 +47,34 @@ committees, scheduling, direct registrar API integration, and the grade-transfer
 template (Phase 5). Additional-call eligibility is automatic under D18a and has
 no template or task type.
 
+<div class="revision">
+
+### 1.1 Reversibility and clerk feedback
+
+The template names, column sets, optional fields, and row error codes are
+package-local details and deliberately reversible. Before a template is used in
+operation, this spec may add, remove, rename, reorder, or relax non-key columns
+on clerk feedback without a plan amendment. The change is recorded as a new
+spec revision.
+
+Once clerks have used a template, a changed column set replaces the active
+version with a new template version ID for new uploads, so an old file is never
+silently reinterpreted. Historical batches remain readable under the version
+that produced them.
+
+The following are not reversible without a plan amendment: the versioned
+template requirement, `external_reference` idempotency, the checksum rule,
+row-level outcomes, and the rule that no row is silently dropped.
+
+Key subject identifiers and outcome fields stay resolvable across versions:
+academic year, term, call, student, thesis, user, student registrar ID, teacher
+employee ID, degree, eligibility result, enrolment source, and teacher
+full-time flag. Free-text notes and optional identity or profile fields are the
+first candidates for adjustment. A clerk request that changes only those
+non-key fields is a spec revision, not a plan change.
+
+</div>
+
 ## 2. Template registry
 
 Templates are code-defined and versioned. There is no runtime template editor.
@@ -59,8 +88,9 @@ The current registry is closed: only the four entries below are accepted.
 | `teacher-onboarding-v1` | `tfemngr-teacher-onboarding-v1.csv` | Inbound people onboarding | P2.2 | `PEOPLE_IMPORT` |
 
 The template ID is also the value of the `template_version` column. A file that
-mixes template IDs is rejected. A future version adds a new template ID and a
-new column set; it does not edit a released template.
+mixes template IDs is rejected. <mark class="revision">A future version adds a
+new template ID and column set; historical batches keep the version that
+produced them.</mark>
 
 A template download returns the exact header row only. It contains no example
 rows that could be applied by accident. Downloads are UTF-8 with LF endings.

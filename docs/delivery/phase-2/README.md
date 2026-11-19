@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 33 | 2026-11-19 | Implemented and verified P2.3 slice 2: candidate eligibility run, official eligibility apply handler, eligibility milestone/email, and correction/revocation. | — |
 | 32 | 2026-11-19 | Implemented and verified P2.3 slice 1: call-scoped enrolment windows, eligibility, attempt, and term-outcome models, permissions, migration, and read APIs. | — |
 | 31 | 2026-11-19 | Kicked off P2.3, froze its package contract, and recorded the four slices. | `49ee5db` |
 | 30 | 2026-11-19 | Closed P2.2 after slices 1–4: contract tests, authorization matrix, migrations, OpenAPI/client, and foundation E2E verified. | — |
@@ -41,7 +42,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.3 in progress — slice 1 implemented; package contract frozen 2026-11-19.</mark><br />
+**Status:** <mark class="revision">P2.3 in progress — slices 1–2 implemented; package contract frozen 2026-11-19.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -121,10 +122,11 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.3 slice 1 is implemented. Continue with slice 2
-   (candidate eligibility run, official eligibility apply handler, student
-   milestone and email, correction and revocation) using
-   [spec-001](spec-001-csv-exchange.md) and the registrar import bus.</mark>
+1. <mark class="revision">P2.3 slice 2 is implemented. Continue with slice 3
+   (enrolment apply handler, attempt creation and cancellation, privileged
+   re-enrolment, late ordinary, additional-call eligibility field, and term
+   outcome) using [spec-001](spec-001-csv-exchange.md) and the registrar import
+   bus.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

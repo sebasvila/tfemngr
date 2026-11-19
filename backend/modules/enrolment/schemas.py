@@ -44,6 +44,26 @@ class EligibilityDecisionList(BaseModel):
     offset: int
 
 
+class EligibilityCandidateRead(BaseModel):
+    thesis_id: str
+    student_id: str
+    student_registrar_user_id: str | None
+    student_name: str
+    student_short_name: str
+    degree_codes: list[str]
+    title: str
+    effective_inscription_at: datetime
+
+
+class EligibilityRunRead(BaseModel):
+    term_id: str
+    term_code: str
+    term_name: str
+    generated_at: datetime
+    candidate_count: int
+    candidates: list[EligibilityCandidateRead]
+
+
 class ThesisTermOutcomeRead(BaseModel):
     id: str
     thesis_id: str

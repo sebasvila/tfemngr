@@ -8,19 +8,39 @@ from fastapi import APIRouter, Depends, Query
 
 from backend.api.deps import (
     get_enrolment_service,
+    get_request_context,
     no_store,
     require_permission,
+    require_permission_mutation,
 )
 from backend.modules.enrolment.schemas import (
     EligibilityDecisionList,
+    EligibilityRunRead,
     ThesisAttemptList,
     ThesisAttemptRead,
 )
 from backend.modules.enrolment.service import EnrolmentService
-from backend.modules.identity.context import Actor
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
 
 router = APIRouter(tags=["enrolment"], dependencies=[Depends(no_store)])
+
+
+@router.post(
+    "/terms/{term_id}/eligibility-runs",
+    response_model=EligibilityRunRead,
+    summary="Compute candidate eligibility for a term",
+)
+def run_term_eligibility(
+    term_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.ELIGIBILITY_RUN)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> EligibilityRunRead:
+    return service.run_candidates(actor, term_id=term_id, context=context)
 
 
 @router.get(

@@ -23,6 +23,7 @@ from backend.modules.registrar.models import (
 )
 from backend.modules.registrar.templates import (
     ELIGIBILITY_TEMPLATE,
+    ENROLMENT_TEMPLATE,
     STUDENT_ONBOARDING_TEMPLATE,
     TEACHER_ONBOARDING_TEMPLATE,
 )
@@ -374,7 +375,7 @@ def test_import_row_and_file_errors(
     assert "FILE_TEMPLATE_UNKNOWN" in missing.text
 
 
-def test_eligibility_and_enrolment_rows_are_validated_without_domain_apply(
+def test_eligibility_and_enrolment_rows_are_validated(
     superuser_client: tuple[TestClient, dict[str, str], str],
 ) -> None:
     admin, headers, _ = superuser_client
@@ -410,8 +411,43 @@ def test_eligibility_and_enrolment_rows_are_validated_without_domain_apply(
     assert body["rows"][0]["error_code"] == "ROW_UNKNOWN_REFERENCE"
     assert body["rows"][0]["error_field"] == "academic_year_code"
 
-    not_ready = admin.post(
+    applied = admin.post(
         f"/api/v1/registrar/imports/{body['id']}/apply",
+        headers=headers,
+    )
+    assert applied.status_code == 200, applied.text
+    assert applied.json()["status"] == "APPLIED"
+    assert applied.json()["applied_count"] == 0
+    assert applied.json()["rows"][0]["status"] == "INVALID"
+
+    enrolment = {
+        "template_version": ENROLMENT_TEMPLATE.id,
+        "external_reference": "enrol-row-1",
+        "academic_year_code": "MISSING-YEAR",
+        "term_code": "1S",
+        "call_code": "1S-ORD",
+        "student_registrar_user_id": "REG-MISSING",
+        "thesis_registrar_reference": "THESIS-MISSING",
+        "enrolment_source": "ORDINARY",
+        "enrolled_on": "2026-11-19",
+        "late_reason": "",
+        "supersedes_external_reference": "",
+        "notes": "",
+    }
+    enrolment_response = admin.post(
+        "/api/v1/registrar/imports",
+        headers=headers,
+        files={
+            "file": (
+                "enrolment.csv",
+                _csv(ENROLMENT_TEMPLATE.columns, [enrolment]),
+                "text/csv",
+            )
+        },
+    )
+    assert enrolment_response.status_code == 201, enrolment_response.text
+    not_ready = admin.post(
+        f"/api/v1/registrar/imports/{enrolment_response.json()['id']}/apply",
         headers=headers,
     )
     assert not_ready.status_code == 409, not_ready.text

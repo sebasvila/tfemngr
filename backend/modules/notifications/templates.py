@@ -349,6 +349,54 @@ REGISTRAR_REJECTED_TEMPLATE = _workflow_template(
         "The thesis has been removed and the topic is published again."
     ),
 )
+ELIGIBILITY_CONFIRMED_TEMPLATE = _workflow_template(
+    key="eligibility-confirmed",
+    ca_subject="OficinaTFE — elegible per matricular-vos: {title}",
+    en_subject="OficinaTFE — eligible to enrol: {title}",
+    ca_body=(
+        "Hola,\n\n"
+        "La Secretaria acadèmica ha confirmat que sou elegible per matricular "
+        "el treball «{title}» al terme {term}.\n\n"
+        "Data límit d'inscripció: {inscription_deadline}\n"
+        "Període de matrícula: {enrolment_opens_at} – {enrolment_closes_at}\n\n"
+        "El següent pas és completar la matrícula oficial a la Secretaria "
+        "acadèmica. OficinaTFE no fa la matrícula.\n\n"
+        "Contacte: la Secretaria acadèmica."
+    ),
+    en_body=(
+        "Hello,\n\n"
+        "The Registrar's Office confirmed that you are eligible to enrol the "
+        "thesis “{title}” in term {term}.\n\n"
+        "Inscription deadline: {inscription_deadline}\n"
+        "Enrolment window: {enrolment_opens_at} – {enrolment_closes_at}\n\n"
+        "The next step is to complete the official enrolment at the Registrar's "
+        "Office. OficinaTFE does not perform the enrolment.\n\n"
+        "Contact: the Registrar's Office."
+    ),
+)
+ELIGIBILITY_CORRECTION_TEMPLATE = _workflow_template(
+    key="eligibility-corrected",
+    ca_subject="OficinaTFE — elegibilitat revisada: {title}",
+    en_subject="OficinaTFE — eligibility revised: {title}",
+    ca_body=(
+        "Hola,\n\n"
+        "La Secretaria acadèmica ha revisat la vostra elegibilitat per al "
+        "treball «{title}» al terme {term}.\n\n"
+        "Motiu: {reason}\n\n"
+        "Consulteu l'estat actual i el següent pas al portal. Si ja havíeu "
+        "rebut un avís d'elegibilitat, aquesta revisió el substitueix.\n\n"
+        "Contacte: la Secretaria acadèmica."
+    ),
+    en_body=(
+        "Hello,\n\n"
+        "The Registrar's Office revised your eligibility for the thesis "
+        "“{title}” in term {term}.\n\n"
+        "Reason: {reason}\n\n"
+        "Check the current status and next step in the portal. If you had "
+        "already received an eligibility notice, this revision supersedes it.\n\n"
+        "Contact: the Registrar's Office."
+    ),
+)
 THESIS_CANCELLED_TEMPLATE = _workflow_template(
     key="thesis-cancelled",
     ca_subject="OficinaTFE — treball cancel·lat: {title}",
@@ -460,6 +508,8 @@ _WORKFLOW_TEMPLATES = (
     THESIS_AGREED_TEMPLATE,
     REGISTRAR_CONFIRMED_TEMPLATE,
     REGISTRAR_REJECTED_TEMPLATE,
+    ELIGIBILITY_CONFIRMED_TEMPLATE,
+    ELIGIBILITY_CORRECTION_TEMPLATE,
     THESIS_CANCELLED_TEMPLATE,
     REQUEST_CANCELLED_TEMPLATE,
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 17 | 2026-11-19 | Implemented and verified P2.3 slice 2: candidate eligibility run, official eligibility apply handler, eligibility milestone/email, and correction/revocation. | — |
 | 16 | 2026-11-19 | Implemented and verified P2.3 slice 1: call-scoped enrolment windows, eligibility, attempt, and term-outcome models, permissions, migration, and read APIs. | — |
 | 15 | 2026-11-19 | Kicked off P2.3, froze its package contract, and recorded the four slices. | `49ee5db` |
 | 14 | 2026-11-19 | Closed P2.2 after slices 1–4: contract tests, authorization matrix, migrations, OpenAPI/client, and foundation E2E verified. | — |
@@ -391,8 +392,8 @@ not here.
   additional-call eligibility field, and term outcome; (4) term calendar,
   authorization matrix, OpenAPI/client, migration and E2E verification, and
   package close-out.
-- **Status:** <mark class="revision">In progress — slice 1 implemented and
-  verified 2026-11-19; slices 2–4 pending.</mark>
+- **Status:** <mark class="revision">In progress — slices 1–2 implemented and
+  verified 2026-11-19; slices 3–4 pending.</mark>
 
 ### P2.4 — Committee engine
 

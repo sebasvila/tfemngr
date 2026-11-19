@@ -2,21 +2,32 @@
 
 from __future__ import annotations
 
+from sqlalchemy import select
+
+from backend.modules.audit.service import record_audit
 from backend.modules.enrolment import repository
 from backend.modules.enrolment.models import (
+    ACTIVE_ATTEMPT_STATUSES,
     EligibilityDecision,
     ThesisAttempt,
     ThesisTermOutcome,
 )
 from backend.modules.enrolment.schemas import (
+    EligibilityCandidateRead,
     EligibilityDecisionList,
     EligibilityDecisionRead,
+    EligibilityRunRead,
     ThesisAttemptList,
     ThesisAttemptRead,
     ThesisTermOutcomeRead,
 )
-from backend.modules.identity.context import Actor
+from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
+from backend.modules.people.academic import capabilities_for_student
+from backend.modules.people.models import Student
+from backend.modules.reference.models import Degree
+from backend.modules.registrar import repository as registrar_repository
+from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.modules.theses.service import ThesisService
 from backend.platform.db import Database
 from backend.platform.problems import forbidden as _forbidden
@@ -24,10 +35,13 @@ from backend.platform.problems import not_found as _not_found
 from backend.shared.domain import (
     EligibilityResult,
     EligibilitySource,
+    RecordStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
+    ThesisStatus,
     ThesisTermOutcomeStatus,
 )
+from backend.shared.time import utc_now
 
 
 def _eligibility_read(value: EligibilityDecision) -> EligibilityDecisionRead:
@@ -108,6 +122,119 @@ class EnrolmentService:
     def _require(self, actor: Actor, permission: Permission) -> None:
         if permission not in actor.permissions:
             raise _forbidden()
+
+    def run_candidates(
+        self,
+        actor: Actor,
+        *,
+        term_id: str,
+        context: RequestContext,
+    ) -> EligibilityRunRead:
+        self._require(actor, Permission.ELIGIBILITY_RUN)
+        with self.database.write_session() as session:
+            term = repository.get_term(session, term_id)
+            if term is None:
+                raise _not_found("The term does not exist.")
+            if term.status != RecordStatus.ACTIVE.value:
+                raise _not_found("The term is not active.")
+            theses = list(
+                session.scalars(
+                    select(Thesis).where(Thesis.status == ThesisStatus.INSCRIBED.value)
+                ).all()
+            )
+            confirmations = registrar_repository.latest_confirmations_for_theses(
+                session,
+                [thesis.id for thesis in theses],
+            )
+            candidates: list[EligibilityCandidateRead] = []
+            for thesis in theses:
+                student = session.get(Student, thesis.student_id)
+                if student is None or student.status != RecordStatus.ACTIVE.value:
+                    continue
+                if "enrol" not in capabilities_for_student(session, student.id):
+                    continue
+                degree_rows = list(
+                    session.scalars(
+                        select(ThesisDegree)
+                        .where(ThesisDegree.thesis_id == thesis.id)
+                        .order_by(ThesisDegree.kind, ThesisDegree.code)
+                    ).all()
+                )
+                degree_ids = {row.degree_id for row in degree_rows}
+                if not degree_ids:
+                    continue
+                active_degrees = set(
+                    session.scalars(
+                        select(Degree.id).where(
+                            Degree.id.in_(degree_ids),
+                            Degree.status == RecordStatus.ACTIVE.value,
+                        )
+                    ).all()
+                )
+                if active_degrees != degree_ids:
+                    continue
+                confirmation = confirmations.get(thesis.id)
+                effective_at = (
+                    confirmation.applied_at or confirmation.created_at
+                    if confirmation is not None
+                    else thesis.updated_at
+                )
+                if effective_at > term.inscription_deadline:
+                    continue
+                active_attempt = session.scalar(
+                    select(ThesisAttempt.id)
+                    .where(
+                        ThesisAttempt.thesis_id == thesis.id,
+                        ThesisAttempt.term_id == term.id,
+                        ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
+                    )
+                    .limit(1)
+                )
+                if active_attempt is not None:
+                    continue
+                negative = session.scalar(
+                    select(EligibilityDecision.id)
+                    .where(
+                        EligibilityDecision.thesis_id == thesis.id,
+                        EligibilityDecision.term_id == term.id,
+                        EligibilityDecision.superseded_by_id.is_(None),
+                        EligibilityDecision.result == EligibilityResult.NOT_ELIGIBLE.value,
+                    )
+                    .limit(1)
+                )
+                if negative is not None:
+                    continue
+                candidates.append(
+                    EligibilityCandidateRead(
+                        thesis_id=thesis.id,
+                        student_id=student.id,
+                        student_registrar_user_id=student.registrar_user_id,
+                        student_name=student.person.display_name,
+                        student_short_name=student.person.short_name,
+                        degree_codes=[row.code for row in degree_rows],
+                        title=thesis.title,
+                        effective_inscription_at=effective_at,
+                    )
+                )
+            candidates.sort(key=lambda candidate: (candidate.student_name, candidate.title))
+            record_audit(
+                session,
+                action="eligibility.run.computed",
+                entity_type="term",
+                entity_id=term.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"candidate_count": len(candidates)},
+            )
+            return EligibilityRunRead(
+                term_id=term.id,
+                term_code=term.code,
+                term_name=term.name,
+                generated_at=utc_now(),
+                candidate_count=len(candidates),
+                candidates=candidates,
+            )
 
     def list_eligibility(
         self,

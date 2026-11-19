@@ -20,6 +20,7 @@ from backend.config import Settings
 from backend.config import settings as base_settings
 from backend.modules.admin.service import AdminSettingsService
 from backend.modules.directory.service import DirectoryService
+from backend.modules.enrolment.eligibility_apply import register_eligibility_handler
 from backend.modules.enrolment.service import EnrolmentService
 from backend.modules.identity.service import AuthService
 from backend.modules.identity.user_admin import UserAdminService
@@ -41,6 +42,7 @@ from backend.platform.schema import require_current_schema
 
 logger = logging.getLogger(__name__)
 register_onboarding_handlers()
+register_eligibility_handler()
 
 
 def create_app(app_settings: Settings | None = None) -> FastAPI:

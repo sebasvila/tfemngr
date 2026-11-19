@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 39 | 2026-11-19 | Implemented and verified P2.4 slice 2: candidate generation, hard constraints, deterministic planner port, and single-attempt planning. | — |
 | 38 | 2026-11-19 | Implemented and verified P2.4 slice 1: committee run, committee, and member models, policy constant, permissions, migration, service projection, and read APIs. | — |
 | 37 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its completed-service and attendance rework to Phase 4 as Q-009. | — |
 | 36 | 2026-11-19 | Kicked off P2.4, froze the committee and service contract in spec-003, and recorded the four package slices. | `73a68c4` |
@@ -47,7 +48,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.4 in progress — slice 1 implemented 2026-11-19; slices 2–4 pending. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.4 in progress — slices 1–2 implemented 2026-11-19; slices 3–4 pending. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -129,9 +130,9 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.4 slice 1 is implemented. Continue with slice 2
-   (candidate generation, hard constraints, deterministic planner port, and
-   single-attempt planning).</mark>
+1. <mark class="revision">P2.4 slice 2 is implemented. Continue with slice 3
+   (call-scoped batch runs, fairness orchestration, rule traces, diagnostics
+   task, audit, and idempotent reruns).</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

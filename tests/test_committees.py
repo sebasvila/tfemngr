@@ -420,8 +420,9 @@ def _seed(
         other = session.scalar(select(Teacher).where(Teacher.person.has(email=OTHER_TEACHER_EMAIL)))
         assert other is not None
         third = _teacher(session, email="committee.third@example.com")
-        for teacher in (member, other, third):
+        for teacher in (member, other):
             session.add(TeacherArea(teacher_id=teacher.id, area_id=area.id))
+        for teacher in (member, other, third):
             session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree.id))
         thesis = _thesis(
             session,
@@ -644,6 +645,21 @@ def test_committee_service_projection_uses_interim_measure(
     assert other.service_count == 1
     assert other.capacity_units == Decimal("2")
     assert other.weighted_load == Decimal("0.5")
+
+
+def test_single_attempt_planning_uses_the_pure_planner(
+    database: Database,
+    committee_fixture: CommitteeFixture,
+) -> None:
+    result = CommitteeService(database).plan_attempt(committee_fixture.attempt_id)
+
+    assert result.assignments
+    assert {member.role for member in result.assignments[0].members} == {
+        CommitteeMemberRole.PRESIDENT,
+        CommitteeMemberRole.FIRST_VOCAL,
+        CommitteeMemberRole.SECOND_VOCAL,
+    }
+    assert result.diagnostics == ()
 
 
 def test_committee_member_roles_and_active_committee_are_unique(

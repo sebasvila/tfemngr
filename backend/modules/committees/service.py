@@ -13,6 +13,15 @@ from sqlalchemy.orm import Session
 
 from backend.modules.committees import repository
 from backend.modules.committees.models import Committee, CommitteeMember, CommitteeRun
+from backend.modules.committees.planner import (
+    CommitteePlanner,
+    CommitteePlanRequest,
+    CommitteePlanResult,
+    CommitteeTarget,
+    DeterministicBacktrackingPlanner,
+    PlannerTeacher,
+)
+from backend.modules.committees.policy import COMMITTEE_POLICY_VERSION
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
     CommitteeMemberRead,
@@ -25,7 +34,8 @@ from backend.modules.identity.overview import overview_access
 from backend.modules.identity.roles import Permission
 from backend.modules.people import repository as people_repository
 from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
-from backend.modules.theses.models import Thesis
+from backend.modules.reference.models import DefenceCall, Degree
+from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.platform.db import Database
 from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
@@ -83,8 +93,13 @@ def _member_read(value: CommitteeMember) -> CommitteeMemberRead:
 class CommitteeService:
     """Read committee runs and committees and build the service projection."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(
+        self,
+        database: Database,
+        planner: CommitteePlanner | None = None,
+    ) -> None:
         self.database = database
+        self.planner = planner or DeterministicBacktrackingPlanner()
 
     def _require(self, actor: Actor, permission: Permission) -> None:
         if permission not in actor.permissions:
@@ -219,80 +234,194 @@ class CommitteeService:
         """Return the interim measure for every active teacher in the window."""
 
         with self.database.read_session() as session:
-            term = repository.get_term(session, term_id)
+            return self._service_projection(session, term_id)
+
+    def _service_projection(
+        self,
+        session: Session,
+        term_id: str,
+    ) -> list[TeacherServiceSnapshot]:
+        term = repository.get_term(session, term_id)
+        if term is None:
+            raise _not_found("The term does not exist.")
+        year = repository.get_academic_year(session, term.academic_year_id)
+        if year is None:
+            raise _not_found("The academic year does not exist.")
+        previous = repository.get_previous_academic_year(
+            session,
+            starts_on=year.starts_on,
+        )
+        year_ids = {year.id}
+        if previous is not None:
+            year_ids.add(previous.id)
+        terms = repository.list_terms_for_years(session, year_ids)
+        term_ids = {row.id for row in terms}
+        calls = repository.list_calls_for_terms(session, term_ids)
+        teachers = repository.list_active_teachers(session)
+        teacher_ids = {teacher.id for teacher in teachers}
+        exclusions = repository.list_active_exclusions(
+            session,
+            teacher_ids=teacher_ids,
+            term_ids=term_ids,
+        )
+        service_rows = repository.list_active_service_rows(
+            session,
+            year_ids=year_ids,
+        )
+
+        counts: dict[str, int] = dict.fromkeys(teacher_ids, 0)
+        committee_ids: dict[str, set[str]] = {teacher_id: set() for teacher_id in teacher_ids}
+        last_served: dict[str, datetime | None] = dict.fromkeys(teacher_ids)
+        for member, committee, _attempt, row_term, call in service_rows:
+            if member.teacher_id not in counts:
+                continue
+            counts[member.teacher_id] += 1
+            committee_ids[member.teacher_id].add(committee.id)
+            served_at = call.enrolment_opens_at or datetime.combine(
+                row_term.starts_on,
+                time.min,
+                tzinfo=UTC,
+            )
+            current = last_served[member.teacher_id]
+            if current is None or served_at > current:
+                last_served[member.teacher_id] = served_at
+
+        by_teacher_term: dict[tuple[str, str], list[TeacherAvailabilityExclusion]] = {}
+        for exclusion in exclusions:
+            by_teacher_term.setdefault(
+                (exclusion.teacher_id, exclusion.term_id),
+                [],
+            ).append(exclusion)
+
+        snapshots: list[TeacherServiceSnapshot] = []
+        for teacher in teachers:
+            capacity = Decimal("0")
+            for call in calls:
+                factors = [Decimal("1")]
+                for exclusion in by_teacher_term.get(
+                    (teacher.id, call.term_id),
+                    [],
+                ):
+                    if exclusion.defence_call_id in (None, call.id):
+                        factors.append(exclusion.capacity_factor)
+                capacity += min(factors)
+            service_count = counts[teacher.id]
+            weighted = Decimal(service_count) / capacity if capacity > 0 else None
+            snapshots.append(
+                TeacherServiceSnapshot(
+                    teacher_id=teacher.id,
+                    service_count=service_count,
+                    capacity_units=capacity,
+                    weighted_load=weighted,
+                    last_served_at=last_served[teacher.id],
+                    committee_ids=tuple(sorted(committee_ids[teacher.id])),
+                )
+            )
+        return snapshots
+
+    def build_plan_request(self, attempt_id: str) -> CommitteePlanRequest:
+        """Load one attempt into a pure planner request."""
+
+        with self.database.read_session() as session:
+            attempt = repository.get_attempt(session, attempt_id)
+            if attempt is None:
+                raise _not_found("The enrolment attempt does not exist.")
+            term = repository.get_term(session, attempt.term_id)
             if term is None:
                 raise _not_found("The term does not exist.")
-            year = repository.get_academic_year(session, term.academic_year_id)
-            if year is None:
-                raise _not_found("The academic year does not exist.")
-            previous = repository.get_previous_academic_year(
-                session,
-                starts_on=year.starts_on,
+            call = session.get(DefenceCall, attempt.call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            thesis = self._thesis_for_attempt(session, attempt)
+            degree_rows = list(
+                session.scalars(
+                    select(ThesisDegree)
+                    .where(ThesisDegree.thesis_id == thesis.id)
+                    .order_by(ThesisDegree.kind, ThesisDegree.degree_id)
+                ).all()
             )
-            year_ids = {year.id}
-            if previous is not None:
-                year_ids.add(previous.id)
-            terms = repository.list_terms_for_years(session, year_ids)
-            term_ids = {row.id for row in terms}
-            calls = repository.list_calls_for_terms(session, term_ids)
+            accepted_degrees = {row.degree_id for row in degree_rows}
+            degree = session.get(Degree, thesis.degree_id)
+            if degree is None:
+                raise _not_found("The thesis degree does not exist.")
+            level = degree_rows[0].level if degree_rows else degree.level
+            supervisor_ids = {
+                teacher_id
+                for teacher_id in session.scalars(
+                    select(ThesisSupervisor.teacher_id).where(
+                        ThesisSupervisor.thesis_id == thesis.id,
+                        ThesisSupervisor.teacher_id.is_not(None),
+                    )
+                ).all()
+                if teacher_id is not None
+            }
             teachers = repository.list_active_teachers(session)
             teacher_ids = {teacher.id for teacher in teachers}
+            areas = people_repository.area_ids_for_teachers(
+                session,
+                sorted(teacher_ids),
+            )
+            degrees = people_repository.degree_ids_for_teachers(
+                session,
+                sorted(teacher_ids),
+            )
+            service = {
+                snapshot.teacher_id: snapshot
+                for snapshot in self._service_projection(session, term.id)
+            }
             exclusions = repository.list_active_exclusions(
                 session,
                 teacher_ids=teacher_ids,
-                term_ids=term_ids,
+                term_ids={term.id},
             )
-            service_rows = repository.list_active_service_rows(
-                session,
-                year_ids=year_ids,
-            )
-
-            counts: dict[str, int] = dict.fromkeys(teacher_ids, 0)
-            committee_ids: dict[str, set[str]] = {teacher_id: set() for teacher_id in teacher_ids}
-            last_served: dict[str, datetime | None] = dict.fromkeys(teacher_ids)
-            for member, committee, _attempt, row_term, call in service_rows:
-                if member.teacher_id not in counts:
-                    continue
-                counts[member.teacher_id] += 1
-                committee_ids[member.teacher_id].add(committee.id)
-                served_at = call.enrolment_opens_at or datetime.combine(
-                    row_term.starts_on,
-                    time.min,
-                    tzinfo=UTC,
-                )
-                current = last_served[member.teacher_id]
-                if current is None or served_at > current:
-                    last_served[member.teacher_id] = served_at
-
-            by_teacher_term: dict[tuple[str, str], list[TeacherAvailabilityExclusion]] = {}
+            exclusions_by_teacher: dict[str, list[TeacherAvailabilityExclusion]] = {}
             for exclusion in exclusions:
-                by_teacher_term.setdefault(
-                    (exclusion.teacher_id, exclusion.term_id),
-                    [],
-                ).append(exclusion)
+                exclusions_by_teacher.setdefault(exclusion.teacher_id, []).append(exclusion)
 
-            snapshots: list[TeacherServiceSnapshot] = []
+            planner_teachers: list[PlannerTeacher] = []
             for teacher in teachers:
-                capacity = Decimal("0")
-                for call in calls:
-                    factors = [Decimal("1")]
-                    for exclusion in by_teacher_term.get(
-                        (teacher.id, call.term_id),
-                        [],
-                    ):
-                        if exclusion.defence_call_id in (None, call.id):
-                            factors.append(exclusion.capacity_factor)
-                    capacity += min(factors)
-                service_count = counts[teacher.id]
-                weighted = Decimal(service_count) / capacity if capacity > 0 else None
-                snapshots.append(
-                    TeacherServiceSnapshot(
+                snapshot = service.get(teacher.id)
+                if snapshot is None:
+                    continue
+                factors = [Decimal("1")]
+                for exclusion in exclusions_by_teacher.get(teacher.id, []):
+                    if exclusion.defence_call_id in (None, call.id):
+                        factors.append(exclusion.capacity_factor)
+                planner_teachers.append(
+                    PlannerTeacher(
                         teacher_id=teacher.id,
-                        service_count=service_count,
-                        capacity_units=capacity,
-                        weighted_load=weighted,
-                        last_served_at=last_served[teacher.id],
-                        committee_ids=tuple(sorted(committee_ids[teacher.id])),
+                        full_time=teacher.full_time,
+                        area_ids=frozenset(areas.get(teacher.id, [])),
+                        degree_ids=frozenset(degrees.get(teacher.id, [])),
+                        availability_factor=min(factors),
+                        service_count=snapshot.service_count,
+                        capacity_units=snapshot.capacity_units,
+                        last_served_at=snapshot.last_served_at,
                     )
                 )
-            return snapshots
+
+            target = CommitteeTarget(
+                attempt_id=attempt.id,
+                thesis_id=thesis.id,
+                term_id=term.id,
+                call_id=call.id,
+                degree_level=level,
+                degree_ids=frozenset(accepted_degrees),
+                area_ids=frozenset(
+                    area_id
+                    for area_id in (thesis.main_area_id, thesis.secondary_area_id)
+                    if area_id is not None
+                ),
+                main_area_id=thesis.main_area_id,
+                supervisor_teacher_ids=frozenset(supervisor_ids),
+            )
+            return CommitteePlanRequest(
+                policy_version=COMMITTEE_POLICY_VERSION,
+                targets=(target,),
+                teachers=tuple(planner_teachers),
+            )
+
+    def plan_attempt(self, attempt_id: str) -> CommitteePlanResult:
+        """Plan one attempt without persisting a run or committee."""
+
+        return self.planner.plan(self.build_plan_request(attempt_id))

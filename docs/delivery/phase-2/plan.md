@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 23 | 2026-11-19 | Implemented and verified P2.4 slice 2: candidate generation, hard constraints, deterministic planner port, and single-attempt planning. | — |
 | 22 | 2026-11-19 | Implemented and verified P2.4 slice 1: committee run, committee, and member models, policy constant, permissions, migration, service projection, and read APIs. | — |
 | 21 | 2026-11-19 | Marked the Phase 2 fairness measure as interim and routed its completed-service and attendance rework to Phase 4 as Q-009. | — |
 | 20 | 2026-11-19 | Kicked off P2.4, froze the committee and service contract in spec-003, and recorded the four package slices. | `73a68c4` |
@@ -436,8 +437,8 @@ not here.
   diagnostics task, audit, and idempotent reruns; (4) additional-call reuse,
   availability-adjusted snapshots, API/OpenAPI, authorization matrix, load and
   E2E verification, and package close-out.
-- **Status:** <mark class="revision">In progress — slice 1 implemented and
-  verified 2026-11-19; slices 2–4 pending. The Phase 2 fairness measure is
+- **Status:** <mark class="revision">In progress — slices 1–2 implemented and
+  verified 2026-11-19; slices 3–4 pending. The Phase 2 fairness measure is
   interim; Q-009 owns the Phase 4 rework.</mark>
 
 ### P2.5a — Committee issues and pre-scheduling replacement

@@ -13,6 +13,7 @@ time.
 | Record | Type | Target phase | Status | Opened |
 |---|---|---|---|---|
 | [amend-confidentiality-reasons.md](amend-confidentiality-reasons.md) | Amendment | TBD | Proposed | 2026-11-11 |
+| [bugs-ui-large-set-selection.md](bugs-ui-large-set-selection.md) | Bug report | TBD | Open | 2026-11-18 |
 
 ## Promotion log
 

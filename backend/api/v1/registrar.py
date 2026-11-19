@@ -1,4 +1,4 @@
-"""Registrar inscription clerk console endpoints."""
+"""Registrar clerk console task and event endpoints."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def list_registrar_tasks(
 @router.get(
     "/tasks/{task_id}",
     response_model=RegistrarTaskDetail,
-    summary="Read a registrar task and its events",
+    summary="Read a registrar task, its items, and its events",
 )
 def get_registrar_task(
     task_id: str,

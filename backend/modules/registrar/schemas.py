@@ -12,6 +12,8 @@ from backend.shared.domain import (
     RegistrarEventType,
     RegistrarOutcome,
     RegistrarRejectionReason,
+    RegistrarTaskItemStatus,
+    RegistrarTaskItemType,
     RegistrarTaskStatus,
     RegistrarTaskType,
     ThesisModality,
@@ -22,11 +24,15 @@ from backend.shared.domain import (
 class RegistrarEventRead(BaseModel):
     id: str
     task_id: str
-    thesis_id: str
+    item_id: str | None
+    thesis_id: str | None
+    student_id: str | None
+    teacher_id: str | None
+    person_id: str | None
     event_type: RegistrarEventType
     status: RegistrarEventStatus
     external_reference: str
-    academic_year_id: str
+    academic_year_id: str | None
     rejection_reason: RegistrarRejectionReason | None
     notes: str | None
     created_by_user_id: str | None
@@ -34,20 +40,41 @@ class RegistrarEventRead(BaseModel):
     applied_at: datetime | None
 
 
+class RegistrarTaskItemRead(BaseModel):
+    id: str
+    task_id: str
+    item_type: RegistrarTaskItemType
+    status: RegistrarTaskItemStatus
+    external_reference: str
+    csv_row_id: str | None
+    event_id: str | None
+    thesis_id: str | None
+    student_id: str | None
+    teacher_id: str | None
+    person_id: str | None
+    term_id: str | None
+    call_id: str | None
+    error_code: str | None
+    error_message: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
 class RegistrarTaskRead(BaseModel):
     id: str
     task_type: RegistrarTaskType
     status: RegistrarTaskStatus
-    thesis_id: str
-    thesis_status: ThesisStatus
+    thesis_id: str | None
+    thesis_status: ThesisStatus | None
     student_registrar_user_id: str | None
-    student_name: str
-    student_short_name: str
+    student_name: str | None
+    student_short_name: str | None
     degree_codes: list[str]
-    title: str
-    modality: ThesisModality
-    credits: int
-    approver_name: str
+    title: str | None
+    modality: ThesisModality | None
+    credits: int | None
+    approver_name: str | None
     confidentiality_status: ConfidentialityStatus | None
     academic_year_id: str | None
     academic_year_code: str | None
@@ -63,6 +90,7 @@ class RegistrarTaskRead(BaseModel):
 
 class RegistrarTaskDetail(RegistrarTaskRead):
     events: list[RegistrarEventRead]
+    items: list[RegistrarTaskItemRead]
 
 
 class RegistrarTaskList(BaseModel):

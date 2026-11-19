@@ -34,6 +34,7 @@ from backend.platform.db import Database
 from backend.platform.schema import (
     ALEMBIC_INI,
     SchemaMismatchError,
+    head_revision,
     inspect_schema,
     require_current_schema,
 )
@@ -222,14 +223,33 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             request_columns = {
                 column["name"] for column in inspect(connection).get_columns("topic_request")
             }
+            event_columns = {
+                column["name"] for column in inspect(connection).get_columns("registrar_event")
+            }
+            item_columns = {
+                column["name"] for column in inspect(connection).get_columns("registrar_task_item")
+            }
         assert status.is_current
-        assert status.current_revision == "0023_slots_and_blackouts"
+        assert status.current_revision == head_revision()
         assert "closed_reason" in request_columns
         assert "locale" in user_columns
         assert "mfa_required" in user_columns
         assert "request_id" in outbox_columns
         assert "kind" in degree_columns
         assert "tfe_credits" in degree_columns
+        assert {"item_id", "student_id", "teacher_id", "person_id"} <= event_columns
+        assert {
+            "task_id",
+            "item_type",
+            "status",
+            "external_reference",
+            "thesis_id",
+            "student_id",
+            "teacher_id",
+            "person_id",
+            "term_id",
+            "call_id",
+        } <= item_columns
         assert "admin_setting" in tables
         assert "auth_user" in tables
         assert "auth_session" in tables
@@ -249,6 +269,7 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "thesis_supervisor" in tables
         assert "thesis_agreement" in tables
         assert "registrar_task" in tables
+        assert "registrar_task_item" in tables
         assert "registrar_event" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables
@@ -298,10 +319,10 @@ def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
             assert "thesis" in tables
             assert "thesis_agreement" in tables
             assert "registrar_task" in tables
+            assert "registrar_task_item" in tables
             assert "registrar_event" in tables
             assert (
-                session.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0023_slots_and_blackouts"
+                session.scalar(text("SELECT version_num FROM alembic_version")) == head_revision()
             )
     finally:
         database.dispose()

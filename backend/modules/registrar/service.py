@@ -23,11 +23,12 @@ from backend.modules.notifications.workflow import (
 )
 from backend.modules.people.academic import require_student_capability
 from backend.modules.registrar import repository
-from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
+from backend.modules.registrar.models import RegistrarEvent, RegistrarTask, RegistrarTaskItem
 from backend.modules.registrar.schemas import (
     RegistrarEventRead,
     RegistrarTaskComplete,
     RegistrarTaskDetail,
+    RegistrarTaskItemRead,
     RegistrarTaskList,
     RegistrarTaskRead,
 )
@@ -57,6 +58,8 @@ from backend.shared.domain import (
     RegistrarEventType,
     RegistrarOutcome,
     RegistrarRejectionReason,
+    RegistrarTaskItemStatus,
+    RegistrarTaskItemType,
     RegistrarTaskStatus,
     RegistrarTaskType,
     ThesisModality,
@@ -114,7 +117,7 @@ def _thesis_recipients(session: Session, thesis: Thesis) -> list[Recipient]:
 
 
 def _task_read(session: Session, task: RegistrarTask) -> RegistrarTaskRead:
-    thesis = repository.get_thesis(session, task.thesis_id)
+    thesis = repository.get_thesis(session, task.thesis_id) if task.thesis_id is not None else None
     student = repository.get_student(session, thesis.student_id) if thesis is not None else None
     year = (
         repository.get_academic_year(session, task.academic_year_id)
@@ -126,7 +129,7 @@ def _task_read(session: Session, task: RegistrarTask) -> RegistrarTaskRead:
         task_type=RegistrarTaskType(task.task_type),
         status=RegistrarTaskStatus(task.status),
         thesis_id=task.thesis_id,
-        thesis_status=ThesisStatus(thesis.status) if thesis is not None else ThesisStatus.DRAFT,
+        thesis_status=ThesisStatus(thesis.status) if thesis is not None else None,
         student_registrar_user_id=task.student_registrar_user_id,
         student_name=task.student_name,
         student_short_name=(
@@ -134,7 +137,7 @@ def _task_read(session: Session, task: RegistrarTask) -> RegistrarTaskRead:
         ),
         degree_codes=task.degree_codes.split(",") if task.degree_codes else [],
         title=task.title,
-        modality=ThesisModality(task.modality),
+        modality=ThesisModality(task.modality) if task.modality is not None else None,
         credits=task.credits,
         approver_name=task.approver_name,
         confidentiality_status=(
@@ -163,7 +166,11 @@ def _event_read(event: RegistrarEvent) -> RegistrarEventRead:
     return RegistrarEventRead(
         id=event.id,
         task_id=event.task_id,
+        item_id=event.item_id,
         thesis_id=event.thesis_id,
+        student_id=event.student_id,
+        teacher_id=event.teacher_id,
+        person_id=event.person_id,
         event_type=RegistrarEventType(event.event_type),
         status=RegistrarEventStatus(event.status),
         external_reference=event.external_reference,
@@ -180,11 +187,35 @@ def _event_read(event: RegistrarEvent) -> RegistrarEventRead:
     )
 
 
+def _item_read(item: RegistrarTaskItem) -> RegistrarTaskItemRead:
+    return RegistrarTaskItemRead(
+        id=item.id,
+        task_id=item.task_id,
+        item_type=RegistrarTaskItemType(item.item_type),
+        status=RegistrarTaskItemStatus(item.status),
+        external_reference=item.external_reference,
+        csv_row_id=item.csv_row_id,
+        event_id=item.event_id,
+        thesis_id=item.thesis_id,
+        student_id=item.student_id,
+        teacher_id=item.teacher_id,
+        person_id=item.person_id,
+        term_id=item.term_id,
+        call_id=item.call_id,
+        error_code=item.error_code,
+        error_message=item.error_message,
+        version=item.version,
+        created_at=item.created_at,
+        updated_at=item.updated_at,
+    )
+
+
 def _task_detail(session: Session, task: RegistrarTask) -> RegistrarTaskDetail:
     base = _task_read(session, task)
     return RegistrarTaskDetail(
         **base.model_dump(),
         events=[_event_read(event) for event in repository.list_events_for_task(session, task.id)],
+        items=[_item_read(item) for item in repository.list_items_for_task(session, task.id)],
     )
 
 
@@ -249,6 +280,108 @@ def create_inscription_task_in_transaction(
     return task
 
 
+def create_task_item_in_transaction(
+    session: Session,
+    task: RegistrarTask,
+    *,
+    item_type: RegistrarTaskItemType | str,
+    external_reference: str,
+    csv_row_id: str | None = None,
+    thesis_id: str | None = None,
+    student_id: str | None = None,
+    teacher_id: str | None = None,
+    person_id: str | None = None,
+    term_id: str | None = None,
+    call_id: str | None = None,
+    actor_user_id: str | None,
+    request_id: str | None,
+    ip_address: str | None,
+) -> RegistrarTaskItem:
+    """Create one audited item under a registrar task header."""
+
+    existing = repository.get_task_item_by_reference(
+        session,
+        task_id=task.id,
+        external_reference=external_reference,
+    )
+    if existing is not None:
+        return existing
+
+    item = RegistrarTaskItem(
+        task_id=task.id,
+        item_type=RegistrarTaskItemType(item_type).value,
+        status=RegistrarTaskItemStatus.PENDING.value,
+        external_reference=external_reference,
+        csv_row_id=csv_row_id,
+        thesis_id=thesis_id,
+        student_id=student_id,
+        teacher_id=teacher_id,
+        person_id=person_id,
+        term_id=term_id,
+        call_id=call_id,
+    )
+    session.add(item)
+    session.flush()
+    record_audit(
+        session,
+        action="registrar.task_item.created",
+        entity_type="registrar_task_item",
+        entity_id=item.id,
+        actor_user_id=actor_user_id,
+        request_id=request_id,
+        ip_address=ip_address,
+        after={
+            "task_id": item.task_id,
+            "item_type": item.item_type,
+            "external_reference": item.external_reference,
+        },
+    )
+    return item
+
+
+def update_task_item_status(
+    session: Session,
+    item: RegistrarTaskItem,
+    *,
+    status: RegistrarTaskItemStatus | str,
+    event_id: str | None = None,
+    error_code: str | None = None,
+    error_message: str | None = None,
+    actor_user_id: str | None,
+    request_id: str | None,
+    ip_address: str | None,
+) -> RegistrarTaskItem:
+    """Set one item outcome and record the audit delta."""
+
+    before = {
+        "status": item.status,
+        "event_id": item.event_id,
+        "error_code": item.error_code,
+    }
+    item.status = RegistrarTaskItemStatus(status).value
+    if event_id is not None:
+        item.event_id = event_id
+    item.error_code = error_code
+    item.error_message = error_message
+    session.flush()
+    record_audit(
+        session,
+        action="registrar.task_item.status_changed",
+        entity_type="registrar_task_item",
+        entity_id=item.id,
+        actor_user_id=actor_user_id,
+        request_id=request_id,
+        ip_address=ip_address,
+        before=before,
+        after={
+            "status": item.status,
+            "event_id": item.event_id,
+            "error_code": item.error_code,
+        },
+    )
+    return item
+
+
 class RegistrarService:
     """Clerk-facing queries and transactional registrar completion."""
 
@@ -304,6 +437,10 @@ class RegistrarService:
             task = repository.get_task(session, task_id)
             if task is None:
                 raise _not_found("The registrar task does not exist.")
+            if task.task_type != RegistrarTaskType.THESIS_INSCRIPTION.value:
+                raise _conflict(
+                    "This registrar task is completed through its import or reconciliation flow."
+                )
 
             if task.status != RegistrarTaskStatus.PENDING.value:
                 if (
@@ -336,6 +473,8 @@ class RegistrarService:
             if task.version != payload.version:
                 raise _stale()
 
+            if task.thesis_id is None:
+                raise _conflict("This registrar task has no thesis.")
             thesis = repository.get_thesis(session, task.thesis_id)
             if thesis is None:
                 raise _not_found("The thesis does not exist.")

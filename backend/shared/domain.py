@@ -110,9 +110,13 @@ class ThesisDegreeKind(StrEnum):
 
 
 class RegistrarTaskType(StrEnum):
-    """Outbound work sent to the registrar console."""
+    """Work sent to or processed through the registrar console."""
 
     THESIS_INSCRIPTION = "THESIS_INSCRIPTION"
+    ELIGIBILITY_IMPORT = "ELIGIBILITY_IMPORT"
+    ENROLMENT_IMPORT = "ENROLMENT_IMPORT"
+    PEOPLE_IMPORT = "PEOPLE_IMPORT"
+    RECONCILIATION = "RECONCILIATION"
 
 
 class RegistrarTaskStatus(StrEnum):
@@ -125,11 +129,37 @@ class RegistrarTaskStatus(StrEnum):
     CANCELLED = "CANCELLED"
 
 
+class RegistrarTaskItemType(StrEnum):
+    """One typed row of bulk registrar work."""
+
+    ELIGIBILITY_RESULT = "ELIGIBILITY_RESULT"
+    ENROLMENT_CONFIRMATION = "ENROLMENT_CONFIRMATION"
+    LATE_ENROLMENT = "LATE_ENROLMENT"
+    STUDENT_ONBOARDING = "STUDENT_ONBOARDING"
+    TEACHER_ONBOARDING = "TEACHER_ONBOARDING"
+    RECONCILIATION = "RECONCILIATION"
+
+
+class RegistrarTaskItemStatus(StrEnum):
+    """Outcome of one registrar task item."""
+
+    PENDING = "PENDING"
+    APPLIED = "APPLIED"
+    NO_OP = "NO_OP"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
+    CANCELLED = "CANCELLED"
+
+
 class RegistrarEventType(StrEnum):
     """Inbound registrar facts reflected by a clerk."""
 
     THESIS_INSCRIPTION_CONFIRMED = "THESIS_INSCRIPTION_CONFIRMED"
     THESIS_INSCRIPTION_REJECTED = "THESIS_INSCRIPTION_REJECTED"
+    ELIGIBILITY_RECORDED = "ELIGIBILITY_RECORDED"
+    ENROLMENT_CONFIRMED = "ENROLMENT_CONFIRMED"
+    STUDENT_ONBOARDED = "STUDENT_ONBOARDED"
+    TEACHER_ONBOARDED = "TEACHER_ONBOARDED"
 
 
 class RegistrarEventStatus(StrEnum):

@@ -21,6 +21,8 @@ from backend.shared.domain import (
     RegistrarEventStatus,
     RegistrarEventType,
     RegistrarRejectionReason,
+    RegistrarTaskItemStatus,
+    RegistrarTaskItemType,
     RegistrarTaskStatus,
     RegistrarTaskType,
     ThesisModality,
@@ -35,6 +37,8 @@ def _values(enum_type: type[StrEnum]) -> str:
 
 _TASK_TYPE_VALUES = _values(RegistrarTaskType)
 _TASK_STATUS_VALUES = _values(RegistrarTaskStatus)
+_ITEM_TYPE_VALUES = _values(RegistrarTaskItemType)
+_ITEM_STATUS_VALUES = _values(RegistrarTaskItemStatus)
 _EVENT_TYPE_VALUES = _values(RegistrarEventType)
 _EVENT_STATUS_VALUES = _values(RegistrarEventStatus)
 _REJECTION_REASON_VALUES = _values(RegistrarRejectionReason)
@@ -64,6 +68,14 @@ class RegistrarTask(Base):
             name="ck_registrar_task_rejection_reason",
         ),
         CheckConstraint("credits > 0", name="ck_registrar_task_credits"),
+        CheckConstraint(
+            "task_type <> 'THESIS_INSCRIPTION' OR ("
+            "thesis_id IS NOT NULL AND student_name IS NOT NULL "
+            "AND degree_codes IS NOT NULL AND title IS NOT NULL "
+            "AND modality IS NOT NULL AND credits IS NOT NULL "
+            "AND approver_name IS NOT NULL)",
+            name="ck_registrar_task_inscription_fields",
+        ),
         CheckConstraint("version >= 1", name="ck_registrar_task_version"),
         Index("ix_registrar_task_status", "status"),
         Index("ix_registrar_task_thesis_id", "thesis_id"),
@@ -77,18 +89,18 @@ class RegistrarTask(Base):
         nullable=False,
         default=RegistrarTaskStatus.PENDING.value,
     )
-    thesis_id: Mapped[str] = mapped_column(
+    thesis_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("thesis.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
     )
     student_registrar_user_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    student_name: Mapped[str] = mapped_column(String(250), nullable=False)
-    degree_codes: Mapped[str] = mapped_column(String(400), nullable=False)
-    title: Mapped[str] = mapped_column(String(300), nullable=False)
-    modality: Mapped[str] = mapped_column(String(16), nullable=False)
-    credits: Mapped[int] = mapped_column(Integer, nullable=False)
-    approver_name: Mapped[str] = mapped_column(String(250), nullable=False)
+    student_name: Mapped[str | None] = mapped_column(String(250), nullable=True)
+    degree_codes: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    title: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    modality: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    credits: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    approver_name: Mapped[str | None] = mapped_column(String(250), nullable=True)
     confidentiality_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     academic_year_id: Mapped[str | None] = mapped_column(
         String(36),
@@ -117,12 +129,107 @@ class RegistrarTask(Base):
     __mapper_args__ = {"version_id_col": version}
 
 
+class RegistrarTaskItem(Base):
+    """One typed row of bulk registrar work below a task header."""
+
+    __tablename__ = "registrar_task_item"
+    __table_args__ = (
+        UniqueConstraint(
+            "task_id",
+            "external_reference",
+            name="uq_registrar_task_item_external_reference",
+        ),
+        CheckConstraint(
+            f"item_type IN ({_ITEM_TYPE_VALUES})",
+            name="ck_registrar_task_item_type",
+        ),
+        CheckConstraint(
+            f"status IN ({_ITEM_STATUS_VALUES})",
+            name="ck_registrar_task_item_status",
+        ),
+        CheckConstraint("version >= 1", name="ck_registrar_task_item_version"),
+        Index("ix_registrar_task_item_task_id", "task_id"),
+        Index("ix_registrar_task_item_status", "status"),
+        Index("ix_registrar_task_item_type", "item_type"),
+        Index("ix_registrar_task_item_external_reference", "external_reference"),
+        Index("ix_registrar_task_item_thesis_id", "thesis_id"),
+        Index("ix_registrar_task_item_student_id", "student_id"),
+        Index("ix_registrar_task_item_teacher_id", "teacher_id"),
+        Index("ix_registrar_task_item_person_id", "person_id"),
+        Index("ix_registrar_task_item_term_id", "term_id"),
+        Index("ix_registrar_task_item_call_id", "call_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    task_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("registrar_task.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    item_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=RegistrarTaskItemStatus.PENDING.value,
+    )
+    external_reference: Mapped[str] = mapped_column(String(80), nullable=False)
+    csv_row_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    event_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    thesis_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("thesis.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    student_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("student.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    teacher_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("teacher.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    person_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    term_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("term.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    call_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("defence_call.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return (
+            f"RegistrarTaskItem(item_type={self.item_type!r}, "
+            f"status={self.status!r}, external_reference={self.external_reference!r})"
+        )
+
+
 class RegistrarEvent(Base):
     """One inbound registrar fact recorded by a clerk."""
 
     __tablename__ = "registrar_event"
     __table_args__ = (
-        UniqueConstraint("task_id", name="uq_registrar_event_task_id"),
         UniqueConstraint("dedupe_key", name="uq_registrar_event_dedupe_key"),
         CheckConstraint(
             f"event_type IN ({_EVENT_TYPE_VALUES})",
@@ -136,7 +243,12 @@ class RegistrarEvent(Base):
             f"rejection_reason IS NULL OR rejection_reason IN ({_REJECTION_REASON_VALUES})",
             name="ck_registrar_event_rejection_reason",
         ),
+        Index("ix_registrar_event_task_id", "task_id"),
+        Index("ix_registrar_event_item_id", "item_id"),
         Index("ix_registrar_event_thesis_id", "thesis_id"),
+        Index("ix_registrar_event_student_id", "student_id"),
+        Index("ix_registrar_event_teacher_id", "teacher_id"),
+        Index("ix_registrar_event_person_id", "person_id"),
         Index("ix_registrar_event_status", "status"),
         Index("ix_registrar_event_created_at", "created_at"),
     )
@@ -147,18 +259,38 @@ class RegistrarEvent(Base):
         ForeignKey("registrar_task.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    thesis_id: Mapped[str] = mapped_column(
+    item_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("registrar_task_item.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    thesis_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("thesis.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
+    )
+    student_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("student.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    teacher_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("teacher.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    person_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("person.id", ondelete="RESTRICT"),
+        nullable=True,
     )
     event_type: Mapped[str] = mapped_column(String(48), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     external_reference: Mapped[str] = mapped_column(String(80), nullable=False)
-    academic_year_id: Mapped[str] = mapped_column(
+    academic_year_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("academic_year.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
     )
     rejection_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)

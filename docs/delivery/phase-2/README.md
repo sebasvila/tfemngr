@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 27 | 2026-11-19 | Implemented and verified P2.2 slice 1: generic task/item/event bus, permissions, migration, and task detail items. | — |
 | 26 | 2026-11-19 | Split the P2.2 documentation into a public CSV contract and an internal import-bus contract; moved package slices/status into the plan and recorded the documentation-placement rule. | — |
 | 25 | 2026-11-19 | Clarified that CSV template names, columns, and row error codes are reversible on clerk feedback; transport invariants remain fixed. | — |
 | 24 | 2026-11-19 | Kicked off P2.2; linked the frozen CSV/task spec and recorded the package slices. | `4d28b3e` |
@@ -35,7 +36,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** P2.2 in progress; package contract frozen, CSV non-key columns revisable on clerk feedback.<br />
+**Status:** <mark class="revision">P2.2 in progress — slice 1 implemented; package contract frozen, CSV non-key columns revisable on clerk feedback.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -68,14 +69,14 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
-| [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | <mark class="revision">Active — public CSV contract; non-key columns revisable</mark> | <mark class="revision">Templates, columns, validation, dry-run/apply, and row outcomes</mark> |
-| <mark class="revision">[spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md)</mark> | Spec | <mark class="revision">Active</mark> | <mark class="revision">Internal import bus, onboarding apply, storage, API, and handler boundary</mark> |
+| [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
+| [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 
 All P2.1 delivery records are implemented and the package is approved.
-`bugs-004` remains superseded. <mark class="revision">P2.2 is in progress under
+`bugs-004` remains superseded. P2.2 is in progress under
 [spec-001](spec-001-csv-exchange.md) and [spec-002](spec-002-registrar-import-bus.md);
 its template names, non-key columns, and row error codes are reversible
-package-local details.</mark>
+package-local details.
 
 ## 3. Phase contract
 
@@ -113,15 +114,16 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.2 is in progress; implement its four slices using
-   [spec-001](spec-001-csv-exchange.md) and
+1. <mark class="revision">P2.2 slice 1 is implemented. Continue with slice 2 (template
+   registry, CSV upload/dry-run, batches, rows, checksums, error reports, and
+   raw-file retention) using [spec-001](spec-001-csv-exchange.md) and
    [spec-002](spec-002-registrar-import-bus.md).</mark>
-2. <mark class="revision">Treat CSV template names, non-key columns, and row
+2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop
    rules fixed. Keep specs contract-only: package status, slices, acceptance,
    and close-out stay in `plan.md`. Keep the remaining focused specs
    just-in-time: the committee and service spec at P2.4 kickoff and the
-   scheduling and CP-SAT spec at P2.6 kickoff.</mark>
+   scheduling and CP-SAT spec at P2.6 kickoff.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

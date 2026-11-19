@@ -1154,7 +1154,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a registrar task and its events */
+        /** Read a registrar task, its items, and its events */
         get: operations["get_registrar_task_api_v1_registrar_tasks__task_id__get"];
         put?: never;
         post?: never;
@@ -2997,7 +2997,7 @@ export interface components {
         /** RegistrarEventRead */
         RegistrarEventRead: {
             /** Academic Year Id */
-            academic_year_id: string;
+            academic_year_id: string | null;
             /** Applied At */
             applied_at: string | null;
             /**
@@ -3012,14 +3012,22 @@ export interface components {
             external_reference: string;
             /** Id */
             id: string;
+            /** Item Id */
+            item_id: string | null;
             /** Notes */
             notes: string | null;
+            /** Person Id */
+            person_id: string | null;
             rejection_reason: components["schemas"]["RegistrarRejectionReason"] | null;
             status: components["schemas"]["RegistrarEventStatus"];
+            /** Student Id */
+            student_id: string | null;
             /** Task Id */
             task_id: string;
+            /** Teacher Id */
+            teacher_id: string | null;
             /** Thesis Id */
-            thesis_id: string;
+            thesis_id: string | null;
         };
         /**
          * RegistrarEventStatus
@@ -3032,7 +3040,7 @@ export interface components {
          * @description Inbound registrar facts reflected by a clerk.
          * @enum {string}
          */
-        RegistrarEventType: "THESIS_INSCRIPTION_CONFIRMED" | "THESIS_INSCRIPTION_REJECTED";
+        RegistrarEventType: "THESIS_INSCRIPTION_CONFIRMED" | "THESIS_INSCRIPTION_REJECTED" | "ELIGIBILITY_RECORDED" | "ENROLMENT_CONFIRMED" | "STUDENT_ONBOARDED" | "TEACHER_ONBOARDED";
         /**
          * RegistrarOutcome
          * @description Clerk-recorded result for an inscription task.
@@ -3065,7 +3073,7 @@ export interface components {
             /** Academic Year Id */
             academic_year_id: string | null;
             /** Approver Name */
-            approver_name: string;
+            approver_name: string | null;
             /** Completed At */
             completed_at: string | null;
             /** Completed By User Id */
@@ -3077,7 +3085,7 @@ export interface components {
              */
             created_at: string;
             /** Credits */
-            credits: number;
+            credits: number | null;
             /** Degree Codes */
             degree_codes: string[];
             /** Events */
@@ -3086,23 +3094,25 @@ export interface components {
             external_reference: string | null;
             /** Id */
             id: string;
-            modality: components["schemas"]["ThesisModality"];
+            /** Items */
+            items: components["schemas"]["RegistrarTaskItemRead"][];
+            modality: components["schemas"]["ThesisModality"] | null;
             /** Notes */
             notes: string | null;
             rejection_reason: components["schemas"]["RegistrarRejectionReason"] | null;
             status: components["schemas"]["RegistrarTaskStatus"];
             /** Student Name */
-            student_name: string;
+            student_name: string | null;
             /** Student Registrar User Id */
             student_registrar_user_id: string | null;
             /** Student Short Name */
-            student_short_name: string;
+            student_short_name: string | null;
             task_type: components["schemas"]["RegistrarTaskType"];
             /** Thesis Id */
-            thesis_id: string;
-            thesis_status: components["schemas"]["ThesisStatus"];
+            thesis_id: string | null;
+            thesis_status: components["schemas"]["ThesisStatus"] | null;
             /** Title */
-            title: string;
+            title: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -3111,6 +3121,61 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** RegistrarTaskItemRead */
+        RegistrarTaskItemRead: {
+            /** Call Id */
+            call_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Csv Row Id */
+            csv_row_id: string | null;
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Event Id */
+            event_id: string | null;
+            /** External Reference */
+            external_reference: string;
+            /** Id */
+            id: string;
+            item_type: components["schemas"]["RegistrarTaskItemType"];
+            /** Person Id */
+            person_id: string | null;
+            status: components["schemas"]["RegistrarTaskItemStatus"];
+            /** Student Id */
+            student_id: string | null;
+            /** Task Id */
+            task_id: string;
+            /** Teacher Id */
+            teacher_id: string | null;
+            /** Term Id */
+            term_id: string | null;
+            /** Thesis Id */
+            thesis_id: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * RegistrarTaskItemStatus
+         * @description Outcome of one registrar task item.
+         * @enum {string}
+         */
+        RegistrarTaskItemStatus: "PENDING" | "APPLIED" | "NO_OP" | "FAILED" | "SKIPPED" | "CANCELLED";
+        /**
+         * RegistrarTaskItemType
+         * @description One typed row of bulk registrar work.
+         * @enum {string}
+         */
+        RegistrarTaskItemType: "ELIGIBILITY_RESULT" | "ENROLMENT_CONFIRMATION" | "LATE_ENROLMENT" | "STUDENT_ONBOARDING" | "TEACHER_ONBOARDING" | "RECONCILIATION";
         /** RegistrarTaskList */
         RegistrarTaskList: {
             /** Items */
@@ -3129,7 +3194,7 @@ export interface components {
             /** Academic Year Id */
             academic_year_id: string | null;
             /** Approver Name */
-            approver_name: string;
+            approver_name: string | null;
             /** Completed At */
             completed_at: string | null;
             /** Completed By User Id */
@@ -3141,30 +3206,30 @@ export interface components {
              */
             created_at: string;
             /** Credits */
-            credits: number;
+            credits: number | null;
             /** Degree Codes */
             degree_codes: string[];
             /** External Reference */
             external_reference: string | null;
             /** Id */
             id: string;
-            modality: components["schemas"]["ThesisModality"];
+            modality: components["schemas"]["ThesisModality"] | null;
             /** Notes */
             notes: string | null;
             rejection_reason: components["schemas"]["RegistrarRejectionReason"] | null;
             status: components["schemas"]["RegistrarTaskStatus"];
             /** Student Name */
-            student_name: string;
+            student_name: string | null;
             /** Student Registrar User Id */
             student_registrar_user_id: string | null;
             /** Student Short Name */
-            student_short_name: string;
+            student_short_name: string | null;
             task_type: components["schemas"]["RegistrarTaskType"];
             /** Thesis Id */
-            thesis_id: string;
-            thesis_status: components["schemas"]["ThesisStatus"];
+            thesis_id: string | null;
+            thesis_status: components["schemas"]["ThesisStatus"] | null;
             /** Title */
-            title: string;
+            title: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -3181,10 +3246,10 @@ export interface components {
         RegistrarTaskStatus: "PENDING" | "CLAIMED" | "COMPLETED" | "FAILED" | "CANCELLED";
         /**
          * RegistrarTaskType
-         * @description Outbound work sent to the registrar console.
+         * @description Work sent to or processed through the registrar console.
          * @enum {string}
          */
-        RegistrarTaskType: "THESIS_INSCRIPTION";
+        RegistrarTaskType: "THESIS_INSCRIPTION" | "ELIGIBILITY_IMPORT" | "ENROLMENT_IMPORT" | "PEOPLE_IMPORT" | "RECONCILIATION";
         /**
          * RequestListWorkspace
          * @description Profile context used to scope a topic-request list.

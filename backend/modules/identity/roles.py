@@ -86,6 +86,9 @@ class Permission(StrEnum):
     REGISTRAR_TASK_READ = "REGISTRAR_TASK_READ"
     REGISTRAR_TASK_COMPLETE = "REGISTRAR_TASK_COMPLETE"
     REGISTRAR_EVENT_APPLY = "REGISTRAR_EVENT_APPLY"
+    ELIGIBILITY_IMPORT = "ELIGIBILITY_IMPORT"
+    ENROLMENT_IMPORT = "ENROLMENT_IMPORT"
+    PEOPLE_IMPORT = "PEOPLE_IMPORT"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -138,6 +141,9 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.REGISTRAR_TASK_READ,
             Permission.REGISTRAR_TASK_COMPLETE,
             Permission.REGISTRAR_EVENT_APPLY,
+            Permission.ELIGIBILITY_IMPORT,
+            Permission.ENROLMENT_IMPORT,
+            Permission.PEOPLE_IMPORT,
         }
     ),
     Role.CLERK_PLAIN: frozenset(
@@ -150,6 +156,9 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.REGISTRAR_TASK_READ,
             Permission.REGISTRAR_TASK_COMPLETE,
             Permission.REGISTRAR_EVENT_APPLY,
+            Permission.ELIGIBILITY_IMPORT,
+            Permission.ENROLMENT_IMPORT,
+            Permission.PEOPLE_IMPORT,
         }
     ),
     Role.VICEDEAN: frozenset(

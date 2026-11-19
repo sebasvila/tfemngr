@@ -3399,8 +3399,15 @@
       "RegistrarEventRead": {
         "properties": {
           "academic_year_id": {
-            "title": "Academic Year Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Id"
           },
           "applied_at": {
             "anyOf": [
@@ -3441,6 +3448,17 @@
             "title": "Id",
             "type": "string"
           },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
           "notes": {
             "anyOf": [
               {
@@ -3451,6 +3469,17 @@
               }
             ],
             "title": "Notes"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id"
           },
           "rejection_reason": {
             "anyOf": [
@@ -3465,19 +3494,52 @@
           "status": {
             "$ref": "#/components/schemas/RegistrarEventStatus"
           },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
           "task_id": {
             "title": "Task Id",
             "type": "string"
           },
+          "teacher_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Id"
+          },
           "thesis_id": {
-            "title": "Thesis Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thesis Id"
           }
         },
         "required": [
           "id",
           "task_id",
+          "item_id",
           "thesis_id",
+          "student_id",
+          "teacher_id",
+          "person_id",
           "event_type",
           "status",
           "external_reference",
@@ -3506,7 +3568,11 @@
         "description": "Inbound registrar facts reflected by a clerk.",
         "enum": [
           "THESIS_INSCRIPTION_CONFIRMED",
-          "THESIS_INSCRIPTION_REJECTED"
+          "THESIS_INSCRIPTION_REJECTED",
+          "ELIGIBILITY_RECORDED",
+          "ENROLMENT_CONFIRMED",
+          "STUDENT_ONBOARDED",
+          "TEACHER_ONBOARDED"
         ],
         "title": "RegistrarEventType",
         "type": "string"
@@ -3610,8 +3676,15 @@
             "title": "Academic Year Id"
           },
           "approver_name": {
-            "title": "Approver Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver Name"
           },
           "completed_at": {
             "anyOf": [
@@ -3652,8 +3725,15 @@
             "type": "string"
           },
           "credits": {
-            "title": "Credits",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
           },
           "degree_codes": {
             "items": {
@@ -3684,8 +3764,22 @@
             "title": "Id",
             "type": "string"
           },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrarTaskItemRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
           "modality": {
-            "$ref": "#/components/schemas/ThesisModality"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisModality"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "notes": {
             "anyOf": [
@@ -3712,8 +3806,15 @@
             "$ref": "#/components/schemas/RegistrarTaskStatus"
           },
           "student_name": {
-            "title": "Student Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
           },
           "student_registrar_user_id": {
             "anyOf": [
@@ -3727,22 +3828,50 @@
             "title": "Student Registrar User Id"
           },
           "student_short_name": {
-            "title": "Student Short Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Short Name"
           },
           "task_type": {
             "$ref": "#/components/schemas/RegistrarTaskType"
           },
           "thesis_id": {
-            "title": "Thesis Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thesis Id"
           },
           "thesis_status": {
-            "$ref": "#/components/schemas/ThesisStatus"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
-            "title": "Title",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           },
           "updated_at": {
             "format": "date-time",
@@ -3779,10 +3908,205 @@
           "version",
           "created_at",
           "updated_at",
-          "events"
+          "events",
+          "items"
         ],
         "title": "RegistrarTaskDetail",
         "type": "object"
+      },
+      "RegistrarTaskItemRead": {
+        "properties": {
+          "call_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "csv_row_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Csv Row Id"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "external_reference": {
+            "title": "External Reference",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "item_type": {
+            "$ref": "#/components/schemas/RegistrarTaskItemType"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RegistrarTaskItemStatus"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "teacher_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Id"
+          },
+          "term_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Id"
+          },
+          "thesis_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thesis Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "item_type",
+          "status",
+          "external_reference",
+          "csv_row_id",
+          "event_id",
+          "thesis_id",
+          "student_id",
+          "teacher_id",
+          "person_id",
+          "term_id",
+          "call_id",
+          "error_code",
+          "error_message",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RegistrarTaskItemRead",
+        "type": "object"
+      },
+      "RegistrarTaskItemStatus": {
+        "description": "Outcome of one registrar task item.",
+        "enum": [
+          "PENDING",
+          "APPLIED",
+          "NO_OP",
+          "FAILED",
+          "SKIPPED",
+          "CANCELLED"
+        ],
+        "title": "RegistrarTaskItemStatus",
+        "type": "string"
+      },
+      "RegistrarTaskItemType": {
+        "description": "One typed row of bulk registrar work.",
+        "enum": [
+          "ELIGIBILITY_RESULT",
+          "ENROLMENT_CONFIRMATION",
+          "LATE_ENROLMENT",
+          "STUDENT_ONBOARDING",
+          "TEACHER_ONBOARDING",
+          "RECONCILIATION"
+        ],
+        "title": "RegistrarTaskItemType",
+        "type": "string"
       },
       "RegistrarTaskList": {
         "properties": {
@@ -3840,8 +4164,15 @@
             "title": "Academic Year Id"
           },
           "approver_name": {
-            "title": "Approver Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver Name"
           },
           "completed_at": {
             "anyOf": [
@@ -3882,8 +4213,15 @@
             "type": "string"
           },
           "credits": {
-            "title": "Credits",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credits"
           },
           "degree_codes": {
             "items": {
@@ -3908,7 +4246,14 @@
             "type": "string"
           },
           "modality": {
-            "$ref": "#/components/schemas/ThesisModality"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisModality"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "notes": {
             "anyOf": [
@@ -3935,8 +4280,15 @@
             "$ref": "#/components/schemas/RegistrarTaskStatus"
           },
           "student_name": {
-            "title": "Student Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
           },
           "student_registrar_user_id": {
             "anyOf": [
@@ -3950,22 +4302,50 @@
             "title": "Student Registrar User Id"
           },
           "student_short_name": {
-            "title": "Student Short Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Short Name"
           },
           "task_type": {
             "$ref": "#/components/schemas/RegistrarTaskType"
           },
           "thesis_id": {
-            "title": "Thesis Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thesis Id"
           },
           "thesis_status": {
-            "$ref": "#/components/schemas/ThesisStatus"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "title": {
-            "title": "Title",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           },
           "updated_at": {
             "format": "date-time",
@@ -4019,9 +4399,13 @@
         "type": "string"
       },
       "RegistrarTaskType": {
-        "description": "Outbound work sent to the registrar console.",
+        "description": "Work sent to or processed through the registrar console.",
         "enum": [
-          "THESIS_INSCRIPTION"
+          "THESIS_INSCRIPTION",
+          "ELIGIBILITY_IMPORT",
+          "ENROLMENT_IMPORT",
+          "PEOPLE_IMPORT",
+          "RECONCILIATION"
         ],
         "title": "RegistrarTaskType",
         "type": "string"
@@ -82160,7 +82544,7 @@
             "description": "RFC 9457 problem details"
           }
         },
-        "summary": "Read a registrar task and its events",
+        "summary": "Read a registrar task, its items, and its events",
         "tags": [
           "registrar"
         ]

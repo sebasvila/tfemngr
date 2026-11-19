@@ -5,6 +5,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.platform.schema import head_revision
+
 
 def test_liveness_returns_ok(client: TestClient) -> None:
     response = client.get("/health/live")
@@ -27,7 +29,7 @@ def test_readiness_reports_database_and_schema(client: TestClient) -> None:
         "version": "0.1.0",
         "checks": {
             "database": "ok",
-            "schema_revision": "0023_slots_and_blackouts",
+            "schema_revision": head_revision(),
         },
     }
 

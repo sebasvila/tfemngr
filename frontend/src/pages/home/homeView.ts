@@ -175,11 +175,14 @@ export function buildHomeView({
   }
 
   for (const task of registrarTasks) {
+    if (task.task_type !== "THESIS_INSCRIPTION") continue;
     tasks.push({
       id: `registrar-pending-${task.id}`,
       scope: "REGISTRAR",
-      title: task.title,
-      meta: `${task.student_name} · ${task.degree_codes.join(" · ")}`,
+      title: task.title ?? task.task_type,
+      meta: [task.student_name, task.degree_codes.join(" · ")]
+        .filter(Boolean)
+        .join(" · "),
       statusKey: "home.status.registrar",
       actionKey: "home.action.recordOutcome",
       href: "/registrar",

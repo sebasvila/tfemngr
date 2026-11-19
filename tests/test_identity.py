@@ -1061,6 +1061,10 @@ def test_permission_matrix() -> None:
     assert permissions_for_roles({Role.SUPERUSER}) == frozenset(Permission)
     assert Permission.USERS_MANAGE in permissions_for_roles({Role.CLERK_ADMIN})
     assert Permission.USERS_MANAGE not in permissions_for_roles({Role.CLERK_PLAIN})
+    assert Permission.ELIGIBILITY_IMPORT in permissions_for_roles({Role.CLERK_PLAIN})
+    assert Permission.ENROLMENT_IMPORT in permissions_for_roles({Role.CLERK_ADMIN})
+    assert Permission.PEOPLE_IMPORT in permissions_for_roles({Role.CLERK_PLAIN})
+    assert Permission.PEOPLE_IMPORT not in permissions_for_roles({Role.VICEDEAN})
     assert grantable_roles({Role.CLERK_ADMIN}) < all_roles
     assert Role.SUPERUSER not in grantable_roles({Role.CLERK_ADMIN})
     assert can_manage_user({Role.CLERK_ADMIN}, {Role.CLERK_PLAIN})

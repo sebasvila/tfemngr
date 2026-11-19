@@ -88,7 +88,7 @@ function RegistrarCompleteDrawer({
     <Drawer
       titleId="registrar-complete-title"
       title={t("tfe.registrar.completeTitle")}
-      description={task.title}
+      description={task.title ?? task.task_type}
       onClose={onClose}
       onSubmit={(event) => void submit(event)}
       footer={
@@ -109,7 +109,7 @@ function RegistrarCompleteDrawer({
         <div>
           <dt>{t("tfe.registrar.student")}</dt>
           <dd>
-            {task.student_name}
+            {task.student_name ?? task.task_type}
             {task.student_registrar_user_id ? ` · ${task.student_registrar_user_id}` : ""}
           </dd>
         </div>
@@ -119,7 +119,7 @@ function RegistrarCompleteDrawer({
         </div>
         <div>
           <dt>{t("tfe.registrar.approver")}</dt>
-          <dd>{task.approver_name}</dd>
+          <dd>{task.approver_name ?? "—"}</dd>
         </div>
       </dl>
       <label>
@@ -241,61 +241,89 @@ export function RegistrarPage() {
               t("common.actions"),
             ]}
           >
-            {tasks.map((task) => (
-              <tr key={task.id}>
-                <td data-label={t("tfe.registrar.student")}>
-                  <strong title={task.student_name}>
-                    {task.student_short_name}
-                  </strong>
-                  <span className="cell-subtitle">
-                    {task.student_registrar_user_id ?? t("tfe.registrar.noRegistrarId")}
-                  </span>
-                </td>
-                <td data-label={t("tfe.registrar.thesis")}>
-                  <Link className="cell-link" to={`/theses/${task.thesis_id}?from=registrar`}>
-                    {task.title}
-                  </Link>
-                  <span className="cell-subtitle">
-                    {t("tfe.registrar.creditsModality", {
+            {tasks.map((task) => {
+              const taskTitle = task.title ?? task.task_type;
+              const studentName = task.student_name ?? task.task_type;
+              const studentShortName = task.student_short_name ?? studentName;
+              const creditsModality =
+                task.credits !== null && task.modality !== null
+                  ? t("tfe.registrar.creditsModality", {
                       credits: task.credits,
                       modality: t(MODALITY_KEYS[task.modality]),
-                    })}
-                  </span>
-                </td>
-                <td data-label={t("tfe.registrar.degrees")}>{task.degree_codes.join(" · ")}</td>
-                <td data-label={t("common.status")}>
-                  <StatusBadge status={task.status} />
-                </td>
-                <td data-label={t("tfe.registrar.thesisStatus")}>
-                  <StatusBadge status={task.thesis_status} />
-                  {task.thesis_status === "CANCELLED" ? (
-                    <span className="cell-subtitle">{t("tfe.registrar.thesisRemoved")}</span>
-                  ) : null}
-                </td>
-                <td data-label={t("tfe.registrar.updated")}>
-                  {formatSchoolDateTime(task.updated_at, locale)}
-                  {task.external_reference ? (
+                    })
+                  : null;
+              return (
+                <tr key={task.id}>
+                  <td data-label={t("tfe.registrar.student")}>
+                    <strong title={studentName}>{studentShortName}</strong>
                     <span className="cell-subtitle">
-                      {t("tfe.registrar.reference", { reference: task.external_reference })}
+                      {task.student_registrar_user_id ?? t("tfe.registrar.noRegistrarId")}
                     </span>
-                  ) : null}
-                  {task.rejection_reason ? (
-                    <span className="cell-subtitle">
-                      {t(REGISTRAR_REASON_KEYS[task.rejection_reason])}
-                    </span>
-                  ) : null}
-                </td>
-                <td className="row-actions-cell" data-label={t("common.actions")}>
-                  <div className="row-actions">
-                    {task.status === "PENDING" ? (
-                      <button className="button button-small button-secondary" type="button" onClick={() => setSelected(task)}>
-                        {t("tfe.registrar.complete")}
-                      </button>
+                  </td>
+                  <td data-label={t("tfe.registrar.thesis")}>
+                    {task.thesis_id ? (
+                      <Link className="cell-link" to={`/theses/${task.thesis_id}?from=registrar`}>
+                        {taskTitle}
+                      </Link>
+                    ) : (
+                      <span className="cell-link">{taskTitle}</span>
+                    )}
+                    {creditsModality ? (
+                      <span className="cell-subtitle">{creditsModality}</span>
                     ) : null}
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td data-label={t("tfe.registrar.degrees")}>
+                    {task.degree_codes.join(" · ")}
+                  </td>
+                  <td data-label={t("common.status")}>
+                    <StatusBadge status={task.status} />
+                  </td>
+                  <td data-label={t("tfe.registrar.thesisStatus")}>
+                    {task.thesis_status ? (
+                      <>
+                        <StatusBadge status={task.thesis_status} />
+                        {task.thesis_status === "CANCELLED" ? (
+                          <span className="cell-subtitle">
+                            {t("tfe.registrar.thesisRemoved")}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td data-label={t("tfe.registrar.updated")}>
+                    {formatSchoolDateTime(task.updated_at, locale)}
+                    {task.external_reference ? (
+                      <span className="cell-subtitle">
+                        {t("tfe.registrar.reference", {
+                          reference: task.external_reference,
+                        })}
+                      </span>
+                    ) : null}
+                    {task.rejection_reason ? (
+                      <span className="cell-subtitle">
+                        {t(REGISTRAR_REASON_KEYS[task.rejection_reason])}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="row-actions-cell" data-label={t("common.actions")}>
+                    <div className="row-actions">
+                      {task.status === "PENDING" &&
+                      task.task_type === "THESIS_INSCRIPTION" ? (
+                        <button
+                          className="button button-small button-secondary"
+                          type="button"
+                          onClick={() => setSelected(task)}
+                        >
+                          {t("tfe.registrar.complete")}
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </ResourceTable>
         ) : null}
       </section>

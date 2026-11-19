@@ -10,7 +10,11 @@ from sqlalchemy.orm import Session
 
 from backend.modules.people.models import Student, Teacher
 from backend.modules.reference.models import AcademicYear
-from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
+from backend.modules.registrar.models import (
+    RegistrarEvent,
+    RegistrarTask,
+    RegistrarTaskItem,
+)
 from backend.modules.theses.models import (
     Thesis,
     ThesisDegree,
@@ -36,6 +40,34 @@ def get_task_by_dedupe_key(session: Session, dedupe_key: str) -> RegistrarTask |
     return session.scalar(select(RegistrarTask).where(RegistrarTask.dedupe_key == dedupe_key))
 
 
+def get_task_item(session: Session, item_id: str) -> RegistrarTaskItem | None:
+    return session.get(RegistrarTaskItem, item_id)
+
+
+def get_task_item_by_reference(
+    session: Session,
+    *,
+    task_id: str,
+    external_reference: str,
+) -> RegistrarTaskItem | None:
+    return session.scalar(
+        select(RegistrarTaskItem).where(
+            RegistrarTaskItem.task_id == task_id,
+            RegistrarTaskItem.external_reference == external_reference,
+        )
+    )
+
+
+def list_items_for_task(session: Session, task_id: str) -> list[RegistrarTaskItem]:
+    return list(
+        session.scalars(
+            select(RegistrarTaskItem)
+            .where(RegistrarTaskItem.task_id == task_id)
+            .order_by(RegistrarTaskItem.created_at, RegistrarTaskItem.id)
+        ).all()
+    )
+
+
 def pending_task_for_thesis(session: Session, thesis_id: str) -> RegistrarTask | None:
     return session.scalar(
         select(RegistrarTask).where(
@@ -59,7 +91,12 @@ def get_event_by_dedupe_key(
 
 
 def get_event_for_task(session: Session, task_id: str) -> RegistrarEvent | None:
-    return session.scalar(select(RegistrarEvent).where(RegistrarEvent.task_id == task_id))
+    return session.scalar(
+        select(RegistrarEvent)
+        .where(RegistrarEvent.task_id == task_id)
+        .order_by(RegistrarEvent.created_at, RegistrarEvent.id)
+        .limit(1)
+    )
 
 
 def list_events_for_task(session: Session, task_id: str) -> list[RegistrarEvent]:
@@ -128,6 +165,8 @@ def _latest_events_for_theses(
     ).all()
     latest: dict[str, RegistrarEvent] = {}
     for event in rows:
+        if event.thesis_id is None:
+            continue
         latest.setdefault(event.thesis_id, event)
     return latest
 

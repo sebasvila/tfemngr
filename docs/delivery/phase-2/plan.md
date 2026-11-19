@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 11 | 2026-11-19 | Implemented and verified P2.2 slice 1: generic task/item/event bus, permissions, migration, and task detail items. | — |
 | 10 | 2026-11-19 | Split the P2.2 documentation into a public CSV contract and an internal import-bus contract; moved package slices, status, and contract-test links into the package blocks and aligned the P2.1/P2.2 record fields. | — |
 | 9 | 2026-11-19 | Clarified that CSV template names, column sets, and row error codes are reversible package-local details; key identifiers and transport invariants remain fixed. | — |
 | 8 | 2026-11-19 | Kicked off P2.2, froze its contract, linked spec-001, and recorded the four slices. | `4d28b3e` |
@@ -61,7 +62,7 @@ settled for Phase 2; changing one requires a plan amendment.
 - Raw files are deleted after apply and verification. Metadata, checksum, row
   outcomes, and errors are retained under D14.
 - Student and teacher onboarding use the same batch model.
-- Exact column sets and template names are in the <mark class="revision">[CSV exchange spec](spec-001-csv-exchange.md)</mark> (P2.2).
+- Exact column sets and template names are in the [CSV exchange spec](spec-001-csv-exchange.md) (P2.2).
 - Template names, column sets, optional fields, and row error codes are
   reversible package-local details. Clerk feedback may revise non-key columns
   through a spec revision without a plan amendment. The versioned-template
@@ -310,11 +311,11 @@ not here.
 - **Detail budget:** UI layout, copy, and exact field names close in the package.
 - **Spec:** none; package contract and tests.
 - **Kickoff:** 2026-11-18; owner: Project owner; contract frozen. No separate spec.
-- <mark class="revision">**Slices:** (1) student academic state and teacher
+- **Slices:** (1) student academic state and teacher
   availability exclusions; (2) rooms and per-call scheduling parameters;
   (3) slot patterns, generated slots, and slot blackouts. Each slice shipped
   its API/UI, authorization, audit, migration, and tests. P2.1 ran in parallel
-  with P2.2.</mark>
+  with P2.2.
 - **Close-out:** approved 2026-11-19; all three slices and bugs-001–003 are implemented; `make check` and `make visual` are green.
 
 ### P2.2 — Registrar bus and CSV
@@ -332,23 +333,23 @@ not here.
   direct registrar API integration.
 - **Detail budget:** exact column sets, template names, and row error codes
   close in the CSV spec.
-- **Spec:** <mark class="revision">[spec-001-csv-exchange.md](spec-001-csv-exchange.md)
+- **Spec:** [spec-001-csv-exchange.md](spec-001-csv-exchange.md)
   (public CSV contract) and [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md)
-  (internal bus and application).</mark>
-- **Contract tests:** <mark class="revision">[spec-001 §8](spec-001-csv-exchange.md#8-contract-verification)
-  and [spec-002 §9](spec-002-registrar-import-bus.md#9-contract-verification).</mark>
-- **Kickoff:** <mark class="revision">2026-11-19; owner: Project owner; contract frozen.</mark>
-- <mark class="revision">**Slices:** (1) task/item/event bus, permissions,
+  (internal bus and application).
+- **Contract tests:** [spec-001 §8](spec-001-csv-exchange.md#8-contract-verification)
+  and [spec-002 §9](spec-002-registrar-import-bus.md#9-contract-verification).
+- **Kickoff:** 2026-11-19; owner: Project owner; contract frozen.
+- **Slices:** (1) task/item/event bus, permissions,
   migration, and task reads; (2) template registry, CSV upload/dry-run,
   batches, rows, checksums, error reports, and raw-file retention; (3) student
   and teacher onboarding apply with account provisioning and idempotent events;
   (4) the eligibility and enrolment apply-handler boundary for P2.3 plus
   authorization, migration, OpenAPI, and end-to-end tests. UI for import
-  results ships in P2.7.</mark>
-- <mark class="revision">**Status:** In progress — contract frozen 2026-11-19.
-  CSV template names, non-key column sets, and row error codes are revisable
-  package-local details under §2.1; the package contract and transport
-  invariants remain frozen.</mark>
+  results ships in P2.7.
+- **Status:** <mark class="revision">In progress — slice 1 implemented and verified
+  2026-11-19; slices 2–4 pending.</mark> CSV template names, non-key column
+  sets, and row error codes are revisable package-local details under §2.1;
+  the package contract and transport invariants remain frozen.
 
 ### P2.3 — Eligibility and enrolment
 
@@ -546,7 +547,7 @@ Focused specs are just-in-time:
 
 | Spec | Package | Kickoff | Stop condition |
 |---|---|---|---|
-| <mark class="revision">[CSV exchange contract](spec-001-csv-exchange.md) and [registrar import bus](spec-002-registrar-import-bus.md)</mark> | P2.2 | P2.2 start — done 2026-11-19 | <mark class="revision">CSV and import-bus contract tests pass</mark> |
+| [CSV exchange contract](spec-001-csv-exchange.md) and [registrar import bus](spec-002-registrar-import-bus.md) | P2.2 | P2.2 start — done 2026-11-19 | CSV and import-bus contract tests pass |
 | Committee rules, rule trace, service projection, and fairness | P2.4 | P2.4 start | Committee acceptance tests pass |
 | Scheduling model, slot patterns, rooms, and CP-SAT | P2.6 | P2.6 start | Scheduling acceptance tests pass |
 
@@ -555,12 +556,12 @@ A local detail closes in the package spec or test. It enters the
 must be deferred beyond the package. Defects go to `bugs-NNN`; scope changes go
 to `plan-amend-NNN`.
 
-<mark class="revision">Package planning and technical contracts have separate
+Package planning and technical contracts have separate
 homes. This plan records package outcome, boundaries, kickoff, slices, status,
 acceptance, and close-out. Specs record only the technical contract. Split a
 package's specs when a public exchange contract and an internal implementation
 contract have different audiences; P2.2 keeps the CSV contract in spec-001 and
-the bus/application contract in spec-002.</mark>
+the bus/application contract in spec-002.
 
 The term-outcome fields and the Phase 3/4 hand-off are settled in §2.5; they do
 not need a separate spec. The replacement modes are settled in §2.3; the

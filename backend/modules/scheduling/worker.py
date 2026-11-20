@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import Event, Thread
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
@@ -40,6 +42,8 @@ from backend.shared.time import utc_now
 logger = logging.getLogger(__name__)
 
 _TASK_FAILURE_CODES = frozenset({"SNAPSHOT_STALE", "LEASE_EXPIRED", "EXECUTION_ERROR"})
+_SQLITE_SCHEDULING_LOCK = threading.Lock()
+_ADVISORY_LOCK_KEY = 0x5446454D
 
 
 @dataclass(frozen=True)
@@ -151,6 +155,32 @@ class SchedulingWorker:
             if thread is not None:
                 thread.join(timeout=5)
 
+    @contextmanager
+    def _execution_lock(self) -> Iterator[bool]:
+        if self.database.write_engine.dialect.name == "sqlite":
+            acquired = _SQLITE_SCHEDULING_LOCK.acquire(blocking=False)
+            try:
+                yield acquired
+            finally:
+                if acquired:
+                    _SQLITE_SCHEDULING_LOCK.release()
+            return
+        with self.database.write_engine.connect() as connection:
+            acquired = bool(
+                connection.execute(
+                    text("SELECT pg_try_advisory_lock(:key)"),
+                    {"key": _ADVISORY_LOCK_KEY},
+                ).scalar()
+            )
+            try:
+                yield acquired
+            finally:
+                if acquired:
+                    connection.execute(
+                        text("SELECT pg_advisory_unlock(:key)"),
+                        {"key": _ADVISORY_LOCK_KEY},
+                    )
+
     def process_next(
         self,
         *,
@@ -159,6 +189,17 @@ class SchedulingWorker:
     ) -> SchedulingExecutionResult | None:
         """Recover expired leases, claim one run, and execute it."""
 
+        with self._execution_lock() as acquired:
+            if not acquired:
+                return None
+            return self._process_next_locked(on_progress=on_progress, now=now)
+
+    def _process_next_locked(
+        self,
+        *,
+        on_progress: Callable[[], None] | None,
+        now: datetime | None,
+    ) -> SchedulingExecutionResult | None:
         self.recover_expired(now=now)
         claimed = self.claim_next(now=now)
         if claimed is None:

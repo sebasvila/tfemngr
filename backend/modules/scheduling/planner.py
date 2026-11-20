@@ -428,6 +428,18 @@ class CpSatSchedulingPlanner:
             ),
         }
 
+        self._add_greedy_hint(
+            model,
+            request=request,
+            decision=decision,
+            slot_by_index=slot_by_index,
+            room_by_index=room_by_index,
+            slot_index=slot_index,
+            fixed_room_count=fixed_room_count,
+            fixed_call_count=fixed_call_count,
+            fixed_teacher_count=fixed_teacher_count,
+        )
+
         solver = cp_model.CpSolver()
         solver.parameters.num_search_workers = parameters.workers
         solver.parameters.random_seed = parameters.seed
@@ -501,6 +513,117 @@ class CpSatSchedulingPlanner:
             solve_seconds=round(time.monotonic() - started, 3),
             stage_objectives=stage_objectives,
         )
+
+    @staticmethod
+    def _add_greedy_hint(
+        model: Any,
+        *,
+        request: SchedulingPlanRequest,
+        decision: dict[tuple[int, int, int], Any],
+        slot_by_index: list[SchedulingPlanSlot],
+        room_by_index: list[SchedulingPlanRoom],
+        slot_index: dict[str, int],
+        fixed_room_count: dict[tuple[int, int], int],
+        fixed_call_count: dict[int, int],
+        fixed_teacher_count: dict[tuple[int, str], int],
+    ) -> None:
+        """Seed CP-SAT with a deterministic greedy plan when one exists."""
+
+        k_limit = request.parameters.consecutive_service_limit
+        room_used = dict(fixed_room_count)
+        call_used = dict(fixed_call_count)
+        teacher_busy = {key for key, count in fixed_teacher_count.items() if count > 0}
+        fixed_k_slots: dict[tuple[date, str], set[int]] = {}
+        for fixed in request.fixed_appointments:
+            if not fixed.same_call or fixed.slot_id is None:
+                continue
+            slot_pos = slot_index.get(fixed.slot_id)
+            if slot_pos is None:
+                continue
+            slot_date = slot_by_index[slot_pos].slot_date
+            for teacher_id in fixed.committee_member_ids:
+                fixed_k_slots.setdefault((slot_date, teacher_id), set()).add(slot_pos)
+
+        date_slots: dict[date, list[int]] = {}
+        for slot_pos, slot in enumerate(slot_by_index):
+            date_slots.setdefault(slot.slot_date, []).append(slot_pos)
+
+        chosen: dict[int, tuple[int, int]] = {}
+        assigned_k_slots: dict[tuple[date, str], set[int]] = {}
+        for target_pos, target in enumerate(request.targets):
+            selected: tuple[int, int] | None = None
+            for slot_pos, slot in enumerate(slot_by_index):
+                for room_pos, room in enumerate(room_by_index):
+                    if (room.id, slot.id) in request.blackouts:
+                        continue
+                    if room_used.get((slot_pos, room_pos), 0) + 1 > room.capacity:
+                        continue
+                    if (
+                        request.parameters.max_simultaneous_defences is not None
+                        and call_used.get(slot_pos, 0) + 1
+                        > request.parameters.max_simultaneous_defences
+                    ):
+                        continue
+                    teachers = {
+                        *target.committee_member_ids,
+                        *target.supervisor_teacher_ids,
+                    }
+                    if any((slot_pos, teacher_id) in teacher_busy for teacher_id in teachers):
+                        continue
+                    valid_k = True
+                    local_slots = date_slots[slot.slot_date]
+                    local_index = local_slots.index(slot_pos)
+                    for teacher_id in target.committee_member_ids:
+                        occupied = fixed_k_slots.get(
+                            (slot.slot_date, teacher_id), set()
+                        ) | assigned_k_slots.get(
+                            (slot.slot_date, teacher_id),
+                            set(),
+                        )
+                        for window_start in range(
+                            max(0, local_index - k_limit),
+                            local_index + 1,
+                        ):
+                            window = local_slots[window_start : window_start + k_limit + 1]
+                            count = sum(1 for item in occupied if item in window)
+                            if count + 1 > k_limit:
+                                valid_k = False
+                                break
+                        if not valid_k:
+                            break
+                    if valid_k:
+                        selected = (slot_pos, room_pos)
+                        break
+                if selected is not None:
+                    break
+            if selected is None:
+                return
+            slot_pos, room_pos = selected
+            chosen[target_pos] = selected
+            room_used[(slot_pos, room_pos)] = room_used.get((slot_pos, room_pos), 0) + 1
+            call_used[slot_pos] = call_used.get(slot_pos, 0) + 1
+            slot = slot_by_index[slot_pos]
+            for teacher_id in {
+                *target.committee_member_ids,
+                *target.supervisor_teacher_ids,
+            }:
+                teacher_busy.add((slot_pos, teacher_id))
+            for teacher_id in target.committee_member_ids:
+                assigned_k_slots.setdefault(
+                    (slot.slot_date, teacher_id),
+                    set(),
+                ).add(slot_pos)
+
+        for target_pos in range(len(request.targets)):
+            selected = chosen[target_pos]
+            for slot_pos in range(len(slot_by_index)):
+                for room_pos in range(len(room_by_index)):
+                    variable = decision.get((target_pos, slot_pos, room_pos))
+                    if variable is not None:
+                        model.AddHint(
+                            variable,
+                            1 if selected == (slot_pos, room_pos) else 0,
+                        )
 
     @staticmethod
     def _assignments(

@@ -75,6 +75,25 @@ def wait_for_event(session: requests.Session, event_id: str, status: str) -> dic
     raise SystemExit(f"outbox event {event_id} did not reach {status}: {body}")
 
 
+def wait_for_scheduling_run(
+    session: requests.Session,
+    run_id: str,
+    timeout: float = 120,
+) -> dict:
+    deadline = time.monotonic() + timeout
+    body: dict = {}
+    while time.monotonic() < deadline:
+        body = check(
+            session.get(f"{API}/api/v1/scheduling-runs/{run_id}"),
+            200,
+            f"read scheduling run {run_id}",
+        ).json()
+        if body["status"] not in {"PENDING", "RUNNING"}:
+            return body
+        time.sleep(0.5)
+    raise SystemExit(f"scheduling run {run_id} did not finish: {body}")
+
+
 def wait_for_mail(recipient: str, timeout: float = 30) -> list[dict]:
     deadline = time.monotonic() + timeout
     messages: list[dict] = []
@@ -897,6 +916,67 @@ def main() -> None:
     assert approved["old_committee"]["status"] == "SUPERSEDED", approved
     assert approved["new_committee"]["status"] == "ACTIVE", approved
     assert approved["issue"]["status"] == "RESOLVED", approved
+
+    room = check(
+        clerk.post(
+            f"{API}/api/v1/rooms",
+            headers=csrf(clerk),
+            json={
+                "code": "E2E-SCHED-ROOM",
+                "name": "E2E scheduling room",
+                "concurrent_defences": 1,
+            },
+        ),
+        201,
+        "create scheduling room",
+    ).json()
+    check(
+        clerk.post(
+            f"{API}/api/v1/defence-calls/{committee_case['call_id']}/slot-patterns",
+            headers=csrf(clerk),
+            json={
+                "start_time": "09:00:00",
+                "end_time": "12:00:00",
+                "slot_size_minutes": 60,
+            },
+        ),
+        200,
+        "create scheduling slots",
+    )
+    scheduling_run = check(
+        admin.post(
+            f"{API}/api/v1/defence-calls/{committee_case['call_id']}/scheduling-runs",
+            headers=csrf(admin),
+            json={"scope": "CALL", "trigger": "MAIN"},
+        ),
+        202,
+        "request scheduling run",
+    ).json()
+    scheduling_run = wait_for_scheduling_run(admin, scheduling_run["id"])
+    assert scheduling_run["status"] == "COMPLETED", scheduling_run
+    assert scheduling_run["assigned_count"] == 1, scheduling_run
+    assert len(scheduling_run["appointments"]) == 1, scheduling_run
+    appointment = scheduling_run["appointments"][0]
+    assert appointment["state"] == "PROVISIONAL", appointment
+    assert appointment["room_id"] == room["id"], appointment
+    confirmed_run = check(
+        admin.post(
+            f"{API}/api/v1/scheduling-runs/{scheduling_run['id']}/confirm",
+            headers=csrf(admin),
+            json={"version": scheduling_run["version"]},
+        ),
+        200,
+        "confirm scheduling run",
+    ).json()
+    assert len(confirmed_run["appointments"]) == 1, confirmed_run
+    assert confirmed_run["appointments"][0]["state"] == "CONFIRMED", confirmed_run
+    schedule = check(
+        student_session.get(f"{API}/api/v1/defence-calls/{committee_case['call_id']}/appointments"),
+        200,
+        "read student defence schedule",
+    ).json()
+    assert schedule["total"] == 1, schedule
+    assert schedule["items"][0]["state"] == "CONFIRMED", schedule
 
     check(
         clerk.get(f"{API}/api/v1/registrar/import-templates"),

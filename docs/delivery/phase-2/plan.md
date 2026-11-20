@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 36 | 2026-11-20 | Closed P2.6 after slice 4: final authorization and migration review, scheduling E2E, image-delta measurement, 224-target peak-term load benchmark, and package close-out. | — |
 | 35 | 2026-11-20 | Implemented and verified P2.6 slice 3: individual and bulk confirmation, provisional moves, confirmed reschedules, cancellation, stale revalidation, resource locks, the pre-scheduling replacement guard, notification templates and recipients, and audit. | — |
 | 34 | 2026-11-20 | Implemented and verified P2.6 slice 2: OR-Tools dependency, CP-SAT planner, room/blackout/committee/supervisor/`K` constraints, sequential objective, frozen snapshots and fingerprints, worker execution, complete-plan persistence, diagnostics, and no-partial-commit behaviour. | — |
 | 33 | 2026-11-20 | Implemented and verified P2.6 slice 1: scheduling-run and appointment models, policy constants, permissions, migration `0031_scheduling_runs_appointments`, run request/read APIs, the call schedule read, the worker claim/lease boundary, OpenAPI/client, and tests. | — |
@@ -286,8 +287,8 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Blocked — P2.6 in progress |
-| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | In progress — slices 1–3 implemented 2026-11-20 |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Ready — P2.6 complete |
+| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
 
@@ -538,9 +539,9 @@ not here.
 - **Out of scope:** batch rescheduling or cascading changes.
 - **Detail budget:** move UI and diagnostics close in the package.
 - **Spec:** none; package contract and tests.
-- **Kickoff:** not started; blocked by P2.6 under the
-  approved sequencing. P2.5b needs the appointment, move, revalidation, and
-  notification contract before its own contract can freeze.
+- **Kickoff:** <mark class="revision">ready to start; P2.6 is complete. P2.5b
+  consumes the appointment, move, revalidation, supersession, and notification
+  contract frozen in spec-004.</mark>
 
 ### P2.6 — Scheduling engine
 
@@ -588,15 +589,33 @@ not here.
   committee and supervisor conflicts, `K`, pinned appointments, the sequential
   objective, frozen snapshots and fingerprints, worker execution,
   complete-plan persistence, supersession, diagnostics, and no-partial-commit
-  behaviour; implemented 2026-11-20. <mark class="revision">(3) individual and
-  bulk confirmation, provisional moves, confirmed reschedules, cancellation,
-  stale revalidation, resource locks, the pre-scheduling replacement guard,
-  notification templates and recipients, and audit; implemented
-  2026-11-20.</mark> (4) authorization matrix, migration and E2E
-  verification, OpenAPI/client, image-delta measurement, the 320-thesis
-  annual-ceiling load benchmark, and package close-out.
-- **Status:** <mark class="revision">In progress — contract frozen 2026-11-20;
-  slices 1–3 implemented and verified 2026-11-20; slice 4 pending.</mark>
+  behaviour; implemented 2026-11-20. (3) individual and bulk confirmation,
+  provisional moves, confirmed reschedules, cancellation, stale revalidation,
+  resource locks, the pre-scheduling replacement guard, notification templates
+  and recipients, and audit; implemented 2026-11-20. <mark class="revision">(4)
+  authorization matrix, migration and E2E verification, image-delta
+  measurement, the annual-ceiling load benchmark, and package close-out;
+  implemented 2026-11-20.</mark>
+- **Measurements:** <mark class="revision">the OR-Tools API/worker image
+  increase is `70.0 MB` compressed (baseline `68.1 MB`, current `138.1 MB`),
+  below the `400 MB` review trigger. The 224-target peak-term benchmark
+  completed with 224 assigned appointments and no diagnostics: SQLite pure
+  planner `121.3 s`, API/worker `183.2 s`, peak RSS `885.3 MiB`; PostgreSQL
+  pure planner `121.3 s`, API/worker `184.8 s`, peak RSS `998.7 MiB`. The
+  per-call solver limit was `180 s` for the API/worker path and `120 s` for the
+  pure planner; both are stricter than the 300-second policy default.</mark>
+- **Status:** <mark class="revision">Complete — approved 2026-11-20.</mark>
+- **Close-out:** <mark class="revision">complete and approved 2026-11-20; all
+  four slices are implemented. The package delivers the CP-SAT worker planner,
+  serialized worker execution, complete-plan persistence, provisional and firm
+  appointment lifecycle,
+  confirmation and moves, reschedules and cancellation, stale revalidation,
+  resource locks, the P2.5a replacement guard, notification intents, audit,
+  diagnostics, migration `0031`, OpenAPI/client, the foundation E2E scheduling
+  flow, the image measurement, and the 224-target peak-term benchmark.
+  Authorization, migration, Compose smoke, `make check`, and CI are green. The
+  image delta and load measurements are recorded above. Q-009 remains a Phase 4
+  fairness item; Q-002 is resolved by spec-004.</mark>
 
 ### P2.7 — UI and notifications
 

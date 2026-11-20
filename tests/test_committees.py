@@ -873,6 +873,29 @@ def test_single_member_replacement_approval_preserves_history(
         } <= actions
 
 
+def test_replacement_mutations_require_csrf(
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    create = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        json={
+            "scope": "FULL_COMMITTEE",
+            "reason": "Missing CSRF.",
+        },
+    )
+    assert create.status_code == 403, create.text
+    assert create.json()["code"] == "CSRF_INVALID"
+
+    approve = admin.post(
+        "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/approve",
+        json={"version": 1, "reason": "Missing CSRF."},
+    )
+    assert approve.status_code == 403, approve.text
+    assert approve.json()["code"] == "CSRF_INVALID"
+
+
 def test_full_replacement_without_candidates_creates_diagnostics(
     database: Database,
     committee_fixture: CommitteeFixture,

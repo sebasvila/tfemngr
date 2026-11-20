@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 31 | 2026-11-20 | Closed P2.5a after slice 4: final authorization and CSRF review, migration-chain verification, E2E issue/replacement flow, and package close-out. | — |
 | 30 | 2026-11-19 | Implemented and verified P2.5a slice 3: pre-scheduling replacement request and approval, full revalidation, committee supersession, history, diagnostics, and audit. | — |
 | 29 | 2026-11-19 | Implemented and verified P2.5a slice 2: committee issue filing with state, object-level, reason, CSRF, and audit checks. | — |
 | 28 | 2026-11-19 | Implemented and verified P2.5a slice 1: issue and replacement models, permissions, migration, the internal replacement run trigger, and the replacement read surface. | — |
@@ -280,7 +281,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.2 Registrar bus and CSV | Task/event console, versioned CSV, idempotent events | P2.0 | CSV spec | Complete — approved 2026-11-19 |
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
-| P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | In progress — contract frozen 2026-11-19 |
+| P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Contract drafted |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
@@ -510,8 +511,15 @@ not here.
   replacement request and approval with full revalidation, committee
   supersession, history, diagnostics, and audit; (4) API/OpenAPI, authorization
   matrix, migration and E2E verification, and package close-out.
-- **Status:** <mark class="revision">In progress — slices 1–3 implemented and
-  verified 2026-11-19; slice 4 pending.</mark>
+- **Status:** <mark class="revision">Complete — approved 2026-11-20.</mark>
+- **Close-out:** complete and approved 2026-11-20; all four slices are
+  implemented. Issue filing, single-member and full-committee replacement
+  requests, approval revalidation, committee supersession, diagnostics, audit,
+  and the internal replacement run are covered. Authorization, CSRF, migration
+  chain `0030_replacement_scope_and_targets`, OpenAPI/client, `make check`, and
+  the foundation E2E issue/replacement flow are green. The package sends no
+  notification before a firm appointment. Q-010 remains deferred for a possible
+  future issue cutoff.
 
 ### P2.5b — Post-scheduling replacement
 

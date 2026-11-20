@@ -242,7 +242,7 @@ from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.people.models import Person, Student, Teacher, TeacherArea, TeacherDegree
 from backend.modules.reference.models import DefenceCall, Degree, KnowledgeArea, Term
 from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
-from backend.modules.theses.models import Thesis, ThesisDegree
+from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.shared.domain import (
@@ -300,6 +300,31 @@ with database.write_session() as session:
             session.flush()
             session.add(TeacherArea(teacher_id=teacher.id, area_id=area.id))
             session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree.id))
+
+    # Two area-only teachers keep one spare eligible for a second-vocal replacement.
+    for index in (1, 2):
+        email = f"committee.e2e.spare{index}@example.com"
+        teacher = session.scalar(
+            select(Teacher)
+            .join(Person, Person.id == Teacher.person_id)
+            .where(Person.email == email)
+        )
+        if teacher is None:
+            person = Person(
+                first_name="Committee",
+                last_name=f"Spare {index}",
+                email=email,
+            )
+            session.add(person)
+            session.flush()
+            teacher = Teacher(
+                person_id=person.id,
+                full_time=True,
+                status=RecordStatus.ACTIVE.value,
+            )
+            session.add(teacher)
+            session.flush()
+            session.add(TeacherArea(teacher_id=teacher.id, area_id=area.id))
 
     topic = ThesisTopic(
         owner_teacher_id=owner.id,
@@ -375,6 +400,19 @@ with database.write_session() as session:
     )
     session.add(attempt)
     session.flush()
+    supervisor = session.scalar(
+        select(Teacher)
+        .join(Person, Person.id == Teacher.person_id)
+        .where(Person.email == "teacher.e2e@example.com")
+    )
+    assert supervisor is not None
+    session.add(
+        ThesisSupervisor(
+            thesis_id=thesis.id,
+            teacher_id=supervisor.id,
+            role="ADVISOR",
+        )
+    )
     output = {"attempt_id": attempt.id, "call_id": call.id}
 print(json.dumps(output))
 database.dispose()
@@ -816,6 +854,49 @@ def main() -> None:
         403,
         "teacher denied unrelated committee",
     )
+    second_vocal = next(
+        member for member in committee["members"] if member["role"] == "SECOND_VOCAL"
+    )
+    issue = check(
+        plain.post(
+            f"{API}/api/v1/committees/{committee['id']}/issues",
+            headers=csrf(plain),
+            json={"reason": "E2E supervisor incompatibility."},
+        ),
+        201,
+        "file committee issue",
+    ).json()
+    replacement = check(
+        admin.post(
+            f"{API}/api/v1/committees/{committee['id']}/replacements",
+            headers=csrf(admin),
+            json={
+                "issue_id": issue["id"],
+                "scope": "SINGLE_MEMBER",
+                "replaced_committee_member_id": second_vocal["id"],
+                "reason": "E2E replacement after supervisor issue.",
+            },
+        ),
+        201,
+        "request committee replacement",
+    ).json()
+    approved = check(
+        admin.post(
+            f"{API}/api/v1/committee-replacements/{replacement['id']}/approve",
+            headers=csrf(admin),
+            json={
+                "version": replacement["version"],
+                "reason": "E2E vice-dean approval.",
+            },
+        ),
+        200,
+        "approve committee replacement",
+    ).json()
+    assert approved["status"] == "APPROVED", approved
+    assert approved["new_committee_id"] is not None, approved
+    assert approved["old_committee"]["status"] == "SUPERSEDED", approved
+    assert approved["new_committee"]["status"] == "ACTIVE", approved
+    assert approved["issue"]["status"] == "RESOLVED", approved
 
     check(
         clerk.get(f"{API}/api/v1/registrar/import-templates"),

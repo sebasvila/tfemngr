@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 47 | 2026-11-20 | Closed P2.5a after slice 4: final authorization and CSRF review, migration-chain verification, E2E issue/replacement flow, and package close-out. | — |
 | 46 | 2026-11-19 | Implemented and verified P2.5a slice 3: pre-scheduling replacement request and approval, full revalidation, committee supersession, history, diagnostics, and audit. | — |
 | 45 | 2026-11-19 | Implemented and verified P2.5a slice 2: committee issue filing with state, object-level, reason, CSRF, and audit checks. | — |
 | 44 | 2026-11-19 | Implemented and verified P2.5a slice 1: issue and replacement models, permissions, migration, the internal replacement run trigger, and the replacement read surface. | — |
@@ -55,7 +56,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.5a in progress — slices 1–3 implemented 2026-11-19; slice 4 pending. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.5a complete — approved 2026-11-20; next is P2.5b. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -100,7 +101,7 @@ their template names, non-key columns, and row error codes are reversible
 package-local details. P2.3 is complete under the frozen CSV contract and the
 registrar import bus. P2.4 is complete under
 [spec-003](spec-003-committee-engine.md); its fairness measure remains interim
-under Q-009. P2.5a is in progress with a package-local contract.
+under Q-009. P2.5a is complete with its package-local contract.
 
 ## 3. Phase contract
 
@@ -138,9 +139,8 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.5a slice 3 is implemented. Continue with slice 4
-   (final authorization, migration and E2E verification, and package
-   close-out).</mark>
+1. <mark class="revision">P2.5a is complete and approved. Start P2.5b
+   (post-scheduling replacement) from the package contract in `plan.md`.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

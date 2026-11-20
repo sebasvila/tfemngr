@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 59 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
 | 58 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
 | 57 | 2026-11-20 | Closed P2.5b after slice 4: authorization reviewer roles, migration upgrade/downgrade verification, the foundation E2E post-scheduling replacement flow, OpenAPI/client verification, and package close-out. | — |
 | 56 | 2026-11-20 | Implemented and verified P2.5b slice 3: movable replacement selection, single-defence moves, firm-appointment committee notifications, the approval-time active-run guard, and tests. | — |
@@ -67,7 +68,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.5b complete — approved 2026-11-20; plan-amend-002 implemented 2026-11-21. Next is P2.7. The fairness measure is interim pending Phase 4 (Q-009); Q-010 is resolved.</mark><br />
+**Status:** <mark class="revision">P2.7 in progress — contract frozen 2026-11-21; implementation not started. plan-amend-002 is implemented. The fairness measure is interim pending Phase 4 (Q-009); Q-010 is resolved.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -116,8 +117,10 @@ registrar import bus. P2.4 is complete under
 under Q-009. P2.5a is complete with its package-local contract. P2.6 is
 complete under the frozen [scheduling contract](spec-004-scheduling-cp-sat.md);
 P2.5b is complete with its package-local contract.
-<mark class="revision">[plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md)
-implements Q-010's self-scoped issue filing and call-scoped cutoff.</mark>
+[plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md)
+implements Q-010's self-scoped issue filing and call-scoped cutoff.
+<mark class="revision">P2.7 is in progress with its package-local
+contract.</mark>
 
 ## 3. Phase contract
 
@@ -155,14 +158,15 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.5b is complete and approved, and plan-amend-002
-   is implemented: committee issues are self-scoped, and the call-scoped
-   `K`-week cutoff is enforced. Start P2.7 (UI and notifications) from the
-   package contract in `plan.md`, using the APIs, templates, and appointment
-   states frozen through P2.6 and P2.5b, plus the amendment's cutoff copy.</mark>
-   The package covers role-specific screens, provisional versus firm
-   presentation, the student term calendar, the eligibility email, and the
-   confirmed-appointment notification set.
+1. <mark class="revision">P2.7 is in progress under the package contract in
+   `plan.md`; implementation has not started. Begin slice 1: read-only
+   projections and list endpoints, shared route/navigation/access metadata,
+   scheduling-run list/detail and confirmation, call appointment
+   schedule/move/reschedule/cancel for clerks and superusers, and coordinator
+   read-only oversight. The package also covers teacher self-scoped committee
+   and issue screens, vice-dean replacement review, the student term calendar
+   and confirmed appointment, the eligibility milestone, bilingual copy, and
+   visual checks at 390 and 1440 px.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

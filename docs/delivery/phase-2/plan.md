@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 43 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
 | 42 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
 | 41 | 2026-11-20 | Closed P2.5b after slice 4: authorization reviewer roles, migration upgrade/downgrade verification, the foundation E2E post-scheduling replacement flow, OpenAPI/client verification, and package close-out. | — |
 | 40 | 2026-11-20 | Implemented and verified P2.5b slice 3: movable replacement selection, single-defence moves, firm-appointment committee notifications, the approval-time active-run guard, and tests. | — |
@@ -162,7 +163,7 @@ settled for Phase 2; changing one requires a plan amendment.
   constraints. Never reschedule other defences automatically.
 - Preserve the old committee and appointment; the new committee supersedes
   them; notify the directly involved staff when the appointment is firm.
-- <mark class="revision">The issue window is self-scoped and call-scoped: a committee member may report only their own participation, and new filings close at 00:00 school time `K` weeks before the call's defence period starts. `K` defaults to 2 and is configurable per call in the range 0–52. Privileged replacements remain available after the cutoff.</mark>
+- The issue window is self-scoped and call-scoped: a committee member may report only their own participation, and new filings close at 00:00 school time `K` weeks before the call's defence period starts. `K` defaults to 2 and is configurable per call in the range 0–52. Privileged replacements remain available after the cutoff.
 
 ### 2.4 Scheduling and solver (D9/D10)
 
@@ -295,12 +296,12 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Complete — approved 2026-11-20 |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
-| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Ready — P2.5b complete |
+| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">In progress — contract frozen 2026-11-21</mark> |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
 
-<mark class="revision">The Q-010 issue-window change is recorded in
+The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
-P2.5a filing and does not reopen the P2.5b appointment contract.</mark>
+P2.5a filing and does not reopen the P2.5b appointment contract.
 
 The project owner is the default owner of every package; a package may name a
 delegate at kickoff. The delegate is recorded in this plan or the detail
@@ -507,10 +508,10 @@ not here.
   `COMMITTEE_ISSUE` may file an issue only about their own participation in an
   `ACTIVE` committee; the issue is tied to their own committee-member row. A
   supervisor who is not a member cannot file, and a member cannot target another
-  member. <mark class="revision">New filings close at 00:00 school time `K`
+  member. New filings close at 00:00 school time `K`
   weeks before the call's defence period starts; `K` is call-scoped, defaults
   to 2, and is configurable in the range 0–52. Existing issues remain valid;
-  privileged replacements remain available after the cutoff.</mark> A teacher
+  privileged replacements remain available after the cutoff. A teacher
   cannot approve a replacement. `COMMITTEE_REPLACE` covers the privileged
   review and approval path, with the `VICEDEAN` as the Phase 2 reviewer and
   `SUPERUSER` as the audited override.
@@ -534,9 +535,9 @@ not here.
   and the internal replacement run are covered. Authorization, CSRF, migration
   chain `0030_replacement_scope_and_targets`, OpenAPI/client, `make check`, and
   the foundation E2E issue/replacement flow are green. The package sends no
-  notification before a firm appointment. <mark class="revision">Q-010 is
+  notification before a firm appointment. Q-010 is
   resolved by plan-amend-002: filing is self-scoped, and the call-scoped
-  `K`-week cutoff is enforced at issue filing.</mark>
+  `K`-week cutoff is enforced at issue filing.
 
 ### P2.5b — Post-scheduling replacement
 
@@ -619,8 +620,8 @@ not here.
   teacher denial; the migration chain upgrades, downgrades, and re-upgrades
   cleanly. `make check`, the Compose E2E smoke, and CI are green. No other
   defence is moved by a movable replacement. Q-009 remains a Phase 4 fairness
-  item; <mark class="revision">Q-010 is resolved by plan-amend-002, which adds
-  self-scoped committee issues and the call-scoped `K`-week filing cutoff.</mark>
+  item; Q-010 is resolved by plan-amend-002, which adds
+  self-scoped committee issues and the call-scoped `K`-week filing cutoff.
 
 ### P2.6 — Scheduling engine
 
@@ -702,20 +703,80 @@ not here.
   load measurements are recorded above. Q-009 remains a Phase 4 fairness item;
   Q-002 is resolved by spec-004.
 
+<div class="revision">
+
 ### P2.7 — UI and notifications
 
-- **Outcome:** role-specific screens for clerks, vice-deans, coordinators,
-  teachers, and students; the student term calendar; the eligibility email; and
-  the confirmed-appointment notification set.
-- **Interfaces:** the APIs above; the i18n catalogue; notification templates and
-  the outbox.
-- **Acceptance tests:** role visibility; provisional versus firm presentation;
-  calendar and deadline display; eligibility email; notification set;
-  authorization; visual checks at 390 and 1440 px.
-- **Out of scope:** new domain behavior.
-- **Detail budget:** screen layout and copy close in the package, following the
-  frontend style guide.
+- **Outcome:** role-specific screens for the committee and scheduling lifecycle;
+  a student term calendar and confirmed defence appointment; the eligibility
+  milestone and email surface; and the frozen notification set in Catalan and
+  English, with provisional and internal data hidden from students.
+- **Interfaces:** the existing P2.2–P2.6 APIs and P2.5b replacement contract; the
+  frontend route/navigation metadata, i18n catalogue, and notification outbox.
+  P2.7 adds read-only projections and list endpoints where the UI cannot work
+  from id-only reads: the caller's committee services and defence appointments,
+  a call's scheduling runs, and the reviewer queues for issues and replacements.
+  No new writes, state transitions, or migrations.
+- **Acceptance tests:** role visibility, object access, and list
+  filtering/pagination; provisional versus firm presentation; student term
+  calendar, deadline, and eligibility milestone;
+  teacher self-scoped issue filing with the cutoff state; vice-dean replacement
+  review and approval; clerk scheduling-run, confirmation, move, reschedule, and
+  cancellation flows; coordinator read-only scoping; diagnostics visibility;
+  notification set and copy; bilingual strings; visual checks at 390 and
+  1440 px; no raw API detail in primary error copy.
+- **Out of scope:** new domain behavior, policy changes, planner or solver
+  changes, new notification semantics beyond copy, and Phase 3/4 work.
+- **Detail budget:** screen layout, empty/loading/error states, mobile behavior,
+  and bilingual copy close in the package under the frontend style guide.
 - **Spec:** none; package contract and tests.
+- **Kickoff:** 2026-11-21; owner: Project owner; contract frozen. P2.2–P2.6,
+  P2.5b, and plan-amend-002 are complete.
+- **Read models:** `GET /me/committees` returns the caller's committee services
+  with role, committee state, appointment summary, own member ID, issue and
+  replacement state, and the call's cutoff date; it is scoped to the caller's
+  membership or thesis. `GET /me/defence-appointments` returns the caller's
+  confirmed appointments only. `GET /defence-calls/{call_id}/scheduling-runs`
+  returns the call's runs for staff with `SCHEDULING_READ`, not for teachers or
+  students. `GET /committee-issues` and `GET /committee-replacements` provide
+  the `VICEDEAN`/`SUPERUSER` reviewer queues with status, committee, mode, and
+  pagination filters. The existing committee, run, appointment, term-calendar,
+  reference, and outbox reads are reused. All list reads enforce object and
+  degree scoping.
+- **Screens and routes:** students use My Thesis and Home for the term calendar,
+  eligibility milestone, and confirmed defence appointment. Teachers use a
+  self-scoped committee service view for their own participation and issue
+  filing. Vice-deans use a review queue for issues, replacements, and
+  diagnostics. Clerks use scheduling-run and call-appointment screens for run
+  request/detail/confirmation, provisional moves, confirmed reschedules,
+  cancellation, and diagnostics. Coordinators receive read-only oversight scoped
+  to their degrees; superusers receive every screen. Existing registrar,
+  directory, reference, slots, people-policy, and outbox screens are reused;
+  P2.7 adds the committee, scheduling, and student surfaces and the copy they
+  need.
+- **Presentation and privacy:** provisional appointments, internal diagnostics,
+  and staff-only replacement detail never reach students. Students see only
+  confirmed appointments and their own term data. Teachers see their own
+  committee services and confirmed schedule; staff-only run detail remains
+  staff-only.
+- **Notifications:** P2.7 confirms the P2.6 `defence-appointment-confirmed`,
+  `-rescheduled`, and `-cancelled` set, the P2.5b
+  `defence-committee-replacement` template, and the P2.3 eligibility email. No
+  new notification triggers; copy and locale polish only.
+- **Slices:** (1) read-only projections and list endpoints, shared
+  route/nav/access metadata, scheduling-run list/detail, run confirmation, and
+  call appointment schedule/move/reschedule/cancel for clerks and superusers,
+  with coordinator read-only oversight; (2) teacher
+  self-scoped committee service, issue filing with cutoff state, and vice-dean
+  replacement review/approval with diagnostics and history; (3) student term
+  calendar, confirmed defence appointment, eligibility milestone/email surface,
+  teacher confirmed schedule, and Home cards; (4) notification and bilingual copy
+  polish, authorization matrix, Playwright/E2E, visual checks at 390 and
+  1440 px, OpenAPI/client verification, and package close-out.
+- **Status:** In progress — contract frozen 2026-11-21; implementation not
+  started.
+
+</div>
 
 ### P2.8 — Quality and documentation
 

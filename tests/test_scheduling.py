@@ -1960,3 +1960,64 @@ def test_post_scheduling_replacement_approval_blocked_by_active_run(
         replacement_row = session.get(CommitteeReplacement, replacement["id"])
         assert replacement_row is not None
         assert replacement_row.status == "PENDING"
+
+
+def test_post_scheduling_replacement_reviewer_roles(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    vicedean_email = "committee.vicedean@example.com"
+    create_account(
+        database,
+        email=vicedean_email,
+        password=PASSWORD,
+        roles=(Role.VICEDEAN,),
+    )
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.read_session() as session:
+        appointment = session.scalar(
+            select(DefenceAppointment).where(
+                DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+            )
+        )
+        assert appointment is not None
+        committee_id = appointment.committee_id
+
+    requested = admin.post(
+        f"/api/v1/committees/{committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "A vice-dean reviews this replacement.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    with _client(app, vicedean_email) as vicedean:
+        approved = vicedean.post(
+            f"/api/v1/committee-replacements/{replacement['id']}/approve",
+            headers={"X-CSRF-Token": vicedean.cookies["tfemngr_csrf"]},
+            json={
+                "version": replacement["version"],
+                "reason": "Vice-dean approval.",
+            },
+        )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "APPROVED"
+
+    with _client(app, MEMBER_EMAIL) as teacher:
+        denied = teacher.post(
+            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/approve",
+            headers={"X-CSRF-Token": teacher.cookies["tfemngr_csrf"]},
+            json={"version": 1, "reason": "Teacher approval attempt."},
+        )
+    assert denied.status_code == 403, denied.text

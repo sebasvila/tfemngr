@@ -34,6 +34,7 @@ from backend.shared.domain import (
     CommitteeMemberRole,
     CommitteeReplacementScope,
     DefenceAppointmentState,
+    RecordStatus,
 )
 
 
@@ -365,7 +366,9 @@ def select_movable_replacement(
         )
     rooms = sorted(
         session.scalars(
-            select(Room).where(Room.status == "ACTIVE").order_by(Room.code, Room.id)
+            select(Room)
+            .where(Room.status == RecordStatus.ACTIVE.value)
+            .order_by(Room.code, Room.id)
         ).all(),
         key=lambda room: (room.id != appointment.room_id, room.code, room.id),
     )

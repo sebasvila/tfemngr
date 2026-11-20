@@ -978,6 +978,59 @@ def main() -> None:
     assert schedule["total"] == 1, schedule
     assert schedule["items"][0]["state"] == "CONFIRMED", schedule
 
+    current_second_vocal = next(
+        member
+        for member in approved["new_committee"]["members"]
+        if member["role"] == "SECOND_VOCAL"
+    )
+    post_replacement = check(
+        admin.post(
+            f"{API}/api/v1/committees/{approved['new_committee_id']}/replacements",
+            headers=csrf(admin),
+            json={
+                "scope": "SINGLE_MEMBER",
+                "replaced_committee_member_id": current_second_vocal["id"],
+                "reason": "E2E post-scheduling replacement.",
+            },
+        ),
+        201,
+        "request post-scheduling replacement",
+    ).json()
+    assert post_replacement["mode"] == "POST_SCHEDULING_FIXED", post_replacement
+    assert post_replacement["old_appointment_id"] == confirmed_run["appointments"][0]["id"], (
+        post_replacement
+    )
+    post_approved = check(
+        admin.post(
+            f"{API}/api/v1/committee-replacements/{post_replacement['id']}/approve",
+            headers=csrf(admin),
+            json={
+                "version": post_replacement["version"],
+                "reason": "E2E post-scheduling approval.",
+            },
+        ),
+        200,
+        "approve post-scheduling replacement",
+    ).json()
+    assert post_approved["status"] == "APPROVED", post_approved
+    assert post_approved["new_appointment_id"] is not None, post_approved
+    assert post_approved["old_committee"]["status"] == "SUPERSEDED", post_approved
+    assert post_approved["new_committee"]["status"] == "ACTIVE", post_approved
+    assert post_approved["revalidation"]["slot_preserved"] is True, post_approved
+    assert post_approved["revalidation"]["room_preserved"] is True, post_approved
+    updated_schedule = check(
+        student_session.get(f"{API}/api/v1/defence-calls/{committee_case['call_id']}/appointments"),
+        200,
+        "read updated student defence schedule",
+    ).json()
+    assert updated_schedule["total"] == 1, updated_schedule
+    assert updated_schedule["items"][0]["state"] == "CONFIRMED", updated_schedule
+    assert updated_schedule["items"][0]["slot_id"] == appointment["slot_id"], updated_schedule
+    assert updated_schedule["items"][0]["room_id"] == appointment["room_id"], updated_schedule
+    assert updated_schedule["items"][0]["committee_id"] == post_approved["new_committee_id"], (
+        updated_schedule
+    )
+
     check(
         clerk.get(f"{API}/api/v1/registrar/import-templates"),
         200,

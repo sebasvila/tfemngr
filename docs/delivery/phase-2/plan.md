@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 41 | 2026-11-20 | Closed P2.5b after slice 4: authorization reviewer roles, migration upgrade/downgrade verification, the foundation E2E post-scheduling replacement flow, OpenAPI/client verification, and package close-out. | — |
 | 40 | 2026-11-20 | Implemented and verified P2.5b slice 3: movable replacement selection, single-defence moves, firm-appointment committee notifications, the approval-time active-run guard, and tests. | — |
 | 39 | 2026-11-20 | Implemented and verified P2.5b slice 2: fixed post-scheduling replacement selection, full constraint revalidation, committee and appointment supersession, diagnostics tasks, audit, and tests. | — |
 | 38 | 2026-11-20 | Implemented and verified P2.5b slice 1: shared appointment-constraint extraction, replacement appointment links, migration `0032_post_scheduling_replacement_links`, mode-aware create/read schemas, OpenAPI/client, and tests. | — |
@@ -291,9 +292,9 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | <mark class="revision">In progress — slice 3 implemented 2026-11-20</mark> |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | <mark class="revision">Complete — approved 2026-11-20</mark> |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
-| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
+| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Ready — P2.5b complete</mark> |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
 
 The project owner is the default owner of every package; a package may name a
@@ -588,18 +589,30 @@ not here.
   appointment supersession/creation/replacement events carry the replacement,
   old/new committee and appointment IDs, mode, reason, and decision reason.
 - **Migration:** `0032_post_scheduling_replacement_links` adds the appointment
-  links and their indexes; it also replaces the original guard error path with
-  the post-scheduling service path.
+  links and their indexes. The post-scheduling approval path replaces the
+  original pre-scheduling guard for active appointments.
 - **Slices:** (1) shared appointment-constraint extraction, appointment-link
   model and migration, mode-aware create/read schemas, OpenAPI/client, and
   tests; implemented 2026-11-20. (2) fixed replacement approval, member
   selection, committee and appointment supersession, diagnostics, audit, and
-  tests; implemented 2026-11-20. <mark class="revision">(3) movable replacement
-  selection, notifications, the active-run guard, and tests; implemented
-  2026-11-20.</mark> (4) authorization matrix, migration and E2E verification,
-  OpenAPI/client, documentation, and package close-out.
-- **Status:** <mark class="revision">In progress — contract frozen 2026-11-20;
-  slices 1–3 implemented and verified 2026-11-20; slice 4 pending.</mark>
+  tests; implemented 2026-11-20. (3) movable replacement selection,
+  notifications, the active-run guard, and tests; implemented 2026-11-20.
+  <mark class="revision">(4) authorization matrix, migration and E2E
+  verification, OpenAPI/client, documentation, and package close-out;
+  implemented 2026-11-20.</mark>
+- **Status:** <mark class="revision">Complete — approved 2026-11-20.</mark>
+- **Close-out:** <mark class="revision">complete and approved 2026-11-20; all
+  four slices are implemented. The package delivers mode-aware replacement
+  requests, shared appointment-constraint validation, fixed and movable
+  post-scheduling approval, committee and appointment supersession,
+  diagnostics tasks, the `defence-committee-replacement` notification for firm
+  appointments, audit, migration `0032_post_scheduling_replacement_links`,
+  OpenAPI/client, and the foundation E2E post-scheduling replacement flow.
+  Authorization covers the `VICEDEAN` reviewer, the `SUPERUSER` override, and
+  teacher denial; the migration chain upgrades, downgrades, and re-upgrades
+  cleanly. `make check`, the Compose E2E smoke, and CI are green. No other
+  defence is moved by a movable replacement. Q-009 remains a Phase 4 fairness
+  item; Q-010 remains deferred.</mark>
 
 ### P2.6 — Scheduling engine
 

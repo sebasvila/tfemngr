@@ -509,6 +509,49 @@ EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE = _workflow_template(
         "Tutor: {tutor}. Degrees offered: {degrees}."
     ),
 )
+DEFENCE_APPOINTMENT_CONFIRMED_TEMPLATE = _workflow_template(
+    key="defence-appointment-confirmed",
+    ca_subject="OficinaTFE — defensa confirmada: {thesis_title}",
+    en_subject="OficinaTFE — defence confirmed: {thesis_title}",
+    ca_body=(
+        "S'ha confirmat la defensa de «{thesis_title}» per al {defence_date}, "
+        "de {start_time} a {end_time}, a {room_name}."
+    ),
+    en_body=(
+        "The defence of “{thesis_title}” is confirmed for {defence_date}, "
+        "from {start_time} to {end_time}, in {room_name}."
+    ),
+)
+DEFENCE_APPOINTMENT_RESCHEDULED_TEMPLATE = _workflow_template(
+    key="defence-appointment-rescheduled",
+    ca_subject="OficinaTFE — defensa reprogramada: {thesis_title}",
+    en_subject="OficinaTFE — defence rescheduled: {thesis_title}",
+    ca_body=(
+        "La defensa de «{thesis_title}» s'ha reprogramat del "
+        "{previous_defence_date}, {previous_start_time}, a {previous_room_name}, "
+        "al {defence_date}, de {start_time} a {end_time}, a {room_name}."
+    ),
+    en_body=(
+        "The defence of “{thesis_title}” moved from "
+        "{previous_defence_date}, {previous_start_time}, in {previous_room_name}, "
+        "to {defence_date}, from {start_time} to {end_time}, in {room_name}."
+    ),
+)
+DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE = _workflow_template(
+    key="defence-appointment-cancelled",
+    ca_subject="OficinaTFE — defensa cancel·lada: {thesis_title}",
+    en_subject="OficinaTFE — defence cancelled: {thesis_title}",
+    ca_body=(
+        "La defensa de «{thesis_title}» prevista per al {previous_defence_date}, "
+        "de {previous_start_time} a {previous_end_time}, a "
+        "{previous_room_name}, s'ha cancel·lat. Motiu: {reason}."
+    ),
+    en_body=(
+        "The defence of “{thesis_title}” scheduled for {previous_defence_date}, "
+        "from {previous_start_time} to {previous_end_time}, in "
+        "{previous_room_name}, was cancelled. Reason: {reason}."
+    ),
+)
 
 _WORKFLOW_TEMPLATES = (
     TOPIC_RETURNED_TEMPLATE,
@@ -536,6 +579,9 @@ _WORKFLOW_TEMPLATES = (
     REQUEST_CANCELLED_TEMPLATE,
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
     EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE,
+    DEFENCE_APPOINTMENT_CONFIRMED_TEMPLATE,
+    DEFENCE_APPOINTMENT_RESCHEDULED_TEMPLATE,
+    DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE,
 )
 _LEGACY_WORKFLOW_TEMPLATES = (
     TOPIC_OPENED_TEMPLATE,

@@ -60,6 +60,7 @@ from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import DefenceCall, Degree, Term
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.registrar.service import create_task_item_in_transaction
+from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode
@@ -78,6 +79,7 @@ from backend.shared.domain import (
     CommitteeRunStatus,
     CommitteeRunTrigger,
     CommitteeStatus,
+    DefenceAppointmentState,
     DefenceCallKind,
     RecordStatus,
     RegistrarTaskItemType,
@@ -112,6 +114,28 @@ class _PlannerContext:
 
 
 _LOAD_QUANTUM = Decimal("0.000001")
+
+
+def _require_no_active_appointment(session: Session, attempt_id: str) -> None:
+    appointment = session.scalar(
+        select(DefenceAppointment.id)
+        .where(
+            DefenceAppointment.attempt_id == attempt_id,
+            DefenceAppointment.state.in_(
+                (
+                    DefenceAppointmentState.PROVISIONAL.value,
+                    DefenceAppointmentState.CONFIRMED.value,
+                )
+            ),
+        )
+        .limit(1)
+    )
+    if appointment is not None:
+        raise _problem(
+            409,
+            ErrorCode.COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING,
+            "An active appointment requires the post-scheduling replacement path.",
+        )
 
 
 def _json_list(value: str) -> list[str]:
@@ -671,6 +695,7 @@ class CommitteeService:
                     ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
                     "Only an active committee accepts a replacement request.",
                 )
+            _require_no_active_appointment(session, committee.attempt_id)
 
             issue = None
             if payload.issue_id is not None:
@@ -803,6 +828,7 @@ class CommitteeService:
                     ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
                     "Only an active committee can be replaced.",
                 )
+            _require_no_active_appointment(session, committee.attempt_id)
             old_members = repository.list_members(session, committee.id)
             if replacement.scope == CommitteeReplacementScope.SINGLE_MEMBER.value:
                 selected = self._single_replacement_members(

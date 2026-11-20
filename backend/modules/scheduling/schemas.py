@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, time
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.shared.domain import (
     DefenceAppointmentSource,
@@ -65,6 +65,31 @@ class SchedulingRunCreate(BaseModel):
     scope: SchedulingRunScope
     trigger: SchedulingRunTrigger
     attempt_id: str | None = None
+
+
+class SchedulingRunConfirm(BaseModel):
+    version: int = Field(ge=1)
+
+
+class AppointmentConfirm(BaseModel):
+    version: int = Field(ge=1)
+
+
+class AppointmentMove(BaseModel):
+    version: int = Field(ge=1)
+    slot_id: str = Field(min_length=1, max_length=36)
+    reason: str | None = Field(default=None, max_length=2000)
+
+
+class AppointmentReschedule(BaseModel):
+    version: int = Field(ge=1)
+    slot_id: str = Field(min_length=1, max_length=36)
+    reason: str = Field(min_length=1, max_length=2000)
+
+
+class AppointmentCancel(BaseModel):
+    version: int = Field(ge=1)
+    reason: str = Field(min_length=1, max_length=2000)
 
 
 class SchedulingRunRead(BaseModel):

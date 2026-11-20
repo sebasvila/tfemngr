@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 51 | 2026-11-20 | Implemented and verified P2.6 slice 3: appointment confirmation, moves, reschedules, cancellation, stale revalidation, resource locks, the pre-scheduling replacement guard, notification templates and recipients, and audit. | — |
 | 50 | 2026-11-20 | Implemented and verified P2.6 slice 2: OR-Tools dependency, CP-SAT planner, hard scheduling constraints, sequential objective, frozen snapshots and fingerprints, worker execution, complete-plan persistence, diagnostics, and no-partial-commit behaviour. | — |
 | 49 | 2026-11-20 | Implemented and verified P2.6 slice 1: scheduling-run and appointment models, policy constants, permissions, migration `0031_scheduling_runs_appointments`, run request/read APIs, the call schedule read, the worker claim/lease boundary, OpenAPI/client, and tests. | — |
 | 48 | 2026-11-20 | Kicked off P2.6, froze the scheduling and CP-SAT contract in spec-004, added the call schedule read, and recorded the four package slices. | — |
@@ -59,7 +60,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.6 in progress — slices 1–2 implemented 2026-11-20; slice 3 pending. P2.5b follows P2.6. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.6 in progress — slices 1–3 implemented 2026-11-20; slice 4 pending. P2.5b follows P2.6. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -145,11 +146,11 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.6 slice 2 is implemented under
-   [spec-004](spec-004-scheduling-cp-sat.md). Continue with slice 3: individual
-   and bulk confirmation, provisional moves, confirmed reschedules,
-   cancellation, stale revalidation, resource locks, the pre-scheduling
-   replacement guard, notifications, and audit. P2.5b starts after P2.6.</mark>
+1. <mark class="revision">P2.6 slice 3 is implemented under
+   [spec-004](spec-004-scheduling-cp-sat.md). Continue with slice 4:
+   authorization and migration/E2E verification, OpenAPI/client, image-delta
+   measurement, the 320-thesis annual-ceiling load benchmark, and package
+   close-out. P2.5b starts after P2.6.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

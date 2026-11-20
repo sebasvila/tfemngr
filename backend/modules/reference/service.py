@@ -6,7 +6,7 @@ import json
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -55,9 +55,10 @@ from backend.modules.reference.schemas import (
     TermList,
     TermRead,
 )
+from backend.modules.scheduling.models import DefenceAppointment, SchedulingRun
 from backend.modules.topics.disable import apply_degree_disable
 from backend.platform.db import Database
-from backend.platform.errors import ProblemException
+from backend.platform.errors import ErrorCode, ProblemException
 from backend.platform.problems import (
     conflict as _conflict,
 )
@@ -68,12 +69,22 @@ from backend.platform.problems import (
     not_found as _not_found,
 )
 from backend.platform.problems import (
+    problem as _problem,
+)
+from backend.platform.problems import (
     stale as _stale,
 )
 from backend.platform.problems import (
     validation,
 )
-from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
+from backend.shared.domain import (
+    DefenceAppointmentState,
+    DefenceCallKind,
+    DegreeKind,
+    DegreeLevel,
+    RecordStatus,
+    SchedulingRunStatus,
+)
 from backend.shared.time import as_utc, utc_now
 
 
@@ -82,6 +93,93 @@ def _validation(field: str, message: str) -> ProblemException:
         field,
         message,
         detail="One or more reference-data fields are invalid.",
+    )
+
+
+def _has_call_appointments(session: Session, call_id: str) -> bool:
+    return bool(
+        session.scalar(
+            select(func.count())
+            .select_from(DefenceAppointment)
+            .where(DefenceAppointment.call_id == call_id)
+        )
+    )
+
+
+def _has_active_run(session: Session, call_id: str) -> bool:
+    return (
+        session.scalar(
+            select(SchedulingRun.id)
+            .where(
+                SchedulingRun.call_id == call_id,
+                SchedulingRun.status.in_(
+                    (
+                        SchedulingRunStatus.PENDING.value,
+                        SchedulingRunStatus.RUNNING.value,
+                    )
+                ),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def _has_confirmed_call_appointment(session: Session, call_id: str) -> bool:
+    return (
+        session.scalar(
+            select(DefenceAppointment.id)
+            .where(
+                DefenceAppointment.call_id == call_id,
+                DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def _confirmed_slot_counts_for_room(
+    session: Session,
+    room_id: str,
+) -> dict[tuple[date, time, time], int]:
+    rows = session.execute(
+        select(
+            DefenceSlot.slot_date,
+            DefenceSlot.start_time,
+            DefenceSlot.end_time,
+            func.count(),
+        )
+        .join(DefenceAppointment, DefenceAppointment.slot_id == DefenceSlot.id)
+        .where(
+            DefenceAppointment.room_id == room_id,
+            DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+        )
+        .group_by(DefenceSlot.slot_date, DefenceSlot.start_time, DefenceSlot.end_time)
+    ).all()
+    return {
+        (slot_date, start_time, end_time): int(count)
+        for slot_date, start_time, end_time, count in rows
+    }
+
+
+def _has_confirmed_appointment(
+    session: Session,
+    *,
+    room_id: str,
+    slot_id: str,
+) -> bool:
+    return (
+        session.scalar(
+            select(DefenceAppointment.id)
+            .where(
+                DefenceAppointment.room_id == room_id,
+                DefenceAppointment.slot_id == slot_id,
+                DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+            )
+            .limit(1)
+        )
+        is not None
     )
 
 
@@ -1376,6 +1474,35 @@ class ReferenceDataService:
                     exclude_call_id=row.id,
                 ):
                     raise _conflict("This term already has an ordinary defence call.")
+                period_changed = (
+                    defence_starts_on != row.defence_starts_on
+                    or defence_ends_on != row.defence_ends_on
+                )
+                if period_changed and (
+                    _has_call_appointments(db_session, row.id)
+                    or _has_active_run(db_session, row.id)
+                ):
+                    raise _problem(
+                        409,
+                        ErrorCode.CALL_SCHEDULING_LOCKED,
+                        "The defence period cannot change after appointments or an active run.",
+                    )
+                scheduling_parameter_changed = any(
+                    field in changes and changes[field] != getattr(row, field)
+                    for field in (
+                        "consecutive_service_limit",
+                        "max_simultaneous_defences",
+                    )
+                )
+                if scheduling_parameter_changed and _has_confirmed_call_appointment(
+                    db_session,
+                    row.id,
+                ):
+                    raise _problem(
+                        409,
+                        ErrorCode.CALL_SCHEDULING_LOCKED,
+                        "K and the call concurrency cap cannot change with confirmed appointments.",
+                    )
                 before = _defence_call_snapshot(row)
                 row.code = code
                 if "name" in changes:
@@ -1501,6 +1628,21 @@ class ReferenceDataService:
                     raise _stale()
                 for field in ("code", "name", "concurrent_defences", "status"):
                     _require_change(changes, field)
+                new_capacity = int(changes.get("concurrent_defences", row.concurrent_defences))
+                new_status = _status_value(changes["status"]) if "status" in changes else row.status
+                confirmed_counts = _confirmed_slot_counts_for_room(db_session, row.id)
+                if confirmed_counts and max(confirmed_counts.values()) > new_capacity:
+                    raise _problem(
+                        409,
+                        ErrorCode.ROOM_CAPACITY_CONFLICTS_CONFIRMED,
+                        "The room capacity cannot fall below confirmed occupancy.",
+                    )
+                if confirmed_counts and new_status != RecordStatus.ACTIVE.value:
+                    raise _problem(
+                        409,
+                        ErrorCode.ROOM_IN_USE,
+                        "The room cannot be deactivated while it has confirmed appointments.",
+                    )
                 before = _room_snapshot(row)
                 if "code" in changes:
                     code = _clean_code(changes["code"])
@@ -1582,6 +1724,12 @@ class ReferenceDataService:
                 raise _not_found("The defence call does not exist.")
             if call.status != RecordStatus.ACTIVE.value:
                 raise _validation("call_id", "The defence call is not active.")
+            if _has_call_appointments(db_session, call_id) or _has_active_run(db_session, call_id):
+                raise _problem(
+                    409,
+                    ErrorCode.SLOT_PATTERN_LOCKED,
+                    "The slot pattern is locked once appointments or an active run exist.",
+                )
             outside_period = [
                 item
                 for item in excluded
@@ -1757,6 +1905,17 @@ class ReferenceDataService:
                         "One or more slots do not belong to the defence call.",
                     )
                 slots.append(slot)
+            for slot in slots:
+                if _has_confirmed_appointment(
+                    db_session,
+                    room_id=room.id,
+                    slot_id=slot.id,
+                ):
+                    raise _problem(
+                        409,
+                        ErrorCode.BLACKOUT_CONFLICTS_CONFIRMED,
+                        "A blackout cannot cover a confirmed appointment.",
+                    )
             created: list[RoomBlackout] = []
             for slot in slots:
                 row = RoomBlackout(

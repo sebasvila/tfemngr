@@ -17,7 +17,13 @@ from backend.api.deps import (
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
 from backend.modules.scheduling.schemas import (
+    AppointmentCancel,
+    AppointmentConfirm,
+    AppointmentMove,
+    AppointmentReschedule,
     DefenceAppointmentList,
+    DefenceAppointmentRead,
+    SchedulingRunConfirm,
     SchedulingRunCreate,
     SchedulingRunRead,
 )
@@ -60,6 +66,96 @@ def get_scheduling_run(
     service: Annotated[SchedulingService, Depends(get_scheduling_service)],
 ) -> SchedulingRunRead:
     return service.get_run(actor, run_id)
+
+
+@router.post(
+    "/scheduling-runs/{run_id}/confirm",
+    response_model=SchedulingRunRead,
+    summary="Bulk-confirm a scheduling run",
+)
+def confirm_scheduling_run(
+    run_id: str,
+    payload: SchedulingRunConfirm,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.SCHEDULING_CONFIRM)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> SchedulingRunRead:
+    return service.confirm_run(actor, run_id, payload, context)
+
+
+@router.post(
+    "/defence-appointments/{appointment_id}/confirm",
+    response_model=DefenceAppointmentRead,
+    summary="Confirm a provisional defence appointment",
+)
+def confirm_defence_appointment(
+    appointment_id: str,
+    payload: AppointmentConfirm,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.SCHEDULING_CONFIRM)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DefenceAppointmentRead:
+    return service.confirm_appointment(actor, appointment_id, payload, context)
+
+
+@router.post(
+    "/defence-appointments/{appointment_id}/move",
+    response_model=DefenceAppointmentRead,
+    summary="Move a provisional defence appointment",
+)
+def move_defence_appointment(
+    appointment_id: str,
+    payload: AppointmentMove,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.SCHEDULING_MOVE)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DefenceAppointmentRead:
+    return service.move_appointment(actor, appointment_id, payload, context)
+
+
+@router.post(
+    "/defence-appointments/{appointment_id}/reschedule",
+    response_model=DefenceAppointmentRead,
+    summary="Reschedule a confirmed defence appointment",
+)
+def reschedule_defence_appointment(
+    appointment_id: str,
+    payload: AppointmentReschedule,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.SCHEDULING_RESCHEDULE)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DefenceAppointmentRead:
+    return service.reschedule_appointment(actor, appointment_id, payload, context)
+
+
+@router.post(
+    "/defence-appointments/{appointment_id}/cancel",
+    response_model=DefenceAppointmentRead,
+    summary="Cancel a defence appointment",
+)
+def cancel_defence_appointment(
+    appointment_id: str,
+    payload: AppointmentCancel,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.SCHEDULING_MOVE)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DefenceAppointmentRead:
+    return service.cancel_appointment(actor, appointment_id, payload, context)
 
 
 @router.get(

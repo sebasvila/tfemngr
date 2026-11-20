@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 35 | 2026-11-20 | Implemented and verified P2.6 slice 3: individual and bulk confirmation, provisional moves, confirmed reschedules, cancellation, stale revalidation, resource locks, the pre-scheduling replacement guard, notification templates and recipients, and audit. | — |
 | 34 | 2026-11-20 | Implemented and verified P2.6 slice 2: OR-Tools dependency, CP-SAT planner, room/blackout/committee/supervisor/`K` constraints, sequential objective, frozen snapshots and fingerprints, worker execution, complete-plan persistence, diagnostics, and no-partial-commit behaviour. | — |
 | 33 | 2026-11-20 | Implemented and verified P2.6 slice 1: scheduling-run and appointment models, policy constants, permissions, migration `0031_scheduling_runs_appointments`, run request/read APIs, the call schedule read, the worker claim/lease boundary, OpenAPI/client, and tests. | — |
 | 32 | 2026-11-20 | Kicked off P2.6, froze the scheduling and CP-SAT contract in spec-004, added the call schedule read to the package interfaces, and recorded the four package slices. | — |
@@ -286,7 +287,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Blocked — P2.6 in progress |
-| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | In progress — slices 1–2 implemented 2026-11-20 |
+| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | In progress — slices 1–3 implemented 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
 
@@ -582,19 +583,20 @@ not here.
 - **Slices:** (1) scheduling-run and appointment models, policy constants,
   permissions, migration `0031_scheduling_runs_appointments`, run request/read
   APIs, the call schedule read, the worker claim/lease boundary,
-  OpenAPI/client, and tests; implemented 2026-11-20. <mark class="revision">(2)
-  the OR-Tools dependency, CP-SAT planner port and model for slots, rooms,
-  blackouts, committee and supervisor conflicts, `K`, pinned appointments,
-  the sequential objective, frozen snapshots and fingerprints, worker
-  execution, complete-plan persistence, supersession, diagnostics, and
-  no-partial-commit behaviour; implemented 2026-11-20.</mark> (3) individual
-  and bulk confirmation, provisional moves, confirmed reschedules,
-  cancellation, stale revalidation, resource locks, the pre-scheduling
-  replacement guard, notifications, and audit; (4) authorization matrix,
-  migration and E2E verification, OpenAPI/client, image-delta measurement, the
-  320-thesis annual-ceiling load benchmark, and package close-out.
+  OpenAPI/client, and tests; implemented 2026-11-20. (2) the OR-Tools
+  dependency, CP-SAT planner port and model for slots, rooms, blackouts,
+  committee and supervisor conflicts, `K`, pinned appointments, the sequential
+  objective, frozen snapshots and fingerprints, worker execution,
+  complete-plan persistence, supersession, diagnostics, and no-partial-commit
+  behaviour; implemented 2026-11-20. <mark class="revision">(3) individual and
+  bulk confirmation, provisional moves, confirmed reschedules, cancellation,
+  stale revalidation, resource locks, the pre-scheduling replacement guard,
+  notification templates and recipients, and audit; implemented
+  2026-11-20.</mark> (4) authorization matrix, migration and E2E
+  verification, OpenAPI/client, image-delta measurement, the 320-thesis
+  annual-ceiling load benchmark, and package close-out.
 - **Status:** <mark class="revision">In progress — contract frozen 2026-11-20;
-  slices 1–2 implemented and verified 2026-11-20; slice 3 pending.</mark>
+  slices 1–3 implemented and verified 2026-11-20; slice 4 pending.</mark>
 
 ### P2.7 — UI and notifications
 

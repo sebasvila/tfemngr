@@ -389,6 +389,63 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 404 if role in scheduling_run_roles else 403
         assert response.status_code == expected, (role, response.text)
 
+        confirm_roles = {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        }
+        response = client.post(
+            "/api/v1/scheduling-runs/00000000-0000-0000-0000-000000000000/confirm",
+            headers=csrf(client),
+            json={"version": 1},
+        )
+        bulk_confirm_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
+        expected = 404 if role in bulk_confirm_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
+            "/api/v1/defence-appointments/00000000-0000-0000-0000-000000000000/confirm",
+            headers=csrf(client),
+            json={"version": 1},
+        )
+        expected = 404 if role in confirm_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
+            "/api/v1/defence-appointments/00000000-0000-0000-0000-000000000000/move",
+            headers=csrf(client),
+            json={
+                "version": 1,
+                "slot_id": "00000000-0000-0000-0000-000000000000",
+            },
+        )
+        expected = 404 if role in confirm_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.post(
+            "/api/v1/defence-appointments/00000000-0000-0000-0000-000000000000/cancel",
+            headers=csrf(client),
+            json={
+                "version": 1,
+                "reason": "Matrix authorization check.",
+            },
+        )
+        expected = 404 if role in confirm_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        reschedule_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
+        response = client.post(
+            "/api/v1/defence-appointments/00000000-0000-0000-0000-000000000000/reschedule",
+            headers=csrf(client),
+            json={
+                "version": 1,
+                "slot_id": "00000000-0000-0000-0000-000000000000",
+                "reason": "Matrix authorization check.",
+            },
+        )
+        expected = 404 if role in reschedule_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
         response = client.post(
             "/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility-runs",
             headers=csrf(client),

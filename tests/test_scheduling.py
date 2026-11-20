@@ -17,6 +17,8 @@ from backend.config import Settings
 from backend.modules.audit.models import AuditEvent
 from backend.modules.committees.models import Committee
 from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.identity.roles import Role
+from backend.modules.notifications.models import OutboxEvent
 from backend.modules.people.models import Teacher
 from backend.modules.reference.models import (
     DefenceCall,
@@ -46,9 +48,11 @@ from backend.shared.domain import (
     ThesisAttemptEnrolmentSource,
 )
 from backend.shared.time import utc_now
+from tests.support import create_account
 from tests.test_committees import (
     COORDINATOR_EMAIL,
     MEMBER_EMAIL,
+    PASSWORD,
     STUDENT_EMAIL,
     UNRELATED_TEACHER_EMAIL,
     CommitteeFixture,
@@ -150,6 +154,13 @@ def _create_appointment(
         session.add(appointment)
         session.flush()
         return appointment.id
+
+
+def _appointment_version(database: Database, appointment_id: str) -> int:
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        return appointment.version
 
 
 def _create_run(
@@ -899,3 +910,516 @@ def test_worker_process_once_executes_a_scheduling_run(
         run = session.get(SchedulingRun, run_body["id"])
         assert run is not None
         assert run.status == "COMPLETED"
+
+
+def test_confirm_individual_appointment_sends_notifications(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    version = _appointment_version(database, appointment_id)
+    response = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/confirm",
+        headers=headers,
+        json={"version": version},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["state"] == "CONFIRMED"
+    assert body["pinned"] is True
+    assert body["confirmed_by_user_id"] is not None
+
+    with database.read_session() as session:
+        events = list(
+            session.scalars(
+                select(OutboxEvent).where(
+                    OutboxEvent.aggregate_type == "defence_appointment",
+                    OutboxEvent.aggregate_id == appointment_id,
+                )
+            ).all()
+        )
+        assert len(events) == 4
+        assert {event.event_type for event in events} == {"notification.email.requested"}
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert "defence.appointment.confirmed" in actions
+
+
+def test_bulk_confirm_run_is_atomic_and_notifies(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    assert SchedulingWorker(database, worker_id="bulk-run").process_next() is not None
+    run = admin.get(f"/api/v1/scheduling-runs/{run_body['id']}")
+    assert run.status_code == 200, run.text
+    version = run.json()["version"]
+    response = admin.post(
+        f"/api/v1/scheduling-runs/{run_body['id']}/confirm",
+        headers=headers,
+        json={"version": version},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["appointments"]
+    assert all(item["state"] == "CONFIRMED" for item in body["appointments"])
+    with database.read_session() as session:
+        appointment = session.scalar(
+            select(DefenceAppointment).where(
+                DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+            )
+        )
+        assert appointment is not None and appointment.state == "CONFIRMED"
+        events = session.scalars(
+            select(OutboxEvent).where(
+                OutboxEvent.aggregate_id == appointment.id,
+            )
+        ).all()
+        assert len(events) == 4
+
+
+def test_move_provisional_appointment_preserves_history_without_notification(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    version = _appointment_version(database, appointment_id)
+    response = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/move",
+        headers=headers,
+        json={
+            "version": version,
+            "slot_id": scheduling_fixture.slot_ids[1],
+            "reason": "Planning edit.",
+        },
+    )
+    assert response.status_code == 200, response.text
+    successor = response.json()
+    assert successor["state"] == "PROVISIONAL"
+    assert successor["source"] == "MANUAL_MOVE"
+    assert successor["slot_id"] == scheduling_fixture.slot_ids[1]
+    with database.read_session() as session:
+        old = session.get(DefenceAppointment, appointment_id)
+        assert old is not None
+        assert old.state == "SUPERSEDED"
+        assert old.superseded_by_id == successor["id"]
+        events = session.scalars(
+            select(OutboxEvent).where(OutboxEvent.aggregate_id == appointment_id)
+        ).all()
+        assert events == []
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert {"defence.appointment.moved", "defence.appointment.superseded"} <= actions
+
+
+def test_reschedule_confirmed_appointment_notifies_and_keeps_history(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    version = _appointment_version(database, appointment_id)
+    response = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/reschedule",
+        headers=headers,
+        json={
+            "version": version,
+            "slot_id": scheduling_fixture.slot_ids[1],
+            "reason": "Room conflict.",
+        },
+    )
+    assert response.status_code == 200, response.text
+    successor = response.json()
+    assert successor["state"] == "CONFIRMED"
+    assert successor["source"] == "MANUAL_RESCHEDULE"
+    assert successor["pinned"] is True
+    with database.read_session() as session:
+        old = session.get(DefenceAppointment, appointment_id)
+        assert old is not None
+        assert old.state == "SUPERSEDED"
+        assert old.superseded_by_id == successor["id"]
+        events = list(
+            session.scalars(
+                select(OutboxEvent).where(
+                    OutboxEvent.aggregate_id == successor["id"],
+                )
+            ).all()
+        )
+        assert len(events) == 4
+        assert {
+            event.payload_json
+            for event in events
+            if "defence-appointment-rescheduled" in event.payload_json
+        }
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert "defence.appointment.rescheduled" in actions
+
+
+def test_cancel_provisional_and_confirmed_appointments(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    provisional_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    response = admin.post(
+        f"/api/v1/defence-appointments/{provisional_id}/cancel",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, provisional_id),
+            "reason": "Provisional plan changed.",
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["state"] == "CANCELLED"
+    with database.read_session() as session:
+        assert (
+            session.scalar(select(OutboxEvent).where(OutboxEvent.aggregate_id == provisional_id))
+            is None
+        )
+
+    confirmed_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+        slot_index=1,
+    )
+    response = admin.post(
+        f"/api/v1/defence-appointments/{confirmed_id}/cancel",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, confirmed_id),
+            "reason": "Defence called off.",
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["state"] == "CANCELLED"
+    with database.read_session() as session:
+        events = list(
+            session.scalars(
+                select(OutboxEvent).where(OutboxEvent.aggregate_id == confirmed_id)
+            ).all()
+        )
+        assert len(events) == 4
+        assert all("defence-appointment-cancelled" in event.payload_json for event in events)
+
+
+def test_confirmation_rejects_stale_blackout_without_mutation(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    with database.write_session() as session:
+        session.add(
+            RoomBlackout(
+                room_id=scheduling_fixture.room_ids[0],
+                call_id=scheduling_fixture.committee.current_call_id,
+                slot_id=scheduling_fixture.slot_ids[0],
+                reason="Stale after planning.",
+            )
+        )
+    response = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/confirm",
+        headers=headers,
+        json={"version": _appointment_version(database, appointment_id)},
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "APPOINTMENT_STALE"
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        assert appointment.state == "PROVISIONAL"
+        assert (
+            session.scalar(select(OutboxEvent).where(OutboxEvent.aggregate_id == appointment_id))
+            is None
+        )
+
+
+def test_bulk_confirmation_rejects_stale_run_atomically(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    assert SchedulingWorker(database, worker_id="stale-bulk").process_next() is not None
+    with database.write_session() as session:
+        session.add(
+            RoomBlackout(
+                room_id=scheduling_fixture.room_ids[0],
+                call_id=scheduling_fixture.committee.current_call_id,
+                slot_id=scheduling_fixture.slot_ids[0],
+                reason="Stale after planning.",
+            )
+        )
+    run = admin.get(f"/api/v1/scheduling-runs/{run_body['id']}").json()
+    response = admin.post(
+        f"/api/v1/scheduling-runs/{run_body['id']}/confirm",
+        headers=headers,
+        json={"version": run["version"]},
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "APPOINTMENT_STALE"
+    with database.read_session() as session:
+        appointment = session.scalar(
+            select(DefenceAppointment).where(
+                DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+            )
+        )
+        assert appointment is not None
+        assert appointment.state == "PROVISIONAL"
+
+
+def test_plain_clerk_cannot_bulk_confirm_but_can_confirm_individually(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del superuser_client
+    email = "scheduling.plain.clerk@example.com"
+    create_account(
+        database,
+        email=email,
+        password=PASSWORD,
+        roles=(Role.CLERK_PLAIN,),
+    )
+    with _client(app, email) as clerk:
+        headers = {"X-CSRF-Token": clerk.cookies["tfemngr_csrf"]}
+        run_body = _create_run(
+            clerk,
+            headers,
+            scheduling_fixture.committee.current_call_id,
+        )
+        assert SchedulingWorker(database, worker_id="clerk-run").process_next() is not None
+        run = clerk.get(f"/api/v1/scheduling-runs/{run_body['id']}")
+        assert run.status_code == 200, run.text
+        bulk = clerk.post(
+            f"/api/v1/scheduling-runs/{run_body['id']}/confirm",
+            headers=headers,
+            json={"version": run.json()["version"]},
+        )
+        assert bulk.status_code == 403, bulk.text
+        with database.read_session() as session:
+            appointment = session.scalar(
+                select(DefenceAppointment).where(
+                    DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+                )
+            )
+            assert appointment is not None
+        individual = clerk.post(
+            f"/api/v1/defence-appointments/{appointment.id}/confirm",
+            headers=headers,
+            json={"version": appointment.version},
+        )
+        assert individual.status_code == 200, individual.text
+        assert individual.json()["state"] == "CONFIRMED"
+        confirmed = individual.json()
+        cancel = clerk.post(
+            f"/api/v1/defence-appointments/{confirmed['id']}/cancel",
+            headers=headers,
+            json={
+                "version": confirmed["version"],
+                "reason": "A plain clerk cannot cancel a firm appointment.",
+            },
+        )
+        assert cancel.status_code == 403, cancel.text
+
+
+def test_pre_scheduling_replacement_rejects_active_appointment(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    response = admin.post(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "FULL_COMMITTEE",
+            "reason": "A post-scheduling replacement is required.",
+        },
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING"
+
+
+def test_confirmed_resources_are_locked(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.read_session() as session:
+        room = session.get(Room, scheduling_fixture.room_ids[0])
+        call = session.get(DefenceCall, scheduling_fixture.committee.current_call_id)
+        assert room is not None and call is not None
+        room_version = room.version
+        call_version = call.version
+        call_end = call.defence_ends_on
+        submission_deadline = call.enrolment_closes_at.isoformat()
+
+    blackout = admin.post(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/blackouts",
+        headers=headers,
+        json={
+            "room_id": scheduling_fixture.room_ids[0],
+            "slot_ids": [scheduling_fixture.slot_ids[0]],
+            "reason": "Locked by a confirmed appointment.",
+        },
+    )
+    assert blackout.status_code == 409, blackout.text
+    assert blackout.json()["code"] == "BLACKOUT_CONFLICTS_CONFIRMED"
+
+    room_update = admin.patch(
+        f"/api/v1/rooms/{scheduling_fixture.room_ids[0]}",
+        headers=headers,
+        json={"version": room_version, "status": "DISABLED"},
+    )
+    assert room_update.status_code == 409, room_update.text
+    assert room_update.json()["code"] == "ROOM_IN_USE"
+
+    k_update = admin.patch(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}",
+        headers=headers,
+        json={
+            "version": call_version,
+            "submission_deadline": submission_deadline,
+            "consecutive_service_limit": 4,
+        },
+    )
+    assert k_update.status_code == 409, k_update.text
+    assert k_update.json()["code"] == "CALL_SCHEDULING_LOCKED"
+
+    period_update = admin.patch(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}",
+        headers=headers,
+        json={
+            "version": call_version,
+            "submission_deadline": submission_deadline,
+            "defence_ends_on": (call_end - timedelta(days=1)).isoformat(),
+        },
+    )
+    assert period_update.status_code == 409, period_update.text
+    assert period_update.json()["code"] == "CALL_SCHEDULING_LOCKED"
+
+    pattern = admin.post(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/slot-patterns",
+        headers=headers,
+        json={
+            "start_time": "09:00:00",
+            "end_time": "12:00:00",
+            "slot_size_minutes": 60,
+        },
+    )
+    assert pattern.status_code == 409, pattern.text
+    assert pattern.json()["code"] == "SLOT_PATTERN_LOCKED"
+
+
+def test_invalid_appointment_transitions_fail_closed(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    confirmed_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    move = admin.post(
+        f"/api/v1/defence-appointments/{confirmed_id}/move",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, confirmed_id),
+            "slot_id": scheduling_fixture.slot_ids[1],
+        },
+    )
+    assert move.status_code == 409, move.text
+    assert move.json()["code"] == "APPOINTMENT_NOT_PROVISIONAL"
+    with database.write_session() as session:
+        appointment = session.get(DefenceAppointment, confirmed_id)
+        assert appointment is not None
+        appointment.state = DefenceAppointmentState.CANCELLED.value
+        appointment.cancelled_at = utc_now()
+        appointment.cancel_reason = "Released for the transition test."
+
+    provisional_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+        slot_index=1,
+    )
+    reschedule = admin.post(
+        f"/api/v1/defence-appointments/{provisional_id}/reschedule",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, provisional_id),
+            "slot_id": scheduling_fixture.slot_ids[0],
+            "reason": "Invalid transition.",
+        },
+    )
+    assert reschedule.status_code == 409, reschedule.text
+    assert reschedule.json()["code"] == "APPOINTMENT_NOT_CONFIRMED"
+
+    with database.write_session() as session:
+        appointment = session.get(DefenceAppointment, provisional_id)
+        assert appointment is not None
+        appointment.state = DefenceAppointmentState.CANCELLED.value
+        appointment.cancelled_at = utc_now()
+        appointment.cancel_reason = "Terminal for the test."
+    cancel = admin.post(
+        f"/api/v1/defence-appointments/{provisional_id}/cancel",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, provisional_id),
+            "reason": "Already terminal.",
+        },
+    )
+    assert cancel.status_code == 409, cancel.text
+    assert cancel.json()["code"] == "APPOINTMENT_TERMINAL"

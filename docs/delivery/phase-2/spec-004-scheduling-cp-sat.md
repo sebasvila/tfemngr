@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-20 | Clarified scheduling read access for teacher-profile roles: a degree coordinator inherits the teacher baseline read permission and remains object-filtered; run detail stays staff-only. | — |
 | 1 | 2026-11-20 | New document. P2.6 kickoff: freezes the scheduling policy, slots, rooms, blackouts, appointment states, `K`, supervisor conflicts, the CP-SAT planner port, worker execution, diagnostics, API and authorization, resource locks, notifications, image-delta measurement, and load contract. | — |
 
 # Spec 004 — Scheduling and CP-SAT contract
@@ -726,9 +727,12 @@ Permissions by role:
 | `SCHEDULING_MOVE` | `CLERK_PLAIN`, `CLERK_ADMIN`, `SUPERUSER` |
 | `SCHEDULING_RESCHEDULE` | `CLERK_ADMIN`, `SUPERUSER` |
 
-`VICEDEAN` has read-only oversight. `DEGREE_COORDINATOR` has no scheduling
-permission in Phase 2. `SUPERUSER` is the audited override role, but it still
-cannot relax a hard constraint or commit a partial plan.
+`VICEDEAN` has read-only oversight. <mark class="revision">A
+`DEGREE_COORDINATOR` carries the `TEACHER` profile baseline and therefore
+inherits the teacher read permission; the access is object-filtered and never
+grants staff-wide run detail or any mutation.</mark> `SUPERUSER` is the audited
+override role, but it still cannot relax a hard constraint or commit a partial
+plan.
 
 Object-level access:
 

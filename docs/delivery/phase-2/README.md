@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 49 | 2026-11-20 | Implemented and verified P2.6 slice 1: scheduling-run and appointment models, policy constants, permissions, migration `0031_scheduling_runs_appointments`, run request/read APIs, the call schedule read, the worker claim/lease boundary, OpenAPI/client, and tests. | — |
 | 48 | 2026-11-20 | Kicked off P2.6, froze the scheduling and CP-SAT contract in spec-004, added the call schedule read, and recorded the four package slices. | — |
 | 47 | 2026-11-20 | Closed P2.5a after slice 4: final authorization and CSRF review, migration-chain verification, E2E issue/replacement flow, and package close-out. | — |
 | 46 | 2026-11-19 | Implemented and verified P2.5a slice 3: pre-scheduling replacement request and approval, full revalidation, committee supersession, history, diagnostics, and audit. | — |
@@ -57,7 +58,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.6 in progress — contract frozen 2026-11-20; slice 1 pending. P2.5b follows P2.6. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.6 in progress — slice 1 implemented 2026-11-20; slice 2 pending. P2.5b follows P2.6. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -143,11 +144,10 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.6 is kicked off under
-   [spec-004](spec-004-scheduling-cp-sat.md). Implement slice 1: scheduling-run
-   and appointment models, policy constants, permissions, migration, run
-   request/read APIs, the call schedule read, and the worker claim/lease
-   boundary. P2.5b starts after P2.6.</mark>
+1. <mark class="revision">P2.6 slice 1 is implemented under
+   [spec-004](spec-004-scheduling-cp-sat.md). Continue with slice 2: the
+   CP-SAT planner port and model, complete-plan persistence, diagnostics, and
+   no-partial-commit behaviour. P2.5b starts after P2.6.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 33 | 2026-11-20 | Implemented and verified P2.6 slice 1: scheduling-run and appointment models, policy constants, permissions, migration `0031_scheduling_runs_appointments`, run request/read APIs, the call schedule read, the worker claim/lease boundary, OpenAPI/client, and tests. | — |
 | 32 | 2026-11-20 | Kicked off P2.6, froze the scheduling and CP-SAT contract in spec-004, added the call schedule read to the package interfaces, and recorded the four package slices. | — |
 | 31 | 2026-11-20 | Closed P2.5a after slice 4: final authorization and CSRF review, migration-chain verification, E2E issue/replacement flow, and package close-out. | — |
 | 30 | 2026-11-19 | Implemented and verified P2.5a slice 3: pre-scheduling replacement request and approval, full revalidation, committee supersession, history, diagnostics, and audit. | — |
@@ -284,7 +285,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Blocked — P2.6 in progress |
-| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | In progress — contract frozen 2026-11-20 |
+| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | In progress — slice 1 implemented 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
 
@@ -535,9 +536,9 @@ not here.
 - **Out of scope:** batch rescheduling or cascading changes.
 - **Detail budget:** move UI and diagnostics close in the package.
 - **Spec:** none; package contract and tests.
-- **Kickoff:** <mark class="revision">not started; blocked by P2.6 under the
+- **Kickoff:** not started; blocked by P2.6 under the
   approved sequencing. P2.5b needs the appointment, move, revalidation, and
-  notification contract before its own contract can freeze.</mark>
+  notification contract before its own contract can freeze.
 
 ### P2.6 — Scheduling engine
 
@@ -566,7 +567,7 @@ not here.
 - **Kickoff:** 2026-11-20; owner: Project owner; contract frozen. P2.4 and
   P2.5a are complete; P2.6 consumes active committees and produces appointments
   for P2.5b and P2.7.
-- **Contract decisions:** <mark class="revision">CP-SAT remains worker-only.
+- **Contract decisions:** CP-SAT remains worker-only.
   Run creation returns `202`; one run may be pending or running per call; the
   worker uses a lease, fixed seed, persisted parameters, and a default
   300-second limit. The policy default is `K = 3`. A run commits a complete
@@ -576,10 +577,12 @@ not here.
   revalidated, audited, and notified. Appointment history uses supersession
   links for P2.5b. Resource edits that would invalidate a firm appointment are
   rejected. P2.6 freezes the notification keys, recipient set, and variables;
-  P2.7 owns the final copy.</mark>
-- **Slices:** (1) scheduling-run and appointment models, policy constants,
-  permissions, migration, run request/read APIs, the call schedule read, and
-  the worker claim/lease boundary; (2) the CP-SAT planner port and model for
+  P2.7 owns the final copy.
+- **Slices:** <mark class="revision">(1) scheduling-run and appointment
+  models, policy constants, permissions, migration
+  `0031_scheduling_runs_appointments`, run request/read APIs, the call
+  schedule read, the worker claim/lease boundary, OpenAPI/client, and tests;
+  implemented 2026-11-20.</mark> (2) the CP-SAT planner port and model for
   slots, rooms, blackouts, committee and supervisor conflicts, `K`, pinned
   appointments, the objective, complete-plan persistence, diagnostics, and
   no-partial-commit behaviour; (3) individual and bulk confirmation, provisional
@@ -589,7 +592,7 @@ not here.
   image-delta measurement, the 320-thesis annual-ceiling load benchmark, and
   package close-out.
 - **Status:** <mark class="revision">In progress — contract frozen 2026-11-20;
-  slice 1 pending.</mark>
+  slice 1 implemented and verified 2026-11-20; slice 2 pending.</mark>
 
 ### P2.7 — UI and notifications
 

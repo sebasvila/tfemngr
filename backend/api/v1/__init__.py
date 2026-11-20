@@ -14,6 +14,7 @@ from backend.api.v1.overview import router as overview_router
 from backend.api.v1.people import router as people_router
 from backend.api.v1.reference import router as reference_router
 from backend.api.v1.registrar import router as registrar_router
+from backend.api.v1.scheduling import router as scheduling_router
 from backend.api.v1.settings import router as settings_router
 from backend.api.v1.system import router as system_router
 from backend.api.v1.theses import router as theses_router
@@ -29,6 +30,7 @@ api_router.include_router(enrolment_router)
 api_router.include_router(outbox_router)
 api_router.include_router(reference_router)
 api_router.include_router(registrar_router)
+api_router.include_router(scheduling_router)
 api_router.include_router(settings_router)
 api_router.include_router(people_router)
 api_router.include_router(topics_router)

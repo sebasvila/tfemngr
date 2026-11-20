@@ -21,6 +21,7 @@ from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
 from backend.modules.registrar.import_service import RegistrarImportService
 from backend.modules.registrar.service import RegistrarService
+from backend.modules.scheduling.service import SchedulingService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
@@ -59,6 +60,11 @@ def get_committee_service(request: Request) -> CommitteeService:
 
 def get_reference_service(request: Request) -> ReferenceDataService:
     service: ReferenceDataService = request.app.state.reference_service
+    return service
+
+
+def get_scheduling_service(request: Request) -> SchedulingService:
+    service: SchedulingService = request.app.state.scheduling_service
     return service
 
 

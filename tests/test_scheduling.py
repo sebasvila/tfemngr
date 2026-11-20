@@ -1,0 +1,631 @@
+"""P2.6 slice 1: scheduling runs, schedules, and worker leases."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from datetime import time, timedelta
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
+
+from backend.modules.audit.models import AuditEvent
+from backend.modules.committees.models import Committee
+from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.people.models import Teacher
+from backend.modules.reference.models import (
+    DefenceCall,
+    DefenceSlot,
+    DefenceSlotPattern,
+    Room,
+)
+from backend.modules.scheduling.models import DefenceAppointment, SchedulingRun
+from backend.modules.scheduling.policy import SCHEDULING_POLICY_VERSION
+from backend.modules.scheduling.worker import SchedulingWorker
+from backend.modules.theses.models import ThesisSupervisor
+from backend.platform.db import Database
+from backend.shared.domain import (
+    CommitteeStatus,
+    DefenceAppointmentSource,
+    DefenceAppointmentState,
+    SchedulingRunStatus,
+    ThesisAttemptEnrolmentSource,
+)
+from backend.shared.time import utc_now
+from tests.test_committees import (
+    COORDINATOR_EMAIL,
+    MEMBER_EMAIL,
+    STUDENT_EMAIL,
+    UNRELATED_TEACHER_EMAIL,
+    CommitteeFixture,
+    _client,
+    _seed,
+)
+
+
+@dataclass(frozen=True)
+class SchedulingFixture:
+    committee: CommitteeFixture
+    room_ids: tuple[str, str]
+    slot_ids: tuple[str, ...]
+    pattern_id: str
+
+
+def _add_scheduling_resources(
+    database: Database,
+    fixture: CommitteeFixture,
+) -> SchedulingFixture:
+    with database.write_session() as session:
+        call = session.get(DefenceCall, fixture.current_call_id)
+        attempt = session.get(ThesisAttempt, fixture.attempt_id)
+        assert call is not None and attempt is not None
+        rooms = [
+            Room(code="SCH-A", name="Scheduling room A", concurrent_defences=1),
+            Room(code="SCH-B", name="Scheduling room B", concurrent_defences=2),
+        ]
+        session.add_all(rooms)
+        session.flush()
+        pattern = DefenceSlotPattern(
+            call_id=call.id,
+            start_time=time(9),
+            end_time=time(12),
+            slot_size_minutes=60,
+        )
+        session.add(pattern)
+        session.flush()
+        slot_ids: list[str] = []
+        for day_offset in (0, 1):
+            slot_date = call.defence_starts_on + timedelta(days=day_offset)
+            for hour in (9, 10, 11):
+                slot = DefenceSlot(
+                    call_id=call.id,
+                    pattern_id=pattern.id,
+                    slot_date=slot_date,
+                    start_time=time(hour),
+                    end_time=time(hour + 1),
+                )
+                session.add(slot)
+                session.flush()
+                slot_ids.append(slot.id)
+        supervisor = session.scalar(
+            select(ThesisSupervisor).where(
+                ThesisSupervisor.thesis_id == attempt.thesis_id,
+            )
+        )
+        if supervisor is None:
+            session.add(
+                ThesisSupervisor(
+                    thesis_id=attempt.thesis_id,
+                    teacher_id=fixture.member_teacher_id,
+                    role="ADVISOR",
+                )
+            )
+        return SchedulingFixture(
+            committee=fixture,
+            room_ids=(rooms[0].id, rooms[1].id),
+            slot_ids=tuple(slot_ids),
+            pattern_id=pattern.id,
+        )
+
+
+@pytest.fixture
+def bare_committee_fixture(
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> CommitteeFixture:
+    del superuser_client
+    return _seed(database)
+
+
+@pytest.fixture
+def scheduling_fixture(
+    database: Database,
+    bare_committee_fixture: CommitteeFixture,
+) -> SchedulingFixture:
+    return _add_scheduling_resources(database, bare_committee_fixture)
+
+
+def _create_appointment(
+    database: Database,
+    fixture: SchedulingFixture,
+    *,
+    state: DefenceAppointmentState,
+    slot_index: int = 0,
+    room_index: int = 0,
+) -> str:
+    with database.write_session() as session:
+        appointment = DefenceAppointment(
+            attempt_id=fixture.committee.attempt_id,
+            committee_id=fixture.committee.committee_id,
+            call_id=fixture.committee.current_call_id,
+            slot_id=fixture.slot_ids[slot_index],
+            room_id=fixture.room_ids[room_index],
+            state=state.value,
+            source=DefenceAppointmentSource.SCHEDULING_RUN.value,
+            pinned=state is DefenceAppointmentState.CONFIRMED,
+            confirmed_at=(utc_now() if state is DefenceAppointmentState.CONFIRMED else None),
+        )
+        session.add(appointment)
+        session.flush()
+        return appointment.id
+
+
+def _create_run(
+    client: TestClient,
+    headers: dict[str, str],
+    call_id: str,
+    *,
+    scope: str = "CALL",
+    trigger: str = "MAIN",
+    attempt_id: str | None = None,
+) -> dict[str, object]:
+    response = client.post(
+        f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+        headers=headers,
+        json={"scope": scope, "trigger": trigger, "attempt_id": attempt_id},
+    )
+    assert response.status_code == 202, response.text
+    return response.json()
+
+
+def test_create_run_read_surfaces_and_duplicate_guard(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    assert body["status"] == "PENDING"
+    assert body["solver_status"] is None
+    assert body["scope"] == "CALL"
+    assert body["trigger"] == "MAIN"
+    assert body["policy_version"] == SCHEDULING_POLICY_VERSION
+    assert body["target_count"] == 1
+    assert body["assigned_count"] == 0
+    assert body["appointments"] == []
+    parameters = body["parameters"]
+    assert parameters["consecutive_service_limit"] == 3
+    assert parameters["solver_time_limit_seconds"] == 300
+    assert parameters["solver_seed"] == 20261116
+    assert parameters["max_simultaneous_defences"] is None
+    assert parameters["objective_stages"][0] == "CHANGED_APPOINTMENTS"
+
+    duplicate = admin.post(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/scheduling-runs",
+        headers=headers,
+        json={"scope": "CALL", "trigger": "MAIN"},
+    )
+    assert duplicate.status_code == 409, duplicate.text
+    assert duplicate.json()["code"] == "SCHEDULING_RUN_IN_PROGRESS"
+
+    detail = admin.get(f"/api/v1/scheduling-runs/{body['id']}")
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["id"] == body["id"]
+
+    with _client(app, STUDENT_EMAIL) as student:
+        assert student.get(f"/api/v1/scheduling-runs/{body['id']}").status_code == 403
+    with _client(app, MEMBER_EMAIL) as teacher:
+        assert teacher.get(f"/api/v1/scheduling-runs/{body['id']}").status_code == 403
+    with _client(app, COORDINATOR_EMAIL) as coordinator:
+        assert coordinator.get(f"/api/v1/scheduling-runs/{body['id']}").status_code == 403
+        empty = coordinator.get(
+            f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/appointments"
+        )
+        assert empty.status_code == 200, empty.text
+        assert empty.json()["total"] == 0
+
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, body["id"])
+        assert run is not None
+        targets = json.loads(run.targets_json)
+        assert targets == [
+            {
+                "attempt_id": scheduling_fixture.committee.attempt_id,
+                "thesis_id": scheduling_fixture.committee.thesis_id,
+            }
+        ]
+        audit = session.scalar(
+            select(AuditEvent).where(
+                AuditEvent.action == "scheduling.run.requested",
+                AuditEvent.entity_id == body["id"],
+            )
+        )
+        assert audit is not None
+
+
+def test_create_run_requires_configuration(
+    bare_committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    response = admin.post(
+        f"/api/v1/defence-calls/{bare_committee_fixture.current_call_id}/scheduling-runs",
+        headers=headers,
+        json={"scope": "CALL", "trigger": "MAIN"},
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "SCHEDULING_CONFIGURATION"
+
+
+def test_create_run_trigger_validation(
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    call_id = scheduling_fixture.committee.current_call_id
+    attempt_id = scheduling_fixture.committee.attempt_id
+    cases = [
+        {"scope": "CALL", "trigger": "LATE_ENROLMENT"},
+        {"scope": "CALL", "trigger": "MAIN", "attempt_id": attempt_id},
+        {"scope": "SINGLE_ATTEMPT", "trigger": "LATE_ENROLMENT"},
+        {"scope": "SINGLE_ATTEMPT", "trigger": "MAIN", "attempt_id": attempt_id},
+        {
+            "scope": "SINGLE_ATTEMPT",
+            "trigger": "LATE_ENROLMENT",
+            "attempt_id": attempt_id,
+        },
+        {
+            "scope": "SINGLE_ATTEMPT",
+            "trigger": "ADDITIONAL_CALL",
+            "attempt_id": attempt_id,
+        },
+        {
+            "scope": "SINGLE_ATTEMPT",
+            "trigger": "LATE_ENROLMENT",
+            "attempt_id": "00000000-0000-0000-0000-000000000000",
+        },
+    ]
+    for payload in cases:
+        response = admin.post(
+            f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+            headers=headers,
+            json=payload,
+        )
+        assert response.status_code == 422, (payload, response.text)
+        assert response.json()["code"] == "SCHEDULING_TRIGGER_INVALID"
+
+
+def test_target_selection_handles_confirmed_provisional_and_cancelled(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    call_id = scheduling_fixture.committee.current_call_id
+    attempt_id = scheduling_fixture.committee.attempt_id
+
+    confirmed_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    confirmed = admin.post(
+        f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+        headers=headers,
+        json={"scope": "CALL", "trigger": "MAIN"},
+    )
+    assert confirmed.status_code == 409, confirmed.text
+    assert confirmed.json()["code"] == "SCHEDULING_NO_TARGETS"
+
+    with database.write_session() as session:
+        attempt = session.get(ThesisAttempt, attempt_id)
+        assert attempt is not None
+        attempt.enrolment_source = ThesisAttemptEnrolmentSource.LATE_ORDINARY.value
+    single = admin.post(
+        f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+        headers=headers,
+        json={
+            "scope": "SINGLE_ATTEMPT",
+            "trigger": "LATE_ENROLMENT",
+            "attempt_id": attempt_id,
+        },
+    )
+    assert single.status_code == 409, single.text
+    assert single.json()["code"] == "SCHEDULING_NO_TARGETS"
+
+    with database.write_session() as session:
+        session.delete(session.get(DefenceAppointment, confirmed_id))
+
+    provisional_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    assert provisional_id
+    run = _create_run(admin, headers, call_id)
+    with database.write_session() as session:
+        session.delete(session.get(SchedulingRun, run["id"]))
+
+    with database.write_session() as session:
+        session.delete(session.get(DefenceAppointment, provisional_id))
+        cancelled = DefenceAppointment(
+            attempt_id=attempt_id,
+            committee_id=scheduling_fixture.committee.committee_id,
+            call_id=call_id,
+            slot_id=scheduling_fixture.slot_ids[0],
+            room_id=scheduling_fixture.room_ids[0],
+            state=DefenceAppointmentState.CANCELLED.value,
+            source=DefenceAppointmentSource.SCHEDULING_RUN.value,
+            pinned=False,
+            cancelled_at=utc_now(),
+            cancel_reason="Cancelled for the target-selection test.",
+        )
+        session.add(cancelled)
+    cancelled = admin.post(
+        f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+        headers=headers,
+        json={"scope": "CALL", "trigger": "MAIN"},
+    )
+    assert cancelled.status_code == 409, cancelled.text
+    assert cancelled.json()["code"] == "SCHEDULING_NO_TARGETS"
+
+
+def test_single_attempt_requires_active_committee(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    with database.write_session() as session:
+        attempt = session.get(ThesisAttempt, scheduling_fixture.committee.attempt_id)
+        committee = session.get(Committee, scheduling_fixture.committee.committee_id)
+        assert attempt is not None and committee is not None
+        attempt.enrolment_source = ThesisAttemptEnrolmentSource.LATE_ORDINARY.value
+        committee.status = CommitteeStatus.SUPERSEDED.value
+    response = admin.post(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/scheduling-runs",
+        headers=headers,
+        json={
+            "scope": "SINGLE_ATTEMPT",
+            "trigger": "LATE_ENROLMENT",
+            "attempt_id": scheduling_fixture.committee.attempt_id,
+        },
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "COMMITTEE_MISSING"
+
+
+def test_call_schedule_object_access_and_provisional_visibility(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    call_id = scheduling_fixture.committee.current_call_id
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+
+    staff = admin.get(f"/api/v1/defence-calls/{call_id}/appointments")
+    assert staff.status_code == 200, staff.text
+    assert staff.json()["total"] == 1
+    assert staff.json()["items"][0]["state"] == "PROVISIONAL"
+
+    with _client(app, MEMBER_EMAIL) as teacher:
+        hidden = teacher.get(f"/api/v1/defence-calls/{call_id}/appointments")
+        assert hidden.status_code == 200, hidden.text
+        assert hidden.json()["total"] == 0
+    with _client(app, STUDENT_EMAIL) as student:
+        hidden = student.get(f"/api/v1/defence-calls/{call_id}/appointments")
+        assert hidden.status_code == 200, hidden.text
+        assert hidden.json()["total"] == 0
+    with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
+        hidden = unrelated.get(f"/api/v1/defence-calls/{call_id}/appointments")
+        assert hidden.status_code == 200, hidden.text
+        assert hidden.json()["total"] == 0
+
+    with database.write_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        appointment.state = DefenceAppointmentState.CONFIRMED.value
+        appointment.pinned = True
+        appointment.confirmed_at = utc_now()
+
+    with _client(app, MEMBER_EMAIL) as teacher:
+        visible = teacher.get(f"/api/v1/defence-calls/{call_id}/appointments")
+        assert visible.status_code == 200, visible.text
+        assert visible.json()["total"] == 1
+        assert visible.json()["items"][0]["state"] == "CONFIRMED"
+        filtered = teacher.get(
+            f"/api/v1/defence-calls/{call_id}/appointments",
+            params={"state": "PROVISIONAL"},
+        )
+        assert filtered.status_code == 200, filtered.text
+        assert filtered.json()["total"] == 1
+    with _client(app, STUDENT_EMAIL) as student:
+        visible = student.get(f"/api/v1/defence-calls/{call_id}/appointments")
+        assert visible.status_code == 200, visible.text
+        assert visible.json()["total"] == 1
+    with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
+        empty = unrelated.get(f"/api/v1/defence-calls/{call_id}/appointments")
+        assert empty.status_code == 200, empty.text
+        assert empty.json()["total"] == 0
+        with database.write_session() as session:
+            attempt = session.get(ThesisAttempt, scheduling_fixture.committee.attempt_id)
+            unrelated_teacher = session.scalar(
+                select(Teacher).where(Teacher.person.has(email=UNRELATED_TEACHER_EMAIL))
+            )
+            assert attempt is not None and unrelated_teacher is not None
+            session.add(
+                ThesisSupervisor(
+                    thesis_id=attempt.thesis_id,
+                    teacher_id=unrelated_teacher.id,
+                    role="CO_ADVISOR",
+                )
+            )
+        supervisor_visible = unrelated.get(f"/api/v1/defence-calls/{call_id}/appointments")
+        assert supervisor_visible.status_code == 200, supervisor_visible.text
+        assert supervisor_visible.json()["total"] == 1
+
+
+def test_worker_claim_lease_and_retry_limit(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    worker = SchedulingWorker(database, worker_id="test-scheduler")
+
+    claimed = worker.claim_next()
+    assert claimed is not None and claimed.id == run_body["id"]
+    assert worker.claim_next() is None
+
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == SchedulingRunStatus.RUNNING.value
+        assert run.claimed_by == "test-scheduler"
+        assert run.attempts == 0
+        assert run.lease_expires_at is not None
+
+    assert worker.release_for_shutdown(run_body["id"])
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == SchedulingRunStatus.PENDING.value
+        assert run.claimed_by is None
+        assert run.attempts == 0
+
+    for expected_attempts in (1, 2):
+        assert worker.claim_next() is not None
+        with database.write_session() as session:
+            session.execute(
+                update(SchedulingRun)
+                .where(SchedulingRun.id == run_body["id"])
+                .values(lease_expires_at=utc_now() - timedelta(seconds=1))
+            )
+        assert worker.recover_expired() == 1
+        with database.read_session() as session:
+            run = session.get(SchedulingRun, run_body["id"])
+            assert run is not None
+            assert run.status == SchedulingRunStatus.PENDING.value
+            assert run.attempts == expected_attempts
+
+    assert worker.claim_next() is not None
+    with database.write_session() as session:
+        session.execute(
+            update(SchedulingRun)
+            .where(SchedulingRun.id == run_body["id"])
+            .values(lease_expires_at=utc_now() - timedelta(seconds=1))
+        )
+    assert worker.recover_expired() == 1
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == SchedulingRunStatus.FAILED.value
+        assert run.error_code == "LEASE_EXPIRED"
+        assert run.attempts == 3
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert "scheduling.run.claimed" in actions
+        assert "scheduling.run.failed" in actions
+    assert worker.claim_next() is None
+
+
+def test_worker_record_failure_retries_then_terminal(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    worker = SchedulingWorker(database, worker_id="failure-worker")
+
+    assert worker.claim_next() is not None
+    assert worker.record_failure(
+        run_body["id"],
+        error_code="MODEL_INVALID",
+        error_message="Retry once.",
+        retryable=True,
+    )
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == SchedulingRunStatus.PENDING.value
+        assert run.attempts == 1
+        assert run.error_code is None
+
+    assert worker.claim_next() is not None
+    assert worker.record_failure(
+        run_body["id"],
+        error_code="MODEL_INVALID",
+        error_message="Stop here.",
+        retryable=False,
+    )
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == SchedulingRunStatus.FAILED.value
+        assert run.attempts == 2
+        assert run.error_code == "MODEL_INVALID"
+        assert run.error_message == "Stop here."
+
+
+def test_active_run_and_appointment_are_unique_per_capacity_scope(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    with pytest.raises(IntegrityError), database.write_session() as session:
+        session.add(
+            SchedulingRun(
+                call_id=scheduling_fixture.committee.current_call_id,
+                term_id=scheduling_fixture.committee.current_term_id,
+                scope="CALL",
+                trigger="MAIN",
+                status="PENDING",
+                policy_version=SCHEDULING_POLICY_VERSION,
+                parameters_json="{}",
+                targets_json="[]",
+                target_count=0,
+                available_at=utc_now(),
+                attempts=0,
+                max_attempts=3,
+            )
+        )
+    assert body["id"]
+
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    assert appointment_id
+    with pytest.raises(IntegrityError), database.write_session() as session:
+        session.add(
+            DefenceAppointment(
+                attempt_id=scheduling_fixture.committee.attempt_id,
+                committee_id=scheduling_fixture.committee.committee_id,
+                call_id=scheduling_fixture.committee.current_call_id,
+                slot_id=scheduling_fixture.slot_ids[1],
+                room_id=scheduling_fixture.room_ids[1],
+                state=DefenceAppointmentState.PROVISIONAL.value,
+                source=DefenceAppointmentSource.SCHEDULING_RUN.value,
+                pinned=False,
+            )
+        )

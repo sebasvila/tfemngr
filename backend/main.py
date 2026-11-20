@@ -32,6 +32,7 @@ from backend.modules.reference.service import ReferenceDataService
 from backend.modules.registrar.import_service import RegistrarImportService
 from backend.modules.registrar.onboarding_apply import register_onboarding_handlers
 from backend.modules.registrar.service import RegistrarService
+from backend.modules.scheduling.service import SchedulingService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
@@ -100,6 +101,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     application.state.directory_service = DirectoryService(database, active_settings)
     application.state.committee_service = CommitteeService(database)
     application.state.reference_service = ReferenceDataService(database)
+    application.state.scheduling_service = SchedulingService(database)
     application.state.admin_settings_service = AdminSettingsService(database)
     application.state.people_service = PeopleService(database, active_settings)
     application.state.topic_service = TopicService(database)

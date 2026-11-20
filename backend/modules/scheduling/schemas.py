@@ -1,0 +1,94 @@
+"""API schemas for scheduling runs and defence appointments."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, time
+from typing import Any
+
+from pydantic import BaseModel
+
+from backend.shared.domain import (
+    DefenceAppointmentSource,
+    DefenceAppointmentState,
+    SchedulingRunScope,
+    SchedulingRunStatus,
+    SchedulingRunTrigger,
+    SchedulingSolverStatus,
+)
+
+
+class SchedulingDiagnosticRead(BaseModel):
+    code: str
+    attempt_id: str | None
+    thesis_id: str | None
+    message: str
+    blocking_rules: list[str]
+
+
+class DefenceAppointmentRead(BaseModel):
+    id: str
+    attempt_id: str
+    thesis_id: str
+    student_id: str
+    committee_id: str
+    call_id: str
+    slot_id: str
+    slot_date: date
+    start_time: time
+    end_time: time
+    room_id: str
+    room_code: str
+    room_name: str
+    state: DefenceAppointmentState
+    source: DefenceAppointmentSource
+    pinned: bool
+    run_id: str | None
+    confirmed_by_user_id: str | None
+    confirmed_at: datetime | None
+    cancelled_by_user_id: str | None
+    cancelled_at: datetime | None
+    cancel_reason: str | None
+    superseded_by_id: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class DefenceAppointmentList(BaseModel):
+    items: list[DefenceAppointmentRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class SchedulingRunCreate(BaseModel):
+    scope: SchedulingRunScope
+    trigger: SchedulingRunTrigger
+    attempt_id: str | None = None
+
+
+class SchedulingRunRead(BaseModel):
+    id: str
+    call_id: str
+    term_id: str
+    scope: SchedulingRunScope
+    trigger: SchedulingRunTrigger
+    status: SchedulingRunStatus
+    solver_status: SchedulingSolverStatus | None
+    policy_version: str
+    parameters: dict[str, Any]
+    target_count: int
+    assigned_count: int
+    created_count: int
+    changed_count: int
+    diagnostic_count: int
+    diagnostics: list[SchedulingDiagnosticRead]
+    appointments: list[DefenceAppointmentRead]
+    requested_by_user_id: str | None
+    error_code: str | None
+    error_message: str | None
+    started_at: datetime | None
+    completed_at: datetime | None
+    version: int
+    created_at: datetime
+    updated_at: datetime

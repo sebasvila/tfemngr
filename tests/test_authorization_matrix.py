@@ -359,6 +359,36 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 404 if role in replace_roles else 403
         assert response.status_code == expected, (role, response.text)
 
+        scheduling_read_roles = {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+            Role.VICEDEAN,
+            Role.TEACHER,
+            Role.DEGREE_COORDINATOR,
+            Role.STUDENT,
+        }
+        for endpoint in (
+            "/api/v1/scheduling-runs/00000000-0000-0000-0000-000000000000",
+            "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/appointments",
+        ):
+            response = client.get(endpoint)
+            expected = 404 if role in scheduling_read_roles else 403
+            assert response.status_code == expected, (role, endpoint, response.text)
+
+        response = client.post(
+            "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/scheduling-runs",
+            headers=csrf(client),
+            json={"scope": "CALL", "trigger": "MAIN"},
+        )
+        scheduling_run_roles = {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        }
+        expected = 404 if role in scheduling_run_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
         response = client.post(
             "/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility-runs",
             headers=csrf(client),

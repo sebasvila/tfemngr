@@ -98,6 +98,11 @@ class Permission(StrEnum):
     COMMITTEE_RUN = "COMMITTEE_RUN"
     COMMITTEE_ISSUE = "COMMITTEE_ISSUE"
     COMMITTEE_REPLACE = "COMMITTEE_REPLACE"
+    SCHEDULING_READ = "SCHEDULING_READ"
+    SCHEDULING_RUN = "SCHEDULING_RUN"
+    SCHEDULING_CONFIRM = "SCHEDULING_CONFIRM"
+    SCHEDULING_MOVE = "SCHEDULING_MOVE"
+    SCHEDULING_RESCHEDULE = "SCHEDULING_RESCHEDULE"
     CONFIDENTIALITY_REQUEST = "CONFIDENTIALITY_REQUEST"
     CONFIDENTIALITY_DECIDE = "CONFIDENTIALITY_DECIDE"
 
@@ -159,6 +164,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_CANCEL,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_RUN,
+            Permission.SCHEDULING_READ,
+            Permission.SCHEDULING_RUN,
+            Permission.SCHEDULING_CONFIRM,
+            Permission.SCHEDULING_MOVE,
+            Permission.SCHEDULING_RESCHEDULE,
         }
     ),
     Role.CLERK_PLAIN: frozenset(
@@ -179,6 +189,10 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_RUN,
+            Permission.SCHEDULING_READ,
+            Permission.SCHEDULING_RUN,
+            Permission.SCHEDULING_CONFIRM,
+            Permission.SCHEDULING_MOVE,
         }
     ),
     Role.VICEDEAN: frozenset(
@@ -191,6 +205,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_REPLACE,
+            Permission.SCHEDULING_READ,
         }
     ),
     Role.TEACHER: frozenset(
@@ -206,6 +221,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_ISSUE,
+            Permission.SCHEDULING_READ,
         }
     ),
     Role.DEGREE_COORDINATOR: frozenset(
@@ -222,6 +238,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_READ,
             Permission.TERM_CALENDAR_READ,
             Permission.COMMITTEE_READ,
+            Permission.SCHEDULING_READ,
         }
     ),
 }

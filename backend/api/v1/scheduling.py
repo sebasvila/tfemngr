@@ -1,0 +1,94 @@
+"""Scheduling run and defence appointment read endpoints."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
+
+from backend.api.deps import (
+    get_request_context,
+    get_scheduling_service,
+    no_store,
+    require_permission,
+    require_permission_mutation,
+)
+from backend.modules.identity.context import Actor, RequestContext
+from backend.modules.identity.roles import Permission
+from backend.modules.scheduling.schemas import (
+    DefenceAppointmentList,
+    SchedulingRunCreate,
+    SchedulingRunRead,
+)
+from backend.modules.scheduling.service import SchedulingService
+from backend.shared.domain import DefenceAppointmentState
+
+router = APIRouter(tags=["scheduling"], dependencies=[Depends(no_store)])
+
+
+@router.post(
+    "/defence-calls/{call_id}/scheduling-runs",
+    response_model=SchedulingRunRead,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Request a scheduling run for a call or one attempt",
+)
+def create_scheduling_run(
+    call_id: str,
+    payload: SchedulingRunCreate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.SCHEDULING_RUN)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> SchedulingRunRead:
+    return service.create_run(actor, call_id, payload, context)
+
+
+@router.get(
+    "/scheduling-runs/{run_id}",
+    response_model=SchedulingRunRead,
+    summary="Read a scheduling run",
+)
+def get_scheduling_run(
+    run_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+) -> SchedulingRunRead:
+    return service.get_run(actor, run_id)
+
+
+@router.get(
+    "/defence-calls/{call_id}/appointments",
+    response_model=DefenceAppointmentList,
+    summary="Read a defence call schedule",
+)
+def list_defence_appointments(
+    call_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    slot_date: Annotated[date | None, Query()] = None,
+    appointment_state: Annotated[
+        DefenceAppointmentState | None,
+        Query(alias="state"),
+    ] = None,
+    room_id: Annotated[str | None, Query(max_length=36)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DefenceAppointmentList:
+    return service.list_appointments(
+        actor,
+        call_id=call_id,
+        slot_date=slot_date,
+        appointment_state=appointment_state,
+        room_id=room_id,
+        limit=limit,
+        offset=offset,
+    )

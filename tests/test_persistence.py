@@ -251,6 +251,12 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
                 column["name"]
                 for column in inspect(connection).get_columns("committee_replacement")
             }
+            scheduling_run_columns = {
+                column["name"] for column in inspect(connection).get_columns("scheduling_run")
+            }
+            appointment_columns = {
+                column["name"] for column in inspect(connection).get_columns("defence_appointment")
+            }
         assert status.is_current
         assert status.current_revision == head_revision()
         assert "closed_reason" in request_columns
@@ -328,6 +334,57 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             "diagnostics_json",
         } <= replacement_columns
         assert {
+            "call_id",
+            "term_id",
+            "scope",
+            "trigger",
+            "status",
+            "solver_status",
+            "policy_version",
+            "parameters_json",
+            "targets_json",
+            "slot_snapshot_json",
+            "room_snapshot_json",
+            "blackout_snapshot_json",
+            "availability_snapshot_json",
+            "fixed_appointments_snapshot_json",
+            "plan_snapshot_json",
+            "diagnostics_json",
+            "target_count",
+            "assigned_count",
+            "created_count",
+            "changed_count",
+            "diagnostic_count",
+            "objective_value",
+            "input_fingerprint",
+            "requested_by_user_id",
+            "claimed_by",
+            "lease_expires_at",
+            "available_at",
+            "attempts",
+            "max_attempts",
+            "error_code",
+            "error_message",
+        } <= scheduling_run_columns
+        assert {
+            "attempt_id",
+            "committee_id",
+            "call_id",
+            "slot_id",
+            "room_id",
+            "run_id",
+            "state",
+            "source",
+            "pinned",
+            "confirmed_by_user_id",
+            "confirmed_at",
+            "cancelled_by_user_id",
+            "cancelled_at",
+            "cancel_reason",
+            "superseded_by_id",
+            "version",
+        } <= appointment_columns
+        assert {
             "task_id",
             "item_type",
             "status",
@@ -369,6 +426,8 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         assert "committee_member" in tables
         assert "committee_issue" in tables
         assert "committee_replacement" in tables
+        assert "scheduling_run" in tables
+        assert "defence_appointment" in tables
         assert "registrar_event" in tables
         assert "knowledge_area" in tables
         assert "defence_call" in tables

@@ -311,6 +311,59 @@ class CommitteeReplacementScope(StrEnum):
     FULL_COMMITTEE = "FULL_COMMITTEE"
 
 
+class SchedulingRunScope(StrEnum):
+    """Batch scope of a scheduling run."""
+
+    CALL = "CALL"
+    SINGLE_ATTEMPT = "SINGLE_ATTEMPT"
+
+
+class SchedulingRunTrigger(StrEnum):
+    """Reason a scheduling run was requested."""
+
+    MAIN = "MAIN"
+    LATE_ENROLMENT = "LATE_ENROLMENT"
+    ADDITIONAL_CALL = "ADDITIONAL_CALL"
+
+
+class SchedulingRunStatus(StrEnum):
+    """Lifecycle of a scheduling run."""
+
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    COMPLETED = "COMPLETED"
+    INFEASIBLE = "INFEASIBLE"
+    UNKNOWN = "UNKNOWN"
+    FAILED = "FAILED"
+
+
+class SchedulingSolverStatus(StrEnum):
+    """Terminal status reported by the CP-SAT solver."""
+
+    OPTIMAL = "OPTIMAL"
+    FEASIBLE = "FEASIBLE"
+    INFEASIBLE = "INFEASIBLE"
+    UNKNOWN = "UNKNOWN"
+
+
+class DefenceAppointmentState(StrEnum):
+    """Lifecycle of one defence appointment."""
+
+    PROVISIONAL = "PROVISIONAL"
+    CONFIRMED = "CONFIRMED"
+    CANCELLED = "CANCELLED"
+    SUPERSEDED = "SUPERSEDED"
+
+
+class DefenceAppointmentSource(StrEnum):
+    """Operation that created an appointment row."""
+
+    SCHEDULING_RUN = "SCHEDULING_RUN"
+    MANUAL_MOVE = "MANUAL_MOVE"
+    MANUAL_RESCHEDULE = "MANUAL_RESCHEDULE"
+    REPLACEMENT = "REPLACEMENT"
+
+
 class StudentAcademicStatus(StrEnum):
     """Academic condition of a student, separate from profile enablement."""
 

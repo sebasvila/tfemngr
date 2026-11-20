@@ -20,6 +20,9 @@ from backend.config import settings as base_settings
 from backend.modules.identity.access import disable_expired_accounts
 from backend.modules.identity.retention import prune_auth_retention
 from backend.modules.notifications.dispatcher import DispatchSummary, OutboxDispatcher
+from backend.modules.scheduling.execution import SchedulingExecutor
+from backend.modules.scheduling.planner import require_solver_available
+from backend.modules.scheduling.worker import SchedulingWorker
 from backend.modules.topics.inactivity import expire_inactive_topics
 from backend.platform.db import Database
 from backend.platform.logging import configure_logging
@@ -56,6 +59,10 @@ class Worker:
             database,
             self._email_port,
             self._settings,
+        )
+        self._scheduler = SchedulingWorker(
+            database,
+            executor=SchedulingExecutor(database),
         )
         self._clock = clock
         self._last_maintenance: float | None = None
@@ -160,12 +167,15 @@ class Worker:
         if self._maintenance_due():
             self._last_maintenance = self._clock()
             self.run_maintenance()
-        return self._dispatcher.process_batch(on_progress=self._touch_heartbeat)
+        summary = self._dispatcher.process_batch(on_progress=self._touch_heartbeat)
+        self._scheduler.process_next(on_progress=self._touch_heartbeat)
+        return summary
 
     def run(self) -> None:
         """Validate the schema and dispatch until stopped."""
 
         require_current_schema(self._database)
+        require_solver_available()
         logger.info(
             "worker started",
             extra={

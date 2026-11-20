@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import time, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
+from backend.config import Settings
 from backend.modules.audit.models import AuditEvent
 from backend.modules.committees.models import Committee
 from backend.modules.enrolment.models import ThesisAttempt
@@ -21,12 +23,21 @@ from backend.modules.reference.models import (
     DefenceSlot,
     DefenceSlotPattern,
     Room,
+    RoomBlackout,
 )
+from backend.modules.registrar.models import RegistrarTask
+from backend.modules.scheduling.execution import SchedulingExecutor
 from backend.modules.scheduling.models import DefenceAppointment, SchedulingRun
+from backend.modules.scheduling.planner import (
+    CpSatSchedulingPlanner,
+    SchedulingPlanRequest,
+    SchedulingPlanResult,
+)
 from backend.modules.scheduling.policy import SCHEDULING_POLICY_VERSION
 from backend.modules.scheduling.worker import SchedulingWorker
 from backend.modules.theses.models import ThesisSupervisor
 from backend.platform.db import Database
+from backend.platform.mail import MemoryEmailPort
 from backend.shared.domain import (
     CommitteeStatus,
     DefenceAppointmentSource,
@@ -44,6 +55,7 @@ from tests.test_committees import (
     _client,
     _seed,
 )
+from worker.main import Worker
 
 
 @dataclass(frozen=True)
@@ -90,19 +102,6 @@ def _add_scheduling_resources(
                 session.add(slot)
                 session.flush()
                 slot_ids.append(slot.id)
-        supervisor = session.scalar(
-            select(ThesisSupervisor).where(
-                ThesisSupervisor.thesis_id == attempt.thesis_id,
-            )
-        )
-        if supervisor is None:
-            session.add(
-                ThesisSupervisor(
-                    thesis_id=attempt.thesis_id,
-                    teacher_id=fixture.member_teacher_id,
-                    role="ADVISOR",
-                )
-            )
         return SchedulingFixture(
             committee=fixture,
             room_ids=(rooms[0].id, rooms[1].id),
@@ -629,3 +628,274 @@ def test_active_run_and_appointment_are_unique_per_capacity_scope(
                 pinned=False,
             )
         )
+
+
+def test_worker_executes_a_complete_plan(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    worker = SchedulingWorker(database, worker_id="executor")
+    result = worker.process_next()
+    assert result is not None, "the worker did not execute the run"
+    assert result.status == "COMPLETED", result
+    assert result.assigned_count == 1
+
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == "COMPLETED"
+        assert run.solver_status in {"OPTIMAL", "FEASIBLE"}
+        assert run.target_count == 1
+        assert run.assigned_count == 1
+        assert run.created_count == 1
+        assert run.changed_count == 0
+        assert run.diagnostic_count == 0
+        assert run.input_fingerprint is not None
+        assert json.loads(run.plan_snapshot_json)
+        appointment = session.scalar(
+            select(DefenceAppointment).where(
+                DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id,
+            )
+        )
+        assert appointment is not None
+        assert appointment.state == "PROVISIONAL"
+        assert appointment.source == "SCHEDULING_RUN"
+        assert appointment.run_id == run.id
+        assert appointment.slot_id in scheduling_fixture.slot_ids
+        assert appointment.room_id in scheduling_fixture.room_ids
+
+    detail = admin.get(f"/api/v1/scheduling-runs/{run_body['id']}")
+    assert detail.status_code == 200, detail.text
+    assert len(detail.json()["appointments"]) == 1
+
+
+def test_worker_preserves_unchanged_provisional_appointment(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    worker = SchedulingWorker(database, worker_id="preserve-worker")
+    result = worker.process_next()
+    assert result is not None and result.status == "COMPLETED"
+
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.created_count == 0
+        assert run.changed_count == 0
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        assert appointment.state == "PROVISIONAL"
+        plan = json.loads(run.plan_snapshot_json)
+        assert plan[0]["appointment_id"] == appointment_id
+        assert plan[0]["changed"] is False
+
+
+def test_worker_moves_provisional_when_its_slot_is_blacked_out(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    with database.write_session() as session:
+        session.add(
+            RoomBlackout(
+                room_id=scheduling_fixture.room_ids[0],
+                call_id=scheduling_fixture.committee.current_call_id,
+                slot_id=scheduling_fixture.slot_ids[0],
+                reason="Stale slot for the move test.",
+            )
+        )
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    worker = SchedulingWorker(database, worker_id="move-worker")
+    result = worker.process_next()
+    assert result is not None and result.status == "COMPLETED"
+
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.changed_count == 1
+        assert run.created_count == 1
+        old = session.get(DefenceAppointment, appointment_id)
+        assert old is not None
+        assert old.state == "SUPERSEDED"
+        assert old.superseded_by_id is not None
+        successor = session.get(DefenceAppointment, old.superseded_by_id)
+        assert successor is not None
+        assert successor.state == "PROVISIONAL"
+        assert (successor.slot_id, successor.room_id) != (
+            scheduling_fixture.slot_ids[0],
+            scheduling_fixture.room_ids[0],
+        )
+
+
+def test_infeasible_run_commits_no_appointment_and_creates_task(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    with database.write_session() as session:
+        for slot_id in scheduling_fixture.slot_ids:
+            for room_id in scheduling_fixture.room_ids:
+                session.add(
+                    RoomBlackout(
+                        room_id=room_id,
+                        call_id=scheduling_fixture.committee.current_call_id,
+                        slot_id=slot_id,
+                        reason="All slots unavailable for the infeasible test.",
+                    )
+                )
+    worker = SchedulingWorker(database, worker_id="infeasible-worker")
+    result = worker.process_next()
+    assert result is not None
+    assert result.status == "INFEASIBLE"
+    assert result.assigned_count == 0
+    assert result.diagnostic_count == 1
+
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == "INFEASIBLE"
+        assert run.solver_status == "INFEASIBLE"
+        assert run.plan_snapshot_json == "[]"
+        assert run.diagnostics_json
+        assert (
+            session.scalar(
+                select(DefenceAppointment).where(
+                    DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+                )
+            )
+            is None
+        )
+        task = session.scalar(
+            select(RegistrarTask).where(RegistrarTask.dedupe_key == f"scheduling-run:{run.id}")
+        )
+        assert task is not None
+
+
+class _MutatingPlanner:
+    def __init__(
+        self,
+        database: Database,
+        *,
+        call_id: str,
+        room_id: str,
+        slot_id: str,
+    ) -> None:
+        self.database = database
+        self.call_id = call_id
+        self.room_id = room_id
+        self.slot_id = slot_id
+        self.inner = CpSatSchedulingPlanner()
+
+    def plan(self, request: SchedulingPlanRequest) -> SchedulingPlanResult:
+        result = self.inner.plan(request)
+        with self.database.write_session() as session:
+            session.add(
+                RoomBlackout(
+                    room_id=self.room_id,
+                    call_id=self.call_id,
+                    slot_id=self.slot_id,
+                    reason="Mutation after the snapshot.",
+                )
+            )
+        return result
+
+
+def test_stale_snapshot_discards_the_plan_without_partial_commit(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    executor = SchedulingExecutor(
+        database,
+        planner=_MutatingPlanner(
+            database,
+            call_id=scheduling_fixture.committee.current_call_id,
+            room_id=scheduling_fixture.room_ids[0],
+            slot_id=scheduling_fixture.slot_ids[0],
+        ),
+    )
+    worker = SchedulingWorker(database, worker_id="stale-worker", executor=executor)
+    assert worker.process_next() is None
+
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == "PENDING"
+        assert run.attempts == 1
+        assert run.error_code is None
+        assert (
+            session.scalar(
+                select(DefenceAppointment).where(
+                    DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+                )
+            )
+            is None
+        )
+
+
+def test_worker_process_once_executes_a_scheduling_run(
+    database: Database,
+    app_settings: Settings,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    tmp_path: Path,
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    settings = app_settings.model_copy(update={"runtime_dir": str(tmp_path)})
+    worker = Worker(
+        database,
+        heartbeat_path=tmp_path / "worker-heartbeat",
+        email_port=MemoryEmailPort(),
+        app_settings=settings,
+    )
+    worker.process_once()
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == "COMPLETED"

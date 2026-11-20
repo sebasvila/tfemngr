@@ -1,29 +1,45 @@
-"""Worker claim, lease, and retry boundary for scheduling runs.
-
-The solver executor is added in the next P2.6 slice. This module keeps the
-claim and failure transitions in one place so the executor can run outside a
-database transaction and return a terminal or retryable outcome safely.
-"""
+"""Worker claim, lease, heartbeat, and retry boundary for scheduling runs."""
 
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from threading import Event, Thread
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
+from backend.modules.registrar.models import RegistrarTask
+from backend.modules.registrar.service import create_task_item_in_transaction
+from backend.modules.scheduling.execution import (
+    LeaseLostError,
+    SchedulingExecutionResult,
+    SchedulingExecutor,
+    StaleSnapshotError,
+)
 from backend.modules.scheduling.models import SchedulingRun
+from backend.modules.scheduling.planner import SchedulingPlannerError
 from backend.modules.scheduling.policy import (
     DEFAULT_SOLVER_TIME_LIMIT_SECONDS,
     SCHEDULING_LEASE_GRACE_SECONDS,
 )
 from backend.platform.db import Database
-from backend.shared.domain import SchedulingRunStatus
+from backend.shared.domain import (
+    RegistrarTaskItemType,
+    RegistrarTaskStatus,
+    RegistrarTaskType,
+    SchedulingRunStatus,
+)
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import utc_now
+
+logger = logging.getLogger(__name__)
+
+_TASK_FAILURE_CODES = frozenset({"SNAPSHOT_STALE", "LEASE_EXPIRED", "EXECUTION_ERROR"})
 
 
 @dataclass(frozen=True)
@@ -58,6 +74,43 @@ def _lease_seconds(parameters_json: str) -> int:
     return time_limit + SCHEDULING_LEASE_GRACE_SECONDS
 
 
+def _failure_task(
+    session: Session,
+    run: SchedulingRun,
+    *,
+    error_code: str,
+    error_message: str,
+) -> None:
+    task = RegistrarTask(
+        task_type=RegistrarTaskType.RECONCILIATION.value,
+        status=RegistrarTaskStatus.PENDING.value,
+        dedupe_key=f"scheduling-run:{run.id}",
+        notes="Scheduling run needs clerk reconciliation.",
+    )
+    session.add(task)
+    session.flush()
+    create_task_item_in_transaction(
+        session,
+        task,
+        item_type=RegistrarTaskItemType.RECONCILIATION,
+        external_reference=f"scheduling-run:{run.id}:failure",
+        term_id=run.term_id,
+        call_id=run.call_id,
+        error_code=error_code,
+        error_message=error_message,
+        actor_user_id=None,
+        request_id=None,
+        ip_address=None,
+    )
+    record_audit(
+        session,
+        action="scheduling.diagnostics.created",
+        entity_type="scheduling_run",
+        entity_id=run.id,
+        after={"task_id": task.id, "error_code": error_code},
+    )
+
+
 class SchedulingWorker:
     """Claim pending runs, recover expired leases, and record retry outcomes."""
 
@@ -67,10 +120,96 @@ class SchedulingWorker:
         *,
         worker_id: str | None = None,
         clock: Callable[[], datetime] = utc_now,
+        executor: SchedulingExecutor | None = None,
     ) -> None:
         self.database = database
         self.worker_id = worker_id or f"scheduler-{new_uuid7_str()}"
         self.clock = clock
+        self.executor = executor or SchedulingExecutor(database)
+
+    def _run_with_heartbeat(
+        self,
+        run_id: str,
+        *,
+        on_progress: Callable[[], None] | None,
+        now: datetime | None,
+    ) -> SchedulingExecutionResult:
+        stop = Event()
+
+        def beat() -> None:
+            while not stop.wait(10):
+                if on_progress is not None:
+                    on_progress()
+
+        thread = Thread(target=beat, daemon=True) if on_progress is not None else None
+        if thread is not None:
+            thread.start()
+        try:
+            return self.executor.execute(run_id, worker_id=self.worker_id, now=now)
+        finally:
+            stop.set()
+            if thread is not None:
+                thread.join(timeout=5)
+
+    def process_next(
+        self,
+        *,
+        on_progress: Callable[[], None] | None = None,
+        now: datetime | None = None,
+    ) -> SchedulingExecutionResult | None:
+        """Recover expired leases, claim one run, and execute it."""
+
+        self.recover_expired(now=now)
+        claimed = self.claim_next(now=now)
+        if claimed is None:
+            return None
+        try:
+            return self._run_with_heartbeat(
+                claimed.id,
+                on_progress=on_progress,
+                now=now,
+            )
+        except StaleSnapshotError:
+            self.record_failure(
+                claimed.id,
+                error_code="SNAPSHOT_STALE",
+                error_message="The scheduling inputs changed before commit.",
+                retryable=True,
+                now=now,
+            )
+            return None
+        except LeaseLostError:
+            logger.warning(
+                "scheduling lease lost before completion",
+                extra={"run_id": claimed.id},
+            )
+            return None
+        except SchedulingPlannerError as exc:
+            self.record_failure(
+                claimed.id,
+                error_code=exc.code,
+                error_message=exc.message,
+                retryable=False,
+                now=now,
+            )
+            logger.exception(
+                "scheduling planner failed",
+                extra={"run_id": claimed.id, "error_code": exc.code},
+            )
+            return None
+        except Exception as exc:
+            self.record_failure(
+                claimed.id,
+                error_code="EXECUTION_ERROR",
+                error_message=f"{type(exc).__name__}: {exc}",
+                retryable=True,
+                now=now,
+            )
+            logger.exception(
+                "scheduling execution failed",
+                extra={"run_id": claimed.id},
+            )
+            return None
 
     def recover_expired(self, *, now: datetime | None = None) -> int:
         """Return expired leases to the queue or fail them after max attempts."""
@@ -109,6 +248,12 @@ class SchedulingWorker:
                             "error_code": run.error_code,
                             "attempts": run.attempts,
                         },
+                    )
+                    _failure_task(
+                        session,
+                        run,
+                        error_code="LEASE_EXPIRED",
+                        error_message=run.error_message or "",
                     )
                 else:
                     run.status = SchedulingRunStatus.PENDING.value
@@ -241,6 +386,13 @@ class SchedulingWorker:
                         "attempts": run.attempts,
                     },
                 )
+                if error_code in _TASK_FAILURE_CODES:
+                    _failure_task(
+                        session,
+                        run,
+                        error_code=error_code,
+                        error_message=error_message,
+                    )
             run.updated_at = current
             session.flush()
             return True

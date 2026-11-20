@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 36 | 2026-11-20 | Closed P2.6 after slice 4: final authorization and migration review, scheduling E2E, image-delta measurement, 224-target peak-term load benchmark, and package close-out. | — |
+| 36 | 2026-11-20 | Closed P2.6 after slice 4: final authorization and migration review, scheduling E2E, image-delta measurement, 224-target peak-term load benchmark with status, objective, elapsed time, and peak RSS printed in CI, and package close-out. | — |
 | 35 | 2026-11-20 | Implemented and verified P2.6 slice 3: individual and bulk confirmation, provisional moves, confirmed reschedules, cancellation, stale revalidation, resource locks, the pre-scheduling replacement guard, notification templates and recipients, and audit. | — |
 | 34 | 2026-11-20 | Implemented and verified P2.6 slice 2: OR-Tools dependency, CP-SAT planner, room/blackout/committee/supervisor/`K` constraints, sequential objective, frozen snapshots and fingerprints, worker execution, complete-plan persistence, diagnostics, and no-partial-commit behaviour. | — |
 | 33 | 2026-11-20 | Implemented and verified P2.6 slice 1: scheduling-run and appointment models, policy constants, permissions, migration `0031_scheduling_runs_appointments`, run request/read APIs, the call schedule read, the worker claim/lease boundary, OpenAPI/client, and tests. | — |
@@ -599,23 +599,29 @@ not here.
 - **Measurements:** <mark class="revision">the OR-Tools API/worker image
   increase is `70.0 MB` compressed (baseline `68.1 MB`, current `138.1 MB`),
   below the `400 MB` review trigger. The 224-target peak-term benchmark
-  completed with 224 assigned appointments and no diagnostics: SQLite pure
-  planner `121.3 s`, API/worker `183.2 s`, peak RSS `885.3 MiB`; PostgreSQL
-  pure planner `121.3 s`, API/worker `184.8 s`, peak RSS `998.7 MiB`. The
-  per-call solver limit was `180 s` for the API/worker path and `120 s` for the
-  pure planner; both are stricter than the 300-second policy default.</mark>
+  completed with 224 assigned appointments, no diagnostics, and no partial
+  plan. SQLite: pure planner `121.4 s`, objective `2` (`CHANGED_APPOINTMENTS`
+  `0`, `DISTINCT_ROOMS` `2`), API/worker `183.5 s`, objective `2`, peak RSS
+  `889.8 MiB`. PostgreSQL: pure planner `121.4 s`, objective `4`
+  (`CHANGED_APPOINTMENTS` `0`, `DISTINCT_ROOMS` `4`), API/worker `185.7 s`,
+  objective `3`, peak RSS `975.5 MiB`. The per-call solver limit is `180 s`
+  for the API/worker path and `120 s` for the pure planner; the benchmark
+  fails only above the contract `300 s` limit and warns above the `195 s` /
+  `135 s` review marks or `2 GiB` peak RSS. CI prints the `SCHEDULING_LOAD`
+  JSON record, including status, objective, elapsed time, and peak RSS, for
+  every dialect.</mark>
 - **Status:** <mark class="revision">Complete — approved 2026-11-20.</mark>
 - **Close-out:** <mark class="revision">complete and approved 2026-11-20; all
   four slices are implemented. The package delivers the CP-SAT worker planner,
   serialized worker execution, complete-plan persistence, provisional and firm
-  appointment lifecycle,
-  confirmation and moves, reschedules and cancellation, stale revalidation,
-  resource locks, the P2.5a replacement guard, notification intents, audit,
-  diagnostics, migration `0031`, OpenAPI/client, the foundation E2E scheduling
-  flow, the image measurement, and the 224-target peak-term benchmark.
-  Authorization, migration, Compose smoke, `make check`, and CI are green. The
-  image delta and load measurements are recorded above. Q-009 remains a Phase 4
-  fairness item; Q-002 is resolved by spec-004.</mark>
+  appointment lifecycle, confirmation and moves, reschedules and cancellation,
+  stale revalidation, resource locks, the P2.5a replacement guard, notification
+  intents, audit, diagnostics, migration `0031`, OpenAPI/client, the foundation
+  E2E scheduling flow, the image measurement, and the 224-target peak-term
+  benchmark with its `SCHEDULING_LOAD` evidence printed in CI. Authorization,
+  migration, Compose smoke, `make check`, and CI are green. The image delta and
+  load measurements are recorded above. Q-009 remains a Phase 4 fairness item;
+  Q-002 is resolved by spec-004.</mark>
 
 ### P2.7 — UI and notifications
 

@@ -32,6 +32,7 @@ pytestmark = pytest.mark.load
 POSTGRES_URL = os.environ.get("TFEM_TEST_POSTGRES_URL")
 PURE_TIME_LIMIT = 120
 API_TIME_LIMIT = 180
+LOAD_FAILURE_SECONDS = 300.0
 PURE_REVIEW_SECONDS = 135.0
 API_REVIEW_SECONDS = 195.0
 MEMORY_REVIEW_MB = 2048.0
@@ -44,8 +45,11 @@ class SchedulingMeasurement:
     targets: int
     pure_status: str
     pure_seconds: float
+    pure_objective: int | None
+    pure_stages: dict[str, int]
     api_status: str
     api_seconds: float
+    api_objective: int | None
     assigned: int
     diagnostics: int
     peak_rss_mb: float
@@ -166,6 +170,7 @@ def _configure_and_measure(
         SchedulingSolverStatus.FEASIBLE,
     }, pure_result
     assert len(pure_result.assignments) == 224, pure_result
+    assert not pure_result.diagnostics, pure_result
 
     api_started = time.perf_counter()
     worker = SchedulingWorker(database, worker_id=f"load-{scenario}-{uuid4().hex[:6]}")
@@ -184,6 +189,11 @@ def _configure_and_measure(
     assert final_body["diagnostic_count"] == 0, final_body
     assert len(final_body["appointments"]) == 224, final_body
 
+    with database.read_session() as session:
+        completed_run = session.get(SchedulingRun, run_body["id"])
+        assert completed_run is not None
+        api_objective = completed_run.objective_value
+
     peak_rss_mb = _peak_rss_mb()
     measurement = SchedulingMeasurement(
         scenario=scenario,
@@ -191,8 +201,11 @@ def _configure_and_measure(
         targets=224,
         pure_status=pure_result.status.value,
         pure_seconds=round(pure_seconds, 2),
+        pure_objective=pure_result.objective_value,
+        pure_stages=pure_result.stage_objectives,
         api_status=execution.status,
         api_seconds=round(api_seconds, 2),
+        api_objective=api_objective,
         assigned=execution.assigned_count,
         diagnostics=execution.diagnostic_count,
         peak_rss_mb=peak_rss_mb,
@@ -203,8 +216,8 @@ def _configure_and_measure(
         ),
     )
     _report(measurement)
-    assert pure_seconds <= PURE_REVIEW_SECONDS, measurement
-    assert api_seconds <= API_REVIEW_SECONDS, measurement
+    assert pure_seconds <= LOAD_FAILURE_SECONDS, measurement
+    assert api_seconds <= LOAD_FAILURE_SECONDS, measurement
     return measurement
 
 

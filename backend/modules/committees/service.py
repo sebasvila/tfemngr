@@ -42,6 +42,7 @@ from backend.modules.committees.policy import (
 from backend.modules.committees.replacement import (
     ReplacementSelection,
     select_fixed_replacement,
+    select_movable_replacement,
 )
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
@@ -59,9 +60,13 @@ from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAtte
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.overview import overview_access
 from backend.modules.identity.roles import Permission
+from backend.modules.notifications.templates import (
+    DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+)
+from backend.modules.notifications.workflow import notify, recipient_for_teacher
 from backend.modules.people import repository as people_repository
 from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
-from backend.modules.reference.models import DefenceCall, Degree, Term
+from backend.modules.reference.models import DefenceCall, DefenceSlot, Degree, Room, Term
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.registrar.service import create_task_item_in_transaction
 from backend.modules.scheduling import repository as scheduling_repository
@@ -153,6 +158,79 @@ def _require_no_active_appointment(session: Session, attempt_id: str) -> None:
             409,
             ErrorCode.COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING,
             "An active appointment requires the post-scheduling replacement path.",
+        )
+
+
+def _notify_committee_replacement(
+    session: Session,
+    *,
+    actor: Actor,
+    context: RequestContext,
+    replacement: CommitteeReplacement,
+    appointment: DefenceAppointment,
+    old_members: list[CommitteeMember],
+    new_members: tuple[PlannedMember, ...],
+) -> None:
+    if appointment.state != DefenceAppointmentState.CONFIRMED.value:
+        return
+    attempt = repository.get_attempt(session, appointment.attempt_id)
+    if attempt is None:
+        return
+    thesis = session.get(Thesis, attempt.thesis_id)
+    call = session.get(DefenceCall, appointment.call_id)
+    slot = session.get(DefenceSlot, appointment.slot_id)
+    room = session.get(Room, appointment.room_id)
+    if thesis is None or call is None or slot is None or room is None:
+        return
+
+    new_teacher_ids = {member.teacher_id for member in new_members}
+    changed_roles = sorted(
+        member.role for member in old_members if member.teacher_id not in new_teacher_ids
+    )
+    variables = {
+        "thesis_title": thesis.title,
+        "call_name": call.name,
+        "defence_date": slot.slot_date.isoformat(),
+        "start_time": slot.start_time.strftime("%H:%M"),
+        "end_time": slot.end_time.strftime("%H:%M"),
+        "room_name": room.name,
+        "changed_roles": ", ".join(changed_roles),
+        "reason": replacement.reason,
+    }
+
+    recipients: dict[str, Any] = {}
+
+    def add(teacher_id: str) -> None:
+        recipient = recipient_for_teacher(session, teacher_id)
+        if recipient is not None:
+            recipients.setdefault(recipient.person_id, recipient)
+
+    for member in old_members:
+        add(member.teacher_id)
+    for new_member in new_members:
+        add(new_member.teacher_id)
+    for supervisor in session.scalars(
+        select(ThesisSupervisor).where(
+            ThesisSupervisor.thesis_id == attempt.thesis_id,
+            ThesisSupervisor.teacher_id.is_not(None),
+        )
+    ).all():
+        if supervisor.teacher_id is not None:
+            add(supervisor.teacher_id)
+
+    for person_id, recipient in recipients.items():
+        notify(
+            session,
+            recipient=recipient,
+            template=DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+            variables=variables,
+            dedupe_key=(
+                f"{DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE.key}:{replacement.id}:{person_id}"
+            ),
+            aggregate_type="committee_replacement",
+            aggregate_id=replacement.id,
+            request_id=context.request_id,
+            exclude_person_id=actor.user.person_id,
         )
 
 
@@ -932,24 +1010,31 @@ class CommitteeService:
                         ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
                         "A scheduling run is in progress for this defence call.",
                     )
-                if mode is CommitteeReplacementMode.POST_SCHEDULING_MOVABLE:
-                    raise _problem(
-                        409,
-                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
-                        "Movable replacement is not available in this package slice.",
-                    )
                 old_members = repository.list_members(session, committee.id)
-                selected = select_fixed_replacement(
-                    session,
-                    call=call,
-                    target=target,
-                    old_members=old_members,
-                    teachers=planner_context.teachers,
-                    replaced_member_id=replacement.replaced_committee_member_id,
-                    requested_teacher_id=replacement.requested_teacher_id,
-                    scope=CommitteeReplacementScope(replacement.scope),
-                    appointment=appointment,
-                )
+                if mode is CommitteeReplacementMode.POST_SCHEDULING_MOVABLE:
+                    selected = select_movable_replacement(
+                        session,
+                        call=call,
+                        target=target,
+                        old_members=old_members,
+                        teachers=planner_context.teachers,
+                        replaced_member_id=replacement.replaced_committee_member_id,
+                        requested_teacher_id=replacement.requested_teacher_id,
+                        scope=CommitteeReplacementScope(replacement.scope),
+                        appointment=appointment,
+                    )
+                else:
+                    selected = select_fixed_replacement(
+                        session,
+                        call=call,
+                        target=target,
+                        old_members=old_members,
+                        teachers=planner_context.teachers,
+                        replaced_member_id=replacement.replaced_committee_member_id,
+                        requested_teacher_id=replacement.requested_teacher_id,
+                        scope=CommitteeReplacementScope(replacement.scope),
+                        appointment=appointment,
+                    )
 
             if isinstance(selected, CommitteePlanDiagnostic):
                 run = self._create_replacement_run(
@@ -1226,6 +1311,15 @@ class CommitteeService:
                         rules,
                         "The replacement no longer satisfies the scheduling constraints.",
                     )
+                _notify_committee_replacement(
+                    session,
+                    actor=actor,
+                    context=context,
+                    replacement=replacement,
+                    appointment=new_appointment,
+                    old_members=old_members,
+                    new_members=selected_members,
+                )
             return self._replacement_read(session, replacement)
 
     def _replacement_read(

@@ -15,17 +15,24 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.config import Settings
 from backend.modules.audit.models import AuditEvent
-from backend.modules.committees.models import Committee, CommitteeMember
+from backend.modules.committees.models import (
+    Committee,
+    CommitteeMember,
+    CommitteeReplacement,
+)
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
-from backend.modules.people.models import Teacher
+from backend.modules.people.models import Student, Teacher
 from backend.modules.reference.models import (
     DefenceCall,
     DefenceSlot,
     DefenceSlotPattern,
+    Degree,
+    KnowledgeArea,
     Room,
     RoomBlackout,
+    Term,
 )
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.scheduling.execution import SchedulingExecutor
@@ -37,7 +44,7 @@ from backend.modules.scheduling.planner import (
 )
 from backend.modules.scheduling.policy import SCHEDULING_POLICY_VERSION
 from backend.modules.scheduling.worker import SchedulingWorker
-from backend.modules.theses.models import ThesisSupervisor
+from backend.modules.theses.models import Thesis, ThesisSupervisor
 from backend.platform.db import Database
 from backend.platform.mail import MemoryEmailPort
 from backend.shared.domain import (
@@ -56,8 +63,10 @@ from tests.test_committees import (
     STUDENT_EMAIL,
     UNRELATED_TEACHER_EMAIL,
     CommitteeFixture,
+    _attempt,
     _client,
     _seed,
+    _thesis,
 )
 from worker.main import Worker
 
@@ -1626,6 +1635,18 @@ def test_fixed_post_scheduling_replacement_keeps_slot_and_room(
             )
         )
         assert task is None
+        events = session.scalars(
+            select(OutboxEvent).where(
+                OutboxEvent.aggregate_type == "committee_replacement",
+                OutboxEvent.aggregate_id == replacement["id"],
+            )
+        ).all()
+        assert len(events) == 4
+        payloads = [json.loads(event.payload_json) for event in events]
+        assert {payload["template_key"] for payload in payloads} == {
+            "defence-committee-replacement"
+        }
+        assert {payload["template_version"] for payload in payloads} == {1}
         actions = set(session.scalars(select(AuditEvent.action)).all())
         assert {
             "committee.replacement.requested",
@@ -1754,3 +1775,188 @@ def test_fixed_post_scheduling_replacement_preserves_provisional_state(
         assert new.pinned is False
         assert new.confirmed_at is None
         assert new.source == "REPLACEMENT"
+        events = session.scalars(
+            select(OutboxEvent).where(
+                OutboxEvent.aggregate_type == "committee_replacement",
+                OutboxEvent.aggregate_id == replacement["id"],
+            )
+        ).all()
+        assert events == []
+
+
+def test_movable_post_scheduling_replacement_moves_only_affected_defence(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.write_session() as session:
+        first = session.get(DefenceAppointment, appointment_id)
+        assert first is not None
+        old_slot_id = first.slot_id
+        old_room_id = first.room_id
+        old_committee_id = first.committee_id
+        attempt = session.get(ThesisAttempt, first.attempt_id)
+        assert attempt is not None
+        thesis = session.get(Thesis, attempt.thesis_id)
+        student = session.get(Student, attempt.student_id)
+        degree = session.get(Degree, thesis.degree_id)
+        area = session.get(KnowledgeArea, thesis.main_area_id)
+        term = session.get(Term, attempt.term_id)
+        call = session.get(DefenceCall, attempt.call_id)
+        president = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == old_committee_id,
+                CommitteeMember.role == "PRESIDENT",
+            )
+        )
+        owner = session.get(Teacher, president.teacher_id)
+        assert thesis is not None and student is not None and degree is not None
+        assert area is not None and term is not None and call is not None
+        assert president is not None and owner is not None
+        second_thesis = _thesis(
+            session,
+            student=student,
+            teacher=owner,
+            degree=degree,
+            area=area,
+            reference="COM-THESIS-2",
+        )
+        second_attempt = _attempt(
+            session,
+            thesis=second_thesis,
+            student=student,
+            term=term,
+            call=call,
+            suffix="SECOND",
+        )
+        other = DefenceAppointment(
+            attempt_id=second_attempt.id,
+            committee_id=old_committee_id,
+            call_id=call.id,
+            slot_id=scheduling_fixture.slot_ids[2],
+            room_id=scheduling_fixture.room_ids[0],
+            state=DefenceAppointmentState.CONFIRMED.value,
+            source=DefenceAppointmentSource.SCHEDULING_RUN.value,
+            pinned=True,
+            confirmed_at=utc_now(),
+        )
+        session.add(other)
+        session.flush()
+        other_id = other.id
+        for room_id in scheduling_fixture.room_ids:
+            session.add(
+                RoomBlackout(
+                    room_id=room_id,
+                    call_id=call.id,
+                    slot_id=old_slot_id,
+                    reason="Force the movable replacement test.",
+                )
+            )
+
+    requested = admin.post(
+        f"/api/v1/committees/{old_committee_id}/replacements",
+        headers=headers,
+        json={
+            "mode": "POST_SCHEDULING_MOVABLE",
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "The fixed slot no longer works for the committee.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    approved = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        headers=headers,
+        json={
+            "version": replacement["version"],
+            "reason": "Approve the single-defence move.",
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    body = approved.json()
+    assert body["status"] == "APPROVED", body
+    assert body["revalidation"]["slot_preserved"] is False
+    assert body["revalidation"]["slot_id"] != old_slot_id
+
+    with database.read_session() as session:
+        new = session.get(DefenceAppointment, body["new_appointment_id"])
+        assert new is not None
+        assert new.slot_id != old_slot_id
+        assert new.state == "CONFIRMED"
+        other = session.get(DefenceAppointment, other_id)
+        assert other is not None
+        assert other.slot_id == scheduling_fixture.slot_ids[2]
+        assert other.room_id == scheduling_fixture.room_ids[0]
+        assert other.state == "CONFIRMED"
+        assert other.superseded_by_id is None
+        old = session.get(DefenceAppointment, appointment_id)
+        assert old is not None
+        assert old.state == "SUPERSEDED"
+        assert old.room_id == old_room_id
+
+
+def test_post_scheduling_replacement_approval_blocked_by_active_run(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        committee_id = appointment.committee_id
+
+    requested = admin.post(
+        f"/api/v1/committees/{committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "Approve after the scheduling run.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    with database.write_session() as session:
+        session.add(
+            SchedulingRun(
+                call_id=scheduling_fixture.committee.current_call_id,
+                term_id=scheduling_fixture.committee.current_term_id,
+                scope="CALL",
+                trigger="MAIN",
+                status=SchedulingRunStatus.PENDING.value,
+            )
+        )
+
+    approved = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        headers=headers,
+        json={
+            "version": replacement["version"],
+            "reason": "Approval during a scheduling run.",
+        },
+    )
+    assert approved.status_code == 409, approved.text
+    assert approved.json()["code"] == "SCHEDULING_RUN_IN_PROGRESS"
+
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        assert appointment.state == "CONFIRMED"
+        replacement_row = session.get(CommitteeReplacement, replacement["id"])
+        assert replacement_row is not None
+        assert replacement_row.status == "PENDING"

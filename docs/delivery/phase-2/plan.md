@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 40 | 2026-11-20 | Implemented and verified P2.5b slice 3: movable replacement selection, single-defence moves, firm-appointment committee notifications, the approval-time active-run guard, and tests. | — |
 | 39 | 2026-11-20 | Implemented and verified P2.5b slice 2: fixed post-scheduling replacement selection, full constraint revalidation, committee and appointment supersession, diagnostics tasks, audit, and tests. | — |
 | 38 | 2026-11-20 | Implemented and verified P2.5b slice 1: shared appointment-constraint extraction, replacement appointment links, migration `0032_post_scheduling_replacement_links`, mode-aware create/read schemas, OpenAPI/client, and tests. | — |
 | 37 | 2026-11-20 | Kicked off P2.5b: froze the post-scheduling replacement contract, mode selection, fixed and movable revalidation, supersession, notifications, diagnostics, migration, and slices. | — |
@@ -290,7 +291,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | <mark class="revision">In progress — slice 2 implemented 2026-11-20</mark> |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | <mark class="revision">In progress — slice 3 implemented 2026-11-20</mark> |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
@@ -591,14 +592,14 @@ not here.
   the post-scheduling service path.
 - **Slices:** (1) shared appointment-constraint extraction, appointment-link
   model and migration, mode-aware create/read schemas, OpenAPI/client, and
-  tests; implemented 2026-11-20. <mark class="revision">(2) fixed replacement
-  approval, member selection, committee and appointment supersession,
-  diagnostics, audit, and tests; implemented 2026-11-20.</mark> (3) movable
-  replacement selection, notifications, the active-run guard, and tests; (4)
-  authorization matrix, migration and E2E verification, OpenAPI/client,
-  documentation, and package close-out.
+  tests; implemented 2026-11-20. (2) fixed replacement approval, member
+  selection, committee and appointment supersession, diagnostics, audit, and
+  tests; implemented 2026-11-20. <mark class="revision">(3) movable replacement
+  selection, notifications, the active-run guard, and tests; implemented
+  2026-11-20.</mark> (4) authorization matrix, migration and E2E verification,
+  OpenAPI/client, documentation, and package close-out.
 - **Status:** <mark class="revision">In progress — contract frozen 2026-11-20;
-  slices 1–2 implemented and verified 2026-11-20; slices 3–4 pending.</mark>
+  slices 1–3 implemented and verified 2026-11-20; slice 4 pending.</mark>
 
 ### P2.6 — Scheduling engine
 

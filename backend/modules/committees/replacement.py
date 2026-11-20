@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.modules.committees.models import CommitteeMember
@@ -22,6 +23,7 @@ from backend.modules.committees.planner import (
 )
 from backend.modules.committees.policy import COMMITTEE_ROLES
 from backend.modules.reference.models import DefenceCall, DefenceSlot, Room
+from backend.modules.scheduling import repository as scheduling_repository
 from backend.modules.scheduling.constraints import (
     Booking,
     load_bookings,
@@ -313,5 +315,130 @@ def select_fixed_replacement(
     return _diagnostic(
         target,
         "No eligible committee can keep the appointment slot and room.",
+        tuple(sorted(observed or {"NO_ELIGIBLE_REPLACEMENT"})),
+    )
+
+
+def select_movable_replacement(
+    session: Session,
+    *,
+    call: DefenceCall,
+    target: CommitteeTarget,
+    old_members: list[CommitteeMember],
+    teachers: tuple[PlannerTeacher, ...],
+    replaced_member_id: str | None,
+    requested_teacher_id: str | None,
+    scope: CommitteeReplacementScope,
+    appointment: DefenceAppointment,
+) -> ReplacementSelection | CommitteePlanDiagnostic:
+    """Choose the best committee and the nearest valid slot and room."""
+
+    member_sets, blocking = _member_sets(
+        target,
+        old_members,
+        teachers,
+        replaced_member_id=replaced_member_id,
+        requested_teacher_id=requested_teacher_id,
+        scope=scope,
+    )
+    if not member_sets:
+        return _diagnostic(
+            target,
+            "No eligible replacement committee exists.",
+            blocking or ("NO_ELIGIBLE_REPLACEMENT",),
+        )
+
+    slots = sorted(
+        scheduling_repository.list_slots_for_call(session, call.id),
+        key=lambda slot: (
+            slot.id != appointment.slot_id,
+            slot.slot_date,
+            slot.start_time,
+            slot.id,
+        ),
+    )
+    if not slots:
+        return _diagnostic(
+            target,
+            "The defence call has no slot for a replacement.",
+            ("SLOT_INVALID",),
+        )
+    rooms = sorted(
+        session.scalars(
+            select(Room).where(Room.status == "ACTIVE").order_by(Room.code, Room.id)
+        ).all(),
+        key=lambda room: (room.id != appointment.room_id, room.code, room.id),
+    )
+    if not rooms:
+        return _diagnostic(
+            target,
+            "The defence call has no active room for a replacement.",
+            ("ROOM_INVALID",),
+        )
+
+    existing = load_bookings(
+        session,
+        states=(
+            DefenceAppointmentState.PROVISIONAL.value,
+            DefenceAppointmentState.CONFIRMED.value,
+        ),
+        exclude_ids={appointment.id},
+    )
+    observed: set[str] = set(blocking)
+    slot_wide = {
+        "COMMITTEE_CONFLICT",
+        "SUPERVISOR_CONFLICT",
+        "CONSECUTIVE_LIMIT",
+        "CALL_CAPACITY",
+        "TEACHER_UNAVAILABLE",
+        "SLOT_INVALID",
+    }
+    for members in member_sets:
+        for slot in slots:
+            for room in rooms:
+                candidate = Booking(
+                    appointment_id=appointment.id,
+                    attempt_id=appointment.attempt_id,
+                    call_id=appointment.call_id,
+                    slot_id=slot.id,
+                    slot_date=slot.slot_date,
+                    start_time=slot.start_time,
+                    end_time=slot.end_time,
+                    room_id=room.id,
+                    committee_id=appointment.committee_id,
+                    committee_member_ids=tuple(member.teacher_id for member in members),
+                    supervisor_teacher_ids=tuple(sorted(target.supervisor_teacher_ids)),
+                    state=appointment.state,
+                )
+                rules = validate_proposed_booking(
+                    session,
+                    call=call,
+                    candidate=candidate,
+                    existing_bookings=existing,
+                    ignored_ids={appointment.id},
+                )
+                if not rules:
+                    return ReplacementSelection(
+                        members=members,
+                        slot_id=slot.id,
+                        room_id=room.id,
+                    )
+                observed.update(rules)
+                if {
+                    "TARGET_NOT_SCHEDULABLE",
+                    "ACTIVE_APPOINTMENT_CONFLICT",
+                    "COMMITTEE_INVALID",
+                } & set(rules):
+                    return _diagnostic(
+                        target,
+                        "The replacement cannot be placed for this target.",
+                        tuple(sorted(observed)),
+                    )
+                if slot_wide & set(rules):
+                    break
+
+    return _diagnostic(
+        target,
+        "No eligible committee can be placed in a valid slot and room.",
         tuple(sorted(observed or {"NO_ELIGIBLE_REPLACEMENT"})),
     )

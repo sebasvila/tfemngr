@@ -552,6 +552,21 @@ DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE = _workflow_template(
         "{previous_room_name}, was cancelled. Reason: {reason}."
     ),
 )
+DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE = _workflow_template(
+    key="defence-committee-replacement",
+    ca_subject="OficinaTFE — canvi de tribunal: {thesis_title}",
+    en_subject="OficinaTFE — defence committee changed: {thesis_title}",
+    ca_body=(
+        "El tribunal de la defensa de «{thesis_title}» ha canviat. La defensa "
+        "queda programada per al {defence_date}, de {start_time} a {end_time}, "
+        "a {room_name}. Canvis: {changed_roles}. Motiu: {reason}."
+    ),
+    en_body=(
+        "The committee for the defence of “{thesis_title}” has changed. The "
+        "defence is scheduled for {defence_date}, from {start_time} to "
+        "{end_time}, in {room_name}. Changes: {changed_roles}. Reason: {reason}."
+    ),
+)
 
 _WORKFLOW_TEMPLATES = (
     TOPIC_RETURNED_TEMPLATE,
@@ -582,6 +597,7 @@ _WORKFLOW_TEMPLATES = (
     DEFENCE_APPOINTMENT_CONFIRMED_TEMPLATE,
     DEFENCE_APPOINTMENT_RESCHEDULED_TEMPLATE,
     DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE,
+    DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
 )
 _LEGACY_WORKFLOW_TEMPLATES = (
     TOPIC_OPENED_TEMPLATE,

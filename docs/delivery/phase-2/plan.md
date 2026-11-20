@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 32 | 2026-11-20 | Kicked off P2.6, froze the scheduling and CP-SAT contract in spec-004, added the call schedule read to the package interfaces, and recorded the four package slices. | — |
 | 31 | 2026-11-20 | Closed P2.5a after slice 4: final authorization and CSRF review, migration-chain verification, E2E issue/replacement flow, and package close-out. | — |
 | 30 | 2026-11-19 | Implemented and verified P2.5a slice 3: pre-scheduling replacement request and approval, full revalidation, committee supersession, history, diagnostics, and audit. | — |
 | 29 | 2026-11-19 | Implemented and verified P2.5a slice 2: committee issue filing with state, object-level, reason, CSRF, and audit checks. | — |
@@ -282,8 +283,8 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Contract drafted |
-| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Contract drafted |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Blocked — P2.6 in progress |
+| P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | In progress — contract frozen 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
 
@@ -408,7 +409,7 @@ not here.
   additional-call eligibility field, and term outcome; (4) term calendar,
   authorization matrix, OpenAPI/client, migration and E2E verification, and
   package close-out.
-- **Status:** <mark class="revision">Complete — approved 2026-11-19.</mark>
+- **Status:** Complete — approved 2026-11-19.
 - **Close-out:** complete and approved 2026-11-19; all four slices are
   implemented. The student term calendar is student-scoped, call-scoped, and
   returns only the applicable dates and next action. Contract tests, the
@@ -425,7 +426,7 @@ not here.
 - **Interfaces:** `POST /defence-calls/{call_id}/committee-runs`;
   `GET /committee-runs/{run_id}`; `GET /committees/{committee_id}`;
   `CommitteeRun`; `Committee`; `CommitteeMember`; `CommitteePlanner` port.
-- **Execution:** <mark class="revision">committee runs execute synchronously
+- **Execution:** committee runs execute synchronously
   inside the API request. The 224-attempt peak-call benchmark records 1.5 s for
   the pure planner, 2.6 s end to end on SQLite, and 3.2 s on PostgreSQL at
   about 200 MiB peak RSS, so a worker task architecture is not justified for
@@ -435,7 +436,7 @@ not here.
   requests, if concurrent call runs need isolation, or if the OR-Tools
   escalation path is enabled. The run statuses and
   `GET /committee-runs/{run_id}` keep a later worker switch open without a data
-  model change.</mark>
+  model change.
 - **Acceptance tests:** the §2.2 committee decisions; hard and soft constraints;
   fairness; availability exclusions; additional-call reuse; infeasibility and
   diagnostics; rule trace; policy version; service measure; load at the
@@ -452,12 +453,12 @@ not here.
 - **Slices:** (1) committee run, committee, and member models, policy constant,
   permissions, migration, service projection, and read surfaces; (2) candidate
   generation, hard constraints, deterministic planner port, and single-attempt
-  planning; (3) <mark class="revision">call-scoped and single-attempt runs,
+  planning; (3) call-scoped and single-attempt runs,
   fairness orchestration, rule traces, diagnostics task, audit, idempotent
   reruns, additional-call reuse, availability snapshots, API/OpenAPI, and the
-  224-attempt peak-call load benchmark;</mark> (4) final authorization review,
+  224-attempt peak-call load benchmark; (4) final authorization review,
   migration and E2E verification, and package close-out.
-- **Status:** <mark class="revision">Complete — approved 2026-11-19.</mark>
+- **Status:** Complete — approved 2026-11-19.
 - **Close-out:** complete and approved 2026-11-19; all four slices are
   implemented. The package delivers call-scoped and single-attempt committee
   runs, hard constraints, the interim fairness measure, deterministic planning,
@@ -488,7 +489,7 @@ not here.
 - **Spec:** none; package contract and tests.
 - **Kickoff:** 2026-11-19; owner: Project owner; contract frozen. P2.4 is
   complete.
-- **Authorization and gates:** <mark class="revision">a `TEACHER` with
+- **Authorization and gates:** a `TEACHER` with
   `COMMITTEE_ISSUE` files an issue; only an `ACTIVE` committee accepts one, and
   `SUPERSEDED` or `CANCELLED` committees reject it. The filing teacher must be
   a committee member or a thesis supervisor; a named member must belong to the
@@ -497,21 +498,21 @@ not here.
   and requires an additive plan amendment. A teacher cannot approve
   a replacement. `COMMITTEE_REPLACE` covers the privileged review and approval
   path, with the `VICEDEAN` as the Phase 2 reviewer and `SUPERUSER` as the
-  audited override.</mark>
-- **State and provenance:** <mark class="revision">P2.5a is pre-scheduling, so
+  audited override.
+- **State and provenance:** P2.5a is pre-scheduling, so
   no appointment exists. The old committee is preserved as history and marked
   `SUPERSEDED`; the replacement committee becomes `ACTIVE` and the
   `CommitteeReplacement` record carries the reason, approver, and revalidation
   evidence. A replacement-scoped `CommitteeRun` with
   `scope=SINGLE_ATTEMPT, trigger=REPLACEMENT` provides internal provenance; the
-  public run endpoint rejects that trigger.</mark>
+  public run endpoint rejects that trigger.
 - **Slices:** (1) `CommitteeIssue` and `CommitteeReplacement` models,
   permissions, migration, and replacement read surface; (2) issue filing with
   committee-state, object-level, reason, and audit checks; (3) pre-scheduling
   replacement request and approval with full revalidation, committee
   supersession, history, diagnostics, and audit; (4) API/OpenAPI, authorization
   matrix, migration and E2E verification, and package close-out.
-- **Status:** <mark class="revision">Complete — approved 2026-11-20.</mark>
+- **Status:** Complete — approved 2026-11-20.
 - **Close-out:** complete and approved 2026-11-20; all four slices are
   implemented. Issue filing, single-member and full-committee replacement
   requests, approval revalidation, committee supersession, diagnostics, audit,
@@ -534,6 +535,9 @@ not here.
 - **Out of scope:** batch rescheduling or cascading changes.
 - **Detail budget:** move UI and diagnostics close in the package.
 - **Spec:** none; package contract and tests.
+- **Kickoff:** <mark class="revision">not started; blocked by P2.6 under the
+  approved sequencing. P2.5b needs the appointment, move, revalidation, and
+  notification contract before its own contract can freeze.</mark>
 
 ### P2.6 — Scheduling engine
 
@@ -542,6 +546,7 @@ not here.
   worker execution are supported.
 - **Interfaces:** `POST /defence-calls/{call_id}/scheduling-runs`;
   `GET /scheduling-runs/{run_id}`; `POST /scheduling-runs/{run_id}/confirm`;
+  `GET /defence-calls/{call_id}/appointments`;
   `POST /defence-appointments/{appointment_id}/confirm`;
   `POST /defence-appointments/{appointment_id}/move`;
   `POST /defence-appointments/{appointment_id}/reschedule`;
@@ -554,7 +559,37 @@ not here.
 - **Out of scope:** the defence act, attendance, and evaluation.
 - **Detail budget:** solver parameter tuning and diagnostics text close in the
   scheduling spec.
-- **Spec:** scheduling and CP-SAT spec at P2.6 kickoff.
+- **Spec:** [spec-004-scheduling-cp-sat.md](spec-004-scheduling-cp-sat.md)
+  (scheduling policy, slots, rooms, blackouts, appointment states, `K`, CP-SAT
+  planner, worker lifecycle, diagnostics, notifications, API, and load).
+- **Contract tests:** [spec-004 §15](spec-004-scheduling-cp-sat.md#15-contract-verification).
+- **Kickoff:** 2026-11-20; owner: Project owner; contract frozen. P2.4 and
+  P2.5a are complete; P2.6 consumes active committees and produces appointments
+  for P2.5b and P2.7.
+- **Contract decisions:** <mark class="revision">CP-SAT remains worker-only.
+  Run creation returns `202`; one run may be pending or running per call; the
+  worker uses a lease, fixed seed, persisted parameters, and a default
+  300-second limit. The policy default is `K = 3`. A run commits a complete
+  plan or nothing; `INFEASIBLE` and `UNKNOWN` produce diagnostics and a
+  reconciliation task. Confirmed appointments are pinned; provisional moves
+  are planning edits; confirmed reschedules are privileged, reasoned,
+  revalidated, audited, and notified. Appointment history uses supersession
+  links for P2.5b. Resource edits that would invalidate a firm appointment are
+  rejected. P2.6 freezes the notification keys, recipient set, and variables;
+  P2.7 owns the final copy.</mark>
+- **Slices:** (1) scheduling-run and appointment models, policy constants,
+  permissions, migration, run request/read APIs, the call schedule read, and
+  the worker claim/lease boundary; (2) the CP-SAT planner port and model for
+  slots, rooms, blackouts, committee and supervisor conflicts, `K`, pinned
+  appointments, the objective, complete-plan persistence, diagnostics, and
+  no-partial-commit behaviour; (3) individual and bulk confirmation, provisional
+  moves, confirmed reschedules, cancellation, stale revalidation, resource
+  locks, the pre-scheduling replacement guard, notifications, and audit; (4)
+  authorization matrix, migration and E2E verification, OpenAPI/client,
+  image-delta measurement, the 320-thesis annual-ceiling load benchmark, and
+  package close-out.
+- **Status:** <mark class="revision">In progress — contract frozen 2026-11-20;
+  slice 1 pending.</mark>
 
 ### P2.7 — UI and notifications
 
@@ -603,6 +638,10 @@ Cross-package interfaces to fix before the dependent package starts:
   snapshots, supervisor sets, and term/call identity.
 - **Committee and appointment contract** (P2.4 → P2.6): member sets, roles,
   availability snapshot, and reuse.
+- **Scheduling and appointment contract** (P2.6 → P2.5b/P2.7): appointment
+  states, pinning, supersession links, fixed-slot revalidation, schedule reads,
+  notification keys and recipients, provisional-versus-firm visibility, and the
+  P2.5a pre-scheduling replacement guard.
 - **Notification and audit contract** (all → P2.7): every state change writes an
   audit event and every notification is queued in the same transaction.
 - **Authorization and student-safe projection** (P2.3/P2.7): object-level
@@ -621,7 +660,7 @@ appropriate amendment.
 | P2.3 | `EligibilityDecision`, `ThesisAttempt`, `ThesisTermOutcome` | Introduce `ThesisAttempt`; the architecture's `ThesisEnrolment` reference is removed, not migrated; no `PLANNED` state; unique active-attempt constraint; new tables |
 | P2.4 | `CommitteeRun`, `Committee`, `CommitteeMember` snapshots and policy fields | New committee tables; no policy table; service projection is a query, not a counter |
 | P2.5a/b | `CommitteeIssue`, `CommitteeReplacement`, appointment links | New tables and links; preserve old committees and appointments |
-| P2.6 | `SchedulingRun`, `DefenceAppointment`, slot and room snapshots | New tables and columns; appointment state enum; pinned and superseded links |
+| P2.6 | `SchedulingRun`, `DefenceAppointment`, slot and room snapshots | New tables `scheduling_run` and `defence_appointment`, appointment-state and source enums, partial unique indexes, and history links; no destructive change. Service-level resource locks protect firm appointments. |
 | P2.7 | None | UI and notifications use existing outbox and audit tables |
 | P2.8 | None | Documentation and tests only |
 
@@ -663,7 +702,7 @@ Focused specs are just-in-time:
 |---|---|---|---|
 | [CSV exchange contract](spec-001-csv-exchange.md) and [registrar import bus](spec-002-registrar-import-bus.md) | P2.2 | P2.2 start — done 2026-11-19 | CSV and import-bus contract tests pass |
 | [Committee engine and service contract](spec-003-committee-engine.md) | P2.4 | P2.4 start — done 2026-11-19 | Committee acceptance tests pass |
-| Scheduling model, slot patterns, rooms, and CP-SAT | P2.6 | P2.6 start | Scheduling acceptance tests pass |
+| [Scheduling and CP-SAT contract](spec-004-scheduling-cp-sat.md) | P2.6 | P2.6 start — done 2026-11-20 | Scheduling acceptance tests pass |
 
 A local detail closes in the package spec or test. It enters the
 [detail register](detail-register.md) only if it crosses a package boundary or

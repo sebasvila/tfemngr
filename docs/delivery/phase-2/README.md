@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 48 | 2026-11-20 | Kicked off P2.6, froze the scheduling and CP-SAT contract in spec-004, added the call schedule read, and recorded the four package slices. | — |
 | 47 | 2026-11-20 | Closed P2.5a after slice 4: final authorization and CSRF review, migration-chain verification, E2E issue/replacement flow, and package close-out. | — |
 | 46 | 2026-11-19 | Implemented and verified P2.5a slice 3: pre-scheduling replacement request and approval, full revalidation, committee supersession, history, diagnostics, and audit. | — |
 | 45 | 2026-11-19 | Implemented and verified P2.5a slice 2: committee issue filing with state, object-level, reason, CSRF, and audit checks. | — |
@@ -56,7 +57,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.5a complete — approved 2026-11-20; next is P2.5b. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.6 in progress — contract frozen 2026-11-20; slice 1 pending. P2.5b follows P2.6. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -92,6 +93,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |
+| [spec-004-scheduling-cp-sat.md](spec-004-scheduling-cp-sat.md) | Spec | Active — frozen at P2.6 kickoff | Scheduling policy, slots, rooms, blackouts, appointment states, `K`, CP-SAT planner, worker lifecycle, diagnostics, notifications, API, image delta, and load |
 
 All P2.1 delivery records are implemented and the package is approved.
 `bugs-004` remains superseded. P2.2 is complete under
@@ -101,7 +103,9 @@ their template names, non-key columns, and row error codes are reversible
 package-local details. P2.3 is complete under the frozen CSV contract and the
 registrar import bus. P2.4 is complete under
 [spec-003](spec-003-committee-engine.md); its fairness measure remains interim
-under Q-009. P2.5a is complete with its package-local contract.
+under Q-009. P2.5a is complete with its package-local contract. P2.6 is in
+progress under the frozen [scheduling contract](spec-004-scheduling-cp-sat.md);
+P2.5b starts after P2.6.
 
 ## 3. Phase contract
 
@@ -139,14 +143,16 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.5a is complete and approved. Start P2.5b
-   (post-scheduling replacement) from the package contract in `plan.md`.</mark>
+1. <mark class="revision">P2.6 is kicked off under
+   [spec-004](spec-004-scheduling-cp-sat.md). Implement slice 1: scheduling-run
+   and appointment models, policy constants, permissions, migration, run
+   request/read APIs, the call schedule read, and the worker claim/lease
+   boundary. P2.5b starts after P2.6.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop
    rules fixed. Keep specs contract-only: package status, slices, acceptance,
-   and close-out stay in `plan.md`. The committee and service spec is frozen;
-   keep the remaining focused spec just-in-time: the scheduling and CP-SAT spec
-   at P2.6 kickoff.
+   and close-out stay in `plan.md`. The committee and scheduling specs are
+   frozen; P2.5b remains package-local and starts after P2.6.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

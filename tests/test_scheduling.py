@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.config import Settings
 from backend.modules.audit.models import AuditEvent
-from backend.modules.committees.models import Committee
+from backend.modules.committees.models import Committee, CommitteeMember
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
@@ -1276,6 +1276,7 @@ def test_pre_scheduling_replacement_rejects_active_appointment(
         f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
         headers=headers,
         json={
+            "mode": "PRE_SCHEDULING",
             "scope": "FULL_COMMITTEE",
             "reason": "A post-scheduling replacement is required.",
         },
@@ -1423,3 +1424,119 @@ def test_invalid_appointment_transitions_fail_closed(
     )
     assert cancel.status_code == 409, cancel.text
     assert cancel.json()["code"] == "APPOINTMENT_TERMINAL"
+
+
+def _committee_member_id(database: Database, fixture: SchedulingFixture) -> str:
+    with database.read_session() as session:
+        member = session.scalar(
+            select(CommitteeMember)
+            .where(
+                CommitteeMember.committee_id == fixture.committee.committee_id,
+                CommitteeMember.role == "SECOND_VOCAL",
+            )
+            .limit(1)
+        )
+        assert member is not None
+        return member.id
+
+
+def test_post_scheduling_replacement_mode_and_appointment_link(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+
+    requested = admin.post(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "The confirmed defence needs a new second vocal.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    body = requested.json()
+    assert body["mode"] == "POST_SCHEDULING_FIXED"
+    assert body["old_appointment_id"] == appointment_id
+    assert body["new_appointment_id"] is None
+
+    read = admin.get(f"/api/v1/committee-replacements/{body['id']}")
+    assert read.status_code == 200, read.text
+    assert read.json()["old_appointment_id"] == appointment_id
+
+    movable = admin.post(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
+        headers=headers,
+        json={
+            "mode": "POST_SCHEDULING_MOVABLE",
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "Try a movable replacement.",
+        },
+    )
+    assert movable.status_code == 201, movable.text
+    assert movable.json()["mode"] == "POST_SCHEDULING_MOVABLE"
+    assert movable.json()["old_appointment_id"] == appointment_id
+
+
+def test_post_scheduling_replacement_mode_guards(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+
+    no_appointment = admin.post(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
+        headers=headers,
+        json={
+            "mode": "POST_SCHEDULING_FIXED",
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "No defence is scheduled yet.",
+        },
+    )
+    assert no_appointment.status_code == 422, no_appointment.text
+    assert no_appointment.json()["code"] == "VALIDATION_ERROR"
+
+    _create_run(admin, headers, scheduling_fixture.committee.current_call_id)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    pre_scheduling = admin.post(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
+        headers=headers,
+        json={
+            "mode": "PRE_SCHEDULING",
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "A defence is already scheduled.",
+        },
+    )
+    assert pre_scheduling.status_code == 409, pre_scheduling.text
+    assert pre_scheduling.json()["code"] == "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING"
+    assert appointment_id
+
+    during_run = admin.post(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
+        headers=headers,
+        json={
+            "mode": "POST_SCHEDULING_FIXED",
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "A scheduling run is active.",
+        },
+    )
+    assert during_run.status_code == 409, during_run.text
+    assert during_run.json()["code"] == "SCHEDULING_RUN_IN_PROGRESS"

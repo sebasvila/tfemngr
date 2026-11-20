@@ -60,6 +60,7 @@ from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import DefenceCall, Degree, Term
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.registrar.service import create_task_item_in_transaction
+from backend.modules.scheduling import repository as scheduling_repository
 from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.platform.db import Database
@@ -116,9 +117,12 @@ class _PlannerContext:
 _LOAD_QUANTUM = Decimal("0.000001")
 
 
-def _require_no_active_appointment(session: Session, attempt_id: str) -> None:
-    appointment = session.scalar(
-        select(DefenceAppointment.id)
+def _active_appointment(
+    session: Session,
+    attempt_id: str,
+) -> DefenceAppointment | None:
+    return session.scalar(
+        select(DefenceAppointment)
         .where(
             DefenceAppointment.attempt_id == attempt_id,
             DefenceAppointment.state.in_(
@@ -130,7 +134,10 @@ def _require_no_active_appointment(session: Session, attempt_id: str) -> None:
         )
         .limit(1)
     )
-    if appointment is not None:
+
+
+def _require_no_active_appointment(session: Session, attempt_id: str) -> None:
+    if _active_appointment(session, attempt_id) is not None:
         raise _problem(
             409,
             ErrorCode.COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING,
@@ -695,7 +702,35 @@ class CommitteeService:
                     ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
                     "Only an active committee accepts a replacement request.",
                 )
-            _require_no_active_appointment(session, committee.attempt_id)
+            appointment = _active_appointment(session, committee.attempt_id)
+            mode = payload.mode
+            if mode is None:
+                mode = (
+                    CommitteeReplacementMode.POST_SCHEDULING_FIXED
+                    if appointment is not None
+                    else CommitteeReplacementMode.PRE_SCHEDULING
+                )
+            if mode is CommitteeReplacementMode.PRE_SCHEDULING:
+                _require_no_active_appointment(session, committee.attempt_id)
+            elif appointment is None:
+                raise _validation(
+                    "mode",
+                    "A post-scheduling replacement requires an active appointment.",
+                )
+            elif appointment.committee_id != committee.id:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                    "The active appointment belongs to a different committee.",
+                )
+            if mode is not CommitteeReplacementMode.PRE_SCHEDULING and (
+                scheduling_repository.active_run_for_call(session, committee.call_id) is not None
+            ):
+                raise _problem(
+                    409,
+                    ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
+                    "A scheduling run is in progress for this defence call.",
+                )
 
             issue = None
             if payload.issue_id is not None:
@@ -754,7 +789,8 @@ class CommitteeService:
             replacement = CommitteeReplacement(
                 issue_id=issue.id if issue is not None else None,
                 old_committee_id=committee.id,
-                mode=CommitteeReplacementMode.PRE_SCHEDULING.value,
+                old_appointment_id=(appointment.id if appointment is not None else None),
+                mode=mode.value,
                 scope=payload.scope.value,
                 replaced_committee_member_id=(
                     replaced_member.id if replaced_member is not None else None
@@ -776,6 +812,8 @@ class CommitteeService:
                 ip_address=context.ip_address,
                 after={
                     "old_committee_id": committee.id,
+                    "old_appointment_id": replacement.old_appointment_id,
+                    "mode": replacement.mode,
                     "issue_id": replacement.issue_id,
                     "scope": replacement.scope,
                     "replaced_committee_member_id": replacement.replaced_committee_member_id,
@@ -814,6 +852,12 @@ class CommitteeService:
                         ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
                         "The linked issue is no longer open.",
                     )
+            if replacement.mode != CommitteeReplacementMode.PRE_SCHEDULING.value:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                    "Post-scheduling replacement approval is not available in this package slice.",
+                )
             decision_reason = payload.reason.strip()
             if not decision_reason:
                 raise _validation("reason", "A reason is required.")
@@ -1009,6 +1053,8 @@ class CommitteeService:
             issue=_issue_read(issue) if issue is not None else None,
             old_committee_id=replacement.old_committee_id,
             new_committee_id=replacement.new_committee_id,
+            old_appointment_id=replacement.old_appointment_id,
+            new_appointment_id=replacement.new_appointment_id,
             run_id=replacement.run_id,
             mode=CommitteeReplacementMode(replacement.mode),
             scope=CommitteeReplacementScope(replacement.scope),

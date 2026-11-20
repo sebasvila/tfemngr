@@ -335,6 +335,8 @@ class CommitteeReplacement(Base):
         Index("ix_committee_replacement_issue_id", "issue_id"),
         Index("ix_committee_replacement_old_committee_id", "old_committee_id"),
         Index("ix_committee_replacement_new_committee_id", "new_committee_id"),
+        Index("ix_committee_replacement_old_appointment_id", "old_appointment_id"),
+        Index("ix_committee_replacement_new_appointment_id", "new_appointment_id"),
         Index("ix_committee_replacement_run_id", "run_id"),
         Index("ix_committee_replacement_scope", "scope"),
         Index(
@@ -363,6 +365,16 @@ class CommitteeReplacement(Base):
     new_committee_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("committee.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    old_appointment_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("defence_appointment.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    new_appointment_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("defence_appointment.id", ondelete="SET NULL"),
         nullable=True,
     )
     run_id: Mapped[str | None] = mapped_column(

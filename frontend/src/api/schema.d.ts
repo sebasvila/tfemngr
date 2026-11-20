@@ -2589,6 +2589,7 @@ export interface components {
         CommitteeReplacementCreate: {
             /** Issue Id */
             issue_id?: string | null;
+            mode?: components["schemas"]["CommitteeReplacementMode"] | null;
             /** Reason */
             reason: string;
             /** Replaced Committee Member Id */
@@ -2625,9 +2626,13 @@ export interface components {
             /** Issue Id */
             issue_id: string | null;
             mode: components["schemas"]["CommitteeReplacementMode"];
+            /** New Appointment Id */
+            new_appointment_id: string | null;
             new_committee: components["schemas"]["CommitteeRead"] | null;
             /** New Committee Id */
             new_committee_id: string | null;
+            /** Old Appointment Id */
+            old_appointment_id: string | null;
             old_committee: components["schemas"]["CommitteeRead"] | null;
             /** Old Committee Id */
             old_committee_id: string;

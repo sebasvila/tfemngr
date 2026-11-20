@@ -111,6 +111,7 @@ class CommitteeIssueRead(BaseModel):
 
 class CommitteeReplacementCreate(BaseModel):
     issue_id: str | None = None
+    mode: CommitteeReplacementMode | None = None
     scope: CommitteeReplacementScope = CommitteeReplacementScope.SINGLE_MEMBER
     replaced_committee_member_id: str | None = None
     requested_teacher_id: str | None = None
@@ -128,6 +129,8 @@ class CommitteeReplacementRead(BaseModel):
     issue: CommitteeIssueRead | None
     old_committee_id: str
     new_committee_id: str | None
+    old_appointment_id: str | None
+    new_appointment_id: str | None
     run_id: str | None
     mode: CommitteeReplacementMode
     scope: CommitteeReplacementScope

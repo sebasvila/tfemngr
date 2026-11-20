@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 38 | 2026-11-20 | Implemented and verified P2.5b slice 1: shared appointment-constraint extraction, replacement appointment links, migration `0032_post_scheduling_replacement_links`, mode-aware create/read schemas, OpenAPI/client, and tests. | — |
 | 37 | 2026-11-20 | Kicked off P2.5b: froze the post-scheduling replacement contract, mode selection, fixed and movable revalidation, supersession, notifications, diagnostics, migration, and slices. | — |
 | 36 | 2026-11-20 | Closed P2.6 after slice 4: final authorization and migration review, scheduling E2E, image-delta measurement, 224-target peak-term load benchmark with status, objective, elapsed time, and peak RSS printed in CI, and package close-out. | — |
 | 35 | 2026-11-20 | Implemented and verified P2.6 slice 3: individual and bulk confirmation, provisional moves, confirmed reschedules, cancellation, stale revalidation, resource locks, the pre-scheduling replacement guard, notification templates and recipients, and audit. | — |
@@ -288,7 +289,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | In progress — contract frozen 2026-11-20 |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | <mark class="revision">In progress — slice 1 implemented 2026-11-20</mark> |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
@@ -541,8 +542,6 @@ not here.
 - **Detail budget:** move UI and diagnostics close in the package.
 - **Spec:** none; package contract and tests.
 
-<div class="revision">
-
 - **Kickoff:** 2026-11-20; owner: Project owner; contract frozen. P2.5a and
   P2.6 are complete. P2.5b consumes the appointment, move, revalidation,
   supersession, and notification contract frozen in spec-004.
@@ -589,16 +588,16 @@ not here.
 - **Migration:** `0032_post_scheduling_replacement_links` adds the appointment
   links and their indexes; it also replaces the original guard error path with
   the post-scheduling service path.
-- **Slices:** (1) shared appointment-constraint extraction, appointment-link
-  model and migration, mode-aware create/read schemas, OpenAPI/client, and
-  tests; (2) fixed replacement approval, member selection, committee and
-  appointment supersession, diagnostics, audit, and tests; (3) movable
-  replacement selection, notifications, the active-run guard, and tests; (4)
-  authorization matrix, migration and E2E verification, OpenAPI/client,
-  documentation, and package close-out.
-- **Status:** In progress — contract frozen 2026-11-20; slice 1 pending.
-
-</div>
+- **Slices:** <mark class="revision">(1) shared appointment-constraint
+  extraction, appointment-link model and migration, mode-aware create/read
+  schemas, OpenAPI/client, and tests; implemented 2026-11-20.</mark> (2) fixed
+  replacement approval, member selection, committee and appointment
+  supersession, diagnostics, audit, and tests; (3) movable replacement
+  selection, notifications, the active-run guard, and tests; (4) authorization
+  matrix, migration and E2E verification, OpenAPI/client, documentation, and
+  package close-out.
+- **Status:** <mark class="revision">In progress — contract frozen 2026-11-20;
+  slice 1 implemented and verified 2026-11-20; slices 2–4 pending.</mark>
 
 ### P2.6 — Scheduling engine
 

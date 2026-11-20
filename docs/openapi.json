@@ -787,6 +787,16 @@
             ],
             "title": "Issue Id"
           },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommitteeReplacementMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reason": {
             "maxLength": 2000,
             "minLength": 1,
@@ -912,6 +922,17 @@
           "mode": {
             "$ref": "#/components/schemas/CommitteeReplacementMode"
           },
+          "new_appointment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Appointment Id"
+          },
           "new_committee": {
             "anyOf": [
               {
@@ -932,6 +953,17 @@
               }
             ],
             "title": "New Committee Id"
+          },
+          "old_appointment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Appointment Id"
           },
           "old_committee": {
             "anyOf": [
@@ -1022,6 +1054,8 @@
           "issue",
           "old_committee_id",
           "new_committee_id",
+          "old_appointment_id",
+          "new_appointment_id",
           "run_id",
           "mode",
           "scope",

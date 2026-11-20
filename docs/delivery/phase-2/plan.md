@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 37 | 2026-11-20 | Kicked off P2.5b: froze the post-scheduling replacement contract, mode selection, fixed and movable revalidation, supersession, notifications, diagnostics, migration, and slices. | — |
 | 36 | 2026-11-20 | Closed P2.6 after slice 4: final authorization and migration review, scheduling E2E, image-delta measurement, 224-target peak-term load benchmark with status, objective, elapsed time, and peak RSS printed in CI, and package close-out. | — |
 | 35 | 2026-11-20 | Implemented and verified P2.6 slice 3: individual and bulk confirmation, provisional moves, confirmed reschedules, cancellation, stale revalidation, resource locks, the pre-scheduling replacement guard, notification templates and recipients, and audit. | — |
 | 34 | 2026-11-20 | Implemented and verified P2.6 slice 2: OR-Tools dependency, CP-SAT planner, room/blackout/committee/supervisor/`K` constraints, sequential objective, frozen snapshots and fingerprints, worker execution, complete-plan persistence, diagnostics, and no-partial-commit behaviour. | — |
@@ -287,7 +288,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Ready — P2.6 complete |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | In progress — contract frozen 2026-11-20 |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Contract drafted |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
@@ -539,9 +540,65 @@ not here.
 - **Out of scope:** batch rescheduling or cascading changes.
 - **Detail budget:** move UI and diagnostics close in the package.
 - **Spec:** none; package contract and tests.
-- **Kickoff:** <mark class="revision">ready to start; P2.6 is complete. P2.5b
-  consumes the appointment, move, revalidation, supersession, and notification
-  contract frozen in spec-004.</mark>
+
+<div class="revision">
+
+- **Kickoff:** 2026-11-20; owner: Project owner; contract frozen. P2.5a and
+  P2.6 are complete. P2.5b consumes the appointment, move, revalidation,
+  supersession, and notification contract frozen in spec-004.
+- **Mode selection:** `POST /committees/{committee_id}/replacements` accepts an
+  optional `mode`. Omitted, it resolves to `PRE_SCHEDULING` when no active
+  appointment exists and `POST_SCHEDULING_FIXED` when one does. An explicit
+  `PRE_SCHEDULING` request with an active appointment returns
+  `409 COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING`; a post-scheduling mode
+  without one returns `422 VALIDATION_ERROR`. `POST_SCHEDULING_MOVABLE` is the
+  only mode that may change the slot or room.
+- **Authorization and gates:** request and approval remain gated by
+  `COMMITTEE_REPLACE`; the Phase 2 reviewer is `VICEDEAN`, with `SUPERUSER` as
+  the audited override, and a teacher cannot approve. A `PENDING`/`RUNNING`
+  scheduling run for the call blocks request and approval with
+  `409 SCHEDULING_RUN_IN_PROGRESS`. CSRF, stale-version, object access, and
+  mandatory-reason rules match P2.5a.
+- **Fixed revalidation:** keep the existing slot and room. Revalidate committee
+  composition and snapshots, full-time, degree and area rules, supervisor
+  exclusion, teacher active status, availability, simultaneous committee and
+  supervisor conflicts, slot and room validity, blackouts, room and call
+  capacity, target schedulability, and `K`. If no member or committee is
+  feasible, the old committee and appointment remain untouched and a
+  diagnostics task is created.
+- **Movable revalidation:** move only the affected defence. Prefer the existing
+  slot and room, then the nearest chronological slot and an active room,
+  revalidating every fixed-mode rule against all other appointments. Other
+  defence rows are never changed. If no slot and room fit, create a diagnostics
+  task and leave the old committee and appointment untouched.
+- **State and provenance:** the old committee becomes `SUPERSEDED` and the new
+  committee `ACTIVE`. The old appointment becomes `SUPERSEDED`; the successor
+  preserves `PROVISIONAL` or `CONFIRMED`, uses
+  `source=REPLACEMENT`, is pinned only when confirmed, and keeps the original
+  confirmation actor and time. The replacement stores
+  `old_appointment_id` and `new_appointment_id`, and its revalidation evidence
+  records the mode, slot/room preservation, member rule traces, and passes.
+- **Notifications:** a replacement whose successor appointment is `CONFIRMED`
+  sends `defence-committee-replacement` version `1` to the replaced member, the
+  new committee, and internal supervisors, excluding the actor. A provisional
+  replacement sends nothing; later confirmation uses the P2.6 confirmed set. No
+  student notification is sent in P2.5b.
+- **Audit:** request, approval, diagnostics, committee supersession, and
+  appointment supersession/creation/replacement events carry the replacement,
+  old/new committee and appointment IDs, mode, reason, and decision reason.
+- **Migration:** `0032_post_scheduling_replacement_links` adds the appointment
+  links and their indexes; it also replaces the original guard error path with
+  the post-scheduling service path.
+- **Slices:** (1) shared appointment-constraint extraction, appointment-link
+  model and migration, mode-aware create/read schemas, OpenAPI/client, and
+  tests; (2) fixed replacement approval, member selection, committee and
+  appointment supersession, diagnostics, audit, and tests; (3) movable
+  replacement selection, notifications, the active-run guard, and tests; (4)
+  authorization matrix, migration and E2E verification, OpenAPI/client,
+  documentation, and package close-out.
+- **Status:** In progress — contract frozen 2026-11-20; slice 1 pending.
+
+</div>
 
 ### P2.6 — Scheduling engine
 
@@ -592,11 +649,11 @@ not here.
   behaviour; implemented 2026-11-20. (3) individual and bulk confirmation,
   provisional moves, confirmed reschedules, cancellation, stale revalidation,
   resource locks, the pre-scheduling replacement guard, notification templates
-  and recipients, and audit; implemented 2026-11-20. <mark class="revision">(4)
+  and recipients, and audit; implemented 2026-11-20. (4)
   authorization matrix, migration and E2E verification, image-delta
   measurement, the annual-ceiling load benchmark, and package close-out;
-  implemented 2026-11-20.</mark>
-- **Measurements:** <mark class="revision">the OR-Tools API/worker image
+  implemented 2026-11-20.
+- **Measurements:** the OR-Tools API/worker image
   increase is `70.0 MB` compressed (baseline `68.1 MB`, current `138.1 MB`),
   below the `400 MB` review trigger. The 224-target peak-term benchmark
   completed with 224 assigned appointments, no diagnostics, and no partial
@@ -609,9 +666,9 @@ not here.
   fails only above the contract `300 s` limit and warns above the `195 s` /
   `135 s` review marks or `2 GiB` peak RSS. CI prints the `SCHEDULING_LOAD`
   JSON record, including status, objective, elapsed time, and peak RSS, for
-  every dialect.</mark>
-- **Status:** <mark class="revision">Complete — approved 2026-11-20.</mark>
-- **Close-out:** <mark class="revision">complete and approved 2026-11-20; all
+  every dialect.
+- **Status:** Complete — approved 2026-11-20.
+- **Close-out:** complete and approved 2026-11-20; all
   four slices are implemented. The package delivers the CP-SAT worker planner,
   serialized worker execution, complete-plan persistence, provisional and firm
   appointment lifecycle, confirmation and moves, reschedules and cancellation,
@@ -621,7 +678,7 @@ not here.
   benchmark with its `SCHEDULING_LOAD` evidence printed in CI. Authorization,
   migration, Compose smoke, `make check`, and CI are green. The image delta and
   load measurements are recorded above. Q-009 remains a Phase 4 fairness item;
-  Q-002 is resolved by spec-004.</mark>
+  Q-002 is resolved by spec-004.
 
 ### P2.7 — UI and notifications
 

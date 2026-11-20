@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 53 | 2026-11-20 | Kicked off P2.5b: froze the post-scheduling replacement contract, mode selection, fixed and movable revalidation, supersession, notifications, diagnostics, migration, and slices. | — |
 | 52 | 2026-11-20 | Closed P2.6 after slice 4: final authorization and migration review, scheduling E2E, image-delta measurement, 224-target peak-term load benchmark with status, objective, elapsed time, and peak RSS printed in CI, and package close-out. | — |
 | 51 | 2026-11-20 | Implemented and verified P2.6 slice 3: appointment confirmation, moves, reschedules, cancellation, stale revalidation, resource locks, the pre-scheduling replacement guard, notification templates and recipients, and audit. | — |
 | 50 | 2026-11-20 | Implemented and verified P2.6 slice 2: OR-Tools dependency, CP-SAT planner, hard scheduling constraints, sequential objective, frozen snapshots and fingerprints, worker execution, complete-plan persistence, diagnostics, and no-partial-commit behaviour. | — |
@@ -61,7 +62,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.6 complete — approved 2026-11-20. Next is P2.5b. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.5b in progress — contract frozen 2026-11-20. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -109,7 +110,8 @@ registrar import bus. P2.4 is complete under
 [spec-003](spec-003-committee-engine.md); its fairness measure remains interim
 under Q-009. P2.5a is complete with its package-local contract. P2.6 is
 complete under the frozen [scheduling contract](spec-004-scheduling-cp-sat.md);
-P2.5b starts next.
+<mark class="revision">P2.5b is in progress with its package-local
+contract.</mark>
 
 ## 3. Phase contract
 
@@ -147,15 +149,18 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.6 is complete and approved. Start P2.5b
-   (post-scheduling replacement) from the package contract in `plan.md`,
-   consuming the frozen appointment, move, revalidation, supersession, and
-   notification contract in [spec-004](spec-004-scheduling-cp-sat.md).</mark>
+1. <mark class="revision">P2.5b is in progress under the package contract in
+   `plan.md`, consuming the frozen appointment, move, revalidation,
+   supersession, and notification contract in
+   [spec-004](spec-004-scheduling-cp-sat.md). Implement slice 1: shared
+   appointment-constraint extraction, appointment-link model and migration,
+   mode-aware create/read schemas, OpenAPI/client, and tests.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop
    rules fixed. Keep specs contract-only: package status, slices, acceptance,
    and close-out stay in `plan.md`. The committee and scheduling specs are
-   frozen; P2.5b remains package-local and starts after P2.6.
+   frozen; <mark class="revision">P2.5b is package-local and consumes the
+   scheduling contract</mark>.
 3. Close package-local details in the spec and tests; use the [detail register](detail-register.md) only for cross-package or deferred items.
 4. Record package progress and acceptance evidence as packages complete.

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 55 | 2026-11-20 | Implemented and verified P2.5b slice 2: fixed post-scheduling replacement selection, full constraint revalidation, committee and appointment supersession, diagnostics tasks, audit, and tests. | — |
 | 54 | 2026-11-20 | Implemented and verified P2.5b slice 1: shared appointment-constraint extraction, replacement appointment links, migration `0032_post_scheduling_replacement_links`, mode-aware create/read schemas, OpenAPI/client, and tests. | — |
 | 53 | 2026-11-20 | Kicked off P2.5b: froze the post-scheduling replacement contract, mode selection, fixed and movable revalidation, supersession, notifications, diagnostics, migration, and slices. | — |
 | 52 | 2026-11-20 | Closed P2.6 after slice 4: final authorization and migration review, scheduling E2E, image-delta measurement, 224-target peak-term load benchmark with status, objective, elapsed time, and peak RSS printed in CI, and package close-out. | — |
@@ -63,7 +64,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.5b in progress — slice 1 implemented and verified 2026-11-20. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.5b in progress — slices 1–2 implemented and verified 2026-11-20. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -149,12 +150,11 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.5b slice 1 is implemented under the package
+1. <mark class="revision">P2.5b slices 1–2 are implemented under the package
    contract in `plan.md`, consuming the frozen appointment, move,
    revalidation, supersession, and notification contract in
-   [spec-004](spec-004-scheduling-cp-sat.md). Implement slice 2: fixed
-   replacement approval, member selection, committee and appointment
-   supersession, diagnostics, audit, and tests.</mark>
+   [spec-004](spec-004-scheduling-cp-sat.md). Implement slice 3: movable
+   replacement selection, notifications, the active-run guard, and tests.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

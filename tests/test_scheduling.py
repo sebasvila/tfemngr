@@ -1540,3 +1540,217 @@ def test_post_scheduling_replacement_mode_guards(
     )
     assert during_run.status_code == 409, during_run.text
     assert during_run.json()["code"] == "SCHEDULING_RUN_IN_PROGRESS"
+
+
+def test_fixed_post_scheduling_replacement_keeps_slot_and_room(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.read_session() as session:
+        old_appointment = session.get(DefenceAppointment, appointment_id)
+        assert old_appointment is not None
+        old_slot_id = old_appointment.slot_id
+        old_room_id = old_appointment.room_id
+        old_committee_id = old_appointment.committee_id
+        old_member = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == old_committee_id,
+                CommitteeMember.role == "SECOND_VOCAL",
+            )
+        )
+        assert old_member is not None
+        old_teacher_id = old_member.teacher_id
+
+    requested = admin.post(
+        f"/api/v1/committees/{old_committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "The confirmed defence needs a replacement.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    approved = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        headers=headers,
+        json={
+            "version": replacement["version"],
+            "reason": "Approved by the vice-dean.",
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    body = approved.json()
+    assert body["status"] == "APPROVED", body
+    assert body["old_appointment_id"] == appointment_id
+    assert body["new_appointment_id"] is not None
+    assert body["new_committee_id"] is not None
+    assert body["revalidation"]["slot_preserved"] is True
+    assert body["revalidation"]["room_preserved"] is True
+    assert body["revalidation"]["mode"] == "POST_SCHEDULING_FIXED"
+    new_member = next(
+        member for member in body["new_committee"]["members"] if member["role"] == "SECOND_VOCAL"
+    )
+    assert new_member["teacher_id"] != old_teacher_id
+
+    with database.read_session() as session:
+        old_committee = session.get(Committee, old_committee_id)
+        assert old_committee is not None
+        assert old_committee.status == "SUPERSEDED"
+        assert old_committee.superseded_by_id == body["new_committee_id"]
+        old = session.get(DefenceAppointment, appointment_id)
+        assert old is not None
+        assert old.state == "SUPERSEDED"
+        assert old.superseded_by_id == body["new_appointment_id"]
+        new = session.get(DefenceAppointment, body["new_appointment_id"])
+        assert new is not None
+        assert new.state == "CONFIRMED"
+        assert new.pinned is True
+        assert new.source == "REPLACEMENT"
+        assert new.committee_id == body["new_committee_id"]
+        assert new.slot_id == old_slot_id
+        assert new.room_id == old_room_id
+        assert new.confirmed_at is not None
+        task = session.scalar(
+            select(RegistrarTask).where(
+                RegistrarTask.dedupe_key == f"committee-run:{body['run_id']}"
+            )
+        )
+        assert task is None
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert {
+            "committee.replacement.requested",
+            "committee.replacement.approved",
+            "committee.superseded",
+            "defence.appointment.superseded",
+            "defence.appointment.created",
+            "defence.appointment.replaced",
+        } <= actions
+
+
+def test_fixed_post_scheduling_replacement_without_candidate_creates_diagnostics(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        committee_id = appointment.committee_id
+        president = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_id,
+                CommitteeMember.role == "PRESIDENT",
+            )
+        )
+        assert president is not None
+        requested_teacher_id = president.teacher_id
+
+    requested = admin.post(
+        f"/api/v1/committees/{committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "requested_teacher_id": requested_teacher_id,
+            "reason": "Request a member who is already serving.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    approved = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        headers=headers,
+        json={
+            "version": replacement["version"],
+            "reason": "Review the infeasible replacement.",
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    body = approved.json()
+    assert body["status"] == "PENDING", body
+    assert body["new_committee_id"] is None
+    assert body["new_appointment_id"] is None
+    assert body["diagnostics"]
+    assert body["run_id"] is not None
+    assert body["revalidation"]["old_appointment_id"] == appointment_id
+    assert "REQUESTED_TEACHER_INELIGIBLE" in body["revalidation"]["blocking_rules"]
+
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        assert appointment.state == "CONFIRMED"
+        committee = session.get(Committee, committee_id)
+        assert committee is not None
+        assert committee.status == "ACTIVE"
+        task = session.scalar(
+            select(RegistrarTask).where(
+                RegistrarTask.dedupe_key == f"committee-run:{body['run_id']}"
+            )
+        )
+        assert task is not None
+
+
+def test_fixed_post_scheduling_replacement_preserves_provisional_state(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        committee_id = appointment.committee_id
+
+    requested = admin.post(
+        f"/api/v1/committees/{committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "reason": "Replace the provisional committee.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    replacement = requested.json()
+    approved = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        headers=headers,
+        json={
+            "version": replacement["version"],
+            "reason": "Approve the provisional replacement.",
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    body = approved.json()
+    assert body["status"] == "APPROVED", body
+
+    with database.read_session() as session:
+        new = session.get(DefenceAppointment, body["new_appointment_id"])
+        assert new is not None
+        assert new.state == "PROVISIONAL"
+        assert new.pinned is False
+        assert new.confirmed_at is None
+        assert new.source == "REPLACEMENT"

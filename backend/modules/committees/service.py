@@ -39,6 +39,10 @@ from backend.modules.committees.policy import (
     COMMITTEE_POLICY_VERSION,
     COMMITTEE_ROLES,
 )
+from backend.modules.committees.replacement import (
+    ReplacementSelection,
+    select_fixed_replacement,
+)
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
     CommitteeIssueCreate,
@@ -61,6 +65,12 @@ from backend.modules.reference.models import DefenceCall, Degree, Term
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.registrar.service import create_task_item_in_transaction
 from backend.modules.scheduling import repository as scheduling_repository
+from backend.modules.scheduling.constraints import (
+    appointment_rules_error,
+    booking_for,
+    load_bookings,
+    validate_candidates,
+)
 from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.platform.db import Database
@@ -80,6 +90,7 @@ from backend.shared.domain import (
     CommitteeRunStatus,
     CommitteeRunTrigger,
     CommitteeStatus,
+    DefenceAppointmentSource,
     DefenceAppointmentState,
     DefenceCallKind,
     RecordStatus,
@@ -621,6 +632,7 @@ class CommitteeService:
                 {
                     "replacement_id": replacement.id,
                     "old_committee_id": replacement.old_committee_id,
+                    "old_appointment_id": replacement.old_appointment_id,
                     "mode": replacement.mode,
                     "scope": replacement.scope,
                     "reason": replacement.reason,
@@ -852,12 +864,6 @@ class CommitteeService:
                         ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
                         "The linked issue is no longer open.",
                     )
-            if replacement.mode != CommitteeReplacementMode.PRE_SCHEDULING.value:
-                raise _problem(
-                    409,
-                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
-                    "Post-scheduling replacement approval is not available in this package slice.",
-                )
             decision_reason = payload.reason.strip()
             if not decision_reason:
                 raise _validation("reason", "A reason is required.")
@@ -872,21 +878,77 @@ class CommitteeService:
                     ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
                     "Only an active committee can be replaced.",
                 )
-            _require_no_active_appointment(session, committee.attempt_id)
-            old_members = repository.list_members(session, committee.id)
-            if replacement.scope == CommitteeReplacementScope.SINGLE_MEMBER.value:
-                selected = self._single_replacement_members(
-                    target,
-                    old_members,
-                    planner_context,
-                    replacement.replaced_committee_member_id or "",
-                    replacement.requested_teacher_id,
-                )
+            mode = CommitteeReplacementMode(replacement.mode)
+            appointment: DefenceAppointment | None = None
+            selected: tuple[PlannedMember, ...] | ReplacementSelection | CommitteePlanDiagnostic
+            if mode is CommitteeReplacementMode.PRE_SCHEDULING:
+                _require_no_active_appointment(session, committee.attempt_id)
+                old_members = repository.list_members(session, committee.id)
+                if replacement.scope == CommitteeReplacementScope.SINGLE_MEMBER.value:
+                    selected = self._single_replacement_members(
+                        target,
+                        old_members,
+                        planner_context,
+                        replacement.replaced_committee_member_id or "",
+                        replacement.requested_teacher_id,
+                    )
+                else:
+                    selected = self._full_replacement_members(
+                        target,
+                        old_members,
+                        planner_context,
+                    )
             else:
-                selected = self._full_replacement_members(
-                    target,
-                    old_members,
-                    planner_context,
+                if replacement.old_appointment_id is None:
+                    raise _problem(
+                        409,
+                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
+                        "The replacement has no linked defence appointment.",
+                    )
+                appointment = session.get(
+                    DefenceAppointment,
+                    replacement.old_appointment_id,
+                )
+                if appointment is None:
+                    raise _not_found("The defence appointment does not exist.")
+                if appointment.state not in (
+                    DefenceAppointmentState.PROVISIONAL.value,
+                    DefenceAppointmentState.CONFIRMED.value,
+                ):
+                    raise _problem(
+                        409,
+                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
+                        "Only an active defence appointment can be replaced.",
+                    )
+                if appointment.committee_id != committee.id:
+                    raise _problem(
+                        409,
+                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                        "The defence appointment belongs to a different committee.",
+                    )
+                if scheduling_repository.active_run_for_call(session, call.id) is not None:
+                    raise _problem(
+                        409,
+                        ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
+                        "A scheduling run is in progress for this defence call.",
+                    )
+                if mode is CommitteeReplacementMode.POST_SCHEDULING_MOVABLE:
+                    raise _problem(
+                        409,
+                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                        "Movable replacement is not available in this package slice.",
+                    )
+                old_members = repository.list_members(session, committee.id)
+                selected = select_fixed_replacement(
+                    session,
+                    call=call,
+                    target=target,
+                    old_members=old_members,
+                    teachers=planner_context.teachers,
+                    replaced_member_id=replacement.replaced_committee_member_id,
+                    requested_teacher_id=replacement.requested_teacher_id,
+                    scope=CommitteeReplacementScope(replacement.scope),
+                    appointment=appointment,
                 )
 
             if isinstance(selected, CommitteePlanDiagnostic):
@@ -912,6 +974,16 @@ class CommitteeService:
                     ensure_ascii=False,
                     sort_keys=True,
                 )
+                replacement.revalidation_json = json.dumps(
+                    {
+                        "scope": replacement.scope,
+                        "mode": replacement.mode,
+                        "old_appointment_id": replacement.old_appointment_id,
+                        "blocking_rules": list(selected.blocking_rules),
+                    },
+                    ensure_ascii=False,
+                    sort_keys=True,
+                )
                 replacement.run_id = run.id
                 replacement.decision_reason = decision_reason
                 self._create_reconciliation_task(
@@ -934,12 +1006,17 @@ class CommitteeService:
                     ip_address=context.ip_address,
                     after={
                         "run_id": run.id,
+                        "old_appointment_id": replacement.old_appointment_id,
                         "blocking_rules": list(selected.blocking_rules),
                     },
                 )
                 session.flush()
                 return self._replacement_read(session, replacement)
 
+            selected_members = (
+                selected.members if isinstance(selected, ReplacementSelection) else selected
+            )
+            placement = selected if isinstance(selected, ReplacementSelection) else None
             run = self._create_replacement_run(
                 session,
                 actor=actor,
@@ -955,32 +1032,129 @@ class CommitteeService:
                 session,
                 run=run,
                 target=target,
-                members=selected,
+                members=selected_members,
                 reused_from_committee_id=None,
                 actor=actor,
                 context=context,
             )
             committee.superseded_by_id = new_committee.id
+            previous_slot_id = appointment.slot_id if appointment is not None else None
+            previous_room_id = appointment.room_id if appointment is not None else None
+            now = utc_now()
+            new_appointment: DefenceAppointment | None = None
+            if appointment is not None:
+                assert placement is not None
+                previous_state = appointment.state
+                previous_confirmed_by = appointment.confirmed_by_user_id
+                previous_confirmed_at = appointment.confirmed_at
+                appointment.state = DefenceAppointmentState.SUPERSEDED.value
+                appointment.updated_at = now
+                session.flush()
+                new_appointment = DefenceAppointment(
+                    attempt_id=appointment.attempt_id,
+                    committee_id=new_committee.id,
+                    call_id=appointment.call_id,
+                    slot_id=placement.slot_id,
+                    room_id=placement.room_id,
+                    run_id=None,
+                    state=previous_state,
+                    source=DefenceAppointmentSource.REPLACEMENT.value,
+                    pinned=previous_state == DefenceAppointmentState.CONFIRMED.value,
+                    confirmed_by_user_id=(
+                        previous_confirmed_by
+                        if previous_state == DefenceAppointmentState.CONFIRMED.value
+                        else None
+                    ),
+                    confirmed_at=(
+                        previous_confirmed_at
+                        if previous_state == DefenceAppointmentState.CONFIRMED.value
+                        else None
+                    ),
+                    created_at=now,
+                    updated_at=now,
+                )
+                session.add(new_appointment)
+                session.flush()
+                appointment.superseded_by_id = new_appointment.id
+                replacement.new_appointment_id = new_appointment.id
+                record_audit(
+                    session,
+                    action="defence.appointment.superseded",
+                    entity_type="defence_appointment",
+                    entity_id=appointment.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after={"superseded_by_id": new_appointment.id},
+                )
+                record_audit(
+                    session,
+                    action="defence.appointment.created",
+                    entity_type="defence_appointment",
+                    entity_id=new_appointment.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after={
+                        "replacement_id": replacement.id,
+                        "slot_id": new_appointment.slot_id,
+                        "room_id": new_appointment.room_id,
+                        "source": new_appointment.source,
+                    },
+                )
+                record_audit(
+                    session,
+                    action="defence.appointment.replaced",
+                    entity_type="defence_appointment",
+                    entity_id=new_appointment.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    reason=replacement.reason,
+                    after={
+                        "replacement_id": replacement.id,
+                        "old_appointment_id": appointment.id,
+                        "old_committee_id": committee.id,
+                        "new_committee_id": new_committee.id,
+                        "slot_id": new_appointment.slot_id,
+                        "room_id": new_appointment.room_id,
+                        "slot_preserved": new_appointment.slot_id == previous_slot_id,
+                        "room_preserved": new_appointment.room_id == previous_room_id,
+                    },
+                )
             replacement.status = CommitteeReplacementStatus.APPROVED.value
             replacement.new_committee_id = new_committee.id
             replacement.run_id = run.id
             replacement.approved_by_user_id = actor.user_id
             replacement.approved_at = utc_now()
             replacement.decision_reason = decision_reason
+            revalidation: dict[str, Any] = {
+                "scope": replacement.scope,
+                "mode": replacement.mode,
+                "old_committee_id": committee.id,
+                "new_committee_id": new_committee.id,
+                "members": [
+                    {
+                        "teacher_id": member.teacher_id,
+                        "role": member.role.value,
+                        "rules": member.rule_trace,
+                    }
+                    for member in selected_members
+                ],
+            }
+            if new_appointment is not None:
+                revalidation.update(
+                    {
+                        "old_appointment_id": appointment.id if appointment is not None else None,
+                        "new_appointment_id": new_appointment.id,
+                        "slot_id": new_appointment.slot_id,
+                        "room_id": new_appointment.room_id,
+                        "slot_preserved": new_appointment.slot_id == previous_slot_id,
+                        "room_preserved": new_appointment.room_id == previous_room_id,
+                    }
+                )
             replacement.revalidation_json = json.dumps(
-                {
-                    "scope": replacement.scope,
-                    "old_committee_id": committee.id,
-                    "new_committee_id": new_committee.id,
-                    "members": [
-                        {
-                            "teacher_id": member.teacher_id,
-                            "role": member.role.value,
-                            "rules": member.rule_trace,
-                        }
-                        for member in selected
-                    ],
-                },
+                revalidation,
                 ensure_ascii=False,
                 sort_keys=True,
             )
@@ -1023,10 +1197,35 @@ class CommitteeService:
                 after={
                     "run_id": run.id,
                     "new_committee_id": new_committee.id,
+                    "old_appointment_id": replacement.old_appointment_id,
+                    "new_appointment_id": replacement.new_appointment_id,
                     "decision_reason": decision_reason,
                 },
             )
             session.flush()
+            if new_appointment is not None:
+                candidate = booking_for(session, new_appointment)
+                existing = load_bookings(
+                    session,
+                    states=(
+                        DefenceAppointmentState.PROVISIONAL.value,
+                        DefenceAppointmentState.CONFIRMED.value,
+                    ),
+                    exclude_ids={new_appointment.id},
+                )
+                rules = validate_candidates(
+                    session,
+                    call=call,
+                    candidates=[candidate],
+                    existing_bookings=existing,
+                    ignored_ids=set(),
+                ).get(new_appointment.id, ())
+                if rules:
+                    raise appointment_rules_error(
+                        ErrorCode.APPOINTMENT_CONSTRAINT_VIOLATED,
+                        rules,
+                        "The replacement no longer satisfies the scheduling constraints.",
+                    )
             return self._replacement_read(session, replacement)
 
     def _replacement_read(

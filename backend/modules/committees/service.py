@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -79,7 +80,7 @@ from backend.modules.scheduling.constraints import (
 from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.platform.db import Database
-from backend.platform.errors import ErrorCode
+from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
 from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
 from backend.platform.problems import problem as _problem
@@ -159,6 +160,18 @@ def _require_no_active_appointment(session: Session, attempt_id: str) -> None:
             ErrorCode.COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING,
             "An active appointment requires the post-scheduling replacement path.",
         )
+
+
+def _issue_cutoff_date(call: DefenceCall) -> date:
+    return call.defence_starts_on - timedelta(weeks=call.issue_cutoff_weeks)
+
+
+def _issue_cutoff_instant(call: DefenceCall, timezone: str) -> datetime:
+    return datetime.combine(
+        _issue_cutoff_date(call),
+        time.min,
+        tzinfo=ZoneInfo(timezone),
+    ).astimezone(UTC)
 
 
 def _notify_committee_replacement(
@@ -286,9 +299,11 @@ class CommitteeService:
         self,
         database: Database,
         planner: CommitteePlanner | None = None,
+        timezone: str = "Europe/Andorra",
     ) -> None:
         self.database = database
         self.planner = planner or DeterministicBacktrackingPlanner()
+        self.timezone = timezone
 
     def _require(self, actor: Actor, permission: Permission) -> None:
         if permission not in actor.permissions:
@@ -440,7 +455,9 @@ class CommitteeService:
             attempt = repository.get_attempt(session, committee.attempt_id)
             if attempt is None:
                 raise _not_found("The enrolment attempt does not exist.")
-            thesis = self._thesis_for_attempt(session, attempt)
+            call = session.get(DefenceCall, committee.call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
             teacher = session.scalar(
                 select(Teacher).where(Teacher.person_id == actor.user.person_id)
             )
@@ -451,38 +468,43 @@ class CommitteeService:
                 committee_id=committee.id,
                 teacher_id=teacher.id,
             )
-            supervisor_ids = repository.thesis_supervisor_teacher_ids(
-                session,
-                thesis.id,
-            )
-            if membership is None and teacher.id not in supervisor_ids:
-                raise _forbidden("Only a committee member or thesis supervisor can file an issue.")
-
-            target_member = None
-            if payload.committee_member_id is not None:
-                target_member = session.scalar(
-                    select(CommitteeMember).where(
-                        CommitteeMember.id == payload.committee_member_id,
-                        CommitteeMember.committee_id == committee.id,
-                    )
+            if membership is None:
+                raise _forbidden(
+                    "Only a committee member can file an issue about their own participation."
                 )
-                if target_member is None:
-                    raise _validation(
-                        "committee_member_id",
-                        "The committee member does not belong to this committee.",
-                    )
-                if target_member.teacher_id == teacher.id:
-                    raise _validation(
-                        "committee_member_id",
-                        "You cannot file an issue against yourself.",
-                    )
+            if (
+                payload.committee_member_id is not None
+                and payload.committee_member_id != membership.id
+            ):
+                raise _validation(
+                    "committee_member_id",
+                    "You can only file an issue about your own committee participation.",
+                )
+
+            cutoff_date = _issue_cutoff_date(call)
+            if utc_now() >= _issue_cutoff_instant(call, self.timezone):
+                raise ProblemException(
+                    status_code=409,
+                    code=ErrorCode.COMMITTEE_ISSUE_CUTOFF_PASSED,
+                    detail="The committee issue window has closed.",
+                    errors=[
+                        ProblemFieldError(
+                            field="issue_cutoff_weeks",
+                            message=str(call.issue_cutoff_weeks),
+                        ),
+                        ProblemFieldError(
+                            field="issue_cutoff_date",
+                            message=cutoff_date.isoformat(),
+                        ),
+                    ],
+                )
 
             reason = payload.reason.strip()
             if not reason:
                 raise _validation("reason", "A reason is required.")
             issue = CommitteeIssue(
                 committee_id=committee.id,
-                committee_member_id=target_member.id if target_member is not None else None,
+                committee_member_id=membership.id,
                 teacher_id=teacher.id,
                 created_by_user_id=actor.user_id,
                 reason=reason,
@@ -504,6 +526,7 @@ class CommitteeService:
                     "teacher_id": issue.teacher_id,
                     "reason": issue.reason,
                     "status": issue.status,
+                    "issue_cutoff_date": cutoff_date.isoformat(),
                 },
             )
             return _issue_read(issue)
@@ -839,14 +862,25 @@ class CommitteeService:
 
             replaced_member = None
             if payload.scope is CommitteeReplacementScope.SINGLE_MEMBER:
-                if payload.replaced_committee_member_id is None:
+                target_member_id = payload.replaced_committee_member_id
+                if issue is not None and issue.committee_member_id is not None:
+                    if (
+                        target_member_id is not None
+                        and target_member_id != issue.committee_member_id
+                    ):
+                        raise _validation(
+                            "replaced_committee_member_id",
+                            "A replacement linked to an issue must replace the issue's member.",
+                        )
+                    target_member_id = issue.committee_member_id
+                if target_member_id is None:
                     raise _validation(
                         "replaced_committee_member_id",
                         "A single-member replacement requires a committee member.",
                     )
                 replaced_member = session.scalar(
                     select(CommitteeMember).where(
-                        CommitteeMember.id == payload.replaced_committee_member_id,
+                        CommitteeMember.id == target_member_id,
                         CommitteeMember.committee_id == committee.id,
                     )
                 )

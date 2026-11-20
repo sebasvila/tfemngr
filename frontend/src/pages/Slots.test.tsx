@@ -26,6 +26,8 @@ const call = {
   consecutive_service_limit: null,
   max_simultaneous_defences: null,
   solver_time_limit_seconds: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
   version: 1,
   created_at: "2026-11-01T09:00:00Z",
   updated_at: "2026-11-01T09:00:00Z",

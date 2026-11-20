@@ -115,6 +115,10 @@ export const foundation = {
   "reference.call.solverTimeLimit": "Límit de temps del planificador (segons)",
   "reference.call.solverTimeHelp":
       "Substitució opcional del límit de temps de CP-SAT per a aquesta convocatòria.",
+  "reference.call.issueCutoffWeeks": "Termini d'incidències del tribunal (setmanes)",
+  "reference.call.issueCutoffWeeksHelp":
+      "Les incidències del tribunal es tanquen a les 00:00 del dia que fa aquestes setmanes que comença el període de defensa. 0 les tanca a l'inici del període.",
+  "reference.call.issueCutoffColumn": "Termini d'incidències",
   "reference.room.title": "Aules",
   "reference.room.singular": "Aula",
   "reference.room.description":

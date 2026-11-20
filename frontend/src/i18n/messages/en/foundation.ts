@@ -112,6 +112,10 @@ export const foundation = {
   "reference.call.solverTimeLimit": "Solver time limit (seconds)",
   "reference.call.solverTimeHelp":
       "Optional CP-SAT time limit override for this call.",
+  "reference.call.issueCutoffWeeks": "Committee issue cutoff (weeks)",
+  "reference.call.issueCutoffWeeksHelp":
+      "Committee issues close at 00:00 on the date this many weeks before the defence period starts. 0 closes at the start of the defence period.",
+  "reference.call.issueCutoffColumn": "Issue cutoff",
   "reference.room.title": "Rooms",
   "reference.room.singular": "Room",
   "reference.room.description":

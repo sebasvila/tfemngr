@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 36 | 2026-11-21 | Recorded plan-amend-002: self-scoped committee issues and the call-scoped `K`-week filing cutoff. | — |
 | 35 | 2026-11-19 | Recorded the documentation-placement rule: package planning stays in `plan.md`, specs are contract-only, and public exchange contracts are split from internal implementation contracts. Refreshed the stale plan pointers. | — |
 | 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18, D18a, and D18b as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `03f1bb8` |
 | 33 | 2026-11-18 | Accepted D12; confirmed the TFE double-call `NO_DEFENCE`/`NP` rule, assigned the `NP` decision to the Academic Administration as a *sua sponte* decision, and aligned the responsible-evaluator exception. | `56e6598` |
@@ -46,10 +47,10 @@
 
 - **Phase:** 2
 - **Type:** Planning brief
-- **Status:** <mark class="revision">Phase-level decisions accepted and frozen; implementation follows the approved plan and package contracts.</mark>
+- **Status:** Phase-level decisions accepted and frozen; implementation follows the approved plan and package contracts.
 - **Opened:** 2026-11-14
 - **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`
-- **Plan:** <mark class="revision">[plan.md](plan.md) — approved 2026-11-18.</mark>
+- **Plan:** [plan.md](plan.md) — approved 2026-11-18.
 - **Related:** [Architecture §16](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, §10.1; [application requirements](../../product/source/application.orig.md); [detail-control working agreement](detail-control.md), [detail register](detail-register.md)
 
 ## 1. Outcome
@@ -1692,8 +1693,10 @@ Phase 2 is complete when:
 - provisional appointments remain internal and are never presented as
   confirmed; confirmed appointments are pinned against later runs; reschedules
   preserve history and notify;
-- appointment states are explicit and extensible; unknown states fail closed,
-  and the committee-issue cutoff remains a future policy;
+- appointment states are explicit and extensible; unknown states fail closed;
+  <mark class="revision">committee issues are self-scoped, and new filings close
+  at 00:00 school time `K` weeks before the defence period starts, with `K`
+  call-scoped, default `2`, and range `0–52`;</mark>
 - rooms and their simultaneous-defence limits, call-scoped slot patterns,
   generated slots, slot-based blackouts, per-call `K`, and concurrency caps are
   administrable;
@@ -1719,8 +1722,6 @@ Phase 2 is complete when:
    them all upfront.
 6. Add the Phase 2 acceptance record only after implementation evidence exists.
 
-<div class="revision">
-
 ### 14.1 Documentation placement
 
 Apply this rule systematically to every package and to later phases:
@@ -1741,7 +1742,6 @@ Apply this rule systematically to every package and to later phases:
 - When a package starts, record its slices in `plan.md`. When a spec is
   written, link it from the package block and the spec index.
 
-</div>
 
 ## 15. Source traceability
 

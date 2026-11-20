@@ -11,6 +11,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
+from backend.modules.committees.policy import (
+    COMMITTEE_ISSUE_CUTOFF_WEEKS_DEFAULT,
+)
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
 from backend.modules.reference import repository
@@ -362,6 +365,8 @@ def _defence_call_read(value: DefenceCall) -> DefenceCallRead:
         consecutive_service_limit=value.consecutive_service_limit,
         max_simultaneous_defences=value.max_simultaneous_defences,
         solver_time_limit_seconds=value.solver_time_limit_seconds,
+        issue_cutoff_weeks=value.issue_cutoff_weeks,
+        issue_cutoff_date=(value.defence_starts_on - timedelta(weeks=value.issue_cutoff_weeks)),
         status=RecordStatus(value.status),
         version=value.version,
         created_at=value.created_at,
@@ -526,6 +531,7 @@ def _defence_call_snapshot(value: DefenceCall) -> dict[str, Any]:
         "consecutive_service_limit": value.consecutive_service_limit,
         "max_simultaneous_defences": value.max_simultaneous_defences,
         "solver_time_limit_seconds": value.solver_time_limit_seconds,
+        "issue_cutoff_weeks": value.issue_cutoff_weeks,
         "status": value.status,
         "version": value.version,
     }
@@ -1394,6 +1400,11 @@ class ReferenceDataService:
                     consecutive_service_limit=payload.consecutive_service_limit,
                     max_simultaneous_defences=payload.max_simultaneous_defences,
                     solver_time_limit_seconds=payload.solver_time_limit_seconds,
+                    issue_cutoff_weeks=(
+                        payload.issue_cutoff_weeks
+                        if payload.issue_cutoff_weeks is not None
+                        else COMMITTEE_ISSUE_CUTOFF_WEEKS_DEFAULT
+                    ),
                     status=_status_value(payload.status),
                 )
                 db_session.add(row)
@@ -1517,9 +1528,13 @@ class ReferenceDataService:
                     "consecutive_service_limit",
                     "max_simultaneous_defences",
                     "solver_time_limit_seconds",
+                    "issue_cutoff_weeks",
                 ):
                     if field in changes:
-                        setattr(row, field, changes[field])
+                        value = changes[field]
+                        if field == "issue_cutoff_weeks" and value is None:
+                            value = COMMITTEE_ISSUE_CUTOFF_WEEKS_DEFAULT
+                        setattr(row, field, value)
                 if "status" in changes:
                     row.status = _status_value(changes["status"])
                 row.updated_at = utc_now()

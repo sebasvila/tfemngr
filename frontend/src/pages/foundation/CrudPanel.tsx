@@ -38,6 +38,7 @@ export type FieldConfig = {
     | "checkboxes";
   required?: boolean;
   min?: number;
+  max?: number;
   placeholder?: string;
   help?: string;
   options?:
@@ -545,6 +546,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                     aria-label={field.label}
                     required={field.required}
                     min={field.min}
+                    max={field.max}
                     placeholder={field.placeholder}
                     disabled={fieldDisabled(field)}
                     value={asString(values, field.name)}

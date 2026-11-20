@@ -18,6 +18,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from backend.modules.committees.policy import (
+    COMMITTEE_ISSUE_CUTOFF_WEEKS_DEFAULT,
+    COMMITTEE_ISSUE_CUTOFF_WEEKS_MAX,
+)
 from backend.platform.db import Base
 from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
 from backend.shared.ids import new_uuid7_str
@@ -312,6 +316,10 @@ class DefenceCall(Base):
             "solver_time_limit_seconds IS NULL OR solver_time_limit_seconds >= 1",
             name="ck_defence_call_solver_time",
         ),
+        CheckConstraint(
+            f"issue_cutoff_weeks >= 0 AND issue_cutoff_weeks <= {COMMITTEE_ISSUE_CUTOFF_WEEKS_MAX}",
+            name="ck_defence_call_issue_cutoff_weeks",
+        ),
         CheckConstraint("version >= 1", name="ck_defence_call_version"),
         Index("ix_defence_call_term_id", "term_id"),
         Index("ix_defence_call_deadline", "submission_deadline"),
@@ -339,6 +347,11 @@ class DefenceCall(Base):
     consecutive_service_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     max_simultaneous_defences: Mapped[int | None] = mapped_column(Integer, nullable=True)
     solver_time_limit_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    issue_cutoff_weeks: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=COMMITTEE_ISSUE_CUTOFF_WEEKS_DEFAULT,
+    )
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,

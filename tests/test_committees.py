@@ -6,8 +6,9 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import FastAPI
@@ -77,6 +78,7 @@ from tests.support import complete_mfa, create_account, set_role_scopes
 STUDENT_EMAIL = "committee.student@example.com"
 MEMBER_EMAIL = "committee.member@example.com"
 OTHER_TEACHER_EMAIL = "committee.other@example.com"
+THIRD_TEACHER_EMAIL = "committee.third@example.com"
 UNRELATED_TEACHER_EMAIL = "committee.unrelated@example.com"
 COORDINATOR_EMAIL = "committee.coordinator@example.com"
 PASSWORD = "Committee-Horse-Battery-2026!Aa"
@@ -561,6 +563,12 @@ def _seed(
             superseded_committee_id=superseded.id,
         )
 
+    create_account(
+        database,
+        email=THIRD_TEACHER_EMAIL,
+        password=PASSWORD,
+        roles=(Role.TEACHER,),
+    )
     set_role_scopes(
         database,
         email=COORDINATOR_EMAIL,
@@ -676,11 +684,16 @@ def test_single_attempt_planning_uses_the_pure_planner(
     assert result.diagnostics == ()
 
 
-def test_teacher_can_file_an_issue_against_an_active_committee(
+def test_committee_issue_filing_is_self_scoped(
     app: FastAPI,
     database: Database,
     committee_fixture: CommitteeFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
+    )
     with database.read_session() as session:
         member = session.scalar(
             select(CommitteeMember).where(
@@ -696,31 +709,32 @@ def test_teacher_can_file_an_issue_against_an_active_committee(
         )
         assert member is not None and other is not None
         member_id = member.id
+        other_id = other.id
 
     with _client(app, MEMBER_EMAIL) as client:
         response = client.post(
             f"/api/v1/committees/{committee_fixture.committee_id}/issues",
             headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
             json={
-                "committee_member_id": other.id,
-                "reason": "The member cannot serve on this committee.",
+                "reason": "I cannot continue serving on this committee.",
             },
         )
         assert response.status_code == 201, response.text
         body = response.json()
         assert body["status"] == "OPEN"
         assert body["teacher_id"] == committee_fixture.member_teacher_id
-        assert body["committee_member_id"] == other.id
+        assert body["committee_member_id"] == member_id
 
-        self_issue = client.post(
+        other_target = client.post(
             f"/api/v1/committees/{committee_fixture.committee_id}/issues",
             headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
             json={
-                "committee_member_id": member_id,
-                "reason": "The member cannot serve on this committee.",
+                "committee_member_id": other_id,
+                "reason": "Another member cannot serve.",
             },
         )
-        assert self_issue.status_code == 422, self_issue.text
+        assert other_target.status_code == 422, other_target.text
+        assert other_target.json()["code"] == "VALIDATION_ERROR"
 
         inactive = client.post(
             f"/api/v1/committees/{committee_fixture.superseded_committee_id}/issues",
@@ -740,7 +754,8 @@ def test_teacher_can_file_an_issue_against_an_active_committee(
     with database.read_session() as session:
         issue = session.get(CommitteeIssue, body["id"])
         assert issue is not None
-        assert issue.reason == "The member cannot serve on this committee."
+        assert issue.reason == "I cannot continue serving on this committee."
+        assert issue.committee_member_id == member_id
         audit = session.scalar(
             select(AuditEvent).where(
                 AuditEvent.action == "committee.issue.filed",
@@ -757,7 +772,7 @@ def test_teacher_can_file_an_issue_against_an_active_committee(
         )
         assert denied.status_code == 403, denied.text
 
-    # A thesis supervisor may also file, even when not a committee member.
+    # A thesis supervisor who is not a committee member still cannot file.
     with database.write_session() as session:
         supervisor = session.scalar(
             select(Teacher).where(Teacher.person.has(email=UNRELATED_TEACHER_EMAIL))
@@ -771,12 +786,12 @@ def test_teacher_can_file_an_issue_against_an_active_committee(
             )
         )
     with _client(app, UNRELATED_TEACHER_EMAIL) as supervisor_client:
-        response = supervisor_client.post(
+        supervisor_denied = supervisor_client.post(
             f"/api/v1/committees/{committee_fixture.committee_id}/issues",
             headers={"X-CSRF-Token": supervisor_client.cookies["tfemngr_csrf"]},
             json={"reason": "I have a conflict with this committee."},
         )
-        assert response.status_code == 201, response.text
+        assert supervisor_denied.status_code == 403, supervisor_denied.text
 
 
 def test_single_member_replacement_approval_preserves_history(
@@ -784,7 +799,12 @@ def test_single_member_replacement_approval_preserves_history(
     database: Database,
     committee_fixture: CommitteeFixture,
     superuser_client: tuple[TestClient, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
+    )
     admin, headers, _ = superuser_client
     with database.read_session() as session:
         second_vocal = session.scalar(
@@ -795,21 +815,20 @@ def test_single_member_replacement_approval_preserves_history(
         )
         assert second_vocal is not None
 
-    with _client(app, MEMBER_EMAIL) as member:
-        issue_response = member.post(
+    with _client(app, THIRD_TEACHER_EMAIL) as second_vocal_client:
+        issue_response = second_vocal_client.post(
             f"/api/v1/committees/{committee_fixture.committee_id}/issues",
-            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
-            json={"reason": "The second vocal cannot continue."},
+            headers={"X-CSRF-Token": second_vocal_client.cookies["tfemngr_csrf"]},
+            json={"reason": "I cannot continue as the second vocal."},
         )
         assert issue_response.status_code == 201, issue_response.text
         issue_id = issue_response.json()["id"]
-        denied = member.post(
+        denied = second_vocal_client.post(
             f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
-            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            headers={"X-CSRF-Token": second_vocal_client.cookies["tfemngr_csrf"]},
             json={
                 "issue_id": issue_id,
-                "replaced_committee_member_id": second_vocal.id,
-                "reason": "The second vocal cannot continue.",
+                "reason": "I cannot continue as the second vocal.",
             },
         )
         assert denied.status_code == 403, denied.text
@@ -820,7 +839,6 @@ def test_single_member_replacement_approval_preserves_history(
         json={
             "issue_id": issue_id,
             "scope": "SINGLE_MEMBER",
-            "replaced_committee_member_id": second_vocal.id,
             "reason": "The second vocal cannot continue.",
         },
     )
@@ -828,6 +846,7 @@ def test_single_member_replacement_approval_preserves_history(
     replacement = requested.json()
     assert replacement["status"] == "PENDING"
     assert replacement["issue_id"] == issue_id
+    assert replacement["replaced_committee_member_id"] == second_vocal.id
 
     approved = admin.post(
         f"/api/v1/committee-replacements/{replacement['id']}/approve",
@@ -859,6 +878,8 @@ def test_single_member_replacement_approval_preserves_history(
         issue = session.get(CommitteeIssue, issue_id)
         assert issue is not None
         assert issue.status == "RESOLVED"
+        assert issue.committee_member_id == second_vocal.id
+        assert issue.teacher_id == second_vocal.teacher_id
         run = session.get(CommitteeRun, body["run_id"])
         assert run is not None
         assert run.trigger == "REPLACEMENT"
@@ -871,6 +892,137 @@ def test_single_member_replacement_approval_preserves_history(
             "committee.superseded",
             "committee.issue.resolved",
         } <= actions
+
+
+def test_linked_replacement_must_replace_the_issue_member(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
+    )
+    admin, headers, _ = superuser_client
+    with database.read_session() as session:
+        member = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.role == CommitteeMemberRole.PRESIDENT.value,
+            )
+        )
+        other = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.role == CommitteeMemberRole.FIRST_VOCAL.value,
+            )
+        )
+        assert member is not None and other is not None
+        member_id = member.id
+        other_id = other.id
+
+    with _client(app, MEMBER_EMAIL) as client:
+        issue_response = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={"reason": "I cannot continue serving."},
+        )
+        assert issue_response.status_code == 201, issue_response.text
+        issue_id = issue_response.json()["id"]
+
+    mismatch = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "issue_id": issue_id,
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": other_id,
+            "reason": "Try to replace another member.",
+        },
+    )
+    assert mismatch.status_code == 422, mismatch.text
+    assert mismatch.json()["code"] == "VALIDATION_ERROR"
+
+    derived = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "issue_id": issue_id,
+            "scope": "SINGLE_MEMBER",
+            "reason": "Replace the issue member.",
+        },
+    )
+    assert derived.status_code == 201, derived.text
+    assert derived.json()["replaced_committee_member_id"] == member_id
+
+
+def test_committee_issue_cutoff_is_call_scoped(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with database.read_session() as session:
+        call = session.get(DefenceCall, committee_fixture.current_call_id)
+        assert call is not None
+        assert call.issue_cutoff_weeks == 2
+        cutoff_date = call.defence_starts_on - timedelta(weeks=2)
+    timezone = ZoneInfo("Europe/Andorra")
+    cutoff = datetime.combine(cutoff_date, time.min, tzinfo=timezone).astimezone(UTC)
+    now = [cutoff - timedelta(seconds=1)]
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: now[0],
+    )
+
+    with _client(app, MEMBER_EMAIL) as client:
+        accepted = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={"reason": "Filed just before the cutoff."},
+        )
+        assert accepted.status_code == 201, accepted.text
+
+        now[0] = cutoff
+        rejected = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={"reason": "Filed at the cutoff."},
+        )
+        assert rejected.status_code == 409, rejected.text
+        assert rejected.json()["code"] == "COMMITTEE_ISSUE_CUTOFF_PASSED"
+        fields = {error["field"] for error in rejected.json()["errors"]}
+        assert {"issue_cutoff_weeks", "issue_cutoff_date"} <= fields
+
+    with database.write_session() as session:
+        call = session.get(DefenceCall, committee_fixture.current_call_id)
+        assert call is not None
+        call.issue_cutoff_weeks = 0
+        cutoff_zero = datetime.combine(
+            call.defence_starts_on,
+            time.min,
+            tzinfo=timezone,
+        ).astimezone(UTC)
+
+    now[0] = cutoff_zero - timedelta(seconds=1)
+    with _client(app, MEMBER_EMAIL) as client:
+        accepted_zero = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={"reason": "Filed just before a zero-week cutoff."},
+        )
+        assert accepted_zero.status_code == 201, accepted_zero.text
+
+        now[0] = cutoff_zero
+        rejected_zero = client.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": client.cookies["tfemngr_csrf"]},
+            json={"reason": "Filed at a zero-week cutoff."},
+        )
+        assert rejected_zero.status_code == 409, rejected_zero.text
+        assert rejected_zero.json()["code"] == "COMMITTEE_ISSUE_CUTOFF_PASSED"
 
 
 def test_replacement_mutations_require_csrf(

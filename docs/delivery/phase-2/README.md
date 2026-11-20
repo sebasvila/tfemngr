@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 58 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
 | 57 | 2026-11-20 | Closed P2.5b after slice 4: authorization reviewer roles, migration upgrade/downgrade verification, the foundation E2E post-scheduling replacement flow, OpenAPI/client verification, and package close-out. | — |
 | 56 | 2026-11-20 | Implemented and verified P2.5b slice 3: movable replacement selection, single-defence moves, firm-appointment committee notifications, the approval-time active-run guard, and tests. | — |
 | 55 | 2026-11-20 | Implemented and verified P2.5b slice 2: fixed post-scheduling replacement selection, full constraint revalidation, committee and appointment supersession, diagnostics tasks, audit, and tests. | — |
@@ -66,7 +67,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.5b complete — approved 2026-11-20. Next is P2.7. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.5b complete — approved 2026-11-20; plan-amend-002 implemented 2026-11-21. Next is P2.7. The fairness measure is interim pending Phase 4 (Q-009); Q-010 is resolved.</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -114,7 +115,9 @@ registrar import bus. P2.4 is complete under
 [spec-003](spec-003-committee-engine.md); its fairness measure remains interim
 under Q-009. P2.5a is complete with its package-local contract. P2.6 is
 complete under the frozen [scheduling contract](spec-004-scheduling-cp-sat.md);
-<mark class="revision">P2.5b is complete with its package-local contract.</mark>
+P2.5b is complete with its package-local contract.
+<mark class="revision">[plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md)
+implements Q-010's self-scoped issue filing and call-scoped cutoff.</mark>
 
 ## 3. Phase contract
 
@@ -152,12 +155,14 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.5b is complete and approved. Start P2.7 (UI and
-   notifications) from the package contract in `plan.md`, using the APIs,
-   templates, and appointment states frozen through P2.6 and P2.5b. The
-   package covers role-specific screens, provisional versus firm
+1. <mark class="revision">P2.5b is complete and approved, and plan-amend-002
+   is implemented: committee issues are self-scoped, and the call-scoped
+   `K`-week cutoff is enforced. Start P2.7 (UI and notifications) from the
+   package contract in `plan.md`, using the APIs, templates, and appointment
+   states frozen through P2.6 and P2.5b, plus the amendment's cutoff copy.</mark>
+   The package covers role-specific screens, provisional versus firm
    presentation, the student term calendar, the eligibility email, and the
-   confirmed-appointment notification set.</mark>
+   confirmed-appointment notification set.
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

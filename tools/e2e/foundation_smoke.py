@@ -60,6 +60,28 @@ def login(session: requests.Session, email: str, password: str) -> dict:
     return response.json()
 
 
+def login_with_mfa(email: str, password: str) -> requests.Session:
+    session = requests.Session()
+    state = login(session, email, password)
+    if state["next_step"] == "MFA_SETUP":
+        setup = check(
+            session.post(f"{API}/api/v1/auth/mfa/setup", headers=csrf(session)),
+            200,
+            f"start MFA setup for {email}",
+        ).json()
+        state = check(
+            session.post(
+                f"{API}/api/v1/auth/mfa/enable",
+                headers=csrf(session),
+                json={"code": pyotp.TOTP(setup["secret"]).now()},
+            ),
+            200,
+            f"enable MFA for {email}",
+        ).json()
+    assert state["next_step"] is None, state
+    return session
+
+
 def wait_for_event(session: requests.Session, event_id: str, status: str) -> dict:
     deadline = time.monotonic() + 30
     body: dict = {}
@@ -217,25 +239,56 @@ def create_and_assign(
             200,
             f"assign {role} to {email}",
         )
-    session = requests.Session()
-    state = login(session, email, password)
-    if state["next_step"] == "MFA_SETUP":
-        setup = check(
-            session.post(f"{API}/api/v1/auth/mfa/setup", headers=csrf(session)),
-            200,
-            f"start MFA setup for {email}",
-        ).json()
-        state = check(
-            session.post(
-                f"{API}/api/v1/auth/mfa/enable",
-                headers=csrf(session),
-                json={"code": pyotp.TOTP(setup["secret"]).now()},
-            ),
-            200,
-            f"enable MFA for {email}",
-        ).json()
-    assert state["next_step"] is None, state
-    return session
+    return login_with_mfa(email, password)
+
+
+def create_existing_teacher_session(
+    admin: requests.Session,
+    *,
+    email: str,
+    first_name: str,
+    last_name: str,
+    password: str,
+) -> requests.Session:
+    created = check(
+        admin.post(
+            f"{API}/api/v1/admin/users",
+            headers=csrf(admin),
+            json={
+                "login_id": email.split("@", 1)[0],
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": email,
+            },
+        ),
+        201,
+        f"create account {email}",
+    ).json()
+    check(
+        requests.post(
+            f"{API}/api/v1/auth/activate",
+            json={"token": created["activation_token"], "password": password},
+        ),
+        204,
+        f"activate {email}",
+    )
+    directory = check(
+        admin.get(f"{API}/api/v1/admin/people", params={"search": email}),
+        200,
+        f"read profile-backed teacher {email}",
+    ).json()
+    person = next(item for item in directory["items"] if item["email"] == email)
+    staff_profile = next(profile for profile in person["profiles"] if profile["kind"] == "STAFF")
+    check(
+        admin.post(
+            f"{API}/api/v1/admin/people/{person['id']}/profiles/STAFF/disable",
+            headers=csrf(admin),
+            json={"version": staff_profile["version"]},
+        ),
+        200,
+        f"remove Staff workspace from teacher {email}",
+    )
+    return login_with_mfa(email, password)
 
 
 def seed_committee_case() -> dict[str, str]:
@@ -447,6 +500,55 @@ database.dispose()
         print(result.stdout)
         print(result.stderr)
         raise SystemExit("committee seed failed")
+    return json.loads(result.stdout)
+
+
+def committee_member_contact(member_id: str) -> dict[str, object]:
+    """Return the account-ready contact for one committee member."""
+
+    code = f"""
+import json
+from sqlalchemy import select
+
+from backend.config import settings
+from backend.modules.admin import models as admin_models  # noqa: F401
+from backend.modules.audit import models as audit_models  # noqa: F401
+from backend.modules.committees.models import CommitteeMember
+from backend.modules.identity.models import User
+from backend.modules.people.models import Person, Teacher
+from backend.platform.db import Database
+
+database = Database(settings.database_url)
+with database.read_session() as session:
+    member = session.get(CommitteeMember, {member_id!r})
+    assert member is not None
+    teacher = session.get(Teacher, member.teacher_id)
+    assert teacher is not None
+    person = session.get(Person, teacher.person_id)
+    assert person is not None
+    user = session.scalar(select(User).where(User.person_id == person.id))
+    output = {{
+        "member_id": member.id,
+        "teacher_id": teacher.id,
+        "email": person.email,
+        "first_name": person.first_name,
+        "last_name": person.last_name,
+        "has_account": user is not None,
+    }}
+print(json.dumps(output))
+database.dispose()
+"""
+    result = subprocess.run(
+        [*COMPOSE, "exec", "-T", "api", "python", "-"],
+        cwd=PROJECT_ROOT,
+        input=code,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(result.stdout)
+        print(result.stderr)
+        raise SystemExit("committee member lookup failed")
     return json.loads(result.stdout)
 
 
@@ -733,11 +835,14 @@ def main() -> None:
                 "submission_deadline": "2027-11-15T23:59:00+00:00",
                 "defence_starts_on": "2027-12-01",
                 "defence_ends_on": "2027-12-18",
+                "issue_cutoff_weeks": 2,
             },
         ),
         201,
         "create defence call",
     ).json()
+    assert call["issue_cutoff_weeks"] == 2, call
+    assert call["issue_cutoff_date"] == "2027-11-17", call
     teacher = check(
         clerk.post(
             f"{API}/api/v1/teachers",
@@ -876,15 +981,32 @@ def main() -> None:
     second_vocal = next(
         member for member in committee["members"] if member["role"] == "SECOND_VOCAL"
     )
+    contact = committee_member_contact(second_vocal["id"])
+    if contact["has_account"]:
+        member_session = (
+            plain
+            if contact["email"] == "teacher.e2e@example.com"
+            else login_with_mfa(str(contact["email"]), TEACHER_PASSWORD)
+        )
+    else:
+        member_session = create_existing_teacher_session(
+            admin,
+            email=str(contact["email"]),
+            first_name=str(contact["first_name"]),
+            last_name=str(contact["last_name"]),
+            password=TEACHER_PASSWORD,
+        )
     issue = check(
-        plain.post(
+        member_session.post(
             f"{API}/api/v1/committees/{committee['id']}/issues",
-            headers=csrf(plain),
-            json={"reason": "E2E supervisor incompatibility."},
+            headers=csrf(member_session),
+            json={"reason": "E2E self-scoped committee issue."},
         ),
         201,
-        "file committee issue",
+        "file self-scoped committee issue",
     ).json()
+    assert issue["committee_member_id"] == second_vocal["id"], issue
+    assert issue["teacher_id"] == second_vocal["teacher_id"], issue
     replacement = check(
         admin.post(
             f"{API}/api/v1/committees/{committee['id']}/replacements",
@@ -892,13 +1014,13 @@ def main() -> None:
             json={
                 "issue_id": issue["id"],
                 "scope": "SINGLE_MEMBER",
-                "replaced_committee_member_id": second_vocal["id"],
-                "reason": "E2E replacement after supervisor issue.",
+                "reason": "E2E replacement after the second vocal issue.",
             },
         ),
         201,
         "request committee replacement",
     ).json()
+    assert replacement["replaced_committee_member_id"] == second_vocal["id"], replacement
     approved = check(
         admin.post(
             f"{API}/api/v1/committee-replacements/{replacement['id']}/approve",

@@ -6,6 +6,7 @@ from datetime import date, datetime, time
 
 from pydantic import BaseModel, Field, model_validator
 
+from backend.modules.committees.policy import COMMITTEE_ISSUE_CUTOFF_WEEKS_MAX
 from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
 
 CODE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
@@ -322,6 +323,11 @@ class DefenceCallCreate(BaseModel):
     consecutive_service_limit: int | None = Field(default=None, ge=1)
     max_simultaneous_defences: int | None = Field(default=None, ge=1)
     solver_time_limit_seconds: int | None = Field(default=None, ge=1)
+    issue_cutoff_weeks: int | None = Field(
+        default=None,
+        ge=0,
+        le=COMMITTEE_ISSUE_CUTOFF_WEEKS_MAX,
+    )
     status: RecordStatus = RecordStatus.ACTIVE
 
 
@@ -337,6 +343,11 @@ class DefenceCallUpdate(BaseModel):
     consecutive_service_limit: int | None = Field(default=None, ge=1)
     max_simultaneous_defences: int | None = Field(default=None, ge=1)
     solver_time_limit_seconds: int | None = Field(default=None, ge=1)
+    issue_cutoff_weeks: int | None = Field(
+        default=None,
+        ge=0,
+        le=COMMITTEE_ISSUE_CUTOFF_WEEKS_MAX,
+    )
     status: RecordStatus | None = None
     version: int = Field(ge=1)
 
@@ -361,6 +372,8 @@ class DefenceCallRead(BaseModel):
     consecutive_service_limit: int | None
     max_simultaneous_defences: int | None
     solver_time_limit_seconds: int | None
+    issue_cutoff_weeks: int
+    issue_cutoff_date: date
     status: RecordStatus
     version: int
     created_at: datetime

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 42 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
 | 41 | 2026-11-20 | Closed P2.5b after slice 4: authorization reviewer roles, migration upgrade/downgrade verification, the foundation E2E post-scheduling replacement flow, OpenAPI/client verification, and package close-out. | — |
 | 40 | 2026-11-20 | Implemented and verified P2.5b slice 3: movable replacement selection, single-defence moves, firm-appointment committee notifications, the approval-time active-run guard, and tests. | — |
 | 39 | 2026-11-20 | Implemented and verified P2.5b slice 2: fixed post-scheduling replacement selection, full constraint revalidation, committee and appointment supersession, diagnostics tasks, audit, and tests. | — |
@@ -161,7 +162,7 @@ settled for Phase 2; changing one requires a plan amendment.
   constraints. Never reschedule other defences automatically.
 - Preserve the old committee and appointment; the new committee supersedes
   them; notify the directly involved staff when the appointment is firm.
-- The issue cutoff remains undefined; the state model must be extensible.
+- <mark class="revision">The issue window is self-scoped and call-scoped: a committee member may report only their own participation, and new filings close at 00:00 school time `K` weeks before the call's defence period starts. `K` defaults to 2 and is configurable per call in the range 0–52. Privileged replacements remain available after the cutoff.</mark>
 
 ### 2.4 Scheduling and solver (D9/D10)
 
@@ -292,10 +293,14 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.3 Eligibility and enrolment | Candidate eligibility, eligibility import, enrolment, attempts, term outcome | P2.1, P2.2 | Uses CSV spec | Complete — approved 2026-11-19 |
 | P2.4 Committee engine | Candidate generation, constraints, fairness, rule traces | P2.3 | Committee and service spec | Complete — approved 2026-11-19 |
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
-| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | <mark class="revision">Complete — approved 2026-11-20</mark> |
+| P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Complete — approved 2026-11-20 |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
-| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Ready — P2.5b complete</mark> |
+| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Ready — P2.5b complete |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
+
+<mark class="revision">The Q-010 issue-window change is recorded in
+[plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
+P2.5a filing and does not reopen the P2.5b appointment contract.</mark>
 
 The project owner is the default owner of every package; a package may name a
 delegate at kickoff. The delegate is recorded in this plan or the detail
@@ -499,15 +504,16 @@ not here.
 - **Kickoff:** 2026-11-19; owner: Project owner; contract frozen. P2.4 is
   complete.
 - **Authorization and gates:** a `TEACHER` with
-  `COMMITTEE_ISSUE` files an issue; only an `ACTIVE` committee accepts one, and
-  `SUPERSEDED` or `CANCELLED` committees reject it. The filing teacher must be
-  a committee member or a thesis supervisor; a named member must belong to the
-  committee and cannot be the filer. Phase 2 has no issue date
-  cutoff; a later cutoff is tracked as [Q-010](detail-register.md#1-open-items)
-  and requires an additive plan amendment. A teacher cannot approve
-  a replacement. `COMMITTEE_REPLACE` covers the privileged review and approval
-  path, with the `VICEDEAN` as the Phase 2 reviewer and `SUPERUSER` as the
-  audited override.
+  `COMMITTEE_ISSUE` may file an issue only about their own participation in an
+  `ACTIVE` committee; the issue is tied to their own committee-member row. A
+  supervisor who is not a member cannot file, and a member cannot target another
+  member. <mark class="revision">New filings close at 00:00 school time `K`
+  weeks before the call's defence period starts; `K` is call-scoped, defaults
+  to 2, and is configurable in the range 0–52. Existing issues remain valid;
+  privileged replacements remain available after the cutoff.</mark> A teacher
+  cannot approve a replacement. `COMMITTEE_REPLACE` covers the privileged
+  review and approval path, with the `VICEDEAN` as the Phase 2 reviewer and
+  `SUPERUSER` as the audited override.
 - **State and provenance:** P2.5a is pre-scheduling, so
   no appointment exists. The old committee is preserved as history and marked
   `SUPERSEDED`; the replacement committee becomes `ACTIVE` and the
@@ -528,8 +534,9 @@ not here.
   and the internal replacement run are covered. Authorization, CSRF, migration
   chain `0030_replacement_scope_and_targets`, OpenAPI/client, `make check`, and
   the foundation E2E issue/replacement flow are green. The package sends no
-  notification before a firm appointment. Q-010 remains deferred for a possible
-  future issue cutoff.
+  notification before a firm appointment. <mark class="revision">Q-010 is
+  resolved by plan-amend-002: filing is self-scoped, and the call-scoped
+  `K`-week cutoff is enforced at issue filing.</mark>
 
 ### P2.5b — Post-scheduling replacement
 
@@ -597,11 +604,11 @@ not here.
   selection, committee and appointment supersession, diagnostics, audit, and
   tests; implemented 2026-11-20. (3) movable replacement selection,
   notifications, the active-run guard, and tests; implemented 2026-11-20.
-  <mark class="revision">(4) authorization matrix, migration and E2E
+  (4) authorization matrix, migration and E2E
   verification, OpenAPI/client, documentation, and package close-out;
-  implemented 2026-11-20.</mark>
-- **Status:** <mark class="revision">Complete — approved 2026-11-20.</mark>
-- **Close-out:** <mark class="revision">complete and approved 2026-11-20; all
+  implemented 2026-11-20.
+- **Status:** Complete — approved 2026-11-20.
+- **Close-out:** complete and approved 2026-11-20; all
   four slices are implemented. The package delivers mode-aware replacement
   requests, shared appointment-constraint validation, fixed and movable
   post-scheduling approval, committee and appointment supersession,
@@ -612,7 +619,8 @@ not here.
   teacher denial; the migration chain upgrades, downgrades, and re-upgrades
   cleanly. `make check`, the Compose E2E smoke, and CI are green. No other
   defence is moved by a movable replacement. Q-009 remains a Phase 4 fairness
-  item; Q-010 remains deferred.</mark>
+  item; <mark class="revision">Q-010 is resolved by plan-amend-002, which adds
+  self-scoped committee issues and the call-scoped `K`-week filing cutoff.</mark>
 
 ### P2.6 — Scheduling engine
 

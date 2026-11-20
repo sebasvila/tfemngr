@@ -99,7 +99,10 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     application.state.auth_service = AuthService(database, active_settings, rate_limiter)
     application.state.user_admin_service = UserAdminService(database, active_settings)
     application.state.directory_service = DirectoryService(database, active_settings)
-    application.state.committee_service = CommitteeService(database)
+    application.state.committee_service = CommitteeService(
+        database,
+        timezone=active_settings.timezone,
+    )
     application.state.reference_service = ReferenceDataService(database)
     application.state.scheduling_service = SchedulingService(database)
     application.state.admin_settings_service = AdminSettingsService(database)

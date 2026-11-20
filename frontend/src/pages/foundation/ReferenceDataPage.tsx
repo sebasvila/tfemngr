@@ -607,6 +607,14 @@ export function ReferenceDataPage() {
         help: t("reference.call.solverTimeHelp"),
       },
       {
+        name: "issue_cutoff_weeks",
+        label: t("reference.call.issueCutoffWeeks"),
+        type: "number",
+        min: 0,
+        max: 52,
+        help: t("reference.call.issueCutoffWeeksHelp"),
+      },
+      {
         name: "status",
         label: t("reference.field.status"),
         type: "select",
@@ -641,6 +649,10 @@ export function ReferenceDataPage() {
         render: (item) =>
           `${formatSchoolDate(item.defence_starts_on, locale)} – ${formatSchoolDate(item.defence_ends_on, locale)}`,
       },
+      {
+        header: t("reference.call.issueCutoffColumn"),
+        render: (item) => formatSchoolDate(item.issue_cutoff_date, locale),
+      },
     ],
     initialValues: {
       term_id: "",
@@ -653,6 +665,7 @@ export function ReferenceDataPage() {
       consecutive_service_limit: "",
       max_simultaneous_defences: "",
       solver_time_limit_seconds: "",
+      issue_cutoff_weeks: "2",
     },
     toForm: (item) => ({
       term_id: item.term_id,
@@ -671,6 +684,7 @@ export function ReferenceDataPage() {
       solver_time_limit_seconds: item.solver_time_limit_seconds
         ? String(item.solver_time_limit_seconds)
         : "",
+      issue_cutoff_weeks: String(item.issue_cutoff_weeks),
       status: item.status,
     }),
     toPayload: (values, mode) => ({
@@ -680,6 +694,7 @@ export function ReferenceDataPage() {
       consecutive_service_limit: optionalInt(values, "consecutive_service_limit"),
       max_simultaneous_defences: optionalInt(values, "max_simultaneous_defences"),
       solver_time_limit_seconds: optionalInt(values, "solver_time_limit_seconds"),
+      issue_cutoff_weeks: optionalInt(values, "issue_cutoff_weeks"),
       ...statusPayload(values, mode),
     }),
     onSaved: refreshOptions,

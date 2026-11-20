@@ -141,6 +141,7 @@ def test_per_call_scheduling_parameters(
             "consecutive_service_limit": 3,
             "max_simultaneous_defences": 4,
             "solver_time_limit_seconds": 120,
+            "issue_cutoff_weeks": 4,
         },
         headers=csrf(clerk_client),
     )
@@ -149,12 +150,32 @@ def test_per_call_scheduling_parameters(
     assert call["consecutive_service_limit"] == 3
     assert call["max_simultaneous_defences"] == 4
     assert call["solver_time_limit_seconds"] == 120
+    assert call["issue_cutoff_weeks"] == 4
+    assert call["issue_cutoff_date"] == "2026-11-03"
+
+    defaulted = clerk_client.post(
+        "/api/v1/defence-calls",
+        json={
+            "term_id": term["id"],
+            "code": "T1-ADD-DEFAULT",
+            "name": "Additional call with the default cutoff",
+            "kind": "ADDITIONAL",
+            "submission_deadline": "2026-11-15T23:59:00+00:00",
+            "defence_starts_on": "2026-12-01",
+            "defence_ends_on": "2026-12-18",
+        },
+        headers=csrf(clerk_client),
+    )
+    assert defaulted.status_code == 201, defaulted.text
+    assert defaulted.json()["issue_cutoff_weeks"] == 2
+    assert defaulted.json()["issue_cutoff_date"] == "2026-11-17"
 
     updated = clerk_client.patch(
         f"/api/v1/defence-calls/{call['id']}",
         json={
             "consecutive_service_limit": 5,
             "max_simultaneous_defences": None,
+            "issue_cutoff_weeks": 1,
             "version": call["version"],
         },
         headers=csrf(clerk_client),
@@ -162,6 +183,31 @@ def test_per_call_scheduling_parameters(
     assert updated.status_code == 200, updated.text
     assert updated.json()["consecutive_service_limit"] == 5
     assert updated.json()["max_simultaneous_defences"] is None
+    assert updated.json()["issue_cutoff_weeks"] == 1
+    assert updated.json()["issue_cutoff_date"] == "2026-11-24"
+
+    for invalid_cutoff in (-1, 53):
+        invalid = clerk_client.patch(
+            f"/api/v1/defence-calls/{call['id']}",
+            json={
+                "issue_cutoff_weeks": invalid_cutoff,
+                "version": updated.json()["version"],
+            },
+            headers=csrf(clerk_client),
+        )
+        assert invalid.status_code == 422, invalid.text
+
+    reset = clerk_client.patch(
+        f"/api/v1/defence-calls/{call['id']}",
+        json={
+            "issue_cutoff_weeks": None,
+            "version": updated.json()["version"],
+        },
+        headers=csrf(clerk_client),
+    )
+    assert reset.status_code == 200, reset.text
+    assert reset.json()["issue_cutoff_weeks"] == 2
+    assert reset.json()["issue_cutoff_date"] == "2026-11-17"
 
 
 def test_slot_pattern_generation_and_room_blackouts(

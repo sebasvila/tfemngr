@@ -252,3 +252,39 @@ changing the page or API projections.
 #### Verification
 
 Pending. No fix has been applied.
+
+### Observation 5 — Scheduling run detail panel cannot be closed
+
+- **Status:** Open — no fix applied.
+
+#### Original report
+
+> As `clerkadmin`, in `/scheduling`, if you open the scheduling run using the
+> “Open” button, a new panel opens that cannot be closed. It should be possible
+> to close it.
+
+#### Assessment
+
+**Confirmed.** The “Open” action sets `selectedRunId`, and the run detail panel
+renders whenever `selectedRun` is present. The panel has a heading, status,
+facts, diagnostics, and a bulk-confirm action, but no close button, dismiss
+control, or keyboard route back to the runs table.
+
+The only current way to clear the panel is to change the selected defence call,
+which resets `selectedRunId`. A clerk who wants to dismiss the diagnostics and
+return to the schedule must reload the page or switch calls.
+
+#### Fix
+
+- The run detail panel should have a clearly labelled close control.
+- Closing it should clear the selected run, return focus to the originating
+  “Open” button, and leave the runs table and selected call unchanged.
+- The close control should be keyboard-accessible and work at 390 and 1440 px.
+- Add a regression test that opens a run, closes it, and asserts the panel is
+  removed and focus returns to the trigger.
+
+No fix has been applied.
+
+#### Verification
+
+Pending. No fix has been applied.

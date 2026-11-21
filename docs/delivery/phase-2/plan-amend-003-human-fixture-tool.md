@@ -8,6 +8,7 @@
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
 - **Related:** [plan.md](plan.md); [planning brief](planning-brief.md) §12–§13; [human verification plan](../../operations/workflow-human-verification-plan.md); [runbook](../../operations/runbook.md)
 - **Data catalogue:** [human-verification-fixtures.md](../../operations/human-verification-fixtures.md) — the human-facing inventory of accounts, records, states, and counts per level and scenario
+- **Evaluation-time design:** [amend-evaluation-time-and-simulation.md](../pending/amend-evaluation-time-and-simulation.md) — pending platform proposal; not part of this amendment's first increment
 - **Implementation:** Not started; requires an explicit owner order
 - **Verification:** —
 
@@ -108,6 +109,27 @@ The catalogue is part of this amendment's contract. The fixture `status` and
 `verify` output must match it, and any level or scenario change updates both.
 
 The first increment implements only `ordinary-single`. Later scenarios require their own ordered increment.
+
+### 4.2 Time-dependent scenarios
+
+Time-dependent probes are minimal snapshot pairs for human testing, not the
+primary long-term mechanism. The first pair is:
+
+| Probe | Defence starts | `K` | Cutoff | Expected |
+|---|---:|---:|---|---|
+| `issue-window-open` | `A+21` | 2 | `A+7 00:00` | Issue filing accepted; form enabled |
+| `issue-window-closed` | `A+14` | 2 | `A 00:00` | Issue filing returns `409 COMMITTEE_ISSUE_CUTOFF_PASSED` |
+
+Both probes reuse the L0–L4 committee data and differ only in the call dates
+and the resulting `issue_window_open` state. They prove the visible open and
+closed states without changing any clock. The exact one-second boundary remains
+covered by the automated clock-injected test.
+
+This snapshot approach does not scale to every window and deadline. A separate
+[pending evaluation-time amendment](../pending/amend-evaluation-time-and-simulation.md)
+records the design for request-scoped domain time, server-authoritative UI
+time, and a training simulation. That proposal is not part of this amendment's
+first increment and must be ordered separately.
 
 ## 5. CLI and Make contract
 
@@ -238,6 +260,8 @@ P2.8 and this amendment are independent. This work must not be folded into P2.8 
 - Load and capacity data.
 - Per-level deletion or reset services.
 - Direct inserts for business state.
+- Global clock changes, evaluation-time simulation, or training simulation; these
+  are recorded in the separate pending amendment.
 - Changes to P2.1–P2.8 domain behaviour.
 - Replacing the E2E or load-test fixtures; they remain test contracts.
 
@@ -261,3 +285,4 @@ Each increment ships with its own acceptance evidence; the later increments are 
 |---|---|---|---|
 | 1 | 2026-11-21 | New document. First proposed contract for the human fixture tool. | — |
 | 2 | 2026-11-21 | Added the human-facing data catalogue and required `status`/`verify` to match it. | — |
+| 3 | 2026-11-21 | Added interim issue-window snapshot probes and linked the pending evaluation-time and training-simulation proposal. | — |

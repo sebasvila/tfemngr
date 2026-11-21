@@ -291,6 +291,28 @@ A scenario applies the listed levels and then performs the listed actions. The r
   - `coord` cannot mutate scheduling or committee data.
   - The scoped read does not expose unrelated student or teacher records.
 
+## 4.9 Time-dependent probes
+
+Time-dependent probes are minimal snapshot pairs. They reuse the existing
+scenario data and change only the call dates and the resulting
+`issue_window_open` state. They do not move any runtime clock.
+
+| Probe | Anchor | Defence starts | `K` | Cutoff | Expected |
+|---|---|---|---:|---|---|
+| `issue-window-open` | `A` | `A+21` | 2 | `A+7 00:00` | Issue filing accepted; form enabled |
+| `issue-window-closed` | `A` | `A+14` | 2 | `A 00:00` | Filing returns `409 COMMITTEE_ISSUE_CUTOFF_PASSED`; form disabled |
+
+Both probes use `HV-C-001` and the L0–L4 committee data. `teacher5` is the
+filing member. The anchor is interpreted at `12:00 Europe/Andorra`, so the open
+probe has a one-week margin and the closed probe is unambiguously past its
+cutoff.
+
+This is an interim strategy. A snapshot pair per window would not scale to
+enrolment, submission, additional-call, and later-phase deadlines. The
+[pending evaluation-time amendment](../delivery/pending/amend-evaluation-time-and-simulation.md)
+records the design for one scenario evaluated at multiple `--at` values, with
+server-authoritative UI state and a separate training simulation.
+
 ## 5. Counts summary
 
 | Scenario | Theses | Attempts | Committees | Appointments | Key state |

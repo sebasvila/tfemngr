@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 62 | 2026-11-21 | Added the proposed human fixture data catalogue with per-level and per-scenario accounts, records, states, and counts. | — |
 | 61 | 2026-11-21 | Recorded proposed plan-amend-003 for a CLI-only, service-first human fixture tool; no implementation started. | — |
 | 60 | 2026-11-21 | Implemented and verified P2.7: read-only projections and reviewer queues, staff scheduling and appointment actions, teacher/vice-dean committee screens, student/teacher My defence, availability self-view, bilingual copy, authorization, visual checks, E2E, and package close-out. | — |
 | 59 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
@@ -100,7 +101,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 |---|---|---|---|
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
-| [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Proposed — not started; requires explicit order | CLI-only, service-first human fixture levels and scenarios |
+| [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Proposed — not started; requires explicit order | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |

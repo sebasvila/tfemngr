@@ -1,0 +1,345 @@
+# Human verification fixture data catalogue
+
+- **Status:** Proposed — target inventory for [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); not yet implemented
+- **Audience:** Human testers and reviewers using the disposable `tfemngr-hv` stack
+- **Source of truth:** The fixture CLI and its `status`/`verify` output must match this catalogue
+- **Related:** [Human verification plan](workflow-human-verification-plan.md); [plan amendment](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [runbook](runbook.md)
+
+## 1. Purpose
+
+This catalogue records the particular data each fixture level and scenario is expected to populate. It is written for a human tester: it says which accounts to use, which record codes to look for, what state each record should be in, and which UI path the data is meant to exercise.
+
+The fixture is service-first. The data below is the expected result of applying the real domain services, not a list of direct SQL inserts.
+
+## 2. Shared conventions
+
+### 2.1 Anchor date
+
+- `A` is the fixture anchor date. It defaults to the day the fixture is applied.
+- `--anchor YYYY-MM-DD` overrides it for reproducible runs.
+- Dates below are relative to `A`. Examples use an anchor of 2026-11-21.
+- Scenario-specific anchors are listed in §4. The CLI applies the scenario anchor before calculating windows and defence periods.
+
+### 2.2 Credentials and locale
+
+- Every account uses the shared human-verification password `test-0000-ppp`.
+- `admin` and `clerkadmin` require MFA; `make human-verify-accounts` prints their dev-only TOTP secrets and provisioning URIs.
+- Every account has a primary locale (`ca` or `en`) as listed below.
+- Fixture records use the `HV-*` namespace and `[HV ...]` titles so they are easy to find and reset.
+
+## 3. Level inventories
+
+### 3.1 L0 — Identity and persons
+
+The first increment creates one minimal active `GINF` degree with 18 TFE credits so that student personas satisfy `Student.degree_id`. L1 enriches the degree and adds the remaining reference data.
+
+| Login | Profile / roles | Locale | MFA | Purpose |
+|---|---|---|---|---|
+| `admin` | Staff, `SUPERUSER` | `ca` | yes | Fixture actor and superuser checks |
+| `clerkadmin` | Staff, `CLERK_ADMIN` | `en` | yes | Bulk confirmation, resources, availability, corrections |
+| `clerk` | Staff, `CLERK_PLAIN` | `ca` | no | Normal committee, scheduling, and import work |
+| `vice` | Teacher, `VICEDEAN` | `ca` | no | Replacement and issue review; not committee-eligible |
+| `coord` | Teacher, `DEGREE_COORDINATOR` scoped to `GINF` | `en` | no | Degree-scoped oversight; not committee-eligible |
+| `teacher1` | Teacher, full-time, `GINF`/`CS` | `ca` | no | Advisor for the single-degree thesis |
+| `teacher2` | Teacher, part-time, `GTIC`/`SE` | `en` | no | Co-advisor; excluded from committee eligibility by part-time status |
+| `teacher3` | Teacher, full-time, `GINF`/`CS` | `ca` | no | Committee president |
+| `teacher4` | Teacher, full-time, `GTIC`/`SE` | `en` | no | Committee first vocal; later reduced-load exclusion |
+| `teacher5` | Teacher, full-time, `DS` only | `ca` | no | Committee second vocal for undergraduate theses |
+| `teacher6` | Teacher, full-time, `GINF`/`CS` | `en` | no | Replacement candidate for president or first vocal |
+| `teacher7` | Teacher, full-time, `DS` only | `ca` | no | Replacement candidate for second vocal |
+| `stud1` | Student, `GINF` | `ca` | no | Ordinary single-degree thesis |
+| `stud2` | Student, `GINF` | `en` | no | Pending eligibility, no attempt |
+| `stud3` | Student, `GINF` | `ca` | no | Negative eligibility, no attempt |
+| `stud4` | Student, `DDST` | `en` | no | Double-degree additional-call thesis |
+| `stud5` | Student, `GINF` | `ca` | no | Late ordinary enrolment |
+| `external1@example.com` | External person, external advisor | — | — | Modality B external advisor; no account |
+
+`vice`, `coord`, and `teacher2` have `full_time = false` or no committee-eligible links so they do not disturb deterministic committee selection.
+
+### 3.2 L1 — Academic reference
+
+| Record | Code | Key facts |
+|---|---|---|
+| Academic year | `HV-2026-2027` | Starts `A-180`, ends `A+180` |
+| Past term | `HV-T0` | `A-180` to `A-61`; no active call |
+| Current term | `HV-T1` | `A-30` to `A+60`; ordinary call |
+| Future term | `HV-T2` | `A+61` to `A+180`; additional call |
+| Single degree | `GINF` | Undergraduate, 18 TFE credits |
+| Single degree | `GTIC` | Undergraduate, 20 TFE credits |
+| Double degree | `DDST` | Undergraduate, bases `GINF` and `GTIC`, credits `38` |
+| Knowledge areas | `CS`, `SE`, `DS` | Computer Science, Software Engineering, Data Science |
+| Ordinary call | `HV-ORD` | `T1`; enrolment `A-14` to `A+7`; submission `A+15`; defence `A+30` to `A+44`; issue cutoff `A+16`; `K=3`; maximum simultaneous `2`; solver limit `120` |
+| Additional call | `HV-ADD` | `T2`; enrolment `A+16` to `A+30`; submission `A+45`; defence `A+75` to `A+89`; issue cutoff `A+61`; `K=3`; maximum simultaneous `2`; solver limit `120` |
+
+Teacher links:
+
+| Teacher | Areas | Degrees |
+|---|---|---|
+| `teacher1` | `CS` | `GINF` |
+| `teacher2` | `SE` | `GTIC` |
+| `teacher3` | `CS` | `GINF` |
+| `teacher4` | `SE` | `GTIC` |
+| `teacher5` | `DS` | none |
+| `teacher6` | `CS` | `GINF` |
+| `teacher7` | `DS` | none |
+
+All students have an active academic state. `stud4` has `DDST` as the primary degree and the two base-degree snapshots on the thesis.
+
+### 3.3 L2 — Scheduling resources
+
+| Record | Code | Key facts |
+|---|---|---|
+| Room | `HV-R1` | Capacity `1`, active |
+| Room | `HV-R2` | Capacity `2`, active |
+| Room | `HV-R3` | Capacity `1`, disabled |
+| Ordinary pattern | `HV-SP-ORD` | `09:00–12:00`, 60-minute slots, `A+30` to `A+34`, excludes `A+32` |
+| Ordinary slots | `HV-SL-ORD-*` | 12 slots (4 days × 3) |
+| Additional pattern | `HV-SP-ADD` | `09:00–12:00`, 60-minute slots, `A+75` to `A+77` |
+| Additional slots | `HV-SL-ADD-*` | 9 slots (3 days × 3) |
+| Blackout | `HV-BL-001` | `HV-R1`, `HV-ORD`, `A+31 10:00`, reason “Maintenance” |
+| Call parameters | — | `K=3`, maximum simultaneous `2`, solver limit `120` |
+
+The ordinary pattern deliberately leaves `A+31 09:00` free for the `stale-resources` scenario.
+
+### 3.4 L3 — Thesis pipeline
+
+| Record | Code | State and key facts |
+|---|---|---|
+| Topic | `HV-TOPIC-001` | Published and assigned to `stud1`; accepted request |
+| Topic | `HV-TOPIC-002` | Published and assigned to `stud4`; accepted request |
+| Topic | `HV-TOPIC-003` | Published; pending request from `stud2` |
+| Topic | `HV-TOPIC-004` | Draft owned by `teacher1` |
+| Topic | `HV-TOPIC-005` | Confidentiality review pending |
+| Request | `HV-REQ-001` | Accepted for `stud1` on `HV-TOPIC-001` |
+| Request | `HV-REQ-002` | Accepted for `stud4` on `HV-TOPIC-002` |
+| Request | `HV-REQ-003` | Pending for `stud2` on `HV-TOPIC-003` |
+| Request | `HV-REQ-004` | Rejected/withdrawn for `stud3` |
+| Thesis | `HV-TH-001` | `GINF`, `stud1`, inscribed; advisor `teacher1`, co-advisor `teacher2`; areas `CS`/`SE`; registrar reference `HV-TH-001` |
+| Thesis | `HV-TH-002` | `DDST`, `stud4`, inscribed; advisor `teacher1`, co-advisor `teacher2`; areas `CS`/`SE`; primary + base degree snapshots; registrar reference `HV-TH-002` |
+| Thesis | `HV-TH-003` | `GINF`, `stud2`, inscribed; no official eligibility and no attempt |
+| Thesis | `HV-TH-004` | `GINF`, `stud3`, inscribed; official negative eligibility and no attempt |
+| Thesis | `HV-TH-005` | `GINF`, `stud5`, inscribed; late ordinary path |
+| Registrar event | `HV-RE-001` | Completed inscription evidence for `HV-TH-001` |
+| Registrar event | `HV-RE-002` | Completed inscription evidence for `HV-TH-002` |
+| Registrar event | `HV-RE-005` | Completed inscription evidence for `HV-TH-005` |
+| Eligibility | `HV-EL-001` | Official eligible, `stud1`, `T1` |
+| Eligibility | `HV-EL-002` | Official eligible, `stud4`, `T2` |
+| Eligibility | `HV-EL-003` | Official negative, `stud3`, `T1` |
+| Eligibility | `HV-EL-004` | Candidate/pending, `stud2`, no official result |
+| Eligibility | `HV-EL-005` | Enrolment reconciliation for the `HV-TH-005` late ordinary attempt |
+| Attempt | `HV-ATT-001` | `HV-TH-001`, `T1`, `HV-ORD`, `ENROLLED`, source `ORDINARY`, linked `HV-RE-001` |
+| Attempt | `HV-ATT-002O` | `HV-TH-002`, `T2`, `HV-ORD`, `CANCELLED`, ordinary attempt before the additional call |
+| Attempt | `HV-ATT-002A` | `HV-TH-002`, `T2`, `HV-ADD`, `ENROLLED`, source `ADDITIONAL`, linked `HV-RE-002` |
+| Attempt | `HV-ATT-005` | `HV-TH-005`, `T1`, `HV-ORD`, `ENROLLED`, source `LATE_ORDINARY`, late reason required |
+| Term outcome | `HV-TO-001` | `HV-TH-001`, `T1`, `PENDING` |
+| Term outcome | `HV-TO-002` | `HV-TH-002`, `T2`, `PENDING` |
+| Term outcome | `HV-TO-005` | `HV-TH-005`, `T1`, `PENDING` |
+| Availability | `HV-AV-001` | `teacher4`, `T1`, reduced load `0.5`, active |
+| Availability | `HV-AV-002` | `teacher2`, `HV-ADD`, leave, active; supervisor only |
+| Availability | `HV-AV-003` | `teacher7`, `T1`, cancelled exclusion; history check |
+
+`HV-TH-003` and `HV-TH-004` intentionally have no attempt. They exercise pending and negative eligibility reads without creating a pre-enrolment attempt.
+
+### 3.5 L4 — Committees
+
+| Record | Code | State and key facts |
+|---|---|---|
+| Committee run | `HV-CRUN-001` | `CALL`, `MAIN`, `COMPLETED`; one target; one committee; zero diagnostics |
+| Committee | `HV-C-001` | Active for `HV-ATT-001`; `teacher3` president, `teacher4` first vocal, `teacher5` second vocal |
+| Committee run | `HV-CRUN-002O` | `CALL`, `MAIN`, `COMPLETED` for the ordinary `HV-TH-002` attempt |
+| Committee | `HV-C-002O` | Superseded ordinary committee for `HV-ATT-002O` |
+| Committee run | `HV-CRUN-002A` | `CALL`, `MAIN`, `COMPLETED` for the additional call |
+| Committee | `HV-C-002A` | Active for `HV-ATT-002A`; `reused_from_committee_id = HV-C-002O`; same three members |
+| Issue | `HV-ISS-001` | Open, self-scoped to `teacher5` on `HV-C-001`; filed before `A+16` |
+| Replacement | `HV-REP-001` | Pending single-member replacement of `teacher5`; candidate `teacher7`; reviewer queue |
+
+The service projection counts the active committee obligations. `HV-C-002O` does not count after supersession.
+
+### 3.6 L5 — Scheduling
+
+| Record | Code | State and key facts |
+|---|---|---|
+| Scheduling run | `HV-SRUN-001` | `CALL`, `MAIN`, `HV-ORD`, `COMPLETED`; one target; one provisional appointment |
+| Appointment | `HV-AP-001` | `HV-ATT-001`, `HV-C-001`, `HV-R1`, `A+30 09:00`; `PROVISIONAL`; not pinned |
+| Scheduling run | `HV-SRUN-002` | `CALL`, `MAIN`, `HV-ADD`, `COMPLETED`; one target; one provisional appointment |
+| Appointment | `HV-AP-002` | `HV-ATT-002A`, `HV-C-002A`, `HV-R2`, `A+75 09:00`; `PROVISIONAL`; not pinned |
+
+The base L5 state creates provisional appointments only. Scenario commands perform confirmation, reschedule, cancellation, or stale-resource actions.
+
+## 4. Scenario inventories
+
+A scenario applies the listed levels and then performs the listed actions. The result is the final state a human tester should see.
+
+### 4.1 `ordinary-single` — first increment
+
+- **Levels:** L0–L5.
+- **Anchor:** `A`.
+- **Accounts in use:** `stud1`, `teacher1`, `teacher2`, `teacher3`, `teacher4`, `teacher5`, `clerk`, `clerkadmin`, `admin`.
+- **Final records:**
+  - `HV-TH-001` inscribed; `HV-ATT-001` `ENROLLED`.
+  - `HV-C-001` active with `teacher3`/`teacher4`/`teacher5`.
+  - `HV-SRUN-001` completed.
+  - `HV-AP-001` `CONFIRMED`, pinned, confirmed by `admin`.
+  - One `defence-appointment-confirmed` outbox event set.
+- **What to check:**
+  - `stud1` sees a confirmed appointment in My defence and no provisional data.
+  - `teacher3`, `teacher4`, and `teacher5` see the confirmed defence in their own schedule.
+  - `teacher1` and `teacher2` see it as supervisors.
+  - `clerk` sees the completed run and confirmed appointment; `clerkadmin` can reschedule it.
+
+### 4.2 `clerk-review`
+
+- **Levels:** L0–L5.
+- **Anchor:** `A`.
+- **Final records:**
+  - `HV-AP-001` remains `PROVISIONAL`; `HV-AP-002` remains `PROVISIONAL`.
+  - Both scheduling runs are completed with zero diagnostics.
+- **What to check:**
+  - A plain clerk sees the provisional appointments only in staff screens.
+  - Students, teachers, and supervisors do not see provisional appointments.
+  - Individual confirmation and provisional move actions work; bulk confirmation is visible only to `clerkadmin`/`admin`.
+
+### 4.3 `ddst-additional`
+
+- **Levels:** L0–L5.
+- **Anchor:** `A+16`, so the ordinary enrolment window is closed and the additional window is open.
+- **Adds/finalises:**
+  - `HV-TH-002` DDST thesis and base-degree snapshots.
+  - `HV-ATT-002O` ordinary attempt `CANCELLED`; ordinary appointment and committee history preserved.
+  - `HV-ATT-002A` additional attempt `ENROLLED`.
+  - `HV-C-002A` active and reused from `HV-C-002O`.
+  - `HV-SRUN-002` completed; `HV-AP-002` `CONFIRMED`, pinned.
+- **What to check:**
+  - `stud4` sees the additional-call window and a confirmed additional appointment.
+  - `stud1` does not see the additional call before eligibility/ordinary attempt rules allow it.
+  - The DDST committee president and first vocal have base-degree links.
+  - The old ordinary committee and appointment remain as history.
+
+### 4.4 `replacement-review`
+
+- **Levels:** L0–L4; no scheduling.
+- **Anchor:** `A`.
+- **Final records:**
+  - `HV-C-001` active; no appointment.
+  - `HV-ISS-001` open, self-scoped to `teacher5`.
+  - `HV-REP-001` pending, replacing `teacher5` with `teacher7`.
+- **What to check:**
+  - `teacher5` can file only about their own participation.
+  - `vice` sees the issue and replacement in the reviewer queues.
+  - Approval revalidates the committee, supersedes `HV-C-001`, activates `HV-C-003`, and resolves the issue.
+  - `teacher5` cannot approve the replacement.
+
+### 4.5 `infeasible`
+
+- **Levels:** L0–L4, plus L2 resources.
+- **Anchor:** `A`.
+- **Adds:**
+  - `HV-BL-INF-001` through `HV-BL-INF-0NN` cover every room and ordinary slot.
+  - `HV-SRUN-INF-001` runs for `HV-ORD`.
+- **Final records:**
+  - Run `INFEASIBLE`; `assigned_count = 0`; diagnostics for `HV-ATT-001`.
+  - No appointment for `HV-ATT-001`.
+  - One reconciliation/diagnostics task with dedupe key `scheduling-run:<id>`.
+- **What to check:**
+  - Clerk sees the diagnostics and task.
+  - Student and teacher views show no appointment.
+  - No partial plan exists.
+
+### 4.6 `stale-resources`
+
+- **Levels:** L0–L5.
+- **Anchor:** `A`.
+- **Adds:**
+  - `HV-AP-001` is provisionally placed at `HV-R1`, `A+31 09:00` (the slot deliberately left free by L2).
+  - After the run, `HV-BL-STALE-001` blacks out that room and slot.
+- **Final records:**
+  - `HV-AP-001` remains `PROVISIONAL`.
+  - A confirmation attempt returns `409 APPOINTMENT_STALE`.
+  - No confirmation notification is queued.
+- **What to check:**
+  - The clerk sees the stale-resource error.
+  - The appointment is not silently moved or confirmed.
+  - A new run or manual move is required.
+
+### 4.7 `notification-matrix`
+
+- **Levels:** L0–L5.
+- **Anchor:** `A`.
+- **Actions:**
+  - Confirm `HV-AP-001`; queue `defence-appointment-confirmed`.
+  - Reschedule to `HV-R2`, `A+31 10:00`; queue `defence-appointment-rescheduled`.
+  - Cancel the resulting appointment with a reason; queue `defence-appointment-cancelled`.
+- **Final records:**
+  - `HV-AP-001` `SUPERSEDED`, successor confirmed then cancelled.
+  - Outbox rows for confirmed, rescheduled, and cancelled events.
+  - Mailpit messages to the student, committee, and supervisors.
+- **What to check:**
+  - No provisional edit sends email.
+  - Reschedule and cancellation preserve history.
+  - Recipient sets exclude the acting user where the service says so.
+
+### 4.8 `coordinator-scope`
+
+- **Levels:** L0–L4.
+- **Anchor:** `A`.
+- **Final records:**
+  - `HV-C-001` for `GINF`; `HV-C-002A` for `DDST`.
+  - `coord` is scoped to `GINF` only.
+- **What to check:**
+  - `coord` can read the `GINF` committee/run.
+  - `coord` receives `403` for the `DDST` committee/run.
+  - `coord` cannot mutate scheduling or committee data.
+  - The scoped read does not expose unrelated student or teacher records.
+
+## 5. Counts summary
+
+| Scenario | Theses | Attempts | Committees | Appointments | Key state |
+|---|---:|---:|---:|---:|---|
+| `ordinary-single` | 1 | 1 | 1 | 1 | confirmed |
+| `clerk-review` | 1 | 1 | 1 | 1 | provisional |
+| `ddst-additional` | 2 | 3 | 3 | 2 | one confirmed additional appointment |
+| `replacement-review` | 1 | 1 | 1 | 0 | issue/replacement pending |
+| `infeasible` | 1 | 1 | 1 | 0 | diagnostics |
+| `stale-resources` | 1 | 1 | 1 | 1 | provisional and stale |
+| `notification-matrix` | 1 | 1 | 1 | 3 history rows | confirmed → rescheduled → cancelled |
+| `coordinator-scope` | 2 | 3 | 3 | 0 | degree-scoped reads |
+
+The permanent L0–L2 base pack always contains 17 accounts, 18 persons including the external advisor, 1 academic year, 3 terms, 3 degrees, 3 areas, 2 calls, 3 rooms, 2 slot patterns, 21 generated slots, and 1 blackout.
+
+## 6. Deliberately absent
+
+The fixture stops at the Phase 2 boundary. It does not create:
+
+- manuscripts, submissions, auxiliary files, or storage budgets;
+- plagiarism or format checks;
+- approver review or `APPROVED_FOR_DEFENCE`;
+- defence acts, attendance, incidence minutes, evaluations, results, `NP`, honors, or grade transfer;
+- public-directory records or retention exports;
+- provisional appointment visibility for students, teachers, or supervisors;
+- internal diagnostics in student projections.
+
+A human test that needs those states must use the corresponding later-phase fixture when it exists.
+
+## 7. Inspection and reset
+
+```bash
+make human-verify-up FIXTURE_SCENARIO=ordinary-single
+make human-verify-accounts
+make fixture-status
+make fixture-verify
+```
+
+- Application: `http://localhost:8081`
+- Mailpit: `http://localhost:8026`
+- Shared password: `test-0000-ppp`
+
+`make human-verify-reset` is the clean-start operation. It removes only the `tfemngr-hv` project volumes and recreates the stack.
+
+## 8. Maintenance rule
+
+This catalogue is the human-facing fixture contract. When a level, scenario, account, code, state, or expected count changes:
+
+1. Update this catalogue.
+2. Update the fixture `status`/`verify` expectations.
+3. Update the amendment if the change affects the level or scenario contract.
+4. Run the fixture acceptance test on a migrated database.

@@ -7,6 +7,7 @@
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
 - **Related:** [plan.md](plan.md); [planning brief](planning-brief.md) §12–§13; [human verification plan](../../operations/workflow-human-verification-plan.md); [runbook](../../operations/runbook.md)
+- **Data catalogue:** [human-verification-fixtures.md](../../operations/human-verification-fixtures.md) — the human-facing inventory of accounts, records, states, and counts per level and scenario
 - **Implementation:** Not started; requires an explicit owner order
 - **Verification:** —
 
@@ -89,6 +90,22 @@ Scenarios compose levels and stateful service actions:
 | `stale-resources` | Blackout or room change invalidating a provisional appointment |
 | `notification-matrix` | Confirmed, rescheduled, cancelled, and replacement outbox events |
 | `coordinator-scope` | Two degrees, coordinator scoped to one, records on both sides |
+
+### 4.1 Human-facing data catalogue
+
+The detailed inventory is in
+[human-verification-fixtures.md](../../operations/human-verification-fixtures.md).
+It lists the exact accounts, codes, titles, states, counts, and expected UI
+observations for each level and scenario, including:
+
+- the 17 accounts and 18 persons in the L0 base pack;
+- the academic year, terms, degrees, calls, rooms, slots, and blackouts in L1–L2;
+- the thesis, eligibility, attempt, committee, issue, replacement, run, and
+  appointment records in L3–L5;
+- the final state and tester checks for every scenario.
+
+The catalogue is part of this amendment's contract. The fixture `status` and
+`verify` output must match it, and any level or scenario change updates both.
 
 The first increment implements only `ordinary-single`. Later scenarios require their own ordered increment.
 
@@ -211,6 +228,7 @@ P2.8 and this amendment are independent. This work must not be folded into P2.8 
 - `verify` passes after a clean scenario and fails with a specific entity when an invariant is broken.
 - The tool refuses to run outside `development` or `test`.
 - The CLI help and JSON output are stable enough for scripts.
+- `status` and `verify` match the counts, codes, and expected states in the [data catalogue](../../operations/human-verification-fixtures.md).
 
 ## 11. Out of scope
 
@@ -242,3 +260,4 @@ Each increment ships with its own acceptance evidence; the later increments are 
 | # | Date | Change set | Commit |
 |---|---|---|---|
 | 1 | 2026-11-21 | New document. First proposed contract for the human fixture tool. | — |
+| 2 | 2026-11-21 | Added the human-facing data catalogue and required `status`/`verify` to match it. | — |

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 73 | 2026-11-21 | Opened bugs-007 as a multi-observation follow-up file; recorded bugs-006 as implemented in the delivery index. | — |
 | 72 | 2026-11-21 | Completed P2.9: implemented all remaining scenarios, optional extensions, and issue-window probes, with scenario verification, idempotency, access checks, and tests. | — |
 | 71 | 2026-11-21 | Corrected P2.9 scenario taxonomy: `clerk-review` is required next, not optional; cleaned the human verification fixture docs, commands, and coverage statuses. | — |
 | 70 | 2026-11-21 | Filed bugs-006 for missing scheduling and committee review navigation entries; no fix applied. Indexed bugs-005 and bugs-006 in the delivery records. | — |
@@ -116,7 +117,8 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
-| [bugs-006.md](bugs-006.md) | Bug report | Open | Scheduling and committee review navigation entries missing for authorized roles |
+| [bugs-006.md](bugs-006.md) | Bug report | Implemented | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
+| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Phase 2 human-verification follow-up observations |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

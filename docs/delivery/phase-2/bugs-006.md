@@ -1,17 +1,19 @@
-# bugs-006 — Scheduling and committee review navigation entries missing
+# bugs-006 — Scheduling navigation and teacher defence date missing
 
 - **Phase:** 2
 - **Type:** Bug report
 - **Status:** Open
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
-- **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); [layout](../../../frontend/src/components/Layout.tsx); [primary navigation](../../../frontend/src/components/layout/PrimaryNavigation.tsx); [layout model](../../../frontend/src/components/layout/layoutTypes.ts); [bugs-005](bugs-005.md); [plan.md](plan.md) §4 P2.7/P2.9
+- **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); [layout](../../../frontend/src/components/Layout.tsx); [primary navigation](../../../frontend/src/components/layout/PrimaryNavigation.tsx); [layout model](../../../frontend/src/components/layout/layoutTypes.ts); [my defence page](../../../frontend/src/pages/MyDefencePage.tsx); [date formatting](../../../frontend/src/i18n/format.ts); [P2.7 tests](../../../frontend/src/pages/P27.test.tsx); [bugs-005](bugs-005.md); [plan.md](plan.md) §4 P2.7/P2.9
 - **Applied:** —
 - **Verification:** —
 
 ## Original report
 
 > in fixture clerk-review, clerkadmin nor clerk have ant page to view or manage appointments. Check
+
+> Using ordinary-single fixture, teacher3 /my-defence do not shows any date at all, but must show a confirmed defence.
 
 ## Assessment
 
@@ -60,6 +62,22 @@ Impact:
 This is the same class of rail omission as [bugs-005](bugs-005.md): route
 metadata exists, but the manual navigation model was not extended.
 
+### Second observation: teacher3 `/my-defence` date missing
+
+**The fixture data and the backend projection are present.** With
+`ordinary-single`, `teacher3` is the committee president and
+`SchedulingService.list_my_appointments` returns one `CONFIRMED` appointment
+with `slot_date = 2026-12-21`, `start_time = 09:00`, and `end_time = 10:00`.
+The missing date is therefore a frontend observation, not a fixture-data gap.
+
+`/my-defence` renders the appointment table only from
+`listMyDefenceAppointments`. When the endpoint returns the expected row, the
+date cell calls `formatSchoolDate(appointment.slot_date, locale)` and the time
+subtitle calls `formatClock(appointment.start_time)`. The existing P2.7 teacher
+test checks that the thesis title appears, but it does not assert the formatted
+date or time. The fault is likely in the teacher page path or in the date cell
+rendering, and a regression test is missing.
+
 ## Fix
 
 Do not change the route access lists. Restore the intended rail entries:
@@ -76,9 +94,22 @@ Do not change the route access lists. Restore the intended rail entries:
   admin, vice-dean, coordinator, superuser, teacher, and student.
 - Run `make check` and `make visual` at 390 and 1440 px.
 
+For the `/my-defence` date:
+
+- Do not change the fixture or the backend projection first; confirm the
+  `/api/v1/me/defence-appointments` response for `teacher3` contains
+  `slot_date`, `start_time`, and `end_time`.
+- Inspect the teacher rendering path in `MyDefencePage` and the date/clock
+  formatting helpers for a missing or malformed value.
+- Add a P2.7 test that signs in as a teacher, returns the confirmed appointment,
+  and asserts the formatted date and time cell.
+- Keep the student and teacher projections distinct; do not expose provisional
+  appointments to either role.
+- Run `make check` and `make visual` at 390 and 1440 px.
+
 ## Verification
 
-Pending. No fix has been applied.
+Pending for both observations. No fix has been applied.
 
 ## Follow-ups
 
@@ -90,3 +121,7 @@ Pending. No fix has been applied.
   discoverable.
 - No plan amendment is needed if the fix only restores the existing route
   contract.
+- The `/my-defence` date observation is a P2.7 teacher-view regression. It is
+  independent of the navigation omission but affects the same `ordinary-single`
+  walkthrough. Keep the backend projection and fixture unchanged unless the
+  response is proven wrong.

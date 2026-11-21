@@ -341,3 +341,64 @@ No fix has been applied.
 #### Verification
 
 Pending. No fix has been applied.
+
+### Observation 7 — Bulk CSV import has no clerk-facing UI
+
+- **Status:** Open — missing P2.7 screen; no fix applied.
+
+#### Original report
+
+> I did not find any UI element to manage the submission of bulk CSV files.
+> Where is this functionality?
+
+#### Assessment
+
+**Confirmed: the functionality is backend-only.** The CSV exchange was
+implemented in P2.2, but no clerk-facing screen was added in P2.7.
+
+Backend routes already exist in `backend/api/v1/registrar.py`:
+
+- `GET /api/v1/registrar/import-templates`
+- `GET /api/v1/registrar/import-templates/{template_id}`
+- `POST /api/v1/registrar/imports` — upload and dry-run
+- `GET /api/v1/registrar/imports` — batch list
+- `GET /api/v1/registrar/imports/{batch_id}` — batch and row outcomes
+- `POST /api/v1/registrar/imports/{batch_id}/apply`
+- `DELETE /api/v1/registrar/imports/{batch_id}` — discard
+- `GET /api/v1/registrar/imports/{batch_id}/errors` — row-outcome report
+
+The generated OpenAPI schema in `frontend/src/api/schema.d.ts` contains them,
+but the frontend has no wrappers, route, page, or components for imports. The
+`/registrar` page (`frontend/src/pages/tfe/RegistrarPage.tsx`) only lists
+registrar tasks and completes thesis inscription tasks.
+
+The P2.2 plan records that “UI for import results ships in P2.7”, but the P2.7
+screen list covers committee, scheduling, and student surfaces and does not
+include CSV import screens. The P2.9 fixture CLI exercises the import service
+directly, which is why the functionality works without a UI.
+
+#### Fix requirements
+
+1. Decide placement: an **Imports** tab on `/registrar` or a dedicated
+   `/registrar/imports` route linked from the registrar console. A dedicated
+   route is preferable because rows and error reports need space.
+2. Add frontend API wrappers for templates, upload/dry-run, batch list, batch
+   detail, apply, discard, and error-report download.
+3. Gate the screen by `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, and
+   `PEOPLE_IMPORT`.
+4. Show:
+   - template selection and header download;
+   - CSV upload and dry-run outcome;
+   - batch list with status, row counts, and idempotency state;
+   - per-row valid/invalid outcomes and error codes;
+   - apply and discard actions with confirmation;
+   - the downloadable row-outcome report.
+5. Add tests for clerk/clerk-admin access, invalid rows, partial apply, discard,
+   re-upload idempotency, unauthorized roles, and desktop/mobile layouts.
+6. Update the P2.2/P2.7 acceptance records and the registrar runbook.
+
+No backend change appears necessary; the API and service are already present.
+
+#### Verification
+
+Pending. No fix has been applied.

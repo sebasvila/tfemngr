@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report
-- **Status:** Open
+- **Status:** Implemented
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); `dae715d`; [frontend style guide](../../guides/frontend-style-guide.md)
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-11-21
+- **Verification:** Frontend lint, typecheck, route-metadata test, and build; CI pending.
 
 ## Original report
 

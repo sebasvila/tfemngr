@@ -26,6 +26,24 @@ describe("route access metadata", () => {
     expect(canAccess(sessionFor(["CLERK_ADMIN"]), ROUTE_META["/admin/outbox"].access)).toBe(true);
   });
 
+  it("shows the registrar console to clerks and superusers", () => {
+    for (const role of ["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"] as const) {
+      expect(canSeeNav(sessionFor([role]), ROUTE_META["/registrar"])).toBe(
+        true,
+      );
+    }
+    for (const role of [
+      "TEACHER",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "STUDENT",
+    ] as const) {
+      expect(canSeeNav(sessionFor([role]), ROUTE_META["/registrar"])).toBe(
+        false,
+      );
+    }
+  });
+
   it("gates the overview to oversight readers only", () => {
     expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/overview"])).toBe(true);
     expect(canSeeNav(sessionFor(["DEGREE_COORDINATOR"]), ROUTE_META["/overview"])).toBe(true);

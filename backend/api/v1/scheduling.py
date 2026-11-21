@@ -23,12 +23,14 @@ from backend.modules.scheduling.schemas import (
     AppointmentReschedule,
     DefenceAppointmentList,
     DefenceAppointmentRead,
+    MyDefenceAppointmentList,
     SchedulingRunConfirm,
     SchedulingRunCreate,
+    SchedulingRunList,
     SchedulingRunRead,
 )
 from backend.modules.scheduling.service import SchedulingService
-from backend.shared.domain import DefenceAppointmentState
+from backend.shared.domain import DefenceAppointmentState, SchedulingRunStatus
 
 router = APIRouter(tags=["scheduling"], dependencies=[Depends(no_store)])
 
@@ -156,6 +158,51 @@ def cancel_defence_appointment(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> DefenceAppointmentRead:
     return service.cancel_appointment(actor, appointment_id, payload, context)
+
+
+@router.get(
+    "/me/defence-appointments",
+    response_model=MyDefenceAppointmentList,
+    summary="List the caller's confirmed defence appointments",
+)
+def list_my_defence_appointments(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> MyDefenceAppointmentList:
+    return service.list_my_appointments(actor, limit=limit, offset=offset)
+
+
+@router.get(
+    "/defence-calls/{call_id}/scheduling-runs",
+    response_model=SchedulingRunList,
+    summary="List scheduling runs for a defence call",
+)
+def list_scheduling_runs(
+    call_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    run_status: Annotated[
+        SchedulingRunStatus | None,
+        Query(alias="status"),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> SchedulingRunList:
+    return service.list_runs(
+        actor,
+        call_id=call_id,
+        status=run_status,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(

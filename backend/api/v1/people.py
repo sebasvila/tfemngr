@@ -368,10 +368,11 @@ def list_my_teacher_availability(
         Depends(require_permission(Permission.TEACHER_AVAILABILITY_READ)),
     ],
     service: Annotated[PeopleService, Depends(get_people_service)],
+    current_only: Annotated[bool, Query()] = True,
 ) -> TeacherAvailabilityExclusionList:
-    """Return the signed-in teacher's own exclusions, including private notes."""
+    """Return the signed-in teacher's current exclusions, including private notes."""
 
-    return service.list_my_teacher_availability(actor)
+    return service.list_my_teacher_availability(actor, current_only=current_only)
 
 
 @router.get(

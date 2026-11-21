@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -1330,6 +1332,8 @@ class PeopleService:
     def list_my_teacher_availability(
         self,
         actor: Actor,
+        *,
+        current_only: bool = True,
     ) -> TeacherAvailabilityExclusionList:
         self._require(actor, Permission.TEACHER_AVAILABILITY_READ)
         with self.database.read_session() as db_session:
@@ -1345,6 +1349,25 @@ class PeopleService:
                 limit=100,
                 offset=0,
             )
+            if current_only:
+                today = datetime.now(ZoneInfo(self.settings.timezone)).date()
+                current: list[Any] = []
+                for row in rows:
+                    if row.status != RecordStatus.ACTIVE.value:
+                        continue
+                    term = reference_repository.get_term(db_session, row.term_id)
+                    if term is None or term.ends_on < today:
+                        continue
+                    if row.defence_call_id is not None:
+                        call = reference_repository.get_defence_call(
+                            db_session,
+                            row.defence_call_id,
+                        )
+                        if call is None or call.defence_ends_on < today:
+                            continue
+                    current.append(row)
+                rows = current
+                total = len(current)
             return TeacherAvailabilityExclusionList(
                 items=[self._availability_row(db_session, row, actor) for row in rows],
                 total=total,

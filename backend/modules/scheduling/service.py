@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, time
 from typing import Any
 
 from sqlalchemy import select
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
 from backend.modules.committees import repository as committee_repository
+from backend.modules.committees.models import CommitteeMember
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.overview import overview_access
@@ -74,10 +75,14 @@ from backend.modules.scheduling.schemas import (
     AppointmentReschedule,
     DefenceAppointmentList,
     DefenceAppointmentRead,
+    MyDefenceAppointmentList,
+    MyDefenceAppointmentRead,
     SchedulingDiagnosticRead,
     SchedulingRunConfirm,
     SchedulingRunCreate,
+    SchedulingRunList,
     SchedulingRunRead,
+    SchedulingRunSummaryRead,
 )
 from backend.modules.theses.models import Thesis, ThesisSupervisor
 from backend.platform.db import Database
@@ -508,6 +513,238 @@ class SchedulingService:
             )
             return DefenceAppointmentList(
                 items=[self._appointment_read(session, row) for row in rows],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def list_my_appointments(
+        self,
+        actor: Actor,
+        *,
+        limit: int,
+        offset: int,
+    ) -> MyDefenceAppointmentList:
+        self._require(actor, Permission.SCHEDULING_READ)
+        with self.database.read_session() as session:
+            teacher = session.scalar(
+                select(Teacher).where(Teacher.person_id == actor.user.person_id)
+            )
+            student = people_repository.get_student_by_person_id(
+                session,
+                actor.user.person_id,
+            )
+            if teacher is None and student is None:
+                return MyDefenceAppointmentList(
+                    items=[],
+                    total=0,
+                    limit=limit,
+                    offset=offset,
+                )
+
+            ids: set[str] = set()
+            if student is not None:
+                ids.update(
+                    session.scalars(
+                        select(DefenceAppointment.id)
+                        .join(
+                            ThesisAttempt,
+                            ThesisAttempt.id == DefenceAppointment.attempt_id,
+                        )
+                        .where(
+                            ThesisAttempt.student_id == student.id,
+                            DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+                        )
+                    ).all()
+                )
+            if teacher is not None:
+                ids.update(
+                    session.scalars(
+                        select(DefenceAppointment.id)
+                        .join(
+                            CommitteeMember,
+                            CommitteeMember.committee_id == DefenceAppointment.committee_id,
+                        )
+                        .where(
+                            CommitteeMember.teacher_id == teacher.id,
+                            DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+                        )
+                    ).all()
+                )
+                ids.update(
+                    session.scalars(
+                        select(DefenceAppointment.id)
+                        .join(
+                            ThesisAttempt,
+                            ThesisAttempt.id == DefenceAppointment.attempt_id,
+                        )
+                        .join(
+                            ThesisSupervisor,
+                            ThesisSupervisor.thesis_id == ThesisAttempt.thesis_id,
+                        )
+                        .where(
+                            ThesisSupervisor.teacher_id == teacher.id,
+                            DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+                        )
+                    ).all()
+                )
+
+            rows = list(
+                session.scalars(
+                    select(DefenceAppointment)
+                    .where(DefenceAppointment.id.in_(ids))
+                    .order_by(DefenceAppointment.created_at, DefenceAppointment.id)
+                ).all()
+            )
+            attempt_ids = {row.attempt_id for row in rows}
+            attempts = {
+                attempt.id: attempt
+                for attempt in session.scalars(
+                    select(ThesisAttempt).where(ThesisAttempt.id.in_(attempt_ids))
+                ).all()
+            }
+            thesis_ids = {attempt.thesis_id for attempt in attempts.values()}
+            theses = {
+                thesis.id: thesis
+                for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+            }
+            student_ids = {attempt.student_id for attempt in attempts.values()}
+            students = {
+                item.id: item
+                for item in (
+                    people_repository.get_student(session, student_id) for student_id in student_ids
+                )
+                if item is not None
+            }
+            call_ids = {row.call_id for row in rows}
+            calls = {
+                call.id: call
+                for call in session.scalars(
+                    select(DefenceCall).where(DefenceCall.id.in_(call_ids))
+                ).all()
+            }
+            slot_ids = {row.slot_id for row in rows}
+            slots = {
+                slot.id: slot
+                for slot in session.scalars(
+                    select(DefenceSlot).where(DefenceSlot.id.in_(slot_ids))
+                ).all()
+            }
+            room_ids = {row.room_id for row in rows}
+            rooms = {
+                room.id: room
+                for room in session.scalars(select(Room).where(Room.id.in_(room_ids))).all()
+            }
+
+            rows.sort(
+                key=lambda row: (
+                    slots[row.slot_id].slot_date if row.slot_id in slots else date.min,
+                    slots[row.slot_id].start_time if row.slot_id in slots else time.min,
+                    row.id,
+                )
+            )
+            total = len(rows)
+            page = rows[offset : offset + limit]
+            items: list[MyDefenceAppointmentRead] = []
+            for row in page:
+                attempt = attempts.get(row.attempt_id)
+                thesis = theses.get(attempt.thesis_id) if attempt else None
+                student_row = students.get(attempt.student_id) if attempt else None
+                call = calls.get(row.call_id)
+                slot = slots.get(row.slot_id)
+                room = rooms.get(row.room_id)
+                if (
+                    attempt is None
+                    or thesis is None
+                    or call is None
+                    or slot is None
+                    or room is None
+                ):
+                    continue
+                items.append(
+                    MyDefenceAppointmentRead(
+                        id=row.id,
+                        thesis_id=thesis.id,
+                        thesis_title=thesis.title,
+                        student_name=(
+                            student_row.person.display_name if student_row is not None else ""
+                        ),
+                        call_id=call.id,
+                        call_name=call.name,
+                        slot_id=slot.id,
+                        slot_date=slot.slot_date,
+                        start_time=slot.start_time,
+                        end_time=slot.end_time,
+                        room_id=room.id,
+                        room_code=room.code,
+                        room_name=room.name,
+                        committee_id=row.committee_id,
+                        state=DefenceAppointmentState(row.state),
+                        version=row.version,
+                    )
+                )
+            return MyDefenceAppointmentList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def list_runs(
+        self,
+        actor: Actor,
+        *,
+        call_id: str,
+        status: SchedulingRunStatus | None,
+        limit: int,
+        offset: int,
+    ) -> SchedulingRunList:
+        self._require(actor, Permission.SCHEDULING_READ)
+        access = overview_access(actor)
+        if access is None or not access.all_records:
+            raise _forbidden("You cannot read scheduling runs.")
+        with self.database.read_session() as session:
+            call = session.get(DefenceCall, call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            rows, total = repository.list_runs_for_call(
+                session,
+                call_id=call.id,
+                status=status.value if status is not None else None,
+                limit=limit,
+                offset=offset,
+            )
+            return SchedulingRunList(
+                items=[
+                    SchedulingRunSummaryRead(
+                        id=row.id,
+                        call_id=row.call_id,
+                        term_id=row.term_id,
+                        scope=SchedulingRunScope(row.scope),
+                        trigger=SchedulingRunTrigger(row.trigger),
+                        status=SchedulingRunStatus(row.status),
+                        solver_status=(
+                            SchedulingSolverStatus(row.solver_status)
+                            if row.solver_status is not None
+                            else None
+                        ),
+                        policy_version=row.policy_version,
+                        target_count=row.target_count,
+                        assigned_count=row.assigned_count,
+                        created_count=row.created_count,
+                        changed_count=row.changed_count,
+                        diagnostic_count=row.diagnostic_count,
+                        requested_by_user_id=row.requested_by_user_id,
+                        error_code=row.error_code,
+                        error_message=row.error_message,
+                        started_at=row.started_at,
+                        completed_at=row.completed_at,
+                        version=row.version,
+                        created_at=row.created_at,
+                        updated_at=row.updated_at,
+                    )
+                    for row in rows
+                ],
                 total=total,
                 limit=limit,
                 offset=offset,
@@ -1007,11 +1244,14 @@ class SchedulingService:
         room = session.get(Room, appointment.room_id)
         if room is None:
             raise _not_found("The defence room does not exist.")
+        student = people_repository.get_student(session, attempt.student_id)
         return DefenceAppointmentRead(
             id=appointment.id,
             attempt_id=appointment.attempt_id,
             thesis_id=attempt.thesis_id,
+            thesis_title=thesis.title,
             student_id=attempt.student_id,
+            student_name=(student.person.display_name if student is not None else ""),
             committee_id=appointment.committee_id,
             call_id=appointment.call_id,
             slot_id=appointment.slot_id,

@@ -376,6 +376,34 @@ def test_phase_one_role_and_object_surface_authorization(
             expected = 404 if role in scheduling_read_roles else 403
             assert response.status_code == expected, (role, endpoint, response.text)
 
+        for endpoint in (
+            "/api/v1/me/committees",
+            "/api/v1/me/defence-appointments",
+        ):
+            response = client.get(endpoint)
+            assert response.status_code == 200, (role, endpoint, response.text)
+
+        reviewer_roles = {Role.SUPERUSER, Role.VICEDEAN}
+        for endpoint in (
+            "/api/v1/committee-issues",
+            "/api/v1/committee-replacements",
+        ):
+            response = client.get(endpoint)
+            expected = 200 if role in reviewer_roles else 403
+            assert response.status_code == expected, (role, endpoint, response.text)
+
+        run_list_roles = {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+            Role.VICEDEAN,
+        }
+        response = client.get(
+            "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/scheduling-runs"
+        )
+        expected = 404 if role in run_list_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
         response = client.post(
             "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/scheduling-runs",
             headers=csrf(client),

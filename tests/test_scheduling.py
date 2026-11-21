@@ -2021,3 +2021,124 @@ def test_post_scheduling_replacement_reviewer_roles(
             json={"version": 1, "reason": "Teacher approval attempt."},
         )
     assert denied.status_code == 403, denied.text
+
+
+def test_my_committees_and_appointments_reads(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with _client(app, MEMBER_EMAIL) as member:
+        committees = member.get("/api/v1/me/committees")
+        assert committees.status_code == 200, committees.text
+        body = committees.json()
+        assert body["total"] >= 1, body
+        item = next(
+            entry
+            for entry in body["items"]
+            if entry["committee_id"] == scheduling_fixture.committee.committee_id
+        )
+        assert item["role"] == "PRESIDENT"
+        assert item["member_id"] is not None
+        assert item["committee_status"] == "ACTIVE"
+        assert item["appointment"]["id"] == appointment_id
+        assert item["appointment"]["room_id"] == scheduling_fixture.room_ids[0]
+        assert item["issue_cutoff_weeks"] == 2
+        assert item["issue_window_open"] is False
+        appointments = member.get("/api/v1/me/defence-appointments")
+        assert appointments.status_code == 200, appointments.text
+        appointment_body = appointments.json()
+        assert appointment_body["total"] == 1, appointment_body
+        assert appointment_body["items"][0]["id"] == appointment_id
+
+    with _client(app, STUDENT_EMAIL) as student:
+        committees = student.get("/api/v1/me/committees")
+        assert committees.status_code == 200, committees.text
+        body = committees.json()
+        assert body["total"] >= 1, body
+        item = next(
+            entry
+            for entry in body["items"]
+            if entry["committee_id"] == scheduling_fixture.committee.committee_id
+        )
+        assert item["role"] is None
+        assert item["member_id"] is None
+        assert item["appointment"]["id"] == appointment_id
+        appointments = student.get("/api/v1/me/defence-appointments")
+        assert appointments.status_code == 200, appointments.text
+        assert appointments.json()["total"] == 1
+
+    with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
+        assert unrelated.get("/api/v1/me/committees").json()["total"] == 0
+        assert unrelated.get("/api/v1/me/defence-appointments").json()["total"] == 0
+
+
+def test_my_schedule_hides_provisional_appointments(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del superuser_client
+    _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    with _client(app, MEMBER_EMAIL) as member:
+        committees = member.get("/api/v1/me/committees").json()
+        assert all(item["appointment"] is None for item in committees["items"])
+        appointments = member.get("/api/v1/me/defence-appointments").json()
+        assert appointments["total"] == 0
+    with _client(app, STUDENT_EMAIL) as student:
+        assert all(
+            item["appointment"] is None
+            for item in student.get("/api/v1/me/committees").json()["items"]
+        )
+        assert student.get("/api/v1/me/defence-appointments").json()["total"] == 0
+
+
+def test_scheduling_run_list_is_staff_only(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    listed = admin.get(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/scheduling-runs"
+    )
+    assert listed.status_code == 200, listed.text
+    body = listed.json()
+    assert body["total"] == 1, body
+    assert body["items"][0]["id"] == run["id"]
+    assert body["items"][0]["status"] == "PENDING"
+    filtered = admin.get(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/scheduling-runs",
+        params={"status": "COMPLETED"},
+    )
+    assert filtered.json()["total"] == 0
+
+    with _client(app, MEMBER_EMAIL) as member:
+        denied = member.get(
+            f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/scheduling-runs"
+        )
+        assert denied.status_code == 403, denied.text
+    with _client(app, STUDENT_EMAIL) as student:
+        denied = student.get(
+            f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/scheduling-runs"
+        )
+        assert denied.status_code == 403, denied.text
+    assert database is not None

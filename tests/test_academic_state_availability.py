@@ -243,6 +243,15 @@ def test_teacher_availability_privacy_scope_and_cancel(
         headers=csrf(clerk_client),
     )
     assert cancel.status_code == 200, cancel.text
+    current_only = teacher_client.get("/api/v1/me/teacher-availability-exclusions")
+    assert current_only.status_code == 200, current_only.text
+    assert current_only.json()["total"] == 0
+    all_exclusions = teacher_client.get(
+        "/api/v1/me/teacher-availability-exclusions",
+        params={"current_only": False},
+    )
+    assert all_exclusions.status_code == 200, all_exclusions.text
+    assert all_exclusions.json()["total"] >= 1
     assert cancel.json()["status"] == "CANCELLED"
 
     plain_cancel = plain_clerk_client.patch(

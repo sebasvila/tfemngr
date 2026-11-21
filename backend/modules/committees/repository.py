@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.modules.committees.models import (
@@ -262,3 +262,97 @@ def get_replacement(
     replacement_id: str,
 ) -> CommitteeReplacement | None:
     return session.get(CommitteeReplacement, replacement_id)
+
+
+def committees_for_teacher(
+    session: Session,
+    teacher_id: str,
+) -> list[tuple[Committee, CommitteeMember]]:
+    rows = session.execute(
+        select(Committee, CommitteeMember)
+        .join(CommitteeMember, CommitteeMember.committee_id == Committee.id)
+        .where(CommitteeMember.teacher_id == teacher_id)
+        .order_by(Committee.created_at.desc(), Committee.id)
+    ).all()
+    return [(row[0], row[1]) for row in rows]
+
+
+def committees_for_student(
+    session: Session,
+    student_id: str,
+) -> list[Committee]:
+    return list(
+        session.scalars(
+            select(Committee)
+            .join(ThesisAttempt, ThesisAttempt.id == Committee.attempt_id)
+            .where(ThesisAttempt.student_id == student_id)
+            .order_by(Committee.created_at.desc(), Committee.id)
+        ).all()
+    )
+
+
+def list_issues(
+    session: Session,
+    *,
+    status: str | None,
+    committee_id: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[CommitteeIssue], int]:
+    conditions = []
+    if status is not None:
+        conditions.append(CommitteeIssue.status == status)
+    if committee_id is not None:
+        conditions.append(CommitteeIssue.committee_id == committee_id)
+    query = select(CommitteeIssue)
+    count_query = select(func.count()).select_from(CommitteeIssue)
+    for condition in conditions:
+        query = query.where(condition)
+        count_query = count_query.where(condition)
+    total = session.scalar(count_query) or 0
+    items = list(
+        session.scalars(
+            query.order_by(CommitteeIssue.created_at.desc(), CommitteeIssue.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return items, total
+
+
+def list_replacements(
+    session: Session,
+    *,
+    status: str | None,
+    committee_id: str | None,
+    mode: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[CommitteeReplacement], int]:
+    conditions = []
+    if status is not None:
+        conditions.append(CommitteeReplacement.status == status)
+    if committee_id is not None:
+        conditions.append(
+            (CommitteeReplacement.old_committee_id == committee_id)
+            | (CommitteeReplacement.new_committee_id == committee_id)
+        )
+    if mode is not None:
+        conditions.append(CommitteeReplacement.mode == mode)
+    query = select(CommitteeReplacement)
+    count_query = select(func.count()).select_from(CommitteeReplacement)
+    for condition in conditions:
+        query = query.where(condition)
+        count_query = count_query.where(condition)
+    total = session.scalar(count_query) or 0
+    items = list(
+        session.scalars(
+            query.order_by(
+                CommitteeReplacement.created_at.desc(),
+                CommitteeReplacement.id,
+            )
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return items, total

@@ -268,3 +268,30 @@ def appointments_by_ids(
         ).all()
     )
     return rows
+
+
+def list_runs_for_call(
+    session: Session,
+    *,
+    call_id: str,
+    status: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[SchedulingRun], int]:
+    conditions = [SchedulingRun.call_id == call_id]
+    if status is not None:
+        conditions.append(SchedulingRun.status == status)
+    query = select(SchedulingRun)
+    count_query = select(func.count()).select_from(SchedulingRun)
+    for condition in conditions:
+        query = query.where(condition)
+        count_query = count_query.where(condition)
+    total = session.scalar(count_query) or 0
+    items = list(
+        session.scalars(
+            query.order_by(SchedulingRun.created_at.desc(), SchedulingRun.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return items, total

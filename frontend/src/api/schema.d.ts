@@ -793,6 +793,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/committee-issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List committee issues for reviewer queues */
+        get: operations["list_committee_issues_api_v1_committee_issues_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/committee-replacements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List committee replacements for reviewer queues */
+        get: operations["list_committee_replacements_api_v1_committee_replacements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/committee-replacements/{replacement_id}": {
         parameters: {
             query?: never;
@@ -1130,7 +1164,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List scheduling runs for a defence call */
+        get: operations["list_scheduling_runs_api_v1_defence_calls__call_id__scheduling_runs_get"];
         put?: never;
         /** Request a scheduling run for a call or one attempt */
         post: operations["create_scheduling_run_api_v1_defence_calls__call_id__scheduling_runs_post"];
@@ -1348,6 +1383,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/committees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the caller's committee services */
+        get: operations["list_my_committees_api_v1_me_committees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/defence-appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the caller's confirmed defence appointments */
+        get: operations["list_my_defence_appointments_api_v1_me_defence_appointments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/teacher-availability-exclusions": {
         parameters: {
             query?: never;
@@ -1357,7 +1426,7 @@ export interface paths {
         };
         /**
          * List my teacher availability exclusions
-         * @description Return the signed-in teacher's own exclusions, including private notes.
+         * @description Return the signed-in teacher's current exclusions, including private notes.
          */
         get: operations["list_my_teacher_availability_api_v1_me_teacher_availability_exclusions_get"];
         put?: never;
@@ -2466,6 +2535,17 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** CommitteeIssueList */
+        CommitteeIssueList: {
+            /** Items */
+            items: components["schemas"]["CommitteeIssueSummaryRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** CommitteeIssueRead */
         CommitteeIssueRead: {
             /** Committee Id */
@@ -2500,6 +2580,37 @@ export interface components {
          * @enum {string}
          */
         CommitteeIssueStatus: "OPEN" | "RESOLVED" | "DISMISSED" | "WITHDRAWN";
+        /** CommitteeIssueSummaryRead */
+        CommitteeIssueSummaryRead: {
+            /** Call Name */
+            call_name: string;
+            /** Committee Id */
+            committee_id: string;
+            /** Committee Member Id */
+            committee_member_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            member_role: components["schemas"]["CommitteeMemberRole"] | null;
+            /** Reason */
+            reason: string;
+            status: components["schemas"]["CommitteeIssueStatus"];
+            /** Teacher Id */
+            teacher_id: string;
+            /** Teacher Name */
+            teacher_name: string;
+            /** Thesis Title */
+            thesis_title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** CommitteeMemberRead */
         CommitteeMemberRead: {
             /** Area Ids */
@@ -2599,6 +2710,17 @@ export interface components {
             /** @default SINGLE_MEMBER */
             scope: components["schemas"]["CommitteeReplacementScope"];
         };
+        /** CommitteeReplacementList */
+        CommitteeReplacementList: {
+            /** Items */
+            items: components["schemas"]["CommitteeReplacementSummaryRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /**
          * CommitteeReplacementMode
          * @description Replacement timing relative to a firm appointment.
@@ -2672,6 +2794,59 @@ export interface components {
          * @enum {string}
          */
         CommitteeReplacementStatus: "PENDING" | "APPROVED" | "REJECTED";
+        /** CommitteeReplacementSummaryRead */
+        CommitteeReplacementSummaryRead: {
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved By User Id */
+            approved_by_user_id: string | null;
+            /** Call Name */
+            call_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /** Id */
+            id: string;
+            /** Issue Id */
+            issue_id: string | null;
+            mode: components["schemas"]["CommitteeReplacementMode"];
+            /** New Appointment Id */
+            new_appointment_id: string | null;
+            /** New Committee Id */
+            new_committee_id: string | null;
+            /** Old Appointment Id */
+            old_appointment_id: string | null;
+            /** Old Committee Id */
+            old_committee_id: string;
+            /** Reason */
+            reason: string;
+            /** Replaced Committee Member Id */
+            replaced_committee_member_id: string | null;
+            replaced_member_role: components["schemas"]["CommitteeMemberRole"] | null;
+            /** Replaced Teacher Name */
+            replaced_teacher_name: string | null;
+            /** Requested By User Id */
+            requested_by_user_id: string | null;
+            /** Requested Teacher Id */
+            requested_teacher_id: string | null;
+            /** Run Id */
+            run_id: string | null;
+            scope: components["schemas"]["CommitteeReplacementScope"];
+            status: components["schemas"]["CommitteeReplacementStatus"];
+            /** Thesis Title */
+            thesis_title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /** CommitteeRunCreate */
         CommitteeRunCreate: {
             /** Attempt Id */
@@ -3048,10 +3223,14 @@ export interface components {
             state: components["schemas"]["DefenceAppointmentState"];
             /** Student Id */
             student_id: string;
+            /** Student Name */
+            student_name: string;
             /** Superseded By Id */
             superseded_by_id: string | null;
             /** Thesis Id */
             thesis_id: string;
+            /** Thesis Title */
+            thesis_title: string;
             /**
              * Updated At
              * Format: date-time
@@ -3931,6 +4110,179 @@ export interface components {
             /** Secret */
             secret: string;
         };
+        /** MyCommitteeAppointmentRead */
+        MyCommitteeAppointmentRead: {
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Id */
+            id: string;
+            /** Room Code */
+            room_code: string;
+            /** Room Id */
+            room_id: string;
+            /** Room Name */
+            room_name: string;
+            /**
+             * Slot Date
+             * Format: date
+             */
+            slot_date: string;
+            /** Slot Id */
+            slot_id: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            state: components["schemas"]["DefenceAppointmentState"];
+        };
+        /** MyCommitteeIssueRead */
+        MyCommitteeIssueRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Reason */
+            reason: string;
+            status: components["schemas"]["CommitteeIssueStatus"];
+        };
+        /** MyCommitteeList */
+        MyCommitteeList: {
+            /** Items */
+            items: components["schemas"]["MyCommitteeRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** MyCommitteeRead */
+        MyCommitteeRead: {
+            appointment: components["schemas"]["MyCommitteeAppointmentRead"] | null;
+            /** Attempt Id */
+            attempt_id: string;
+            /** Call Id */
+            call_id: string;
+            /** Call Name */
+            call_name: string;
+            /** Committee Id */
+            committee_id: string;
+            committee_status: components["schemas"]["CommitteeStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            issue: components["schemas"]["MyCommitteeIssueRead"] | null;
+            /**
+             * Issue Cutoff Date
+             * Format: date
+             */
+            issue_cutoff_date: string;
+            /** Issue Cutoff Weeks */
+            issue_cutoff_weeks: number;
+            /** Issue Window Open */
+            issue_window_open: boolean;
+            /** Member Id */
+            member_id: string | null;
+            replacement: components["schemas"]["MyCommitteeReplacementRead"] | null;
+            role: components["schemas"]["CommitteeMemberRole"] | null;
+            /** Term Id */
+            term_id: string;
+            /** Thesis Id */
+            thesis_id: string;
+            /** Thesis Title */
+            thesis_title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** MyCommitteeReplacementRead */
+        MyCommitteeReplacementRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            mode: components["schemas"]["CommitteeReplacementMode"];
+            /** New Appointment Id */
+            new_appointment_id: string | null;
+            /** New Committee Id */
+            new_committee_id: string | null;
+            /** Old Appointment Id */
+            old_appointment_id: string | null;
+            /** Old Committee Id */
+            old_committee_id: string;
+            scope: components["schemas"]["CommitteeReplacementScope"];
+            status: components["schemas"]["CommitteeReplacementStatus"];
+        };
+        /** MyDefenceAppointmentList */
+        MyDefenceAppointmentList: {
+            /** Items */
+            items: components["schemas"]["MyDefenceAppointmentRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** MyDefenceAppointmentRead */
+        MyDefenceAppointmentRead: {
+            /** Call Id */
+            call_id: string;
+            /** Call Name */
+            call_name: string;
+            /** Committee Id */
+            committee_id: string;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Id */
+            id: string;
+            /** Room Code */
+            room_code: string;
+            /** Room Id */
+            room_id: string;
+            /** Room Name */
+            room_name: string;
+            /**
+             * Slot Date
+             * Format: date
+             */
+            slot_date: string;
+            /** Slot Id */
+            slot_id: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            state: components["schemas"]["DefenceAppointmentState"];
+            /** Student Name */
+            student_name: string;
+            /** Thesis Id */
+            thesis_id: string;
+            /** Thesis Title */
+            thesis_title: string;
+            /** Version */
+            version: number;
+        };
         /**
          * NextStep
          * @description The next action required before a session becomes fully usable.
@@ -4637,6 +4989,17 @@ export interface components {
             scope: components["schemas"]["SchedulingRunScope"];
             trigger: components["schemas"]["SchedulingRunTrigger"];
         };
+        /** SchedulingRunList */
+        SchedulingRunList: {
+            /** Items */
+            items: components["schemas"]["SchedulingRunSummaryRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** SchedulingRunRead */
         SchedulingRunRead: {
             /** Appointments */
@@ -4704,6 +5067,53 @@ export interface components {
          * @enum {string}
          */
         SchedulingRunStatus: "PENDING" | "RUNNING" | "COMPLETED" | "INFEASIBLE" | "UNKNOWN" | "FAILED";
+        /** SchedulingRunSummaryRead */
+        SchedulingRunSummaryRead: {
+            /** Assigned Count */
+            assigned_count: number;
+            /** Call Id */
+            call_id: string;
+            /** Changed Count */
+            changed_count: number;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created Count */
+            created_count: number;
+            /** Diagnostic Count */
+            diagnostic_count: number;
+            /** Error Code */
+            error_code: string | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Id */
+            id: string;
+            /** Policy Version */
+            policy_version: string;
+            /** Requested By User Id */
+            requested_by_user_id: string | null;
+            scope: components["schemas"]["SchedulingRunScope"];
+            solver_status: components["schemas"]["SchedulingSolverStatus"] | null;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["SchedulingRunStatus"];
+            /** Target Count */
+            target_count: number;
+            /** Term Id */
+            term_id: string;
+            trigger: components["schemas"]["SchedulingRunTrigger"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /**
          * SchedulingRunTrigger
          * @description Reason a scheduling run was requested.
@@ -28117,6 +28527,905 @@ export interface operations {
             };
         };
     };
+    list_committee_issues_api_v1_committee_issues_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["CommitteeIssueStatus"] | null;
+                committee_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeIssueList"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    list_committee_replacements_api_v1_committee_replacements_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["CommitteeReplacementStatus"] | null;
+                committee_id?: string | null;
+                mode?: components["schemas"]["CommitteeReplacementMode"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitteeReplacementList"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
     get_committee_replacement_api_v1_committee_replacements__replacement_id__get: {
         parameters: {
             query?: never;
@@ -37544,6 +38853,456 @@ export interface operations {
             };
         };
     };
+    list_scheduling_runs_api_v1_defence_calls__call_id__scheduling_runs_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["SchedulingRunStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                call_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulingRunList"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
     create_scheduling_run_api_v1_defence_calls__call_id__scheduling_runs_post: {
         parameters: {
             query?: never;
@@ -45166,9 +46925,905 @@ export interface operations {
             };
         };
     };
+    list_my_committees_api_v1_me_committees_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCommitteeList"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    list_my_defence_appointments_api_v1_me_defence_appointments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDefenceAppointmentList"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description RFC 9457 problem details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /**
+                         * ErrorCode
+                         * @description Stable machine-readable codes shared by the API and the SPA.
+                         * @enum {string}
+                         */
+                        code: "VALIDATION_ERROR" | "NOT_AUTHENTICATED" | "NOT_AUTHORIZED" | "AUTHENTICATION_FAILED" | "ACCOUNT_LOCKED" | "CSRF_INVALID" | "MFA_REQUIRED" | "MFA_INVALID" | "MFA_NOT_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "PASSWORD_POLICY" | "INVALID_TOKEN" | "LAST_SUPERUSER" | "ROLE_NOT_ASSIGNABLE" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "STALE_VERSION" | "RATE_LIMITED" | "NOT_READY" | "IMPORT_HANDLER_NOT_READY" | "COMMITTEE_ALREADY_ASSIGNED" | "COMMITTEE_TRIGGER_INVALID" | "COMMITTEE_ISSUE_NOT_ACCEPTED" | "COMMITTEE_ISSUE_CUTOFF_PASSED" | "COMMITTEE_REPLACEMENT_NOT_ACCEPTED" | "COMMITTEE_REPLACEMENT_NOT_PENDING" | "SCHEDULING_RUN_IN_PROGRESS" | "SCHEDULING_NO_TARGETS" | "SCHEDULING_CONFIGURATION" | "SCHEDULING_TRIGGER_INVALID" | "COMMITTEE_MISSING" | "SCHEDULING_RUN_NOT_COMPLETED" | "APPOINTMENT_NOT_PROVISIONAL" | "APPOINTMENT_NOT_CONFIRMED" | "APPOINTMENT_TERMINAL" | "APPOINTMENT_STALE" | "APPOINTMENT_CONSTRAINT_VIOLATED" | "SLOT_PATTERN_LOCKED" | "BLACKOUT_CONFLICTS_CONFIRMED" | "ROOM_CAPACITY_CONFLICTS_CONFIRMED" | "ROOM_IN_USE" | "CALL_SCHEDULING_LOCKED" | "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING" | "INTERNAL_ERROR";
+                        /**
+                         * Detail
+                         * @example The requested resource does not exist.
+                         */
+                        detail: string;
+                        /** Errors */
+                        errors?: {
+                            /** Field */
+                            field: string;
+                            /** Message */
+                            message: string;
+                        }[];
+                        /**
+                         * Instance
+                         * @example /api/v1/unknown
+                         */
+                        instance: string;
+                        /**
+                         * Status
+                         * @example 404
+                         */
+                        status: number;
+                        /**
+                         * Title
+                         * @example Not Found
+                         */
+                        title: string;
+                        /**
+                         * Trace Id
+                         * @example 0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31
+                         */
+                        trace_id: string;
+                        /**
+                         * Type
+                         * @example urn:tfemngr:problem:not-found
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
     list_my_teacher_availability_api_v1_me_teacher_availability_exclusions_get: {
         parameters: {
-            query?: never;
+            query?: {
+                current_only?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

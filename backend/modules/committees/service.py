@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
@@ -48,14 +48,23 @@ from backend.modules.committees.replacement import (
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
     CommitteeIssueCreate,
+    CommitteeIssueList,
     CommitteeIssueRead,
+    CommitteeIssueSummaryRead,
     CommitteeMemberRead,
     CommitteeRead,
     CommitteeReplacementApprove,
     CommitteeReplacementCreate,
+    CommitteeReplacementList,
     CommitteeReplacementRead,
+    CommitteeReplacementSummaryRead,
     CommitteeRunCreate,
     CommitteeRunRead,
+    MyCommitteeAppointmentRead,
+    MyCommitteeIssueRead,
+    MyCommitteeList,
+    MyCommitteeRead,
+    MyCommitteeReplacementRead,
 )
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
@@ -66,7 +75,7 @@ from backend.modules.notifications.templates import (
 )
 from backend.modules.notifications.workflow import notify, recipient_for_teacher
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
+from backend.modules.people.models import Person, Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import DefenceCall, DefenceSlot, Degree, Room, Term
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.registrar.service import create_task_item_in_transaction
@@ -1458,6 +1467,467 @@ class CommitteeService:
             if not allowed:
                 raise _forbidden("You cannot read this committee replacement.")
             return self._replacement_read(session, replacement)
+
+    def list_my_committees(
+        self,
+        actor: Actor,
+        *,
+        limit: int,
+        offset: int,
+    ) -> MyCommitteeList:
+        self._require(actor, Permission.COMMITTEE_READ)
+        with self.database.read_session() as session:
+            teacher = session.scalar(
+                select(Teacher).where(Teacher.person_id == actor.user.person_id)
+            )
+            student = people_repository.get_student_by_person_id(
+                session,
+                actor.user.person_id,
+            )
+            entries: list[tuple[Committee, CommitteeMember | None]] = []
+            seen: set[str] = set()
+            if teacher is not None:
+                for committee, committee_member in repository.committees_for_teacher(
+                    session,
+                    teacher.id,
+                ):
+                    if committee.id not in seen:
+                        entries.append((committee, committee_member))
+                        seen.add(committee.id)
+            if student is not None:
+                for committee in repository.committees_for_student(
+                    session,
+                    student.id,
+                ):
+                    if committee.id not in seen:
+                        entries.append((committee, None))
+                        seen.add(committee.id)
+
+            entries.sort(
+                key=lambda item: (
+                    item[0].status != CommitteeStatus.ACTIVE.value,
+                    -item[0].created_at.timestamp(),
+                    item[0].id,
+                )
+            )
+            total = len(entries)
+            page = entries[offset : offset + limit]
+            committee_ids = {committee.id for committee, _ in page}
+            attempt_ids = {committee.attempt_id for committee, _ in page}
+            call_ids = {committee.call_id for committee, _ in page}
+
+            attempts = {
+                attempt.id: attempt
+                for attempt in session.scalars(
+                    select(ThesisAttempt).where(ThesisAttempt.id.in_(attempt_ids))
+                ).all()
+            }
+            thesis_ids = {attempt.thesis_id for attempt in attempts.values()}
+            theses = {
+                thesis.id: thesis
+                for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+            }
+            calls = {
+                call.id: call
+                for call in session.scalars(
+                    select(DefenceCall).where(DefenceCall.id.in_(call_ids))
+                ).all()
+            }
+
+            confirmed: dict[str, DefenceAppointment] = {}
+            for appointment in session.scalars(
+                select(DefenceAppointment)
+                .where(
+                    DefenceAppointment.attempt_id.in_(attempt_ids),
+                    DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+                )
+                .order_by(
+                    DefenceAppointment.created_at,
+                    DefenceAppointment.id,
+                )
+            ).all():
+                confirmed[appointment.attempt_id] = appointment
+
+            slot_ids = {appointment.slot_id for appointment in confirmed.values()}
+            slots = {
+                slot.id: slot
+                for slot in session.scalars(
+                    select(DefenceSlot).where(DefenceSlot.id.in_(slot_ids))
+                ).all()
+            }
+            room_ids = {appointment_row.room_id for appointment_row in confirmed.values()}
+            rooms = {
+                room.id: room
+                for room in session.scalars(select(Room).where(Room.id.in_(room_ids))).all()
+            }
+
+            latest_issue: dict[str, CommitteeIssue] = {}
+            latest_replacement: dict[str, CommitteeReplacement] = {}
+            if teacher is not None:
+                for stored_issue in session.scalars(
+                    select(CommitteeIssue)
+                    .where(
+                        CommitteeIssue.committee_id.in_(committee_ids),
+                        CommitteeIssue.teacher_id == teacher.id,
+                    )
+                    .order_by(
+                        CommitteeIssue.created_at,
+                        CommitteeIssue.id,
+                    )
+                ).all():
+                    latest_issue[stored_issue.committee_id] = stored_issue
+                for stored_replacement in session.scalars(
+                    select(CommitteeReplacement)
+                    .where(
+                        or_(
+                            CommitteeReplacement.old_committee_id.in_(committee_ids),
+                            CommitteeReplacement.new_committee_id.in_(committee_ids),
+                        )
+                    )
+                    .order_by(
+                        CommitteeReplacement.created_at,
+                        CommitteeReplacement.id,
+                    )
+                ).all():
+                    if stored_replacement.old_committee_id in committee_ids:
+                        latest_replacement[stored_replacement.old_committee_id] = stored_replacement
+                    if stored_replacement.new_committee_id in committee_ids:
+                        latest_replacement[stored_replacement.new_committee_id] = stored_replacement
+
+            now = utc_now()
+            items: list[MyCommitteeRead] = []
+            for committee, member in page:
+                attempt = attempts.get(committee.attempt_id)
+                thesis = theses.get(attempt.thesis_id) if attempt else None
+                call = calls.get(committee.call_id)
+                appointment_row = confirmed.get(committee.attempt_id)
+                appointment_read = None
+                if appointment_row is not None:
+                    slot = slots.get(appointment_row.slot_id)
+                    room = rooms.get(appointment_row.room_id)
+                    if slot is not None and room is not None:
+                        appointment_read = MyCommitteeAppointmentRead(
+                            id=appointment_row.id,
+                            state=DefenceAppointmentState(appointment_row.state),
+                            slot_id=slot.id,
+                            slot_date=slot.slot_date,
+                            start_time=slot.start_time,
+                            end_time=slot.end_time,
+                            room_id=room.id,
+                            room_code=room.code,
+                            room_name=room.name,
+                        )
+                issue_row = latest_issue.get(committee.id)
+                replacement_row = latest_replacement.get(committee.id)
+                cutoff_date = _issue_cutoff_date(call) if call is not None else None
+                items.append(
+                    MyCommitteeRead(
+                        committee_id=committee.id,
+                        call_id=committee.call_id,
+                        term_id=committee.term_id,
+                        attempt_id=committee.attempt_id,
+                        thesis_id=thesis.id if thesis is not None else "",
+                        thesis_title=thesis.title if thesis is not None else "",
+                        call_name=call.name if call is not None else "",
+                        role=(CommitteeMemberRole(member.role) if member is not None else None),
+                        member_id=member.id if member is not None else None,
+                        committee_status=CommitteeStatus(committee.status),
+                        appointment=appointment_read,
+                        issue=(
+                            MyCommitteeIssueRead(
+                                id=issue_row.id,
+                                status=CommitteeIssueStatus(issue_row.status),
+                                reason=issue_row.reason,
+                                created_at=issue_row.created_at,
+                            )
+                            if issue_row is not None
+                            else None
+                        ),
+                        replacement=(
+                            MyCommitteeReplacementRead(
+                                id=replacement_row.id,
+                                status=CommitteeReplacementStatus(replacement_row.status),
+                                mode=CommitteeReplacementMode(replacement_row.mode),
+                                scope=CommitteeReplacementScope(replacement_row.scope),
+                                old_committee_id=replacement_row.old_committee_id,
+                                new_committee_id=replacement_row.new_committee_id,
+                                old_appointment_id=(replacement_row.old_appointment_id),
+                                new_appointment_id=(replacement_row.new_appointment_id),
+                                created_at=replacement_row.created_at,
+                            )
+                            if replacement_row is not None
+                            else None
+                        ),
+                        issue_cutoff_weeks=(call.issue_cutoff_weeks if call is not None else 0),
+                        issue_cutoff_date=cutoff_date
+                        if cutoff_date is not None
+                        else committee.created_at.date(),
+                        issue_window_open=(
+                            call is not None and now < _issue_cutoff_instant(call, self.timezone)
+                        ),
+                        version=committee.version,
+                        created_at=committee.created_at,
+                        updated_at=committee.updated_at,
+                    )
+                )
+            return MyCommitteeList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def list_issues(
+        self,
+        actor: Actor,
+        *,
+        status: CommitteeIssueStatus | None,
+        committee_id: str | None,
+        limit: int,
+        offset: int,
+    ) -> CommitteeIssueList:
+        self._require(actor, Permission.COMMITTEE_REPLACE)
+        with self.database.read_session() as session:
+            items, total = repository.list_issues(
+                session,
+                status=status.value if status is not None else None,
+                committee_id=committee_id,
+                limit=limit,
+                offset=offset,
+            )
+            committee_ids = {item.committee_id for item in items}
+            committees = {
+                committee.id: committee
+                for committee in session.scalars(
+                    select(Committee).where(Committee.id.in_(committee_ids))
+                ).all()
+            }
+            attempt_ids = {committee.attempt_id for committee in committees.values()}
+            attempts = {
+                attempt.id: attempt
+                for attempt in session.scalars(
+                    select(ThesisAttempt).where(ThesisAttempt.id.in_(attempt_ids))
+                ).all()
+            }
+            thesis_ids = {attempt.thesis_id for attempt in attempts.values()}
+            theses = {
+                thesis.id: thesis
+                for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+            }
+            call_ids = {committee.call_id for committee in committees.values()}
+            calls = {
+                call.id: call
+                for call in session.scalars(
+                    select(DefenceCall).where(DefenceCall.id.in_(call_ids))
+                ).all()
+            }
+            teacher_ids = {item.teacher_id for item in items}
+            teachers = {
+                teacher.id: teacher
+                for teacher in session.scalars(
+                    select(Teacher).where(Teacher.id.in_(teacher_ids))
+                ).all()
+            }
+            persons = {
+                person.id: person
+                for person in session.scalars(
+                    select(Person).where(
+                        Person.id.in_({teacher.person_id for teacher in teachers.values()})
+                    )
+                ).all()
+            }
+            member_ids = {
+                item.committee_member_id for item in items if item.committee_member_id is not None
+            }
+            members = {
+                member.id: member
+                for member in session.scalars(
+                    select(CommitteeMember).where(CommitteeMember.id.in_(member_ids))
+                ).all()
+            }
+
+            def context_for(committee_id_value: str) -> tuple[str, str]:
+                committee = committees.get(committee_id_value)
+                if committee is None:
+                    return "", ""
+                attempt = attempts.get(committee.attempt_id)
+                thesis = theses.get(attempt.thesis_id) if attempt else None
+                call = calls.get(committee.call_id)
+                return (
+                    thesis.title if thesis is not None else "",
+                    call.name if call is not None else "",
+                )
+
+            def teacher_name(teacher_id_value: str) -> str:
+                teacher = teachers.get(teacher_id_value)
+                person = persons.get(teacher.person_id) if teacher else None
+                return person.display_name if person is not None else ""
+
+            return CommitteeIssueList(
+                items=[
+                    CommitteeIssueSummaryRead(
+                        id=item.id,
+                        committee_id=item.committee_id,
+                        thesis_title=context_for(item.committee_id)[0],
+                        call_name=context_for(item.committee_id)[1],
+                        committee_member_id=item.committee_member_id,
+                        teacher_id=item.teacher_id,
+                        teacher_name=teacher_name(item.teacher_id),
+                        member_role=(
+                            CommitteeMemberRole(members[item.committee_member_id].role)
+                            if item.committee_member_id in members
+                            else None
+                        ),
+                        reason=item.reason,
+                        status=CommitteeIssueStatus(item.status),
+                        created_at=item.created_at,
+                        updated_at=item.updated_at,
+                    )
+                    for item in items
+                ],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def list_replacements(
+        self,
+        actor: Actor,
+        *,
+        status: CommitteeReplacementStatus | None,
+        committee_id: str | None,
+        mode: CommitteeReplacementMode | None,
+        limit: int,
+        offset: int,
+    ) -> CommitteeReplacementList:
+        self._require(actor, Permission.COMMITTEE_REPLACE)
+        with self.database.read_session() as session:
+            items, total = repository.list_replacements(
+                session,
+                status=status.value if status is not None else None,
+                committee_id=committee_id,
+                mode=mode.value if mode is not None else None,
+                limit=limit,
+                offset=offset,
+            )
+            committee_ids = {
+                value
+                for item in items
+                for value in (item.old_committee_id, item.new_committee_id)
+                if value is not None
+            }
+            committees = {
+                committee.id: committee
+                for committee in session.scalars(
+                    select(Committee).where(Committee.id.in_(committee_ids))
+                ).all()
+            }
+            attempt_ids = {committee.attempt_id for committee in committees.values()}
+            attempts = {
+                attempt.id: attempt
+                for attempt in session.scalars(
+                    select(ThesisAttempt).where(ThesisAttempt.id.in_(attempt_ids))
+                ).all()
+            }
+            thesis_ids = {attempt.thesis_id for attempt in attempts.values()}
+            theses = {
+                thesis.id: thesis
+                for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+            }
+            call_ids = {committee.call_id for committee in committees.values()}
+            calls = {
+                call.id: call
+                for call in session.scalars(
+                    select(DefenceCall).where(DefenceCall.id.in_(call_ids))
+                ).all()
+            }
+            member_ids = {
+                item.replaced_committee_member_id
+                for item in items
+                if item.replaced_committee_member_id is not None
+            }
+            members = {
+                member.id: member
+                for member in session.scalars(
+                    select(CommitteeMember).where(CommitteeMember.id.in_(member_ids))
+                ).all()
+            }
+            teacher_ids = {member.teacher_id for member in members.values()} | {
+                item.requested_teacher_id for item in items if item.requested_teacher_id is not None
+            }
+            teachers = {
+                teacher.id: teacher
+                for teacher in session.scalars(
+                    select(Teacher).where(Teacher.id.in_(teacher_ids))
+                ).all()
+            }
+            persons = {
+                person.id: person
+                for person in session.scalars(
+                    select(Person).where(
+                        Person.id.in_({teacher.person_id for teacher in teachers.values()})
+                    )
+                ).all()
+            }
+
+            def context_for(committee_id_value: str) -> tuple[str, str]:
+                committee = committees.get(committee_id_value)
+                if committee is None:
+                    return "", ""
+                attempt = attempts.get(committee.attempt_id)
+                thesis = theses.get(attempt.thesis_id) if attempt else None
+                call = calls.get(committee.call_id)
+                return (
+                    thesis.title if thesis is not None else "",
+                    call.name if call is not None else "",
+                )
+
+            def member_teacher_name(member_id_value: str | None) -> str:
+                member = members.get(member_id_value or "")
+                teacher = teachers.get(member.teacher_id) if member else None
+                person = persons.get(teacher.person_id) if teacher else None
+                return person.display_name if person is not None else ""
+
+            return CommitteeReplacementList(
+                items=[
+                    CommitteeReplacementSummaryRead(
+                        id=item.id,
+                        issue_id=item.issue_id,
+                        old_committee_id=item.old_committee_id,
+                        thesis_title=context_for(item.old_committee_id)[0],
+                        call_name=context_for(item.old_committee_id)[1],
+                        replaced_teacher_name=member_teacher_name(
+                            item.replaced_committee_member_id
+                        ),
+                        replaced_member_role=(
+                            CommitteeMemberRole(members[item.replaced_committee_member_id].role)
+                            if item.replaced_committee_member_id in members
+                            else None
+                        ),
+                        new_committee_id=item.new_committee_id,
+                        old_appointment_id=item.old_appointment_id,
+                        new_appointment_id=item.new_appointment_id,
+                        run_id=item.run_id,
+                        mode=CommitteeReplacementMode(item.mode),
+                        scope=CommitteeReplacementScope(item.scope),
+                        replaced_committee_member_id=item.replaced_committee_member_id,
+                        requested_teacher_id=item.requested_teacher_id,
+                        status=CommitteeReplacementStatus(item.status),
+                        reason=item.reason,
+                        decision_reason=item.decision_reason,
+                        requested_by_user_id=item.requested_by_user_id,
+                        approved_by_user_id=item.approved_by_user_id,
+                        approved_at=item.approved_at,
+                        version=item.version,
+                        created_at=item.created_at,
+                        updated_at=item.updated_at,
+                    )
+                    for item in items
+                ],
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
 
     def get_service_projection(self, term_id: str) -> list[TeacherServiceSnapshot]:
         """Return the interim measure for every active teacher in the window."""

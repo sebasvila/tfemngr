@@ -29,7 +29,9 @@ class DefenceAppointmentRead(BaseModel):
     id: str
     attempt_id: str
     thesis_id: str
+    thesis_title: str
     student_id: str
+    student_name: str
     committee_id: str
     call_id: str
     slot_id: str
@@ -117,3 +119,60 @@ class SchedulingRunRead(BaseModel):
     version: int
     created_at: datetime
     updated_at: datetime
+
+
+class MyDefenceAppointmentRead(BaseModel):
+    id: str
+    thesis_id: str
+    thesis_title: str
+    student_name: str
+    call_id: str
+    call_name: str
+    slot_id: str
+    slot_date: date
+    start_time: time
+    end_time: time
+    room_id: str
+    room_code: str
+    room_name: str
+    committee_id: str
+    state: DefenceAppointmentState
+    version: int
+
+
+class MyDefenceAppointmentList(BaseModel):
+    items: list[MyDefenceAppointmentRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class SchedulingRunSummaryRead(BaseModel):
+    id: str
+    call_id: str
+    term_id: str
+    scope: SchedulingRunScope
+    trigger: SchedulingRunTrigger
+    status: SchedulingRunStatus
+    solver_status: SchedulingSolverStatus | None
+    policy_version: str
+    target_count: int
+    assigned_count: int
+    created_count: int
+    changed_count: int
+    diagnostic_count: int
+    requested_by_user_id: str | None
+    error_code: str | None
+    error_message: str | None
+    started_at: datetime | None
+    completed_at: datetime | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class SchedulingRunList(BaseModel):
+    items: list[SchedulingRunSummaryRead]
+    total: int
+    limit: int
+    offset: int

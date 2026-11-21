@@ -1182,3 +1182,65 @@ def test_committee_member_roles_and_active_committee_are_unique(
             teacher=teacher,
             role=CommitteeMemberRole.PRESIDENT,
         )
+
+
+def test_committee_reviewer_queues(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
+    )
+    admin, headers, _ = superuser_client
+    with _client(app, MEMBER_EMAIL) as member:
+        issue = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={"reason": "Review queue issue."},
+        )
+        assert issue.status_code == 201, issue.text
+        issue_body = issue.json()
+
+    replacement = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "issue_id": issue_body["id"],
+            "scope": "SINGLE_MEMBER",
+            "reason": "Review queue replacement.",
+        },
+    )
+    assert replacement.status_code == 201, replacement.text
+    replacement_body = replacement.json()
+
+    issues = admin.get("/api/v1/committee-issues")
+    assert issues.status_code == 200, issues.text
+    assert issues.json()["total"] == 1, issues.json()
+    assert issues.json()["items"][0]["id"] == issue_body["id"]
+    assert issues.json()["items"][0]["committee_member_id"] == issue_body["committee_member_id"]
+
+    resolved = admin.get("/api/v1/committee-issues", params={"status": "RESOLVED"})
+    assert resolved.json()["total"] == 0
+
+    replacements = admin.get("/api/v1/committee-replacements")
+    assert replacements.status_code == 200, replacements.text
+    assert replacements.json()["total"] == 1, replacements.json()
+    assert replacements.json()["items"][0]["id"] == replacement_body["id"]
+    assert replacements.json()["items"][0]["status"] == "PENDING"
+
+    approved = admin.get(
+        "/api/v1/committee-replacements",
+        params={"status": "APPROVED"},
+    )
+    assert approved.json()["total"] == 0
+
+    with _client(app, MEMBER_EMAIL) as member:
+        assert member.get("/api/v1/committee-issues").status_code == 403
+        assert member.get("/api/v1/committee-replacements").status_code == 403
+    with _client(app, STUDENT_EMAIL) as student:
+        assert student.get("/api/v1/committee-issues").status_code == 403
+        assert student.get("/api/v1/committee-replacements").status_code == 403

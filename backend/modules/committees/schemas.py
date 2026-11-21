@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
 
@@ -18,6 +18,7 @@ from backend.shared.domain import (
     CommitteeRunStatus,
     CommitteeRunTrigger,
     CommitteeStatus,
+    DefenceAppointmentState,
 )
 
 
@@ -149,3 +150,119 @@ class CommitteeReplacementRead(BaseModel):
     version: int
     created_at: datetime
     updated_at: datetime
+
+
+class MyCommitteeAppointmentRead(BaseModel):
+    id: str
+    state: DefenceAppointmentState
+    slot_id: str
+    slot_date: date
+    start_time: time
+    end_time: time
+    room_id: str
+    room_code: str
+    room_name: str
+
+
+class MyCommitteeIssueRead(BaseModel):
+    id: str
+    status: CommitteeIssueStatus
+    reason: str
+    created_at: datetime
+
+
+class MyCommitteeReplacementRead(BaseModel):
+    id: str
+    status: CommitteeReplacementStatus
+    mode: CommitteeReplacementMode
+    scope: CommitteeReplacementScope
+    old_committee_id: str
+    new_committee_id: str | None
+    old_appointment_id: str | None
+    new_appointment_id: str | None
+    created_at: datetime
+
+
+class MyCommitteeRead(BaseModel):
+    committee_id: str
+    call_id: str
+    term_id: str
+    attempt_id: str
+    thesis_id: str
+    thesis_title: str
+    call_name: str
+    role: CommitteeMemberRole | None
+    member_id: str | None
+    committee_status: CommitteeStatus
+    appointment: MyCommitteeAppointmentRead | None
+    issue: MyCommitteeIssueRead | None
+    replacement: MyCommitteeReplacementRead | None
+    issue_cutoff_weeks: int
+    issue_cutoff_date: date
+    issue_window_open: bool
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class MyCommitteeList(BaseModel):
+    items: list[MyCommitteeRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class CommitteeIssueSummaryRead(BaseModel):
+    id: str
+    committee_id: str
+    thesis_title: str
+    call_name: str
+    committee_member_id: str | None
+    teacher_id: str
+    teacher_name: str
+    member_role: CommitteeMemberRole | None
+    reason: str
+    status: CommitteeIssueStatus
+    created_at: datetime
+    updated_at: datetime
+
+
+class CommitteeIssueList(BaseModel):
+    items: list[CommitteeIssueSummaryRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class CommitteeReplacementSummaryRead(BaseModel):
+    id: str
+    issue_id: str | None
+    old_committee_id: str
+    thesis_title: str
+    call_name: str
+    replaced_teacher_name: str | None
+    replaced_member_role: CommitteeMemberRole | None
+    new_committee_id: str | None
+    old_appointment_id: str | None
+    new_appointment_id: str | None
+    run_id: str | None
+    mode: CommitteeReplacementMode
+    scope: CommitteeReplacementScope
+    replaced_committee_member_id: str | None
+    requested_teacher_id: str | None
+    status: CommitteeReplacementStatus
+    reason: str
+    decision_reason: str | None
+    requested_by_user_id: str | None
+    approved_by_user_id: str | None
+    approved_at: datetime | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class CommitteeReplacementList(BaseModel):
+    items: list[CommitteeReplacementSummaryRead]
+    total: int
+    limit: int
+    offset: int

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from backend.api.deps import (
     get_committee_service,
@@ -15,17 +15,25 @@ from backend.api.deps import (
 )
 from backend.modules.committees.schemas import (
     CommitteeIssueCreate,
+    CommitteeIssueList,
     CommitteeIssueRead,
     CommitteeRead,
     CommitteeReplacementApprove,
     CommitteeReplacementCreate,
+    CommitteeReplacementList,
     CommitteeReplacementRead,
     CommitteeRunCreate,
     CommitteeRunRead,
+    MyCommitteeList,
 )
 from backend.modules.committees.service import CommitteeService
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
+from backend.shared.domain import (
+    CommitteeIssueStatus,
+    CommitteeReplacementMode,
+    CommitteeReplacementStatus,
+)
 
 router = APIRouter(tags=["committees"], dependencies=[Depends(no_store)])
 
@@ -79,6 +87,75 @@ def get_committee(
     service: Annotated[CommitteeService, Depends(get_committee_service)],
 ) -> CommitteeRead:
     return service.get_committee(actor, committee_id)
+
+
+@router.get(
+    "/me/committees",
+    response_model=MyCommitteeList,
+    summary="List the caller's committee services",
+)
+def list_my_committees(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_READ)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> MyCommitteeList:
+    return service.list_my_committees(actor, limit=limit, offset=offset)
+
+
+@router.get(
+    "/committee-issues",
+    response_model=CommitteeIssueList,
+    summary="List committee issues for reviewer queues",
+)
+def list_committee_issues(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_REPLACE)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    status: Annotated[CommitteeIssueStatus | None, Query()] = None,
+    committee_id: Annotated[str | None, Query(max_length=36)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> CommitteeIssueList:
+    return service.list_issues(
+        actor,
+        status=status,
+        committee_id=committee_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/committee-replacements",
+    response_model=CommitteeReplacementList,
+    summary="List committee replacements for reviewer queues",
+)
+def list_committee_replacements(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_REPLACE)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    status: Annotated[CommitteeReplacementStatus | None, Query()] = None,
+    committee_id: Annotated[str | None, Query(max_length=36)] = None,
+    mode: Annotated[CommitteeReplacementMode | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> CommitteeReplacementList:
+    return service.list_replacements(
+        actor,
+        status=status,
+        committee_id=committee_id,
+        mode=mode,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.post(

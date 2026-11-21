@@ -79,6 +79,10 @@ L0 includes the minimal active degree set required by the student personas (`GIN
 
 There is no `Course` entity. “Planned courses” was a typo; L1 covers degree, area, term, and call planning only.
 
+L3–L5 are composed by scenarios. The CLI exposes bulk `--level` values `0–2`;
+scenarios build the L3–L5 records they need through services. A standalone bulk
+L3/L4/L5 target is not part of this implementation.
+
 ## 4. Scenarios
 
 Scenarios compose levels and stateful service actions:

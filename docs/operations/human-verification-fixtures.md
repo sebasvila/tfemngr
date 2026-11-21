@@ -124,7 +124,14 @@ All students have an active academic state. `stud4` has `DDST` as the primary de
 
 The ordinary pattern deliberately leaves `A+31 09:00` free for the `stale-resources` scenario.
 
-### 3.4 L3 — Thesis pipeline
+### 3.4 L3–L5 — Scenario-composed layers
+
+L3–L5 are conceptual layers composed by scenarios. The records in the three
+tables below are catalogue labels; each scenario builds only the subset it
+needs. The CLI exposes bulk `--level` values `0–2`; there is no standalone
+`--level 3/4/5` target.
+
+#### L3 — Thesis pipeline
 
 | Record | Code | State and key facts |
 |---|---|---|
@@ -163,7 +170,7 @@ The ordinary pattern deliberately leaves `A+31 09:00` free for the `stale-resour
 
 `HV-TH-003` and `HV-TH-004` intentionally have no attempt. They exercise pending and negative eligibility reads without creating a pre-enrolment attempt.
 
-### 3.5 L4 — Committees
+#### L4 — Committees
 
 | Record | Code | State and key facts |
 |---|---|---|
@@ -178,7 +185,7 @@ The ordinary pattern deliberately leaves `A+31 09:00` free for the `stale-resour
 
 The service projection counts the active committee obligations. `HV-C-002O` does not count after supersession.
 
-### 3.6 L5 — Scheduling
+#### L5 — Scheduling
 
 | Record | Code | State and key facts |
 |---|---|---|

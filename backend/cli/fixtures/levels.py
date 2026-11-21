@@ -31,7 +31,9 @@ from backend.modules.directory.schemas import (
     TeacherProfileInput,
 )
 from backend.modules.identity.schemas import RoleGrant
-from backend.modules.people.models import Person
+from backend.modules.people import repository as people_repository
+from backend.modules.people.models import Person, Student, Teacher
+from backend.modules.people.schemas import StudentCreate, TeacherCreate
 from backend.modules.reference.models import (
     AcademicYear,
     DefenceCall,
@@ -53,6 +55,7 @@ from backend.modules.reference.schemas import (
     RoomCreate,
     TermCreate,
 )
+from backend.shared.domain import RecordStatus
 
 
 def _find_degree(context: FixtureContext, code: str) -> Degree | None:
@@ -167,9 +170,105 @@ def _ensure_persona(
             raise FixtureError(f"Persona {persona.email} was not created.")
     else:
         is_external = persona.external_organisation is not None
+        if not is_external:
+            _reconcile_persona(
+                context,
+                persona,
+                person=person,
+                degree_ids=degree_ids,
+                area_ids=area_ids,
+            )
     if not is_external:
         ensure_credentials(context, persona)
     return person.id
+
+
+def _reconcile_persona(
+    context: FixtureContext,
+    persona: PersonaSpec,
+    *,
+    person: Person,
+    degree_ids: dict[str, str],
+    area_ids: dict[str, str],
+) -> None:
+    """Bring an existing Phase 1 persona onto the P2.9 profile contract."""
+
+    if persona.student_degree_code is not None:
+        with context.database.read_session() as session:
+            student = session.scalar(select(Student).where(Student.person_id == person.id))
+        target_degree_id = degree_ids[persona.student_degree_code]
+        if student is None:
+            context.people.create_student(
+                context.actor,
+                StudentCreate(
+                    first_name=persona.first_name,
+                    last_name=persona.last_name,
+                    email=persona.email,
+                    registrar_user_id=persona.registrar_user_id,
+                    degree_id=target_degree_id,
+                ),
+                context.request,
+            )
+        else:
+            changes: dict[str, object] = {}
+            if student.registrar_user_id != persona.registrar_user_id:
+                changes["registrar_user_id"] = persona.registrar_user_id
+            if student.degree_id != target_degree_id:
+                changes["degree_id"] = target_degree_id
+            if student.status != RecordStatus.ACTIVE.value:
+                changes["status"] = RecordStatus.ACTIVE
+            if changes:
+                context.people.update_student(
+                    context.actor,
+                    student_id=student.id,
+                    changes=changes,
+                    version=student.version,
+                    context=context.request,
+                )
+
+    if persona.teacher_full_time is not None:
+        with context.database.read_session() as session:
+            teacher = session.scalar(select(Teacher).where(Teacher.person_id == person.id))
+        target_area_ids = [area_ids[code] for code in persona.teacher_area_codes]
+        target_degree_ids = [degree_ids[code] for code in persona.teacher_degree_codes]
+        if teacher is None:
+            context.people.create_teacher(
+                context.actor,
+                TeacherCreate(
+                    first_name=persona.first_name,
+                    last_name=persona.last_name,
+                    email=persona.email,
+                    full_time=persona.teacher_full_time,
+                    area_ids=target_area_ids,
+                    degree_ids=target_degree_ids,
+                ),
+                context.request,
+            )
+        else:
+            with context.database.read_session() as session:
+                current_areas = people_repository.area_ids_for_teachers(session, [teacher.id]).get(
+                    teacher.id, []
+                )
+                current_degrees = people_repository.degree_ids_for_teachers(
+                    session, [teacher.id]
+                ).get(teacher.id, [])
+            changes = {}
+            if teacher.full_time != persona.teacher_full_time:
+                changes["full_time"] = persona.teacher_full_time
+            if sorted(current_areas) != sorted(target_area_ids):
+                changes["area_ids"] = target_area_ids
+            if sorted(current_degrees) != sorted(target_degree_ids):
+                changes["degree_ids"] = target_degree_ids
+            if teacher.status != RecordStatus.ACTIVE.value:
+                changes["status"] = RecordStatus.ACTIVE
+            if changes:
+                context.people.update_teacher(
+                    context.actor,
+                    teacher_id=teacher.id,
+                    changes=changes,
+                    version=teacher.version,
+                    context=context.request,
+                )
 
 
 def apply_level_0(context: FixtureContext) -> dict[str, str]:

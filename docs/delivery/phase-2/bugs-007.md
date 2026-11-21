@@ -22,6 +22,8 @@ Triage and any fix require an explicit owner order.
 
 ### Observation 1 — Phase 1 fixture student registrar IDs are not reconciled
 
+- **Status:** Implemented — 2026-11-21
+
 #### Original report
 
 > Run `make human-verify-up`; then run
@@ -75,8 +77,18 @@ helper (`hv-` plus the `HV-EL-001` reference). It is not the cause.
   `verify` passes.
 - Check the same transition for teacher profiles, roles, and credentials, even
   though the current failure stops earlier.
-- Normalize the CSV filename prefix while touching the helper.
 
 #### Verification
 
-Pending. No fix has been applied.
+Implemented 2026-11-21. L0 now reconciles existing Phase 1 student profiles
+(`registrar_user_id`, degree, and status) and teacher profiles (`full_time`,
+area links, and degree links) through the people service. A partial
+`ordinary-single` thesis is no longer treated as complete. A regression test
+applies the Phase 1 fixture first, then `ordinary-single`, and asserts the
+scenario, profile reconciliation, and catalogue checks. The full fixture suite
+passes 29 tests, and a clean `human-verify-up` followed by
+`human-verify-fixtures FIXTURE_SCENARIO=ordinary-single` now succeeds on the
+HV stack. CI verification is pending.
+
+The `hv-hv-el-001.csv` filename prefix remains cosmetic and does not affect the
+fix.

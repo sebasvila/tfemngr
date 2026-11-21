@@ -296,6 +296,15 @@ describe("P2.7 scheduling and committee screens", () => {
         mfa_required: true,
       }),
     );
+    const futureCall = {
+      ...call,
+      id: "call-future",
+      code: "T2-ORD",
+      name: "Future ordinary call",
+      submission_deadline: "2027-05-15T23:59:00Z",
+      defence_starts_on: "2027-06-01",
+      defence_ends_on: "2027-06-19",
+    };
     const additionalCall = {
       ...call,
       id: "call-add",
@@ -310,8 +319,8 @@ describe("P2.7 scheduling and committee screens", () => {
       baseRoutes(session, [
         route("GET", "/api/v1/defence-calls", () =>
           jsonResponse({
-            items: [additionalCall, call],
-            total: 2,
+            items: [futureCall, additionalCall, call],
+            total: 3,
             limit: 100,
             offset: 0,
           }),

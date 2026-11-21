@@ -1081,14 +1081,15 @@ def apply_ordinary_single(context: FixtureContext) -> dict[str, str]:
     existing = thesis_by_title(context, ORDINARY_TITLE)
     if existing is not None:
         bundle = build_bundle(context, existing)
-        ids = _ordinary_ids(bundle)
-        record_scenario(
-            context.settings,
-            scenario="ordinary-single",
-            anchor=context.anchor.isoformat(),
-            ids=ids,
-        )
-        return ids
+        if bundle.attempt_id and bundle.committee_id and bundle.appointment_id:
+            ids = _ordinary_ids(bundle)
+            record_scenario(
+                context.settings,
+                scenario="ordinary-single",
+                anchor=context.anchor.isoformat(),
+                ids=ids,
+            )
+            return ids
 
     apply_levels(context, 2)
     bundle = build_inscribed_thesis(

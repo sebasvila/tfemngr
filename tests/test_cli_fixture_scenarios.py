@@ -189,3 +189,48 @@ def test_cli_accepts_every_scenario() -> None:
     for name in ("ordinary-single", *sorted(SCENARIO_REGISTRY)):
         args = parser.parse_args(["apply", "--scenario", name])
         assert args.scenario == name
+
+
+def test_phase1_fixture_then_ordinary_single_reconciles_profiles(
+    database: Database,
+    app_settings: Settings,
+) -> None:
+    from sqlalchemy import select
+
+    from backend.cli.human_verification import apply_fixture
+    from backend.modules.people.models import Person, Student, Teacher
+
+    apply_fixture(database)
+    context = build_context(
+        database,
+        app_settings,
+        actor_login="admin",
+        anchor=date(2026, 11, 21),
+    )
+    ids = apply_scenario(context, "ordinary-single")
+    assert ids["appointment"]
+
+    with database.read_session() as session:
+        for number in range(1, 5):
+            student = session.scalar(
+                select(Student)
+                .join(Person, Person.id == Student.person_id)
+                .where(Person.email == f"stud{number}@example.com")
+            )
+            assert student is not None
+            assert student.registrar_user_id == f"HV-REG-STUD{number}"
+        teacher2 = session.scalar(
+            select(Teacher)
+            .join(Person, Person.id == Teacher.person_id)
+            .where(Person.email == "teacher2@example.com")
+        )
+        vice = session.scalar(
+            select(Teacher)
+            .join(Person, Person.id == Teacher.person_id)
+            .where(Person.email == "vice@example.com")
+        )
+        assert teacher2 is not None and teacher2.full_time is False
+        assert vice is not None and vice.full_time is False
+
+    results = run_checks(context)
+    assert all(result.ok for result in results), [result for result in results if not result.ok]

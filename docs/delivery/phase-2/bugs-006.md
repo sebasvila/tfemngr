@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report
-- **Status:** Implemented
+- **Status:** Implemented — reopened and re-verified 2026-11-21
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); [layout](../../../frontend/src/components/Layout.tsx); [primary navigation](../../../frontend/src/components/layout/PrimaryNavigation.tsx); [layout model](../../../frontend/src/components/layout/layoutTypes.ts); [my defence page](../../../frontend/src/pages/MyDefencePage.tsx); [date formatting](../../../frontend/src/i18n/format.ts); [P2.7 tests](../../../frontend/src/pages/P27.test.tsx); [bugs-005](bugs-005.md); [plan.md](plan.md) §4 P2.7/P2.9
 - **Applied:** 2026-11-21
-- **Verification:** Frontend lint and typecheck pass; 260 frontend tests pass; visual suite 29 passed, 3 skipped at 390 and 1440 px; CI `44939293117` passed Backend, Frontend, PostgreSQL, and Containers; secret scan `44939293047` passed.
+- **Verification:** Reopened and re-verified on a clean `tfemngr-hv` stack: `human-verify-up` + `human-verify-fixtures FIXTURE_SCENARIO=ordinary-single` succeeds; `teacher3` and `teacher1` `/my-defence` show `21 de des. 2026`, 09:00–10:00; `clerkadmin` `/scheduling` opens `HV-ORD` and shows the completed run and confirmed appointment. Frontend lint and typecheck pass; 260 frontend tests pass; visual suite 29 passed, 3 skipped at 390 and 1440 px; backend fixture tests pass. CI verification pending.
 
 ## Original report
 
@@ -73,8 +73,9 @@ Impact:
 - `teacher3` and `teacher1` cannot see the confirmed defence date in
   `/my-defence`, although the backend returns it.
 - `clerkadmin` sees an empty schedule on first load because `/scheduling`
-  defaults to `HV-ADD`, which has no run or appointment in `ordinary-single`.
-  Selecting `HV-ORD` shows the expected run and confirmed appointment.
+  defaults to the seeded future `T2-ORD` call, which has no run or appointment
+  in `ordinary-single`. Selecting `HV-ORD` shows the expected run and confirmed
+  appointment.
 
 This is the same class of rail omission as [bugs-005](bugs-005.md): route
 metadata exists, but the manual navigation model was not extended.
@@ -109,34 +110,58 @@ render the date and time for both committee members and supervisors. The
 existing P2.7 teacher test covers a committee member only, so the supervisor
 projection path has no date assertion.
 
-### Fourth observation: `/scheduling` defaults to the empty additional call
+### Fourth observation: `/scheduling` defaults to an empty ordinary call
 
 **The data is present for `clerkadmin`.** The ordinary-single fixture creates
 `HV-ORD` and `HV-ADD`; the completed run and confirmed appointment belong to
 `HV-ORD`. `SchedulingService.list_runs` and `list_appointments` return them to a
 clerk administrator.
 
-`SchedulingPage` chooses `calls[0]` when no call has been selected. The
-reference list orders calls by submission deadline descending, so `HV-ADD`
-(the later additional call) is first. `HV-ADD` has no scheduling run or
-appointment in `ordinary-single`, so the page renders an empty schedule until
-the user selects `HV-ORD`. This is a default-selection bug, not an access or
-fixture-data bug.
+The human-verification stack also contains a seeded future `T2-ORD` call.
+`SchedulingPage` chooses the first reference row when no call is selected, and
+the reference list orders calls by submission deadline descending. `T2-ORD`
+therefore opens first and has no run or appointment in `ordinary-single`, so
+the page renders an empty schedule until the user selects `HV-ORD`.
+
+The first fix preferred any ordinary call, which still selected `T2-ORD`.
+The final fix selects the **earliest upcoming ordinary call** (`HV-ORD`) and
+keeps the selector available for `T2-ORD` and `HV-ADD`.
+
+### Reopen history
+
+**Reopened 2026-11-21 after checking the real `tfemngr-hv` stack.** The first
+round of fixes passed the mocked frontend tests but did not reproduce the real
+fixture sequence:
+
+- `ordinary-single` could not apply cleanly after `human-verify-up` because of
+  the Phase 1 registrar-ID mismatch ([bugs-007](bugs-007.md)). A partial thesis
+  without attempt, committee, or appointment was then treated as complete, so
+  `/my-defence` showed no data even though the fixture command reported success.
+- The scheduling page still opened the seeded `T2-ORD` call because it preferred
+  any ordinary call rather than the nearest one.
+
+The re-fix reconciles Phase 1 student and teacher profiles in L0, refuses to
+treat a partial `ordinary-single` thesis as complete, and selects the earliest
+upcoming ordinary call. Re-verified on a clean stack and closed again.
 
 ## Resolution
 
 - `Layout` now computes `schedulingReader` and `committeeReviewReader` from the
   existing route metadata, and `PrimaryNavigation` renders both links in the
   oversight group. The role contract is unchanged.
-- `SchedulingPage` now defaults to the ordinary call when no call is selected,
-  instead of the first reference row. The call selector still exposes the
-  additional call.
+- `SchedulingPage` now defaults to the earliest upcoming ordinary call, which
+  is `HV-ORD` in the human-verification stack, rather than the first reference
+  row or the seeded `T2-ORD` call. The selector still exposes every call.
 - `MyDefencePage` query keys now include the signed-in user, and the page
   refetches on mount. This prevents an empty or stale projection from another
   account or an earlier fixture state being reused.
+- P2.9 L0 now reconciles existing Phase 1 student registrar IDs and teacher
+  profile links, and a partial `ordinary-single` thesis is resumed instead of
+  being treated as complete ([bugs-007](bugs-007.md)).
 - P2.7 and shell tests now assert the scheduling rail links, the ordinary-call
-  default, and the formatted defence date and time for teacher and student
-  views.
+  default with a seeded future call present, and the formatted defence date and
+  time for teacher and student views. The fixture tests cover the Phase 1 →
+  P2.9 transition.
 
 ## Fix
 

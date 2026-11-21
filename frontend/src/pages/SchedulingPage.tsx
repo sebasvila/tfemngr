@@ -83,10 +83,14 @@ export function SchedulingPage() {
     queryFn: listCallsForScheduling,
   });
   const calls: DefenceCall[] = callsQuery.data?.items ?? [];
-  // Prefer the ordinary call when the clerk has not chosen one. The reference
-  // list is ordered by submission deadline, so the additional call can appear
-  // first even though the ordinary schedule is the usual working context.
-  const defaultCall = calls.find((call) => call.kind === "ORDINARY") ?? calls[0];
+  // Prefer the nearest upcoming ordinary call. The reference list can contain
+  // seeded future calls and is ordered by submission deadline, so simply taking
+  // the first ordinary row can open an empty schedule.
+  const byStart = (left: DefenceCall, right: DefenceCall) =>
+    left.defence_starts_on.localeCompare(right.defence_starts_on);
+  const defaultCall =
+    [...calls].filter((call) => call.kind === "ORDINARY").sort(byStart)[0] ??
+    [...calls].sort(byStart)[0];
   const effectiveCallId = selectedCallId || defaultCall?.id || "";
   const selectedCall = calls.find((call) => call.id === effectiveCallId);
 

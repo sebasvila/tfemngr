@@ -17,10 +17,12 @@
 
 > Using ordinary-single fixture, teacher1 /my-defence do not shows any date at all, but must show a confirmed defence for a thesis teacher1 advises.
 
+> Using ordinary-single fixture, clerkadmin do not view any run neither appointment in /scheduling.
+
 ## Assessment
 
 **Confirmed for the navigation entry, not for the page itself.** There are
-three separate observations:
+four separate observations:
 
 1. **`clerk-review` is implemented, but it is not the cause.** P2.9 now
    implements all catalogue scenarios, including `clerk-review`. The missing
@@ -32,6 +34,11 @@ three separate observations:
 3. **`/my-defence` does not render the confirmed date for teachers.** The
    backend returns the appointment for both a committee member (`teacher3`) and
    an advisor (`teacher1`), but the page shows no date.
+4. **`/scheduling` initially shows the additional call, which has no schedule.**
+   The backend returns the ordinary-call run and confirmed appointment to
+   `clerkadmin`, but the page defaults to the first call in the reference list.
+   The list is ordered by submission deadline descending, so `HV-ADD` is first
+   and `HV-ORD` is second.
 
 ### Route and access state
 
@@ -65,6 +72,9 @@ Impact:
   until this is fixed.
 - `teacher3` and `teacher1` cannot see the confirmed defence date in
   `/my-defence`, although the backend returns it.
+- `clerkadmin` sees an empty schedule on first load because `/scheduling`
+  defaults to `HV-ADD`, which has no run or appointment in `ordinary-single`.
+  Selecting `HV-ORD` shows the expected run and confirmed appointment.
 
 This is the same class of rail omission as [bugs-005](bugs-005.md): route
 metadata exists, but the manual navigation model was not extended.
@@ -99,6 +109,20 @@ render the date and time for both committee members and supervisors. The
 existing P2.7 teacher test covers a committee member only, so the supervisor
 projection path has no date assertion.
 
+### Fourth observation: `/scheduling` defaults to the empty additional call
+
+**The data is present for `clerkadmin`.** The ordinary-single fixture creates
+`HV-ORD` and `HV-ADD`; the completed run and confirmed appointment belong to
+`HV-ORD`. `SchedulingService.list_runs` and `list_appointments` return them to a
+clerk administrator.
+
+`SchedulingPage` chooses `calls[0]` when no call has been selected. The
+reference list orders calls by submission deadline descending, so `HV-ADD`
+(the later additional call) is first. `HV-ADD` has no scheduling run or
+appointment in `ordinary-single`, so the page renders an empty schedule until
+the user selects `HV-ORD`. This is a default-selection bug, not an access or
+fixture-data bug.
+
 ## Fix
 
 Do not change the route access lists. Restore the intended rail entries:
@@ -130,9 +154,22 @@ For the `/my-defence` date:
   appointments to either role.
 - Run `make check` and `make visual` at 390 and 1440 px.
 
+For the `/scheduling` default:
+
+- Confirm `/api/v1/defence-calls` returns both calls and that `HV-ORD` has the
+  completed run and confirmed appointment for `clerkadmin`.
+- Change the default call selection so `/scheduling` opens on the ordinary call,
+  the call with an active/recent run, or the last selected call, rather than the
+  first reference row. Do not hide the additional call from the selector.
+- Add a P2.7 test that loads `/scheduling` as `clerkadmin` in the
+  `ordinary-single` state and asserts the run and appointment are visible
+  without manually changing the call.
+- Keep the call selector so clerks can inspect the additional call.
+- Run `make check` and `make visual` at 390 and 1440 px.
+
 ## Verification
 
-Pending for all three observations. No fix has been applied.
+Pending for all four observations. No fix has been applied.
 
 ## Follow-ups
 
@@ -149,3 +186,6 @@ Pending for all three observations. No fix has been applied.
   walkthrough. It affects both committee members (`teacher3`) and supervisors
   (`teacher1`). Keep the backend projection and fixture unchanged unless the
   response is proven wrong.
+- The `/scheduling` empty-first-load observation is also a P2.7 UI defect. It
+  does not require backend or fixture changes; it requires a better default call
+  selection and a regression test.

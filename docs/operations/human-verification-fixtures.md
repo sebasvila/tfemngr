@@ -179,7 +179,7 @@ A scenario applies the listed levels and then performs the listed actions. The r
   - `HV-TH-001` inscribed; `HV-ATT-001` `ENROLLED`.
   - `HV-C-001` active with `teacher3`/`teacher4`/`teacher5`.
   - `HV-SRUN-001` completed.
-  - `HV-AP-001` `CONFIRMED`, pinned, confirmed by `admin`.
+  - `HV-AP-001` `CONFIRMED` through the bulk run confirmation, pinned, confirmed by `admin`.
   - One `defence-appointment-confirmed` outbox event set.
 - **What to check:**
   - `stud1` sees a confirmed appointment in My defence and no provisional data.
@@ -312,6 +312,68 @@ enrolment, submission, additional-call, and later-phase deadlines. The
 [pending evaluation-time amendment](../delivery/pending/amend-evaluation-time-and-simulation.md)
 records the design for one scenario evaluated at multiple `--at` values, with
 server-authoritative UI state and a separate training simulation.
+
+## 4.10 Coverage and known gaps
+
+The current scenario set covers the happy paths and the most important state
+transitions. It is not yet a complete Phase 2 manual-test matrix.
+
+| Phase 2 feature | Current scenario | Coverage |
+|---|---|---|
+| L0 identities and role login | All scenarios | Covered |
+| L1 academic reference and calls | All scenarios | Covered |
+| L2 rooms, slots, blackouts, parameters | All scenarios | Covered |
+| Room capacity `2` with two simultaneous appointments | — | Gap |
+| Positive eligibility | `ordinary-single`, `ddst-additional` | Covered |
+| Negative, pending, and reconciliation eligibility | Data only | Gap |
+| Ordinary enrolment and attempt | `ordinary-single` | Covered |
+| Late ordinary enrolment and incremental runs | Data only | Gap |
+| Additional-call enrolment | `ddst-additional` | Covered |
+| Availability exclusions and self-view | Data only | Gap |
+| Valid committee run | `ordinary-single` | Covered |
+| Committee diagnostics | — | Gap |
+| Issue cutoff before/after | `4.9` probes | Covered as interim snapshots |
+| Pre-scheduling replacement | `replacement-review` | Covered |
+| Post-scheduling fixed replacement | — | Gap |
+| Provisional appointment and move | `clerk-review` | Covered |
+| Individual confirmation | `clerk-review` | Partial |
+| Bulk confirmation | `ordinary-single` | Covered |
+| Confirmed reschedule and cancellation | `notification-matrix` | Covered |
+| Scheduling infeasibility and diagnostics | `infeasible` | Covered |
+| Stale resource revalidation | `stale-resources` | Covered |
+| CSV eligibility, enrolment, and onboarding | — | Gap |
+| Registrar task/items and row outcomes | Data only | Gap |
+| Notification recipients and history | `notification-matrix` | Covered |
+| Audit and outbox inspection | `notification-matrix` | Partial |
+| Coordinator degree scope | `coordinator-scope` | Covered |
+| Student-safe and provisional-hidden projections | `clerk-review`, `ordinary-single` | Covered |
+| Unrelated teacher/student object access | — | Gap |
+| Additional-call calendar visibility | `ddst-additional` | Covered |
+| Past-deadline and later-term guidance | — | Gap |
+| Teacher availability self-view | — | Gap |
+
+### 4.10.1 Next scenario candidates
+
+These are the next useful scenarios, in priority order:
+
+1. **`late-enrolment`** — late ordinary attempt, single-attempt committee run,
+   and single-thesis scheduling with existing firm appointments fixed.
+2. **`availability-exclusion`** — teacher reduced load and call-scoped leave;
+   committee selection, replacement revalidation, teacher self-view, and private
+   notes.
+3. **`post-scheduling-replacement`** — confirmed appointment, issue, fixed
+   replacement, history preservation, and directly involved staff notifications.
+4. **`registrar-imports`** — eligibility, enrolment, and onboarding CSV dry-run,
+   apply, duplicate rows, unknown IDs, row errors, and re-upload idempotency.
+5. **`eligibility-review`** — pending, negative, and reconciliation decisions;
+   student milestone/email behaviour and no email for negative results.
+6. **`object-access`** — unrelated teacher, student, and coordinator denial;
+   provisional appointments and run diagnostics stay staff-only.
+7. **`room-concurrency`** — room capacity `2` accepts two appointments in one
+   slot and rejects the third; blackout selects the slot.
+
+These are proposals, not part of the first fixture increment. Each that is
+implemented must update the catalogue and the `status`/`verify` expectations.
 
 ## 5. Counts summary
 

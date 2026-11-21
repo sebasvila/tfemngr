@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 64 | 2026-11-21 | Added the human fixture scenario coverage matrix and prioritized the next scenario candidates. | — |
 | 63 | 2026-11-21 | Recorded the pending evaluation-time and training-simulation amendment and added interim issue-window probes to plan-amend-003 and the human fixture catalogue. | — |
 | 62 | 2026-11-21 | Added the proposed human fixture data catalogue with per-level and per-scenario accounts, records, states, and counts. | — |
 | 61 | 2026-11-21 | Recorded proposed plan-amend-003 for a CLI-only, service-first human fixture tool; no implementation started. | — |

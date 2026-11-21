@@ -36,6 +36,10 @@ export function formatSchoolDateTime(value: string, locale: Locale): string {
   }).format(new Date(value));
 }
 
+export function formatClock(value: string): string {
+  return value.slice(0, 5);
+}
+
 export function formatSchoolTime(value: string, locale: Locale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
     dateStyle: "medium",

@@ -66,3 +66,13 @@ export const ThesesInProgressPage = lazy(() =>
 export const TopicsPage = lazy(() =>
   import("../pages/tfe/TopicsPage").then((module) => ({ default: module.TopicsPage })),
 );
+
+export const SchedulingPage = lazy(() =>
+  import("../pages/SchedulingPage").then((module) => ({ default: module.SchedulingPage })),
+);
+export const MyDefencePage = lazy(() =>
+  import("../pages/MyDefencePage").then((module) => ({ default: module.MyDefencePage })),
+);
+export const CommitteeReviewPage = lazy(() =>
+  import("../pages/CommitteeReviewPage").then((module) => ({ default: module.CommitteeReviewPage })),
+);

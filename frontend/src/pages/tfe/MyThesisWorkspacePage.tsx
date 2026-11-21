@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
@@ -234,6 +234,9 @@ export function MyThesisWorkspacePage() {
             { value: "detail", label: t("tfe.myThesis.detailTab") },
           ]}
         />
+        <Link className="button button-secondary button-small" to="/my-defence">
+          {t("p27.myDefence.openLink")}
+        </Link>
       </div>
 
       <ActionFeedback error={error} errorMessage={t("tfe.actionFailed")} />

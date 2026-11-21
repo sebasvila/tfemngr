@@ -34,6 +34,9 @@ import {
   ThesesInProgressPage,
   TokenPasswordPage,
   TopicsPage,
+  SchedulingPage,
+  MyDefencePage,
+  CommitteeReviewPage,
 } from "./lazyPages";
 import { ROUTE_META } from "./routeMeta";
 
@@ -137,6 +140,18 @@ export const routes: RouteObject[] = [
       {
         path: "admin/outbox",
         element: protectedPage("/admin/outbox", <OutboxPage />),
+      },
+      {
+        path: "my-defence",
+        element: protectedPage("/my-defence", <MyDefencePage />),
+      },
+      {
+        path: "scheduling",
+        element: protectedPage("/scheduling", <SchedulingPage />),
+      },
+      {
+        path: "committee-review",
+        element: protectedPage("/committee-review", <CommitteeReviewPage />),
       },
       { path: "*", element: <NotFoundPage /> },
     ],

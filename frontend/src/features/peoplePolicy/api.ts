@@ -98,3 +98,11 @@ export async function updateTeacherAvailability(
     }),
   );
 }
+
+export async function listMyTeacherAvailability(): Promise<TeacherAvailabilityExclusionList> {
+  return unwrap(
+    await api.GET("/api/v1/me/teacher-availability-exclusions", {
+      params: { query: { current_only: true } },
+    }),
+  );
+}

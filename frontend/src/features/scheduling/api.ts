@@ -1,0 +1,183 @@
+import { api } from "../../api/client";
+import { unwrap } from "../../api/request";
+import type { components } from "../../api/schema";
+
+type SchedulingRunCreate = components["schemas"]["SchedulingRunCreate"];
+type SchedulingRunConfirm = components["schemas"]["SchedulingRunConfirm"];
+type AppointmentConfirm = components["schemas"]["AppointmentConfirm"];
+type AppointmentMove = components["schemas"]["AppointmentMove"];
+type AppointmentReschedule = components["schemas"]["AppointmentReschedule"];
+type AppointmentCancel = components["schemas"]["AppointmentCancel"];
+type DefenceCallList = components["schemas"]["DefenceCallList"];
+type SchedulingRunList = components["schemas"]["SchedulingRunList"];
+type SchedulingRunRead = components["schemas"]["SchedulingRunRead"];
+type DefenceAppointmentList = components["schemas"]["DefenceAppointmentList"];
+type DefenceAppointmentRead = components["schemas"]["DefenceAppointmentRead"];
+type MyDefenceAppointmentList =
+  components["schemas"]["MyDefenceAppointmentList"];
+type DefenceSlotList = components["schemas"]["DefenceSlotList"];
+type SchedulingRunStatus = components["schemas"]["SchedulingRunStatus"];
+type DefenceAppointmentState = components["schemas"]["DefenceAppointmentState"];
+
+export async function listCallsForScheduling(): Promise<DefenceCallList> {
+  return unwrap(
+    await api.GET("/api/v1/defence-calls", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function listSchedulingRuns(
+  callId: string,
+  status?: SchedulingRunStatus,
+): Promise<SchedulingRunList> {
+  return unwrap(
+    await api.GET("/api/v1/defence-calls/{call_id}/scheduling-runs", {
+      params: {
+        path: { call_id: callId },
+        query: { limit: 50, offset: 0, status },
+      },
+    }),
+  );
+}
+
+export async function getSchedulingRun(
+  runId: string,
+): Promise<SchedulingRunRead> {
+  return unwrap(
+    await api.GET("/api/v1/scheduling-runs/{run_id}", {
+      params: { path: { run_id: runId } },
+    }),
+  );
+}
+
+export async function createSchedulingRun(
+  callId: string,
+  body: SchedulingRunCreate,
+): Promise<SchedulingRunRead> {
+  return unwrap(
+    await api.POST("/api/v1/defence-calls/{call_id}/scheduling-runs", {
+      params: { path: { call_id: callId } },
+      body,
+    }),
+  );
+}
+
+export async function confirmSchedulingRun(
+  runId: string,
+  version: number,
+): Promise<SchedulingRunRead> {
+  const body: SchedulingRunConfirm = { version };
+  return unwrap(
+    await api.POST("/api/v1/scheduling-runs/{run_id}/confirm", {
+      params: { path: { run_id: runId } },
+      body,
+    }),
+  );
+}
+
+export async function listCallAppointments(
+  callId: string,
+  filters: { state?: DefenceAppointmentState; slotDate?: string; roomId?: string } = {},
+): Promise<DefenceAppointmentList> {
+  return unwrap(
+    await api.GET("/api/v1/defence-calls/{call_id}/appointments", {
+      params: {
+        path: { call_id: callId },
+        query: {
+          limit: 100,
+          offset: 0,
+          state: filters.state,
+          slot_date: filters.slotDate,
+          room_id: filters.roomId,
+        },
+      },
+    }),
+  );
+}
+
+export async function confirmAppointment(
+  appointmentId: string,
+  version: number,
+): Promise<DefenceAppointmentRead> {
+  const body: AppointmentConfirm = { version };
+  return unwrap(
+    await api.POST("/api/v1/defence-appointments/{appointment_id}/confirm", {
+      params: { path: { appointment_id: appointmentId } },
+      body,
+    }),
+  );
+}
+
+export async function moveAppointment(
+  appointmentId: string,
+  version: number,
+  slotId: string,
+  reason?: string,
+): Promise<DefenceAppointmentRead> {
+  const body: AppointmentMove = { version, slot_id: slotId, reason };
+  return unwrap(
+    await api.POST("/api/v1/defence-appointments/{appointment_id}/move", {
+      params: { path: { appointment_id: appointmentId } },
+      body,
+    }),
+  );
+}
+
+export async function rescheduleAppointment(
+  appointmentId: string,
+  version: number,
+  slotId: string,
+  reason: string,
+): Promise<DefenceAppointmentRead> {
+  const body: AppointmentReschedule = {
+    version,
+    slot_id: slotId,
+    reason,
+  };
+  return unwrap(
+    await api.POST("/api/v1/defence-appointments/{appointment_id}/reschedule", {
+      params: { path: { appointment_id: appointmentId } },
+      body,
+    }),
+  );
+}
+
+export async function cancelAppointment(
+  appointmentId: string,
+  version: number,
+  reason: string,
+): Promise<DefenceAppointmentRead> {
+  const body: AppointmentCancel = { version, reason };
+  return unwrap(
+    await api.POST("/api/v1/defence-appointments/{appointment_id}/cancel", {
+      params: { path: { appointment_id: appointmentId } },
+      body,
+    }),
+  );
+}
+
+export async function listCallSlots(callId: string): Promise<DefenceSlotList> {
+  return unwrap(
+    await api.GET("/api/v1/defence-calls/{call_id}/slots", {
+      params: {
+        path: { call_id: callId },
+        query: { limit: 100, offset: 0 },
+      },
+    }),
+  );
+}
+
+export async function listMyDefenceAppointments(): Promise<MyDefenceAppointmentList> {
+  return unwrap(
+    await api.GET("/api/v1/me/defence-appointments", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function getMyTermCalendar(): Promise<
+  components["schemas"]["StudentTermCalendarRead"]
+> {
+  return unwrap(await api.GET("/api/v1/me/term-calendar"));
+}

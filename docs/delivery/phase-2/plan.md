@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 44 | 2026-11-21 | Implemented and verified P2.7: read-only projections and reviewer queues, staff scheduling and appointment actions, teacher/vice-dean committee screens, student/teacher My defence, availability self-view, bilingual copy, authorization, visual checks, E2E, and package close-out. | — |
 | 43 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
 | 42 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
 | 41 | 2026-11-20 | Closed P2.5b after slice 4: authorization reviewer roles, migration upgrade/downgrade verification, the foundation E2E post-scheduling replacement flow, OpenAPI/client verification, and package close-out. | — |
@@ -296,8 +297,8 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Complete — approved 2026-11-20 |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
-| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">In progress — contract frozen 2026-11-21</mark> |
-| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Contract drafted |
+| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Complete — approved 2026-11-21</mark> |
+| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">Ready — P2.7 complete</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -703,8 +704,6 @@ not here.
   load measurements are recorded above. Q-009 remains a Phase 4 fairness item;
   Q-002 is resolved by spec-004.
 
-<div class="revision">
-
 ### P2.7 — UI and notifications
 
 - **Outcome:** role-specific screens for the committee and scheduling lifecycle;
@@ -741,8 +740,11 @@ not here.
   students. `GET /committee-issues` and `GET /committee-replacements` provide
   the `VICEDEAN`/`SUPERUSER` reviewer queues with status, committee, mode, and
   pagination filters. The existing committee, run, appointment, term-calendar,
-  reference, and outbox reads are reused. All list reads enforce object and
-  degree scoping.
+  reference, and outbox reads are reused. <mark class="revision">The teacher's
+  own availability exclusions use
+  `GET /me/teacher-availability-exclusions?current_only=true`, filtered to
+  active exclusions whose term or call defence end is not before today.</mark>
+  All list reads enforce object and degree scoping.
 - **Screens and routes:** students use My Thesis and Home for the term calendar,
   eligibility milestone, and confirmed defence appointment. Teachers use a
   self-scoped committee service view for their own participation and issue
@@ -753,7 +755,9 @@ not here.
   to their degrees; superusers receive every screen. Existing registrar,
   directory, reference, slots, people-policy, and outbox screens are reused;
   P2.7 adds the committee, scheduling, and student surfaces and the copy they
-  need.
+  need. <mark class="revision">The shared `/my-defence` screen carries the
+  student term calendar, confirmed appointments, teacher committee services,
+  cutoff state, self-issue form, and the current availability self-view.</mark>
 - **Presentation and privacy:** provisional appointments, internal diagnostics,
   and staff-only replacement detail never reach students. Students see only
   confirmed appointments and their own term data. Teachers see their own
@@ -773,10 +777,24 @@ not here.
   teacher confirmed schedule, and Home cards; (4) notification and bilingual copy
   polish, authorization matrix, Playwright/E2E, visual checks at 390 and
   1440 px, OpenAPI/client verification, and package close-out.
-- **Status:** In progress — contract frozen 2026-11-21; implementation not
-  started.
+- **Implementation:** <mark class="revision">all four slices implemented
+  2026-11-21: the read-only projections and queues, staff scheduling screens,
+  teacher and vice-dean committee screens, the student/teacher `/my-defence`
+  surface, the availability self-view, bilingual copy, authorization coverage,
+  the Playwright scenarios at 390 and 1440 px, and the foundation E2E
+  assertions.</mark>
+- **Status:** <mark class="revision">Complete — approved 2026-11-21.</mark>
+- **Close-out:** <mark class="revision">complete and approved 2026-11-21. The
+  package delivers `/me/committees`, `/me/defence-appointments`, the call
+  scheduling-run list, the issue and replacement reviewer queues, the staff
+  scheduling page, the committee review queue, the teacher/student My defence
+  page, the current availability self-view, and the Home entry point. Existing
+  P2.2–P2.6 screens are reused. `make check` passed with 270 backend tests,
+  86.43% coverage, and 251 frontend tests; `make visual` passed at 390 and
+  1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are green. Q-008 is resolved
+  by the active-only, past-filtered self-view; Q-010 is resolved by
+  plan-amend-002; Q-009 remains a Phase 4 fairness item.</mark>
 
-</div>
 
 ### P2.8 — Quality and documentation
 

@@ -1,0 +1,538 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { makeSession, makeUserForRole } from "../test/fixtures";
+import { appRoutes } from "../test/api";
+import { installFetchMock, jsonResponse, route } from "../test/http";
+import { renderRoute } from "../test/renderRoute";
+
+const call = {
+  id: "call-1",
+  term_id: "term-1",
+  code: "T1-ORD",
+  name: "Ordinary call",
+  kind: "ORDINARY",
+  submission_deadline: "2026-11-15T23:59:00Z",
+  enrolment_opens_at: "2026-09-01T08:00:00Z",
+  enrolment_closes_at: "2026-11-15T23:59:00Z",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-18",
+  consecutive_service_limit: null,
+  max_simultaneous_defences: null,
+  solver_time_limit_seconds: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-01T09:00:00Z",
+  updated_at: "2026-10-01T09:00:00Z",
+};
+
+const runSummary = {
+  id: "run-1",
+  call_id: "call-1",
+  term_id: "term-1",
+  scope: "CALL",
+  trigger: "MAIN",
+  status: "COMPLETED",
+  solver_status: "FEASIBLE",
+  policy_version: "scheduling-policy-v1",
+  target_count: 1,
+  assigned_count: 1,
+  created_count: 1,
+  changed_count: 0,
+  diagnostic_count: 0,
+  requested_by_user_id: "user-admin",
+  error_code: null,
+  error_message: null,
+  started_at: "2026-10-02T09:00:00Z",
+  completed_at: "2026-10-02T09:01:00Z",
+  version: 1,
+  created_at: "2026-10-02T09:00:00Z",
+  updated_at: "2026-10-02T09:01:00Z",
+};
+
+const runDetail = {
+  ...runSummary,
+  parameters: {},
+  diagnostics: [],
+  appointments: [],
+};
+
+const appointment = {
+  id: "appt-1",
+  attempt_id: "attempt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  student_id: "student-1",
+  student_name: "Ada Student",
+  committee_id: "committee-1",
+  call_id: "call-1",
+  slot_id: "slot-1",
+  slot_date: "2026-12-02",
+  start_time: "09:00:00",
+  end_time: "10:00:00",
+  room_id: "room-1",
+  room_code: "AULA-1",
+  room_name: "Aula 1",
+  state: "PROVISIONAL",
+  source: "SCHEDULING_RUN",
+  pinned: false,
+  run_id: "run-1",
+  confirmed_by_user_id: null,
+  confirmed_at: null,
+  cancelled_by_user_id: null,
+  cancelled_at: null,
+  cancel_reason: null,
+  superseded_by_id: null,
+  version: 1,
+  created_at: "2026-10-02T09:00:00Z",
+  updated_at: "2026-10-02T09:00:00Z",
+};
+
+const committee = {
+  committee_id: "committee-1",
+  call_id: "call-1",
+  term_id: "term-1",
+  attempt_id: "attempt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  call_name: "Ordinary call",
+  role: "PRESIDENT",
+  member_id: "member-1",
+  committee_status: "ACTIVE",
+  appointment: {
+    id: "appt-1",
+    state: "CONFIRMED",
+    slot_id: "slot-1",
+    slot_date: "2026-12-02",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    room_id: "room-1",
+    room_code: "AULA-1",
+    room_name: "Aula 1",
+  },
+  issue: null,
+  replacement: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  issue_window_open: true,
+  version: 1,
+  created_at: "2026-10-01T09:00:00Z",
+  updated_at: "2026-10-01T09:00:00Z",
+};
+
+const myAppointment = {
+  id: "appt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  student_name: "Ada Student",
+  call_id: "call-1",
+  call_name: "Ordinary call",
+  slot_id: "slot-1",
+  slot_date: "2026-12-02",
+  start_time: "09:00:00",
+  end_time: "10:00:00",
+  room_id: "room-1",
+  room_code: "AULA-1",
+  room_name: "Aula 1",
+  committee_id: "committee-1",
+  state: "CONFIRMED",
+  version: 1,
+};
+
+const calendar = {
+  thesis_id: "thesis-1",
+  academic_year_id: "year-1",
+  academic_year_code: "2026-27",
+  term_id: "term-1",
+  term_code: "T1",
+  term_name: "First term",
+  inscription_deadline: "2026-10-15T23:59:00Z",
+  timezone: "Europe/Andorra",
+  current_call_id: "call-1",
+  next_action: "ENROL",
+  calls: [
+    {
+      call_id: "call-1",
+      code: "T1-ORD",
+      name: "Ordinary call",
+      kind: "ORDINARY",
+      enrolment_opens_at: "2026-09-01T08:00:00Z",
+      enrolment_closes_at: "2026-11-15T23:59:00Z",
+      submission_deadline: "2026-11-15T23:59:00Z",
+      defence_starts_on: "2026-12-01",
+      defence_ends_on: "2026-12-18",
+      is_current: true,
+    },
+  ],
+};
+
+const issueSummary = {
+  id: "issue-1",
+  committee_id: "committee-1",
+  thesis_title: "Reliable systems",
+  call_name: "Ordinary call",
+  committee_member_id: "member-1",
+  teacher_id: "teacher-1",
+  teacher_name: "Tina Teacher",
+  member_role: "PRESIDENT",
+  reason: "I cannot continue serving.",
+  status: "OPEN",
+  created_at: "2026-10-05T09:00:00Z",
+  updated_at: "2026-10-05T09:00:00Z",
+};
+
+const replacementSummary = {
+  id: "replacement-1",
+  issue_id: "issue-1",
+  old_committee_id: "committee-1",
+  thesis_title: "Reliable systems",
+  call_name: "Ordinary call",
+  replaced_teacher_name: "Tina Teacher",
+  replaced_member_role: "PRESIDENT",
+  new_committee_id: null,
+  old_appointment_id: null,
+  new_appointment_id: null,
+  run_id: null,
+  mode: "PRE_SCHEDULING",
+  scope: "SINGLE_MEMBER",
+  replaced_committee_member_id: "member-1",
+  requested_teacher_id: null,
+  status: "PENDING",
+  reason: "The president cannot continue.",
+  decision_reason: null,
+  requested_by_user_id: "user-vicedean",
+  approved_by_user_id: null,
+  approved_at: null,
+  version: 1,
+  created_at: "2026-10-06T09:00:00Z",
+  updated_at: "2026-10-06T09:00:00Z",
+};
+
+function baseRoutes(session: ReturnType<typeof makeSession>, extra: ReturnType<typeof route>[] = []) {
+  return appRoutes(session, extra);
+}
+
+describe("P2.7 scheduling and committee screens", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+  it("lets a clerk inspect a run and confirm a provisional appointment", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerk",
+        email: "clerk@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    let confirmBody: unknown = null;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/defence-calls", () =>
+          jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/scheduling-runs", () =>
+          jsonResponse({ items: [runSummary], total: 1, limit: 50, offset: 0 }),
+        ),
+        route("GET", "/api/v1/scheduling-runs/run-1", () =>
+          jsonResponse(runDetail),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
+          jsonResponse({ items: [appointment], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("POST", "/api/v1/defence-appointments/appt-1/confirm", async (request) => {
+          confirmBody = await request.clone().json();
+          return jsonResponse({
+            ...appointment,
+            state: "CONFIRMED",
+            pinned: true,
+            confirmed_at: "2026-10-07T09:00:00Z",
+            version: 2,
+          });
+        }),
+      ]),
+    );
+
+    renderRoute("/scheduling");
+    expect(
+      await screen.findByRole("heading", {
+        name: "Scheduling runs and appointments",
+      }),
+    ).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    expect(await screen.findByText("Plan diagnostics")).toBeInTheDocument();
+    const appointmentRow = await screen.findByRole("row", {
+      name: /Reliable systems/,
+    });
+    fireEvent.click(
+      within(appointmentRow).getByRole("button", { name: "Confirm" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(confirmBody).toEqual({ version: 1 }));
+    expect(
+      await screen.findByText("The appointment was confirmed."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the scheduling page read-only for a coordinator", async () => {
+    const session = makeSession(
+      makeUserForRole("DEGREE_COORDINATOR", {
+        id: "user-coordinator",
+        email: "coordinator@example.com",
+        display_name: "Coordinator",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/defence-calls", () =>
+          jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
+          jsonResponse({ items: [appointment], total: 1, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+    expect(
+      await screen.findByText(/Scheduling actions are limited/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Scheduling runs")).not.toBeInTheDocument();
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+  });
+
+  it("lets a teacher file a self-scoped committee issue", async () => {
+    const session = makeSession(
+      makeUserForRole("TEACHER", {
+        id: "user-teacher",
+        email: "teacher@example.com",
+        display_name: "Tina Teacher",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    let issueBody: unknown = null;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({
+            items: [
+              committee,
+              {
+                ...committee,
+                committee_id: "committee-2",
+                thesis_title: "Secure telemetry",
+                member_id: "member-2",
+                role: "FIRST_VOCAL",
+                issue_window_open: false,
+              },
+            ],
+            total: 2,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/me/teacher-availability-exclusions", () =>
+          jsonResponse({
+            items: [
+              {
+                id: "availability-1",
+                term_code: "T1",
+                defence_call_code: null,
+                reason_category: "LEAVE",
+                capacity_factor: "0.00",
+                private_note: "Medical leave.",
+              },
+            ],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/me/defence-appointments", () =>
+          jsonResponse({
+            items: [myAppointment],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("POST", "/api/v1/committees/committee-1/issues", async (request) => {
+          issueBody = await request.clone().json();
+          return jsonResponse(
+            {
+              id: "issue-2",
+              committee_id: "committee-1",
+              committee_member_id: "member-1",
+              teacher_id: "teacher-1",
+              created_by_user_id: "user-teacher",
+              reason: "I cannot continue serving.",
+              status: "OPEN",
+              version: 1,
+              created_at: "2026-10-07T09:00:00Z",
+              updated_at: "2026-10-07T09:00:00Z",
+            },
+            201,
+          );
+        }),
+      ]),
+    );
+    renderRoute("/my-defence");
+    expect(await screen.findByText("My committee services")).toBeInTheDocument();
+    expect(await screen.findByText("My availability")).toBeInTheDocument();
+    expect(await screen.findByText("Medical leave.")).toBeInTheDocument();
+    expect(
+      await screen.findAllByText(/Closed on/),
+    ).not.toHaveLength(0);
+    expect(
+      screen.getAllByRole("button", { name: "Report an issue" }),
+    ).toHaveLength(1);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Report an issue" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "I cannot continue serving." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Report an issue" }));
+    await waitFor(() =>
+      expect(issueBody).toEqual({ reason: "I cannot continue serving." }),
+    );
+    expect(
+      await screen.findByText("The issue was filed."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the student term calendar and confirmed appointment", async () => {
+    const session = makeSession(
+      makeUserForRole("STUDENT", {
+        id: "user-student",
+        email: "student@example.com",
+        display_name: "Ada Student",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/term-calendar", () =>
+          jsonResponse(calendar),
+        ),
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({
+            items: [{ ...committee, role: null, member_id: null }],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/me/defence-appointments", () =>
+          jsonResponse({
+            items: [myAppointment],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+      ]),
+    );
+    renderRoute("/my-defence");
+    expect(await screen.findByText("First term")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Complete official enrolment"),
+    ).toBeInTheDocument();
+    expect((await screen.findAllByText("Reliable systems")).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: "Report an issue" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets a vice-dean approve a replacement with a reason", async () => {
+    const session = makeSession(
+      makeUserForRole("VICEDEAN", {
+        id: "user-vicedean",
+        email: "vicedean@example.com",
+        display_name: "Vice Dean",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    let approveBody: unknown = null;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/committee-issues", () =>
+          jsonResponse({ items: [issueSummary], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/committee-replacements", () =>
+          jsonResponse({
+            items: [replacementSummary],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route(
+          "POST",
+          "/api/v1/committee-replacements/replacement-1/approve",
+          async (request) => {
+            approveBody = await request.clone().json();
+            return jsonResponse({ ...replacementSummary, status: "APPROVED" });
+          },
+        ),
+      ]),
+    );
+    renderRoute("/committee-review");
+    expect(
+      await screen.findByText("Reliable systems"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Replacement requests" }));
+    expect(
+      await screen.findByText("Tina Teacher · President"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Reviewed and approved." },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Approve replacement" }),
+    );
+    await waitFor(() =>
+      expect(approveBody).toEqual({
+        version: 1,
+        reason: "Reviewed and approved.",
+      }),
+    );
+    expect(
+      await screen.findByText("The replacement was approved."),
+    ).toBeInTheDocument();
+  });
+
+  it("forbids a teacher from the committee review queue", async () => {
+    const session = makeSession(
+      makeUserForRole("TEACHER", {
+        id: "user-teacher",
+        email: "teacher@example.com",
+        display_name: "Tina Teacher",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    installFetchMock(baseRoutes(session));
+    renderRoute("/committee-review");
+    expect(await screen.findByText("Not available for this account")).toBeInTheDocument();
+  });
+});

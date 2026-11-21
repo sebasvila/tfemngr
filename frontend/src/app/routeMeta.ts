@@ -213,6 +213,60 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       roles: ["SUPERUSER", "CLERK_ADMIN"],
     },
   },
+  "/my-defence": {
+    path: "/my-defence",
+    labelKey: "nav.myDefence",
+    access: [
+      "STUDENT",
+      "TEACHER",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "SUPERUSER",
+    ],
+    nav: {
+      group: "tfe",
+      labelKey: "nav.myDefence",
+      roles: [
+        "STUDENT",
+        "TEACHER",
+        "VICEDEAN",
+        "DEGREE_COORDINATOR",
+        "SUPERUSER",
+      ],
+    },
+  },
+  "/scheduling": {
+    path: "/scheduling",
+    labelKey: "nav.scheduling",
+    access: [
+      "CLERK_ADMIN",
+      "CLERK_PLAIN",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "SUPERUSER",
+    ],
+    nav: {
+      group: "oversight",
+      labelKey: "nav.scheduling",
+      roles: [
+        "CLERK_ADMIN",
+        "CLERK_PLAIN",
+        "VICEDEAN",
+        "DEGREE_COORDINATOR",
+        "SUPERUSER",
+      ],
+    },
+  },
+  "/committee-review": {
+    path: "/committee-review",
+    labelKey: "nav.committeeReview",
+    access: ["VICEDEAN", "SUPERUSER"],
+    nav: {
+      group: "oversight",
+      labelKey: "nav.committeeReview",
+      roles: ["VICEDEAN", "SUPERUSER"],
+    },
+  },
   "/admin/outbox": {
     path: "/admin/outbox",
     labelKey: "outbox.title",

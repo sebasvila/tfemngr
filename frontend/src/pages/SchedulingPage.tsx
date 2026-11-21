@@ -1,0 +1,702 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+
+import type { components } from "../api/schema";
+import { ActionFeedback } from "../components/ActionFeedback";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { Drawer } from "../components/Drawer";
+import { ProblemAlert } from "../components/ProblemAlert";
+import { StatusBadge } from "../components/StatusBadge";
+import { isClerk, isSuperuser, isViceDean, useAuth } from "../auth/session";
+import {
+  cancelAppointment,
+  confirmAppointment,
+  confirmSchedulingRun,
+  createSchedulingRun,
+  getSchedulingRun,
+  listCallAppointments,
+  listCallSlots,
+  listCallsForScheduling,
+  listSchedulingRuns,
+  moveAppointment,
+  rescheduleAppointment,
+} from "../features/scheduling/api";
+import { useI18n } from "../i18n";
+import { formatClock, formatSchoolDate } from "../i18n/format";
+
+type DefenceCall = components["schemas"]["DefenceCallRead"];
+type SchedulingRun = components["schemas"]["SchedulingRunRead"];
+type Appointment = components["schemas"]["DefenceAppointmentRead"];
+type Slot = components["schemas"]["DefenceSlotRead"];
+
+type ActionKind = "move" | "reschedule" | "cancel";
+
+type ActionState = {
+  kind: ActionKind;
+  appointment: Appointment;
+} | null;
+
+const RUN_STATUSES = [
+  "PENDING",
+  "RUNNING",
+  "COMPLETED",
+  "INFEASIBLE",
+  "UNKNOWN",
+  "FAILED",
+] as const;
+
+function canBulkConfirm(roles: readonly string[]): boolean {
+  return roles.includes("SUPERUSER") || roles.includes("CLERK_ADMIN");
+}
+
+function canReschedule(roles: readonly string[]): boolean {
+  return roles.includes("SUPERUSER") || roles.includes("CLERK_ADMIN");
+}
+
+export function SchedulingPage() {
+  const { t, locale } = useI18n();
+  const { session } = useAuth();
+  const queryClient = useQueryClient();
+  const user = session!.user;
+  const roles = user.roles;
+
+  const [selectedCallId, setSelectedCallId] = useState("");
+  const [selectedRunId, setSelectedRunId] = useState("");
+  const [runStatus, setRunStatus] = useState("");
+  const [action, setAction] = useState<ActionState>(null);
+  const [confirmTarget, setConfirmTarget] = useState<Appointment | null>(null);
+  const [confirmRunTarget, setConfirmRunTarget] = useState<SchedulingRun | null>(
+    null,
+  );
+  const [slotId, setSlotId] = useState("");
+  const [reason, setReason] = useState("");
+  const [actionError, setActionError] = useState<Error | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const canReadRuns = isClerk(user) || isSuperuser(user) || isViceDean(user);
+  const canRun = isClerk(user) || isSuperuser(user);
+  const canConfirmAppointment = isClerk(user) || isSuperuser(user);
+  const canMove = isClerk(user) || isSuperuser(user);
+
+  const callsQuery = useQuery({
+    queryKey: ["scheduling", "calls"],
+    queryFn: listCallsForScheduling,
+  });
+  const calls: DefenceCall[] = callsQuery.data?.items ?? [];
+  const effectiveCallId = selectedCallId || calls[0]?.id || "";
+  const selectedCall = calls.find((call) => call.id === effectiveCallId);
+
+  const runsQuery = useQuery({
+    queryKey: ["scheduling", "runs", effectiveCallId, runStatus],
+    queryFn: () =>
+      listSchedulingRuns(
+        effectiveCallId,
+        (runStatus || undefined) as
+          | components["schemas"]["SchedulingRunStatus"]
+          | undefined,
+      ),
+    enabled: Boolean(effectiveCallId && canReadRuns),
+    refetchInterval: (query) => {
+      const items = query.state.data?.items ?? [];
+      return items.some((item) => item.status === "PENDING" || item.status === "RUNNING")
+        ? 5000
+        : false;
+    },
+  });
+  const runs: components["schemas"]["SchedulingRunSummaryRead"][] =
+    runsQuery.data?.items ?? [];
+
+  const runDetailQuery = useQuery({
+    queryKey: ["scheduling", "run", selectedRunId],
+    queryFn: () => getSchedulingRun(selectedRunId),
+    enabled: Boolean(selectedRunId),
+  });
+
+  const appointmentsQuery = useQuery({
+    queryKey: ["scheduling", "appointments", effectiveCallId],
+    queryFn: () => listCallAppointments(effectiveCallId),
+    enabled: Boolean(effectiveCallId),
+  });
+  const appointments: Appointment[] = appointmentsQuery.data?.items ?? [];
+
+  const slotsQuery = useQuery({
+    queryKey: ["scheduling", "slots", effectiveCallId],
+    queryFn: () => listCallSlots(effectiveCallId),
+    enabled: Boolean(effectiveCallId && action !== null),
+  });
+  const slots: Slot[] = useMemo(
+    () => slotsQuery.data?.items ?? [],
+    [slotsQuery.data?.items],
+  );
+
+  useEffect(() => {
+    setSelectedRunId("");
+    setAction(null);
+    setConfirmTarget(null);
+    setConfirmRunTarget(null);
+    setNotice(null);
+    setActionError(null);
+  }, [effectiveCallId]);
+
+  useEffect(() => {
+    if (!action) {
+      setSlotId("");
+      setReason("");
+      setActionError(null);
+    }
+  }, [action]);
+
+  const runMutation = useMutation({
+    mutationFn: () =>
+      createSchedulingRun(effectiveCallId, { scope: "CALL", trigger: "MAIN" }),
+    onSuccess: (run) => {
+      setNotice(t("p27.scheduling.runRequested"));
+      setSelectedRunId(run.id);
+      void queryClient.invalidateQueries({ queryKey: ["scheduling", "runs"] });
+    },
+    onError: (error: Error) => setActionError(error),
+  });
+
+  const confirmRunMutation = useMutation({
+    mutationFn: (run: SchedulingRun) =>
+      confirmSchedulingRun(run.id, run.version),
+    onSuccess: () => {
+      setConfirmRunTarget(null);
+      setNotice(t("p27.scheduling.runConfirmed"));
+      void queryClient.invalidateQueries({ queryKey: ["scheduling"] });
+    },
+    onError: (error: Error) => setActionError(error),
+  });
+
+  const confirmMutation = useMutation({
+    mutationFn: (appointment: Appointment) =>
+      confirmAppointment(appointment.id, appointment.version),
+    onSuccess: () => {
+      setConfirmTarget(null);
+      setNotice(t("p27.scheduling.actionConfirmed"));
+      void queryClient.invalidateQueries({ queryKey: ["scheduling"] });
+    },
+    onError: (error: Error) => setActionError(error),
+  });
+
+  const actionMutation = useMutation({
+    mutationFn: async () => {
+      if (!action) throw new Error("No action selected");
+      const { appointment, kind } = action;
+      if (kind === "move") {
+        return moveAppointment(
+          appointment.id,
+          appointment.version,
+          slotId,
+          reason || undefined,
+        );
+      }
+      if (kind === "reschedule") {
+        return rescheduleAppointment(
+          appointment.id,
+          appointment.version,
+          slotId,
+          reason,
+        );
+      }
+      return cancelAppointment(appointment.id, appointment.version, reason);
+    },
+    onSuccess: () => {
+      const kind = action?.kind;
+      setAction(null);
+      setNotice(
+        kind === "move"
+          ? t("p27.scheduling.actionMoved")
+          : kind === "reschedule"
+            ? t("p27.scheduling.actionRescheduled")
+            : t("p27.scheduling.actionCancelled"),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["scheduling"] });
+    },
+    onError: (error: Error) => setActionError(error),
+  });
+
+  const targetSlots = useMemo(
+    () =>
+      slots.filter(
+        (slot) => !action || slot.id !== action.appointment.slot_id,
+      ),
+    [slots, action],
+  );
+
+  const selectedRun = runDetailQuery.data;
+
+  function openAction(kind: ActionKind, appointment: Appointment) {
+    setNotice(null);
+    setAction({ kind, appointment });
+  }
+
+  function submitAction() {
+    setActionError(null);
+    if (action?.kind !== "cancel" && !slotId) {
+      setActionError(new Error(t("p27.scheduling.slotRequired")));
+      return;
+    }
+    if ((action?.kind === "reschedule" || action?.kind === "cancel") && !reason.trim()) {
+      setActionError(new Error(t("p27.scheduling.reasonRequired")));
+      return;
+    }
+    actionMutation.mutate();
+  }
+
+  const actionTitle =
+    action?.kind === "move"
+      ? t("p27.scheduling.moveTitle")
+      : action?.kind === "reschedule"
+        ? t("p27.scheduling.rescheduleTitle")
+        : t("p27.scheduling.cancelTitle");
+
+  return (
+    <div className="page-stack">
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("p27.scheduling.kicker")}</p>
+            <h2>{t("p27.scheduling.title")}</h2>
+            <p className="panel-note-copy">
+              {canReadRuns
+                ? t("p27.scheduling.description")
+                : t("p27.scheduling.readOnlyDescription")}
+            </p>
+          </div>
+          {canRun ? (
+            <div className="panel-heading-actions">
+              <button
+                className="button"
+                type="button"
+                disabled={!effectiveCallId || runMutation.isPending}
+                onClick={() => {
+                  setNotice(null);
+                  setActionError(null);
+                  runMutation.mutate();
+                }}
+              >
+                {runMutation.isPending
+                  ? t("p27.scheduling.requestingRun")
+                  : t("p27.scheduling.requestRun")}
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <div className="filter-row">
+          <label>
+            {t("p27.scheduling.call")}
+            <select
+              value={effectiveCallId}
+              onChange={(event) => setSelectedCallId(event.target.value)}
+            >
+              {calls.map((call) => (
+                <option key={call.id} value={call.id}>
+                  {call.code} · {call.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {canReadRuns ? (
+            <label>
+              {t("p27.scheduling.runStatusFilter")}
+              <select
+                value={runStatus}
+                onChange={(event) => setRunStatus(event.target.value)}
+              >
+                <option value="">{t("p27.scheduling.allStatuses")}</option>
+                {RUN_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {t(`status.${status}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+        </div>
+        {selectedCall ? (
+          <p className="panel-note-copy">
+            {formatSchoolDate(selectedCall.defence_starts_on, locale)} –{" "}
+            {formatSchoolDate(selectedCall.defence_ends_on, locale)}
+          </p>
+        ) : null}
+        <ActionFeedback
+          error={actionError}
+          errorMessage={t("p27.scheduling.actionFailed")}
+          notice={notice}
+          busy={runMutation.isPending || actionMutation.isPending}
+        />
+        {callsQuery.error ? (
+          <ProblemAlert
+            error={callsQuery.error as Error}
+            message={t("p27.scheduling.loadFailed")}
+          />
+        ) : null}
+      </section>
+
+      {canReadRuns ? (
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p27.scheduling.runsKicker")}</p>
+              <h2>{t("p27.scheduling.runsTitle")}</h2>
+            </div>
+            <button
+              className="button button-secondary button-small"
+              type="button"
+              onClick={() => void runsQuery.refetch()}
+            >
+              {t("p27.scheduling.refresh")}
+            </button>
+          </div>
+          {runsQuery.error ? (
+            <ProblemAlert
+              error={runsQuery.error as Error}
+              message={t("p27.scheduling.loadFailed")}
+            />
+          ) : null}
+          {runs.length === 0 ? (
+            <p className="panel-note-copy">{t("p27.scheduling.noRuns")}</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t("p27.scheduling.created")}</th>
+                    <th>{t("p27.scheduling.status")}</th>
+                    <th>{t("p27.scheduling.targets")}</th>
+                    <th>{t("p27.scheduling.diagnostics")}</th>
+                    <th>{t("p27.scheduling.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {runs.map((run) => (
+                    <tr key={run.id}>
+                      <td>{formatSchoolDate(run.created_at.slice(0, 10), locale)}</td>
+                      <td>
+                        <StatusBadge status={run.status} />
+                      </td>
+                      <td>
+                        {run.assigned_count} / {run.target_count}
+                      </td>
+                      <td>{run.diagnostic_count}</td>
+                      <td>
+                        <div className="button-row">
+                          <button
+                            className="button button-secondary button-small"
+                            type="button"
+                            onClick={() => setSelectedRunId(run.id)}
+                          >
+                            {t("p27.scheduling.openRun")}
+                          </button>
+                          {canBulkConfirm(roles) &&
+                          run.status === "COMPLETED" ? (
+                            <button
+                              className="button button-small"
+                              type="button"
+                              onClick={() => setConfirmRunTarget(runDetailQuery.data ?? null)}
+                              disabled={run.id !== selectedRunId || !selectedRun}
+                            >
+                              {t("p27.scheduling.confirmRun")}
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {selectedRun ? (
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p27.scheduling.runDetailKicker")}</p>
+              <h2>{t("p27.scheduling.runDetailTitle")}</h2>
+            </div>
+            <StatusBadge status={selectedRun.status} />
+          </div>
+          <dl className="thesis-fact-grid">
+            <div>
+              <dt>{t("p27.scheduling.status")}</dt>
+              <dd>{t(`status.${selectedRun.status}`)}</dd>
+            </div>
+            <div>
+              <dt>{t("p27.scheduling.targets")}</dt>
+              <dd>
+                {selectedRun.assigned_count} / {selectedRun.target_count}
+              </dd>
+            </div>
+            <div>
+              <dt>{t("p27.scheduling.diagnostics")}</dt>
+              <dd>{selectedRun.diagnostic_count}</dd>
+            </div>
+            <div>
+              <dt>{t("p27.scheduling.policy")}</dt>
+              <dd>{selectedRun.policy_version}</dd>
+            </div>
+          </dl>
+          {selectedRun.error_code ? (
+            <p className="inline-error">
+              {selectedRun.error_code}: {selectedRun.error_message}
+            </p>
+          ) : null}
+          {selectedRun.diagnostics.length > 0 ? (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t("p27.scheduling.diagnosticCode")}</th>
+                    <th>{t("p27.scheduling.diagnosticMessage")}</th>
+                    <th>{t("p27.scheduling.blockingRules")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedRun.diagnostics.map((diagnostic) => (
+                    <tr key={`${diagnostic.code}-${diagnostic.attempt_id ?? "call"}`}>
+                      <td>{diagnostic.code}</td>
+                      <td>{diagnostic.message}</td>
+                      <td>{diagnostic.blocking_rules.join(", ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+          {canBulkConfirm(roles) && selectedRun.status === "COMPLETED" ? (
+            <div className="form-actions">
+              <button
+                className="button"
+                type="button"
+                onClick={() => setConfirmRunTarget(selectedRun)}
+              >
+                {t("p27.scheduling.confirmRun")}
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("p27.scheduling.scheduleKicker")}</p>
+            <h2>{t("p27.scheduling.scheduleTitle")}</h2>
+            <p className="panel-note-copy">
+              {t("p27.scheduling.scheduleDescription")}
+            </p>
+          </div>
+          <button
+            className="button button-secondary button-small"
+            type="button"
+            onClick={() => void appointmentsQuery.refetch()}
+          >
+            {t("p27.scheduling.refresh")}
+          </button>
+        </div>
+        {appointmentsQuery.error ? (
+          <ProblemAlert
+            error={appointmentsQuery.error as Error}
+            message={t("p27.scheduling.loadFailed")}
+          />
+        ) : null}
+        {appointments.length === 0 ? (
+          <p className="panel-note-copy">{t("p27.scheduling.noAppointments")}</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t("p27.scheduling.date")}</th>
+                  <th>{t("p27.scheduling.thesis")}</th>
+                  <th>{t("p27.scheduling.room")}</th>
+                  <th>{t("p27.scheduling.state")}</th>
+                  <th>{t("p27.scheduling.actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {appointments.map((appointment) => (
+                  <tr key={appointment.id}>
+                    <td>
+                      <strong>
+                        {formatSchoolDate(appointment.slot_date, locale)}
+                      </strong>
+                      <span className="cell-subtitle">
+                        {formatClock(appointment.start_time)} –{" "}
+                        {formatClock(appointment.end_time)}
+                      </span>
+                    </td>
+                    <td>
+                      <strong>{appointment.thesis_title}</strong>
+                      <span className="cell-subtitle">
+                        {appointment.student_name}
+                      </span>
+                    </td>
+                    <td>{appointment.room_name}</td>
+                    <td>
+                      <StatusBadge status={appointment.state} />
+                    </td>
+                    <td>
+                      <div className="button-row">
+                        {canConfirmAppointment &&
+                        appointment.state === "PROVISIONAL" ? (
+                          <button
+                            className="button button-small"
+                            type="button"
+                            onClick={() => {
+                              setNotice(null);
+                              setActionError(null);
+                              setConfirmTarget(appointment);
+                            }}
+                          >
+                            {t("p27.scheduling.confirm")}
+                          </button>
+                        ) : null}
+                        {canMove && appointment.state === "PROVISIONAL" ? (
+                          <button
+                            className="button button-secondary button-small"
+                            type="button"
+                            onClick={() => openAction("move", appointment)}
+                          >
+                            {t("p27.scheduling.move")}
+                          </button>
+                        ) : null}
+                        {canReschedule(roles) &&
+                        appointment.state === "CONFIRMED" ? (
+                          <button
+                            className="button button-secondary button-small"
+                            type="button"
+                            onClick={() =>
+                              openAction("reschedule", appointment)
+                            }
+                          >
+                            {t("p27.scheduling.reschedule")}
+                          </button>
+                        ) : null}
+                        {canConfirmAppointment &&
+                        (appointment.state === "PROVISIONAL" ||
+                          appointment.state === "CONFIRMED") ? (
+                          <button
+                            className="button button-danger button-small"
+                            type="button"
+                            onClick={() => openAction("cancel", appointment)}
+                          >
+                            {t("p27.scheduling.cancel")}
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {action ? (
+        <Drawer
+          titleId="scheduling-action-title"
+          title={actionTitle}
+          description={
+            action.kind === "cancel"
+              ? t("p27.scheduling.cancelDescription")
+              : t("p27.scheduling.actionDescription")
+          }
+          onClose={() => setAction(null)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitAction();
+          }}
+          footer={
+            <div className="form-actions">
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => setAction(null)}
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                className="button"
+                type="submit"
+                disabled={actionMutation.isPending}
+              >
+                {actionMutation.isPending
+                  ? t("common.saving")
+                  : t("p27.scheduling.submit")}
+              </button>
+            </div>
+          }
+        >
+          <p className="panel-note-copy">
+            {action.appointment.thesis_title} ·{" "}
+            {formatSchoolDate(action.appointment.slot_date, locale)}{" "}
+            {formatClock(action.appointment.start_time)}
+          </p>
+          {action.kind !== "cancel" ? (
+            <label>
+              {t("p27.scheduling.slot")}
+              <select
+                value={slotId}
+                onChange={(event) => setSlotId(event.target.value)}
+                required
+              >
+                <option value="">{t("p27.scheduling.selectSlot")}</option>
+                {targetSlots.map((slot) => (
+                  <option key={slot.id} value={slot.id}>
+                    {formatSchoolDate(slot.slot_date, locale)}{" "}
+                    {formatClock(slot.start_time)} –{" "}
+                    {formatClock(slot.end_time)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <label>
+            {t("p27.scheduling.reason")}
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              required={action.kind !== "move"}
+            />
+          </label>
+          <ActionFeedback
+            error={actionError}
+            errorMessage={t("p27.scheduling.actionFailed")}
+          />
+        </Drawer>
+      ) : null}
+
+      {confirmTarget ? (
+        <ConfirmDialog
+          title={t("p27.scheduling.confirmAppointmentTitle")}
+          description={t("p27.scheduling.confirmAppointmentBody", {
+            thesis: confirmTarget.thesis_title,
+          })}
+          confirmLabel={t("p27.scheduling.confirm")}
+          busy={confirmMutation.isPending}
+          onCancel={() => setConfirmTarget(null)}
+          onConfirm={() => confirmMutation.mutate(confirmTarget)}
+        />
+      ) : null}
+
+      {confirmRunTarget ? (
+        <ConfirmDialog
+          title={t("p27.scheduling.confirmRunTitle")}
+          description={t("p27.scheduling.confirmRunBody", {
+            count: confirmRunTarget.assigned_count,
+          })}
+          confirmLabel={t("p27.scheduling.confirmRun")}
+          busy={confirmRunMutation.isPending}
+          onCancel={() => setConfirmRunTarget(null)}
+          onConfirm={() => confirmRunMutation.mutate(confirmRunTarget)}
+        />
+      ) : null}
+    </div>
+  );
+}

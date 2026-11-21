@@ -1153,6 +1153,49 @@ def main() -> None:
         updated_schedule
     )
 
+    my_committees = check(
+        student_session.get(f"{API}/api/v1/me/committees"),
+        200,
+        "read student committee services",
+    ).json()
+    assert my_committees["total"] >= 1, my_committees
+    my_appointments = check(
+        student_session.get(f"{API}/api/v1/me/defence-appointments"),
+        200,
+        "read student defence appointments",
+    ).json()
+    assert my_appointments["total"] == 1, my_appointments
+    supervisor_appointments = check(
+        plain.get(f"{API}/api/v1/me/defence-appointments"),
+        200,
+        "read supervisor defence appointments",
+    ).json()
+    assert supervisor_appointments["total"] == 1, supervisor_appointments
+    run_history = check(
+        admin.get(f"{API}/api/v1/defence-calls/{committee_case['call_id']}/scheduling-runs"),
+        200,
+        "read scheduling run history",
+    ).json()
+    assert run_history["total"] >= 1, run_history
+    issue_queue = check(
+        admin.get(f"{API}/api/v1/committee-issues"),
+        200,
+        "read committee issue queue",
+    ).json()
+    assert issue_queue["total"] >= 1, issue_queue
+    replacement_queue = check(
+        admin.get(f"{API}/api/v1/committee-replacements"),
+        200,
+        "read committee replacement queue",
+    ).json()
+    assert replacement_queue["total"] >= 1, replacement_queue
+    member_committees = check(
+        member_session.get(f"{API}/api/v1/me/committees"),
+        200,
+        "read replaced member committee services",
+    ).json()
+    assert member_committees["total"] >= 1, member_committees
+
     check(
         clerk.get(f"{API}/api/v1/registrar/import-templates"),
         200,

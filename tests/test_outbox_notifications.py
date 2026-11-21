@@ -33,6 +33,12 @@ from backend.modules.notifications.models import (
 from backend.modules.notifications.service import enqueue_email_in_transaction
 from backend.modules.notifications.templates import (
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
+    DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE,
+    DEFENCE_APPOINTMENT_CONFIRMED_TEMPLATE,
+    DEFENCE_APPOINTMENT_RESCHEDULED_TEMPLATE,
+    DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+    ELIGIBILITY_CONFIRMED_TEMPLATE,
+    ELIGIBILITY_CORRECTION_TEMPLATE,
     EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE,
     REGISTRAR_REJECTED_TEMPLATE,
     TEST_MESSAGE_TEMPLATE,
@@ -644,6 +650,92 @@ def test_test_template_is_versioned_and_bilingual() -> None:
     assert catalan.recipient == RECIPIENT
     assert english.recipient == RECIPIENT
     assert catalan.text_body != english.text_body
+
+
+def test_defence_and_eligibility_templates_render_both_locales() -> None:
+    cases = (
+        (
+            DEFENCE_APPOINTMENT_CONFIRMED_TEMPLATE,
+            {
+                "thesis_title": "Reliable systems",
+                "call_name": "Ordinary call",
+                "defence_date": "2026-12-02",
+                "start_time": "09:00",
+                "end_time": "10:00",
+                "room_name": "Aula 1",
+            },
+        ),
+        (
+            DEFENCE_APPOINTMENT_RESCHEDULED_TEMPLATE,
+            {
+                "thesis_title": "Reliable systems",
+                "call_name": "Ordinary call",
+                "previous_defence_date": "2026-12-01",
+                "previous_start_time": "09:00",
+                "previous_end_time": "10:00",
+                "previous_room_name": "Aula 1",
+                "defence_date": "2026-12-02",
+                "start_time": "10:00",
+                "end_time": "11:00",
+                "room_name": "Aula 2",
+            },
+        ),
+        (
+            DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE,
+            {
+                "thesis_title": "Reliable systems",
+                "call_name": "Ordinary call",
+                "previous_defence_date": "2026-12-02",
+                "previous_start_time": "09:00",
+                "previous_end_time": "10:00",
+                "previous_room_name": "Aula 1",
+                "reason": "The committee could not attend.",
+            },
+        ),
+        (
+            DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+            {
+                "thesis_title": "Reliable systems",
+                "call_name": "Ordinary call",
+                "defence_date": "2026-12-02",
+                "start_time": "09:00",
+                "end_time": "10:00",
+                "room_name": "Aula 1",
+                "changed_roles": "President",
+                "reason": "The member cannot continue.",
+            },
+        ),
+        (
+            ELIGIBILITY_CONFIRMED_TEMPLATE,
+            {
+                "title": "Reliable systems",
+                "term": "T1",
+                "inscription_deadline": "2026-10-15 23:59",
+                "enrolment_opens_at": "2026-09-01 08:00",
+                "enrolment_closes_at": "2026-11-15 23:59",
+            },
+        ),
+        (
+            ELIGIBILITY_CORRECTION_TEMPLATE,
+            {
+                "title": "Reliable systems",
+                "term": "T1",
+                "reason": "The Registrar's Office corrected the record.",
+            },
+        ),
+    )
+    for template, variables in cases:
+        for locale in (EmailLocale.CA, EmailLocale.EN):
+            message = render_template(
+                template_key=template.key,
+                template_version=template.version,
+                locale=locale,
+                variables={**variables, "recipient": RECIPIENT},
+            )
+            assert message.subject
+            assert message.text_body
+            assert "{" not in message.subject
+            assert "{" not in message.text_body
 
 
 def test_topic_opening_templates_use_publication_wording() -> None:

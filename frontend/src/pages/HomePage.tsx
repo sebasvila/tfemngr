@@ -11,6 +11,16 @@ import { useHomeView } from "./home/useHomeView";
 export function HomePage() {
   const { user, view, studentThesis, homeError, isLoading } = useHomeView();
   const { t, locale } = useI18n();
+  const canSeeDefence =
+    user?.roles.some((role) =>
+      [
+        "STUDENT",
+        "TEACHER",
+        "VICEDEAN",
+        "DEGREE_COORDINATOR",
+        "SUPERUSER",
+      ].includes(role),
+    ) ?? false;
 
   if (!user) {
     return (
@@ -85,6 +95,19 @@ export function HomePage() {
 
       {!isLoading && !homeError && view.studentStateCard ? (
         <StateCard card={view.studentStateCard} />
+      ) : null}
+
+      {canSeeDefence ? (
+        <StateCard
+          card={{
+            tone: "neutral",
+            titleKey: "p27.home.title",
+            bodyKey: "p27.home.body",
+            actionKey: "p27.home.action",
+            actionHref: "/my-defence",
+            icon: "clock",
+          }}
+        />
       ) : null}
 
       {!isLoading &&

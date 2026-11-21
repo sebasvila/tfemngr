@@ -863,3 +863,245 @@ test("public login", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await capture(page, testInfo, "login");
 });
+
+const p27Call = {
+  id: "call-1",
+  term_id: "term-1",
+  code: "T1-ORD",
+  name: "Ordinary call",
+  kind: "ORDINARY",
+  submission_deadline: "2026-11-15T23:59:00Z",
+  enrolment_opens_at: "2026-09-01T08:00:00Z",
+  enrolment_closes_at: "2026-11-15T23:59:00Z",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-18",
+  consecutive_service_limit: null,
+  max_simultaneous_defences: null,
+  solver_time_limit_seconds: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-01T09:00:00Z",
+  updated_at: "2026-10-01T09:00:00Z",
+};
+
+const p27Run = {
+  id: "run-1",
+  call_id: "call-1",
+  term_id: "term-1",
+  scope: "CALL",
+  trigger: "MAIN",
+  status: "COMPLETED",
+  solver_status: "FEASIBLE",
+  policy_version: "scheduling-policy-v1",
+  target_count: 1,
+  assigned_count: 1,
+  created_count: 1,
+  changed_count: 0,
+  diagnostic_count: 0,
+  requested_by_user_id: "user-admin",
+  error_code: null,
+  error_message: null,
+  started_at: "2026-10-02T09:00:00Z",
+  completed_at: "2026-10-02T09:01:00Z",
+  version: 1,
+  created_at: "2026-10-02T09:00:00Z",
+  updated_at: "2026-10-02T09:01:00Z",
+};
+
+const p27Appointment = {
+  id: "appt-1",
+  attempt_id: "attempt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  student_id: "student-1",
+  student_name: "Ada Student",
+  committee_id: "committee-1",
+  call_id: "call-1",
+  slot_id: "slot-1",
+  slot_date: "2026-12-02",
+  start_time: "09:00:00",
+  end_time: "10:00:00",
+  room_id: "room-1",
+  room_code: "AULA-1",
+  room_name: "Aula 1",
+  state: "PROVISIONAL",
+  source: "SCHEDULING_RUN",
+  pinned: false,
+  run_id: "run-1",
+  confirmed_by_user_id: null,
+  confirmed_at: null,
+  cancelled_by_user_id: null,
+  cancelled_at: null,
+  cancel_reason: null,
+  superseded_by_id: null,
+  version: 1,
+  created_at: "2026-10-02T09:00:00Z",
+  updated_at: "2026-10-02T09:00:00Z",
+};
+
+const p27MyCommittee = {
+  committee_id: "committee-1",
+  call_id: "call-1",
+  term_id: "term-1",
+  attempt_id: "attempt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  call_name: "Ordinary call",
+  role: "PRESIDENT",
+  member_id: "member-1",
+  committee_status: "ACTIVE",
+  appointment: {
+    id: "appt-1",
+    state: "CONFIRMED",
+    slot_id: "slot-1",
+    slot_date: "2026-12-02",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    room_id: "room-1",
+    room_code: "AULA-1",
+    room_name: "Aula 1",
+  },
+  issue: null,
+  replacement: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  issue_window_open: true,
+  version: 1,
+  created_at: "2026-10-01T09:00:00Z",
+  updated_at: "2026-10-01T09:00:00Z",
+};
+
+test("scheduling runs and appointments", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/defence-calls": list([p27Call]),
+    "/api/v1/defence-calls/call-1/scheduling-runs": list([p27Run]),
+    "/api/v1/scheduling-runs/run-1": {
+      ...p27Run,
+      parameters: {},
+      diagnostics: [],
+      appointments: [],
+    },
+    "/api/v1/defence-calls/call-1/appointments": list([p27Appointment]),
+  });
+  await page.goto("/scheduling");
+  await expect(
+    page.getByRole("heading", { name: "Scheduling runs and appointments" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await capture(page, testInfo, "scheduling");
+});
+
+test("my defence calendar and committee service", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("STUDENT"), {
+    "/api/v1/me/term-calendar": {
+      thesis_id: "thesis-1",
+      academic_year_id: "year-1",
+      academic_year_code: "2026-27",
+      term_id: "term-1",
+      term_code: "T1",
+      term_name: "First term",
+      inscription_deadline: "2026-10-15T23:59:00Z",
+      timezone: "Europe/Andorra",
+      current_call_id: "call-1",
+      next_action: "ENROL",
+      calls: [
+        {
+          call_id: "call-1",
+          code: "T1-ORD",
+          name: "Ordinary call",
+          kind: "ORDINARY",
+          enrolment_opens_at: "2026-09-01T08:00:00Z",
+          enrolment_closes_at: "2026-11-15T23:59:00Z",
+          submission_deadline: "2026-11-15T23:59:00Z",
+          defence_starts_on: "2026-12-01",
+          defence_ends_on: "2026-12-18",
+          is_current: true,
+        },
+      ],
+    },
+    "/api/v1/me/committees": list([
+      { ...p27MyCommittee, role: null, member_id: null },
+    ]),
+    "/api/v1/me/defence-appointments": list([
+      {
+        id: "appt-1",
+        thesis_id: "thesis-1",
+        thesis_title: "Reliable systems",
+        student_name: "Ada Student",
+        call_id: "call-1",
+        call_name: "Ordinary call",
+        slot_id: "slot-1",
+        slot_date: "2026-12-02",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+        room_id: "room-1",
+        room_code: "AULA-1",
+        room_name: "Aula 1",
+        committee_id: "committee-1",
+        state: "CONFIRMED",
+        version: 1,
+      },
+    ]),
+  });
+  await page.goto("/my-defence");
+  await expect(page.getByText("First term")).toBeVisible();
+  await expect(page.getByText("Reliable systems").first()).toBeVisible();
+  await capture(page, testInfo, "my-defence");
+});
+
+test("committee review queue", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/committee-issues": list([
+      {
+        id: "issue-1",
+        committee_id: "committee-1",
+        thesis_title: "Reliable systems",
+        call_name: "Ordinary call",
+        committee_member_id: "member-1",
+        teacher_id: "teacher-1",
+        teacher_name: "Tina Teacher",
+        member_role: "PRESIDENT",
+        reason: "I cannot continue serving.",
+        status: "OPEN",
+        created_at: "2026-10-05T09:00:00Z",
+        updated_at: "2026-10-05T09:00:00Z",
+      },
+    ]),
+    "/api/v1/committee-replacements": list([
+      {
+        id: "replacement-1",
+        issue_id: "issue-1",
+        old_committee_id: "committee-1",
+        thesis_title: "Reliable systems",
+        call_name: "Ordinary call",
+        replaced_teacher_name: "Tina Teacher",
+        replaced_member_role: "PRESIDENT",
+        new_committee_id: null,
+        old_appointment_id: null,
+        new_appointment_id: null,
+        run_id: null,
+        mode: "PRE_SCHEDULING",
+        scope: "SINGLE_MEMBER",
+        replaced_committee_member_id: "member-1",
+        requested_teacher_id: null,
+        status: "PENDING",
+        reason: "The president cannot continue.",
+        decision_reason: null,
+        requested_by_user_id: "user-vicedean",
+        approved_by_user_id: null,
+        approved_at: null,
+        version: 1,
+        created_at: "2026-10-06T09:00:00Z",
+        updated_at: "2026-10-06T09:00:00Z",
+      },
+    ]),
+  });
+  await page.goto("/committee-review");
+  await expect(page.getByText("Tina Teacher")).toBeVisible();
+  await capture(page, testInfo, "committee-review");
+  await page.getByRole("tab", { name: "Replacement requests" }).click();
+  await expect(page.getByText("Tina Teacher").first()).toBeVisible();
+  await capture(page, testInfo, "committee-review-replacements");
+});

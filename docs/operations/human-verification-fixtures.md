@@ -332,7 +332,7 @@ resulting `issue_window_open` state differs without moving any runtime clock.
 | Probe | Anchor | Defence starts | `K` | Cutoff | Expected |
 |---|---|---|---:|---|---|
 | `issue-window-open` | `A` | `A+21` | 2 | `A+7 00:00` | Issue filing accepted; form enabled |
-| `issue-window-closed` | `A` | `A+14` | 2 | `A 00:00` | Filing returns `409 COMMITTEE_ISSUE_CUTOFF_PASSED`; form disabled |
+| `issue-window-closed` | `A` | `A+13` | 2 | `A-1 00:00` | Filing returns `409 COMMITTEE_ISSUE_CUTOFF_PASSED`; form disabled |
 
 ## 4.10 Implemented extensions
 

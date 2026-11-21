@@ -1033,7 +1033,7 @@ def apply_issue_window_closed(context: FixtureContext, data: ScenarioData) -> No
     run_committee(context, call_code="HV-ORD")
     _update_call_window(
         context,
-        starts_offset=14,
+        starts_offset=13,
         submission_offset=6,
         cutoff_weeks=2,
         enrolment_close_offset=5,

@@ -139,7 +139,7 @@ human testing, not the primary long-term mechanism. The pair is:
 | Probe | Defence starts | `K` | Cutoff | Expected |
 |---|---:|---:|---|---|
 | `issue-window-open` | `A+21` | 2 | `A+7 00:00` | Issue filing accepted; form enabled |
-| `issue-window-closed` | `A+14` | 2 | `A 00:00` | Issue filing returns `409 COMMITTEE_ISSUE_CUTOFF_PASSED` |
+| `issue-window-closed` | `A+13` | 2 | `A-1 00:00` | Issue filing returns `409 COMMITTEE_ISSUE_CUTOFF_PASSED` |
 
 Both probes reuse the L0–L4 committee data and differ only in the call dates
 and the resulting `issue_window_open` state. They prove the visible open and

@@ -6,7 +6,6 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 61 | 2026-11-21 | Kicked off P2.8: froze the quality-and-documentation contract; recorded slices for invariant and authorization coverage, degree-path E2E and annual load, documentation freshness, and the acceptance record. | — |
 | 60 | 2026-11-21 | Implemented and verified P2.7: read-only projections and reviewer queues, staff scheduling and appointment actions, teacher/vice-dean committee screens, student/teacher My defence, availability self-view, bilingual copy, authorization, visual checks, E2E, and package close-out. | — |
 | 59 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
 | 58 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
@@ -70,7 +69,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.8 in progress — kicked off 2026-11-21. P2.7 is complete and approved. plan-amend-002 is implemented; Q-008 and Q-010 are resolved. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.7 complete — approved 2026-11-21. Next is P2.8. plan-amend-002 is implemented; Q-008 and Q-010 are resolved. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -160,13 +159,11 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.8 is in progress. Implement its four slices:
-   (1) cross-package invariant and authorization coverage; (2) single-degree and
-   DDST end-to-end paths and the 320-thesis annual load scenario; (3)
-   OpenAPI/client verification, architecture and guide updates, and
-   documentation freshness; (4) the Phase 2 acceptance record, handoff, and
-   package close-out. Reuse the P2.7 read models and screens; do not add new
-   domain behavior.</mark>
+1. <mark class="revision">P2.7 is complete and approved. Start P2.8 (quality
+   and documentation): invariant and authorization coverage, the single-degree
+   and DDST E2E paths, the 320-thesis load test, OpenAPI/client updates,
+   architecture and guide updates, and the Phase 2 acceptance record. Reuse the
+   P2.7 read models and screens; do not add new domain behavior.</mark>
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

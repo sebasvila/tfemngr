@@ -6,7 +6,6 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 45 | 2026-11-21 | Kicked off P2.8: froze the quality-and-documentation contract; recorded slices for invariant and authorization coverage, degree-path E2E and annual load, documentation freshness, and the acceptance record. | — |
 | 44 | 2026-11-21 | Implemented and verified P2.7: read-only projections and reviewer queues, staff scheduling and appointment actions, teacher/vice-dean committee screens, student/teacher My defence, availability self-view, bilingual copy, authorization, visual checks, E2E, and package close-out. | — |
 | 43 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
 | 42 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
@@ -299,7 +298,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Complete — approved 2026-11-20 |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Complete — approved 2026-11-21</mark> |
-| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">In progress — kicked off 2026-11-21</mark> |
+| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">Ready — P2.7 complete</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -809,15 +808,6 @@ not here.
 - **Out of scope:** new features or policy changes.
 - **Detail budget:** none.
 - **Spec:** none.
-- **Kickoff:** 2026-11-21; owner: Project owner; contract frozen. P2.1–P2.7
-  are complete.
-- **Slices:** (1) cross-package invariant and authorization coverage, including
-  a route-permission matrix over every API route and consolidated state
-  invariants; (2) single-degree and DDST end-to-end paths through scheduling,
-  and the 320-thesis annual load scenario; (3) OpenAPI/client verification,
-  architecture and guide updates, and a documentation-freshness check; (4) the
-  Phase 2 acceptance record, handoff, and package close-out.
-- **Status:** <mark class="revision">In progress — kicked off 2026-11-21.</mark>
 
 ## 5. Interfaces and sequencing
 

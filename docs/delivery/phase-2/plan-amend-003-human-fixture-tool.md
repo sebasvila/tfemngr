@@ -1,0 +1,244 @@
+# plan-amend-003 — Human fixture tool
+
+- **Phase:** 2
+- **Type:** Plan amendment
+- **Status:** Proposed — not started
+- **Opened:** 2026-11-21
+- **Supersedes:** —
+- **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
+- **Related:** [plan.md](plan.md); [planning brief](planning-brief.md) §12–§13; [human verification plan](../../operations/workflow-human-verification-plan.md); [runbook](../../operations/runbook.md)
+- **Implementation:** Not started; requires an explicit owner order
+- **Verification:** —
+
+## 1. Requirement delta
+
+The current fixture surface is flat and Phase 1-oriented:
+
+- `make seed` creates foundation settings, academic reference data, two teachers, two students, and one external advisor. It creates no rooms, slots, theses, attempts, committees, or appointments.
+- `make human-verify-up` creates the disposable human-verification accounts and minimum reference data. It is sufficient for login, role, topic, and Phase 1 checks, but not for Phase 2 committee and scheduling walks.
+- The foundation E2E and load scenarios contain useful Phase 2 seed logic, but they are test-specific and not safe or convenient as human fixtures.
+
+At the current data-model depth, a human tester cannot reach many Phase 2 states without hand-building the chain: academic reference → thesis and enrolment → committee → resources → appointment. The owner wants cumulative population levels for human testing, starting with identities and reference data and ending with scheduling states.
+
+This amendment adds a CLI-only, development/test-only fixture tool. It does not add domain behaviour, UI, or production seeding.
+
+## 2. Decision
+
+### 2.1 Tool contract
+
+- **CLI-only.** No admin screen, no new frontend route, and no production seed path.
+- **Service-first.** Every domain state transition goes through the existing service layer, so fixtures exercise the same authorization, state machines, audit, outbox, and scheduling code as real users.
+- **Cumulative levels.** L0–L5 build on each other. A scenario composes levels and applies stateful steps.
+- **Idempotent.** Re-running a level or scenario repairs or skips; it never duplicates.
+- **Namespaced.** Fixture records use stable `HV-*` codes, emails, titles, and dedupe keys.
+- **Deterministic.** Fixture dates use an explicit anchor or fixture clock, not `utc_now()` scattered through builders.
+- **Disposable-stack reset.** The normal reset is a full human-verification stack reset. Per-level delete operations are not part of the first increment.
+
+### 2.2 Service-first rule
+
+The fixture runner uses real services:
+
+| Concern | Service |
+|---|---|
+| Academic years, terms, degrees, areas, calls, rooms, slots, blackouts, parameters | `ReferenceDataService` |
+| Persons, accounts, profiles, roles, scopes | `DirectoryService` and `UserAdminService` |
+| Topics, requests, theses, agreements | `TopicService` and `ThesisService` |
+| Eligibility, confirmed enrolment, attempts, term outcomes | `RegistrarImportService` and the registered apply handlers |
+| Committee runs, issues, replacements | `CommitteeService` |
+| Scheduling runs, confirmation, moves, reschedules, cancellation | `SchedulingService` |
+| Solver execution | `SchedulingWorker` in-process |
+| Notifications and audit | Real service writes; the background worker or a bounded drain delivers email |
+
+The fixture actor is built from a real persistent user with the code-defined `SUPERUSER` permissions. Services receive a normal `Actor` and `RequestContext`; the tool does not invent permissions or bypass service checks.
+
+### 2.3 Narrow exceptions
+
+- Known fixture passwords and TOTP secrets are development credentials, not domain state. A narrow dev-only helper may set them.
+- A full-stack reset uses the disposable Compose project, not domain delete services.
+- A fixture clock or `--anchor` date is allowed so deadlines and defence periods are reproducible.
+- A direct read-only query is allowed in `verify`; it does not mutate state.
+
+No direct insert or state mutation for business records is allowed in the first increment. If a required state has no service path, the amendment is revised before adding a bypass.
+
+## 3. Levels
+
+| Level | Contents | Unlocks |
+|---|---|---|
+| **L0 — Identity** | Staff, teacher, external, and student personas; accounts, profiles, roles and scopes, locale, MFA, first-login and disabled states; one minimal active degree for the student FK | Login, navigation, role visibility, account administration, MFA |
+| **L1 — Academic reference** | Academic year; past, current, and future terms; single and double degrees with bases; knowledge areas; ordinary and additional calls; enrolment windows, deadlines, issue cutoff; teacher area/degree links; student academic state | Reference screens, term calendar, topic/request workflow, eligibility setup |
+| **L2 — Scheduling resources** | Rooms with capacity `1`, `N`, and disabled; call slot patterns; generated slots; blackouts; `K`, concurrency cap, solver limit | Room/slot administration and scheduling configuration validation |
+| **L3 — Thesis pipeline** | Topics and requests in multiple states; inscribed theses; supervisors and external advisors; registrar tasks/events; eligibility decisions; ordinary, late, additional, and cancelled attempts; term outcomes; availability exclusions | Eligibility/enrolment, attempt reads, My Thesis, committee prerequisites |
+| **L4 — Committees** | Committee runs, active and superseded committees, members and rule traces, diagnostics, issues, pre- and post-scheduling replacements, service projection | Committee screens, reviewer queues, teacher committee service, replacement flows |
+| **L5 — Scheduling** | Provisional and confirmed appointments, confirmation, moves, reschedules, cancellations, history, infeasible and unknown runs, stale resources, notifications, outbox, audit | Scheduling screens, student and teacher appointment views, diagnostics, notifications |
+
+L0 includes one minimal active degree solely because `Student.degree_id` is non-null. L1 reuses and enriches that degree; it does not create a duplicate.
+
+There is no `Course` entity. “Planned courses” was a typo; L1 covers degree, area, term, and call planning only.
+
+## 4. Scenarios
+
+Scenarios compose levels and stateful service actions:
+
+| Scenario | Composition |
+|---|---|
+| `ordinary-single` | L0–L5; one single-degree thesis, valid committee, confirmed ordinary appointment |
+| `ddst-additional` | DDST student, base-degree committee eligibility, additional call, confirmed appointment |
+| `clerk-review` | Provisional scheduling run, unresolved diagnostics, appointment ready for confirmation |
+| `replacement-review` | Open issue and pre- or post-scheduling replacement in the reviewer queue |
+| `infeasible` | Committee or scheduling run with diagnostics and a reconciliation task |
+| `stale-resources` | Blackout or room change invalidating a provisional appointment |
+| `notification-matrix` | Confirmed, rescheduled, cancelled, and replacement outbox events |
+| `coordinator-scope` | Two degrees, coordinator scoped to one, records on both sides |
+
+The first increment implements only `ordinary-single`. Later scenarios require their own ordered increment.
+
+## 5. CLI and Make contract
+
+```bash
+python -m backend.cli.fixtures apply --level 0
+python -m backend.cli.fixtures apply --level 1
+python -m backend.cli.fixtures apply --level 2
+python -m backend.cli.fixtures apply --scenario ordinary-single
+python -m backend.cli.fixtures status
+python -m backend.cli.fixtures verify
+python -m backend.cli.fixtures accounts
+```
+
+Common options:
+
+- `--anchor YYYY-MM-DD` for deterministic fixture dates.
+- `--dry-run` to print planned actions without mutation.
+- `--json` for machine-readable status and manifests.
+- `--actor-login` to choose an existing superuser; the default is the human-verification `admin`.
+
+Make targets:
+
+```bash
+make fixture LEVEL=0
+make fixture SCENARIO=ordinary-single
+make fixture-status
+make fixture-verify
+make human-verify-up FIXTURE_SCENARIO=ordinary-single
+```
+
+`human-verify-up` keeps its current fast default: L0 accounts plus L1 minimum reference. A scenario is opt-in through `FIXTURE_SCENARIO`.
+
+`apply` prints created, updated, and skipped counts, the manifest, and the next useful URL or login. `verify` fails with the specific invariant and entity ID.
+
+## 6. Naming, idempotency, and manifest
+
+Natural keys:
+
+```text
+HV-GINF, HV-DDST, HV-2026-2027, HV-T1, HV-ORD, HV-ADD
+hv.stud1@example.com, hv.teacher1@example.com
+[HV ordinary-single] ...
+```
+
+The runner stores a small manifest in the runtime directory:
+
+```json
+{
+  "scenario": "ordinary-single",
+  "schema_head": "0033_defence_call_issue_cutoff",
+  "anchor": "2026-11-21",
+  "ids": {
+    "call_id": "...",
+    "attempt_id": "...",
+    "committee_id": "...",
+    "run_id": "...",
+    "appointment_id": "..."
+  }
+}
+```
+
+On re-run:
+
+- Validate that manifest IDs still exist.
+- Reuse reference and people records by natural key.
+- Skip a completed scenario when its state is already present.
+- If the database was reset, discard the manifest and recreate.
+- Do not repair user-created records that merely share a broad code or title.
+
+## 7. Reset
+
+The normal reset is the disposable stack:
+
+```bash
+make human-verify-reset
+```
+
+For a development stack, the existing `make dev-reset-data` remains the destructive reset and requires its current confirmation.
+
+No per-level deletion is promised in the first increment. Adding one would either bypass services or require new delete commands; that is a separate decision.
+
+## 8. Verification
+
+`verify` is read-only and checks at least:
+
+- one active attempt per thesis and term;
+- one active committee per attempt and three distinct members with valid roles;
+- one active appointment per attempt;
+- confirmed appointments are pinned and have confirmation evidence;
+- every appointment slot belongs to its call and room capacity is respected;
+- no provisional appointment appears in student projections;
+- expected outbox and audit rows exist for confirmed, rescheduled, and cancelled states;
+- fixture counts match the requested level or scenario.
+
+Verification uses database reads, not services, so it can detect a service bug rather than trusting the same path that created the data.
+
+## 9. Plan impact
+
+On approval:
+
+- Add a proposed package row, for example `P2.9 Human fixture tool`, with dependencies P2.1–P2.7.
+- Keep P2.1–P2.8 contracts unchanged.
+- Add CLI and Make interfaces only; no API, permission, migration, frontend, or domain-model change.
+- Add `tests/test_cli_fixtures.py` and a fixture smoke check on a migrated database.
+- Add `docs/operations/human-verification-fixtures.md` and link it from the [human verification plan](../../operations/workflow-human-verification-plan.md) and [runbook](../../operations/runbook.md).
+- Keep fixture tooling out of the production seed path.
+
+P2.8 and this amendment are independent. This work must not be folded into P2.8 without a separate owner order.
+
+## 10. Acceptance tests
+
+- L0 applies on a fresh migrated database and creates the expected personas, accounts, roles, and known credentials.
+- L0 applies twice without duplicate people or accounts.
+- L1 applies after L0 and creates the academic year, terms, degrees, areas, calls, and teacher/student links.
+- L2 applies after L1 and creates rooms, slot patterns, slots, blackouts, and call parameters.
+- `ordinary-single` reaches a completed committee, completed scheduling run, and confirmed appointment through services.
+- Re-applying the scenario is idempotent.
+- `verify` passes after a clean scenario and fails with a specific entity when an invariant is broken.
+- The tool refuses to run outside `development` or `test`.
+- The CLI help and JSON output are stable enough for scripts.
+
+## 11. Out of scope
+
+- An admin or developer UI.
+- A new `Course` or subject entity.
+- Production seeding or production demo data.
+- Load and capacity data.
+- Per-level deletion or reset services.
+- Direct inserts for business state.
+- Changes to P2.1–P2.8 domain behaviour.
+- Replacing the E2E or load-test fixtures; they remain test contracts.
+
+## 12. Sequencing
+
+Only after an explicit owner order:
+
+1. **First increment:** CLI/context/manifest/status/verify scaffolding; L0–L2 via services; `ordinary-single` through a confirmed appointment; tests and documentation.
+2. **Second increment:** L3 thesis pipeline and L4 committees, plus `ddst-additional` and `replacement-review`.
+3. **Third increment:** L5 scheduling breadth, diagnostics, stale resources, notifications, and coordinator scope.
+
+Each increment ships with its own acceptance evidence; the later increments are not implied by starting the first.
+
+## 13. Open question
+
+- **Level 0 student personas:** the proposed default includes one minimal active degree so L0 can cover student accounts. The alternative is to move student personas to L1 and keep L0 to staff, teacher, and external accounts. The amendment assumes the first option unless the owner changes it.
+
+## 14. Revision history
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 1 | 2026-11-21 | New document. First proposed contract for the human fixture tool. | — |

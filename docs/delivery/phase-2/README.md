@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 61 | 2026-11-21 | Recorded proposed plan-amend-003 for a CLI-only, service-first human fixture tool; no implementation started. | — |
 | 60 | 2026-11-21 | Implemented and verified P2.7: read-only projections and reviewer queues, staff scheduling and appointment actions, teacher/vice-dean committee screens, student/teacher My defence, availability self-view, bilingual copy, authorization, visual checks, E2E, and package close-out. | — |
 | 59 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
 | 58 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
@@ -99,6 +100,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 |---|---|---|---|
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
+| [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Proposed — not started; requires explicit order | CLI-only, service-first human fixture levels and scenarios |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
@@ -108,6 +110,8 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [spec-004-scheduling-cp-sat.md](spec-004-scheduling-cp-sat.md) | Spec | Active — frozen at P2.6 kickoff | Scheduling policy, slots, rooms, blackouts, appointment states, `K`, CP-SAT planner, worker lifecycle, diagnostics, notifications, API, image delta, and load |
 
 All P2.1 delivery records are implemented and the package is approved.
+[plan-amend-003](plan-amend-003-human-fixture-tool.md) is a proposed tooling
+amendment; it is not started and does not change the next step.
 `bugs-004` remains superseded. P2.2 is complete under
 [spec-001](spec-001-csv-exchange.md) and
 [spec-002](spec-002-registrar-import-bus.md); both specs remain active, and

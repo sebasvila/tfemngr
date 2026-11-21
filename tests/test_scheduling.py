@@ -2050,6 +2050,12 @@ def test_my_committees_and_appointments_reads(
         assert item["committee_status"] == "ACTIVE"
         assert item["appointment"]["id"] == appointment_id
         assert item["appointment"]["room_id"] == scheduling_fixture.room_ids[0]
+        superseded = next(
+            entry
+            for entry in body["items"]
+            if entry["committee_id"] == scheduling_fixture.committee.superseded_committee_id
+        )
+        assert superseded["appointment"] is None
         assert item["issue_cutoff_weeks"] == 2
         assert item["issue_window_open"] is False
         appointments = member.get("/api/v1/me/defence-appointments")
@@ -2071,6 +2077,12 @@ def test_my_committees_and_appointments_reads(
         assert item["role"] is None
         assert item["member_id"] is None
         assert item["appointment"]["id"] == appointment_id
+        superseded = next(
+            entry
+            for entry in body["items"]
+            if entry["committee_id"] == scheduling_fixture.committee.superseded_committee_id
+        )
+        assert superseded["appointment"] is None
         appointments = student.get("/api/v1/me/defence-appointments")
         assert appointments.status_code == 200, appointments.text
         assert appointments.json()["total"] == 1

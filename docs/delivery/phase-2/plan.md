@@ -790,7 +790,7 @@ not here.
   scheduling page, the committee review queue, the teacher/student My defence
   page, the current availability self-view, and the Home entry point. Existing
   P2.2–P2.6 screens are reused. `make check` passed with 270 backend tests,
-  86.43% coverage, and 251 frontend tests; `make visual` passed at 390 and
+  86.42% coverage, and 251 frontend tests; `make visual` passed at 390 and
   1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are green. Q-008 is resolved
   by the active-only, past-filtered self-view; Q-010 is resolved by
   plan-amend-002; Q-009 remains a Phase 4 fairness item.</mark>

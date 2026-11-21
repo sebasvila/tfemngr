@@ -348,7 +348,9 @@ export function MyDefencePage() {
                         )}
                       </td>
                       <td>
-                        {teacher && committee.member_id ? (
+                        {teacher &&
+                        committee.member_id &&
+                        committee.committee_status === "ACTIVE" ? (
                           committee.issue_window_open ? (
                             <button
                               className="button button-small"

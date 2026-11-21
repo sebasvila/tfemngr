@@ -1601,6 +1601,8 @@ class CommitteeService:
                 thesis = theses.get(attempt.thesis_id) if attempt else None
                 call = calls.get(committee.call_id)
                 appointment_row = confirmed.get(committee.attempt_id)
+                if appointment_row is not None and appointment_row.committee_id != committee.id:
+                    appointment_row = None
                 appointment_read = None
                 if appointment_row is not None:
                     slot = slots.get(appointment_row.slot_id)

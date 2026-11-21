@@ -197,3 +197,58 @@ before changing the navigation model or API.
 #### Verification
 
 Pending. No fix has been applied.
+
+### Observation 4 — Redesign `/my-defence` around the teacher's role and thesis access
+
+- **Status:** Open — design discussion required; do not fix yet.
+
+#### Original report
+
+> `/my-defence` must be redesigned with the objective of rendering the
+> information in the best way for teachers, depending on their role over the
+> thesis. One important detail to improve is access to the thesis data. This
+> improvement needs previous discussion.
+
+#### Assessment
+
+**Confirmed as a design-level improvement, not a narrow defect.**
+
+The current page presents the same panels to every teacher and does not adapt
+to the teacher’s relationship with the thesis:
+
+- A **supervisor** (advisor, co-advisor, or tutor) needs the thesis context,
+  supervision relationship, defence date/time, room, and committee composition.
+- A **committee member** needs the defence logistics, their role, the other
+  members, the issue window, and the actions allowed for that role.
+- Oversight roles (`VICEDEAN`, `DEGREE_COORDINATOR`, `SUPERUSER`) may need a
+  broader read-only view or a different landing point.
+
+The page currently shows the thesis title and student, but the thesis title is
+not an obvious link to the thesis data. The “My committee services” panel is
+staff-oriented and does not explain committee composition, while the
+“Confirmed defences” panel does not expose thesis details. The term calendar
+panel also competes for attention without helping the teacher’s immediate task.
+
+A proper redesign needs a role matrix and a decision on what thesis data a
+teacher may see in each relationship. It also overlaps Observation 2 (student
+information architecture) and Observation 3 (rail entry and service counter).
+
+#### Decision needed
+
+1. Role matrix: what should a supervisor, committee member, and oversight role
+   see on `/my-defence`?
+2. Thesis access: which thesis fields and actions may each role open, and should
+   the thesis title link to `/theses/{id}`?
+3. Page shape: one role-adaptive page, separate supervisor and committee views,
+   or a summary panel with drill-down?
+4. Relationship to `/my-thesis`: should supervisors use `/my-thesis` for thesis
+   context and `/my-defence` only for defence logistics?
+5. Counter and rail entry: settle Observation 3’s label and count at the same
+   time as the redesign.
+
+No fix has been applied. Resolve the role matrix and thesis-access policy before
+changing the page or API projections.
+
+#### Verification
+
+Pending. No fix has been applied.

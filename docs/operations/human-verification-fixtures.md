@@ -1,6 +1,6 @@
 # Human verification fixture data catalogue
 
-- **Status:** Approved for planning — target inventory for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); not yet implemented
+- **Status:** In progress — L0–L2 implemented; L3–L5 and scenarios pending. Target inventory for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
 - **Audience:** Human testers and reviewers using the disposable `tfemngr-hv` stack
 - **Source of truth:** The fixture CLI and its `status`/`verify` output must match this catalogue
 - **Related:** [Human verification plan](workflow-human-verification-plan.md); [plan amendment](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [runbook](runbook.md)
@@ -31,7 +31,7 @@ The fixture is service-first. The data below is the expected result of applying 
 
 ### 3.1 L0 — Identity and persons
 
-The first increment creates one minimal active `GINF` degree with 18 TFE credits so that student personas satisfy `Student.degree_id`. L1 enriches the degree and adds the remaining reference data.
+The first increment creates the minimal active degree set required by the personas: `GINF`, `GTIC`, and `DDST`. L1 reuses and enriches that degree set and adds the term and call reference data.
 
 | Login | Profile / roles | Locale | MFA | Purpose |
 |---|---|---|---|---|
@@ -63,13 +63,13 @@ The first increment creates one minimal active `GINF` degree with 18 TFE credits
 | Academic year | `HV-2026-2027` | Starts `A-180`, ends `A+180` |
 | Past term | `HV-T0` | `A-180` to `A-61`; no active call |
 | Current term | `HV-T1` | `A-30` to `A+60`; ordinary call |
-| Future term | `HV-T2` | `A+61` to `A+180`; additional call |
+| Future term | `HV-T2` | `A+61` to `A+180`; no active call |
 | Single degree | `GINF` | Undergraduate, 18 TFE credits |
 | Single degree | `GTIC` | Undergraduate, 20 TFE credits |
 | Double degree | `DDST` | Undergraduate, bases `GINF` and `GTIC`, credits `38` |
 | Knowledge areas | `CS`, `SE`, `DS` | Computer Science, Software Engineering, Data Science |
 | Ordinary call | `HV-ORD` | `T1`; enrolment `A-14` to `A+7`; submission `A+15`; defence `A+30` to `A+44`; issue cutoff `A+16`; `K=3`; maximum simultaneous `2`; solver limit `120` |
-| Additional call | `HV-ADD` | `T2`; enrolment `A+16` to `A+30`; submission `A+45`; defence `A+75` to `A+89`; issue cutoff `A+61`; `K=3`; maximum simultaneous `2`; solver limit `120` |
+| Additional call | `HV-ADD` | `T1`; enrolment `A+16` to `A+30`; submission `A+45`; defence `A+46` to `A+60`; issue cutoff `A+32`; `K=3`; maximum simultaneous `2`; solver limit `120` |
 
 Teacher links:
 
@@ -94,7 +94,7 @@ All students have an active academic state. `stud4` has `DDST` as the primary de
 | Room | `HV-R3` | Capacity `1`, disabled |
 | Ordinary pattern | `HV-SP-ORD` | `09:00–12:00`, 60-minute slots, `A+30` to `A+34`, excludes `A+32` |
 | Ordinary slots | `HV-SL-ORD-*` | 12 slots (4 days × 3) |
-| Additional pattern | `HV-SP-ADD` | `09:00–12:00`, 60-minute slots, `A+75` to `A+77` |
+| Additional pattern | `HV-SP-ADD` | `09:00–12:00`, 60-minute slots, `A+46` to `A+48` |
 | Additional slots | `HV-SL-ADD-*` | 9 slots (3 days × 3) |
 | Blackout | `HV-BL-001` | `HV-R1`, `HV-ORD`, `A+31 10:00`, reason “Maintenance” |
 | Call parameters | — | `K=3`, maximum simultaneous `2`, solver limit `120` |
@@ -405,12 +405,22 @@ A human test that needs those states must use the corresponding later-phase fixt
 
 ## 7. Inspection and reset
 
+The L0–L2 pack is implemented. Apply it inside the HV stack with:
+
 ```bash
-make human-verify-up FIXTURE_SCENARIO=ordinary-single
+make human-verify-fixtures FIXTURE_LEVEL=2
 make human-verify-accounts
+```
+
+For a local development database with a bootstrapped superuser:
+
+```bash
+make fixture FIXTURE_LEVEL=2
 make fixture-status
 make fixture-verify
 ```
+
+The `ordinary-single` scenario and L3–L5 are pending.
 
 - Application: `http://localhost:8081`
 - Mailpit: `http://localhost:8026`

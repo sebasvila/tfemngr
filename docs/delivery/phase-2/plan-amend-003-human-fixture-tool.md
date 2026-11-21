@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** In progress — P2.9 kicked off 2026-11-21
+- **Status:** In progress — slice 1 implemented 2026-11-21; slice 2 pending
 - **Opened:** 2026-11-21
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
@@ -11,7 +11,7 @@
 - **Evaluation-time design:** [amend-evaluation-time-and-simulation.md](../pending/amend-evaluation-time-and-simulation.md) — pending platform proposal; not part of this amendment's first increment
 - **Plan integration:** [plan.md](plan.md) §3 package map and §4 P2.9
 - **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen
-- **Implementation:** In progress — first increment (CLI and L0–L2)
+- **Implementation:** Slice 1 implemented (CLI and L0–L2); slice 2 pending
 - **Verification:** —
 
 ## 1. Requirement delta
@@ -68,14 +68,14 @@ No direct insert or state mutation for business records is allowed in the first 
 
 | Level | Contents | Unlocks |
 |---|---|---|
-| **L0 — Identity** | Staff, teacher, external, and student personas; accounts, profiles, roles and scopes, locale, MFA, first-login and disabled states; one minimal active degree for the student FK | Login, navigation, role visibility, account administration, MFA |
+| **L0 — Identity** | Staff, teacher, external, and student personas; accounts, profiles, roles and scopes, locale, MFA, first-login and disabled states; the minimal active degree set for the student FK | Login, navigation, role visibility, account administration, MFA |
 | **L1 — Academic reference** | Academic year; past, current, and future terms; single and double degrees with bases; knowledge areas; ordinary and additional calls; enrolment windows, deadlines, issue cutoff; teacher area/degree links; student academic state | Reference screens, term calendar, topic/request workflow, eligibility setup |
 | **L2 — Scheduling resources** | Rooms with capacity `1`, `N`, and disabled; call slot patterns; generated slots; blackouts; `K`, concurrency cap, solver limit | Room/slot administration and scheduling configuration validation |
 | **L3 — Thesis pipeline** | Topics and requests in multiple states; inscribed theses; supervisors and external advisors; registrar tasks/events; eligibility decisions; ordinary, late, additional, and cancelled attempts; term outcomes; availability exclusions | Eligibility/enrolment, attempt reads, My Thesis, committee prerequisites |
 | **L4 — Committees** | Committee runs, active and superseded committees, members and rule traces, diagnostics, issues, pre- and post-scheduling replacements, service projection | Committee screens, reviewer queues, teacher committee service, replacement flows |
 | **L5 — Scheduling** | Provisional and confirmed appointments, confirmation, moves, reschedules, cancellations, history, infeasible and unknown runs, stale resources, notifications, outbox, audit | Scheduling screens, student and teacher appointment views, diagnostics, notifications |
 
-L0 includes one minimal active degree solely because `Student.degree_id` is non-null. L1 reuses and enriches that degree; it does not create a duplicate.
+L0 includes the minimal active degree set required by the student personas (`GINF`, `GTIC`, and `DDST`) solely because `Student.degree_id` is non-null. L1 reuses and enriches that degree set; it does not create duplicates.
 
 There is no `Course` entity. “Planned courses” was a typo; L1 covers degree, area, term, and call planning only.
 
@@ -313,7 +313,18 @@ Decision rule:
 
 - **Level 0 student personas:** the proposed default includes one minimal active degree so L0 can cover student accounts. The alternative is to move student personas to L1 and keep L0 to staff, teacher, and external accounts. The amendment assumes the first option unless the owner changes it.
 
-## 14. Revision history
+## 14. Implementation record
+
+- **2026-11-21 — slice 1.** Added `backend/cli/fixtures` with the fixture
+  context, manifest, declarative specs, L0–L2 service-first levels, read-only
+  `status`/`verify`, account printing, and the `apply/status/verify/accounts`
+  CLI. Added Make targets `fixture`, `fixture-status`, `fixture-verify`, and
+  `human-verify-fixtures`. Added `tests/test_cli_fixtures.py` covering L0–L2,
+  idempotency, the production guard, and the CLI. The catalogue checks pass.
+- **Pending — slice 2.** `ordinary-single` through a confirmed appointment,
+  including the thesis/attempt creation path and its catalogue assertions.
+
+## 15. Revision history
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
@@ -322,3 +333,4 @@ Decision rule:
 | 3 | 2026-11-21 | Added interim issue-window snapshot probes and linked the pending evaluation-time and training-simulation proposal. | — |
 | 4 | 2026-11-21 | Added optional scenario extensions for the known coverage gaps; none is scheduled until the preceding scenarios are implemented and accepted. | — |
 | 5 | 2026-11-21 | Integrated into the plan as P2.9 and prepared the kickoff; implementation not started. | — |
+| 6 | 2026-11-21 | Implemented P2.9 slice 1: CLI, manifest, L0–L2, status/verify, Make targets, and tests; slice 2 pending. | — |

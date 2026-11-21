@@ -1,6 +1,6 @@
 # Human verification fixture data catalogue
 
-- **Status:** Proposed — target inventory for [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); not yet implemented
+- **Status:** Approved for planning — target inventory for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); not yet implemented
 - **Audience:** Human testers and reviewers using the disposable `tfemngr-hv` stack
 - **Source of truth:** The fixture CLI and its `status`/`verify` output must match this catalogue
 - **Related:** [Human verification plan](workflow-human-verification-plan.md); [plan amendment](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [runbook](runbook.md)

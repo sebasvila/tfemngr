@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 45 | 2026-11-21 | Integrated plan-amend-003 as P2.9 and prepared its kickoff: CLI-only, service-first human fixture levels, data catalogue, interim time probes, and optional extensions; implementation not started. | — |
 | 44 | 2026-11-21 | Implemented and verified P2.7: read-only projections and reviewer queues, staff scheduling and appointment actions, teacher/vice-dean committee screens, student/teacher My defence, availability self-view, bilingual copy, authorization, visual checks, E2E, and package close-out. | — |
 | 43 | 2026-11-21 | Kicked off P2.7: froze the role-specific committee, scheduling, student calendar, notification, and visual contract; added the read-only projections and four slices. | — |
 | 42 | 2026-11-21 | Implemented plan-amend-002 and resolved Q-010: self-scoped committee issue filing, linked single-member replacements replace the filer, call-scoped `K`-week cutoff with migration `0033`, API/client, frontend call settings, tests, and E2E. | — |
@@ -299,6 +300,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Complete — approved 2026-11-21</mark> |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">Ready — P2.7 complete</mark> |
+| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">Ready — kickoff prepared 2026-11-21; implementation not started</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -809,6 +811,36 @@ not here.
 - **Detail budget:** none.
 - **Spec:** none.
 
+### P2.9 — Human fixture tool
+
+- **Outcome:** a CLI-only, development/test-only fixture tool that populates
+  cumulative L0–L5 data and named scenarios for human testing, through real
+  domain services and with a human-facing data catalogue.
+- **Interfaces:** `python -m backend.cli.fixtures apply|status|verify|accounts`;
+  Make fixture targets; the disposable human-verification Compose stack. No API,
+  permission, migration, or frontend change.
+- **Acceptance tests:** L0–L2 apply through services on a migrated database;
+  `ordinary-single` reaches a completed committee and confirmed appointment;
+  re-application is idempotent; `verify` matches the data catalogue; the tool
+  refuses non-development/test environments; no direct domain-state inserts.
+- **Out of scope:** an admin UI, a `Course` entity, production seeding, load
+  data, per-level deletion, direct business inserts, evaluation-time simulation,
+  and the optional extensions listed in the amendment until separately ordered.
+- **Detail budget:** level data, scenario data, catalogue, and CLI details close
+  in [plan-amend-003](plan-amend-003-human-fixture-tool.md) and the
+  [human fixture data catalogue](../../operations/human-verification-fixtures.md).
+- **Spec:** none; the plan amendment is the package contract. The separate
+  [pending evaluation-time proposal](../pending/amend-evaluation-time-and-simulation.md)
+  is not part of this package.
+- **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen;
+  implementation awaits an explicit start order.
+- **Slices:** (1) CLI/context/manifest/status/verify scaffolding and L0–L2
+  through services; (2) `ordinary-single` through a confirmed appointment, with
+  catalogue, status/verify, tests, and docs; (3) optional extensions only after
+  the preceding scenarios are implemented and accepted.
+- **Status:** <mark class="revision">Ready — kickoff prepared 2026-11-21;
+  implementation not started.</mark>
+
 ## 5. Interfaces and sequencing
 
 - P2.0 precedes everything.
@@ -819,6 +851,8 @@ not here.
 - P2.7 starts when the first API contract is stable and ships each screen with
   its API, tests, and copy.
 - P2.8 runs continuously and closes the phase.
+- P2.9 follows P2.7 and is independent of P2.8; it starts only on an explicit
+  owner order.
 
 Cross-package interfaces to fix before the dependent package starts:
 
@@ -853,6 +887,7 @@ appropriate amendment.
 | P2.6 | `SchedulingRun`, `DefenceAppointment`, slot and room snapshots | New tables `scheduling_run` and `defence_appointment`, appointment-state and source enums, partial unique indexes, and history links; no destructive change. Service-level resource locks protect firm appointments. |
 | P2.7 | None | UI and notifications use existing outbox and audit tables |
 | P2.8 | None | Documentation and tests only |
+| P2.9 | None | CLI, Make, and documentation only; no migrations |
 
 The migration chain is linear from `0020_topic_request_closed_reason`. Each
 package adds its own Alembic revision; no package edits a prior revision. The
@@ -879,6 +914,7 @@ endpoint must have an object-level check and an authorization-matrix test.
 | P2.6 | `SCHEDULING_READ/RUN/CONFIRM/MOVE/RESCHEDULE` | scheduling runs, appointments, moves, reschedules |
 | P2.7 | Uses the package permissions above | UI and notification delivery |
 | P2.8 | Test coverage only | authorization matrix and object-level checks |
+| P2.9 | None | CLI/Make only; no API permissions |
 
 Every mutation uses the existing CSRF/origin protection, optimistic versions,
 audit, and outbox patterns. Batch apply and scheduling confirmation commit
@@ -893,6 +929,10 @@ Focused specs are just-in-time:
 | [CSV exchange contract](spec-001-csv-exchange.md) and [registrar import bus](spec-002-registrar-import-bus.md) | P2.2 | P2.2 start — done 2026-11-19 | CSV and import-bus contract tests pass |
 | [Committee engine and service contract](spec-003-committee-engine.md) | P2.4 | P2.4 start — done 2026-11-19 | Committee acceptance tests pass |
 | [Scheduling and CP-SAT contract](spec-004-scheduling-cp-sat.md) | P2.6 | P2.6 start — done 2026-11-20 | Scheduling acceptance tests pass |
+
+P2.9 has no spec; [plan-amend-003](plan-amend-003-human-fixture-tool.md) is its
+package contract, with the fixture level/scenario detail in the
+[data catalogue](../../operations/human-verification-fixtures.md).
 
 A local detail closes in the package spec or test. It enters the
 [detail register](detail-register.md) only if it crosses a package boundary or
@@ -918,6 +958,7 @@ replacement algorithm is package-local.
 - One single-degree and one DDST end-to-end path through scheduling.
 - Committee and scheduling load tests at the 320-thesis annual ceiling.
 - Visual checks at 390 and 1440 px.
+- P2.9 fixture levels and scenarios apply on a migrated database, re-apply idempotently, and pass the data-catalogue verification.
 - `make check`, `make visual`, OpenAPI/client drift, and documentation
   freshness.
 - The `acceptance.md` record is written only after implementation evidence

@@ -2,14 +2,16 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** Proposed — not started
+- **Status:** Accepted — integrated as P2.9; kickoff prepared 2026-11-21; implementation not started
 - **Opened:** 2026-11-21
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
 - **Related:** [plan.md](plan.md); [planning brief](planning-brief.md) §12–§13; [human verification plan](../../operations/workflow-human-verification-plan.md); [runbook](../../operations/runbook.md)
 - **Data catalogue:** [human-verification-fixtures.md](../../operations/human-verification-fixtures.md) — the human-facing inventory of accounts, records, states, and counts per level and scenario
 - **Evaluation-time design:** [amend-evaluation-time-and-simulation.md](../pending/amend-evaluation-time-and-simulation.md) — pending platform proposal; not part of this amendment's first increment
-- **Implementation:** Not started; requires an explicit owner order
+- **Plan integration:** [plan.md](plan.md) §3 package map and §4 P2.9
+- **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen
+- **Implementation:** Not started; requires an explicit start order
 - **Verification:** —
 
 ## 1. Requirement delta
@@ -228,14 +230,14 @@ Verification uses database reads, not services, so it can detect a service bug r
 
 ## 9. Plan impact
 
-On approval:
+Integration effect:
 
-- Add a proposed package row, for example `P2.9 Human fixture tool`, with dependencies P2.1–P2.7.
-- Keep P2.1–P2.8 contracts unchanged.
-- Add CLI and Make interfaces only; no API, permission, migration, frontend, or domain-model change.
-- Add `tests/test_cli_fixtures.py` and a fixture smoke check on a migrated database.
-- Add `docs/operations/human-verification-fixtures.md` and link it from the [human verification plan](../../operations/workflow-human-verification-plan.md) and [runbook](../../operations/runbook.md).
-- Keep fixture tooling out of the production seed path.
+- P2.9 is added to the package map with dependencies P2.1–P2.7.
+- P2.1–P2.8 contracts remain unchanged.
+- CLI and Make interfaces only; no API, permission, migration, frontend, or domain-model change.
+- Adds `tests/test_cli_fixtures.py` and a fixture smoke check on a migrated database.
+- Adds `docs/operations/human-verification-fixtures.md` and links it from the [human verification plan](../../operations/workflow-human-verification-plan.md) and [runbook](../../operations/runbook.md).
+- Keeps fixture tooling out of the production seed path.
 
 P2.8 and this amendment are independent. This work must not be folded into P2.8 without a separate owner order.
 
@@ -319,3 +321,4 @@ Decision rule:
 | 2 | 2026-11-21 | Added the human-facing data catalogue and required `status`/`verify` to match it. | — |
 | 3 | 2026-11-21 | Added interim issue-window snapshot probes and linked the pending evaluation-time and training-simulation proposal. | — |
 | 4 | 2026-11-21 | Added optional scenario extensions for the known coverage gaps; none is scheduled until the preceding scenarios are implemented and accepted. | — |
+| 5 | 2026-11-21 | Integrated into the plan as P2.9 and prepared the kickoff; implementation not started. | — |

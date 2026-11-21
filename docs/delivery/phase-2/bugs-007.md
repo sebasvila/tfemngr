@@ -147,3 +147,53 @@ route, API projection, or tests.
 #### Verification
 
 Pending. No fix has been applied.
+
+### Observation 3 — Teachers have no rail entry for `/my-defence` and no service counter
+
+- **Status:** Open — label and counter definition need confirmation; do not fix yet.
+
+#### Original report
+
+> Teachers should see `/my-defence` through the left rail with a suitable name
+> and a counter of the number of active services endorsed.
+
+#### Assessment
+
+**Confirmed for the rail entry and the missing counter.**
+
+- `/my-defence` is registered with access for `TEACHER`, `VICEDEAN`,
+  `DEGREE_COORDINATOR`, and `SUPERUSER`, and its `ROUTE_META` entry already has
+  a `nav` block in the `tfe` group.
+- `PrimaryNavigation` renders the TFE group with topics, requests, and thesis
+  links, but never renders `/my-defence`. Teachers and oversight roles can only
+  reach the page by direct URL.
+- The page itself lists committee services, but no navigation badge counts
+  them. The only existing badge is the pending topic-decision count on the
+  requests link.
+- The reporter’s phrase “active services endorsed” is not defined in the UI
+  contract. It could mean active committee memberships, confirmed defence
+  appointments, or both. That definition changes the count and the empty state.
+
+Observation 2 is relevant: if student defence information moves into
+`/my-thesis`, the `/my-defence` rail entry should be scoped to teachers and
+oversight roles, not students. The label also needs a product choice; “My
+defence” is odd for a teacher’s committee-service view.
+
+#### Decision needed
+
+1. Suitable label: “My defence”, “Committee service”, “Defence service”, or
+   another term from the academic terminology guide.
+2. Counter definition: active committee memberships, confirmed appointments, or
+   another “endorsed service” measure.
+3. Which roles get the rail entry: teachers and oversight roles only, or
+   students too after Observation 2 is decided?
+4. Count source: reuse `/api/v1/me/committees` in the layout or add a lightweight
+   count endpoint. Avoid an extra request on every page if the session or
+   overview read model can carry the count.
+
+No fix has been applied. Resolve the label, counter definition, and role scope
+before changing the navigation model or API.
+
+#### Verification
+
+Pending. No fix has been applied.

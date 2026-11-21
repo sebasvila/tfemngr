@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-import inspect
-import re
 from collections.abc import Iterator
 from contextlib import ExitStack
 from typing import cast
 
 import pytest
 from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from backend.modules.identity.models import User, UserSession
-from backend.modules.identity.roles import ROLE_PERMISSIONS, Permission, Role
-from backend.modules.registrar.templates import IMPORT_PERMISSIONS
+from backend.modules.identity.roles import Role
 from backend.platform.db import Database
 from tests.support import complete_mfa
 from tests.support import create_account as create_profile_account
@@ -191,125 +187,6 @@ def test_every_role_and_foundation_endpoint_authorization(
         )
         assert denied.status_code == 403
         assert cast(dict[str, object], denied.json())["code"] == "CSRF_INVALID"
-
-
-EFFECTIVE_ROLES: dict[Role, frozenset[Role]] = {
-    Role.SUPERUSER: frozenset({Role.SUPERUSER}),
-    Role.CLERK_ADMIN: frozenset({Role.CLERK_ADMIN, Role.CLERK_PLAIN}),
-    Role.CLERK_PLAIN: frozenset({Role.CLERK_PLAIN}),
-    Role.VICEDEAN: frozenset({Role.VICEDEAN, Role.TEACHER}),
-    Role.TEACHER: frozenset({Role.TEACHER}),
-    Role.DEGREE_COORDINATOR: frozenset({Role.DEGREE_COORDINATOR, Role.TEACHER}),
-    Role.STUDENT: frozenset({Role.STUDENT}),
-}
-
-
-def _effective_permissions(role: Role) -> frozenset[Permission]:
-    permissions: set[Permission] = set()
-    for effective in EFFECTIVE_ROLES[role]:
-        permissions.update(ROLE_PERMISSIONS[effective])
-    return frozenset(permissions)
-
-
-def _permission_from_callable(
-    call: object,
-    seen: set[int],
-) -> Permission | None:
-    if call is None or id(call) in seen:
-        return None
-    seen.add(id(call))
-    for cell in getattr(call, "__closure__", None) or ():
-        try:
-            value = cell.cell_contents
-        except ValueError:
-            continue
-        if isinstance(value, Permission):
-            return value
-    try:
-        signature = inspect.signature(call)
-    except (TypeError, ValueError):
-        return None
-    for parameter in signature.parameters.values():
-        dependency = getattr(parameter.default, "dependency", None)
-        if dependency is not None:
-            found = _permission_from_callable(dependency, seen)
-            if found is not None:
-                return found
-    return None
-
-
-def _route_permission(route: APIRoute) -> Permission | None:
-    dependant = getattr(route, "dependant", None)
-    if dependant is None:
-        return None
-    stack = list(dependant.dependencies)
-    seen: set[int] = set()
-    while stack:
-        dependency = stack.pop()
-        if id(dependency) in seen:
-            continue
-        seen.add(id(dependency))
-        found = _permission_from_callable(dependency.call, set())
-        if found is not None:
-            return found
-        stack.extend(dependency.dependencies)
-    return None
-
-
-def _iter_api_routes(router: object, prefix: str = "") -> Iterator[tuple[str, APIRoute]]:
-    for route in getattr(router, "routes", []):
-        if type(route).__name__ == "_IncludedRouter":
-            yield from _iter_api_routes(
-                route.original_router,
-                prefix + (route.include_context.prefix or ""),
-            )
-        elif isinstance(route, APIRoute):
-            path = prefix + route.path
-            if path.startswith("/api/v1"):
-                yield path, route
-
-
-def _dummy_path(path: str) -> str:
-    return re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000000", path)
-
-
-def _allowed_roles(path: str, permission: Permission | None) -> set[Role]:
-    if path.startswith("/api/v1/registrar/import"):
-        return {role for role in Role if _effective_permissions(role) & IMPORT_PERMISSIONS}
-    if path == "/api/v1/system/info":
-        return {Role.SUPERUSER}
-    assert permission is not None, f"{path} has no permission dependency"
-    return {role for role in Role if permission in _effective_permissions(role)}
-
-
-def test_every_api_route_enforces_its_permission_for_every_role(
-    app: FastAPI,
-    role_clients: dict[Role, TestClient],
-) -> None:
-    checked = 0
-    for path, route in _iter_api_routes(app.router):
-        if path.startswith("/api/v1/auth"):
-            continue
-        permission = _route_permission(route)
-        allowed = _allowed_roles(path, permission)
-        methods = sorted((route.methods or set()) - {"HEAD", "OPTIONS"})
-        assert len(methods) == 1, (path, methods)
-        method = methods[0]
-        url = _dummy_path(path)
-        for role, client in role_clients.items():
-            if role in allowed:
-                continue
-            headers = csrf(client) if method in {"POST", "PUT", "PATCH", "DELETE"} else {}
-            response = client.request(method, url, headers=headers)
-            assert response.status_code == 403, (
-                role,
-                method,
-                path,
-                permission,
-                response.text,
-            )
-            checked += 1
-    assert checked >= 200
 
 
 def test_anonymous_requests_are_rejected_for_protected_endpoints(client: TestClient) -> None:

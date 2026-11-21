@@ -88,7 +88,8 @@ applies the Phase 1 fixture first, then `ordinary-single`, and asserts the
 scenario, profile reconciliation, and catalogue checks. The full fixture suite
 passes 29 tests, and a clean `human-verify-up` followed by
 `human-verify-fixtures FIXTURE_SCENARIO=ordinary-single` now succeeds on the
-HV stack. CI verification is pending.
+HV stack. CI `44944024787` passed Backend, Frontend, PostgreSQL, and
+Containers; secret scan `44944024881` passed.
 
 The `hv-hv-el-001.csv` filename prefix remains cosmetic and does not affect the
 fix.

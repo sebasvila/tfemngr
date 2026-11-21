@@ -7,7 +7,7 @@
 - **Reported by:** Project owner
 - **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); [layout](../../../frontend/src/components/Layout.tsx); [primary navigation](../../../frontend/src/components/layout/PrimaryNavigation.tsx); [layout model](../../../frontend/src/components/layout/layoutTypes.ts); [my defence page](../../../frontend/src/pages/MyDefencePage.tsx); [date formatting](../../../frontend/src/i18n/format.ts); [P2.7 tests](../../../frontend/src/pages/P27.test.tsx); [bugs-005](bugs-005.md); [plan.md](plan.md) §4 P2.7/P2.9
 - **Applied:** 2026-11-21
-- **Verification:** Reopened and re-verified on a clean `tfemngr-hv` stack: `human-verify-up` + `human-verify-fixtures FIXTURE_SCENARIO=ordinary-single` succeeds; `teacher3` and `teacher1` `/my-defence` show `21 de des. 2026`, 09:00–10:00; `clerkadmin` `/scheduling` opens `HV-ORD` and shows the completed run and confirmed appointment. Frontend lint and typecheck pass; 260 frontend tests pass; visual suite 29 passed, 3 skipped at 390 and 1440 px; backend fixture tests pass. CI verification pending.
+- **Verification:** Reopened and re-verified on a clean `tfemngr-hv` stack: `human-verify-up` + `human-verify-fixtures FIXTURE_SCENARIO=ordinary-single` succeeds; `teacher3` and `teacher1` `/my-defence` show `21 de des. 2026`, 09:00–10:00; `clerkadmin` `/scheduling` opens `HV-ORD` and shows the completed run and confirmed appointment. Frontend lint and typecheck pass; 260 frontend tests pass; visual suite 29 passed, 3 skipped at 390 and 1440 px; backend fixture tests pass; CI `44944024787` passed Backend, Frontend, PostgreSQL, and Containers; secret scan `44944024881` passed.
 
 ## Original report
 

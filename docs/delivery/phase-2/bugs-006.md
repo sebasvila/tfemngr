@@ -7,7 +7,7 @@
 - **Reported by:** Project owner
 - **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); [layout](../../../frontend/src/components/Layout.tsx); [primary navigation](../../../frontend/src/components/layout/PrimaryNavigation.tsx); [layout model](../../../frontend/src/components/layout/layoutTypes.ts); [my defence page](../../../frontend/src/pages/MyDefencePage.tsx); [date formatting](../../../frontend/src/i18n/format.ts); [P2.7 tests](../../../frontend/src/pages/P27.test.tsx); [bugs-005](bugs-005.md); [plan.md](plan.md) §4 P2.7/P2.9
 - **Applied:** 2026-11-21
-- **Verification:** Frontend lint and typecheck pass; 260 frontend tests pass; visual suite 29 passed, 3 skipped at 390 and 1440 px. CI verification pending.
+- **Verification:** Frontend lint and typecheck pass; 260 frontend tests pass; visual suite 29 passed, 3 skipped at 390 and 1440 px; CI `44939293117` passed Backend, Frontend, PostgreSQL, and Containers; secret scan `44939293047` passed.
 
 ## Original report
 
@@ -187,7 +187,8 @@ For the `/scheduling` default:
 Implemented 2026-11-21. Frontend lint and typecheck pass; the full frontend suite
 passes 260 tests, including the new rail, scheduling-default, and defence-date
 assertions. The visual suite passes 29 tests and skips 3 at 390 and 1440 px.
-CI verification is pending.
+CI `44939293117` passed Backend, Frontend, PostgreSQL, and Containers; secret
+scan `44939293047` passed.
 
 ## Follow-ups
 

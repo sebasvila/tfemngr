@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 67 | 2026-11-21 | Kicked off P2.9: first increment for CLI/context/manifest/status/verify and L0–L2 through services. | — |
 | 66 | 2026-11-21 | Integrated plan-amend-003 as P2.9 and prepared its kickoff; implementation not started. | — |
 | 65 | 2026-11-21 | Recorded the known human fixture coverage gaps as optional plan-amend-003 extensions, to be decided after the preceding scenarios are implemented. | — |
 | 64 | 2026-11-21 | Added the human fixture scenario coverage matrix and prioritized the next scenario candidates. | — |
@@ -75,7 +76,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. plan-amend-003 is integrated as P2.9; its kickoff is prepared, but implementation awaits an explicit owner order. plan-amend-002 is implemented; Q-008 and Q-010 are resolved. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. P2.9 is in progress: first increment kicked off 2026-11-21. plan-amend-002 is implemented; Q-008 and Q-010 are resolved. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -105,7 +106,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 |---|---|---|---|
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
-| [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Accepted — integrated as P2.9; kickoff prepared, implementation not started | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and interim issue-window probes |
+| [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Accepted — integrated as P2.9; first increment in progress | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and interim issue-window probes |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
@@ -116,8 +117,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 
 All P2.1 delivery records are implemented and the package is approved.
 [plan-amend-003](plan-amend-003-human-fixture-tool.md) is integrated as P2.9;
-its kickoff is prepared, but implementation has not started and does not change
-the next step.
+its first increment is in progress and does not change the P2.8 next step.
 `bugs-004` remains superseded. P2.2 is complete under
 [spec-001](spec-001-csv-exchange.md) and
 [spec-002](spec-002-registrar-import-bus.md); both specs remain active, and

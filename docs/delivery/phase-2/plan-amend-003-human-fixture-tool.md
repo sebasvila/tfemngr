@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** Accepted — integrated as P2.9; kickoff prepared 2026-11-21; implementation not started
+- **Status:** In progress — P2.9 kicked off 2026-11-21
 - **Opened:** 2026-11-21
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
@@ -11,7 +11,7 @@
 - **Evaluation-time design:** [amend-evaluation-time-and-simulation.md](../pending/amend-evaluation-time-and-simulation.md) — pending platform proposal; not part of this amendment's first increment
 - **Plan integration:** [plan.md](plan.md) §3 package map and §4 P2.9
 - **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen
-- **Implementation:** Not started; requires an explicit start order
+- **Implementation:** In progress — first increment (CLI and L0–L2)
 - **Verification:** —
 
 ## 1. Requirement delta

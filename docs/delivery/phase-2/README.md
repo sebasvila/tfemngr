@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 70 | 2026-11-21 | Filed bugs-006 for missing scheduling and committee review navigation entries; no fix applied. Indexed bugs-005 and bugs-006 in the delivery records. | — |
 | 69 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through confirmed appointment, scenario verification, idempotency, CLI/Make support, and tests. | — |
 | 68 | 2026-11-21 | Implemented P2.9 slice 1: CLI/context/manifest/status/verify, L0–L2 through services, Make targets, and tests. | — |
 | 67 | 2026-11-21 | Kicked off P2.9: first increment for CLI/context/manifest/status/verify and L0–L2 through services. | — |
@@ -112,6 +113,8 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
+| [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
+| [bugs-006.md](bugs-006.md) | Bug report | Open | Scheduling and committee review navigation entries missing for authorized roles |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

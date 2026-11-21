@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 49 | 2026-11-21 | Corrected P2.9 scenario taxonomy: `clerk-review` is the required next scenario, not optional; cleaned the human verification fixture docs, commands, and coverage statuses. | — |
 | 48 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through topic, thesis, registrar, CSV eligibility/enrolment, committee, scheduling, and confirmed appointment, with scenario verification and idempotency. | — |
 | 47 | 2026-11-21 | Implemented P2.9 slice 1: CLI/context/manifest/status/verify and L0–L2 through services, with Make targets and tests; ordinary-single follows in slice 2. | — |
 | 46 | 2026-11-21 | Kicked off P2.9: froze the first increment for the CLI/context/manifest/status/verify scaffolding and L0–L2 through services; ordinary-single and tests follow in slice 2. | — |
@@ -303,7 +304,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Complete — approved 2026-11-21</mark> |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">Ready — P2.7 complete</mark> |
-| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">In progress — first increment complete 2026-11-21</mark> |
+| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">In progress — first increment complete; `clerk-review` required next</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -824,8 +825,11 @@ not here.
   permission, migration, or frontend change.
 - **Acceptance tests:** L0–L2 apply through services on a migrated database;
   `ordinary-single` reaches a completed committee and confirmed appointment;
-  re-application is idempotent; `verify` matches the data catalogue; the tool
-  refuses non-development/test environments; no direct domain-state inserts.
+  `clerk-review` leaves the appointment provisional and verifies clerk
+  confirmation, provisional move, bulk-confirm gating, and provisional-hidden
+  projections (required next); re-application is idempotent; `verify` matches
+  the data catalogue; the tool refuses non-development/test environments; no
+  direct domain-state inserts.
 - **Out of scope:** an admin UI, a `Course` entity, production seeding, load
   data, per-level deletion, direct business inserts, evaluation-time simulation,
   and the optional extensions listed in the amendment until separately ordered.
@@ -835,15 +839,15 @@ not here.
 - **Spec:** none; the plan amendment is the package contract. The separate
   [pending evaluation-time proposal](../pending/amend-evaluation-time-and-simulation.md)
   is not part of this package.
-- **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen;
-  implementation awaits an explicit start order.
+- **Kickoff:** 2026-11-21; owner: Project owner; first increment complete.
 - **Slices:** (1) CLI/context/manifest/status/verify scaffolding and L0–L2
   through services; implemented 2026-11-21. (2) `ordinary-single` through a
   confirmed appointment, with catalogue, status/verify, tests, and docs;
-  implemented 2026-11-21. (3) optional extensions only after the preceding
-  scenarios are implemented and accepted.
+  implemented 2026-11-21. (3) `clerk-review` as the required next ordinary
+  scheduling-review scenario; pending. (4) optional extensions only after
+  `clerk-review` is accepted.
 - **Status:** <mark class="revision">In progress — first increment complete
-  2026-11-21; optional extensions pending.</mark>
+  2026-11-21; `clerk-review` required next; optional extensions pending.</mark>
 
 ## 5. Interfaces and sequencing
 

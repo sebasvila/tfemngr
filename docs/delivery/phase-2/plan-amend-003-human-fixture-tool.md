@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** In progress — first increment implemented 2026-11-21; optional extensions pending
+- **Status:** In progress — first increment implemented 2026-11-21; `clerk-review` required next; optional extensions pending
 - **Opened:** 2026-11-21
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
@@ -11,7 +11,7 @@
 - **Evaluation-time design:** [amend-evaluation-time-and-simulation.md](../pending/amend-evaluation-time-and-simulation.md) — pending platform proposal; not part of this amendment's first increment
 - **Plan integration:** [plan.md](plan.md) §3 package map and §4 P2.9
 - **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen
-- **Implementation:** First increment implemented (CLI, L0–L2, ordinary-single); optional extensions pending
+- **Implementation:** First increment implemented (CLI, L0–L2, ordinary-single); `clerk-review` required next; optional extensions pending
 - **Verification:** —
 
 ## 1. Requirement delta
@@ -83,16 +83,21 @@ There is no `Course` entity. “Planned courses” was a typo; L1 covers degree,
 
 Scenarios compose levels and stateful service actions:
 
-| Scenario | Composition |
-|---|---|
-| `ordinary-single` | L0–L5; one single-degree thesis, valid committee, confirmed ordinary appointment |
-| `ddst-additional` | DDST student, base-degree committee eligibility, additional call, confirmed appointment |
-| `clerk-review` | Provisional scheduling run, unresolved diagnostics, appointment ready for confirmation |
-| `replacement-review` | Open issue and pre- or post-scheduling replacement in the reviewer queue |
-| `infeasible` | Committee or scheduling run with diagnostics and a reconciliation task |
-| `stale-resources` | Blackout or room change invalidating a provisional appointment |
-| `notification-matrix` | Confirmed, rescheduled, cancelled, and replacement outbox events |
-| `coordinator-scope` | Two degrees, coordinator scoped to one, records on both sides |
+| Scenario | Status | Composition |
+|---|---|---|
+| `ordinary-single` | Implemented | L0–L5; one single-degree thesis, valid committee, confirmed ordinary appointment |
+| `clerk-review` | Required next | Same ordinary data; provisional appointment ready for confirmation or move |
+| `ddst-additional` | Optional | DDST student, base-degree committee eligibility, additional call, confirmed appointment |
+| `replacement-review` | Optional | Open issue and pre- or post-scheduling replacement in the reviewer queue |
+| `infeasible` | Optional | Committee or scheduling run with diagnostics and a reconciliation task |
+| `stale-resources` | Optional | Blackout or room change invalidating a provisional appointment |
+| `notification-matrix` | Optional | Confirmed, rescheduled, cancelled, and replacement outbox events |
+| `coordinator-scope` | Optional | Two degrees, coordinator scoped to one, records on both sides |
+
+`clerk-review` is a required Phase 2 clerk scheduling-review state, not an
+optional extension. It reuses the `ordinary-single` thesis, committee, and run
+and leaves the appointment provisional. The optional extensions are listed in
+§12.1.
 
 ### 4.1 Human-facing data catalogue
 
@@ -110,7 +115,7 @@ observations for each level and scenario, including:
 The catalogue is part of this amendment's contract. The fixture `status` and
 `verify` output must match it, and any level or scenario change updates both.
 
-The first increment implements only `ordinary-single`. Later scenarios require their own ordered increment.
+The first increment implements `ordinary-single`. `clerk-review` is the required next scenario; the remaining scenarios require a separate order.
 
 ### 4.2 Time-dependent scenarios
 
@@ -155,14 +160,16 @@ Common options:
 Make targets:
 
 ```bash
-make fixture LEVEL=0
-make fixture SCENARIO=ordinary-single
+make fixture FIXTURE_LEVEL=0
+make fixture FIXTURE_SCENARIO=ordinary-single
 make fixture-status
 make fixture-verify
-make human-verify-up FIXTURE_SCENARIO=ordinary-single
+make human-verify-fixtures FIXTURE_SCENARIO=ordinary-single
 ```
 
-`human-verify-up` keeps its current fast default: L0 accounts plus L1 minimum reference. A scenario is opt-in through `FIXTURE_SCENARIO`.
+`human-verify-up` loads the Phase 1 fixture only. The Phase 2 levels and
+scenarios are applied with `human-verify-fixtures`; `human-verify-up` does not
+accept a Phase 2 scenario name.
 
 `apply` prints created, updated, and skipped counts, the manifest, and the next useful URL or login. `verify` fails with the specific invariant and entity ID.
 
@@ -271,16 +278,17 @@ P2.8 and this amendment are independent. This work must not be folded into P2.8 
 
 Only after an explicit owner order:
 
-1. **First increment:** CLI/context/manifest/status/verify scaffolding; L0–L2 via services; `ordinary-single` through a confirmed appointment; tests and documentation.
-2. **Second increment:** L3 thesis pipeline and L4 committees, plus `ddst-additional` and `replacement-review`.
-3. **Third increment:** L5 scheduling breadth, diagnostics, stale resources, notifications, and coordinator scope.
+1. **First increment — complete 2026-11-21:** CLI/context/manifest/status/verify scaffolding; L0–L2 via services; `ordinary-single` through a confirmed appointment; tests and documentation.
+2. **Required next:** `clerk-review` — reuse the ordinary data, leave the appointment provisional, and verify clerk confirmation, provisional move, bulk-confirm gating, and provisional-hidden projections.
+3. **Optional extensions:** the scenarios in §12.1, including `ddst-additional` and `replacement-review`, only after `clerk-review` is accepted.
 
 Each increment ships with its own acceptance evidence; the later increments are not implied by starting the first.
 
 ### 12.1 Optional extensions
 
-The scenario coverage review identified gaps that are useful but not part of the
-first three increments. They are optional extensions, not promised scope:
+`clerk-review` is the required next increment, not an optional extension. The
+scenario coverage review identified the gaps below as optional extensions, not
+promised scope:
 
 | Optional extension | Adds |
 |---|---|
@@ -325,8 +333,12 @@ Decision rule:
   request, owner acceptance, student agreement, registrar inscription,
   eligibility and enrolment CSV application, committee run, scheduling run,
   and bulk confirmation. Added scenario idempotency, `status`/`verify` checks,
-  CLI `--scenario`, Make support, and tests. The first increment is complete;
-  optional extensions remain pending.
+  CLI `--scenario`, Make support, and tests. The first increment is complete.
+- **Required next — `clerk-review`.** The ordinary scenario data must be
+  replayed with the appointment left provisional, covering clerk confirmation,
+  provisional move, bulk-confirm gating, and provisional-hidden projections.
+- **Optional — remaining scenarios.** The §12.1 extensions remain pending and
+  are not part of the required next increment.
 
 ## 15. Revision history
 
@@ -339,3 +351,4 @@ Decision rule:
 | 5 | 2026-11-21 | Integrated into the plan as P2.9 and prepared the kickoff; implementation not started. | — |
 | 6 | 2026-11-21 | Implemented P2.9 slice 1: CLI, manifest, L0–L2, status/verify, Make targets, and tests; slice 2 pending. | — |
 | 7 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through confirmed appointment, scenario verification, idempotency, CLI/Make support, and tests; first increment complete. | — |
+| 8 | 2026-11-21 | Corrected scenario taxonomy: `clerk-review` is the required next scenario, not optional; fixed the Phase 1/Phase 2 command distinction and coverage statuses. | — |

@@ -4,6 +4,12 @@
 
 </div>
 
+<div class="revision-legend">
+
+<mark class="revision">Revision 2026-11-21:</mark> clarified that this is the Phase 1 manual plan. Phase 2 eligibility, committee, and scheduling verification uses the [human fixture data catalogue](human-verification-fixtures.md) and [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md). `make human-verify-up` loads only the Phase 1 fixture; the Phase 2 overlay is applied separately. `clerk-review` is the required next Phase 2 scheduling scenario, not an optional extension.
+
+</div>
+
 # Human verification plan — Phase 1 topics and theses
 
 ## 1. Purpose
@@ -80,6 +86,10 @@ Use distinct accounts so that role rules and notification recipients are unambig
 
 Where a scenario needs a clean student account, create a new one rather than resetting an account that participated in an earlier scenario.
 
+The Phase 2 fixture overlay adds `coord`, `teacher3`–`teacher7`, and `stud5`,
+and may reset fixture credentials. See the [Phase 2 data catalogue](human-verification-fixtures.md)
+for the complete account set and the level/scenario ownership.
+
 ### 3.4 Session caution
 
 The development stack uses the standard session policy:
@@ -126,6 +136,17 @@ All accounts in section 3.3 use that password. `admin` and `clerkadmin` require 
 
 The fixture creates `GINF` and `GTIC` as active single degrees and `DDST` as a double degree with both as bases. `human-verify-up` is the clean-start command: it removes only the `tfemngr-hv` project volumes before starting. `human-verify-fixture` is safe to rerun, but repairs fixture credentials and reference data without deleting topics, requests, or theses already created during a run. Use `human-verify-reset` when you want the same clean-start behaviour explicitly.
 
+**Phase 2 overlay.** `human-verify-up` and `human-verify-fixture` load the Phase 1
+fixture only. They do not create Phase 2 terms, calls, rooms, slots, theses, or
+appointments. Apply the Phase 2 P2.9 overlay separately:
+
+```bash
+make human-verify-fixtures FIXTURE_SCENARIO=ordinary-single
+```
+
+`clerk-review` is the required next Phase 2 scenario and is not implemented yet.
+See the [Phase 2 data catalogue](human-verification-fixtures.md).
+
 ## 4. Run isolation and evidence
 
 ### 4.1 Run naming
@@ -160,7 +181,7 @@ For each scenario capture:
 
 ### 4.4 Interpreting notifications
 
-Use Mailpit (`http://localhost:8025`) and filter by recipient. Verify:
+Use Mailpit (`http://localhost:8026`) and filter by recipient. Verify:
 
 - the actor does not receive an email for their own action;
 - each affected non-actor receives one relevant email;
@@ -190,6 +211,10 @@ Use Mailpit (`http://localhost:8025`) and filter by recipient. Verify:
 | H-13 | Required | Oversight views and contact-email privacy | `stud1`, `teacher1`, `vice`, `clerk` | 20 min |
 
 The **required critical path** is H-01, H-04, H-05, H-06, H-07, H-08, H-11, and H-12. It should take about 90–120 minutes after setup. The full matrix is about 3–4 hours.
+
+These H-scenarios cover Phase 1 through registrar inscription and oversight;
+they do not cover Phase 2 committees or scheduling. Those walks are separate
+P2.9 scenarios in the [Phase 2 data catalogue](human-verification-fixtures.md).
 
 ## 6. Detailed scenarios
 

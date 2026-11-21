@@ -372,8 +372,7 @@ These are the next useful scenarios, in priority order:
 7. **`room-concurrency`** — room capacity `2` accepts two appointments in one
    slot and rejects the third; blackout selects the slot.
 
-These are proposals, not part of the first fixture increment. Each that is
-implemented must update the catalogue and the `status`/`verify` expectations.
+These are optional extensions recorded in [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md#121-optional-extensions); none is scheduled by the first fixture increments. Each that is implemented must update the catalogue and the `status`/`verify` expectations.
 
 ## 5. Counts summary
 

@@ -275,6 +275,38 @@ Only after an explicit owner order:
 
 Each increment ships with its own acceptance evidence; the later increments are not implied by starting the first.
 
+### 12.1 Optional extensions
+
+The scenario coverage review identified gaps that are useful but not part of the
+first three increments. They are optional extensions, not promised scope:
+
+| Optional extension | Adds |
+|---|---|
+| `late-enrolment` | Late ordinary attempt, single-attempt committee run, and single-thesis scheduling with existing firm appointments fixed |
+| `availability-exclusion` | Reduced load and call-scoped leave; committee and replacement revalidation; teacher self-view and private notes |
+| `post-scheduling-replacement` | Confirmed appointment, issue, fixed replacement, history preservation, and staff notifications |
+| `registrar-imports` | Eligibility, enrolment, and onboarding CSV dry-run/apply; duplicate rows, unknown IDs, row errors, and re-upload idempotency |
+| `eligibility-review` | Pending, negative, and reconciliation results; milestone and email behaviour; past-deadline later-term guidance |
+| `object-access` | Unrelated teacher, student, and coordinator denial; provisional appointments and diagnostics stay staff-only |
+| `room-concurrency` | Room capacity `2` accepts two appointments in one slot and rejects the third |
+| `committee-diagnostics` | Committee run with blocking rules and a reconciliation task |
+| `audit-outbox-review` | Human inspection of audit events, outbox history, and notification recipients |
+
+Secondary gaps can be folded into these scenarios rather than creating a new
+scenario for every case: individual confirmation into `clerk-review`, and
+teacher availability self-view into `availability-exclusion`.
+
+Decision rule:
+
+- None of these extensions is scheduled by this amendment.
+- Each requires an explicit owner decision after the preceding scenario set is
+  implemented and accepted.
+- The owner may reorder, combine, or drop them based on training and bug-review
+  feedback.
+- Selecting an extension updates the [data catalogue](../../operations/human-verification-fixtures.md),
+  the `status`/`verify` expectations, and the acceptance tests in the same
+  increment.
+
 ## 13. Open question
 
 - **Level 0 student personas:** the proposed default includes one minimal active degree so L0 can cover student accounts. The alternative is to move student personas to L1 and keep L0 to staff, teacher, and external accounts. The amendment assumes the first option unless the owner changes it.
@@ -286,3 +318,4 @@ Each increment ships with its own acceptance evidence; the later increments are 
 | 1 | 2026-11-21 | New document. First proposed contract for the human fixture tool. | — |
 | 2 | 2026-11-21 | Added the human-facing data catalogue and required `status`/`verify` to match it. | — |
 | 3 | 2026-11-21 | Added interim issue-window snapshot probes and linked the pending evaluation-time and training-simulation proposal. | — |
+| 4 | 2026-11-21 | Added optional scenario extensions for the known coverage gaps; none is scheduled until the preceding scenarios are implemented and accepted. | — |

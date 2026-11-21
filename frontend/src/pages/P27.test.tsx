@@ -286,6 +286,59 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("defaults the scheduler to the ordinary call when the additional call comes first", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerk",
+        email: "clerk@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    const additionalCall = {
+      ...call,
+      id: "call-add",
+      code: "HV-ADD",
+      name: "Additional call",
+      kind: "ADDITIONAL" as const,
+      submission_deadline: "2026-12-15T23:59:00Z",
+      defence_starts_on: "2026-12-19",
+      defence_ends_on: "2026-12-31",
+    };
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/defence-calls", () =>
+          jsonResponse({
+            items: [additionalCall, call],
+            total: 2,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/scheduling-runs", () =>
+          jsonResponse({ items: [runSummary], total: 1, limit: 50, offset: 0 }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
+          jsonResponse({ items: [appointment], total: 1, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+    expect(
+      await screen.findByRole("heading", {
+        name: "Scheduling runs and appointments",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByDisplayValue("T1-ORD · Ordinary call"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(
+      screen.queryByText("No scheduling runs have been requested for this call."),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the scheduling page read-only for a coordinator", async () => {
     const session = makeSession(
       makeUserForRole("DEGREE_COORDINATOR", {
@@ -394,6 +447,8 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(await screen.findByText("My committee services")).toBeInTheDocument();
     expect(await screen.findByText("My availability")).toBeInTheDocument();
     expect(await screen.findByText("Medical leave.")).toBeInTheDocument();
+    expect((await screen.findAllByText("2 Dec 2026")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/09:00 – 10:00/).length).toBeGreaterThan(0);
     expect(
       await screen.findAllByText(/Closed on/),
     ).not.toHaveLength(0);
@@ -455,6 +510,7 @@ describe("P2.7 scheduling and committee screens", () => {
       await screen.findByText("Complete official enrolment"),
     ).toBeInTheDocument();
     expect((await screen.findAllByText("Reliable systems")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("2 Dec 2026")).length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("button", { name: "Report an issue" }),
     ).not.toBeInTheDocument();

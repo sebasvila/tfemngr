@@ -20,6 +20,8 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     showTopicsNav,
     overviewReader,
     confidentialityReader,
+    schedulingReader,
+    committeeReviewReader,
     registrarReader,
     foundationReader,
     adminReader,
@@ -98,7 +100,11 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
         </>
       ) : null}
 
-      {fullSession && (overviewReader || confidentialityReader) ? (
+      {fullSession &&
+      (overviewReader ||
+        confidentialityReader ||
+        schedulingReader ||
+        committeeReviewReader) ? (
         <>
           {!compact ? (
             <p className="nav-group-label">{t("nav.oversightGroup")}</p>
@@ -121,6 +127,26 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.confidentiality")}</span>
+            </NavLink>
+          ) : null}
+          {schedulingReader ? (
+            <NavLink
+              to="/scheduling"
+              className={navLink}
+              title={compact ? t("nav.scheduling") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.scheduling")}</span>
+            </NavLink>
+          ) : null}
+          {committeeReviewReader ? (
+            <NavLink
+              to="/committee-review"
+              className={navLink}
+              title={compact ? t("nav.committeeReview") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.committeeReview")}</span>
             </NavLink>
           ) : null}
         </>

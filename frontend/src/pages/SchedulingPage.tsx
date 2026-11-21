@@ -83,7 +83,11 @@ export function SchedulingPage() {
     queryFn: listCallsForScheduling,
   });
   const calls: DefenceCall[] = callsQuery.data?.items ?? [];
-  const effectiveCallId = selectedCallId || calls[0]?.id || "";
+  // Prefer the ordinary call when the clerk has not chosen one. The reference
+  // list is ordered by submission deadline, so the additional call can appear
+  // first even though the ordinary schedule is the usual working context.
+  const defaultCall = calls.find((call) => call.kind === "ORDINARY") ?? calls[0];
+  const effectiveCallId = selectedCallId || defaultCall?.id || "";
   const selectedCall = calls.find((call) => call.id === effectiveCallId);
 
   const runsQuery = useQuery({

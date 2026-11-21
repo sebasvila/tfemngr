@@ -205,6 +205,41 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   );
 
   it.each([
+    ["CLERK_PLAIN", true, false],
+    ["CLERK_ADMIN", true, false],
+    ["VICEDEAN", true, true],
+    ["DEGREE_COORDINATOR", true, false],
+    ["SUPERUSER", true, true],
+    ["TEACHER", false, false],
+    ["STUDENT", false, false],
+  ] as const)(
+    "shows scheduling and committee-review rail links for %s",
+    async (role, seesScheduling, seesCommitteeReview) => {
+      installShellFetch(sessionFor(role));
+      renderRoute("/");
+
+      const nav = await screen.findByRole("navigation", { name: "Primary" });
+      const scheduling = within(nav).queryByRole("link", {
+        name: "Scheduling",
+      });
+      const committeeReview = within(nav).queryByRole("link", {
+        name: "Committee review",
+      });
+      if (seesScheduling) {
+        expect(scheduling).toHaveAttribute("href", "/scheduling");
+        expect(within(nav).getByText("Oversight")).toBeInTheDocument();
+      } else {
+        expect(scheduling).not.toBeInTheDocument();
+      }
+      if (seesCommitteeReview) {
+        expect(committeeReview).toHaveAttribute("href", "/committee-review");
+      } else {
+        expect(committeeReview).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it.each([
     ["TEACHER", "/requests", "Request inbox"],
     ["STUDENT", "/requests", "My requests"],
     ["STUDENT", "/topics", "Topics catalogue"],

@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report
-- **Status:** Open
+- **Status:** Implemented
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); [layout](../../../frontend/src/components/Layout.tsx); [primary navigation](../../../frontend/src/components/layout/PrimaryNavigation.tsx); [layout model](../../../frontend/src/components/layout/layoutTypes.ts); [my defence page](../../../frontend/src/pages/MyDefencePage.tsx); [date formatting](../../../frontend/src/i18n/format.ts); [P2.7 tests](../../../frontend/src/pages/P27.test.tsx); [bugs-005](bugs-005.md); [plan.md](plan.md) §4 P2.7/P2.9
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-11-21
+- **Verification:** Frontend lint and typecheck pass; 260 frontend tests pass; visual suite 29 passed, 3 skipped at 390 and 1440 px. CI verification pending.
 
 ## Original report
 
@@ -123,6 +123,21 @@ appointment in `ordinary-single`, so the page renders an empty schedule until
 the user selects `HV-ORD`. This is a default-selection bug, not an access or
 fixture-data bug.
 
+## Resolution
+
+- `Layout` now computes `schedulingReader` and `committeeReviewReader` from the
+  existing route metadata, and `PrimaryNavigation` renders both links in the
+  oversight group. The role contract is unchanged.
+- `SchedulingPage` now defaults to the ordinary call when no call is selected,
+  instead of the first reference row. The call selector still exposes the
+  additional call.
+- `MyDefencePage` query keys now include the signed-in user, and the page
+  refetches on mount. This prevents an empty or stale projection from another
+  account or an earlier fixture state being reused.
+- P2.7 and shell tests now assert the scheduling rail links, the ordinary-call
+  default, and the formatted defence date and time for teacher and student
+  views.
+
 ## Fix
 
 Do not change the route access lists. Restore the intended rail entries:
@@ -169,7 +184,10 @@ For the `/scheduling` default:
 
 ## Verification
 
-Pending for all four observations. No fix has been applied.
+Implemented 2026-11-21. Frontend lint and typecheck pass; the full frontend suite
+passes 260 tests, including the new rail, scheduling-default, and defence-date
+assertions. The visual suite passes 29 tests and skips 3 at 390 and 1440 px.
+CI verification is pending.
 
 ## Follow-ups
 

@@ -40,24 +40,29 @@ export function MyDefencePage() {
 
   const student = isStudent(user);
   const teacher = isTeacher(user);
+  const userKey = user.id;
 
   const calendarQuery = useQuery({
-    queryKey: ["my-defence", "calendar"],
+    queryKey: ["my-defence", userKey, "calendar"],
     queryFn: getMyTermCalendar,
     enabled: student,
+    refetchOnMount: "always",
   });
   const appointmentsQuery = useQuery({
-    queryKey: ["my-defence", "appointments"],
+    queryKey: ["my-defence", userKey, "appointments"],
     queryFn: listMyDefenceAppointments,
+    refetchOnMount: "always",
   });
   const committeesQuery = useQuery({
-    queryKey: ["my-defence", "committees"],
+    queryKey: ["my-defence", userKey, "committees"],
     queryFn: listMyCommittees,
+    refetchOnMount: "always",
   });
   const availabilityQuery = useQuery({
-    queryKey: ["my-defence", "availability"],
+    queryKey: ["my-defence", userKey, "availability"],
     queryFn: listMyTeacherAvailability,
     enabled: teacher,
+    refetchOnMount: "always",
   });
 
   const appointments: Appointment[] = appointmentsQuery.data?.items ?? [];
@@ -72,7 +77,7 @@ export function MyDefencePage() {
       setIssueTarget(null);
       setReason("");
       setNotice(t("p27.committees.issueSubmitted"));
-      void queryClient.invalidateQueries({ queryKey: ["my-defence"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-defence", userKey] });
     },
     onError: (mutationError: Error) => setError(mutationError),
   });

@@ -9,6 +9,8 @@ export type LayoutNavModel = {
   showTopicsNav: boolean;
   overviewReader: boolean;
   confidentialityReader: boolean;
+  schedulingReader: boolean;
+  committeeReviewReader: boolean;
   registrarReader: boolean;
   foundationReader: boolean;
   adminReader: boolean;

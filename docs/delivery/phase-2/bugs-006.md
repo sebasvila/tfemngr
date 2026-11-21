@@ -15,10 +15,12 @@
 
 > Using ordinary-single fixture, teacher3 /my-defence do not shows any date at all, but must show a confirmed defence.
 
+> Using ordinary-single fixture, teacher1 /my-defence do not shows any date at all, but must show a confirmed defence for a thesis teacher1 advises.
+
 ## Assessment
 
-**Confirmed for the navigation entry, not for the page itself.** There are two
-separate observations:
+**Confirmed for the navigation entry, not for the page itself.** There are
+three separate observations:
 
 1. **`clerk-review` is implemented, but it is not the cause.** P2.9 now
    implements all catalogue scenarios, including `clerk-review`. The missing
@@ -27,6 +29,9 @@ separate observations:
 2. **The implemented scheduling and committee-review pages have no rail
    entries.** The pages and routes exist, and authorized roles can open them by
    direct URL, but the navigation model never renders the links.
+3. **`/my-defence` does not render the confirmed date for teachers.** The
+   backend returns the appointment for both a committee member (`teacher3`) and
+   an advisor (`teacher1`), but the page shows no date.
 
 ### Route and access state
 
@@ -58,6 +63,8 @@ Impact:
   planner page is not reachable through normal navigation.
 - The implemented `clerk-review` scenario has the same discoverability problem
   until this is fixed.
+- `teacher3` and `teacher1` cannot see the confirmed defence date in
+  `/my-defence`, although the backend returns it.
 
 This is the same class of rail omission as [bugs-005](bugs-005.md): route
 metadata exists, but the manual navigation model was not extended.
@@ -77,6 +84,20 @@ subtitle calls `formatClock(appointment.start_time)`. The existing P2.7 teacher
 test checks that the thesis title appears, but it does not assert the formatted
 date or time. The fault is likely in the teacher page path or in the date cell
 rendering, and a regression test is missing.
+
+### Third observation: teacher1 `/my-defence` date missing
+
+**The backend projection also includes the supervisor view.** With
+`ordinary-single`, `teacher1` is the thesis advisor. The
+`SchedulingService.list_my_appointments` supervisor branch returns the same
+`CONFIRMED` appointment with date `2026-12-21`, 09:00–10:00. The missing date is
+therefore the same frontend rendering problem seen by a committee member, now
+reproduced for an advising teacher.
+
+This extends the second observation: the `/my-defence` appointment table must
+render the date and time for both committee members and supervisors. The
+existing P2.7 teacher test covers a committee member only, so the supervisor
+projection path has no date assertion.
 
 ## Fix
 
@@ -101,15 +122,17 @@ For the `/my-defence` date:
   `slot_date`, `start_time`, and `end_time`.
 - Inspect the teacher rendering path in `MyDefencePage` and the date/clock
   formatting helpers for a missing or malformed value.
-- Add a P2.7 test that signs in as a teacher, returns the confirmed appointment,
-  and asserts the formatted date and time cell.
+- Add a P2.7 test that signs in as a committee-member teacher, returns the
+  confirmed appointment, and asserts the formatted date and time cell.
+- Add the same assertion for an advising teacher (`teacher1`), covering the
+  supervisor projection branch.
 - Keep the student and teacher projections distinct; do not expose provisional
   appointments to either role.
 - Run `make check` and `make visual` at 390 and 1440 px.
 
 ## Verification
 
-Pending for both observations. No fix has been applied.
+Pending for all three observations. No fix has been applied.
 
 ## Follow-ups
 
@@ -123,5 +146,6 @@ Pending for both observations. No fix has been applied.
   contract.
 - The `/my-defence` date observation is a P2.7 teacher-view regression. It is
   independent of the navigation omission but affects the same `ordinary-single`
-  walkthrough. Keep the backend projection and fixture unchanged unless the
+  walkthrough. It affects both committee members (`teacher3`) and supervisors
+  (`teacher1`). Keep the backend projection and fixture unchanged unless the
   response is proven wrong.

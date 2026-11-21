@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 76 | 2026-11-21 | Filed bugs-007 observation 2: student `/my-defence` has the wrong information architecture and needs a product decision before any fix. | — |
 | 75 | 2026-11-21 | Reopened bugs-006 after a real HV-stack check; fixed Phase 1 profile reconciliation, partial `ordinary-single` resume, and the `HV-ORD` scheduling default; re-verified all observations. | — |
 | 74 | 2026-11-21 | Filed bugs-007 observation 1: the Phase 1 fixture leaves student registrar IDs incompatible with P2.9 L0; no fix applied. | — |
 | 73 | 2026-11-21 | Opened bugs-007 as a multi-observation follow-up file; recorded bugs-006 as implemented in the delivery index. | — |
@@ -120,7 +121,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
-| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observation 1 implemented: Phase 1 profile reconciliation before `ordinary-single` |
+| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observation 1 implemented; observation 2 needs a product decision on student defence information |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

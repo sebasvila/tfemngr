@@ -93,3 +93,57 @@ Containers; secret scan `44944024881` passed.
 
 The `hv-hv-el-001.csv` filename prefix remains cosmetic and does not affect the
 fix.
+
+### Observation 2 — Student `/my-defence` information architecture is wrong
+
+- **Status:** Open — design discussion required; do not fix yet.
+
+#### Original report
+
+> With `ordinary-single`, `stud1` `/my-defence` shows a panel headed “confirmed
+> appointment”, but instead of rendering the committee composition it shows a
+> row in the wrongly named panel “My committee services” that adds the room but
+> does not explain the committee members. What is expected is a single panel
+> with what is known at every time: defence date and time, room, and committee
+> members. The panel “Human fixture current term” makes no sense: known dates
+> are shown to students in `/my-thesis`. In general, all thesis information for
+> a student must be shown via `/my-thesis`.
+
+#### Assessment
+
+**Confirmed as an information-architecture problem.** `/my-defence` mixes
+student and staff concepts:
+
+- The term calendar panel repeats term dates and enrolment windows that belong
+  to the student workspace (`/my-thesis`). In the fixture it is headed with the
+  term name “Human fixture current term”.
+- The “Confirmed defences” panel shows date, time, thesis, student, room, and
+  state, but not the committee composition.
+- The “My committee services” panel is a staff-oriented view. For a student it
+  renders a committee row with the appointment date, time, and room, but no
+  member names or roles. The label “My committee services” does not describe a
+  student’s defence.
+- The student `/my-thesis` page is the intended home for thesis information and
+  already links to `/my-defence`.
+
+Showing the committee composition to a student is not just a UI change: the
+current `MyCommitteeRead` projection exposes the caller’s own role/member ID but
+not the other committee members. A product decision is needed on whether
+students may see the full committee names and roles, and whether `/my-defence`
+remains a separate student route or becomes a staff/teacher view.
+
+#### Decision needed
+
+1. Should the student defence panel live in `/my-thesis` (recommended by the
+   reporter’s expectation), with `/my-defence` reduced to a staff/teacher view
+   or removed for students?
+2. Which committee details may a student see: member names, roles, or both?
+3. Should the term-date panel be removed entirely from the student view because
+   `/my-thesis` already owns those dates?
+
+No fix has been applied. Resolve the product questions before changing the
+route, API projection, or tests.
+
+#### Verification
+
+Pending. No fix has been applied.

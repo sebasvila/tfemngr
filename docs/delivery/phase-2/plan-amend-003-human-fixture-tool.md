@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** In progress — slice 1 implemented 2026-11-21; slice 2 pending
+- **Status:** In progress — first increment implemented 2026-11-21; optional extensions pending
 - **Opened:** 2026-11-21
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
@@ -11,7 +11,7 @@
 - **Evaluation-time design:** [amend-evaluation-time-and-simulation.md](../pending/amend-evaluation-time-and-simulation.md) — pending platform proposal; not part of this amendment's first increment
 - **Plan integration:** [plan.md](plan.md) §3 package map and §4 P2.9
 - **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen
-- **Implementation:** Slice 1 implemented (CLI and L0–L2); slice 2 pending
+- **Implementation:** First increment implemented (CLI, L0–L2, ordinary-single); optional extensions pending
 - **Verification:** —
 
 ## 1. Requirement delta
@@ -321,8 +321,12 @@ Decision rule:
   CLI. Added Make targets `fixture`, `fixture-status`, `fixture-verify`, and
   `human-verify-fixtures`. Added `tests/test_cli_fixtures.py` covering L0–L2,
   idempotency, the production guard, and the CLI. The catalogue checks pass.
-- **Pending — slice 2.** `ordinary-single` through a confirmed appointment,
-  including the thesis/attempt creation path and its catalogue assertions.
+- **2026-11-21 — slice 2.** Added `ordinary-single`: published topic, student
+  request, owner acceptance, student agreement, registrar inscription,
+  eligibility and enrolment CSV application, committee run, scheduling run,
+  and bulk confirmation. Added scenario idempotency, `status`/`verify` checks,
+  CLI `--scenario`, Make support, and tests. The first increment is complete;
+  optional extensions remain pending.
 
 ## 15. Revision history
 
@@ -334,3 +338,4 @@ Decision rule:
 | 4 | 2026-11-21 | Added optional scenario extensions for the known coverage gaps; none is scheduled until the preceding scenarios are implemented and accepted. | — |
 | 5 | 2026-11-21 | Integrated into the plan as P2.9 and prepared the kickoff; implementation not started. | — |
 | 6 | 2026-11-21 | Implemented P2.9 slice 1: CLI, manifest, L0–L2, status/verify, Make targets, and tests; slice 2 pending. | — |
+| 7 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through confirmed appointment, scenario verification, idempotency, CLI/Make support, and tests; first increment complete. | — |

@@ -21,8 +21,10 @@ HV_WEB_ORIGINS ?= http://localhost:$(HV_HTTP_PORT),https://localhost:$(HV_HTTPS_
 HV_ENV = TFEM_WEB_HTTP_PORT=$(HV_HTTP_PORT) TFEM_WEB_HTTPS_PORT=$(HV_HTTPS_PORT) TFEM_MAILPIT_HTTP_PORT=$(HV_MAILPIT_HTTP_PORT) TFEM_MAILPIT_SMTP_PORT=$(HV_MAILPIT_SMTP_PORT) TFEM_PUBLIC_BASE_URL=$(HV_PUBLIC_BASE_URL) TFEM_WEB_ORIGINS=$(HV_WEB_ORIGINS)
 COMPOSE_HV := $(HV_ENV) docker compose -p $(HV_PROJECT) -f deploy/compose.yaml -f deploy/compose.human-verify.yaml --profile dev
 FIXTURE_LEVEL ?= 2
+FIXTURE_SCENARIO ?=
 FIXTURE_ANCHOR ?=
-FIXTURE_ARGS = --level $(FIXTURE_LEVEL) $(if $(FIXTURE_ANCHOR),--anchor $(FIXTURE_ANCHOR),)
+FIXTURE_TARGET = $(if $(FIXTURE_SCENARIO),--scenario $(FIXTURE_SCENARIO),--level $(FIXTURE_LEVEL))
+FIXTURE_ARGS = $(FIXTURE_TARGET) $(if $(FIXTURE_ANCHOR),--anchor $(FIXTURE_ANCHOR),)
 RUFF_TARGETS := backend worker tests tools/openapi tools/e2e
 ARCHITECTURE_FORMAT ?= html
 ARCHITECTURE_OUTPUT_DIR ?= build
@@ -72,7 +74,7 @@ help:
 		'  e2e-smoke           Run the foundation E2E smoke against the running stack' \
 		'  delivery-smoke      Run TLS, container, metrics, backup, and restore checks' \
 		'  dev-accounts        List local accounts with known synthetic passwords' \
-		'  fixture             Apply P2.9 fixture levels to the local database (FIXTURE_LEVEL=0..2)' \
+		'  fixture             Apply P2.9 fixture levels or a scenario (FIXTURE_LEVEL=0..2, FIXTURE_SCENARIO=ordinary-single)' \
 		'  fixture-status      Show fixture status and catalogue checks' \
 		'  fixture-verify      Verify the fixture data catalogue' \
 		'  human-verify-fixtures  Apply P2.9 fixture levels inside the HV stack' \

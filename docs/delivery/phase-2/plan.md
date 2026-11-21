@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 48 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through topic, thesis, registrar, CSV eligibility/enrolment, committee, scheduling, and confirmed appointment, with scenario verification and idempotency. | — |
 | 47 | 2026-11-21 | Implemented P2.9 slice 1: CLI/context/manifest/status/verify and L0–L2 through services, with Make targets and tests; ordinary-single follows in slice 2. | — |
 | 46 | 2026-11-21 | Kicked off P2.9: froze the first increment for the CLI/context/manifest/status/verify scaffolding and L0–L2 through services; ordinary-single and tests follow in slice 2. | — |
 | 45 | 2026-11-21 | Integrated plan-amend-003 as P2.9 and prepared its kickoff: CLI-only, service-first human fixture levels, data catalogue, interim time probes, and optional extensions; implementation not started. | — |
@@ -302,7 +303,7 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Complete — approved 2026-11-21</mark> |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">Ready — P2.7 complete</mark> |
-| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">In progress — slice 1 implemented 2026-11-21</mark> |
+| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">In progress — first increment complete 2026-11-21</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -839,10 +840,10 @@ not here.
 - **Slices:** (1) CLI/context/manifest/status/verify scaffolding and L0–L2
   through services; implemented 2026-11-21. (2) `ordinary-single` through a
   confirmed appointment, with catalogue, status/verify, tests, and docs;
-  pending. (3) optional extensions only after the preceding scenarios are
-  implemented and accepted.
-- **Status:** <mark class="revision">In progress — slice 1 implemented
-  2026-11-21; slice 2 pending.</mark>
+  implemented 2026-11-21. (3) optional extensions only after the preceding
+  scenarios are implemented and accepted.
+- **Status:** <mark class="revision">In progress — first increment complete
+  2026-11-21; optional extensions pending.</mark>
 
 ## 5. Interfaces and sequencing
 

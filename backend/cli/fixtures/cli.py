@@ -13,6 +13,7 @@ from sqlalchemy import select
 from backend.cli.fixtures.context import FixtureError, build_context
 from backend.cli.fixtures.levels import apply_levels
 from backend.cli.fixtures.manifest import load_manifest
+from backend.cli.fixtures.scenarios import apply_scenario
 from backend.cli.fixtures.specs import MFA_LOGINS, PASSWORD, PERSONAS, anchor_today
 from backend.cli.fixtures.verify import run_checks, status_lines
 from backend.config import Settings, settings
@@ -70,10 +71,13 @@ def _print_accounts(database: Database, active: Settings) -> None:
 
 def _apply(args: argparse.Namespace, database: Database, active: Settings) -> int:
     anchor = _anchor(args.anchor, active)
+    if args.scenario is None and args.level is None:
+        raise FixtureError("Choose --level or --scenario.")
     if args.dry_run:
-        print(
-            f"Dry run: would apply fixture levels 0–{args.level} with anchor {anchor.isoformat()}."
+        target = (
+            f"scenario {args.scenario}" if args.scenario is not None else f"levels 0–{args.level}"
         )
+        print(f"Dry run: would apply {target} with anchor {anchor.isoformat()}.")
         return 0
     context = build_context(
         database,
@@ -81,8 +85,13 @@ def _apply(args: argparse.Namespace, database: Database, active: Settings) -> in
         actor_login=args.actor_login,
         anchor=anchor,
     )
-    ids = apply_levels(context, args.level)
+    ids: dict[str, str] = {}
+    if args.level is not None:
+        ids.update(apply_levels(context, args.level))
+    if args.scenario is not None:
+        ids.update(apply_scenario(context, args.scenario))
     manifest = load_manifest(active)
+    target = f"scenario {args.scenario}" if args.scenario is not None else f"levels 0–{args.level}"
     if args.json:
         print(
             json.dumps(
@@ -91,7 +100,7 @@ def _apply(args: argparse.Namespace, database: Database, active: Settings) -> in
             )
         )
     else:
-        print(f"Applied fixture levels 0–{args.level} with anchor {anchor.isoformat()}.")
+        print(f"Applied {target} with anchor {anchor.isoformat()}.")
         print(f"Manifest: {Path(active.runtime_dir) / 'fixtures' / 'manifest.json'}")
         print("Accounts: run `python -m backend.cli.fixtures accounts`.")
     return 0
@@ -150,8 +159,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    apply_parser = subparsers.add_parser("apply", help="Apply cumulative fixture levels")
-    apply_parser.add_argument("--level", type=int, choices=(0, 1, 2), required=True)
+    apply_parser = subparsers.add_parser("apply", help="Apply fixture levels or a scenario")
+    target = apply_parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--level", type=int, choices=(0, 1, 2))
+    target.add_argument("--scenario", choices=("ordinary-single",))
     apply_parser.add_argument("--anchor", help="ISO date used as the fixture anchor")
     apply_parser.add_argument("--actor-login", default="admin")
     apply_parser.add_argument("--dry-run", action="store_true")

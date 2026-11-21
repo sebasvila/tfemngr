@@ -9,12 +9,15 @@ from sqlalchemy import func, select
 
 from backend.cli.fixtures.context import FixtureError, build_context
 from backend.cli.fixtures.levels import apply_levels
+from backend.cli.fixtures.scenarios import apply_scenario
 from backend.cli.fixtures.specs import PERSONAS
 from backend.cli.fixtures.verify import run_checks
 from backend.config import Settings
+from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.models import User
 from backend.modules.people.models import Person
 from backend.modules.reference.models import DefenceSlot, Degree, Room, RoomBlackout
+from backend.modules.scheduling.models import DefenceAppointment
 from backend.platform.db import Database
 
 
@@ -106,9 +109,47 @@ def test_cli_apply_status_verify(
 
     monkeypatch.setattr(fixture_cli, "settings", app_settings)
     assert fixture_cli.main(["apply", "--level", "2", "--anchor", "2026-11-21"]) == 0
+    assert (
+        fixture_cli.main(["apply", "--scenario", "ordinary-single", "--anchor", "2026-11-21"]) == 0
+    )
     assert fixture_cli.main(["status", "--anchor", "2026-11-21"]) == 0
     assert fixture_cli.main(["verify", "--anchor", "2026-11-21"]) == 0
     assert fixture_cli.main(["accounts"]) == 0
     output = capsys.readouterr().out
     assert "Catalogue checks" in output
     assert "Shared password" in output
+
+
+def test_ordinary_single_scenario_reaches_confirmed_appointment(
+    database: Database,
+    app_settings: Settings,
+    superuser_client: tuple[object, dict[str, str], str],
+) -> None:
+    del superuser_client
+    from backend.cli.fixtures.context import build_context
+
+    context = build_context(
+        database,
+        app_settings,
+        actor_login="admin",
+        anchor=date(2026, 11, 21),
+    )
+    ids = apply_scenario(context, "ordinary-single")
+    assert ids["scenario"] == "ordinary-single"
+    assert ids["appointment"]
+
+    with database.read_session() as session:
+        attempt = session.get(ThesisAttempt, ids["attempt"])
+        appointment = session.get(DefenceAppointment, ids["appointment"])
+        assert attempt is not None
+        assert attempt.status == "ENROLLED"
+        assert appointment is not None
+        assert appointment.state == "CONFIRMED"
+        assert appointment.pinned is True
+        assert appointment.confirmed_at is not None
+
+    results = run_checks(context)
+    assert all(result.ok for result in results), [result for result in results if not result.ok]
+
+    again = apply_scenario(context, "ordinary-single")
+    assert again == ids

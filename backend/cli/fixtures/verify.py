@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 
 from backend.cli.fixtures.context import FixtureContext
 from backend.cli.fixtures.manifest import load_manifest
+from backend.cli.fixtures.scenarios import ORDINARY_TITLE
 from backend.cli.fixtures.specs import (
     AREAS,
     BLACKOUT,
@@ -17,6 +18,8 @@ from backend.cli.fixtures.specs import (
     PERSONAS,
     ROOMS,
 )
+from backend.modules.committees.models import Committee
+from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity import repository as identity_repository
 from backend.modules.identity.models import User
 from backend.modules.identity.passwords import verify_password
@@ -33,6 +36,8 @@ from backend.modules.reference.models import (
     RoomBlackout,
     Term,
 )
+from backend.modules.scheduling.models import DefenceAppointment
+from backend.modules.theses.models import Thesis
 
 
 @dataclass(frozen=True)
@@ -195,8 +200,43 @@ def _check_resources(context: FixtureContext) -> list[CheckResult]:
     return results
 
 
+def _check_ordinary_single(context: FixtureContext) -> list[CheckResult]:
+    with context.database.read_session() as session:
+        thesis = session.scalar(select(Thesis).where(Thesis.title == ORDINARY_TITLE))
+        if thesis is None:
+            return []
+        attempt = session.scalar(select(ThesisAttempt).where(ThesisAttempt.thesis_id == thesis.id))
+        committee = (
+            session.scalar(select(Committee).where(Committee.attempt_id == attempt.id))
+            if attempt is not None
+            else None
+        )
+        appointment = (
+            session.scalar(
+                select(DefenceAppointment).where(DefenceAppointment.attempt_id == attempt.id)
+            )
+            if attempt is not None
+            else None
+        )
+    return [
+        _result("ordinary-single attempt", attempt is not None and attempt.status == "ENROLLED"),
+        _result("ordinary-single committee", committee is not None),
+        _result(
+            "ordinary-single appointment",
+            appointment is not None
+            and appointment.state == "CONFIRMED"
+            and appointment.pinned is True,
+        ),
+    ]
+
+
 def run_checks(context: FixtureContext) -> list[CheckResult]:
-    return [*_check_identity(context), *_check_reference(context), *_check_resources(context)]
+    return [
+        *_check_identity(context),
+        *_check_reference(context),
+        *_check_resources(context),
+        *_check_ordinary_single(context),
+    ]
 
 
 def status_lines(context: FixtureContext) -> list[str]:
@@ -208,6 +248,9 @@ def status_lines(context: FixtureContext) -> list[str]:
         f"Manifest levels: {', '.join(str(level) for level in manifest.levels) or 'none'}",
         f"Catalogue checks: {passed}/{len(results)} passing",
     ]
+    if manifest.ids:
+        lines.append("Manifest IDs:")
+        lines.extend(f"  {key}: {value}" for key, value in sorted(manifest.ids.items()))
     for result in results:
         if not result.ok:
             lines.append(f"  FAIL {result.name} {result.detail}")

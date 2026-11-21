@@ -18,7 +18,11 @@ from backend.modules.identity.passwords import hash_password, verify_password
 from backend.modules.identity.roles import Role, permissions_for_roles
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
+from backend.modules.registrar.import_service import RegistrarImportService
+from backend.modules.registrar.service import RegistrarService
 from backend.modules.scheduling.service import SchedulingService
+from backend.modules.theses.service import ThesisService
+from backend.modules.topics.service import TopicService
 from backend.platform.crypto import decrypt_text, encrypt_text
 from backend.platform.db import Database
 from backend.shared.ids import new_uuid7_str
@@ -42,6 +46,10 @@ class FixtureContext:
     reference: ReferenceDataService
     directory: DirectoryService
     people: PeopleService
+    topics: TopicService
+    theses: ThesisService
+    registrar: RegistrarService
+    imports: RegistrarImportService
     committees: CommitteeService
     scheduling: SchedulingService
 
@@ -72,6 +80,22 @@ def _actor_for(user: User, *, roles: frozenset[Role], scopes: dict[Role, frozens
     )
 
 
+def _actor_by_login(database: Database, login_id: str) -> Actor:
+    with database.read_session() as session:
+        user = identity_repository.get_user_by_login_id(session, login_id)
+        if user is None:
+            raise FixtureError(f"Account {login_id!r} does not exist.")
+        roles = identity_repository.roles_for_user(session, user.id)
+        scopes = identity_repository.scopes_for_user(session, user.id)
+        return _actor_for(user, roles=frozenset(roles), scopes=scopes)
+
+
+def actor_for(context: FixtureContext, login_id: str) -> Actor:
+    """Return a real service actor for one fixture persona."""
+
+    return _actor_by_login(context.database, login_id)
+
+
 def build_context(
     database: Database,
     settings: Settings,
@@ -79,18 +103,9 @@ def build_context(
     actor_login: str,
     anchor: date,
 ) -> FixtureContext:
-    with database.read_session() as session:
-        user = identity_repository.get_user_by_login_id(session, actor_login)
-        if user is None:
-            raise FixtureError(
-                f"Superuser {actor_login!r} does not exist. Bootstrap the first superuser "
-                "or pass --actor-login with an existing superuser."
-            )
-        roles = identity_repository.roles_for_user(session, user.id)
-        if Role.SUPERUSER not in roles:
-            raise FixtureError(f"Account {actor_login!r} is not a superuser.")
-        scopes = identity_repository.scopes_for_user(session, user.id)
-        actor = _actor_for(user, roles=frozenset(roles), scopes=scopes)
+    actor = _actor_by_login(database, actor_login)
+    if Role.SUPERUSER not in actor.roles:
+        raise FixtureError(f"Account {actor_login!r} is not a superuser.")
     return FixtureContext(
         database=database,
         settings=settings,
@@ -100,6 +115,10 @@ def build_context(
         reference=ReferenceDataService(database),
         directory=DirectoryService(database, settings),
         people=PeopleService(database, settings),
+        topics=TopicService(database),
+        theses=ThesisService(database),
+        registrar=RegistrarService(database),
+        imports=RegistrarImportService(database, settings),
         committees=CommitteeService(database, timezone=settings.timezone),
         scheduling=SchedulingService(database),
     )

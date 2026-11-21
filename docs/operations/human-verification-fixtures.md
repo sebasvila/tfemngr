@@ -1,6 +1,6 @@
 # Human verification fixture data catalogue
 
-- **Status:** In progress — L0–L2 implemented; L3–L5 and scenarios pending. Target inventory for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
+- **Status:** In progress — L0–L2 and `ordinary-single` implemented; L3–L5 and other scenarios pending. Target inventory for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
 - **Audience:** Human testers and reviewers using the disposable `tfemngr-hv` stack
 - **Source of truth:** The fixture CLI and its `status`/`verify` output must match this catalogue
 - **Related:** [Human verification plan](workflow-human-verification-plan.md); [plan amendment](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [runbook](runbook.md)
@@ -168,7 +168,7 @@ The base L5 state creates provisional appointments only. Scenario commands perfo
 
 ## 4. Scenario inventories
 
-A scenario applies the listed levels and then performs the listed actions. The result is the final state a human tester should see.
+A scenario applies the listed levels and then performs the listed actions. The result is the final state a human tester should see. The `HV-*` scenario identifiers are catalogue labels; the actual record IDs are printed by `make fixture-status` under the manifest IDs.
 
 ### 4.1 `ordinary-single` — first increment
 
@@ -405,10 +405,11 @@ A human test that needs those states must use the corresponding later-phase fixt
 
 ## 7. Inspection and reset
 
-The L0–L2 pack is implemented. Apply it inside the HV stack with:
+The L0–L2 pack and `ordinary-single` are implemented. Apply them inside the HV
+stack with:
 
 ```bash
-make human-verify-fixtures FIXTURE_LEVEL=2
+make human-verify-fixtures FIXTURE_SCENARIO=ordinary-single
 make human-verify-accounts
 ```
 
@@ -420,7 +421,9 @@ make fixture-status
 make fixture-verify
 ```
 
-The `ordinary-single` scenario and L3–L5 are pending.
+`fixture-status` also prints the manifest IDs for the created scenario.
+
+L3–L5 and the remaining scenarios are pending.
 
 - Application: `http://localhost:8081`
 - Mailpit: `http://localhost:8026`

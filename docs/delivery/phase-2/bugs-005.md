@@ -7,7 +7,7 @@
 - **Reported by:** Project owner
 - **Related:** [route metadata](../../../frontend/src/app/routeMeta.ts); `dae715d`; [frontend style guide](../../guides/frontend-style-guide.md)
 - **Applied:** 2026-11-21
-- **Verification:** Frontend lint, typecheck, route-metadata test, and build; CI pending.
+- **Verification:** Frontend lint, typecheck, route-metadata test, build, and CI `44884125836` (Backend, Frontend, PostgreSQL, Containers) passed; secret scan passed.
 
 ## Original report
 
@@ -49,7 +49,8 @@ discover the console from the rail. The page itself is not broken.
 - `npm --prefix frontend run typecheck`
 - `npm --prefix frontend run test -- --run src/app/routeMeta.test.ts`
 - `npm --prefix frontend run build`
-- CI pending.
+- CI `44884125836` passed, including Backend, Frontend, PostgreSQL, and
+  Containers.
 
 ## Follow-ups
 

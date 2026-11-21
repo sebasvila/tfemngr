@@ -288,3 +288,56 @@ No fix has been applied.
 #### Verification
 
 Pending. No fix has been applied.
+
+### Observation 6 — `/committee-review` lacks issue count, wording, and actions
+
+- **Status:** Open — requires a product/functional decision; do not fix yet.
+
+#### Original report
+
+> In the vice-dean profile, `/committee-review`: (1) the rail must have a
+> counter of unresolved issues; (2) in Catalan the rail entry must be labelled
+> “Incidences tribunals” (consider English too); (3) a vice can see an open
+> issue in the first tab but there is nothing actionable to resolve it.
+
+#### Assessment
+
+**All three points are confirmed.**
+
+1. **No unresolved-issue counter.** `PrimaryNavigation` renders the
+   `/committee-review` link but has no issue count. The issues query lives
+   inside `CommitteeReviewPage` and is not shared with the layout.
+2. **Wording is wrong.** The Catalan `nav.committeeReview` label is
+   “Revisió de tribunals”. The requested wording is “Incidences tribunals”.
+   The English label “Committee review” is also broader than the page’s
+   issue/replacement content; possible alternatives are “Committee issues” or
+   “Tribunal issues”.
+3. **Issues are visible but not actionable.** The first tab lists open issues
+   with columns for committee, member, reason, date, and status, but no action
+   column. The frontend exposes `requestCommitteeReplacement` and translations
+   for “Request replacement” (`p27.review.newReplacement*`), but
+   `CommitteeReviewPage` never uses them. Backend replacement creation accepts
+   an `issue_id`, and approving a linked replacement resolves the issue. There
+   is no dismiss/resolve endpoint for an issue without a replacement.
+
+The gap is therefore UI and product-flow, not just a missing button. The
+reviewer needs a defined action set.
+
+#### Decision needed
+
+1. Counter definition: count only `OPEN` issues, or `OPEN` plus pending
+   replacements? The reporter asks for unresolved issues.
+2. Counter source: reuse `/api/v1/committee-issues?status=OPEN` in the layout,
+   carry the count in a shared read model, or add a lightweight count endpoint.
+   Avoid a heavy list request on every page.
+3. Final labels: Catalan “Incidences tribunals” and equivalent English wording.
+4. Issue actions: “Request replacement”, “Dismiss issue”, or both? If dismissal
+   is allowed, a service/API path is needed because none exists today.
+5. Replacement flow: should the vice-dean choose the mode/scope and candidate
+   from the issue row, or is the existing separate replacement tab sufficient?
+
+No fix has been applied.
+
+#### Verification
+
+Pending. No fix has been applied.

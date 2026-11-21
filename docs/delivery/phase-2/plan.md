@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 50 | 2026-11-21 | Completed P2.9: implemented all remaining scenarios, optional extensions, and issue-window probes, with service-first workflows, catalogue verification, idempotency, access checks, and tests. | — |
 | 49 | 2026-11-21 | Corrected P2.9 scenario taxonomy: `clerk-review` is the required next scenario, not optional; cleaned the human verification fixture docs, commands, and coverage statuses. | — |
 | 48 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through topic, thesis, registrar, CSV eligibility/enrolment, committee, scheduling, and confirmed appointment, with scenario verification and idempotency. | — |
 | 47 | 2026-11-21 | Implemented P2.9 slice 1: CLI/context/manifest/status/verify and L0–L2 through services, with Make targets and tests; ordinary-single follows in slice 2. | — |
@@ -302,9 +303,9 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.5a Committee issues and pre-scheduling replacement | Issue filing, review, replacement before a firm appointment | P2.4 | Package-local | Complete — approved 2026-11-20 |
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Complete — approved 2026-11-20 |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
-| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | <mark class="revision">Complete — approved 2026-11-21</mark> |
-| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">Ready — P2.7 complete</mark> |
-| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">In progress — first increment complete; `clerk-review` required next</mark> |
+| P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Complete — approved 2026-11-21 |
+| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Ready — P2.7 complete |
+| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">Complete — all scenarios implemented 2026-11-21; owner acceptance pending</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -746,10 +747,10 @@ not here.
   students. `GET /committee-issues` and `GET /committee-replacements` provide
   the `VICEDEAN`/`SUPERUSER` reviewer queues with status, committee, mode, and
   pagination filters. The existing committee, run, appointment, term-calendar,
-  reference, and outbox reads are reused. <mark class="revision">The teacher's
+  reference, and outbox reads are reused. The teacher's
   own availability exclusions use
   `GET /me/teacher-availability-exclusions?current_only=true`, filtered to
-  active exclusions whose term or call defence end is not before today.</mark>
+  active exclusions whose term or call defence end is not before today.
   All list reads enforce object and degree scoping.
 - **Screens and routes:** students use My Thesis and Home for the term calendar,
   eligibility milestone, and confirmed defence appointment. Teachers use a
@@ -761,9 +762,9 @@ not here.
   to their degrees; superusers receive every screen. Existing registrar,
   directory, reference, slots, people-policy, and outbox screens are reused;
   P2.7 adds the committee, scheduling, and student surfaces and the copy they
-  need. <mark class="revision">The shared `/my-defence` screen carries the
+  need. The shared `/my-defence` screen carries the
   student term calendar, confirmed appointments, teacher committee services,
-  cutoff state, self-issue form, and the current availability self-view.</mark>
+  cutoff state, self-issue form, and the current availability self-view.
 - **Presentation and privacy:** provisional appointments, internal diagnostics,
   and staff-only replacement detail never reach students. Students see only
   confirmed appointments and their own term data. Teachers see their own
@@ -783,14 +784,14 @@ not here.
   teacher confirmed schedule, and Home cards; (4) notification and bilingual copy
   polish, authorization matrix, Playwright/E2E, visual checks at 390 and
   1440 px, OpenAPI/client verification, and package close-out.
-- **Implementation:** <mark class="revision">all four slices implemented
+- **Implementation:** all four slices implemented
   2026-11-21: the read-only projections and queues, staff scheduling screens,
   teacher and vice-dean committee screens, the student/teacher `/my-defence`
   surface, the availability self-view, bilingual copy, authorization coverage,
   the Playwright scenarios at 390 and 1440 px, and the foundation E2E
-  assertions.</mark>
-- **Status:** <mark class="revision">Complete — approved 2026-11-21.</mark>
-- **Close-out:** <mark class="revision">complete and approved 2026-11-21. The
+  assertions.
+- **Status:** Complete — approved 2026-11-21.
+- **Close-out:** complete and approved 2026-11-21. The
   package delivers `/me/committees`, `/me/defence-appointments`, the call
   scheduling-run list, the issue and replacement reviewer queues, the staff
   scheduling page, the committee review queue, the teacher/student My defence
@@ -799,7 +800,7 @@ not here.
   86.42% coverage, and 251 frontend tests; `make visual` passed at 390 and
   1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are green. Q-008 is resolved
   by the active-only, past-filtered self-view; Q-010 is resolved by
-  plan-amend-002; Q-009 remains a Phase 4 fairness item.</mark>
+  plan-amend-002; Q-009 remains a Phase 4 fairness item.
 
 
 ### P2.8 — Quality and documentation
@@ -818,36 +819,38 @@ not here.
 ### P2.9 — Human fixture tool
 
 - **Outcome:** a CLI-only, development/test-only fixture tool that populates
-  cumulative L0–L5 data and named scenarios for human testing, through real
+  the L0–L2 base pack and named L3–L5 scenarios for human testing, through real
   domain services and with a human-facing data catalogue.
 - **Interfaces:** `python -m backend.cli.fixtures apply|status|verify|accounts`;
   Make fixture targets; the disposable human-verification Compose stack. No API,
   permission, migration, or frontend change.
 - **Acceptance tests:** L0–L2 apply through services on a migrated database;
+  all §4 and §12.1 scenarios apply, re-apply idempotently, and pass `verify`;
   `ordinary-single` reaches a completed committee and confirmed appointment;
-  `clerk-review` leaves the appointment provisional and verifies clerk
+  `clerk-review` leaves one provisional appointment and covers clerk
   confirmation, provisional move, bulk-confirm gating, and provisional-hidden
-  projections (required next); re-application is idempotent; `verify` matches
-  the data catalogue; the tool refuses non-development/test environments; no
-  direct domain-state inserts.
+  projections; replacement, diagnostic, infeasibility, stale-resource,
+  notification, import, eligibility, coordinator-scope, object-access, and
+  room-capacity scenarios reach the catalogue states; `verify` matches the data
+  catalogue; the tool refuses non-development/test environments; no direct
+  domain-state inserts.
 - **Out of scope:** an admin UI, a `Course` entity, production seeding, load
-  data, per-level deletion, direct business inserts, evaluation-time simulation,
-  and the optional extensions listed in the amendment until separately ordered.
+  data, per-level deletion, direct business inserts, standalone L3–L5 levels,
+  and evaluation-time simulation.
 - **Detail budget:** level data, scenario data, catalogue, and CLI details close
   in [plan-amend-003](plan-amend-003-human-fixture-tool.md) and the
   [human fixture data catalogue](../../operations/human-verification-fixtures.md).
 - **Spec:** none; the plan amendment is the package contract. The separate
   [pending evaluation-time proposal](../pending/amend-evaluation-time-and-simulation.md)
   is not part of this package.
-- **Kickoff:** 2026-11-21; owner: Project owner; first increment complete.
+- **Kickoff:** 2026-11-21; owner: Project owner; complete.
 - **Slices:** (1) CLI/context/manifest/status/verify scaffolding and L0–L2
   through services; implemented 2026-11-21. (2) `ordinary-single` through a
   confirmed appointment, with catalogue, status/verify, tests, and docs;
-  implemented 2026-11-21. (3) `clerk-review` as the required next ordinary
-  scheduling-review scenario; pending. (4) optional extensions only after
-  `clerk-review` is accepted.
-- **Status:** <mark class="revision">In progress — first increment complete
-  2026-11-21; `clerk-review` required next; optional extensions pending.</mark>
+  implemented 2026-11-21. (3) `clerk-review` and all remaining §4 and §12.1
+  scenarios, plus both issue-window probes; implemented 2026-11-21.
+- **Status:** <mark class="revision">Complete — all catalogue scenarios
+  implemented 2026-11-21; owner acceptance pending.</mark>
 
 ## 5. Interfaces and sequencing
 

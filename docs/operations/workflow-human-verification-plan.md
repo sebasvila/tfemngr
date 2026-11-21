@@ -1,12 +1,12 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This plan describes the human verification required for the Phase 1 topics, requests, agreements, notifications, and registrar workflow. It is intentionally scoped to manual UI and email verification; automated workflow coverage is a separate follow-up.
+New document. This plan describes the human verification required for the Phase 1 topics, requests, agreements, notifications, and registrar workflow. It is intentionally scoped to manual UI and email verification; automated workflow coverage is a separate follow-up.
 
 </div>
 
 <div class="revision-legend">
 
-<mark class="revision">Revision 2026-11-21:</mark> clarified that this is the Phase 1 manual plan. Phase 2 eligibility, committee, and scheduling verification uses the [human fixture data catalogue](human-verification-fixtures.md) and [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md). `make human-verify-up` loads only the Phase 1 fixture; the Phase 2 overlay is applied separately. `clerk-review` is the required next Phase 2 scheduling scenario, not an optional extension.
+<mark class="revision">Revision 2026-11-21:</mark> clarified that this is the Phase 1 manual plan. Phase 2 eligibility, committee, and scheduling verification uses the [human fixture data catalogue](human-verification-fixtures.md) and [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md). `make human-verify-up` loads only the Phase 1 fixture; the Phase 2 overlay is applied separately. All 19 Phase 2 scenarios are implemented, including `clerk-review` and the former optional extensions.
 
 </div>
 
@@ -144,8 +144,9 @@ appointments. Apply the Phase 2 P2.9 overlay separately:
 make human-verify-fixtures FIXTURE_SCENARIO=ordinary-single
 ```
 
-`clerk-review` is the required next Phase 2 scenario and is not implemented yet.
-See the [Phase 2 data catalogue](human-verification-fixtures.md).
+All Phase 2 scenarios are implemented, including `clerk-review`, the former
+optional extensions, and both issue-window probes. See the
+[Phase 2 data catalogue](human-verification-fixtures.md).
 
 ## 4. Run isolation and evidence
 

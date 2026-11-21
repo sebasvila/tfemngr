@@ -74,7 +74,7 @@ help:
 		'  e2e-smoke           Run the foundation E2E smoke against the running stack' \
 		'  delivery-smoke      Run TLS, container, metrics, backup, and restore checks' \
 		'  dev-accounts        List local accounts with known synthetic passwords' \
-		'  fixture             Apply P2.9 fixture levels or a scenario (FIXTURE_LEVEL=0..2, FIXTURE_SCENARIO=ordinary-single)' \
+		'  fixture             Apply P2.9 fixture levels or a scenario (FIXTURE_LEVEL=0..2, FIXTURE_SCENARIO=<name>)' \
 		'  fixture-status      Show fixture status and catalogue checks' \
 		'  fixture-verify      Verify the fixture data catalogue' \
 		'  human-verify-fixtures  Apply P2.9 fixture levels inside the HV stack' \

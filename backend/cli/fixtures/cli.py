@@ -16,6 +16,7 @@ from backend.cli.fixtures.manifest import load_manifest
 from backend.cli.fixtures.scenarios import apply_scenario
 from backend.cli.fixtures.specs import MFA_LOGINS, PASSWORD, PERSONAS, anchor_today
 from backend.cli.fixtures.verify import run_checks, status_lines
+from backend.cli.fixtures.workflows import SCENARIO_REGISTRY
 from backend.config import Settings, settings
 from backend.modules.identity import repository as identity_repository
 from backend.modules.identity.models import User
@@ -162,7 +163,10 @@ def build_parser() -> argparse.ArgumentParser:
     apply_parser = subparsers.add_parser("apply", help="Apply fixture levels or a scenario")
     target = apply_parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--level", type=int, choices=(0, 1, 2))
-    target.add_argument("--scenario", choices=("ordinary-single",))
+    target.add_argument(
+        "--scenario",
+        choices=("ordinary-single", *sorted(SCENARIO_REGISTRY)),
+    )
     apply_parser.add_argument("--anchor", help="ISO date used as the fixture anchor")
     apply_parser.add_argument("--actor-login", default="admin")
     apply_parser.add_argument("--dry-run", action="store_true")

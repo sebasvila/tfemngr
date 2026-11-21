@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 72 | 2026-11-21 | Completed P2.9: implemented all remaining scenarios, optional extensions, and issue-window probes, with scenario verification, idempotency, access checks, and tests. | — |
 | 71 | 2026-11-21 | Corrected P2.9 scenario taxonomy: `clerk-review` is required next, not optional; cleaned the human verification fixture docs, commands, and coverage statuses. | — |
 | 70 | 2026-11-21 | Filed bugs-006 for missing scheduling and committee review navigation entries; no fix applied. Indexed bugs-005 and bugs-006 in the delivery records. | — |
 | 69 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through confirmed appointment, scenario verification, idempotency, CLI/Make support, and tests. | — |
@@ -80,7 +81,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. P2.9 is in progress: first increment (L0–L2 and ordinary-single) implemented; `clerk-review` is the required next scenario; optional extensions pending. plan-amend-002 is implemented; Q-008 and Q-010 are resolved. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** <mark class="revision">P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. P2.9 is complete: L0–L2 and all 19 catalogue scenarios and probes are implemented; owner acceptance is pending. plan-amend-002 is implemented; Q-008 and Q-010 are resolved. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -110,7 +111,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 |---|---|---|---|
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
-| [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Accepted — integrated as P2.9; first increment implemented, `clerk-review` required next | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and interim issue-window probes |
+| [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Implemented — all scenarios and probes complete 2026-11-21 | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and issue-window probes |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
@@ -122,9 +123,9 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [spec-004-scheduling-cp-sat.md](spec-004-scheduling-cp-sat.md) | Spec | Active — frozen at P2.6 kickoff | Scheduling policy, slots, rooms, blackouts, appointment states, `K`, CP-SAT planner, worker lifecycle, diagnostics, notifications, API, image delta, and load |
 
 All P2.1 delivery records are implemented and the package is approved.
-[plan-amend-003](plan-amend-003-human-fixture-tool.md) is integrated as P2.9;
-its first increment is implemented, `clerk-review` is the required next scenario,
-and it does not change the P2.8 next step.
+[plan-amend-003](plan-amend-003-human-fixture-tool.md) is implemented as P2.9:
+all catalogue scenarios and probes are complete, and it does not change the P2.8
+next step.
 `bugs-004` remains superseded. P2.2 is complete under
 [spec-001](spec-001-csv-exchange.md) and
 [spec-002](spec-002-registrar-import-bus.md); both specs remain active, and
@@ -137,8 +138,8 @@ complete under the frozen [scheduling contract](spec-004-scheduling-cp-sat.md);
 P2.5b is complete with its package-local contract.
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md)
 implements Q-010's self-scoped issue filing and call-scoped cutoff.
-<mark class="revision">P2.7 is complete with its package-local
-contract.</mark>
+P2.7 is complete with its package-local
+contract.
 
 ## 3. Phase contract
 
@@ -176,13 +177,13 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">P2.7 is complete and approved. P2.8 remains ready and
+1. P2.7 is complete and approved. P2.8 remains ready and
    unstarted: invariant and authorization coverage, the single-degree and DDST
    E2E paths, the 320-thesis load test, OpenAPI/client updates, architecture and
-   guide updates, and the Phase 2 acceptance record. P2.9's first increment is
-   implemented; `clerk-review` is the required next scenario, followed by the
-   optional extensions. Reuse the P2.7 read models and screens; do not add new
-   domain behavior without an order.</mark>
+   guide updates, and the Phase 2 acceptance record. P2.9 is complete with all
+   catalogue scenarios and probes implemented; owner acceptance is pending.
+   Reuse the P2.7 read models and screens; do not add new domain behavior without
+   an order.
 2. Treat CSV template names, non-key columns, and row
    error codes as reversible on clerk feedback. Keep the versioned-template,
    external-reference idempotency, checksum, row-outcome, and no-silent-drop

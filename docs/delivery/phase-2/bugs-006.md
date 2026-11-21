@@ -18,9 +18,10 @@
 **Confirmed for the navigation entry, not for the page itself.** There are two
 separate observations:
 
-1. **`clerk-review` is not implemented yet.** P2.9 currently implements L0–L2
-   and `ordinary-single`; `clerk-review` is the required next scenario, not an
-   optional extension. That is not the cause of the missing navigation entry.
+1. **`clerk-review` is implemented, but it is not the cause.** P2.9 now
+   implements all catalogue scenarios, including `clerk-review`. The missing
+   navigation entry affects the implemented pages and is independent of the
+   fixture data.
 2. **The implemented scheduling and committee-review pages have no rail
    entries.** The pages and routes exist, and authorized roles can open them by
    direct URL, but the navigation model never renders the links.
@@ -53,8 +54,8 @@ Impact:
 - `VICEDEAN` and `SUPERUSER` cannot discover `/committee-review`.
 - The `ordinary-single` fixture's clerk walkthrough is impaired because the
   planner page is not reachable through normal navigation.
-- The required-next `clerk-review` scenario would have the same discoverability
-  problem if implemented before this is fixed.
+- The implemented `clerk-review` scenario has the same discoverability problem
+  until this is fixed.
 
 This is the same class of rail omission as [bugs-005](bugs-005.md): route
 metadata exists, but the manual navigation model was not extended.
@@ -81,9 +82,9 @@ Pending. No fix has been applied.
 
 ## Follow-ups
 
-- `clerk-review` is the required next P2.9 scenario but is still unimplemented;
-  it is not the cause of this bug and should not be used to block or expand the
-  bug fix.
+- `clerk-review` is implemented, but its clerk walkthrough remains affected by
+  this open bug. The scenario is not the cause and should not be used to block
+  or expand the bug fix.
 - This is a P2.7 rail regression. It does not add P2.9 scope, but the P2.9
   `ordinary-single` clerk walkthrough depends on the scheduling page being
   discoverable.

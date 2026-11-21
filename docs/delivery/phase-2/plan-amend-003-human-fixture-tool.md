@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** In progress — first increment implemented 2026-11-21; `clerk-review` required next; optional extensions pending
+- **Status:** Complete — all catalogue scenarios and probes implemented 2026-11-21; owner acceptance pending
 - **Opened:** 2026-11-21
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
@@ -11,8 +11,8 @@
 - **Evaluation-time design:** [amend-evaluation-time-and-simulation.md](../pending/amend-evaluation-time-and-simulation.md) — pending platform proposal; not part of this amendment's first increment
 - **Plan integration:** [plan.md](plan.md) §3 package map and §4 P2.9
 - **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen
-- **Implementation:** First increment implemented (CLI, L0–L2, ordinary-single); `clerk-review` required next; optional extensions pending
-- **Verification:** —
+- **Implementation:** Complete — CLI, L0–L2, all 19 catalogue scenarios and both issue-window probes implemented
+- **Verification:** Local backend suite 298 passed, 1 skipped, 87.41% coverage; scenario apply/reapply and catalogue checks pass
 
 ## 1. Requirement delta
 
@@ -86,18 +86,28 @@ Scenarios compose levels and stateful service actions:
 | Scenario | Status | Composition |
 |---|---|---|
 | `ordinary-single` | Implemented | L0–L5; one single-degree thesis, valid committee, confirmed ordinary appointment |
-| `clerk-review` | Required next | Same ordinary data; provisional appointment ready for confirmation or move |
-| `ddst-additional` | Optional | DDST student, base-degree committee eligibility, additional call, confirmed appointment |
-| `replacement-review` | Optional | Open issue and pre- or post-scheduling replacement in the reviewer queue |
-| `infeasible` | Optional | Committee or scheduling run with diagnostics and a reconciliation task |
-| `stale-resources` | Optional | Blackout or room change invalidating a provisional appointment |
-| `notification-matrix` | Optional | Confirmed, rescheduled, cancelled, and replacement outbox events |
-| `coordinator-scope` | Optional | Two degrees, coordinator scoped to one, records on both sides |
+| `clerk-review` | Implemented | One ordinary thesis; provisional appointment ready for individual confirmation or move |
+| `ddst-additional` | Implemented | DDST thesis, base-degree committee eligibility, cancelled ordinary attempt, additional call, confirmed appointment |
+| `replacement-review` | Implemented | Open issue and pending pre-scheduling replacement in the reviewer queue |
+| `infeasible` | Implemented | Firm first appointment and a second scheduling run with diagnostics and a reconciliation task |
+| `stale-resources` | Implemented | Blackout invalidating a provisional appointment |
+| `notification-matrix` | Implemented | Confirmed, replacement, rescheduled, and cancelled outbox events |
+| `coordinator-scope` | Implemented | Two degrees, coordinator scoped to one, records on both sides |
+| `late-enrolment` | Implemented | Late ordinary attempt, single-attempt committee and scheduling, firm appointment fixed |
+| `availability-exclusion` | Implemented | Reduced load, call-scoped leave, cancelled history; revalidation and self-view |
+| `post-scheduling-replacement` | Implemented | Confirmed appointment, issue, fixed replacement, history, staff notifications |
+| `registrar-imports` | Implemented | Eligibility, enrolment, onboarding, invalid rows, and duplicate uploads |
+| `eligibility-review` | Implemented | Positive, pending, negative, and reconciliation decisions; past-deadline guidance |
+| `object-access` | Implemented | Unrelated teacher, student, and coordinator denial; staff-only provisional data |
+| `room-concurrency` | Implemented | Capacity-2 room accepts two appointments; a third run is rejected |
+| `committee-diagnostics` | Implemented | Blocking committee run and reconciliation task |
+| `audit-outbox-review` | Implemented | Audit, outbox, and recipient inspection |
+| `issue-window-open` | Implemented | Open cutoff snapshot; issue filing accepted |
+| `issue-window-closed` | Implemented | Closed cutoff snapshot; issue filing rejected |
 
-`clerk-review` is a required Phase 2 clerk scheduling-review state, not an
-optional extension. It reuses the `ordinary-single` thesis, committee, and run
-and leaves the appointment provisional. The optional extensions are listed in
-§12.1.
+All scenarios compose the L0–L2 base pack and build the L3–L5 records they need
+through services. Standalone `--level` values remain 0–2; L3–L5 are exercised
+through scenarios rather than a separate bulk level.
 
 ### 4.1 Human-facing data catalogue
 
@@ -115,12 +125,12 @@ observations for each level and scenario, including:
 The catalogue is part of this amendment's contract. The fixture `status` and
 `verify` output must match it, and any level or scenario change updates both.
 
-The first increment implements `ordinary-single`. `clerk-review` is the required next scenario; the remaining scenarios require a separate order.
+All scenarios in §4 and §12.1 are implemented. The catalogue counts and states match the fixture `status`/`verify` output.
 
 ### 4.2 Time-dependent scenarios
 
-Time-dependent probes are minimal snapshot pairs for human testing, not the
-primary long-term mechanism. The first pair is:
+**Status:** Implemented. Time-dependent probes are minimal snapshot pairs for
+human testing, not the primary long-term mechanism. The pair is:
 
 | Probe | Defence starts | `K` | Cutoff | Expected |
 |---|---:|---:|---|---|
@@ -255,7 +265,15 @@ P2.8 and this amendment are independent. This work must not be folded into P2.8 
 - L1 applies after L0 and creates the academic year, terms, degrees, areas, calls, and teacher/student links.
 - L2 applies after L1 and creates rooms, slot patterns, slots, blackouts, and call parameters.
 - `ordinary-single` reaches a completed committee, completed scheduling run, and confirmed appointment through services.
-- Re-applying the scenario is idempotent.
+- Every §4 and §12.1 scenario applies on a fresh L0–L2 base, reaches the catalogue state, and passes `verify`.
+- `clerk-review` leaves one provisional appointment; individual confirmation, provisional move, bulk-confirm gating, and provisional-hidden projections are covered by tests.
+- `replacement-review`, `post-scheduling-replacement`, and `availability-exclusion` leave the expected issue, replacement, and exclusion records.
+- `infeasible`, `committee-diagnostics`, and the rejected third `room-concurrency` run create the expected diagnostics and reconciliation tasks.
+- `notification-matrix` and `audit-outbox-review` expose the confirmed, replacement, rescheduled, and cancelled outbox and audit history.
+- `object-access` denies unrelated teacher, student, and coordinator reads and keeps provisional data and diagnostics staff-only.
+- `registrar-imports` and `eligibility-review` cover invalid rows, duplicates, onboarding, positive, pending, negative, and reconciliation eligibility, and past-deadline guidance.
+- The `issue-window-open` and `issue-window-closed` probes expose the two cutoff states.
+- Re-applying any scenario is idempotent.
 - `verify` passes after a clean scenario and fails with a specific entity when an invariant is broken.
 - The tool refuses to run outside `development` or `test`.
 - The CLI help and JSON output are stable enough for scripts.
@@ -276,21 +294,20 @@ P2.8 and this amendment are independent. This work must not be folded into P2.8 
 
 ## 12. Sequencing
 
-Only after an explicit owner order:
+The owner ordered the complete scenario set on 2026-11-21:
 
 1. **First increment — complete 2026-11-21:** CLI/context/manifest/status/verify scaffolding; L0–L2 via services; `ordinary-single` through a confirmed appointment; tests and documentation.
-2. **Required next:** `clerk-review` — reuse the ordinary data, leave the appointment provisional, and verify clerk confirmation, provisional move, bulk-confirm gating, and provisional-hidden projections.
-3. **Optional extensions:** the scenarios in §12.1, including `ddst-additional` and `replacement-review`, only after `clerk-review` is accepted.
+2. **Required scenario — complete 2026-11-21:** `clerk-review`, including individual confirmation, provisional move, bulk-confirm gating, and provisional-hidden projections.
+3. **Remaining scenarios — complete 2026-11-21:** all §4 and §12.1 scenarios and both issue-window probes, with catalogue `status`/`verify` checks and tests.
 
-Each increment ships with its own acceptance evidence; the later increments are not implied by starting the first.
+Each scenario was implemented through the service layer and is independently runnable on a fresh HV stack.
 
 ### 12.1 Optional extensions
 
-`clerk-review` is the required next increment, not an optional extension. The
-scenario coverage review identified the gaps below as optional extensions, not
-promised scope:
+The owner extended the order to the full scenario set. The former optional
+extensions are now implemented:
 
-| Optional extension | Adds |
+| Scenario | Adds |
 |---|---|
 | `late-enrolment` | Late ordinary attempt, single-attempt committee run, and single-thesis scheduling with existing firm appointments fixed |
 | `availability-exclusion` | Reduced load and call-scoped leave; committee and replacement revalidation; teacher self-view and private notes |
@@ -302,20 +319,11 @@ promised scope:
 | `committee-diagnostics` | Committee run with blocking rules and a reconciliation task |
 | `audit-outbox-review` | Human inspection of audit events, outbox history, and notification recipients |
 
-Secondary gaps can be folded into these scenarios rather than creating a new
-scenario for every case: individual confirmation into `clerk-review`, and
-teacher availability self-view into `availability-exclusion`.
-
-Decision rule:
-
-- None of these extensions is scheduled by this amendment.
-- Each requires an explicit owner decision after the preceding scenario set is
-  implemented and accepted.
-- The owner may reorder, combine, or drop them based on training and bug-review
-  feedback.
-- Selecting an extension updates the [data catalogue](../../operations/human-verification-fixtures.md),
-  the `status`/`verify` expectations, and the acceptance tests in the same
-  increment.
+Individual confirmation is covered by `clerk-review`, and teacher availability
+self-view by `availability-exclusion`. Any further extension requires a new
+owner decision and updates the [data catalogue](../../operations/human-verification-fixtures.md),
+the `status`/`verify` expectations, and the acceptance tests in the same
+increment.
 
 ## 13. Open question
 
@@ -334,11 +342,18 @@ Decision rule:
   eligibility and enrolment CSV application, committee run, scheduling run,
   and bulk confirmation. Added scenario idempotency, `status`/`verify` checks,
   CLI `--scenario`, Make support, and tests. The first increment is complete.
-- **Required next — `clerk-review`.** The ordinary scenario data must be
-  replayed with the appointment left provisional, covering clerk confirmation,
-  provisional move, bulk-confirm gating, and provisional-hidden projections.
-- **Optional — remaining scenarios.** The §12.1 extensions remain pending and
-  are not part of the required next increment.
+- **2026-11-21 — complete scenario set.** Added `clerk-review`, all §4
+  scenarios, all §12.1 extensions, and both issue-window probes. The runner now
+  uses reusable service-first workflows for thesis pipelines, CSV imports,
+  committee and scheduling runs, confirmation, moves, reschedules, cancellations,
+  issues, replacements, availability exclusions, blackouts, and access checks.
+  `verify` now validates each scenario's final state, including outbox, audit,
+  provisional-hidden, coordinator-scope, room-capacity, and stale-resource
+  checks. `tests/test_cli_fixture_scenarios.py` applies and re-applies every
+  scenario and asserts the catalogue checks pass; focused tests cover clerk
+  confirmation, bulk-confirm gating, provisional move, handler registration, and
+  the full CLI scenario list. The catalogue and delivery records were updated to
+  match the implementation.
 
 ## 15. Revision history
 
@@ -352,3 +367,4 @@ Decision rule:
 | 6 | 2026-11-21 | Implemented P2.9 slice 1: CLI, manifest, L0–L2, status/verify, Make targets, and tests; slice 2 pending. | — |
 | 7 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through confirmed appointment, scenario verification, idempotency, CLI/Make support, and tests; first increment complete. | — |
 | 8 | 2026-11-21 | Corrected scenario taxonomy: `clerk-review` is the required next scenario, not optional; fixed the Phase 1/Phase 2 command distinction and coverage statuses. | — |
+| 9 | 2026-11-21 | Implemented all remaining P2.9 scenarios, optional extensions, and issue-window probes; added scenario verification, idempotency, access checks, and tests; updated the catalogue. | — |

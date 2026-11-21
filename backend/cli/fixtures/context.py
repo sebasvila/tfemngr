@@ -10,6 +10,8 @@ from backend.cli.fixtures.specs import PASSWORD, PersonaSpec
 from backend.config import Settings
 from backend.modules.committees.service import CommitteeService
 from backend.modules.directory.service import DirectoryService
+from backend.modules.enrolment.eligibility_apply import register_eligibility_handler
+from backend.modules.enrolment.enrolment_apply import register_enrolment_handler
 from backend.modules.identity import repository as identity_repository
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.mfa import new_mfa_secret
@@ -19,6 +21,7 @@ from backend.modules.identity.roles import Role, permissions_for_roles
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
 from backend.modules.registrar.import_service import RegistrarImportService
+from backend.modules.registrar.onboarding_apply import register_onboarding_handlers
 from backend.modules.registrar.service import RegistrarService
 from backend.modules.scheduling.service import SchedulingService
 from backend.modules.theses.service import ThesisService
@@ -30,6 +33,10 @@ from backend.shared.time import utc_now
 
 SESSION_TOKEN = "fixture-session"
 SESSION_CSRF = "fixture-csrf"
+
+register_onboarding_handlers()
+register_eligibility_handler()
+register_enrolment_handler()
 
 
 class FixtureError(RuntimeError):

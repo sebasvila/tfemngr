@@ -1,6 +1,6 @@
 # Human verification fixture data catalogue
 
-- **Status:** In progress — L0–L2 and `ordinary-single` implemented; `clerk-review` required next; optional scenarios and time probes pending. Target inventory for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
+- **Status:** Complete — L0–L2 and all 19 catalogue scenarios implemented 2026-11-21; the L3–L5 layers are composed by scenarios. Contract for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
 - **Audience:** Human testers and reviewers using the disposable `tfemngr-hv` stack
 - **Source of truth:** The fixture CLI and its `status`/`verify` output must match this catalogue
 - **Related:** [Human verification plan](workflow-human-verification-plan.md); [plan amendment](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [runbook](runbook.md)
@@ -30,8 +30,8 @@ make human-verify-fixtures FIXTURE_SCENARIO=ordinary-single
 ```
 
 `clerk-review` is a **required Phase 2 clerk scheduling-review scenario**, not
-an optional extension. It is a state variant of `ordinary-single`: the same
-ordinary thesis, committee, and run, with the appointment left provisional so a
+an optional extension. It is a state variant of `ordinary-single`: one ordinary
+thesis, committee, and completed run, with the appointment left provisional so a
 clerk can confirm or move it.
 
 ## 2. Shared conventions
@@ -191,19 +191,22 @@ The base L5 state creates provisional appointments only. Scenario commands perfo
 
 ## 4. Scenario inventories
 
-A scenario applies the listed levels and then performs the listed actions. The result is the final state a human tester should see. Each scenario is tagged **Implemented**, **Required next**, **Optional**, or **Pending probe**. Only implemented scenarios are runnable today. The `HV-*` scenario identifiers are catalogue labels; the actual record IDs are printed by `make fixture-status` under the manifest IDs.
+Every scenario below is implemented. Each applies the permanent L0–L2 base pack,
+builds its own L3–L5 records through real services, and then performs the listed
+actions. The result is the final state a human tester should see. The `HV-*`
+identifiers are catalogue labels; the actual record IDs are printed by
+`make fixture-status` under the manifest IDs.
 
-### 4.1 `ordinary-single` — first increment
+### 4.1 `ordinary-single`
 
-- **Status:** Implemented.
 - **Levels:** L0–L5.
 - **Anchor:** `A`.
 - **Accounts in use:** `stud1`, `teacher1`, `teacher2`, `teacher3`, `teacher4`, `teacher5`, `clerk`, `clerkadmin`, `admin`.
 - **Final records:**
   - `HV-TH-001` inscribed; `HV-ATT-001` `ENROLLED`.
   - `HV-C-001` active with `teacher3`/`teacher4`/`teacher5`.
-  - `HV-SRUN-001` completed.
-  - `HV-AP-001` `CONFIRMED` through the bulk run confirmation, pinned, confirmed by `admin`.
+  - `HV-SRUN-001` completed with zero diagnostics.
+  - `HV-AP-001` `CONFIRMED` through bulk run confirmation, pinned, confirmed by `admin`.
   - One `defence-appointment-confirmed` outbox event set.
 - **What to check:**
   - `stud1` sees a confirmed appointment in My defence and no provisional data.
@@ -211,83 +214,71 @@ A scenario applies the listed levels and then performs the listed actions. The r
   - `teacher1` and `teacher2` see it as supervisors.
   - `clerk` sees the completed run and confirmed appointment; `clerkadmin` can reschedule it.
 
-### 4.2 `clerk-review` — required next
+### 4.2 `clerk-review`
 
-- **Status:** Required next — not implemented.
-- **Levels:** L0–L5, reusing the `ordinary-single` thesis and committee.
+- **Levels:** L0–L5.
 - **Anchor:** `A`.
 - **Final records:**
-  - `HV-AP-001` remains `PROVISIONAL`.
+  - `HV-AP-001` remains `PROVISIONAL`, not pinned.
   - The ordinary scheduling run is completed with zero diagnostics.
+  - The appointment is hidden from student, teacher, and supervisor projections.
 - **What to check:**
   - A plain clerk sees the provisional appointment in staff screens.
+  - Individual confirmation and provisional move actions work for `clerk`.
+  - Bulk confirmation is rejected for `clerk` and accepted for `clerkadmin`/`admin`.
   - Students, teachers, and supervisors do not see provisional appointments.
-  - Individual confirmation and provisional move actions work.
-  - Bulk confirmation is visible only to `clerkadmin`/`admin`.
   - The `/scheduling` rail entry is present for clerks. The current missing
     entry is tracked by [bugs-006](../delivery/phase-2/bugs-006.md); until it is
     fixed, use the direct URL in manual testing.
 
 ### 4.3 `ddst-additional`
 
-- **Status:** Optional — not implemented.
 - **Levels:** L0–L5.
-- **Anchor:** `A+16`, so the ordinary enrolment window is closed and the additional window is open.
-- **Adds/finalises:**
-  - `HV-TH-002` DDST thesis and base-degree snapshots.
-  - `HV-ATT-002O` ordinary attempt `CANCELLED`; ordinary appointment and committee history preserved.
-  - `HV-ATT-002A` additional attempt `ENROLLED`.
-  - `HV-C-002A` active and reused from `HV-C-002O`.
-  - `HV-SRUN-002` completed; `HV-AP-002` `CONFIRMED`, pinned.
+- **Anchor:** `A`; the additional enrolment is recorded on `A+16`.
+- **Final records:**
+  - One GINF thesis and one DDST thesis with base-degree snapshots.
+  - DDST ordinary attempt `CANCELLED`; ordinary committee preserved as history.
+  - DDST additional attempt `ENROLLED`; its committee reuses the ordinary committee.
+  - GINF and DDST additional appointments `CONFIRMED`, pinned.
 - **What to check:**
-  - `stud4` sees the additional-call window and a confirmed additional appointment.
-  - `stud1` does not see the additional call before eligibility/ordinary attempt rules allow it.
+  - `stud4` sees the additional-call appointment; the cancelled ordinary attempt remains in history.
   - The DDST committee president and first vocal have base-degree links.
-  - The old ordinary committee and appointment remain as history.
+  - The additional committee records `reused_from_committee_id`.
 
 ### 4.4 `replacement-review`
 
-- **Status:** Optional — not implemented.
 - **Levels:** L0–L4; no scheduling.
 - **Anchor:** `A`.
 - **Final records:**
-  - `HV-C-001` active; no appointment.
-  - `HV-ISS-001` open, self-scoped to `teacher5`.
-  - `HV-REP-001` pending, replacing `teacher5` with `teacher7`.
+  - Committee active; no appointment.
+  - An issue is open and owned by `teacher3`.
+  - A pre-scheduling single-member replacement is pending for `vice` review.
 - **What to check:**
-  - `teacher5` can file only about their own participation.
+  - `teacher3` can file only about their own participation.
   - `vice` sees the issue and replacement in the reviewer queues.
-  - Approval revalidates the committee, supersedes `HV-C-001`, activates `HV-C-003`, and resolves the issue.
-  - `teacher5` cannot approve the replacement.
+  - `teacher3` cannot approve the replacement.
 
 ### 4.5 `infeasible`
 
-- **Status:** Optional — not implemented.
-- **Levels:** L0–L4, plus L2 resources.
+- **Levels:** L0–L5.
 - **Anchor:** `A`.
-- **Adds:**
-  - `HV-BL-INF-001` through `HV-BL-INF-0NN` cover every room and ordinary slot.
-  - `HV-SRUN-INF-001` runs for `HV-ORD`.
 - **Final records:**
-  - Run `INFEASIBLE`; `assigned_count = 0`; diagnostics for `HV-ATT-001`.
-  - No appointment for `HV-ATT-001`.
-  - One reconciliation/diagnostics task with dedupe key `scheduling-run:<id>`.
+  - A first thesis is confirmed into the only usable slot and room.
+  - A second thesis has an active committee but no appointment.
+  - The second scheduling run is `INFEASIBLE` with diagnostics and a reconciliation task.
 - **What to check:**
-  - Clerk sees the diagnostics and task.
-  - Student and teacher views show no appointment.
+  - The clerk sees the diagnostics and task.
+  - Student and teacher views show no appointment for the second thesis.
   - No partial plan exists.
 
 ### 4.6 `stale-resources`
 
-- **Status:** Optional — not implemented.
 - **Levels:** L0–L5.
 - **Anchor:** `A`.
-- **Adds:**
-  - `HV-AP-001` is provisionally placed at `HV-R1`, `A+31 09:00` (the slot deliberately left free by L2).
-  - After the run, `HV-BL-STALE-001` blacks out that room and slot.
 - **Final records:**
-  - `HV-AP-001` remains `PROVISIONAL`.
-  - A confirmation attempt returns `409 APPOINTMENT_STALE`.
+  - The provisional appointment is placed at `A+31 09:00` in a fixture room.
+  - A blackout is added for that room and slot after placement.
+  - The appointment remains `PROVISIONAL`; confirmation returns `409 APPOINTMENT_STALE`.
   - No confirmation notification is queued.
 - **What to check:**
   - The clerk sees the stale-resource error.
@@ -296,17 +287,17 @@ A scenario applies the listed levels and then performs the listed actions. The r
 
 ### 4.7 `notification-matrix`
 
-- **Status:** Optional — not implemented.
 - **Levels:** L0–L5.
 - **Anchor:** `A`.
 - **Actions:**
-  - Confirm `HV-AP-001`; queue `defence-appointment-confirmed`.
-  - Reschedule to `HV-R2`, `A+31 10:00`; queue `defence-appointment-rescheduled`.
-  - Cancel the resulting appointment with a reason; queue `defence-appointment-cancelled`.
+  - Confirm the appointment; queue `defence-appointment-confirmed`.
+  - Approve a fixed post-scheduling replacement; queue `defence-committee-replacement`.
+  - Reschedule the replacement appointment; queue `defence-appointment-rescheduled`.
+  - Cancel the rescheduled appointment with a reason; queue `defence-appointment-cancelled`.
 - **Final records:**
-  - `HV-AP-001` `SUPERSEDED`, successor confirmed then cancelled.
-  - Outbox rows for confirmed, rescheduled, and cancelled events.
-  - Mailpit messages to the student, committee, and supervisors.
+  - Four appointment history rows: confirmed, replaced, rescheduled, cancelled.
+  - Outbox rows for all four templates.
+  - Audit actions for confirmation, replacement approval, reschedule, and cancellation.
 - **What to check:**
   - No provisional edit sends email.
   - Reschedule and cancellation preserve history.
@@ -314,118 +305,124 @@ A scenario applies the listed levels and then performs the listed actions. The r
 
 ### 4.8 `coordinator-scope`
 
-- **Status:** Optional — not implemented.
-- **Levels:** L0–L4.
+- **Levels:** L0–L4; no scheduling.
 - **Anchor:** `A`.
 - **Final records:**
-  - `HV-C-001` for `GINF`; `HV-C-002A` for `DDST`.
+  - Two theses, three attempts, three committees, no appointments.
   - `coord` is scoped to `GINF` only.
 - **What to check:**
-  - `coord` can read the `GINF` committee/run.
-  - `coord` receives `403` for the `DDST` committee/run.
+  - `coord` can read the `GINF` committee/run and thesis.
+  - `coord` receives `403` for the `DDST` committee, run, and thesis.
   - `coord` cannot mutate scheduling or committee data.
   - The scoped read does not expose unrelated student or teacher records.
 
-## 4.9 Time-dependent probes
+### 4.9 Time-dependent probes
 
-**Status:** Pending probes — not implemented. These are target snapshot pairs, not runnable fixtures.
-
-Time-dependent probes are minimal snapshot pairs. They reuse the existing
-scenario data and change only the call dates and the resulting
-`issue_window_open` state. They do not move any runtime clock.
+`issue-window-open` and `issue-window-closed` are implemented. They reuse a
+single committee and change only the ordinary call dates and cutoff, so the
+resulting `issue_window_open` state differs without moving any runtime clock.
 
 | Probe | Anchor | Defence starts | `K` | Cutoff | Expected |
 |---|---|---|---:|---|---|
 | `issue-window-open` | `A` | `A+21` | 2 | `A+7 00:00` | Issue filing accepted; form enabled |
 | `issue-window-closed` | `A` | `A+14` | 2 | `A 00:00` | Filing returns `409 COMMITTEE_ISSUE_CUTOFF_PASSED`; form disabled |
 
-Both probes use `HV-C-001` and the L0–L4 committee data. `teacher5` is the
-filing member. The anchor is interpreted at `12:00 Europe/Andorra`, so the open
-probe has a one-week margin and the closed probe is unambiguously past its
-cutoff.
+## 4.10 Implemented extensions
 
-This is an interim strategy. A snapshot pair per window would not scale to
-enrolment, submission, additional-call, and later-phase deadlines. The
-[pending evaluation-time amendment](../delivery/pending/amend-evaluation-time-and-simulation.md)
-records the design for one scenario evaluated at multiple `--at` values, with
-server-authoritative UI state and a separate training simulation.
+The following scenarios were originally listed as optional extensions and are
+now implemented. Each remains independently runnable on a fresh HV stack.
 
-## 4.10 Coverage and known gaps
+| Scenario | Adds / final state | What to check |
+|---|---|---|
+| `late-enrolment` | A confirmed firm ordinary thesis plus a late ordinary thesis on `A+10`, its own committee, and a confirmed appointment; the firm appointment never moves. | Late reason and source are visible; the single-attempt run keeps the firm appointment fixed. |
+| `availability-exclusion` | Teacher 4 reduced load `0.5`, teacher 2 call-scoped leave on `HV-ADD`, teacher 7 cancelled exclusion; committee and replacement revalidation. | The teacher self-view shows the private note; other teachers cannot read it; the pending replacement is visible to `vice`. |
+| `post-scheduling-replacement` | A confirmed appointment, an open issue, a fixed replacement, a new active committee, and a confirmed successor at the same slot. | The old committee and appointment remain as history; the issue is resolved; replacement staff receive the notification. |
+| `registrar-imports` | Six CSV batches covering eligibility, enrolment, invalid rows, duplicates, and student/teacher onboarding. | Invalid rows are visible, duplicate uploads are idempotent, and both onboarded people exist. |
+| `eligibility-review` | Positive, pending, negative, and enrolment-reconciliation decisions; a past term inscription deadline. | The positive student receives an eligibility email, the negative student does not, and the pending student sees `CONTACT_REGISTRAR`. |
+| `object-access` | Two provisional appointments plus the access matrix. | An unrelated teacher, student, and coordinator are denied; provisional data and run diagnostics stay staff-only. |
+| `room-concurrency` | Two confirmed appointments in one capacity-2 room and slot; a third run is rejected as infeasible. | The room shows two occupants and the third thesis has no appointment. |
+| `committee-diagnostics` | A committee run with blocking availability rules and a reconciliation task. | The run is `PARTIAL`, the diagnostics name the blocking rules, and the task appears in the clerk queue. |
+| `audit-outbox-review` | The notification-matrix history plus the audit trail. | Confirmation, replacement, reschedule, and cancellation actions are all inspectable with their recipients. |
 
-The current scenario set covers the happy paths and the most important state
-transitions. It is not yet a complete Phase 2 manual-test matrix.
+## 4.11 Coverage and remaining gaps
+
+The current scenario set covers the Phase 2 happy paths and the important
+manual-review states. It is deliberately bounded by the Phase 2 contract.
 
 | Phase 2 feature | Scenario | Status |
 |---|---|---|
 | L0 identities and role login | All implemented scenarios | Implemented |
 | L1 academic reference and calls | All implemented scenarios | Implemented |
 | L2 rooms, slots, blackouts, parameters | All implemented scenarios | Implemented |
-| Room capacity `2` with two simultaneous appointments | — | Gap |
-| Positive eligibility | `ordinary-single` | Implemented |
-| Positive eligibility in the DDST/additional flow | `ddst-additional` | Optional |
-| Negative, pending, and reconciliation eligibility | — | Gap |
+| Room capacity `2` with two simultaneous appointments | `room-concurrency` | Implemented |
+| Positive eligibility | `ordinary-single`, `eligibility-review` | Implemented |
+| Positive eligibility in the DDST/additional flow | `ddst-additional` | Implemented |
+| Negative, pending, and reconciliation eligibility | `eligibility-review` | Implemented |
 | Ordinary enrolment and attempt | `ordinary-single` | Implemented |
-| Late ordinary enrolment and incremental runs | `late-enrolment` | Optional |
-| Additional-call enrolment | `ddst-additional` | Optional |
-| Availability exclusions and self-view | `availability-exclusion` | Optional |
-| Valid committee run | `ordinary-single` | Implemented |
-| Committee diagnostics | `committee-diagnostics` | Optional |
-| Issue cutoff before/after | `4.9` probes | Pending probe |
-| Pre-scheduling replacement | `replacement-review` | Optional |
-| Post-scheduling fixed replacement | `post-scheduling-replacement` | Optional |
-| Provisional appointment and move | `clerk-review` | Required next |
-| Individual confirmation | `clerk-review` | Required next |
+| Late ordinary enrolment and incremental runs | `late-enrolment` | Implemented |
+| Additional-call enrolment | `ddst-additional` | Implemented |
+| Availability exclusions and self-view | `availability-exclusion` | Implemented |
+| Valid committee run | `ordinary-single`, `ddst-additional` | Implemented |
+| Committee diagnostics | `committee-diagnostics` | Implemented |
+| Issue cutoff before/after | `issue-window-open`, `issue-window-closed` | Implemented |
+| Pre-scheduling replacement | `replacement-review` | Implemented |
+| Post-scheduling fixed replacement | `post-scheduling-replacement`, `notification-matrix` | Implemented |
+| Provisional appointment and move | `clerk-review` | Implemented |
+| Individual confirmation | `clerk-review` | Implemented |
 | Bulk confirmation | `ordinary-single` | Implemented |
-| Confirmed reschedule and cancellation | `notification-matrix` | Optional |
-| Scheduling infeasibility and diagnostics | `infeasible` | Optional |
-| Stale resource revalidation | `stale-resources` | Optional |
-| CSV eligibility, enrolment, and onboarding | `registrar-imports` | Optional |
-| Registrar task/items and row outcomes | `registrar-imports` | Optional |
-| Notification recipients and history | `notification-matrix` | Optional |
-| Audit and outbox inspection | `audit-outbox-review` | Optional |
-| Coordinator degree scope | `coordinator-scope` | Optional |
+| Confirmed reschedule and cancellation | `notification-matrix` | Implemented |
+| Scheduling infeasibility and diagnostics | `infeasible` | Implemented |
+| Stale resource revalidation | `stale-resources` | Implemented |
+| CSV eligibility, enrolment, and onboarding | `registrar-imports` | Implemented |
+| Registrar task/items and row outcomes | `registrar-imports`, `committee-diagnostics`, `infeasible` | Implemented |
+| Notification recipients and history | `notification-matrix` | Implemented |
+| Audit and outbox inspection | `audit-outbox-review` | Implemented |
+| Coordinator degree scope | `coordinator-scope` | Implemented |
 | Student-safe confirmed projections | `ordinary-single` | Implemented |
-| Provisional-hidden projections | `clerk-review` | Required next |
-| Additional-call calendar visibility | `ddst-additional` | Optional |
-| Past-deadline and later-term guidance | `eligibility-review` | Optional |
-| Teacher availability self-view | `availability-exclusion` | Optional |
+| Provisional-hidden projections | `clerk-review`, `object-access` | Implemented |
+| Additional-call calendar visibility | `ddst-additional` | Implemented |
+| Past-deadline and later-term guidance | `eligibility-review` | Implemented |
+| Teacher availability self-view | `availability-exclusion` | Implemented |
+| Unrelated teacher/student/coordinator object access | `object-access` | Implemented |
 
-### 4.10.1 Next scenario candidates
-
-`clerk-review` is the required next scenario. The candidates below are optional extensions, in priority order:
-
-1. **`late-enrolment`** — late ordinary attempt, single-attempt committee run,
-   and single-thesis scheduling with existing firm appointments fixed.
-2. **`availability-exclusion`** — teacher reduced load and call-scoped leave;
-   committee selection, replacement revalidation, teacher self-view, and private
-   notes.
-3. **`post-scheduling-replacement`** — confirmed appointment, issue, fixed
-   replacement, history preservation, and directly involved staff notifications.
-4. **`registrar-imports`** — eligibility, enrolment, and onboarding CSV dry-run,
-   apply, duplicate rows, unknown IDs, row errors, and re-upload idempotency.
-5. **`eligibility-review`** — pending, negative, and reconciliation decisions;
-   student milestone/email behaviour and no email for negative results.
-6. **`object-access`** — unrelated teacher, student, and coordinator denial;
-   provisional appointments and run diagnostics stay staff-only.
-7. **`room-concurrency`** — room capacity `2` accepts two appointments in one
-   slot and rejects the third; blackout selects the slot.
-
-These are optional extensions recorded in [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md#121-optional-extensions); none is scheduled by the first fixture increments. Each that is implemented must update the catalogue and the `status`/`verify` expectations.
+Remaining gaps are outside the Phase 2 fixture boundary: manuscript and format
+checks, defence acts, evaluations, results, honours, and evaluation-time
+simulation. They require later-phase work or the separate
+[pending evaluation-time proposal](../delivery/pending/amend-evaluation-time-and-simulation.md).
 
 ## 5. Counts summary
 
-| Scenario | Status | Theses | Attempts | Committees | Appointments | Key state |
-|---|---|---|---:|---:|---:|---:|---|
-| `ordinary-single` | Implemented | 1 | 1 | 1 | 1 | confirmed |
-| `clerk-review` | Required next | 1 | 1 | 1 | 1 | provisional |
-| `ddst-additional` | Optional | 2 | 3 | 3 | 2 | one confirmed additional appointment |
-| `replacement-review` | Optional | 1 | 1 | 1 | 0 | issue/replacement pending |
-| `infeasible` | Optional | 1 | 1 | 1 | 0 | diagnostics |
-| `stale-resources` | Optional | 1 | 1 | 1 | 1 | provisional and stale |
-| `notification-matrix` | Optional | 1 | 1 | 1 | 3 history rows | confirmed → rescheduled → cancelled |
-| `coordinator-scope` | Optional | 2 | 3 | 3 | 0 | degree-scoped reads |
+Counts are for one scenario applied to a fresh HV stack, on top of the
+permanent L0–L2 base pack. Scenarios are not intended to be stacked on one
+database.
 
-The permanent L0–L2 base pack always contains 17 accounts, 18 persons including the external advisor, 1 academic year, 3 terms, 3 degrees, 3 areas, 2 calls, 3 rooms, 2 slot patterns, 21 generated slots, and 1 blackout.
+| Scenario | Theses | Attempts | Committees | Appointments | Key state |
+|---|---:|---:|---:|---:|---|
+| `ordinary-single` | 1 | 1 | 1 | 1 | confirmed |
+| `clerk-review` | 1 | 1 | 1 | 1 | provisional |
+| `ddst-additional` | 2 | 3 | 3 | 2 | one confirmed additional appointment |
+| `replacement-review` | 1 | 1 | 1 | 0 | issue/replacement pending |
+| `infeasible` | 2 | 2 | 2 | 1 | firm first thesis; second run infeasible |
+| `stale-resources` | 1 | 1 | 1 | 1 | provisional and stale |
+| `notification-matrix` | 1 | 1 | 2 | 4 history rows | confirmed → replaced → rescheduled → cancelled |
+| `coordinator-scope` | 2 | 3 | 3 | 0 | degree-scoped reads |
+| `late-enrolment` | 2 | 2 | 2 | 2 | firm and late appointments confirmed |
+| `availability-exclusion` | 1 | 1 | 1 | 0 | three availability exclusions |
+| `post-scheduling-replacement` | 1 | 1 | 2 | 2 | old superseded; new confirmed |
+| `registrar-imports` | 1 | 1 | 0 | 0 | 6 CSV batches; 2 onboarded accounts |
+| `eligibility-review` | 4 | 2 | 0 | 0 | positive, pending, negative, reconciliation |
+| `object-access` | 2 | 2 | 2 | 2 | two provisional appointments |
+| `room-concurrency` | 3 | 3 | 3 | 2 | two in one capacity-2 slot; third rejected |
+| `committee-diagnostics` | 1 | 1 | 0 | 0 | partial run and reconciliation task |
+| `audit-outbox-review` | 1 | 1 | 2 | 4 history rows | notification-matrix plus audit trail |
+| `issue-window-open` | 1 | 1 | 1 | 0 | open window; issue filed |
+| `issue-window-closed` | 1 | 1 | 1 | 0 | closed window; no issue |
+
+The permanent L0–L2 base pack always contains 17 accounts, 18 persons including
+the external advisor, 1 academic year, 3 terms, 3 degrees, 3 areas, 2 calls,
+3 rooms, 2 slot patterns, 21 generated slots, and 1 blackout. `room-concurrency`
+adds five scenario-local teachers, and `registrar-imports` adds two onboarded
+accounts, so those scenarios have more accounts than the base pack.
 
 ## 6. Deliberately absent
 
@@ -466,9 +463,9 @@ make fixture-status
 make fixture-verify
 ```
 
-`fixture-status` also prints the manifest IDs for the created scenario.
-`clerk-review` is required next but is not available yet; the remaining
-scenarios and time probes are optional or pending.
+`fixture-status` also prints the manifest scenario and the record IDs for the
+created scenario. All 19 scenarios in §4 are available; run
+`python -m backend.cli.fixtures apply --help` to list their exact names.
 
 - Application: `http://localhost:8081`
 - Mailpit: `http://localhost:8026`

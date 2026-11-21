@@ -13,6 +13,7 @@ from backend.config import Settings
 class FixtureManifest:
     version: int = 1
     anchor: str = ""
+    scenario: str = ""
     levels: list[int] = field(default_factory=list)
     ids: dict[str, str] = field(default_factory=dict)
 
@@ -32,6 +33,7 @@ def load_manifest(settings: Settings) -> FixtureManifest:
     return FixtureManifest(
         version=int(payload.get("version", 1)) if isinstance(payload, dict) else 1,
         anchor=str(payload.get("anchor", "")) if isinstance(payload, dict) else "",
+        scenario=str(payload.get("scenario", "")) if isinstance(payload, dict) else "",
         levels=[int(value) for value in levels] if isinstance(levels, list) else [],
         ids={str(key): str(value) for key, value in ids.items()} if isinstance(ids, dict) else {},
     )
@@ -45,6 +47,7 @@ def save_manifest(settings: Settings, manifest: FixtureManifest) -> Path:
             {
                 "version": manifest.version,
                 "anchor": manifest.anchor,
+                "scenario": manifest.scenario,
                 "levels": sorted(set(manifest.levels)),
                 "ids": manifest.ids,
             },
@@ -61,5 +64,19 @@ def record_level(settings: Settings, *, level: int, anchor: str, ids: dict[str, 
     manifest = load_manifest(settings)
     manifest.anchor = anchor
     manifest.levels = sorted(set(manifest.levels) | {level})
+    manifest.ids.update(ids)
+    return save_manifest(settings, manifest)
+
+
+def record_scenario(
+    settings: Settings,
+    *,
+    scenario: str,
+    anchor: str,
+    ids: dict[str, str],
+) -> Path:
+    manifest = load_manifest(settings)
+    manifest.anchor = anchor
+    manifest.scenario = scenario
     manifest.ids.update(ids)
     return save_manifest(settings, manifest)

@@ -103,6 +103,9 @@ before the faster pool is enabled.
 - Add a focused inner loop that returns useful feedback in seconds or a small
   number of minutes.
 - Reduce duplicated setup where that directly helps speed or maintainability.
+- Use parallel execution where it improves speed. Worker processes for pytest and
+  worker threads for Vitest are acceptable, subject to stability checks and
+  unchanged test semantics.
 
 Test refactoring is allowed only as **supporting work** for the speed target.
 It must not change test semantics: no assertions removed or weakened, no tests
@@ -267,13 +270,15 @@ Verification for each package:
 
 ## 8. Open decisions
 
-- Is adding `pytest-xdist` to the development dependencies acceptable?
+- **Resolved:** parallel execution is acceptable. Taking advantage of worker
+  processes (`pytest-xdist`) and worker threads (`vmThreads`) is allowed where
+  it improves speed; stability and semantics must be preserved.
+- **Resolved:** P3 test refactoring is allowed only as supporting work for the
+  speed target. Test semantics must not change.
 - Should `make test` keep coverage, or should coverage move to `make check`
   through a separate target?
 - Is the `migration` marker and `make test-fast` wanted, or is speed the only
   requested outcome?
-- **Resolved:** P3 test refactoring is allowed only as supporting work for the
-  speed target. Test semantics must not change.
 - Is a cheaper Argon2 test profile acceptable, or should tests keep
   production-cost hashing?
 - When should the improvement be scheduled? It is not bound to a delivery phase.
@@ -286,8 +291,8 @@ Work may start only when:
 - the current baseline is re-measured, because the suite changes over time;
 - the scheduling window is decided; P3 is allowed only as supporting
   refactoring with unchanged test semantics;
-- the `pytest-xdist` and Vitest pool choices are confirmed against the current
-  dependency versions;
+- the parallel execution choices are confirmed against the current dependency
+  versions and pass repeated stability runs;
 - any change to `make test` or `make check` is reflected in the CI policy.
 
 Until then, this record is parked. No implementation should start
@@ -297,6 +302,7 @@ automatically.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-11-22 | Owner decision: parallel execution using worker processes and worker threads is acceptable where it improves speed, subject to stability and unchanged semantics. | — |
 | 4 | 2026-11-22 | Owner decision: the primary target is test speed. Test refactoring is allowed only as supporting work and must not change test semantics. | — |
 | 3 | 2026-11-22 | Reclassified from Phase 2 `plan-amend-004` as a standalone technical improvement; removed the phase integration options. | — |
 | 2 | 2026-11-22 | Promoted from the pending area to Phase 2 as plan-amend-004 for discussion only; no package integration or implementation. | — |

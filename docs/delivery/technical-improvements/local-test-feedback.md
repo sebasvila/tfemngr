@@ -1,21 +1,18 @@
-# plan-amend-004 — Faster and simpler local test feedback
+# Technical improvement — Faster and simpler local test feedback
 
-- **Phase:** 2
-- **Type:** Plan amendment (proposed; developer tooling and local verification)
-- **Status:** Proposed — discussion only; not integrated as a package
+- **Type:** Technical improvement (developer tooling and local verification)
+- **Status:** Proposed — parked; do not implement until the project owner orders reactivation
 - **Opened:** 2026-11-21
-- **Target phase:** Phase 2
 - **Owner:** Project owner
 - **Source:** Local test-suite performance review, 2026-11-21
-- **Related:** [plan.md](plan.md); [tests/conftest.py](../../../tests/conftest.py), [pyproject.toml](../../../pyproject.toml), [Makefile](../../../Makefile), [CI workflow](../../../.github/workflows/ci.yml), [frontend Vite config](../../../frontend/vite.config.ts), [MyThesis.test.tsx](../../../frontend/src/pages/tfe/MyThesis.test.tsx), [CI and verification policy](../../guides/ci-policy.md)
-- **Plan integration:** not integrated; filed in Phase 2 for discussion
+- **Related:** [tests/conftest.py](../../../tests/conftest.py), [pyproject.toml](../../../pyproject.toml), [Makefile](../../../Makefile), [CI workflow](../../../.github/workflows/ci.yml), [frontend Vite config](../../../frontend/vite.config.ts), [MyThesis.test.tsx](../../../frontend/src/pages/tfe/MyThesis.test.tsx), [CI and verification policy](../../guides/ci-policy.md)
 - **Applied:** —
 - **Verification:** —
 
-> **Proposal.** This amendment is filed in Phase 2 for discussion. It does not
-> change the package map, plan status, CI gates, or implementation order. No
-> work may start until the project owner explicitly reactivates it and chooses
-> the integration option in §10.
+> **Proposal.** This is a standalone technical improvement, not a phase plan
+> amendment. It does not change any phase package map, acceptance criterion, CI
+> gate, or implementation order. Work may start only when the project owner
+> explicitly schedules and reactivates it.
 
 ## 1. Summary
 
@@ -269,47 +266,26 @@ Verification for each package:
 - Should P3 test refactoring be part of this package or a separate improvement?
 - Is a cheaper Argon2 test profile acceptable, or should tests keep
   production-cost hashing?
-- Which target phase or work package should own the change when reactivated?
+- When should the improvement be scheduled? It is not bound to a delivery phase.
 
 ## 9. Reactivation criteria
 
-This amendment is now filed in Phase 2, but it is not integrated. Work may
-start only when:
+Work may start only when:
 
 - the project owner orders reactivation and sets the scope;
 - the current baseline is re-measured, because the suite changes over time;
-- the integration option in §11 and whether P3 is included are decided;
+- the scheduling window and whether P3 is included are decided;
 - the `pytest-xdist` and Vitest pool choices are confirmed against the current
   dependency versions;
 - any change to `make test` or `make check` is reflected in the CI policy.
 
-Until then, this record is for discussion only. No implementation should start
+Until then, this record is parked. No implementation should start
 automatically.
 
-## 10. Phase 2 integration options — for discussion
-
-These options are not decided. They frame the discussion before any package is
-added to the plan.
-
-| Option | Shape | Effect |
-|---|---|---|
-| **A — new P2.10 package** | Add a dedicated test/CI tooling package after P2.8 and P2.9. | Keeps quality and fixture work separate; requires a new package contract, acceptance evidence, and sequencing. |
-| **B — fold into P2.8** | Treat the work as part of quality and documentation. | Avoids a new package but mixes test-infrastructure changes with the Phase 2 acceptance work. |
-| **C — defer** | Keep the amendment proposed and revisit after Phase 2 acceptance. | No current impact; the local suite stays slow. |
-
-Questions for the discussion:
-
-- Is the goal only speed, or also the P3 test-structure cleanup?
-- Does `make test` keep coverage, or does coverage move to a separate target used
-  by `make check`?
-- Are `pytest-xdist` and the Vitest `vmThreads` pool acceptable dependency and
-  execution-model changes?
-- Should the migration and load markers be introduced in the same package?
-- Which CI jobs, if any, change their selection or parallelism?
-
-## 11. Revision history
+## 10. Revision history
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 2 | 2026-11-22 | Promoted from the pending area to Phase 2 as plan-amend-004 for discussion only; added integration options; no package integration or implementation. | — |
+| 3 | 2026-11-22 | Reclassified from Phase 2 `plan-amend-004` as a standalone technical improvement; removed the phase integration options. | — |
+| 2 | 2026-11-22 | Promoted from the pending area to Phase 2 as plan-amend-004 for discussion only; no package integration or implementation. | — |
 | 1 | 2026-11-21 | New pending improvement proposal. Recorded the measured test-suite cost, root causes, P0–P4 sequence, expected impact, risks, verification, and reactivation criteria. | — |

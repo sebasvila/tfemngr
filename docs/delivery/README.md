@@ -1,7 +1,10 @@
 # Delivery documents
 
-> <mark class="revision">Revision 2026-11-14: added the release record and its
-> link to the release-versioning policy.</mark>
+> <mark class="revision">Revision 2026-11-22: added the technical improvements
+> register.</mark>
+
+> Revision 2026-11-14: added the release record and its link to the
+> release-versioning policy.
 
 ## 1. Phase directories
 
@@ -15,9 +18,8 @@ working document with the proposed scope, the baseline gap analysis, and the
 decisions needed before `plan.md` is written. A planning brief is not a plan
 record and does not authorize implementation.
 
-<mark class="revision">Numeric release tags are recorded in
-[releases.md](releases.md) and governed by the
-[release-versioning policy](../guides/release-versioning.md).</mark>
+Numeric release tags are recorded in [releases.md](releases.md) and governed
+by the [release-versioning policy](../guides/release-versioning.md).
 
 Source requirements and models remain in `docs/product/source/`; they are
 inputs, not delivery history.
@@ -35,6 +37,13 @@ inputs, not delivery history.
 A bug is a mismatch between the agreed behavior and the implementation. An
 amendment changes the agreed behavior. A spec clarifies how agreed behavior is
 implemented without silently changing policy.
+
+### 2.1 Technical improvements
+
+[`technical-improvements/`](technical-improvements/README.md) holds cross-cutting
+engineering improvements that are not tied to a delivery phase or phase plan.
+They are scheduled independently and do not change phase scope or acceptance
+criteria until explicitly promoted into a phase.
 
 ## 3. Numbering
 

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-11-22 | Reclassified the promoted record as a standalone technical improvement; moved it to `docs/delivery/technical-improvements/local-test-feedback.md`. | — |
 | 3 | 2026-11-22 | Promoted the faster local test feedback proposal to Phase 2 as `plan-amend-004` for discussion only. | — |
 | 2 | 2026-11-21 | Indexed the faster local test feedback improvement proposal. | — |
 | 1 | 2026-11-11 | New document. Pending delivery proposals index. | — |
@@ -32,4 +33,4 @@ Update this index at the same time.
 
 | Record | Promoted to | Date |
 |---|---|---|
-| <mark class="revision">improvement-local-test-feedback.md</mark> | <mark class="revision">Phase 2 — `plan-amend-004-local-test-feedback.md` (discussion only)</mark> | <mark class="revision">2026-11-22</mark> |
+| <mark class="revision">improvement-local-test-feedback.md</mark> | <mark class="revision">Technical improvements — `docs/delivery/technical-improvements/local-test-feedback.md`</mark> | <mark class="revision">2026-11-22</mark> |

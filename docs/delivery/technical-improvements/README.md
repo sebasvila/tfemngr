@@ -1,0 +1,33 @@
+<div class="revision-legend">
+
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
+
+</div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 1 | 2026-11-22 | New document. Created the technical improvements register and indexed the local test feedback proposal. | — |
+
+# Technical improvements
+
+This register holds cross-cutting engineering improvements that are **not tied
+to a delivery phase or a phase plan**. They may improve developer productivity,
+test feedback, CI, tooling, or maintainability without changing product scope or
+phase acceptance criteria.
+
+Technical improvements are scheduled independently. A record here does not
+authorize implementation; the project owner must set a scope and a scheduling
+window before work starts.
+
+## Open improvements
+
+| Record | Status | Scope |
+|---|---|---|
+| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">Proposed — parked</mark> | <mark class="revision">Faster and simpler local test feedback: session migration reuse, parallel test execution, fast inner loop, and test-structure cleanup</mark> |
+
+## Promotion rule
+
+When an improvement is scheduled, record the owner, scope, and target window in
+the record. If it later becomes part of a delivery phase, move it into that
+phase, assign the appropriate record number, and link back here. Do not silently
+fold it into a phase plan.

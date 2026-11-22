@@ -1,0 +1,315 @@
+# plan-amend-004 — Faster and simpler local test feedback
+
+- **Phase:** 2
+- **Type:** Plan amendment (proposed; developer tooling and local verification)
+- **Status:** Proposed — discussion only; not integrated as a package
+- **Opened:** 2026-11-21
+- **Target phase:** Phase 2
+- **Owner:** Project owner
+- **Source:** Local test-suite performance review, 2026-11-21
+- **Related:** [plan.md](plan.md); [tests/conftest.py](../../../tests/conftest.py), [pyproject.toml](../../../pyproject.toml), [Makefile](../../../Makefile), [CI workflow](../../../.github/workflows/ci.yml), [frontend Vite config](../../../frontend/vite.config.ts), [MyThesis.test.tsx](../../../frontend/src/pages/tfe/MyThesis.test.tsx), [CI and verification policy](../../guides/ci-policy.md)
+- **Plan integration:** not integrated; filed in Phase 2 for discussion
+- **Applied:** —
+- **Verification:** —
+
+> **Proposal.** This amendment is filed in Phase 2 for discussion. It does not
+> change the package map, plan status, CI gates, or implementation order. No
+> work may start until the project owner explicitly reactivates it and chooses
+> the integration option in §10.
+
+## 1. Summary
+
+The local test suite has become slower because most backend tests are
+integration tests that rebuild the whole application and run the full Alembic
+migration chain, and because neither backend nor frontend tests run in
+parallel. The suite also lacks a fast inner-loop target and has accumulated
+duplicated setup helpers that make new tests expensive to write.
+
+The recommended first package is:
+
+1. migrate one SQLite database per pytest session and copy it per test;
+2. run backend tests with `pytest-xdist` and frontend tests with Vitest's
+   `vmThreads` pool;
+3. keep `make check` as the full gate, but add a genuinely fast local target.
+
+This should remove most of the fixed setup cost without removing coverage,
+migration checks, authorization tests, or any CI gate.
+
+## 2. Measured baseline
+
+Measurements were taken locally on 2026-11-21 on a Linux machine with four
+vCPUs. They are indicative, not a performance contract.
+
+| Measurement | Result |
+|---|---|
+| Backend tests collected | 279 |
+| Backend tests that request a database or application fixture | 211 |
+| Alembic revisions | 34 |
+| One `alembic upgrade head` on SQLite | 2.4–3.5 s |
+| Migration floor for a full run | ~9–12 min (`211 × 2.5 s`) |
+| `tests/test_health.py` | 9 tests, 54 s; ~40 s is fixture setup |
+| `tests/test_persistence.py` | 20 tests, 67 s (intentional migration tests) |
+| Frontend tests | 252 tests in 46 files, 72.9 s |
+| Frontend environment cost | jsdom creation is 45% of tracked time |
+| Vitest `vmThreads` trial | 33.2 s, but exposed a latent test-data flake |
+
+A sampled full backend run was still at 34 of 299 collected tests after
+6.5 minutes while other test commands were competing for CPU. A clean
+end-to-end baseline was not captured, but the migration floor alone puts a
+full local run well above the documented four-to-five-minute fast-lane target.
+
+The frontend `vmThreads` trial is faster but not yet safe to adopt. Failures
+were observed in two of three sampled runs. The reproduced failure was in
+`src/pages/tfe/MyThesis.test.tsx`, because `activeRequest("thesis-1")` and
+`activeRequest(null)` both produce the same `request-1` identifier, causing
+duplicate React keys. The default-pool run passed, but the duplicate
+identifiers remain a latent fixture defect. Assign unique request identifiers
+before the faster pool is enabled.
+
+## 3. Root causes
+
+1. **Function-scoped migrations.** `migrated_database_url` applies all 34
+   revisions for every test that uses the database, application, or client
+   fixtures. The migration is paid hundreds of times for an identical schema.
+2. **No parallel execution.** Backend tests run sequentially even though almost
+   every test owns its own SQLite file and temporary directory.
+3. **No fast local lane.** `make test` and `make check` run the same broad
+   suite. There is no marker for the intentionally slow migration tests and no
+   target for recently failed or changed tests.
+4. **Repeated identity setup.** A test that only needs a teacher or student
+   often bootstraps a superuser, changes a password, enables MFA, and logs in
+   again. Argon2 hashing costs about 0.17 s per hash or verification, and the
+   suite creates accounts hundreds of times.
+5. **Duplicated test scaffolding.** There are more than 100 direct
+   `TestClient(...)` constructions and more than 20 copied `login`/`csrf`
+   helpers across test modules. Changes to authentication or setup touch many
+   files.
+6. **Large mixed test files.** `test_scheduling.py` is 2,156 lines,
+   `test_identity.py` 1,737, `test_topics.py` 1,258, and
+   `test_committees.py` 1,246. Navigation and failure isolation suffer.
+7. **Frontend environment creation.** jsdom is created once per test file.
+   `vmThreads` reduces that cost but currently surfaces a test-data defect.
+8. **Small build duplication.** `make check` runs the frontend type check, and
+   `frontend-build` also starts with `tsc --noEmit`, so the type check runs
+   twice.
+
+## 4. Goals and non-goals
+
+### Goals
+
+- Reduce full local backend test time to roughly 2–3 minutes on four cores.
+- Reduce frontend test time to roughly 35–40 seconds.
+- Keep `make check` within the documented four-to-five-minute target.
+- Preserve the 80% coverage gate, migration verification, authorization
+  coverage, OpenAPI drift checks, and the production build.
+- Add a focused inner loop that returns useful feedback in seconds or a small
+  number of minutes.
+- Reduce the amount of duplicated setup needed to add a new test.
+
+### Non-goals
+
+- Removing tests or lowering coverage to gain speed.
+- Skipping migration, authorization, or security checks in CI.
+- Replacing SQLite with an in-memory database that bypasses the migration
+  path.
+- Changing production password hashing or SQLite durability settings.
+- Replacing the existing Playwright visual lane, which is already outside
+  `make check`.
+
+## 5. Proposed changes
+
+### P0 — Reuse one migrated database per session
+
+Change `tests/conftest.py` so the migration runs once per pytest session, then
+copy the resulting SQLite file into each test's `tmp_path`:
+
+```python
+@pytest.fixture(scope="session")
+def migrated_template(tmp_path_factory):
+    path = tmp_path_factory.mktemp("db") / "template.db"
+    migrate_to_head(f"sqlite:///{path}")
+    return path
+
+@pytest.fixture
+def migrated_database_url(tmp_path, migrated_template):
+    path = tmp_path / "test.db"
+    shutil.copyfile(migrated_template, path)
+    return f"sqlite:///{path}"
+```
+
+Keep `database_url` as an empty database. Tests that intentionally verify
+migration behavior must keep calling `migrate_to_head(...)` or Alembic directly.
+A file copy is about 3 ms versus 2.4–3.5 s for the migration chain.
+
+Also reduce Alembic log noise during tests, for example by setting the
+`alembic` logger to `WARNING` inside the test migration helper.
+
+**Expected effect:** roughly 9–12 minutes removed from a full run;
+`test_health.py` should drop from about 54 s to about 15 s.
+
+**Risks:** low. The main correctness requirement is to leave the empty
+`database_url` fixture untouched, because worker and schema tests rely on it.
+Verify that Alembic leaves no `-wal` or `-shm` sidecars, or copy them together
+with the database.
+
+### P1 — Parallelize
+
+Backend:
+
+- Add `pytest-xdist` to the `dev` optional dependencies.
+- Run locally with `pytest -n auto --dist loadfile`.
+- Run in CI with `pytest -n 4 --dist loadfile`.
+- Start with `loadfile` so thread-heavy and solver-heavy tests in one module do
+  not compete with themselves. Try `load` later only if balancing is poor.
+- Confirm that coverage is combined correctly across workers and that the 80%
+  gate still applies.
+
+Frontend:
+
+- Set `pool: "vmThreads"` in `frontend/vite.config.ts`.
+- First fix the duplicate request identifiers in
+  `frontend/src/pages/tfe/MyThesis.test.tsx`.
+- Run the full Vitest suite at least three times before accepting the change.
+
+**Expected effect:** backend roughly 2–3 minutes on four cores; frontend about
+33–40 seconds.
+
+**Risks:** parallel execution can expose order dependencies and timing
+assumptions. Use `--dist loadfile` initially, keep tests independent, and fix
+flakes rather than hiding them with sleeps.
+
+### P2 — Add a real fast inner loop
+
+Keep `make check` as the full pre-push gate and add smaller targets:
+
+- `make test-fast` — exclude the `migration` and `load` markers.
+- `make test-last` — `pytest --lf`.
+- `make test-step` — `pytest --sw`.
+- `npm run test:changed` — `vitest run --changed`.
+- Keep `npm run test:watch` for component work.
+
+Mark the intentionally slow migration tests in `tests/test_persistence.py`
+with `@pytest.mark.migration`, add the marker to `pyproject.toml`, and keep the
+marker in the full `make check` and CI selection.
+
+Decide whether `make test` keeps coverage or whether coverage moves to a
+separate `make test-coverage` target used by `make check`. If the Makefile
+semantics change, update `docs/guides/ci-policy.md` §4 in the same change.
+
+**Expected effect:** a focused loop under one minute; no reduction in the
+pre-push gate.
+
+### P3 — Reduce test complexity
+
+This package does not have to ship with the speed work, but it addresses the
+maintenance cost:
+
+- Add `tests/api.py` with shared `login`, `login_with_mfa`, `csrf`, and
+  `client_for(app)` helpers. Replace the local copies.
+- Expand `tests/support.py` with scenario builders for degrees, knowledge
+  areas, defence calls, teachers, students, topics, and scheduled calls.
+- Add role-scoped client fixtures such as `admin_client`, `teacher_client`,
+  `student_client`, and `clerk_client`.
+- Prefer service-level tests for domain rules and keep API tests for HTTP
+  contracts and authorization, which also avoids unnecessary superuser, MFA,
+  and Argon2 setup.
+- Split the largest test modules by behavior when they are next touched, rather
+  than as one large rewrite.
+- Fix duplicate fixture identifiers, such as the `request-1` case above.
+
+### P4 — Optional last-mile improvements
+
+- Use cheaper Argon2 parameters only in the test environment. Hashing is about
+  0.17 s per operation and the suite performs hundreds of them.
+- Consider `synchronous=NORMAL` for test SQLite connections if measurements
+  show it matters; keep production durability unchanged.
+- Split the frontend build scripts so `make check` does not run `tsc` twice.
+
+## 6. Expected result
+
+| Check | Current | Target after P0–P2 |
+|---|---|---|
+| Full backend tests | Well above 10 min; no clean baseline captured | ~2–3 min on four cores |
+| Backend focused loop | Same as full suite | Under 1 min |
+| Frontend tests | ~73 s | ~35–40 s |
+| `make check` | Above the policy target | ~4–5 min |
+| Coverage and gates | 80% coverage, migration and OpenAPI checks | Unchanged |
+
+These are estimates. Capture fresh before-and-after timings during
+implementation and record them in the verification section.
+
+## 7. Implementation order and verification
+
+1. P0 template migration; measure `pytest tests/test_health.py` and the full
+   suite without parallelism.
+2. P1 backend `xdist`; confirm the suite passes with `--dist loadfile` and that
+   coverage combines correctly.
+3. P1 frontend `vmThreads`; fix the duplicate-key fixture and run Vitest three
+   times.
+4. P2 fast targets, markers, and any CI-policy update.
+5. P3 shared helpers and factories as a separate, reviewable change.
+6. P4 only if the measured impact justifies it.
+
+Verification for each package:
+
+- `make check` passes.
+- `make test` matches the CI test selection and coverage gate.
+- `make test-load` remains separate and unchanged.
+- Full before-and-after timings are recorded with `--durations=20`.
+- Frontend `vmThreads` passes three consecutive runs.
+- No security, authorization, migration, or coverage gate is removed.
+
+## 8. Open decisions
+
+- Is adding `pytest-xdist` to the development dependencies acceptable?
+- Should `make test` keep coverage, or should coverage move to `make check`
+  through a separate target?
+- Is the `migration` marker and `make test-fast` wanted, or is speed the only
+  requested outcome?
+- Should P3 test refactoring be part of this package or a separate improvement?
+- Is a cheaper Argon2 test profile acceptable, or should tests keep
+  production-cost hashing?
+- Which target phase or work package should own the change when reactivated?
+
+## 9. Reactivation criteria
+
+This amendment is now filed in Phase 2, but it is not integrated. Work may
+start only when:
+
+- the project owner orders reactivation and sets the scope;
+- the current baseline is re-measured, because the suite changes over time;
+- the integration option in §11 and whether P3 is included are decided;
+- the `pytest-xdist` and Vitest pool choices are confirmed against the current
+  dependency versions;
+- any change to `make test` or `make check` is reflected in the CI policy.
+
+Until then, this record is for discussion only. No implementation should start
+automatically.
+
+## 10. Phase 2 integration options — for discussion
+
+These options are not decided. They frame the discussion before any package is
+added to the plan.
+
+| Option | Shape | Effect |
+|---|---|---|
+| **A — new P2.10 package** | Add a dedicated test/CI tooling package after P2.8 and P2.9. | Keeps quality and fixture work separate; requires a new package contract, acceptance evidence, and sequencing. |
+| **B — fold into P2.8** | Treat the work as part of quality and documentation. | Avoids a new package but mixes test-infrastructure changes with the Phase 2 acceptance work. |
+| **C — defer** | Keep the amendment proposed and revisit after Phase 2 acceptance. | No current impact; the local suite stays slow. |
+
+Questions for the discussion:
+
+- Is the goal only speed, or also the P3 test-structure cleanup?
+- Does `make test` keep coverage, or does coverage move to a separate target used
+  by `make check`?
+- Are `pytest-xdist` and the Vitest `vmThreads` pool acceptable dependency and
+  execution-model changes?
+- Should the migration and load markers be introduced in the same package?
+- Which CI jobs, if any, change their selection or parallelism?
+
+## 11. Revision history
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 2 | 2026-11-22 | Promoted from the pending area to Phase 2 as plan-amend-004 for discussion only; added integration options; no package integration or implementation. | — |
+| 1 | 2026-11-21 | New pending improvement proposal. Recorded the measured test-suite cost, root causes, P0–P4 sequence, expected impact, risks, verification, and reactivation criteria. | — |

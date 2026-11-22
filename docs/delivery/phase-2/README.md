@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 83 | 2026-11-22 | Promoted the local test feedback proposal from pending to Phase 2 as plan-amend-004 for discussion; no package integration or implementation. | — |
 | 82 | 2026-11-22 | Filed bugs-007 observation 8: committee runs and committees have no management UI; Option A (run/inspect console) recorded, implementation not started. | — |
 | 81 | 2026-11-21 | Filed bugs-007 observation 7: bulk CSV imports have backend endpoints but no clerk-facing UI; no fix applied. | — |
 | 80 | 2026-11-21 | Filed bugs-007 observation 6: `/committee-review` needs an unresolved-issue counter, revised labels, and actionable issue resolution; design decision required. | — |
@@ -122,6 +123,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
 | [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Implemented — all scenarios and probes complete 2026-11-21 | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and issue-window probes |
+| [plan-amend-004-local-test-feedback.md](plan-amend-004-local-test-feedback.md) | Plan amendment | Proposed — discussion only; not integrated | Faster and simpler local test feedback, with P0–P4 tooling options, expected impact, risks, and reactivation criteria |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |

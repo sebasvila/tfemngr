@@ -1,12 +1,24 @@
+<div class="revision-legend">
+
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
+
+</div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 3 | 2026-11-22 | Promoted the faster local test feedback proposal to Phase 2 as `plan-amend-004` for discussion only. | — |
+| 2 | 2026-11-21 | Indexed the faster local test feedback improvement proposal. | — |
+| 1 | 2026-11-11 | New document. Pending delivery proposals index. | — |
+
 # Pending delivery proposals
 
-> **New document.** This directory holds amendments, specs, and other delivery
-> proposals that are not applied to a phase yet.
+> This directory holds amendments, specs, and other delivery proposals that are
+> not applied to a phase yet.
 
 Pending records use descriptive filenames and have no phase number. When a
-record is accepted for implementation, move it into the target phase and assign
-the next free number for its type in that phase. Update this index at the same
-time.
+record is promoted to a phase — for discussion or implementation — move it into
+the target phase and assign the next free number for its type in that phase.
+Update this index at the same time.
 
 ## Open proposals
 
@@ -20,4 +32,4 @@ time.
 
 | Record | Promoted to | Date |
 |---|---|---|
-| — | — | — |
+| <mark class="revision">improvement-local-test-feedback.md</mark> | <mark class="revision">Phase 2 — `plan-amend-004-local-test-feedback.md` (discussion only)</mark> | <mark class="revision">2026-11-22</mark> |

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-11-22 | Recorded acceptance and the conservative first increment: P0 plus an opt-in local P1 trial, with Make/CI/coverage/hashing semantics unchanged. | — |
 | 2 | 2026-11-22 | Recorded the owner decision that test speed is the primary target and test refactoring is supporting work with unchanged semantics. | — |
 | 1 | 2026-11-22 | New document. Created the technical improvements register and indexed the local test feedback proposal. | — |
 
@@ -24,7 +25,7 @@ window before work starts.
 
 | Record | Status | Scope |
 |---|---|---|
-| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">Proposed — parked</mark> | <mark class="revision">Faster local test feedback: session migration reuse, parallel execution, and a fast inner loop; test refactoring only as supporting work with unchanged semantics</mark> |
+| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">Accepted — scheduled soon; not started</mark> | <mark class="revision">Conservative first increment: session migration reuse plus an opt-in local parallel trial; Make, CI, coverage, hashing, and test semantics unchanged</mark> |
 
 ## Promotion rule
 

@@ -1,7 +1,7 @@
 # Technical improvement — Faster and simpler local test feedback
 
 - **Type:** Technical improvement (developer tooling and local verification)
-- **Status:** Proposed — parked; do not implement until the project owner orders reactivation
+- **Status:** Accepted — first increment scheduled soon; implementation not started
 - **Opened:** 2026-11-21
 - **Owner:** Project owner
 - **Source:** Local test-suite performance review, 2026-11-21
@@ -268,40 +268,60 @@ Verification for each package:
 - Frontend `vmThreads` passes three consecutive runs.
 - No security, authorization, migration, or coverage gate is removed.
 
-## 8. Open decisions
+## 8. Decisions
 
 - **Resolved:** parallel execution is acceptable. Taking advantage of worker
   processes (`pytest-xdist`) and worker threads (`vmThreads`) is allowed where
   it improves speed; stability and semantics must be preserved.
 - **Resolved:** P3 test refactoring is allowed only as supporting work for the
   speed target. Test semantics must not change.
-- Should `make test` keep coverage, or should coverage move to `make check`
-  through a separate target?
-- Is the `migration` marker and `make test-fast` wanted, or is speed the only
-  requested outcome?
-- Is a cheaper Argon2 test profile acceptable, or should tests keep
-  production-cost hashing?
-- When should the improvement be scheduled? It is not bound to a delivery phase.
+- **Resolved conservatively:** `make test` keeps its coverage behaviour. Do not
+  move coverage to a separate target in the first increment.
+- **Resolved conservatively:** do not add the `migration` marker or
+  `make test-fast` in the first increment. Revisit only after measuring P0/P1.
+- **Resolved conservatively:** tests keep production-cost Argon2 hashing. Do not
+  introduce a cheaper test profile.
+- **Resolved:** the improvement will start soon. The first increment is limited
+  to P0 plus an opt-in local P1 trial.
 
-## 9. Reactivation criteria
+## 9. Conservative first increment
 
-Work may start only when:
+The owner asked for a conservative start. The first increment is:
 
-- the project owner orders reactivation and sets the scope;
-- the current baseline is re-measured, because the suite changes over time;
-- the scheduling window is decided; P3 is allowed only as supporting
-  refactoring with unchanged test semantics;
-- the parallel execution choices are confirmed against the current dependency
-  versions and pass repeated stability runs;
-- any change to `make test` or `make check` is reflected in the CI policy.
+1. **P0 only, applied fully:** session-scoped migrated SQLite template copied per
+   test. Keep the empty `database_url` fixture unchanged.
+2. **P1 as an opt-in local trial:** run with `pytest --dist loadfile` and a small
+   worker count; measure before changing any default or CI job. Do not parallelise
+   CI until local stability is proven.
+3. **Frontend `vmThreads` only after prerequisites:** fix the duplicate request
+   identifiers and pass three consecutive full runs. Do not change the default
+   pool before that.
+4. **No new Make semantics:** `make test`, `make check`, coverage, migration,
+   authorization, OpenAPI, and build gates keep their current behaviour.
+5. **No P2/P3/P4 work:** no migration marker, no `make test-fast`, no shared test
+   rewrite, and no hashing changes in the first increment.
 
-Until then, this record is parked. No implementation should start
-automatically.
+Leave `make test` and `make check` semantics unchanged until the measured
+results justify a separate decision.
 
-## 10. Revision history
+## 10. Start criteria
+
+The owner has indicated that the improvement will start soon. Work may begin
+only when explicitly ordered in an implementation session; this record alone
+does not authorize changes. Before starting:
+
+- re-measure the current baseline, because the suite changes over time;
+- confirm the conservative first increment in §9;
+- confirm the parallel execution versions and run repeated stability checks;
+- leave `make test` and `make check` semantics unchanged.
+
+No implementation should start automatically.
+
+## 11. Revision history
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-11-22 | Owner decision: start conservatively and soon. First increment limited to P0 plus an opt-in local P1 trial; keep coverage, Make targets, CI gates, markers, hashing, and P3 scope unchanged. | — |
 | 5 | 2026-11-22 | Owner decision: parallel execution using worker processes and worker threads is acceptable where it improves speed, subject to stability and unchanged semantics. | — |
 | 4 | 2026-11-22 | Owner decision: the primary target is test speed. Test refactoring is allowed only as supporting work and must not change test semantics. | — |
 | 3 | 2026-11-22 | Reclassified from Phase 2 `plan-amend-004` as a standalone technical improvement; removed the phase integration options. | — |

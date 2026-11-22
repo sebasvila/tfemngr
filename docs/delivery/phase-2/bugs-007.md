@@ -246,7 +246,9 @@ was completed on 2026-11-22.
   checks show submission as the current stage and the confirmed defence as
   scheduled.
 - CI `45026210704` passed Backend, Frontend, PostgreSQL, and Containers;
-  secret scan `45026210703` passed.
+  secret scan `45026210703` passed for the initial implementation.
+- CI `45032622726` passed Backend, Frontend, PostgreSQL, and Containers for
+  the loose-end correction; secret scan `45032622723` passed.
 
 No implementation has been started.
 

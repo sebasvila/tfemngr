@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 90 | 2026-11-22 | Filed P2.10 as a future Phase 2 task for the thesis process workflow style contract; no implementation. | — |
 | 89 | 2026-11-22 | Corrected bugs-007 observation 2 loose ends: submission is the current step while enrolled, confirmed defence is scheduled, the next action follows review and defence status, and the defence stamp is named Defence appointment. | `9bf196b` |
 | 88 | 2026-11-22 | Verified bugs-007 observation 2: `make check`, desktop and mobile visual checks, real HV-stack read model, and CI `45026210704`; backend, frontend, PostgreSQL, and containers green. | — |
 | 87 | 2026-11-22 | Implemented bugs-007 observation 2: thesis read model committee/defence data, calendar-backed student workspace, retained abstract, student `/my-defence` removal, tests, and visual checks. | `19c9b6d` |
@@ -129,6 +130,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
 | [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Implemented — all scenarios and probes complete 2026-11-21 | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and issue-window probes |
+| [plan-amend-005-thesis-process-style-contract.md](plan-amend-005-thesis-process-style-contract.md) | Plan amendment | Accepted — future task; not started | Thesis process workflow style contract: state colours, deadline treatment, date syntax, legend, accessibility, and responsive rules |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |

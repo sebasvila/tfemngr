@@ -223,6 +223,9 @@ was completed on 2026-11-22.
 - Whether `/my-defence` remains teacher-only or is shared by teacher and
   oversight roles after the Observation 3/4 redesign; this does not affect the
   student thesis workspace.
+- The workflow style contract for the **Thesis process** panel is filed as
+  [plan-amend-005](plan-amend-005-thesis-process-style-contract.md) (P2.10,
+  future Phase 2 task; not started).
 
 #### Verification
 

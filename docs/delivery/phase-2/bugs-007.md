@@ -97,6 +97,7 @@ fix.
 ### Observation 2 — Student thesis information must live in the thesis workspace
 
 - **Status:** Design defined 2026-11-22 — pending implementation.
+- **Design artifact:** [my-thesis-committee-defence-proposal.html](../../design/my-thesis-committee-defence-proposal.html)
 
 #### Original report
 

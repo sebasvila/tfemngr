@@ -6,13 +6,14 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 3 | 2026-11-22 | Added the My Thesis committee/defence integration design proposal. |
 | 2 | 2026-11-17 | Added the evaluation-results guide to the index and stated its precedence over historical records and source snapshots. |
 | 1 | 2026-11-14 | Added the release-versioning policy and release record. |
 
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** 2026-11-17
+**Last organized:** 2026-11-22
 
 ## 1. Start here
 
@@ -25,14 +26,14 @@
 | Authorization, roles, and data access | [Authorization model](guides/authorization-model.md) |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
 | Academic names and workflow terminology | [Academic terminology](guides/academic-terminology.md) |
-| <mark class="revision">Final evaluation values and Catalan labels</mark> | <mark class="revision">[Evaluation results](guides/evaluation-results.md)</mark> |
+| Final evaluation values and Catalan labels | [Evaluation results](guides/evaluation-results.md) |
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |
 | Delivery record conventions | [Delivery documents](delivery/README.md) |
 | Release versioning and git tags | [Release versioning](guides/release-versioning.md) · [Release record](delivery/releases.md) |
 
-<mark class="revision">For final evaluation values and `NP`/MH terminology, the evaluation-results guide prevails over historical records and source snapshots.</mark>
+For final evaluation values and `NP`/MH terminology, the evaluation-results guide prevails over historical records and source snapshots.
 
 ## 2. Delivery history
 
@@ -68,6 +69,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [Directory table style proposal](design/directory-table-style-proposal.html)
 - [Security page proposal](design/security-page-proposal.html)
 - [Forced MFA setup flow design record](design/mfa-setup-flow-proposal.html)
+- <mark class="revision">[My Thesis committee and defence proposal](design/my-thesis-committee-defence-proposal.html)</mark>
 - [UPC logo asset](design/assets/upc-logo.svg)
 
 Design files are prototypes and visual references, not production page specifications unless explicitly stated.

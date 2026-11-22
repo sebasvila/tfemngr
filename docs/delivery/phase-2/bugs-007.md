@@ -262,6 +262,7 @@ Pending. No fix has been applied.
 ### Observation 3 — Teachers have no rail entry for `/my-defence` and no service counter
 
 - **Status:** Open — 2026-11-22 assessment recorded; draft design only, not agreed; owner review pending.
+- **Design artifact:** [theses-in-progress-proposal.html](../../design/theses-in-progress-proposal.html) — draft for review 2026-11-22; not agreed.
 
 #### Original report
 

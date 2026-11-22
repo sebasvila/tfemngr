@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Theses in progress state proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 940px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 70px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 6px; font-size: 20px; line-height: 1.12; }
+      h4 { margin-bottom: 3px; font-size: 15px; line-height: 1.15; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .9em; }
+      .shell { width: min(1260px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0 19px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 58px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr); gap: 44px; align-items: end; padding-bottom: 42px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 800px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin-bottom: 10px; font-size: 13px; line-height: 1.6; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--clay); }
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin-bottom: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 16px 17px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 4px; font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 22px; }
+      .section-head p { max-width: 720px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .device-label { color: var(--muted); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+      .browser { overflow: hidden; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+      .browser-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 11px; }
+      .browser-dots { display: flex; gap: 5px; }
+      .browser-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+      .browser-url { overflow: hidden; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); text-overflow: ellipsis; white-space: nowrap; }
+      .app { display: grid; grid-template-columns: 188px minmax(0, 1fr); min-height: 620px; background: var(--paper); }
+      .rail { padding: 18px 12px; background: var(--ink); color: #f5f0e6; }
+      .rail-brand { margin: 0 8px 24px; font-family: var(--serif); font-size: 20px; letter-spacing: -.04em; }
+      .rail-brand small { display: block; margin-top: 2px; color: #b8c0bf; font-family: var(--sans); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+      .rail-group { margin: 17px 8px 6px; color: #9fa9aa; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .rail-link { display: flex; align-items: center; gap: 8px; margin: 2px 0; padding: 7px 9px; border-radius: 4px; color: #e8e2d5; font-size: 12px; font-weight: 600; }
+      .rail-link.is-active { background: rgb(255 253 248 / 12%); color: #fff; box-shadow: inset 2px 0 0 var(--clay); }
+      .rail-link .dot { width: 6px; height: 6px; border-radius: 50%; background: #7f8d8d; }
+      .rail-link.is-active .dot { background: #f0b18f; }
+      .rail-count { display: inline-flex; min-width: 17px; height: 17px; margin-left: auto; align-items: center; justify-content: center; border-radius: 999px; background: var(--clay); color: #fff; font-size: 9px; font-weight: 800; }
+      .rail-user { display: flex; align-items: center; gap: 9px; margin-top: 28px; padding-top: 15px; border-top: 1px solid rgb(255 255 255 / 12%); }
+      .avatar { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--clay); color: #fff; font-size: 10px; font-weight: 800; }
+      .rail-user small { display: block; color: #b8c0bf; font-size: 10px; }
+      .workspace { padding: 21px 24px 30px; background: linear-gradient(180deg, #f7f3ea 0%, var(--paper) 100%); }
+      .workspace-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 17px; }
+      .workspace-kicker { margin-bottom: 4px; color: var(--clay); font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .workspace-title { margin: 0 0 5px; font-size: 29px; }
+      .workspace-subtitle { margin: 0; color: var(--muted); font-size: 12px; }
+      .panel { padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .panel-kicker { margin-bottom: 5px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .panel-note { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .table-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 5px; }
+      .progress-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 10px; }
+      .progress-table th, .progress-table td { padding: 8px 7px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .progress-table thead th { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .progress-table tbody tr:hover td { background: #fcf8ef; }
+      .group-row th { padding: 7px 8px; border-top: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink-3); font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .group-row:first-child th { border-top: 0; }
+      .group-inner { display: flex; align-items: center; gap: 8px; }
+      .count { display: inline-flex; min-width: 17px; height: 17px; align-items: center; justify-content: center; border-radius: 999px; background: var(--clay); color: #fff; font-size: 9px; font-weight: 800; letter-spacing: 0; }
+      .thesis-title { display: block; color: var(--ink); font-size: 11px; font-weight: 800; line-height: 1.3; }
+      .cell-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+      .role-tag { display: inline-flex; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink-3); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+      .role-tag.readonly { border-style: dashed; color: var(--muted); }
+      .state { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 999px; font-size: 8px; font-weight: 800; letter-spacing: .04em; line-height: 1.2; white-space: nowrap; }
+      .state::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+      .state.pending { background: var(--amber-soft); color: var(--amber); }
+      .state.review { background: var(--accent-soft); color: var(--accent-dark); }
+      .state.ok { background: var(--ok-soft); color: var(--ok); }
+      .state.neutral { background: var(--surface-2); color: var(--muted); }
+      .fact { display: block; color: var(--ink-3); font-size: 9px; font-weight: 700; line-height: 1.35; }
+      .fact strong { display: block; color: var(--ink); font-size: 10px; }
+      .fact .sub { display: block; margin-top: 1px; color: var(--muted); font-size: 8px; font-weight: 400; }
+      .caption { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+      .findings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .finding { padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .finding h3 { margin-bottom: 6px; }
+      .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
+      .mapping { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 12px; }
+      .mapping th, .mapping td { padding: 9px 11px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .mapping th { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .mapping td:first-child { width: 22%; font-weight: 750; }
+      .mapping code { color: var(--accent-dark); }
+      .agreement { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 12px; }
+      .agreement th, .agreement td { padding: 10px 12px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .agreement th { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .agreement td:first-child { width: 28%; font-weight: 750; }
+      .agreement td:last-child { width: 110px; white-space: nowrap; }
+      .tag { display: inline-flex; padding: 3px 7px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      .tag.draft { background: var(--clay-soft); color: var(--clay); }
+      .tag.deferred { background: var(--surface-2); color: var(--muted); }
+      .note-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .note-list li { padding: 11px 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink-3); font-size: 12px; line-height: 1.55; }
+      .note-list strong { color: var(--ink); }
+      @media (max-width: 980px) {
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .app { grid-template-columns: 1fr; }
+        .rail { display: none; }
+        .workspace { padding: 18px; }
+        .findings { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 680px) {
+        .shell { width: min(100% - 24px, 1260px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .workspace-head { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="proposal-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="" />
+        <div>OficinaTFE<small>Design proposal · 2026-11-22</small></div>
+      </div>
+      <span class="proposal-pill"><i></i>Draft design · bugs-007/3 · not agreed</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Teacher · My theses</p>
+          <h1>One visible state. Committee and defence stay parallel.</h1>
+          <p class="lede">
+            The teacher&rsquo;s list should answer one question first: where is this
+            thesis in its workflow? Committee designation and defence scheduling are
+            independent facts once the thesis is enrolled, so they belong in their
+            own columns, not in the state label.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>Review draft</strong>
+          <p>
+            This artifact records the 2026-11-22 assessment for
+            <strong>bugs-007 observation 3</strong>. It is not agreed and no
+            implementation has started.
+          </p>
+          <span class="decision">Draft: single visible state</span>
+        </aside>
+      </section>
+
+      <section class="metrics" aria-label="Proposal summary">
+        <div class="metric"><span>Visible state</span><strong>1</strong><small>Same label in the list and the thesis detail</small></div>
+        <div class="metric"><span>Active groups</span><strong>5</strong><small>Agreement, enrolment, review, defence, defended</small></div>
+        <div class="metric"><span>Parallel facts</span><strong>2</strong><small>Committee and defence columns</small></div>
+        <div class="metric"><span>Closed rows</span><strong>0</strong><small>Reachable through the original topics</small></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>Proposed teacher list</h2>
+            <p>
+              Groups describe the workflow phase. Each row has one visible state,
+              while the Committee and Defence columns show facts that can move
+              independently after enrolment.
+            </p>
+          </div>
+          <span class="device-label">Desktop · 1440 px</span>
+        </div>
+
+        <div class="browser">
+          <div class="browser-bar">
+            <span class="browser-dots"><i></i><i></i><i></i></span>
+            <span class="browser-url">http://localhost:8081/theses-in-progress</span>
+          </div>
+          <div class="app">
+            <aside class="rail" aria-label="Proposed teacher rail">
+              <div class="rail-brand">OficinaTFE<small>UPC Manresa</small></div>
+              <div class="rail-group">Workspace</div>
+              <div class="rail-link"><span class="dot"></span>Home</div>
+              <div class="rail-group">My TFE</div>
+              <div class="rail-link is-active"><span class="dot"></span>My theses</div>
+              <div class="rail-link"><span class="dot"></span>Topics</div>
+              <div class="rail-link"><span class="dot"></span>Requests</div>
+              <div class="rail-link"><span class="dot"></span>Committee service<span class="rail-count">2</span></div>
+              <div class="rail-user"><span class="avatar">TT</span><div>Tina Teacher<small>Teacher · advisor</small></div></div>
+            </aside>
+
+            <div class="workspace">
+              <header class="workspace-head">
+                <div>
+                  <p class="workspace-kicker">My theses</p>
+                  <h2 class="workspace-title">Theses by progress</h2>
+                  <p class="workspace-subtitle">5 active theses · 1 under review · 1 approved for defence</p>
+                </div>
+              </header>
+
+              <section class="panel" aria-labelledby="progress-title">
+                <p class="panel-kicker" id="progress-title">Theses by progress</p>
+                <h3>One state, two parallel facts</h3>
+                <p class="panel-note">
+                  A confirmed appointment does not change the visible state. Closed
+                  theses are not listed; they remain reachable through their original
+                  topics.
+                </p>
+
+                <div class="table-wrap">
+                  <table class="progress-table">
+                    <thead>
+                      <tr>
+                        <th>Thesis</th>
+                        <th>Student</th>
+                        <th>Degrees</th>
+                        <th>Your role</th>
+                        <th>Visible state</th>
+                        <th>Committee</th>
+                        <th>Defence</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="group-row">
+                        <th colspan="7"><span class="group-inner"><span>Agreement and inscription</span><span class="count">1</span></span></th>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="thesis-title">[HV pending-agreement] Single-degree thesis</span>
+                          <span class="cell-sub">Modality A</span>
+                        </td>
+                        <td>Student Two<span class="cell-sub">student2@example.com</span></td>
+                        <td>GINF</td>
+                        <td><span class="role-tag">Advisor</span></td>
+                        <td><span class="state pending">Student agreement pending</span></td>
+                        <td><span class="fact">Not appointed</span></td>
+                        <td><span class="fact">Not scheduled</span></td>
+                      </tr>
+
+                      <tr class="group-row">
+                        <th colspan="7"><span class="group-inner"><span>Enrolment and submission</span><span class="count">2</span></span></th>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="thesis-title">[HV inscribed] Single-degree thesis</span>
+                          <span class="cell-sub">Modality A</span>
+                        </td>
+                        <td>Student Three<span class="cell-sub">student3@example.com</span></td>
+                        <td>GINF</td>
+                        <td><span class="role-tag">Advisor</span></td>
+                        <td><span class="state neutral">Enrolment pending</span></td>
+                        <td><span class="fact">Not appointed</span></td>
+                        <td><span class="fact">Not scheduled</span></td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="thesis-title">[HV ordinary-single] Single-degree thesis</span>
+                          <span class="cell-sub">Modality A</span>
+                        </td>
+                        <td>Student One<span class="cell-sub">student1@example.com</span></td>
+                        <td>GINF</td>
+                        <td><span class="role-tag">Advisor</span></td>
+                        <td><span class="state pending">Submission pending</span></td>
+                        <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
+                        <td><span class="fact"><strong>Confirmed</strong>21 Dec 2026<span class="sub">09:00–10:00 · HV-R1</span></span></td>
+                      </tr>
+
+                      <tr class="group-row">
+                        <th colspan="7"><span class="group-inner"><span>Under review</span><span class="count">1</span></span></th>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="thesis-title">[HV submitted] Single-degree thesis</span>
+                          <span class="cell-sub">Modality A</span>
+                        </td>
+                        <td>Student Four<span class="cell-sub">student4@example.com</span></td>
+                        <td>GINF</td>
+                        <td><span class="role-tag readonly">Co-advisor</span></td>
+                        <td><span class="state review">Under review</span></td>
+                        <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
+                        <td><span class="fact"><strong>Confirmed</strong>12 Jan 2027<span class="sub">10:00–11:00 · HV-R2</span></span></td>
+                      </tr>
+
+                      <tr class="group-row">
+                        <th colspan="7"><span class="group-inner"><span>Approved for defence</span><span class="count">1</span></span></th>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="thesis-title">[HV approved] Double-degree thesis</span>
+                          <span class="cell-sub">Modality B</span>
+                        </td>
+                        <td>Student Five<span class="cell-sub">student5@example.com</span></td>
+                        <td>DDST · GINF</td>
+                        <td><span class="role-tag">Advisor</span></td>
+                        <td><span class="state review">Approved for defence</span></td>
+                        <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
+                        <td><span class="fact"><strong>Confirmed</strong>15 Jan 2027<span class="sub">09:00–10:00 · HV-R3</span></span></td>
+                      </tr>
+
+                      <tr class="group-row">
+                        <th colspan="7"><span class="group-inner"><span>Defended</span><span class="count">1</span></span></th>
+                      </tr>
+                      <tr>
+                        <td>
+                          <span class="thesis-title">[HV defended] Single-degree thesis</span>
+                          <span class="cell-sub">Modality A</span>
+                        </td>
+                        <td>Student Six<span class="cell-sub">student6@example.com</span></td>
+                        <td>GINF</td>
+                        <td><span class="role-tag">Advisor</span></td>
+                        <td><span class="state ok">Defended</span></td>
+                        <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
+                        <td><span class="fact"><strong>Confirmed</strong>02 Dec 2026<span class="sub">11:00–12:00 · HV-R1</span></span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="caption">
+                  Illustrative data. The style contract for workflow colours and
+                  date syntax is tracked separately as detail-register Q-011.
+                </p>
+              </section>
+            </div>
+          </div>
+        </div>
+        <p class="caption">
+          Draft layout for bugs-007 observation 3. The row state is the only state
+          label; committee and defence are parallel facts. Not agreed and not an
+          implementation contract.
+        </p>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>What the list says</h2>
+            <p>The same rules apply to every row, regardless of the teacher&rsquo;s role.</p>
+          </div>
+        </div>
+        <div class="findings">
+          <article class="finding">
+            <h3>One state everywhere</h3>
+            <p>The list and <code>/theses/{id}</code> use the same visible state. Historical facts such as inscription and enrolment remain in the detail stamps.</p>
+          </article>
+          <article class="finding">
+            <h3>Parallel facts</h3>
+            <p>Committee appointment and defence scheduling run independently after enrolment. A confirmed appointment never replaces <em>Submission pending</em> or <em>Under review</em>.</p>
+          </article>
+          <article class="finding">
+            <h3>Confirmed only</h3>
+            <p>Teachers, co-advisors, vice-deans, and coordinators see confirmed appointments only. Provisional appointments remain visible to clerks and admin.</p>
+          </article>
+          <article class="finding">
+            <h3>Bounded defended list</h3>
+            <p>Defended rows remain until the defence date plus the configured retention period, then leave the in-progress list.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Visible-state mapping</h2>
+            <p>The internal thesis status remains available to administration; the teacher-facing screens use this single visible state.</p>
+          </div>
+        </div>
+        <table class="mapping">
+          <thead>
+            <tr><th>Visible state</th><th>Derived from</th><th>Group</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Student agreement pending</td><td><code>DRAFT</code>; student has not accepted</td><td>Agreement and inscription</td><td>Advisor accepts by assignment</td></tr>
+            <tr><td>Awaiting inscription</td><td>Agreement complete; Registrar&rsquo;s Office pending</td><td>Agreement and inscription</td><td>Thesis record state may be <code>PENDING_REGISTRAR_INSCRIPTION</code></td></tr>
+            <tr><td>Enrolment pending</td><td><code>INSCRIBED</code>; no active attempt</td><td>Enrolment and submission</td><td>Eligibility and window detail stays in the thesis/calendar views</td></tr>
+            <tr><td>Submission pending</td><td>Attempt <code>ENROLLED</code></td><td>Enrolment and submission</td><td>Committee and defence may already be known</td></tr>
+            <tr><td>Under review</td><td>Attempt <code>UNDER_REVIEW</code></td><td>Under review</td><td>Future defence-authorisation action is deferred</td></tr>
+            <tr><td>Approved for defence</td><td>Attempt <code>APPROVED_FOR_DEFENCE</code></td><td>Approved for defence</td><td>Appointment may be confirmed or not scheduled</td></tr>
+            <tr><td>Defended</td><td>Attempt <code>DEFENDED</code></td><td>Defended</td><td>Retained temporarily; then removed from the list</td></tr>
+            <tr><td>Closed</td><td>Cancelled, rejected, or expired</td><td>Not shown</td><td>Reachable through the original topic/thesis path</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Review status</h2>
+            <p>This is the assessment draft. Nothing below is approved for implementation.</p>
+          </div>
+        </div>
+        <table class="agreement">
+          <thead>
+            <tr><th>Point</th><th>Draft answer</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Visible state</td><td>One teacher-facing state used by the list and thesis detail; internal status remains administrative.</td><td><span class="tag draft">Draft</span></td></tr>
+            <tr><td>Groups</td><td>Agreement and inscription; Enrolment and submission; Under review; Approved for defence; Defended.</td><td><span class="tag draft">Draft</span></td></tr>
+            <tr><td>Parallel facts</td><td>Separate Committee and Defence columns; they never change the visible state.</td><td><span class="tag draft">Draft</span></td></tr>
+            <tr><td>Committee column</td><td>Appointed / Not appointed only.</td><td><span class="tag draft">Draft</span></td></tr>
+            <tr><td>Defence column</td><td>Not scheduled / Confirmed with date, time, and room; provisional hidden from teachers.</td><td><span class="tag draft">Draft</span></td></tr>
+            <tr><td>Defended retention</td><td>Defence date + configurable days, default 30, range 0–365; fallback to the call&rsquo;s defence window end.</td><td><span class="tag draft">Draft</span></td></tr>
+            <tr><td>Committee service rail entry</td><td>Teachers only; label <em>Committee service</em>; counter is active committee memberships.</td><td><span class="tag draft">Draft</span></td></tr>
+            <tr><td>Needs your action</td><td>Future defence-authorisation action; deferred to the defence phase.</td><td><span class="tag deferred">Deferred</span></td></tr>
+            <tr><td>Oversight view</td><td>Rail entry and page shape for oversight roles deferred.</td><td><span class="tag deferred">Deferred</span></td></tr>
+            <tr><td>Workflow style contract</td><td>Colours, deadline treatment, and date syntax are tracked separately as Q-011.</td><td><span class="tag deferred">Q-011</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">05</span>
+            <h2>Not in this artifact</h2>
+          </div>
+        </div>
+        <ul class="note-list">
+          <li><strong>No implementation contract.</strong> The layout is review material for bugs-007 observation 3.</li>
+          <li><strong>No workflow changes.</strong> Internal thesis statuses, attempt statuses, and scheduling policy are unchanged.</li>
+          <li><strong>No oversight decision.</strong> The teacher-only rail entry is drafted; the oversight experience remains open.</li>
+          <li><strong>No style contract.</strong> Colours and date syntax remain under Q-011.</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 93 | 2026-11-22 | Added the draft `/theses-in-progress` state proposal and referenced it from bugs-007 observation 3; not agreed. | — |
 | 92 | 2026-11-22 | Recorded the bugs-007 observation 3 refocused assessment and draft design; not agreed; owner review pending. | — |
 | 91 | 2026-11-22 | Reclassified the thesis process workflow style contract from P2.10/plan-amend-005 to detail-register Q-011; removed the future package and plan amendment. No implementation. | — |
 | 90 | 2026-11-22 | Filed P2.10 as a future Phase 2 task for the thesis process workflow style contract; no implementation. | — |

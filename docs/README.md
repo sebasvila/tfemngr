@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 4 | 2026-11-22 | Added the Theses in progress state proposal for bugs-007 observation 3. |
 | 3 | 2026-11-22 | Added the My Thesis committee/defence integration design proposal. |
 | 2 | 2026-11-17 | Added the evaluation-results guide to the index and stated its precedence over historical records and source snapshots. |
 | 1 | 2026-11-14 | Added the release-versioning policy and release record. |
@@ -69,7 +70,8 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [Directory table style proposal](design/directory-table-style-proposal.html)
 - [Security page proposal](design/security-page-proposal.html)
 - [Forced MFA setup flow design record](design/mfa-setup-flow-proposal.html)
-- <mark class="revision">[My Thesis committee and defence proposal (approved)](design/my-thesis-committee-defence-proposal.html)</mark>
+- [My Thesis committee and defence proposal (approved)](design/my-thesis-committee-defence-proposal.html)
+- <mark class="revision">[Theses in progress state proposal (draft, not agreed)](design/theses-in-progress-proposal.html)</mark>
 - [UPC logo asset](design/assets/upc-logo.svg)
 
 Design files are prototypes and visual references, not production page specifications unless explicitly stated.

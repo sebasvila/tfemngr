@@ -94,18 +94,26 @@ before the faster pool is enabled.
 
 ### Goals
 
-- Reduce full local backend test time to roughly 2–3 minutes on four cores.
+- **Primary target: test speed.** Reduce full local backend test time to roughly
+  2–3 minutes on four cores.
 - Reduce frontend test time to roughly 35–40 seconds.
 - Keep `make check` within the documented four-to-five-minute target.
 - Preserve the 80% coverage gate, migration verification, authorization
   coverage, OpenAPI drift checks, and the production build.
 - Add a focused inner loop that returns useful feedback in seconds or a small
   number of minutes.
-- Reduce the amount of duplicated setup needed to add a new test.
+- Reduce duplicated setup where that directly helps speed or maintainability.
+
+Test refactoring is allowed only as **supporting work** for the speed target.
+It must not change test semantics: no assertions removed or weakened, no tests
+skipped or deleted to gain speed, no coverage reduction, and no change to the
+behavior or contracts under test. Refactors must keep the same test selection,
+expected outcomes, and gate coverage.
 
 ### Non-goals
 
 - Removing tests or lowering coverage to gain speed.
+- Changing test semantics, assertions, or expected behavior.
 - Skipping migration, authorization, or security checks in CI.
 - Replacing SQLite with an in-memory database that bypasses the migration
   path.
@@ -196,10 +204,10 @@ semantics change, update `docs/guides/ci-policy.md` §4 in the same change.
 **Expected effect:** a focused loop under one minute; no reduction in the
 pre-push gate.
 
-### P3 — Reduce test complexity
+### P3 — Reduce test complexity only where it supports speed
 
-This package does not have to ship with the speed work, but it addresses the
-maintenance cost:
+P3 is allowed only as supporting refactoring for P0–P2. It must preserve test
+semantics and must not become an independent rewrite:
 
 - Add `tests/api.py` with shared `login`, `login_with_mfa`, `csrf`, and
   `client_for(app)` helpers. Replace the local copies.
@@ -244,7 +252,8 @@ implementation and record them in the verification section.
 3. P1 frontend `vmThreads`; fix the duplicate-key fixture and run Vitest three
    times.
 4. P2 fast targets, markers, and any CI-policy update.
-5. P3 shared helpers and factories as a separate, reviewable change.
+5. P3 shared helpers and factories only where they help the speed work, as a
+   separate reviewable change with unchanged test semantics.
 6. P4 only if the measured impact justifies it.
 
 Verification for each package:
@@ -263,7 +272,8 @@ Verification for each package:
   through a separate target?
 - Is the `migration` marker and `make test-fast` wanted, or is speed the only
   requested outcome?
-- Should P3 test refactoring be part of this package or a separate improvement?
+- **Resolved:** P3 test refactoring is allowed only as supporting work for the
+  speed target. Test semantics must not change.
 - Is a cheaper Argon2 test profile acceptable, or should tests keep
   production-cost hashing?
 - When should the improvement be scheduled? It is not bound to a delivery phase.
@@ -274,7 +284,8 @@ Work may start only when:
 
 - the project owner orders reactivation and sets the scope;
 - the current baseline is re-measured, because the suite changes over time;
-- the scheduling window and whether P3 is included are decided;
+- the scheduling window is decided; P3 is allowed only as supporting
+  refactoring with unchanged test semantics;
 - the `pytest-xdist` and Vitest pool choices are confirmed against the current
   dependency versions;
 - any change to `make test` or `make check` is reflected in the CI policy.
@@ -286,6 +297,7 @@ automatically.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-11-22 | Owner decision: the primary target is test speed. Test refactoring is allowed only as supporting work and must not change test semantics. | — |
 | 3 | 2026-11-22 | Reclassified from Phase 2 `plan-amend-004` as a standalone technical improvement; removed the phase integration options. | — |
 | 2 | 2026-11-22 | Promoted from the pending area to Phase 2 as plan-amend-004 for discussion only; no package integration or implementation. | — |
 | 1 | 2026-11-21 | New pending improvement proposal. Recorded the measured test-suite cost, root causes, P0–P4 sequence, expected impact, risks, verification, and reactivation criteria. | — |

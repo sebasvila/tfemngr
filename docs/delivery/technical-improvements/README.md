@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-22 | Recorded the owner decision that test speed is the primary target and test refactoring is supporting work with unchanged semantics. | — |
 | 1 | 2026-11-22 | New document. Created the technical improvements register and indexed the local test feedback proposal. | — |
 
 # Technical improvements
@@ -23,7 +24,7 @@ window before work starts.
 
 | Record | Status | Scope |
 |---|---|---|
-| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">Proposed — parked</mark> | <mark class="revision">Faster and simpler local test feedback: session migration reuse, parallel test execution, fast inner loop, and test-structure cleanup</mark> |
+| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">Proposed — parked</mark> | <mark class="revision">Faster local test feedback: session migration reuse, parallel execution, and a fast inner loop; test refactoring only as supporting work with unchanged semantics</mark> |
 
 ## Promotion rule
 

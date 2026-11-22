@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-11-22 | Verified P3/P4 in CI; parallel backend meets the target, Make/CI defaults unchanged. | — |
 | 6 | 2026-11-22 | Recorded P3 shared helpers/fixture cleanup and P4 cheap test hashing/build split; parallel backend meets the target, Make/CI defaults unchanged. | — |
 | 5 | 2026-11-22 | Verified the first increment in CI; defaults and CI selection unchanged. | — |
 | 4 | 2026-11-22 | Recorded first-increment implementation: session migration template and opt-in `pytest-xdist` trial; defaults and CI unchanged. | — |

@@ -1,13 +1,13 @@
 # Technical improvement — Faster and simpler local test feedback
 
 - **Type:** Technical improvement (developer tooling and local verification)
-- **Status:** In progress — P0, P1 trial, P3, and P4 implemented 2026-11-22; CI verification pending; defaults and CI selection unchanged
+- **Status:** In progress — P0/P1 trial/P3/P4 implemented and CI-verified 2026-11-22; defaults and CI selection unchanged
 - **Opened:** 2026-11-21
 - **Owner:** Project owner
 - **Source:** Local test-suite performance review, 2026-11-21
 - **Related:** [tests/conftest.py](../../../tests/conftest.py), [pyproject.toml](../../../pyproject.toml), [Makefile](../../../Makefile), [CI workflow](../../../.github/workflows/ci.yml), [frontend Vite config](../../../frontend/vite.config.ts), [MyThesis.test.tsx](../../../frontend/src/pages/tfe/MyThesis.test.tsx), [CI and verification policy](../../guides/ci-policy.md)
 - **Applied:** 2026-11-22 — P0, P1 trial, P3, and P4
-- **Verification:** P0/P1/P3/P4 measurements recorded; local `make check` and coverage gate pass; CI verification pending; no CI selection changes
+- **Verification:** P0/P1/P3/P4 measurements recorded; local `make check` and coverage gate pass; CI `45011575025` passed Backend, Frontend, PostgreSQL, and Containers; secret scan `45011575028` passed; no CI selection changes
 
 > **Proposal.** This is a standalone technical improvement, not a phase plan
 > amendment. It does not change any phase package map, acceptance criterion, CI
@@ -354,7 +354,8 @@ above the 4–5 minute target because `make test` still runs sequentially and th
 frontend suite is unchanged. Changing the default `make test` selection or
 enabling the Vitest thread pool still requires a separate decision.
 
-**Verification:** local `make check` passed; CI verification pending.
+**Verification:** local `make check` passed; CI `45011575025` passed Backend,
+Frontend, PostgreSQL, and Containers; secret scan `45011575028` passed.
 
 **Next decisions:** enable parallel Make/CI selection, retry the Vitest thread
 pool after fixing the remaining flake, or pursue service-level test reductions.
@@ -413,6 +414,7 @@ No further implementation should start automatically.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 10 | 2026-11-22 | Verified P3/P4 in CI; defaults and CI selection unchanged. | — |
 | 9 | 2026-11-22 | Implemented P3 shared API helpers and duplicate-ID cleanup; implemented P4 cheap test hashing and build split; recorded measurements. Defaults and CI selection unchanged. | — |
 | 8 | 2026-11-22 | Verified the first increment in CI; defaults and CI selection unchanged. | — |
 | 7 | 2026-11-22 | Implemented first increment: P0 session migration template with per-test cleanup and P1 opt-in `pytest-xdist` trial; recorded measurements; defaults and CI unchanged. | — |

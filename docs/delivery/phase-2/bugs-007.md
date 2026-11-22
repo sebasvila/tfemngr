@@ -94,9 +94,9 @@ Containers; secret scan `44944024881` passed.
 The `hv-hv-el-001.csv` filename prefix remains cosmetic and does not affect the
 fix.
 
-### Observation 2 — Student `/my-defence` information architecture is wrong
+### Observation 2 — Student thesis information must live in the thesis workspace
 
-- **Status:** Open — design discussion required; do not fix yet.
+- **Status:** Design defined 2026-11-22 — pending implementation.
 
 #### Original report
 
@@ -112,37 +112,81 @@ fix.
 #### Assessment
 
 **Confirmed as an information-architecture problem.** `/my-defence` mixes
-student and staff concepts:
+student and staff concepts, and it treats the defence as a separate object when
+the student’s thesis is the real center of the experience.
 
 - The term calendar panel repeats term dates and enrolment windows that belong
-  to the student workspace (`/my-thesis`). In the fixture it is headed with the
-  term name “Human fixture current term”.
+  to the thesis workflow.
 - The “Confirmed defences” panel shows date, time, thesis, student, room, and
   state, but not the committee composition.
-- The “My committee services” panel is a staff-oriented view. For a student it
-  renders a committee row with the appointment date, time, and room, but no
-  member names or roles. The label “My committee services” does not describe a
-  student’s defence.
-- The student `/my-thesis` page is the intended home for thesis information and
-  already links to `/my-defence`.
+- The “My committee services” panel is staff-oriented. For a student it shows
+  the appointment date, time, and room, but no member names or roles.
+- The student `/my-thesis` workspace is the intended home for thesis
+  information and already links to `/my-defence`.
 
-Showing the committee composition to a student is not just a UI change: the
-current `MyCommitteeRead` projection exposes the caller’s own role/member ID but
-not the other committee members. A product decision is needed on whether
-students may see the full committee names and roles, and whether `/my-defence`
-remains a separate student route or becomes a staff/teacher view.
+#### Defined student experience
 
-#### Decision needed
+A student has one running thesis. The thesis workspace at
+`/theses/{id}/workspace` is the **only** student surface for thesis, calendar,
+committee, and defence information. `/my-defence` must not be available as a
+separate student page.
 
-1. Should the student defence panel live in `/my-thesis` (recommended by the
-   reporter’s expectation), with `/my-defence` reduced to a staff/teacher view
-   or removed for students?
-2. Which committee details may a student see: member names, roles, or both?
-3. Should the term-date panel be removed entirely from the student view because
-   `/my-thesis` already owns those dates?
+**State and actions tab**
 
-No fix has been applied. Resolve the product questions before changing the
-route, API projection, or tests.
+- **Known dates:** the calendar information currently shown on `/my-defence`
+  (term dates, enrolment windows, deadlines) moves here.
+- **Next action:** the next action currently derived from the term calendar is
+  reflected in this panel.
+- **Committee and defence:** a specific panel after “Next action” shows:
+  - committee members and roles;
+  - defence date, time, and place/room.
+- **Thesis process:** the workflow diagram reflects the known dates and
+  deadlines.
+
+**Details tab**
+
+- **Registered stamps:** every registered date is annotated here.
+- **Academic facts:** the committee members/roles and the defence date, time,
+  and place are shown compactly here.
+
+**Other profiles**
+
+The thesis workspace is shared with other authorized profiles. It becomes the
+way supervisors, committee members, coordinators, vice-deans, and staff can see
+a thesis’s committee and defence. The student-specific defence page is not a
+separate route.
+
+#### Implementation notes
+
+- Remove the student `/my-defence` route and rail/navigation entries; keep the
+  route only for teacher and oversight roles as defined in Observations 3 and 4.
+- Extend the thesis detail read model/API with the active committee members and
+  roles, and the confirmed defence slot/room. The current thesis read does not
+  expose them, and `MyCommitteeRead` exposes only the caller’s own member row.
+- Reuse the term-calendar data in the workspace rather than duplicating it.
+- Show only confirmed defence data to students; provisional appointments remain
+  staff-only.
+- Add tests for the student workspace panels, removal of student `/my-defence`,
+  and the shared thesis view for other authorized profiles.
+
+#### Decisions resolved
+
+1. Student defence information lives in `/my-thesis`; `/my-defence` is removed
+   for students.
+2. Students see committee member names and roles, plus the defence date, time,
+   and place.
+3. The student term-date panel is removed; calendar data is integrated into the
+   thesis workspace.
+
+#### Remaining open details
+
+- Exact panel labels and compact copy.
+- Layout order within “State and actions” and “Details”.
+- API shape and caching for the committee/defence read model.
+- Whether `/my-defence` remains teacher-only or is shared by teacher and
+  oversight roles after the Observation 3/4 redesign.
+
+No implementation has been started.
 
 #### Verification
 
@@ -174,10 +218,10 @@ Pending. No fix has been applied.
   contract. It could mean active committee memberships, confirmed defence
   appointments, or both. That definition changes the count and the empty state.
 
-Observation 2 is relevant: if student defence information moves into
-`/my-thesis`, the `/my-defence` rail entry should be scoped to teachers and
-oversight roles, not students. The label also needs a product choice; “My
-defence” is odd for a teacher’s committee-service view.
+Observation 2 now removes `/my-defence` for students and moves their defence
+information into the thesis workspace. The rail entry is therefore for teachers
+and oversight roles only. The label also needs a product choice; “My defence”
+is odd for a teacher’s committee-service view.
 
 #### Decision needed
 
@@ -185,8 +229,8 @@ defence” is odd for a teacher’s committee-service view.
    another term from the academic terminology guide.
 2. Counter definition: active committee memberships, confirmed appointments, or
    another “endorsed service” measure.
-3. Which roles get the rail entry: teachers and oversight roles only, or
-   students too after Observation 2 is decided?
+3. **Resolved:** the rail entry is for teachers and oversight roles only;
+   students use the thesis workspace.
 4. Count source: reuse `/api/v1/me/committees` in the layout or add a lightweight
    count endpoint. Avoid an extra request on every page if the session or
    overview read model can carry the count.
@@ -230,8 +274,9 @@ staff-oriented and does not explain committee composition, while the
 panel also competes for attention without helping the teacher’s immediate task.
 
 A proper redesign needs a role matrix and a decision on what thesis data a
-teacher may see in each relationship. It also overlaps Observation 2 (student
-information architecture) and Observation 3 (rail entry and service counter).
+teacher may see in each relationship. Observation 2 now defines the student
+route removal; this observation covers the remaining teacher and oversight
+experience, together with Observation 3’s rail entry and service counter.
 
 #### Decision needed
 

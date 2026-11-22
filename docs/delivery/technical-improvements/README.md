@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-11-22 | Verified the first increment in CI; defaults and CI selection unchanged. | — |
 | 4 | 2026-11-22 | Recorded first-increment implementation: session migration template and opt-in `pytest-xdist` trial; defaults and CI unchanged. | — |
 | 3 | 2026-11-22 | Recorded acceptance and the conservative first increment: P0 plus an opt-in local P1 trial, with Make/CI/coverage/hashing semantics unchanged. | — |
 | 2 | 2026-11-22 | Recorded the owner decision that test speed is the primary target and test refactoring is supporting work with unchanged semantics. | — |
@@ -26,7 +27,7 @@ window before work starts.
 
 | Record | Status | Scope |
 |---|---|---|
-| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">In progress — first increment implemented</mark> | <mark class="revision">Session migration template and opt-in `pytest-xdist` trial; full-suite target not yet met; Make, CI, coverage, hashing, and test semantics unchanged</mark> |
+| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">In progress — first increment implemented and CI-verified</mark> | <mark class="revision">Session migration template and opt-in `pytest-xdist` trial; full-suite target not yet met; Make, CI, coverage, hashing, and test semantics unchanged</mark> |
 
 ## Promotion rule
 

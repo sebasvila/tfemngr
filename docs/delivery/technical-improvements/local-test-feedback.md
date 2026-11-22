@@ -7,7 +7,7 @@
 - **Source:** Local test-suite performance review, 2026-11-21
 - **Related:** [tests/conftest.py](../../../tests/conftest.py), [pyproject.toml](../../../pyproject.toml), [Makefile](../../../Makefile), [CI workflow](../../../.github/workflows/ci.yml), [frontend Vite config](../../../frontend/vite.config.ts), [MyThesis.test.tsx](../../../frontend/src/pages/tfe/MyThesis.test.tsx), [CI and verification policy](../../guides/ci-policy.md)
 - **Applied:** 2026-11-22 — first increment
-- **Verification:** P0/P1 measurements recorded; backend suite passes; coverage gate passes; no Make or CI changes
+- **Verification:** P0/P1 measurements recorded; backend suite and coverage gate pass; CI `45007959805` passed Backend, Frontend, PostgreSQL, and Containers; secret scan `45007959730` passed; no Make or CI changes
 
 > **Proposal.** This is a standalone technical improvement, not a phase plan
 > amendment. It does not change any phase package map, acceptance criterion, CI
@@ -306,6 +306,9 @@ cost is concentrated in the P2.9 fixture/scenario integration tests (`test_cli_*
 and CP-SAT work) and repeated Argon2/account setup. P0/P1 alone cannot remove
 that cost.
 
+**Verification:** CI `45007959805` passed Backend, Frontend, PostgreSQL, and
+Containers; secret scan `45007959730` passed.
+
 **Next decisions:** P3 shared helpers/service-level tests, P4 cheaper Argon2 test
 hashing, or a targeted split/reduction of the slowest fixture scenarios. Do not
 enable parallel CI or change `make test` defaults without a separate order.
@@ -363,6 +366,7 @@ No further implementation should start automatically.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 8 | 2026-11-22 | Verified the first increment in CI; defaults and CI selection unchanged. | — |
 | 7 | 2026-11-22 | Implemented first increment: P0 session migration template with per-test cleanup and P1 opt-in `pytest-xdist` trial; recorded measurements; defaults and CI unchanged. | — |
 | 6 | 2026-11-22 | Owner decision: start conservatively and soon. First increment limited to P0 plus an opt-in local P1 trial; keep coverage, Make targets, CI gates, markers, hashing, and P3 scope unchanged. | — |
 | 5 | 2026-11-22 | Owner decision: parallel execution using worker processes and worker threads is acceptable where it improves speed, subject to stability and unchanged semantics. | — |

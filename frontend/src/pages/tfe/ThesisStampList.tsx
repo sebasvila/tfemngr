@@ -38,6 +38,10 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
   const approverAccepted = Boolean(agreement?.approver_accepted_at);
   const studentAccepted = Boolean(agreement?.student_accepted_at);
   const agreementComplete = approverAccepted && studentAccepted;
+  const submissionRecorded =
+    thesis.enrolment?.status === "UNDER_REVIEW" ||
+    thesis.enrolment?.status === "APPROVED_FOR_DEFENCE" ||
+    thesis.enrolment?.status === "DEFENDED";
   const pending = t("tfe.thesis.stampPending");
 
   const stamps: Stamp[] = [
@@ -179,13 +183,21 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
           when: null,
           tone: "absent",
         },
-    {
-      key: "submission",
-      titleKey: "tfe.thesis.stampSubmission",
-      noteKey: "tfe.thesis.stampLaterPhase",
-      when: null,
-      tone: "absent",
-    },
+    submissionRecorded
+      ? {
+          key: "submission",
+          titleKey: "tfe.thesis.stampSubmission",
+          noteKey: "tfe.thesis.stampSubmissionRecorded",
+          when: t("tfe.thesis.stampRecorded"),
+          tone: "done",
+        }
+      : {
+          key: "submission",
+          titleKey: "tfe.thesis.stampSubmission",
+          noteKey: "tfe.thesis.stampLaterPhase",
+          when: null,
+          tone: "absent",
+        },
   ];
 
   return (

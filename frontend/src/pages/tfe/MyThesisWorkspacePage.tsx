@@ -65,7 +65,7 @@ type StageKey =
   | "tfe.myThesis.stageSubmission"
   | "tfe.myThesis.stageDefence";
 
-type StageState = "done" | "current" | "future";
+type StageState = "done" | "current" | "scheduled" | "future";
 
 type ProcessStage = {
   key: StageKey;
@@ -82,13 +82,17 @@ function ProcessDiagram({ stages }: { stages: ProcessStage[] }) {
           <div
             className={`stage${stage.state === "done" ? " is-done" : ""}${
               stage.state === "current" ? " is-current" : ""
-            }`}
+            }${stage.state === "scheduled" ? " is-scheduled" : ""}`}
             key={stage.key}
             role="listitem"
             aria-current={stage.state === "current" ? "step" : undefined}
           >
             <span className="stage-dot" aria-hidden="true">
-              {stage.state === "done" ? "✓" : stage.state === "current" ? "•" : ""}
+              {stage.state === "done"
+                ? "✓"
+                : stage.state === "current" || stage.state === "scheduled"
+                  ? "•"
+                  : ""}
             </span>
             <span className="stage-title">{t(stage.key)}</span>
             <span className="stage-date">
@@ -193,6 +197,11 @@ export function MyThesisWorkspacePage() {
   const enrolment = thesis.enrolment;
   const defence = thesis.defence;
   const inscriptionDone = Boolean(thesis.registrar_confirmed_at);
+  const submissionRecorded =
+    enrolment?.status === "UNDER_REVIEW" ||
+    enrolment?.status === "APPROVED_FOR_DEFENCE" ||
+    enrolment?.status === "DEFENDED";
+  const defenceCompleted = enrolment?.status === "DEFENDED";
   const submissionDeadline = currentCall
     ? formatCalendarDate(currentCall.submission_deadline)
     : null;
@@ -200,7 +209,7 @@ export function MyThesisWorkspacePage() {
     ? `${currentCall.code} · ${currentCall.name}`
     : "";
   const calendarAction: NextAction | null = ((): NextAction | null => {
-    if (!studentReader || !calendar) return null;
+    if (!studentReader || !calendar || thesis.enrolment) return null;
     switch (calendar.next_action) {
       case "ENROL":
         return {
@@ -275,17 +284,55 @@ export function MyThesisWorkspacePage() {
     },
     {
       key: "tfe.myThesis.stageSubmission",
-      state: enrolment && !defence ? "current" : "future",
-      date: submissionDeadline
-        ? t("tfe.myThesis.stageDeadline", { date: submissionDeadline })
-        : null,
+      state: submissionRecorded ? "done" : enrolment ? "current" : "future",
+      date: submissionRecorded
+        ? t("tfe.myThesis.stageSubmitted")
+        : submissionDeadline
+          ? t("tfe.myThesis.stageDeadline", { date: submissionDeadline })
+          : null,
     },
     {
       key: "tfe.myThesis.stageDefence",
-      state: defence ? "current" : "future",
+      state: defenceCompleted
+        ? "done"
+        : defence
+          ? "scheduled"
+          : submissionRecorded
+            ? "current"
+            : "future",
       date: defence ? formatDay(defence.slot_date) : null,
     },
   ];
+
+  const submissionAction: NextAction = {
+    titleKey: "tfe.myThesis.actionSubmissionTitle",
+    reasonKey: defence
+      ? "tfe.myThesis.actionSubmissionDefenceReason"
+      : "tfe.myThesis.actionSubmissionReason",
+    reasonVars: defence
+      ? {
+          defenceDate: formatDay(defence.slot_date) ?? "",
+          start: formatClock(defence.start_time),
+          end: formatClock(defence.end_time),
+          room: defence.room_name,
+        }
+      : undefined,
+    noAction: false,
+  };
+  const reviewAction: NextAction | null =
+    enrolment?.status === "UNDER_REVIEW"
+      ? {
+          titleKey: "tfe.myThesis.actionReviewTitle",
+          reasonKey: "tfe.myThesis.actionReviewReason",
+          noAction: true,
+        }
+      : enrolment?.status === "APPROVED_FOR_DEFENCE" && !defence
+        ? {
+            titleKey: "tfe.myThesis.actionAwaitingDefenceTitle",
+            reasonKey: "tfe.myThesis.actionAwaitingDefenceReason",
+            noAction: true,
+          }
+        : null;
 
   const nextAction: NextAction = thesis.registrar_rejection
     ? {
@@ -299,29 +346,44 @@ export function MyThesisWorkspacePage() {
           reasonKey: "tfe.myThesis.actionDraftReason",
           noAction: false,
         }
-      : defence
+      : thesis.status === "PENDING_REGISTRAR_INSCRIPTION"
         ? {
-            titleKey: "tfe.myThesis.actionDefenceTitle",
-            reasonKey: "tfe.myThesis.actionDefenceReason",
-            reasonVars: {
-              date: formatDay(defence.slot_date) ?? "",
-              start: formatClock(defence.start_time),
-              end: formatClock(defence.end_time),
-              room: defence.room_name,
-            },
-            noAction: false,
+            titleKey: "tfe.myThesis.actionPendingTitle",
+            reasonKey: "tfe.myThesis.actionPendingReason",
+            noAction: true,
           }
-        : thesis.status === "PENDING_REGISTRAR_INSCRIPTION"
-          ? {
-              titleKey: "tfe.myThesis.actionPendingTitle",
-              reasonKey: "tfe.myThesis.actionPendingReason",
-              noAction: true,
-            }
-          : (calendarAction ?? {
+        : !enrolment
+          ? (calendarAction ?? {
               titleKey: "tfe.myThesis.actionInscribedTitle",
               reasonKey: "tfe.myThesis.actionInscribedReason",
               noAction: true,
-            });
+            })
+          : !submissionRecorded
+            ? submissionAction
+            : (reviewAction ??
+              (defenceCompleted
+                ? {
+                    titleKey: "tfe.myThesis.actionDefendedTitle",
+                    reasonKey: "tfe.myThesis.actionDefendedReason",
+                    noAction: true,
+                  }
+                : defence
+                  ? {
+                      titleKey: "tfe.myThesis.actionDefenceTitle",
+                      reasonKey: "tfe.myThesis.actionDefenceReason",
+                      reasonVars: {
+                        date: formatDay(defence.slot_date) ?? "",
+                        start: formatClock(defence.start_time),
+                        end: formatClock(defence.end_time),
+                        room: defence.room_name,
+                      },
+                      noAction: false,
+                    }
+                  : {
+                      titleKey: "tfe.myThesis.actionInscribedTitle",
+                      reasonKey: "tfe.myThesis.actionInscribedReason",
+                      noAction: true,
+                    }));
 
   return (
     <div className="page-stack my-thesis">
@@ -353,6 +415,7 @@ export function MyThesisWorkspacePage() {
               {t("tfe.myThesis.processTitle")}
             </p>
             <ProcessDiagram stages={stages} />
+            <p className="panel-note-copy">{t("tfe.myThesis.processNote")}</p>
           </section>
 
           <section className="panel my-thesis-next-action">

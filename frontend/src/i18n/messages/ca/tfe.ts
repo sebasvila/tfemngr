@@ -380,7 +380,9 @@ export const tfe = {
   "tfe.thesis.stampEnrolment": "Matrícula",
   "tfe.thesis.stampEnrolmentNote": "Confirmada el {{date}} per a {{call}}.",
   "tfe.thesis.stampSubmission": "Lliurament",
-  "tfe.thesis.stampDefence": "Defensa",
+  "tfe.thesis.stampSubmissionRecorded": "El treball s'ha lliurat.",
+  "tfe.thesis.stampRecorded": "Registrat",
+  "tfe.thesis.stampDefence": "Cita de defensa",
   "tfe.thesis.stampDefenceNote": "Confirmada per al {{date}}, de {{start}} a {{end}} a {{room}}.",
   "tfe.thesis.stampCommittee": "Tribunal nomenat",
   "tfe.thesis.stampCommitteeNote": "{{count}} membres nomenats.",
@@ -399,6 +401,7 @@ export const tfe = {
   "tfe.myThesis.stateTab": "Estat i accions",
   "tfe.myThesis.detailTab": "Detall",
   "tfe.myThesis.processTitle": "Procés del treball",
+  "tfe.myThesis.processNote": "El color ambre marca el pas actual. El blau marca una cita futura confirmada; el gris marca un pas posterior.",
   "tfe.myThesis.stageRequest": "Sol·licitud acceptada",
   "tfe.myThesis.stageAgreement": "Acord",
   "tfe.myThesis.stageInscription": "Inscripció",
@@ -429,6 +432,20 @@ export const tfe = {
   "tfe.myThesis.actionEnrolledTitle": "Matrícula confirmada",
   "tfe.myThesis.actionEnrolledReason":
       "La vostra matrícula a {{call}} està confirmada. La defensa apareixerà aquí quan es programi.",
+  "tfe.myThesis.actionSubmissionTitle": "Lliureu el treball",
+  "tfe.myThesis.actionSubmissionReason":
+      "El lliurament del treball és el següent pas. Completeu-lo abans de preparar la defensa.",
+  "tfe.myThesis.actionSubmissionDefenceReason":
+      "El lliurament del treball és el següent pas. La cita de defensa ja està confirmada per al {{defenceDate}}, de {{start}} a {{end}} a {{room}}.",
+  "tfe.myThesis.actionReviewTitle": "Espereu la revisió del treball",
+  "tfe.myThesis.actionDefendedTitle": "Defensa registrada",
+  "tfe.myThesis.actionDefendedReason":
+      "La defensa s'ha registrat. El resultat acadèmic apareixerà aquí quan el publiqui la Secretaria acadèmica.",
+  "tfe.myThesis.actionReviewReason":
+      "El treball s'ha lliurat i està en revisió. La cita de defensa apareixerà aquí quan es programi.",
+  "tfe.myThesis.actionAwaitingDefenceTitle": "Espereu la cita de defensa",
+  "tfe.myThesis.actionAwaitingDefenceReason":
+      "El lliurament del treball està complet. La cita de defensa apareixerà aquí quan es programi.",
   "tfe.myThesis.actionContactRegistrarTitle": "Contacteu la Secretaria acadèmica",
   "tfe.myThesis.actionContactRegistrarReason":
       "La finestra de matrícula és tancada o el resultat d'elegibilitat necessita revisió. Contacteu la Secretaria acadèmica per al següent pas.",
@@ -458,6 +475,7 @@ export const tfe = {
   "tfe.myThesis.actionDefenceReason": "La defensa està confirmada per al {{date}}, de {{start}} a {{end}} a {{room}}.",
   "tfe.myThesis.viewDefenceDetails": "Veure els detalls de la defensa",
   "tfe.myThesis.stageDeadline": "Data límit {{date}}",
+  "tfe.myThesis.stageSubmitted": "Lliurat",
   "tfe.myThesis.committeeDefenceNote": "Només es mostren les dades confirmades del tribunal i la defensa.",
   "tfe.myThesis.committeeDefenceNoteStaff": "El personal pot veure les assignacions provisionals; l'estudiantat només veu les dades confirmades.",
   "tfe.myThesis.calendarUnavailable": "El calendari del terme no està disponible en aquest moment.",

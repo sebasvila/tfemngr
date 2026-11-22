@@ -380,7 +380,9 @@ export const tfe = {
   "tfe.thesis.stampEnrolment": "Enrolment",
   "tfe.thesis.stampEnrolmentNote": "Confirmed on {{date}} for {{call}}.",
   "tfe.thesis.stampSubmission": "Submission",
-  "tfe.thesis.stampDefence": "Defence",
+  "tfe.thesis.stampSubmissionRecorded": "The thesis has been submitted.",
+  "tfe.thesis.stampRecorded": "Recorded",
+  "tfe.thesis.stampDefence": "Defence appointment",
   "tfe.thesis.stampDefenceNote": "Confirmed for {{date}}, {{start}}–{{end}} in {{room}}.",
   "tfe.thesis.stampCommittee": "Committee appointed",
   "tfe.thesis.stampCommitteeNote": "{{count}} members appointed.",
@@ -399,6 +401,7 @@ export const tfe = {
   "tfe.myThesis.stateTab": "State and actions",
   "tfe.myThesis.detailTab": "Detail",
   "tfe.myThesis.processTitle": "Thesis process",
+  "tfe.myThesis.processNote": "Amber marks the current step. Blue marks a confirmed future appointment; grey marks a later step.",
   "tfe.myThesis.stageRequest": "Request accepted",
   "tfe.myThesis.stageAgreement": "Agreement",
   "tfe.myThesis.stageInscription": "Inscription",
@@ -429,6 +432,20 @@ export const tfe = {
   "tfe.myThesis.actionEnrolledTitle": "Enrolment confirmed",
   "tfe.myThesis.actionEnrolledReason":
       "Your enrolment in {{call}} is confirmed. The defence will appear here when it is scheduled.",
+  "tfe.myThesis.actionSubmissionTitle": "Submit your thesis",
+  "tfe.myThesis.actionSubmissionReason":
+      "The thesis submission is the next step. Complete it before preparing for the defence.",
+  "tfe.myThesis.actionSubmissionDefenceReason":
+      "The thesis submission is the next step. Your defence appointment is already confirmed for {{defenceDate}}, {{start}}–{{end}} in {{room}}.",
+  "tfe.myThesis.actionReviewTitle": "Wait for the thesis review",
+  "tfe.myThesis.actionDefendedTitle": "Defence recorded",
+  "tfe.myThesis.actionDefendedReason":
+      "The defence has been recorded. The academic result will appear here when the Registrar's Office publishes it.",
+  "tfe.myThesis.actionReviewReason":
+      "The thesis has been submitted and is under review. The defence appointment will appear here when it is scheduled.",
+  "tfe.myThesis.actionAwaitingDefenceTitle": "Wait for the defence appointment",
+  "tfe.myThesis.actionAwaitingDefenceReason":
+      "The thesis submission is complete. The defence appointment will appear here when it is scheduled.",
   "tfe.myThesis.actionContactRegistrarTitle": "Contact the Registrar's Office",
   "tfe.myThesis.actionContactRegistrarReason":
       "The enrolment window is closed or the eligibility result needs review. Contact the Registrar's Office for the next step.",
@@ -458,6 +475,7 @@ export const tfe = {
   "tfe.myThesis.actionDefenceReason": "Your defence is confirmed for {{date}}, {{start}}–{{end}} in {{room}}.",
   "tfe.myThesis.viewDefenceDetails": "View defence details",
   "tfe.myThesis.stageDeadline": "Deadline {{date}}",
+  "tfe.myThesis.stageSubmitted": "Submitted",
   "tfe.myThesis.committeeDefenceNote": "Only confirmed committee and defence data is shown.",
   "tfe.myThesis.committeeDefenceNoteStaff": "Provisional appointments are visible to staff; students see confirmed data only.",
   "tfe.myThesis.calendarUnavailable": "The term calendar is not available right now.",

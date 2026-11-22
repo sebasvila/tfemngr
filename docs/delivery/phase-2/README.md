@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 89 | 2026-11-22 | Corrected bugs-007 observation 2 loose ends: submission is the current step while enrolled, confirmed defence is scheduled, post-submission next action moves to defence, and the defence stamp is named Defence appointment. | — |
 | 88 | 2026-11-22 | Verified bugs-007 observation 2: `make check`, desktop and mobile visual checks, real HV-stack read model, and CI `45026210704`; backend, frontend, PostgreSQL, and containers green. | — |
 | 87 | 2026-11-22 | Implemented bugs-007 observation 2: thesis read model committee/defence data, calendar-backed student workspace, retained abstract, student `/my-defence` removal, tests, and visual checks. | `19c9b6d` |
 | 86 | 2026-11-22 | Approved the My Thesis committee/defence design artifact and associated it with bugs-007 observation 2; implementation not started. | — |

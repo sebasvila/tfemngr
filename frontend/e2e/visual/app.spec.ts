@@ -914,7 +914,7 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
   await page.goto(`/theses/${workspaceThesis.id}/workspace`);
   await expect(page.getByRole("tab", { name: "State and actions" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Prepare for your defence" }),
+    page.getByRole("heading", { name: "Submit your thesis" }),
   ).toBeVisible();
   await capture(page, testInfo, "my-thesis-state");
 

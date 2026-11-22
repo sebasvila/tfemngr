@@ -193,6 +193,14 @@ Implemented 2026-11-22.
 - The student `/my-defence` route, rail entry, and workspace link are removed.
   The route remains available to teachers and oversight roles, and the student
   Home defence card now opens the thesis workspace.
+- Loose-end correction 2026-11-22: while the attempt is `ENROLLED`, the thesis
+  submission is the current process step and the next action. A confirmed
+  defence appointment is a scheduled future step, not the current step. When
+  the attempt moves to `UNDER_REVIEW`, submission becomes done and the next
+  action waits for the thesis review. `APPROVED_FOR_DEFENCE` moves the next
+  action to defence preparation. The submission stamp moves from not reached to
+  recorded once the attempt is under review. The defence stamp is named
+  **Defence appointment** so it does not read as a completed defence.
 
 #### Approval
 
@@ -222,16 +230,21 @@ was completed on 2026-11-22.
   hidden provisional defence, staff provisional visibility, and the enrolment,
   committee, and defence payload.
 - Frontend tests cover the workspace panels, calendar next action, process
-  dates, waiting states, removal of the student `/my-defence` link and route,
+  ordering (submission current, defence scheduled), the post-submission defence
+  action, waiting states, removal of the student `/my-defence` link and route,
   and the student Home link to the thesis workspace.
 - Visual checks capture the desktop and mobile workspace in **State and
   actions** and **Details**, and the teacher `/my-defence` page.
 - A rebuilt HV stack with `ordinary-single` returned the `ENROLLED` enrolment,
   the active three-member committee, and the `CONFIRMED` defence from
   `/api/v1/my-thesis` for `stud1` (`HV-ORD`, `2026-12-22`, `HV-R1`).
-- `make check` passed: 301 backend tests (1 skipped) and 265 frontend tests,
-  with OpenAPI/client drift, schema checks, lint, typecheck, and the frontend
-  build clean.
+- `make check` passed: 301 backend tests (1 skipped) and the full frontend
+  suite, with OpenAPI/client drift, schema checks, lint, typecheck, and the
+  frontend build clean.
+- The loose-end correction added post-submission review and defence tests and
+  brings the frontend suite to 267 passing tests. Desktop and mobile visual
+  checks show submission as the current stage and the confirmed defence as
+  scheduled.
 - CI `45026210704` passed Backend, Frontend, PostgreSQL, and Containers;
   secret scan `45026210703` passed.
 

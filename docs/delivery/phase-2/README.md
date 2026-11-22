@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 92 | 2026-11-22 | Recorded the bugs-007 observation 3 refocused assessment and draft design; not agreed; owner review pending. | — |
 | 91 | 2026-11-22 | Reclassified the thesis process workflow style contract from P2.10/plan-amend-005 to detail-register Q-011; removed the future package and plan amendment. No implementation. | — |
 | 90 | 2026-11-22 | Filed P2.10 as a future Phase 2 task for the thesis process workflow style contract; no implementation. | — |
 | 89 | 2026-11-22 | Corrected bugs-007 observation 2 loose ends: submission is the current step while enrolled, confirmed defence is scheduled, the next action follows review and defence status, and the defence stamp is named Defence appointment. | `9bf196b` |
@@ -136,7 +137,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
-| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observations 1–2 implemented; observations 3–8 open |
+| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observations 1–2 implemented; observation 3 draft assessment recorded, not agreed; observations 4–8 open |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

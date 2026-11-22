@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — observations 1–2 implemented; observations 3–8 open
+- **Status:** Open — observations 1–2 implemented; observation 3 draft assessment recorded, not agreed; observations 4–8 open
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md) §4 P2.9; [human fixture data catalogue](../../operations/human-verification-fixtures.md); [bugs-006](bugs-006.md)
@@ -261,7 +261,7 @@ Pending. No fix has been applied.
 
 ### Observation 3 — Teachers have no rail entry for `/my-defence` and no service counter
 
-- **Status:** Open — label and counter definition need confirmation; do not fix yet.
+- **Status:** Open — 2026-11-22 assessment recorded; draft design only, not agreed; owner review pending.
 
 #### Original report
 
@@ -270,40 +270,125 @@ Pending. No fix has been applied.
 
 #### Assessment
 
-**Confirmed for the rail entry and the missing counter.**
+**Confirmed for the rail entry and counter.** The 2026-11-22 owner assessment
+refocuses the observation:
+
+- advisor/co-advisor committee and defence details are informative and are
+  already exposed through `/theses/{id}`, reached from `/theses-in-progress`;
+- `/my-defence` should show only the committees the teacher serves on;
+- `/my-defence` needs an explicit rail entry;
+- `/theses-in-progress` needs a state review because its rendered state does not
+  match `/theses/{id}`.
+
+Current findings:
 
 - `/my-defence` is registered with access for `TEACHER`, `VICEDEAN`,
-  `DEGREE_COORDINATOR`, and `SUPERUSER`, and its `ROUTE_META` entry already has
-  a `nav` block in the `tfe` group.
-- `PrimaryNavigation` renders the TFE group with topics, requests, and thesis
-  links, but never renders `/my-defence`. Teachers and oversight roles can only
-  reach the page by direct URL.
-- The page itself lists committee services, but no navigation badge counts
-  them. The only existing badge is the pending topic-decision count on the
-  requests link.
-- The reporter’s phrase “active services endorsed” is not defined in the UI
-  contract. It could mean active committee memberships, confirmed defence
-  appointments, or both. That definition changes the count and the empty state.
+  `DEGREE_COORDINATOR`, and `SUPERUSER`, and its `ROUTE_META` entry has a `nav`
+  block in the `tfe` group. `PrimaryNavigation` renders topics, requests, thesis,
+  and oversight links, but never renders `/my-defence`. Teachers and oversight
+  roles can only reach the page by direct URL.
+- The page lists committee services, but no navigation badge counts them. The
+  only existing badge is the pending topic-decision count on the requests link.
+- `GET /me/committees` returns the caller's teacher committee memberships and,
+  when the caller also has a student profile, the caller's own thesis committee.
+- `GET /me/defence-appointments` returns the caller's own student appointments,
+  committee memberships, and supervised-thesis appointments. This is why
+  supervised theses currently appear on `/my-defence`.
+- `/theses-in-progress` derives its own group and stage labels
+  (`holdsBall` / `stageLabel`) while `/theses/{id}` renders the raw thesis
+  status. The two surfaces therefore describe the same thesis differently.
+- The backend overview query excludes `CANCELLED`, so the frontend
+  “Cancelled or rejected” group is unreachable. The Registrar's Office rejection
+  path sets the thesis to `CANCELLED`; `REGISTRAR_INSCRIPTION_REJECTED` is in the
+  enum but is not the persisted rejection state.
+- Co-advisor rows collapse every non-inscribed thesis to “Waiting for the
+  student”, regardless of the real state.
+- No branch of `holdsBall` returns `NEEDS_YOU`, so that group and its counter are
+  currently dead.
+- `ThesisOverviewRead` carries the thesis lifecycle status and agreement
+  timestamps, but not the active attempt, committee, or defence progress. For
+  `ordinary-single`, the thesis status remains `INSCRIBED` while the attempt is
+  `ENROLLED`; the list says “Inscribed” while the detail stamps show
+  “Enrolment confirmed”.
 
-Observation 2 now removes `/my-defence` for students and moves their defence
-information into the thesis workspace. The rail entry is therefore for teachers
-and oversight roles only. The label also needs a product choice; “My defence”
-is odd for a teacher’s committee-service view.
+#### Draft design (not agreed)
 
-#### Decision needed
+The following is the current draft for owner review. It is not an approval and
+must not be implemented until the owner accepts it.
 
-1. Suitable label: “My defence”, “Committee service”, “Defence service”, or
-   another term from the academic terminology guide.
-2. Counter definition: active committee memberships, confirmed appointments, or
-   another “endorsed service” measure.
-3. **Resolved:** the rail entry is for teachers and oversight roles only;
-   students use the thesis workspace.
-4. Count source: reuse `/api/v1/me/committees` in the layout or add a lightweight
-   count endpoint. Avoid an extra request on every page if the session or
-   overview read model can carry the count.
+##### `/my-defence` — Committee service
 
-No fix has been applied. Resolve the label, counter definition, and role scope
-before changing the navigation model or API.
+- Rename the surface to **Committee service**.
+- Show only committees where the caller serves as a member.
+- Exclude supervised and co-advised theses, and the caller's own student
+  thesis committee.
+- Remove the separate **Confirmed appointments** panel; each committee row
+  carries its appointment.
+- Remove the student term-calendar and student defence code from the page.
+- Add an explicit rail entry for teachers only. No oversight entry for now;
+  the oversight view is deferred.
+- Counter: **active committee memberships**.
+- Teachers, co-advisors, vice-deans, and coordinators see only confirmed
+  appointments. Provisional appointments remain visible to `CLERK_ADMIN`,
+  `CLERK_PLAIN`, and `SUPERUSER` only.
+
+##### Single visible state
+
+Use one visible state per thesis across `/theses-in-progress` and
+`/theses/{id}`. Committee and defence are parallel facts, not states.
+
+| Visible state | Meaning |
+|---|---|
+| **Student agreement pending** | Draft; the student has not accepted |
+| **Awaiting inscription** | Agreement complete; the Registrar's Office is pending |
+| **Enrolment pending** | Inscribed; no active attempt |
+| **Submission pending** | Attempt `ENROLLED` |
+| **Under review** | Attempt `UNDER_REVIEW` |
+| **Approved for defence** | Attempt `APPROVED_FOR_DEFENCE` |
+| **Defended** | Completed; retained temporarily |
+| **Closed** | Cancelled, rejected, or expired; not shown |
+
+Committee designation and defence scheduling run in parallel once the thesis is
+enrolled. A confirmed appointment does not replace the visible state; it is
+shown in the Defence column.
+
+##### Groups and columns
+
+| Group | Visible states |
+|---|---|
+| Agreement and inscription | Student agreement pending; Awaiting inscription |
+| Enrolment and submission | Enrolment pending; Submission pending |
+| Under review | Under review |
+| Approved for defence | Approved for defence |
+| Defended | Defended — temporary |
+| Closed | Cancelled/rejected/expired — not shown |
+
+Each row shows separate **Committee** and **Defence** columns:
+
+- Committee: **Appointed / Not appointed**.
+- Defence: **Not scheduled / Confirmed**, with date, time, and room when known.
+  Provisional appointments are not shown to teachers.
+- Co-advisors use the real visible state; the role label distinguishes them.
+
+##### Defended retention
+
+- All defended theses use the same retention rule.
+- Start: the confirmed defence appointment date.
+- End: defence date + `theses.defended_retention_days`.
+- Default `30`; range `0–365`; `0` removes at the defence date.
+- Fallback when no appointment date exists: the call's defence window end plus
+  the same period.
+- After retention: remove from `/theses-in-progress`; the thesis remains
+  reachable through the original topic/thesis path.
+- The setting is a system setting in the existing foundation settings surface
+  and is audited.
+
+##### Deferred
+
+- The future action to allow the defence of a submitted thesis and any
+  **Needs your action** group belong to the defence phase.
+- The oversight roles' rail entry and page shape remain deferred.
+- No implementation starts until the owner approves this draft.
 
 #### Verification
 

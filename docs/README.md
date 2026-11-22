@@ -69,7 +69,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [Directory table style proposal](design/directory-table-style-proposal.html)
 - [Security page proposal](design/security-page-proposal.html)
 - [Forced MFA setup flow design record](design/mfa-setup-flow-proposal.html)
-- <mark class="revision">[My Thesis committee and defence proposal](design/my-thesis-committee-defence-proposal.html)</mark>
+- <mark class="revision">[My Thesis committee and defence proposal (approved)](design/my-thesis-committee-defence-proposal.html)</mark>
 - [UPC logo asset](design/assets/upc-logo.svg)
 
 Design files are prototypes and visual references, not production page specifications unless explicitly stated.

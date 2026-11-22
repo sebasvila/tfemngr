@@ -96,8 +96,8 @@ fix.
 
 ### Observation 2 — Student thesis information must live in the thesis workspace
 
-- **Status:** Design defined 2026-11-22 — pending implementation.
-- **Design artifact:** [my-thesis-committee-defence-proposal.html](../../design/my-thesis-committee-defence-proposal.html)
+- **Status:** Design approved 2026-11-22 — pending implementation.
+- **Design artifact:** [my-thesis-committee-defence-proposal.html](../../design/my-thesis-committee-defence-proposal.html) — approved 2026-11-22 and associated with this observation.
 
 #### Original report
 
@@ -173,6 +173,13 @@ separate route.
 - Add tests for the student workspace panels, removal of student `/my-defence`,
   and the shared thesis view for other authorized profiles.
 
+#### Approval
+
+Approved 2026-11-22. The artifact is the agreed target for the student thesis
+workspace, including the retained thesis abstract, the known-dates and next-action
+panels, the committee/defence panel, and the details-tab blocks. Implementation
+has not started.
+
 #### Decisions resolved
 
 1. Student defence information lives in `/my-thesis`; `/my-defence` is removed
@@ -184,11 +191,11 @@ separate route.
 
 #### Remaining open details
 
-- Exact panel labels and compact copy.
-- Layout order within “State and actions” and “Details”.
 - API shape and caching for the committee/defence read model.
+- Implementation sequencing and tests.
 - Whether `/my-defence` remains teacher-only or is shared by teacher and
-  oversight roles after the Observation 3/4 redesign.
+  oversight roles after the Observation 3/4 redesign; this does not affect the
+  student thesis workspace.
 
 No implementation has been started.
 

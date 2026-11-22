@@ -14,19 +14,9 @@ from backend.modules.people.models import Student, Teacher, TeacherDegree
 from backend.modules.theses.models import ThesisAgreement
 from backend.platform.db import Database
 from backend.shared.domain import RecordStatus
+from tests.api import csrf_headers as csrf
+from tests.api import login
 from tests.support import create_account
-
-
-def login(client: TestClient, email: str, password: str) -> None:
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"login_id": email.split("@", 1)[0], "password": password},
-    )
-    assert response.status_code == 200, response.text
-
-
-def csrf(client: TestClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
 
 
 def _create_reference_data(client: TestClient, headers: dict[str, str]) -> tuple[str, str]:

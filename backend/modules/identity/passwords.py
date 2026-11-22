@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 from argon2 import PasswordHasher
@@ -9,10 +10,29 @@ from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatc
 
 from backend.config import Settings
 
-_HASHER = PasswordHasher()
-# A fixed valid hash lets the login path spend comparable time when the email
-# does not exist. It is never accepted as a real credential.
-_DUMMY_HASH = _HASHER.hash("dummy-password-for-timing-only")
+_PRODUCTION_HASHER = PasswordHasher()
+# Keep test hashing cheap so account-heavy integration tests stay fast. The
+# stored hash still uses Argon2id and verification remains real.
+_TEST_HASHER = PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
+_DUMMY_HASHES: dict[bool, str] = {}
+
+
+def _test_mode() -> bool:
+    return os.environ.get("TFEM_ENVIRONMENT") == "test"
+
+
+def _hasher() -> PasswordHasher:
+    return _TEST_HASHER if _test_mode() else _PRODUCTION_HASHER
+
+
+def _dummy_hash() -> str:
+    # A fixed valid hash lets the login path spend comparable time when the
+    # email does not exist. It is never accepted as a real credential.
+    test = _test_mode()
+    if test not in _DUMMY_HASHES:
+        _DUMMY_HASHES[test] = _hasher().hash("dummy-password-for-timing-only")
+    return _DUMMY_HASHES[test]
+
 
 _COMMON_PASSWORDS = {
     "123456789012",
@@ -48,7 +68,7 @@ class PasswordPolicyViolation(ValueError):
 def hash_password(password: str) -> str:
     """Hash a password with Argon2id and a fresh salt."""
 
-    return _HASHER.hash(password)
+    return _hasher().hash(password)
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:
@@ -57,7 +77,7 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     if not password_hash:
         return False
     try:
-        return _HASHER.verify(password_hash, password)
+        return _hasher().verify(password_hash, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 
@@ -65,14 +85,14 @@ def verify_password(password: str, password_hash: str | None) -> bool:
 def verify_dummy_password(password: str) -> None:
     """Spend password-verification time for a missing or unusable account."""
 
-    verify_password(password, _DUMMY_HASH)
+    verify_password(password, _dummy_hash())
 
 
 def password_needs_rehash(password_hash: str) -> bool:
     """Return whether the stored hash should be upgraded after a login."""
 
     try:
-        return _HASHER.check_needs_rehash(password_hash)
+        return _hasher().check_needs_rehash(password_hash)
     except InvalidHashError:
         return True
 

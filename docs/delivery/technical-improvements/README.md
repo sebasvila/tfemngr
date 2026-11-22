@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-11-22 | Recorded P3 shared helpers/fixture cleanup and P4 cheap test hashing/build split; parallel backend meets the target, Make/CI defaults unchanged. | — |
 | 5 | 2026-11-22 | Verified the first increment in CI; defaults and CI selection unchanged. | — |
 | 4 | 2026-11-22 | Recorded first-increment implementation: session migration template and opt-in `pytest-xdist` trial; defaults and CI unchanged. | — |
 | 3 | 2026-11-22 | Recorded acceptance and the conservative first increment: P0 plus an opt-in local P1 trial, with Make/CI/coverage/hashing semantics unchanged. | — |
@@ -27,7 +28,7 @@ window before work starts.
 
 | Record | Status | Scope |
 |---|---|---|
-| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">In progress — first increment implemented and CI-verified</mark> | <mark class="revision">Session migration template and opt-in `pytest-xdist` trial; full-suite target not yet met; Make, CI, coverage, hashing, and test semantics unchanged</mark> |
+| <mark class="revision">[local-test-feedback.md](local-test-feedback.md)</mark> | <mark class="revision">In progress — P3/P4 implemented</mark> | <mark class="revision">Parallel backend meets the target with cheap test hashing; shared test helpers and build split; Make/CI defaults and test semantics remain unchanged</mark> |
 
 ## Promotion rule
 

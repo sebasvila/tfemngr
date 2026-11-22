@@ -15,7 +15,8 @@ from backend.modules.identity.models import User, UserStatus
 from backend.modules.identity.roles import Role
 from backend.modules.people.models import ExternalPerson, Person, Staff, Student, Teacher
 from backend.platform.db import Database
-from tests.support import complete_mfa
+from tests.api import csrf_headers as csrf
+from tests.api import login_with_mfa as login
 from tests.support import create_account as create_profile_account
 
 CLERK_PASSWORD = "Clerk-Horse-Battery-11"
@@ -37,20 +38,6 @@ def create_account(
         roles=roles,
         status=status,
     )
-
-
-def login(client: TestClient, email: str, password: str) -> None:
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"login_id": email.split("@", 1)[0], "password": password},
-    )
-    assert response.status_code == 200, response.text
-    if response.json().get("next_step") == "MFA_SETUP":
-        complete_mfa(client)
-
-
-def csrf(client: TestClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
 
 
 @pytest.fixture

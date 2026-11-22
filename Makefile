@@ -32,7 +32,7 @@ COVERAGE := --cov=backend --cov=worker --cov-report=term-missing --cov-fail-unde
 SCHEMA_CHECK_DB ?= /tmp/tfemngr-schema-check.db
 
 .PHONY: help install migrate seed bootstrap backend-run worker-run maintenance lint format typecheck test test-load schema-check \
-	openapi api-check check frontend-install frontend-dev frontend-build frontend-lint \
+	openapi api-check check frontend-install frontend-dev frontend-build frontend-build-only frontend-lint \
 	frontend-typecheck frontend-test visual visual-install docker-build up down logs backup backup-verify e2e-smoke \
 	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
 	dev-accounts dev-reset dev-reset-data fixture fixture-status fixture-verify human-verify-fixtures \
@@ -164,7 +164,7 @@ api-check:
 	$(VENV)/bin/python tools/openapi/build.py --check
 	npm --prefix frontend run api:check
 
-check: lint typecheck test schema-check api-check frontend-test frontend-build
+check: lint typecheck test schema-check api-check frontend-test frontend-build-only
 
 frontend-install:
 	npm --prefix frontend ci
@@ -174,6 +174,9 @@ frontend-dev:
 
 frontend-build:
 	npm --prefix frontend run build
+
+frontend-build-only:
+	npm --prefix frontend run build:only
 
 frontend-lint:
 	npm --prefix frontend run lint

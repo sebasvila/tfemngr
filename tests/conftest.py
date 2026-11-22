@@ -21,6 +21,7 @@ from backend.main import create_app
 from backend.modules.identity.bootstrap import bootstrap_superuser
 from backend.platform.db import Database
 from backend.platform.schema import ALEMBIC_INI
+from tests.api import csrf_headers, login
 
 SUPERUSER_EMAIL = "admin@example.com"
 SUPERUSER_PASSWORD = "Initial-Horse-Battery-9"
@@ -108,18 +109,6 @@ def client(app: FastAPI) -> Iterator[TestClient]:
         yield test_client
 
 
-def _login(client: TestClient, email: str, password: str) -> None:
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"login_id": email.split("@", 1)[0], "password": password},
-    )
-    assert response.status_code == 200, response.text
-
-
-def _csrf_headers(client: TestClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
-
-
 @pytest.fixture
 def superuser_client(
     app: FastAPI,
@@ -137,8 +126,8 @@ def superuser_client(
         password=SUPERUSER_PASSWORD,
     )
     with TestClient(app) as client:
-        _login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
-        headers = _csrf_headers(client)
+        login(client, SUPERUSER_EMAIL, SUPERUSER_PASSWORD)
+        headers = csrf_headers(client)
         response = client.post(
             "/api/v1/auth/change-password",
             json={
@@ -157,4 +146,4 @@ def superuser_client(
             headers=headers,
         )
         assert response.status_code == 200, response.text
-        yield client, _csrf_headers(client), secret
+        yield client, csrf_headers(client), secret

@@ -5,20 +5,9 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from backend.modules.identity.roles import Role
+from tests.api import csrf_headers as csrf
+from tests.api import login
 from tests.support import complete_mfa, create_account
-
-
-def login(client: TestClient, email: str, password: str) -> None:
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"login_id": email.split("@", 1)[0], "password": password},
-    )
-    assert response.status_code == 200, response.text
-
-
-def csrf(client: TestClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
-
 
 DEFAULT_CA = "Aquest correu forma part de la configuració inicial del sistema."
 

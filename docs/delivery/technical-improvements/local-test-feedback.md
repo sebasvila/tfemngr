@@ -1,13 +1,13 @@
 # Technical improvement — Faster and simpler local test feedback
 
 - **Type:** Technical improvement (developer tooling and local verification)
-- **Status:** In progress — first increment implemented 2026-11-22; defaults and CI unchanged
+- **Status:** In progress — P0, P1 trial, P3, and P4 implemented 2026-11-22; CI verification pending; defaults and CI selection unchanged
 - **Opened:** 2026-11-21
 - **Owner:** Project owner
 - **Source:** Local test-suite performance review, 2026-11-21
 - **Related:** [tests/conftest.py](../../../tests/conftest.py), [pyproject.toml](../../../pyproject.toml), [Makefile](../../../Makefile), [CI workflow](../../../.github/workflows/ci.yml), [frontend Vite config](../../../frontend/vite.config.ts), [MyThesis.test.tsx](../../../frontend/src/pages/tfe/MyThesis.test.tsx), [CI and verification policy](../../guides/ci-policy.md)
-- **Applied:** 2026-11-22 — first increment
-- **Verification:** P0/P1 measurements recorded; backend suite and coverage gate pass; CI `45007959805` passed Backend, Frontend, PostgreSQL, and Containers; secret scan `45007959730` passed; no Make or CI changes
+- **Applied:** 2026-11-22 — P0, P1 trial, P3, and P4
+- **Verification:** P0/P1/P3/P4 measurements recorded; local `make check` and coverage gate pass; CI verification pending; no CI selection changes
 
 > **Proposal.** This is a standalone technical improvement, not a phase plan
 > amendment. It does not change any phase package map, acceptance criterion, CI
@@ -309,9 +309,56 @@ that cost.
 **Verification:** CI `45007959805` passed Backend, Frontend, PostgreSQL, and
 Containers; secret scan `45007959730` passed.
 
-**Next decisions:** P3 shared helpers/service-level tests, P4 cheaper Argon2 test
-hashing, or a targeted split/reduction of the slowest fixture scenarios. Do not
-enable parallel CI or change `make test` defaults without a separate order.
+
+### 7.2 P3/P4 implementation record
+
+Implemented 2026-11-22.
+
+**P3 — shared test helpers and fixture cleanup**
+
+- Added `tests/api.py` with shared `login`, `login_with_mfa`, `csrf_headers`,
+  and `client_for` helpers.
+- `tests/conftest.py` and five API test modules now use the shared helpers
+  instead of local copies: topics, registrar, email signature, reference/people,
+  and rooms/scheduling parameters.
+- Fixed the duplicate `request-1` identifiers in
+  `frontend/src/pages/tfe/MyThesis.test.tsx`.
+- The Vitest `vmThreads` trial remains blocked by a separate intermittent failure
+  in `MyThesis.test.tsx` (“hides an inscribed thesis from the teacher request
+  inbox”). It is not enabled by default.
+
+**P4 — cheaper test hashing and build split**
+
+- Password hashing now uses a cheap Argon2id profile only when
+  `TFEM_ENVIRONMENT=test`. Production keeps the default cost.
+- Added `npm run build:only` and `make frontend-build-only`; `make check` uses
+  the build-only target after the existing typecheck, so `tsc` no longer runs
+  twice. `make frontend-build` still runs the full typecheck and build.
+- The SQLite `synchronous=NORMAL` suggestion was not applied. Tests assert
+  `synchronous=FULL`, and the measured gain did not justify changing that test
+  contract.
+
+**Measurements after P3/P4**
+
+| Check | Before P0 | After P3/P4 |
+|---|---|---|
+| `tests/test_health.py` | ~54 s | **10.0 s** |
+| Full backend, sequential, no coverage | Well above 10 min | **3m 50s** |
+| Full backend, `-n 4 --dist loadfile`, no coverage | — | **1m 48s** |
+| Full backend with coverage, `-n 4` | — | **2m 45s**, 87.48%, gate passes |
+| Frontend tests | ~73 s | **63 s** |
+| `make check` | Above target | **7m 30s** |
+
+Backend parallel execution now meets the 2–3 minute target. `make check` remains
+above the 4–5 minute target because `make test` still runs sequentially and the
+frontend suite is unchanged. Changing the default `make test` selection or
+enabling the Vitest thread pool still requires a separate decision.
+
+**Verification:** local `make check` passed; CI verification pending.
+
+**Next decisions:** enable parallel Make/CI selection, retry the Vitest thread
+pool after fixing the remaining flake, or pursue service-level test reductions.
+Do not change defaults without a separate order.
 
 ## 8. Decisions
 
@@ -366,6 +413,7 @@ No further implementation should start automatically.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 9 | 2026-11-22 | Implemented P3 shared API helpers and duplicate-ID cleanup; implemented P4 cheap test hashing and build split; recorded measurements. Defaults and CI selection unchanged. | — |
 | 8 | 2026-11-22 | Verified the first increment in CI; defaults and CI selection unchanged. | — |
 | 7 | 2026-11-22 | Implemented first increment: P0 session migration template with per-test cleanup and P1 opt-in `pytest-xdist` trial; recorded measurements; defaults and CI unchanged. | — |
 | 6 | 2026-11-22 | Owner decision: start conservatively and soon. First increment limited to P0 plus an opt-in local P1 trial; keep coverage, Make targets, CI gates, markers, hashing, and P3 scope unchanged. | — |

@@ -18,8 +18,9 @@ const thesis = makeThesis({
   updated_at: "2026-11-04T09:00:00Z",
 });
 
-function activeRequest(thesisId: string | null) {
+function activeRequest(thesisId: string | null, id: string) {
   return makeTopicRequest({
+    id,
     topic_title: thesis.title,
     student_name: student.display_name,
     student_email: student.email,
@@ -38,7 +39,7 @@ function installBase(overrides: MockRoute[] = []) {
       route("GET", "/api/v1/my-thesis", () => jsonResponse(thesis)),
       route("GET", "/api/v1/topic-requests", () =>
         jsonResponse({
-          items: [activeRequest("thesis-1")],
+          items: [activeRequest("thesis-1", "request-thesis")],
           total: 1,
           limit: 100,
           offset: 0,
@@ -216,7 +217,7 @@ describe("student My thesis workspace", () => {
 
   it("hides an inscribed thesis from the teacher request inbox", async () => {
     const inscribed = {
-      ...activeRequest("thesis-1"),
+      ...activeRequest("thesis-1", "request-inscribed"),
       status: "ACCEPTED",
       topic_status: "ASSIGNED",
       thesis_status: "INSCRIBED",
@@ -224,7 +225,7 @@ describe("student My thesis workspace", () => {
     installBase([
       route("GET", "/api/v1/topic-requests", () =>
         jsonResponse({
-          items: [inscribed, activeRequest(null)],
+          items: [inscribed, activeRequest(null, "request-inscribed-null")],
           total: 2,
           limit: 100,
           offset: 0,
@@ -243,7 +244,7 @@ describe("student My thesis workspace", () => {
       route("GET", "/api/v1/my-thesis", () => jsonResponse(null)),
       route("GET", "/api/v1/topic-requests", () =>
         jsonResponse({
-          items: [{ ...activeRequest(null), status: "PENDING", thesis_id: null }],
+          items: [{ ...activeRequest(null, "request-pending"), status: "PENDING", thesis_id: null }],
           total: 1,
           limit: 100,
           offset: 0,

@@ -168,7 +168,7 @@ def set_role_scopes(
 def complete_mfa(client: TestClient) -> None:
     """Complete the pending first-login MFA setup for a test account."""
 
-    headers = {"X-CSRF-Token": client.cookies.get("tfemngr_csrf", "")}
+    headers: dict[str, str] = {"X-CSRF-Token": client.cookies.get("tfemngr_csrf", "") or ""}
     setup = client.post("/api/v1/auth/mfa/setup", headers=headers)
     assert setup.status_code == 200, setup.text
     secret = str(setup.json()["secret"])

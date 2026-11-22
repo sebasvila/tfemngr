@@ -12,25 +12,13 @@ from sqlalchemy import select
 from backend.modules.audit.models import AuditEvent
 from backend.modules.identity.roles import Role
 from backend.platform.db import Database
-from tests.support import complete_mfa, create_account
+from tests.api import csrf_headers as csrf
+from tests.api import login_with_mfa as login
+from tests.support import create_account
 from tests.test_reference_people import create_term, create_year
 
 CLERK_PASSWORD = "Clerk-Horse-Battery-31"
 PLAIN_CLERK_PASSWORD = "Clerk-Horse-Battery-32"
-
-
-def login(client: TestClient, email: str, password: str) -> None:
-    response = client.post(
-        "/api/v1/auth/login",
-        json={"login_id": email.split("@", 1)[0], "password": password},
-    )
-    assert response.status_code == 200, response.text
-    if response.json().get("next_step") == "MFA_SETUP":
-        complete_mfa(client)
-
-
-def csrf(client: TestClient) -> dict[str, str]:
-    return {"X-CSRF-Token": client.cookies["tfemngr_csrf"]}
 
 
 def _client_for(

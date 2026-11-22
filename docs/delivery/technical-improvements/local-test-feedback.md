@@ -1,13 +1,13 @@
 # Technical improvement — Faster and simpler local test feedback
 
 - **Type:** Technical improvement (developer tooling and local verification)
-- **Status:** Accepted — first increment scheduled soon; implementation not started
+- **Status:** In progress — first increment implemented 2026-11-22; defaults and CI unchanged
 - **Opened:** 2026-11-21
 - **Owner:** Project owner
 - **Source:** Local test-suite performance review, 2026-11-21
 - **Related:** [tests/conftest.py](../../../tests/conftest.py), [pyproject.toml](../../../pyproject.toml), [Makefile](../../../Makefile), [CI workflow](../../../.github/workflows/ci.yml), [frontend Vite config](../../../frontend/vite.config.ts), [MyThesis.test.tsx](../../../frontend/src/pages/tfe/MyThesis.test.tsx), [CI and verification policy](../../guides/ci-policy.md)
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-11-22 — first increment
+- **Verification:** P0/P1 measurements recorded; backend suite passes; coverage gate passes; no Make or CI changes
 
 > **Proposal.** This is a standalone technical improvement, not a phase plan
 > amendment. It does not change any phase package map, acceptance criterion, CI
@@ -268,6 +268,48 @@ Verification for each package:
 - Frontend `vmThreads` passes three consecutive runs.
 - No security, authorization, migration, or coverage gate is removed.
 
+### 7.1 First increment — implementation record
+
+Implemented 2026-11-22, limited to the conservative scope in §9.
+
+**P0 — session migration template**
+
+- `tests/conftest.py` now migrates one SQLite database per pytest session and
+  copies it per test.
+- The copy is removed after the test, together with `-wal`/`-shm` sidecars.
+- The empty `database_url` fixture is unchanged for migration-specific tests.
+- Alembic log output is quieted to `WARNING` in the test helper.
+
+**P1 — opt-in local parallel trial**
+
+- Added `pytest-xdist>=3.6,<4.0` to the `dev` dependencies.
+- No Make target, default pytest option, or CI job was changed.
+- Trial command: `.venv/bin/pytest -n 4 --dist loadfile`.
+- `--dist loadfile` and `--dist load` were both measured; `load` was marginally
+  faster but `loadfile` remains the conservative choice.
+
+**Measurements on four vCPUs**
+
+| Check | Before (proposal) | After first increment |
+|---|---|---|
+| `tests/test_health.py` | ~54 s | **10.0 s** |
+| Full backend, sequential, no coverage | Well above 10 min | **8m 37s** (298 passed, 1 skipped) |
+| Full backend, `-n 4 --dist loadfile`, no coverage | — | **6m 22s** |
+| Full backend, `-n 4 --dist load`, no coverage | — | **6m 14s** |
+| Full backend, `-n 8 --dist loadfile`, no coverage | — | **6m 20s** |
+| Full backend, `-n 4 --dist loadfile`, coverage | — | **7m 13s**, 87.47%, gate passes |
+| Frontend | ~73 s | unchanged, 260 tests |
+
+**Result:** the migration floor is removed and the health module is about five
+times faster. The full-suite target of 2–3 minutes is **not met**. The remaining
+cost is concentrated in the P2.9 fixture/scenario integration tests (`test_cli_*`
+and CP-SAT work) and repeated Argon2/account setup. P0/P1 alone cannot remove
+that cost.
+
+**Next decisions:** P3 shared helpers/service-level tests, P4 cheaper Argon2 test
+hashing, or a targeted split/reduction of the slowest fixture scenarios. Do not
+enable parallel CI or change `make test` defaults without a separate order.
+
 ## 8. Decisions
 
 - **Resolved:** parallel execution is acceptable. Taking advantage of worker
@@ -304,23 +346,24 @@ The owner asked for a conservative start. The first increment is:
 Leave `make test` and `make check` semantics unchanged until the measured
 results justify a separate decision.
 
-## 10. Start criteria
+## 10. Continue criteria
 
-The owner has indicated that the improvement will start soon. Work may begin
-only when explicitly ordered in an implementation session; this record alone
-does not authorize changes. Before starting:
+The first increment started 2026-11-22. Further increments require a new
+explicit order. Before continuing:
 
-- re-measure the current baseline, because the suite changes over time;
-- confirm the conservative first increment in §9;
-- confirm the parallel execution versions and run repeated stability checks;
-- leave `make test` and `make check` semantics unchanged.
+- use the measurements in §7.1 as the new baseline;
+- decide whether to pursue P3, P4, or targeted slow-test work;
+- keep `make test` and `make check` defaults unchanged until a separate
+  decision;
+- do not enable parallel CI automatically.
 
-No implementation should start automatically.
+No further implementation should start automatically.
 
 ## 11. Revision history
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-11-22 | Implemented first increment: P0 session migration template with per-test cleanup and P1 opt-in `pytest-xdist` trial; recorded measurements; defaults and CI unchanged. | — |
 | 6 | 2026-11-22 | Owner decision: start conservatively and soon. First increment limited to P0 plus an opt-in local P1 trial; keep coverage, Make targets, CI gates, markers, hashing, and P3 scope unchanged. | — |
 | 5 | 2026-11-22 | Owner decision: parallel execution using worker processes and worker threads is acceptable where it improves speed, subject to stability and unchanged semantics. | — |
 | 4 | 2026-11-22 | Owner decision: the primary target is test speed. Test refactoring is allowed only as supporting work and must not change test semantics. | — |

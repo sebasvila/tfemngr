@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -31,6 +33,7 @@ os.environ.setdefault("TFEM_SECRET_KEY", "test-only-secret")
 def migrate_to_head(database_url: str) -> None:
     """Apply the packaged migrations to a database URL."""
 
+    logging.getLogger("alembic").setLevel(logging.WARNING)
     config = Config(str(ALEMBIC_INI))
     config.set_main_option("sqlalchemy.url", database_url)
     command.upgrade(config, "head")
@@ -38,13 +41,39 @@ def migrate_to_head(database_url: str) -> None:
 
 @pytest.fixture
 def database_url(tmp_path: Path) -> str:
+    """An empty database URL for migration-specific tests."""
+
     return f"sqlite:///{tmp_path / 'test.db'}"
 
 
+@pytest.fixture(scope="session")
+def migrated_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Migrate one SQLite database per pytest session."""
+
+    path = tmp_path_factory.mktemp("fixture-db") / "template.db"
+    migrate_to_head(f"sqlite:///{path}")
+    return path
+
+
 @pytest.fixture
-def migrated_database_url(database_url: str) -> str:
-    migrate_to_head(database_url)
-    return database_url
+def migrated_database_url(
+    tmp_path: Path,
+    migrated_template: Path,
+) -> Iterator[str]:
+    """Copy the session template into an isolated database per test."""
+
+    path = tmp_path / "test.db"
+    shutil.copyfile(migrated_template, path)
+    for suffix in ("-wal", "-shm"):
+        sidecar = migrated_template.with_name(migrated_template.name + suffix)
+        if sidecar.exists():
+            shutil.copyfile(sidecar, path.with_name(path.name + suffix))
+    try:
+        yield f"sqlite:///{path}"
+    finally:
+        path.unlink(missing_ok=True)
+        for suffix in ("-wal", "-shm"):
+            path.with_name(path.name + suffix).unlink(missing_ok=True)
 
 
 @pytest.fixture

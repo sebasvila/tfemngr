@@ -402,3 +402,80 @@ No backend change appears necessary; the API and service are already present.
 #### Verification
 
 Pending. No fix has been applied.
+
+### Observation 8 — Committee runs and committees have no management UI
+
+- **Status:** Open — Option A recorded; no implementation yet.
+
+#### Original report
+
+> I did not find any UI to manage committees (create, modify, etc.). Check it.
+
+#### Assessment
+
+**Confirmed: there is no committee management UI.** The backend exposes the
+committee lifecycle, but the frontend only exposes the reviewer queues.
+
+Backend routes already exist:
+
+- `POST /api/v1/defence-calls/{call_id}/committee-runs`
+- `GET /api/v1/committee-runs/{run_id}`
+- `GET /api/v1/committees/{committee_id}`
+- issue and replacement routes
+
+Frontend state:
+
+- `/committee-review` lists issues and replacement requests only.
+- `/my-defence` shows the caller’s own committee service.
+- `/scheduling` shows scheduling runs and appointments, not committee runs.
+- There is no frontend API wrapper for committee runs, no committee list/detail,
+  and no create/edit form.
+
+Committee assignment is deliberately algorithmic and code-owned. Direct member
+editing is not an existing backend capability. The supported modification path
+is the issue → replacement → approval workflow.
+
+#### Recorded decision
+
+**Option A — committee run and inspection console, no manual member editing.**
+
+Add a staff-facing `/committees` oversight page (separate from
+`/scheduling`):
+
+- select a defence call;
+- trigger main, late-enrolment, and additional-call committee runs;
+- show run status, target/assigned counts, diagnostics, and reconciliation
+  tasks;
+- list committees with members, roles, rule traces, and active/superseded
+  state;
+- link to the existing replacement review flow for changes.
+
+No manual add/remove/change-member action. Replacements remain the only
+modification path.
+
+#### Open details
+
+1. Role split: clerks and clerk administrators trigger runs; vice-deans and
+   degree coordinators read-only; superuser full access. Confirm before
+   implementation.
+2. Whether the page also lists the service/fairness projection or only
+   committees and runs.
+3. Whether the existing `/scheduling` page should link to `/committees` and vice
+   versa.
+4. Whether a new navigation entry is required for read-only oversight roles.
+
+#### Implementation outline
+
+1. Add frontend API wrappers for committee run creation, run detail, and
+   committee detail.
+2. Add the `/committees` route and oversight rail entry with permission-aware
+   actions.
+3. Add run and committee tables with diagnostics and member/rule-trace detail.
+4. Add tests for run triggering, diagnostics, role visibility, read-only access,
+   and desktop/mobile layouts.
+5. Update the Phase 2 screens/acceptance record. No domain or API change is
+   expected.
+
+#### Verification
+
+Pending. No implementation has been started.

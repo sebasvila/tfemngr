@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 82 | 2026-11-22 | Filed bugs-007 observation 8: committee runs and committees have no management UI; Option A (run/inspect console) recorded, implementation not started. | — |
 | 81 | 2026-11-21 | Filed bugs-007 observation 7: bulk CSV imports have backend endpoints but no clerk-facing UI; no fix applied. | — |
 | 80 | 2026-11-21 | Filed bugs-007 observation 6: `/committee-review` needs an unresolved-issue counter, revised labels, and actionable issue resolution; design decision required. | — |
 | 79 | 2026-11-21 | Filed bugs-007 observation 5: the `/scheduling` run detail panel cannot be closed; no fix applied. | — |
@@ -126,7 +127,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
-| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observation 1 implemented; observations 2–7 need product/design decisions or fixes |
+| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observation 1 implemented; observations 2–8 need product/design decisions or fixes |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

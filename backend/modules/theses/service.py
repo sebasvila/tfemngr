@@ -9,10 +9,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
+from backend.modules.committees.models import Committee, CommitteeMember
+from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.models import User
 from backend.modules.identity.overview import overview_access
-from backend.modules.identity.roles import Permission
+from backend.modules.identity.roles import Permission, Role
 from backend.modules.notifications.templates import (
     AGREEMENT_ADVISOR_ACCEPTED_TEMPLATE,
     AGREEMENT_STUDENT_ACCEPTED_TEMPLATE,
@@ -35,10 +37,11 @@ from backend.modules.people import repository as people_repository
 from backend.modules.people.academic import require_student_capability
 from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
-from backend.modules.reference.models import Degree
+from backend.modules.reference.models import DefenceCall, DefenceSlot, Degree, Room
 from backend.modules.registrar import repository as registrar_repository
 from backend.modules.registrar.models import RegistrarEvent
 from backend.modules.registrar.service import create_inscription_task_in_transaction
+from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.theses import repository
 from backend.modules.theses.models import (
     Thesis,
@@ -51,7 +54,11 @@ from backend.modules.theses.schemas import (
     RequestListWorkspace,
     ThesisAgreementRead,
     ThesisAreaRead,
+    ThesisCommitteeMemberRead,
+    ThesisCommitteeRead,
+    ThesisDefenceRead,
     ThesisDegreeRead,
+    ThesisEnrolmentRead,
     ThesisOverviewList,
     ThesisOverviewRead,
     ThesisOverviewSupervisorRead,
@@ -79,10 +86,15 @@ from backend.platform.problems import (
     validation as _validation,
 )
 from backend.shared.domain import (
+    CommitteeMemberRole,
+    CommitteeStatus,
     ConfidentialityStatus,
+    DefenceAppointmentState,
     DegreeKind,
     RecordStatus,
     RegistrarRejectionReason,
+    ThesisAttemptEnrolmentSource,
+    ThesisAttemptStatus,
     ThesisDegreeKind,
     ThesisModality,
     ThesisStatus,
@@ -220,7 +232,126 @@ class ThesisService:
             updated_at=request.updated_at,
         )
 
-    def _thesis_read(self, session: Session, thesis: Thesis, person_id: str) -> ThesisRead:
+    @staticmethod
+    def _latest_attempt(session: Session, thesis_id: str) -> ThesisAttempt | None:
+        return session.scalar(
+            select(ThesisAttempt)
+            .where(ThesisAttempt.thesis_id == thesis_id)
+            .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
+            .limit(1)
+        )
+
+    @staticmethod
+    def _enrolment_read(
+        session: Session,
+        attempt: ThesisAttempt | None,
+    ) -> ThesisEnrolmentRead | None:
+        if attempt is None:
+            return None
+        call = session.get(DefenceCall, attempt.call_id)
+        if call is None:
+            return None
+        return ThesisEnrolmentRead(
+            attempt_id=attempt.id,
+            status=ThesisAttemptStatus(attempt.status),
+            source=ThesisAttemptEnrolmentSource(attempt.enrolment_source),
+            enrolment_confirmed_at=attempt.enrolment_confirmed_at,
+            call_code=call.code,
+            call_name=call.name,
+        )
+
+    @staticmethod
+    def _committee_read(
+        session: Session,
+        attempt: ThesisAttempt | None,
+    ) -> ThesisCommitteeRead | None:
+        if attempt is None:
+            return None
+        committee = session.scalar(
+            select(Committee)
+            .where(
+                Committee.attempt_id == attempt.id,
+                Committee.status == CommitteeStatus.ACTIVE.value,
+            )
+            .order_by(Committee.created_at.desc(), Committee.id.desc())
+            .limit(1)
+        )
+        if committee is None:
+            return None
+        members = list(
+            session.scalars(
+                select(CommitteeMember)
+                .where(CommitteeMember.committee_id == committee.id)
+                .order_by(CommitteeMember.role, CommitteeMember.id)
+            ).all()
+        )
+        members.sort(
+            key=lambda member: (
+                list(CommitteeMemberRole).index(CommitteeMemberRole(member.role)),
+                member.id,
+            )
+        )
+        reads: list[ThesisCommitteeMemberRead] = []
+        for member in members:
+            teacher = session.get(Teacher, member.teacher_id)
+            reads.append(
+                ThesisCommitteeMemberRead(
+                    teacher_id=member.teacher_id,
+                    display_name=(
+                        teacher.person.display_name if teacher is not None else member.teacher_id
+                    ),
+                    role=CommitteeMemberRole(member.role),
+                )
+            )
+        return ThesisCommitteeRead(
+            id=committee.id,
+            status=CommitteeStatus(committee.status),
+            created_at=committee.created_at,
+            members=reads,
+        )
+
+    @staticmethod
+    def _defence_read(
+        session: Session,
+        attempt: ThesisAttempt | None,
+        *,
+        include_provisional: bool,
+    ) -> ThesisDefenceRead | None:
+        if attempt is None:
+            return None
+        states = [DefenceAppointmentState.CONFIRMED.value]
+        if include_provisional:
+            states.append(DefenceAppointmentState.PROVISIONAL.value)
+        appointment = session.scalar(
+            select(DefenceAppointment)
+            .where(
+                DefenceAppointment.attempt_id == attempt.id,
+                DefenceAppointment.state.in_(states),
+            )
+            .order_by(DefenceAppointment.created_at.desc(), DefenceAppointment.id.desc())
+            .limit(1)
+        )
+        if appointment is None:
+            return None
+        slot = session.get(DefenceSlot, appointment.slot_id)
+        room = session.get(Room, appointment.room_id)
+        call = session.get(DefenceCall, appointment.call_id)
+        if slot is None or room is None or call is None:
+            return None
+        return ThesisDefenceRead(
+            id=appointment.id,
+            state=DefenceAppointmentState(appointment.state),
+            slot_date=slot.slot_date,
+            start_time=slot.start_time,
+            end_time=slot.end_time,
+            room_code=room.code,
+            room_name=room.name,
+            call_code=call.code,
+            call_name=call.name,
+            confirmed_at=appointment.confirmed_at,
+        )
+
+    def _thesis_read(self, session: Session, thesis: Thesis, actor: Actor) -> ThesisRead:
         supervisors: list[ThesisSupervisorRead] = []
         for link in repository.thesis_supervisors(session, thesis.id):
             if link.teacher_id is not None:
@@ -263,8 +394,10 @@ class ThesisService:
         )
         rejection = registrar_repository.latest_rejection_for_thesis(session, thesis.id)
         confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
+        attempt = self._latest_attempt(session, thesis.id)
+        include_provisional = Role.STUDENT not in actor.roles
         return ThesisRead(
-            your_role=_your_role(session, thesis, person_id),
+            your_role=_your_role(session, thesis, actor.user.person_id),
             id=thesis.id,
             student_id=thesis.student_id,
             student_person_id=student.person_id if student is not None else "",
@@ -334,6 +467,13 @@ class ThesisService:
                 )
                 if rejection is not None and rejection.rejection_reason is not None
                 else None
+            ),
+            enrolment=self._enrolment_read(session, attempt),
+            committee=self._committee_read(session, attempt),
+            defence=self._defence_read(
+                session,
+                attempt,
+                include_provisional=include_provisional,
             ),
             version=thesis.version,
             created_at=thesis.created_at,
@@ -636,7 +776,7 @@ class ThesisService:
                         request_id=context.request_id,
                         exclude_person_id=actor.user.person_id,
                     )
-                return self._thesis_read(session, thesis, actor.user.person_id)
+                return self._thesis_read(session, thesis, actor)
         except IntegrityError as exc:
             raise _conflict("The request could not be accepted.") from exc
 
@@ -1099,7 +1239,7 @@ class ThesisService:
                     ),
                 },
             )
-            return self._thesis_read(session, thesis, actor.user.person_id)
+            return self._thesis_read(session, thesis, actor)
 
     def withdraw_agreement(
         self,
@@ -1179,7 +1319,7 @@ class ThesisService:
                 ip_address=context.ip_address,
                 after={"thesis_id": thesis.id, "role": "student"},
             )
-            return self._thesis_read(session, thesis, actor.user.person_id)
+            return self._thesis_read(session, thesis, actor)
 
     def get_thesis(self, actor: Actor, thesis_id: str) -> ThesisRead:
         self._require(actor, Permission.THESIS_READ)
@@ -1209,7 +1349,7 @@ class ThesisService:
                         raise _forbidden("You cannot read this thesis.")
                 elif student is None or thesis.student_id != student.id:
                     raise _forbidden("You cannot read this thesis.")
-            return self._thesis_read(session, thesis, actor.user.person_id)
+            return self._thesis_read(session, thesis, actor)
 
     def get_my_thesis(self, actor: Actor) -> ThesisRead | None:
         """Return the active student's current thesis, including a rejected tombstone."""
@@ -1222,7 +1362,7 @@ class ThesisService:
             thesis = repository.current_thesis_for_student(session, student.id)
             if thesis is None:
                 return None
-            return self._thesis_read(session, thesis, actor.user.person_id)
+            return self._thesis_read(session, thesis, actor)
 
     def _overview_context(
         self,

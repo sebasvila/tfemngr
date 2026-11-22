@@ -5896,6 +5896,58 @@ export interface components {
          * @enum {string}
          */
         ThesisAttemptStatus: "ENROLLED" | "UNDER_REVIEW" | "APPROVED_FOR_DEFENCE" | "DEFENDED" | "EXPIRED" | "CLOSED" | "CANCELLED";
+        /** ThesisCommitteeMemberRead */
+        ThesisCommitteeMemberRead: {
+            /** Display Name */
+            display_name: string;
+            role: components["schemas"]["CommitteeMemberRole"];
+            /** Teacher Id */
+            teacher_id: string;
+        };
+        /** ThesisCommitteeRead */
+        ThesisCommitteeRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Members */
+            members: components["schemas"]["ThesisCommitteeMemberRead"][];
+            status: components["schemas"]["CommitteeStatus"];
+        };
+        /** ThesisDefenceRead */
+        ThesisDefenceRead: {
+            /** Call Code */
+            call_code: string;
+            /** Call Name */
+            call_name: string;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Id */
+            id: string;
+            /** Room Code */
+            room_code: string;
+            /** Room Name */
+            room_name: string;
+            /**
+             * Slot Date
+             * Format: date
+             */
+            slot_date: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            state: components["schemas"]["DefenceAppointmentState"];
+        };
         /**
          * ThesisDegreeKind
          * @description Primary degree or one of its DDST base-degree snapshots.
@@ -5915,6 +5967,22 @@ export interface components {
             name: string;
             /** Tfe Credits */
             tfe_credits: number;
+        };
+        /** ThesisEnrolmentRead */
+        ThesisEnrolmentRead: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** Call Code */
+            call_code: string;
+            /** Call Name */
+            call_name: string;
+            /**
+             * Enrolment Confirmed At
+             * Format: date-time
+             */
+            enrolment_confirmed_at: string;
+            source: components["schemas"]["ThesisAttemptEnrolmentSource"];
+            status: components["schemas"]["ThesisAttemptStatus"];
         };
         /**
          * ThesisModality
@@ -5994,6 +6062,7 @@ export interface components {
             /** Abstract */
             abstract: string;
             agreement: components["schemas"]["ThesisAgreementRead"] | null;
+            committee?: components["schemas"]["ThesisCommitteeRead"] | null;
             /**
              * Created At
              * Format: date-time
@@ -6001,10 +6070,12 @@ export interface components {
             created_at: string;
             /** Credits */
             credits: number;
+            defence?: components["schemas"]["ThesisDefenceRead"] | null;
             /** Degree Id */
             degree_id: string;
             /** Degrees */
             degrees: components["schemas"]["ThesisDegreeRead"][];
+            enrolment?: components["schemas"]["ThesisEnrolmentRead"] | null;
             /** Id */
             id: string;
             main_area: components["schemas"]["ThesisAreaRead"];

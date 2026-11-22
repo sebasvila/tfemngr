@@ -1,6 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
@@ -11,6 +11,7 @@ import {
   acceptThesisAgreement,
   rejectThesis,
 } from "../../features/tfe/api";
+import { getMyTermCalendar } from "../../features/scheduling/api";
 import { useThesis } from "../../features/tfe/queries";
 import {
   ThesisFactsPanel,
@@ -19,21 +20,26 @@ import {
 } from "./ThesisPanels";
 import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { isStudent, useAuth } from "../../auth/session";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
 import { SUPERVISOR_KEYS } from "../../i18n/labels";
 import {
-  formatSchoolDateTime,
+  formatClock,
+  formatSchoolDate,
   intlLocale,
   SCHOOL_TIMEZONE,
 } from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
 
 type Thesis = components["schemas"]["ThesisRead"];
+type Calendar = components["schemas"]["StudentTermCalendarRead"];
+type CalendarCall = components["schemas"]["StudentTermCalendarCallRead"];
 
 type NextAction = {
   titleKey: TranslationKey;
   reasonKey: TranslationKey;
+  reasonVars?: Record<string, string>;
   noAction: boolean;
 };
 
@@ -98,6 +104,8 @@ function ProcessDiagram({ stages }: { stages: ProcessStage[] }) {
 export function MyThesisWorkspacePage() {
   const { thesisId = "" } = useParams();
   const { t, locale } = useI18n();
+  const { session } = useAuth();
+  const studentReader = session ? isStudent(session.user) : false;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -108,9 +116,16 @@ export function MyThesisWorkspacePage() {
 
   const thesisQuery = useThesis(thesisId);
   const thesis = thesisQuery.data;
+  const calendarQuery = useQuery({
+    queryKey: ["tfe", "term-calendar", session?.user.id],
+    queryFn: getMyTermCalendar,
+    enabled: studentReader,
+    refetchOnMount: "always",
+  });
+  const calendar: Calendar | undefined = calendarQuery.data;
+  const currentCall: CalendarCall | undefined =
+    calendar?.calls.find((call) => call.is_current) ?? calendar?.calls[0];
 
-  const formatDate = (value: string | null | undefined) =>
-    value ? formatSchoolDateTime(value, locale) : null;
   const formatStageDate = (value: string | null | undefined) =>
     value
       ? new Intl.DateTimeFormat(intlLocale(locale), {
@@ -120,6 +135,15 @@ export function MyThesisWorkspacePage() {
           timeZone: SCHOOL_TIMEZONE,
         }).format(new Date(value))
       : null;
+  const formatCalendarDate = (value: string | null | undefined) =>
+    value
+      ? new Intl.DateTimeFormat(intlLocale(locale), {
+          dateStyle: "medium",
+          timeZone: SCHOOL_TIMEZONE,
+        }).format(new Date(value))
+      : null;
+  const formatDay = (value: string | null | undefined) =>
+    value ? formatSchoolDate(value, locale) : null;
 
   async function acceptAgreement() {
     if (!thesis) return;
@@ -166,6 +190,60 @@ export function MyThesisWorkspacePage() {
     thesis.status !== "INSCRIBED" &&
     !thesis.registrar_rejection &&
     !agreement?.student_accepted_at;
+  const enrolment = thesis.enrolment;
+  const defence = thesis.defence;
+  const inscriptionDone = Boolean(thesis.registrar_confirmed_at);
+  const submissionDeadline = currentCall
+    ? formatCalendarDate(currentCall.submission_deadline)
+    : null;
+  const callLabel = currentCall
+    ? `${currentCall.code} · ${currentCall.name}`
+    : "";
+  const calendarAction: NextAction | null = ((): NextAction | null => {
+    if (!studentReader || !calendar) return null;
+    switch (calendar.next_action) {
+      case "ENROL":
+        return {
+          titleKey: "tfe.myThesis.actionEnrolTitle",
+          reasonKey: "tfe.myThesis.actionEnrolReason",
+          reasonVars: { call: callLabel },
+          noAction: false,
+        };
+      case "WAIT_FOR_ELIGIBILITY":
+        return {
+          titleKey: "tfe.myThesis.actionEligibilityTitle",
+          reasonKey: "tfe.myThesis.actionEligibilityReason",
+          reasonVars: { call: callLabel },
+          noAction: true,
+        };
+      case "WAIT_FOR_WINDOW":
+        return {
+          titleKey: "tfe.myThesis.actionWindowTitle",
+          reasonKey: "tfe.myThesis.actionWindowReason",
+          reasonVars: {
+            call: callLabel,
+            date: formatCalendarDate(currentCall?.enrolment_opens_at) ?? "",
+          },
+          noAction: true,
+        };
+      case "ENROLLED":
+        return {
+          titleKey: "tfe.myThesis.actionEnrolledTitle",
+          reasonKey: "tfe.myThesis.actionEnrolledReason",
+          reasonVars: { call: callLabel },
+          noAction: true,
+        };
+      case "CONTACT_REGISTRAR":
+        return {
+          titleKey: "tfe.myThesis.actionContactRegistrarTitle",
+          reasonKey: "tfe.myThesis.actionContactRegistrarReason",
+          noAction: false,
+        };
+      default:
+        return null;
+    }
+  })();
+
   const stages: ProcessStage[] = [
     {
       key: "tfe.myThesis.stageRequest",
@@ -181,7 +259,7 @@ export function MyThesisWorkspacePage() {
       key: "tfe.myThesis.stageInscription",
       state: thesis.registrar_rejection
         ? "current"
-        : thesis.registrar_confirmed_at
+        : inscriptionDone
           ? "done"
           : !agreement?.student_accepted_at
             ? "future"
@@ -190,9 +268,23 @@ export function MyThesisWorkspacePage() {
         thesis.registrar_confirmed_at ?? thesis.registrar_rejection?.rejected_at,
       ),
     },
-    { key: "tfe.myThesis.stageEnrolment", state: "future", date: null },
-    { key: "tfe.myThesis.stageSubmission", state: "future", date: null },
-    { key: "tfe.myThesis.stageDefence", state: "future", date: null },
+    {
+      key: "tfe.myThesis.stageEnrolment",
+      state: enrolment ? "done" : inscriptionDone ? "current" : "future",
+      date: formatStageDate(enrolment?.enrolment_confirmed_at),
+    },
+    {
+      key: "tfe.myThesis.stageSubmission",
+      state: enrolment && !defence ? "current" : "future",
+      date: submissionDeadline
+        ? t("tfe.myThesis.stageDeadline", { date: submissionDeadline })
+        : null,
+    },
+    {
+      key: "tfe.myThesis.stageDefence",
+      state: defence ? "current" : "future",
+      date: defence ? formatDay(defence.slot_date) : null,
+    },
   ];
 
   const nextAction: NextAction = thesis.registrar_rejection
@@ -207,17 +299,29 @@ export function MyThesisWorkspacePage() {
           reasonKey: "tfe.myThesis.actionDraftReason",
           noAction: false,
         }
-      : thesis.status === "PENDING_REGISTRAR_INSCRIPTION"
+      : defence
         ? {
-            titleKey: "tfe.myThesis.actionPendingTitle",
-            reasonKey: "tfe.myThesis.actionPendingReason",
-            noAction: true,
+            titleKey: "tfe.myThesis.actionDefenceTitle",
+            reasonKey: "tfe.myThesis.actionDefenceReason",
+            reasonVars: {
+              date: formatDay(defence.slot_date) ?? "",
+              start: formatClock(defence.start_time),
+              end: formatClock(defence.end_time),
+              room: defence.room_name,
+            },
+            noAction: false,
           }
-        : {
-            titleKey: "tfe.myThesis.actionInscribedTitle",
-            reasonKey: "tfe.myThesis.actionInscribedReason",
-            noAction: true,
-          };
+        : thesis.status === "PENDING_REGISTRAR_INSCRIPTION"
+          ? {
+              titleKey: "tfe.myThesis.actionPendingTitle",
+              reasonKey: "tfe.myThesis.actionPendingReason",
+              noAction: true,
+            }
+          : (calendarAction ?? {
+              titleKey: "tfe.myThesis.actionInscribedTitle",
+              reasonKey: "tfe.myThesis.actionInscribedReason",
+              noAction: true,
+            });
 
   return (
     <div className="page-stack my-thesis">
@@ -234,9 +338,6 @@ export function MyThesisWorkspacePage() {
             { value: "detail", label: t("tfe.myThesis.detailTab") },
           ]}
         />
-        <Link className="button button-secondary button-small" to="/my-defence">
-          {t("p27.myDefence.openLink")}
-        </Link>
       </div>
 
       <ActionFeedback error={error} errorMessage={t("tfe.actionFailed")} />
@@ -261,8 +362,18 @@ export function MyThesisWorkspacePage() {
               {nextAction.noAction ? (
                 <p className="my-thesis-no-action">{t("tfe.myThesis.noAction")}</p>
               ) : null}
-              <p className="panel-note-copy">{t(nextAction.reasonKey)}</p>
+              <p className="panel-note-copy">
+                {t(nextAction.reasonKey, nextAction.reasonVars)}
+              </p>
             </div>
+            {defence && !studentCanAccept ? (
+              <a
+                className="button button-secondary button-small"
+                href="#committee-defence"
+              >
+                {t("tfe.myThesis.viewDefenceDetails")}
+              </a>
+            ) : null}
             {studentCanAccept ? (
               <div className="my-thesis-action-row">
                 <button
@@ -297,51 +408,199 @@ export function MyThesisWorkspacePage() {
             ) : null}
           </section>
 
-          <div className="my-thesis-cards">
+          <section
+            className="panel my-thesis-committee-defence"
+            id="committee-defence"
+            aria-labelledby="my-thesis-committee-defence-title"
+          >
+            <div className="panel-heading">
+              <div>
+                <p className="panel-kicker">
+                  {t("tfe.myThesis.committeeDefenceKicker")}
+                </p>
+                <h3 id="my-thesis-committee-defence-title">
+                  {t("tfe.myThesis.committeeDefenceTitle")}
+                </h3>
+                <p className="panel-note-copy">
+                  {studentReader
+                    ? t("tfe.myThesis.committeeDefenceNote")
+                    : t("tfe.myThesis.committeeDefenceNoteStaff")}
+                </p>
+              </div>
+              {defence ? (
+                <span className="my-thesis-confirmed">
+                  {t("status.CONFIRMED")}
+                </span>
+              ) : null}
+            </div>
+            <div className="my-thesis-cards">
+              <div className="my-thesis-fact-block">
+                <h4 className="my-thesis-subtitle">
+                  {t("tfe.myThesis.committee")}
+                </h4>
+                {thesis.committee ? (
+                  <ul className="committee-members">
+                    {thesis.committee.members.map((member) => (
+                      <li key={`${member.role}-${member.teacher_id}`}>
+                        <span
+                          className="committee-member-avatar"
+                          aria-hidden="true"
+                        >
+                          {member.display_name
+                            .split(" ")
+                            .map((part) => part[0])
+                            .slice(0, 2)
+                            .join("")}
+                        </span>
+                        <span>
+                          <strong>{member.display_name}</strong>
+                          <small>
+                            {t(`p27.committeeRole.${member.role}`)}
+                          </small>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="my-thesis-placeholder">
+                    {t("tfe.myThesis.committeeNotAssigned")}
+                  </p>
+                )}
+              </div>
+              <div className="my-thesis-fact-block">
+                <h4 className="my-thesis-subtitle">
+                  {t("tfe.myThesis.defence")}
+                </h4>
+                {defence ? (
+                  <dl className="my-thesis-defence">
+                    <div>
+                      <dt>{t("tfe.myThesis.defenceDate")}</dt>
+                      <dd>{formatDay(defence.slot_date)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t("tfe.myThesis.defenceTime")}</dt>
+                      <dd>
+                        {formatClock(defence.start_time)}–
+                        {formatClock(defence.end_time)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("tfe.myThesis.defencePlace")}</dt>
+                      <dd>
+                        {defence.room_name} · {defence.room_code}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t("tfe.myThesis.defenceCall")}</dt>
+                      <dd>
+                        {defence.call_code} · {defence.call_name}
+                      </dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p className="my-thesis-placeholder">
+                    {t("tfe.myThesis.defenceNotScheduled")}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {studentReader ? (
             <section className="panel" aria-labelledby="my-thesis-dates-title">
               <p className="panel-kicker" id="my-thesis-dates-title">
                 {t("tfe.myThesis.datesTitle")}
               </p>
-              <ul className="my-thesis-dates">
-                {thesis.registrar_confirmed_at ? (
-                  <li>
-                    <span>{t("tfe.thesis.stampRegistrar")}</span>
-                    <strong>{formatDate(thesis.registrar_confirmed_at)}</strong>
-                  </li>
-                ) : null}
-                <li>
-                  <span>{t("tfe.myThesis.stageEnrolment")}</span>
-                  <strong>{t("tfe.myThesis.dateUnknown")}</strong>
-                </li>
-                <li>
-                  <span>{t("tfe.myThesis.stageSubmission")}</span>
-                  <strong>{t("tfe.myThesis.dateUnknown")}</strong>
-                </li>
-                <li>
-                  <span>{t("tfe.myThesis.stageDefence")}</span>
-                  <strong>{t("tfe.myThesis.dateUnknown")}</strong>
-                </li>
-              </ul>
-            </section>
-            <section className="panel" aria-labelledby="my-thesis-supervision-title">
-              <p className="panel-kicker" id="my-thesis-supervision-title">
-                {t("tfe.thesis.supervisors")}
-              </p>
-              <ul className="plain-list">
-                {orderedSupervisors(thesis.supervisors).map(({ supervisor, number }) => (
-                  <li
-                    key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}
-                  >
+              {calendarQuery.isPending ? (
+                <p className="loading-line">{t("common.loading")}</p>
+              ) : calendarQuery.isError ? (
+                <p className="panel-note-copy">
+                  {t("tfe.myThesis.calendarUnavailable")}
+                </p>
+              ) : (
+                <div className="my-thesis-known-grid">
+                  {calendar?.academic_year_code ? (
+                    <div>
+                      <span>{t("tfe.myThesis.knownYear")}</span>
+                      <strong>{calendar.academic_year_code}</strong>
+                    </div>
+                  ) : null}
+                  {calendar?.term_code ? (
+                    <div>
+                      <span>{t("tfe.myThesis.knownTerm")}</span>
+                      <strong>
+                        {calendar.term_code}
+                        {calendar.term_name ? ` · ${calendar.term_name}` : ""}
+                      </strong>
+                    </div>
+                  ) : null}
+                  {calendar?.inscription_deadline ? (
+                    <div>
+                      <span>{t("tfe.myThesis.knownInscription")}</span>
+                      <strong>
+                        {formatCalendarDate(calendar.inscription_deadline)}
+                      </strong>
+                    </div>
+                  ) : null}
+                  {currentCall ? (
+                    <div>
+                      <span>{t("tfe.myThesis.knownEnrolment")}</span>
+                      <strong>
+                        {formatCalendarDate(currentCall.enrolment_opens_at)} –{" "}
+                        {formatCalendarDate(currentCall.enrolment_closes_at)}
+                      </strong>
+                    </div>
+                  ) : null}
+                  {currentCall ? (
+                    <div>
+                      <span>{t("tfe.myThesis.knownSubmission")}</span>
+                      <strong>
+                        {formatCalendarDate(currentCall.submission_deadline)}
+                      </strong>
+                    </div>
+                  ) : null}
+                  {currentCall ? (
+                    <div>
+                      <span>{t("tfe.myThesis.knownDefenceWindow")}</span>
+                      <strong>
+                        {formatDay(currentCall.defence_starts_on)} –{" "}
+                        {formatDay(currentCall.defence_ends_on)}
+                      </strong>
+                    </div>
+                  ) : null}
+                  <div>
+                    <span>{t("tfe.myThesis.knownDefence")}</span>
                     <strong>
-                      {t(SUPERVISOR_KEYS[supervisor.role])}
-                      {number ? ` ${number}` : ""}
-                    </strong>{" "}
-                    · {supervisor.display_name}
-                  </li>
-                ))}
-              </ul>
+                      {defence
+                        ? `${formatDay(defence.slot_date)} · ${formatClock(
+                            defence.start_time,
+                          )}–${formatClock(defence.end_time)}`
+                        : t("tfe.myThesis.knownUnavailable")}
+                    </strong>
+                  </div>
+                </div>
+              )}
             </section>
-          </div>
+          ) : null}
+
+          <section className="panel" aria-labelledby="my-thesis-supervision-title">
+            <p className="panel-kicker" id="my-thesis-supervision-title">
+              {t("tfe.thesis.supervisors")}
+            </p>
+            <ul className="plain-list">
+              {orderedSupervisors(thesis.supervisors).map(({ supervisor, number }) => (
+                <li
+                  key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}
+                >
+                  <strong>
+                    {t(SUPERVISOR_KEYS[supervisor.role])}
+                    {number ? ` ${number}` : ""}
+                  </strong>{" "}
+                  · {supervisor.display_name}
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       )}
     </div>

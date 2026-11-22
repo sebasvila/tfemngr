@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — collecting observations
+- **Status:** Open — observations 1–2 implemented; observations 3–8 open
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md) §4 P2.9; [human fixture data catalogue](../../operations/human-verification-fixtures.md); [bugs-006](bugs-006.md)
-- **Applied:** —
-- **Verification:** —
+- **Applied:** Observations 1–2 — 2026-11-22
+- **Verification:** Observations 1–2 verified 2026-11-22; see each observation
 
 ## Purpose
 
@@ -96,7 +96,7 @@ fix.
 
 ### Observation 2 — Student thesis information must live in the thesis workspace
 
-- **Status:** Design approved 2026-11-22 — pending implementation.
+- **Status:** Implemented — 2026-11-22.
 - **Design artifact:** [my-thesis-committee-defence-proposal.html](../../design/my-thesis-committee-defence-proposal.html) — approved 2026-11-22 and associated with this observation.
 
 #### Original report
@@ -173,12 +173,33 @@ separate route.
 - Add tests for the student workspace panels, removal of student `/my-defence`,
   and the shared thesis view for other authorized profiles.
 
+#### Fix
+
+Implemented 2026-11-22.
+
+- `ThesisRead` now carries the latest enrolment attempt, the active committee
+  with member names and roles, and the defence appointment. Students receive
+  only `CONFIRMED` defence data; staff and oversight readers can also receive
+  `PROVISIONAL` data.
+- The student workspace integrates the term calendar into **Known dates**,
+  reflects the calendar next action in **Next action**, and uses the calendar
+  deadline and enrolment dates in the thesis process diagram.
+- A **Committee and defence** panel follows **Next action** and shows committee
+  members, roles, defence date, time, room, and call. The student view states
+  that only confirmed data is shown.
+- The Details tab keeps the thesis title and abstract in **Thesis work**, adds
+  compact enrolment, committee, and defence rows to **Academic facts**, and
+  annotates enrolment, committee, and defence in **Registered stamps**.
+- The student `/my-defence` route, rail entry, and workspace link are removed.
+  The route remains available to teachers and oversight roles, and the student
+  Home defence card now opens the thesis workspace.
+
 #### Approval
 
 Approved 2026-11-22. The artifact is the agreed target for the student thesis
 workspace, including the retained thesis abstract, the known-dates and next-action
 panels, the committee/defence panel, and the details-tab blocks. Implementation
-has not started.
+was completed on 2026-11-22.
 
 #### Decisions resolved
 
@@ -191,11 +212,26 @@ has not started.
 
 #### Remaining open details
 
-- API shape and caching for the committee/defence read model.
-- Implementation sequencing and tests.
 - Whether `/my-defence` remains teacher-only or is shared by teacher and
   oversight roles after the Observation 3/4 redesign; this does not affect the
   student thesis workspace.
+
+#### Verification
+
+- Backend read-model tests cover the student confirmed defence, the student
+  hidden provisional defence, staff provisional visibility, and the enrolment,
+  committee, and defence payload.
+- Frontend tests cover the workspace panels, calendar next action, process
+  dates, waiting states, removal of the student `/my-defence` link and route,
+  and the student Home link to the thesis workspace.
+- Visual checks capture the desktop and mobile workspace in **State and
+  actions** and **Details**, and the teacher `/my-defence` page.
+- A rebuilt HV stack with `ordinary-single` returned the `ENROLLED` enrolment,
+  the active three-member committee, and the `CONFIRMED` defence from
+  `/api/v1/my-thesis` for `stud1` (`HV-ORD`, `2026-12-22`, `HV-R1`).
+- `make check` passed: 301 backend tests (1 skipped) and 265 frontend tests,
+  with OpenAPI/client drift, schema checks, lint, typecheck, and the frontend
+  build clean.
 
 No implementation has been started.
 

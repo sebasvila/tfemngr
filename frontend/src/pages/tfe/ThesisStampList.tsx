@@ -1,7 +1,7 @@
 import type { components } from "../../api/schema";
 import { useI18n } from "../../i18n";
 import { REGISTRAR_REASON_KEYS } from "../../i18n/labels";
-import { formatSchoolDateTime } from "../../i18n/format";
+import { formatClock, formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
 
 type Thesis = components["schemas"]["ThesisRead"];
@@ -123,23 +123,65 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
               when: pending,
               tone: "waiting",
             },
-    {
-      key: "enrolment",
-      titleKey: "tfe.thesis.stampEnrolment",
-      noteKey: "tfe.thesis.stampLaterPhase",
-      when: null,
-      tone: "absent",
-    },
+    thesis.enrolment
+      ? {
+          key: "enrolment",
+          titleKey: "tfe.thesis.stampEnrolment",
+          noteKey: "tfe.thesis.stampEnrolmentNote",
+          noteVars: {
+            date: formatDate(thesis.enrolment.enrolment_confirmed_at) ?? "",
+            call: thesis.enrolment.call_code,
+          },
+          when: formatDate(thesis.enrolment.enrolment_confirmed_at),
+          tone: "done",
+        }
+      : {
+          key: "enrolment",
+          titleKey: "tfe.thesis.stampEnrolment",
+          noteKey: "tfe.thesis.stampLaterPhase",
+          when: null,
+          tone: "absent",
+        },
+    thesis.committee
+      ? {
+          key: "committee",
+          titleKey: "tfe.thesis.stampCommittee",
+          noteKey: "tfe.thesis.stampCommitteeNote",
+          noteVars: { count: String(thesis.committee.members.length) },
+          when: formatDate(thesis.committee.created_at),
+          tone: "done",
+        }
+      : {
+          key: "committee",
+          titleKey: "tfe.thesis.stampCommittee",
+          noteKey: "tfe.thesis.stampCommitteeWaiting",
+          when: null,
+          tone: "absent",
+        },
+    thesis.defence
+      ? {
+          key: "defence",
+          titleKey: "tfe.thesis.stampDefence",
+          noteKey: "tfe.thesis.stampDefenceNote",
+          noteVars: {
+            date: formatSchoolDate(thesis.defence.slot_date, locale),
+            start: formatClock(thesis.defence.start_time),
+            end: formatClock(thesis.defence.end_time),
+            room: thesis.defence.room_name,
+          },
+          when: formatDate(thesis.defence.confirmed_at),
+          tone: "done",
+        }
+      : {
+          key: "defence",
+          titleKey: "tfe.thesis.stampDefence",
+          noteKey: "tfe.thesis.stampDefenceWaiting",
+          when: null,
+          tone: "absent",
+        },
     {
       key: "submission",
       titleKey: "tfe.thesis.stampSubmission",
-      noteKey: "tfe.thesis.stampLaterPhase",
-      when: null,
-      tone: "absent",
-    },
-    {
-      key: "defence",
-      titleKey: "tfe.thesis.stampDefence",
       noteKey: "tfe.thesis.stampLaterPhase",
       when: null,
       tone: "absent",

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 87 | 2026-11-22 | Implemented bugs-007 observation 2: thesis read model committee/defence data, calendar-backed student workspace, retained abstract, student `/my-defence` removal, tests, and visual checks. | — |
 | 86 | 2026-11-22 | Approved the My Thesis committee/defence design artifact and associated it with bugs-007 observation 2; implementation not started. | — |
 | 85 | 2026-11-22 | Defined bugs-007 observation 2: student defence/calendar information moves into the thesis workspace and `/my-defence` is removed for students; implementation not started. | — |
 | 84 | 2026-11-22 | Moved the local test feedback proposal out of Phase 2 into the standalone technical improvements register; no phase scope or implementation. | — |
@@ -131,7 +132,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
-| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observation 1 implemented; observation 2 design approved; observations 3–8 open |
+| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observations 1–2 implemented; observations 3–8 open |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

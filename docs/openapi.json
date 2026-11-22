@@ -10673,6 +10673,127 @@
         "title": "ThesisAttemptStatus",
         "type": "string"
       },
+      "ThesisCommitteeMemberRead": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/CommitteeMemberRole"
+          },
+          "teacher_id": {
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id",
+          "display_name",
+          "role"
+        ],
+        "title": "ThesisCommitteeMemberRead",
+        "type": "object"
+      },
+      "ThesisCommitteeRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ThesisCommitteeMemberRead"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CommitteeStatus"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "members"
+        ],
+        "title": "ThesisCommitteeRead",
+        "type": "object"
+      },
+      "ThesisDefenceRead": {
+        "properties": {
+          "call_code": {
+            "title": "Call Code",
+            "type": "string"
+          },
+          "call_name": {
+            "title": "Call Name",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "end_time": {
+            "format": "time",
+            "title": "End Time",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "room_code": {
+            "title": "Room Code",
+            "type": "string"
+          },
+          "room_name": {
+            "title": "Room Name",
+            "type": "string"
+          },
+          "slot_date": {
+            "format": "date",
+            "title": "Slot Date",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "time",
+            "title": "Start Time",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DefenceAppointmentState"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "slot_date",
+          "start_time",
+          "end_time",
+          "room_code",
+          "room_name",
+          "call_code",
+          "call_name",
+          "confirmed_at"
+        ],
+        "title": "ThesisDefenceRead",
+        "type": "object"
+      },
       "ThesisDegreeKind": {
         "description": "Primary degree or one of its DDST base-degree snapshots.",
         "enum": [
@@ -10717,6 +10838,43 @@
           "tfe_credits"
         ],
         "title": "ThesisDegreeRead",
+        "type": "object"
+      },
+      "ThesisEnrolmentRead": {
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "call_code": {
+            "title": "Call Code",
+            "type": "string"
+          },
+          "call_name": {
+            "title": "Call Name",
+            "type": "string"
+          },
+          "enrolment_confirmed_at": {
+            "format": "date-time",
+            "title": "Enrolment Confirmed At",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ThesisAttemptEnrolmentSource"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ThesisAttemptStatus"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "status",
+          "source",
+          "enrolment_confirmed_at",
+          "call_code",
+          "call_name"
+        ],
+        "title": "ThesisEnrolmentRead",
         "type": "object"
       },
       "ThesisModality": {
@@ -10980,6 +11138,16 @@
               }
             ]
           },
+          "committee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisCommitteeRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -10988,6 +11156,16 @@
           "credits": {
             "title": "Credits",
             "type": "integer"
+          },
+          "defence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisDefenceRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "degree_id": {
             "title": "Degree Id",
@@ -10999,6 +11177,16 @@
             },
             "title": "Degrees",
             "type": "array"
+          },
+          "enrolment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThesisEnrolmentRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "title": "Id",

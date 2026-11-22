@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 
 from pydantic import BaseModel
 
 from backend.shared.domain import (
+    CommitteeMemberRole,
+    CommitteeStatus,
     ConfidentialityStatus,
+    DefenceAppointmentState,
     RegistrarRejectionReason,
+    ThesisAttemptEnrolmentSource,
+    ThesisAttemptStatus,
     ThesisDegreeKind,
     ThesisModality,
     ThesisStatus,
@@ -111,6 +116,41 @@ class ThesisRegistrarRejectionRead(BaseModel):
     rejected_at: datetime
 
 
+class ThesisCommitteeMemberRead(BaseModel):
+    teacher_id: str
+    display_name: str
+    role: CommitteeMemberRole
+
+
+class ThesisCommitteeRead(BaseModel):
+    id: str
+    status: CommitteeStatus
+    created_at: datetime
+    members: list[ThesisCommitteeMemberRead]
+
+
+class ThesisDefenceRead(BaseModel):
+    id: str
+    state: DefenceAppointmentState
+    slot_date: date
+    start_time: time
+    end_time: time
+    room_code: str
+    room_name: str
+    call_code: str
+    call_name: str
+    confirmed_at: datetime | None
+
+
+class ThesisEnrolmentRead(BaseModel):
+    attempt_id: str
+    status: ThesisAttemptStatus
+    source: ThesisAttemptEnrolmentSource
+    enrolment_confirmed_at: datetime
+    call_code: str
+    call_name: str
+
+
 class ThesisRead(BaseModel):
     id: str
     student_id: str
@@ -135,6 +175,9 @@ class ThesisRead(BaseModel):
     agreement: ThesisAgreementRead | None
     registrar_confirmed_at: datetime | None = None
     registrar_rejection: ThesisRegistrarRejectionRead | None = None
+    enrolment: ThesisEnrolmentRead | None = None
+    committee: ThesisCommitteeRead | None = None
+    defence: ThesisDefenceRead | None = None
     version: int
     created_at: datetime
     updated_at: datetime

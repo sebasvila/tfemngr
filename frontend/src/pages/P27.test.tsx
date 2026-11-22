@@ -141,33 +141,6 @@ const myAppointment = {
   version: 1,
 };
 
-const calendar = {
-  thesis_id: "thesis-1",
-  academic_year_id: "year-1",
-  academic_year_code: "2026-27",
-  term_id: "term-1",
-  term_code: "T1",
-  term_name: "First term",
-  inscription_deadline: "2026-10-15T23:59:00Z",
-  timezone: "Europe/Andorra",
-  current_call_id: "call-1",
-  next_action: "ENROL",
-  calls: [
-    {
-      call_id: "call-1",
-      code: "T1-ORD",
-      name: "Ordinary call",
-      kind: "ORDINARY",
-      enrolment_opens_at: "2026-09-01T08:00:00Z",
-      enrolment_closes_at: "2026-11-15T23:59:00Z",
-      submission_deadline: "2026-11-15T23:59:00Z",
-      defence_starts_on: "2026-12-01",
-      defence_ends_on: "2026-12-18",
-      is_current: true,
-    },
-  ],
-};
-
 const issueSummary = {
   id: "issue-1",
   committee_id: "committee-1",
@@ -480,7 +453,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the student term calendar and confirmed appointment", async () => {
+  it("does not expose my-defence to students", async () => {
     const session = makeSession(
       makeUserForRole("STUDENT", {
         id: "user-student",
@@ -490,38 +463,18 @@ describe("P2.7 scheduling and committee screens", () => {
         mfa_required: false,
       }),
     );
-    installFetchMock(
-      baseRoutes(session, [
-        route("GET", "/api/v1/me/term-calendar", () =>
-          jsonResponse(calendar),
-        ),
-        route("GET", "/api/v1/me/committees", () =>
-          jsonResponse({
-            items: [{ ...committee, role: null, member_id: null }],
-            total: 1,
-            limit: 100,
-            offset: 0,
-          }),
-        ),
-        route("GET", "/api/v1/me/defence-appointments", () =>
-          jsonResponse({
-            items: [myAppointment],
-            total: 1,
-            limit: 100,
-            offset: 0,
-          }),
-        ),
-      ]),
-    );
+    installFetchMock(baseRoutes(session));
+
     renderRoute("/my-defence");
-    expect(await screen.findByText("First term")).toBeInTheDocument();
+
     expect(
-      await screen.findByText("Complete official enrolment"),
+      await screen.findByRole("heading", {
+        name: "Not available for this account",
+      }),
     ).toBeInTheDocument();
-    expect((await screen.findAllByText("Reliable systems")).length).toBeGreaterThan(0);
-    expect((await screen.findAllByText("2 Dec 2026")).length).toBeGreaterThan(0);
+    const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      screen.queryByRole("button", { name: "Report an issue" }),
+      within(nav).queryByRole("link", { name: "My defence" }),
     ).not.toBeInTheDocument();
   });
 

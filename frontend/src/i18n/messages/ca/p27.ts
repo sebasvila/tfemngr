@@ -174,6 +174,8 @@ export const p27 = {
   "p27.home.title": "La meva defensa",
   "p27.home.body": "Consulteu la defensa confirmada, el servei al tribunal i les dates del terme.",
   "p27.home.action": "Obrir la meva defensa",
+  "p27.home.studentBody": "La defensa confirmada, el tribunal i les dates del terme són al vostre espai de treball TFE.",
+  "p27.home.studentAction": "Obrir el meu treball",
   "p27.myDefence.availabilityKicker": "Disponibilitat",
   "p27.myDefence.availabilityTitle": "La meva disponibilitat",
   "p27.myDefence.availabilityDescription": "Exclusions de disponibilitat actives que afecten el vostre servei al tribunal.",

@@ -144,7 +144,8 @@
   .stamp { grid-template-columns: 18px minmax(0, 1fr); }
   .stamp-when { grid-column: 2; }
   .thesis-state-main .button { margin-left: 0; }
-  .my-thesis-cards { grid-template-columns: minmax(0, 1fr); }
+  .my-thesis-cards,
+  .my-thesis-known-grid { grid-template-columns: minmax(0, 1fr); }
 
   .role-editor { padding: 12px; }
   .action-stack { min-width: 0; justify-content: flex-start; }

@@ -45,12 +45,31 @@
 .stage.is-current .stage-title { color: var(--ink); }
 .stage-date { display: block; margin-top: 2px; color: var(--muted); font-family: var(--mono); font-size: var(--type-table-meta); white-space: nowrap; }
 .stage.is-current .stage-date { color: var(--pending); font-family: var(--sans); font-weight: var(--weight-label); }
-.my-thesis-next-action { border-left: 3px solid var(--clay); }
+.my-thesis-next-action { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; border-left: 3px solid var(--clay); }
+.my-thesis-next-action > div:first-child { flex: 1 1 320px; }
 .my-thesis-next-action h3 { margin: 0 0 4px; font-size: 1.1rem; }
 .my-thesis-no-action { margin: 0 0 4px; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-label); }
 .my-thesis-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.my-thesis-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.my-thesis-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .my-thesis-cards > .panel { min-width: 0; }
+.my-thesis-committee-defence .panel-heading h3 { margin: 0; font-size: 1.1rem; }
+.my-thesis-confirmed { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-size: var(--type-table-meta); font-weight: var(--weight-label); white-space: nowrap; }
+.my-thesis-subtitle { margin: 0 0 9px; color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .07em; text-transform: uppercase; }
+.my-thesis-placeholder { margin: 0; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.5; }
+.committee-members { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.committee-members li { display: flex; align-items: center; gap: 9px; }
+.committee-member-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: .68rem; font-weight: 800; letter-spacing: .02em; }
+.committee-members strong { display: block; color: var(--ink); font-size: var(--type-table-body); }
+.committee-members small { display: block; color: var(--muted); font-size: var(--type-table-meta); }
+.my-thesis-defence { display: grid; gap: 7px; margin: 0; }
+.my-thesis-defence div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 7px; border-top: 1px solid var(--line); }
+.my-thesis-defence div:first-child { padding-top: 0; border-top: 0; }
+.my-thesis-defence dt { color: var(--muted); font-size: var(--type-table-meta); }
+.my-thesis-defence dd { margin: 0; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-label); text-align: right; }
+.my-thesis-known-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; }
+.my-thesis-known-grid > div { display: grid; align-content: start; gap: 2px; }
+.my-thesis-known-grid span { color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .07em; text-transform: uppercase; }
+.my-thesis-known-grid strong { color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-label); }
 .my-thesis-dates { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .my-thesis-dates li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: var(--type-table-body); }
 .my-thesis-dates li:first-child { border-top: 0; }

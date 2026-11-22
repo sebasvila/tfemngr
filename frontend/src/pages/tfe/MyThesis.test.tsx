@@ -18,6 +18,33 @@ const thesis = makeThesis({
   updated_at: "2026-11-04T09:00:00Z",
 });
 
+const calendar = {
+  academic_year_code: "HV-2026-2027",
+  academic_year_id: "year-1",
+  calls: [
+    {
+      call_id: "call-1",
+      code: "HV-ORD",
+      name: "Human fixture ordinary call",
+      kind: "ORDINARY",
+      enrolment_opens_at: "2026-11-07T00:00:00Z",
+      enrolment_closes_at: "2026-11-28T22:59:00Z",
+      submission_deadline: "2026-12-06T22:59:00Z",
+      defence_starts_on: "2026-12-21",
+      defence_ends_on: "2027-01-04",
+      is_current: true,
+    },
+  ],
+  current_call_id: "call-1",
+  inscription_deadline: "2026-11-26T22:59:00Z",
+  next_action: "ENROLLED",
+  term_code: "HV-T1",
+  term_id: "term-1",
+  term_name: "Human fixture current term",
+  thesis_id: "thesis-1",
+  timezone: "Europe/Madrid",
+};
+
 function activeRequest(thesisId: string | null, id: string) {
   return makeTopicRequest({
     id,
@@ -37,6 +64,7 @@ function installBase(overrides: MockRoute[] = []) {
     appRoutes(session, [
       ...overrides,
       route("GET", "/api/v1/my-thesis", () => jsonResponse(thesis)),
+      route("GET", "/api/v1/me/term-calendar", () => jsonResponse(calendar)),
       route("GET", "/api/v1/topic-requests", () =>
         jsonResponse({
           items: [activeRequest("thesis-1", "request-thesis")],
@@ -237,6 +265,182 @@ describe("student My thesis workspace", () => {
 
     expect(await screen.findByRole("heading", { name: "My requests" })).toBeInTheDocument();
     expect(screen.queryByText("Inscribed")).not.toBeInTheDocument();
+  });
+
+  it("shows the confirmed committee and defence with calendar dates", async () => {
+    const confirmed = makeThesis({
+      status: "INSCRIBED",
+      registrar_confirmed_at: "2026-11-12T10:00:00Z",
+      registrar_reference: "HV-INSC-001",
+      agreement: {
+        id: "agreement-1",
+        student_accepted_at: "2026-11-05T09:00:00Z",
+        approver_accepted_at: "2026-11-04T09:00:00Z",
+        student_accepted_by_user_id: "user-student",
+        approver_accepted_by_user_id: "user-teacher",
+        student_accepted_thesis_version: 1,
+        approver_accepted_thesis_version: 1,
+        version: 2,
+      },
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "ENROLLED",
+        source: "ORDINARY",
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      committee: {
+        id: "committee-1",
+        status: "ACTIVE",
+        created_at: "2026-11-21T10:00:00Z",
+        members: [
+          {
+            teacher_id: "teacher-president",
+            display_name: "President Teacher",
+            role: "PRESIDENT",
+          },
+          {
+            teacher_id: "teacher-first",
+            display_name: "Replacement Teacher",
+            role: "FIRST_VOCAL",
+          },
+          {
+            teacher_id: "teacher-second",
+            display_name: "Second Vocal Teacher",
+            role: "SECOND_VOCAL",
+          },
+        ],
+      },
+      defence: {
+        id: "appointment-1",
+        state: "CONFIRMED",
+        slot_date: "2026-12-21",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+        room_code: "HV-R1",
+        room_name: "Human fixture room 1",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+        confirmed_at: "2026-11-21T10:00:00Z",
+      },
+    });
+    installBase([
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(confirmed)),
+    ]);
+
+    renderRoute("/theses/thesis-1/workspace");
+
+    expect(
+      await screen.findByRole("heading", { name: "Prepare for your defence" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your defence is confirmed for 21 Dec 2026, 09:00–10:00 in Human fixture room 1.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Who will assess the thesis, and where",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("President Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Replacement Teacher")).toBeInTheDocument();
+    expect(screen.getByText("Second Vocal Teacher")).toBeInTheDocument();
+    expect(screen.getByText("President")).toBeInTheDocument();
+    expect(screen.getByText("First vocal")).toBeInTheDocument();
+    expect(screen.getByText("Second vocal")).toBeInTheDocument();
+    expect(screen.getByText("Human fixture room 1 · HV-R1")).toBeInTheDocument();
+    expect(
+      screen.getByText("HV-ORD · Human fixture ordinary call"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Deadline 6 Dec 2026"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("HV-2026-2027")).toBeInTheDocument();
+    expect(
+      screen.getByText("HV-T1 · Human fixture current term"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("26 Nov 2026")).toBeInTheDocument();
+    expect(screen.getByText("7 Nov 2026 – 28 Nov 2026")).toBeInTheDocument();
+    expect(screen.getByText("6 Dec 2026")).toBeInTheDocument();
+    expect(
+      screen.getByText("21 Dec 2026 – 4 Jan 2027"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "View defence details" }),
+    ).toHaveAttribute("href", "#committee-defence");
+    expect(
+      screen.queryByRole("link", { name: "Open my defence" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
+
+    expect(await screen.findByText("Academic facts")).toBeInTheDocument();
+    expect(screen.getByText("Registered stamps")).toBeInTheDocument();
+    expect(screen.getByText("Committee appointed")).toBeInTheDocument();
+    expect(screen.getByText(/Enrolled/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Confirmed for 21 Dec 2026, 09:00–10:00 in Human fixture room 1.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("reflects the term calendar next action", async () => {
+    const inscribed = makeThesis({
+      status: "INSCRIBED",
+      registrar_confirmed_at: "2026-11-12T10:00:00Z",
+      agreement: {
+        id: "agreement-1",
+        student_accepted_at: "2026-11-05T09:00:00Z",
+        approver_accepted_at: "2026-11-04T09:00:00Z",
+        student_accepted_by_user_id: "user-student",
+        approver_accepted_by_user_id: "user-teacher",
+        student_accepted_thesis_version: 1,
+        approver_accepted_thesis_version: 1,
+        version: 2,
+      },
+    });
+    installBase([
+      route("GET", "/api/v1/me/term-calendar", () =>
+        jsonResponse({ ...calendar, next_action: "ENROL" }),
+      ),
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(inscribed)),
+    ]);
+
+    renderRoute("/theses/thesis-1/workspace");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Complete official enrolment",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /The enrolment window is open for HV-ORD · Human fixture ordinary call/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No action required")).not.toBeInTheDocument();
+  });
+
+  it("shows waiting committee and defence states without a my-defence link", async () => {
+    installBase();
+
+    renderRoute("/theses/thesis-1/workspace");
+
+    expect(
+      await screen.findByText("The committee is not assigned yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The defence is not confirmed yet."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Open my defence" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "View defence details" }),
+    ).not.toBeInTheDocument();
   });
 
   it("sends a student with only a pending request to their requests", async () => {

@@ -824,16 +824,104 @@ test("directory row actions follow the available table width", async ({
 });
 
 test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
+  const workspaceThesis = makeThesis({
+    status: "INSCRIBED",
+    registrar_confirmed_at: "2026-11-12T10:00:00Z",
+    registrar_reference: "HV-INSC-001",
+    agreement: {
+      id: "agreement-1",
+      student_accepted_at: "2026-11-05T09:00:00Z",
+      approver_accepted_at: "2026-11-04T09:00:00Z",
+      student_accepted_by_user_id: "user-student",
+      approver_accepted_by_user_id: "user-teacher",
+      student_accepted_thesis_version: 1,
+      approver_accepted_thesis_version: 1,
+      version: 2,
+    },
+    enrolment: {
+      attempt_id: "attempt-1",
+      status: "ENROLLED",
+      source: "ORDINARY",
+      enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+      call_code: "HV-ORD",
+      call_name: "Human fixture ordinary call",
+    },
+    committee: {
+      id: "committee-1",
+      status: "ACTIVE",
+      created_at: "2026-11-21T10:00:00Z",
+      members: [
+        {
+          teacher_id: "teacher-president",
+          display_name: "President Teacher",
+          role: "PRESIDENT",
+        },
+        {
+          teacher_id: "teacher-first",
+          display_name: "Replacement Teacher",
+          role: "FIRST_VOCAL",
+        },
+        {
+          teacher_id: "teacher-second",
+          display_name: "Second Vocal Teacher",
+          role: "SECOND_VOCAL",
+        },
+      ],
+    },
+    defence: {
+      id: "appointment-1",
+      state: "CONFIRMED",
+      slot_date: "2026-12-21",
+      start_time: "09:00:00",
+      end_time: "10:00:00",
+      room_code: "HV-R1",
+      room_name: "Human fixture room 1",
+      call_code: "HV-ORD",
+      call_name: "Human fixture ordinary call",
+      confirmed_at: "2026-11-21T10:00:00Z",
+    },
+  });
   await installApi(page, sessionFor("STUDENT"), {
     "/api/v1/topic-requests": list([acceptedRequest]),
-    [`/api/v1/theses/${thesis.id}`]: thesis,
+    [`/api/v1/theses/${workspaceThesis.id}`]: workspaceThesis,
+    "/api/v1/me/term-calendar": {
+      thesis_id: workspaceThesis.id,
+      academic_year_id: "year-1",
+      academic_year_code: "HV-2026-2027",
+      term_id: "term-1",
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      inscription_deadline: "2026-11-26T22:59:00Z",
+      timezone: "Europe/Madrid",
+      current_call_id: "call-1",
+      next_action: "ENROLLED",
+      calls: [
+        {
+          call_id: "call-1",
+          code: "HV-ORD",
+          name: "Human fixture ordinary call",
+          kind: "ORDINARY",
+          enrolment_opens_at: "2026-11-07T00:00:00Z",
+          enrolment_closes_at: "2026-11-28T22:59:00Z",
+          submission_deadline: "2026-12-06T22:59:00Z",
+          defence_starts_on: "2026-12-21",
+          defence_ends_on: "2027-01-04",
+          is_current: true,
+        },
+      ],
+    },
   });
-  await page.goto(`/theses/${thesis.id}/workspace`);
+  await page.goto(`/theses/${workspaceThesis.id}/workspace`);
   await expect(page.getByRole("tab", { name: "State and actions" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Prepare for your defence" }),
+  ).toBeVisible();
   await capture(page, testInfo, "my-thesis-state");
 
   await page.getByRole("tab", { name: "Detail" }).click();
-  await expect(page.getByRole("heading", { name: thesis.title })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: workspaceThesis.title }),
+  ).toBeVisible();
   await capture(page, testInfo, "my-thesis-detail");
 });
 
@@ -994,7 +1082,7 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
 });
 
 test("my defence calendar and committee service", async ({ page }, testInfo) => {
-  await installApi(page, sessionFor("STUDENT"), {
+  await installApi(page, sessionFor("TEACHER"), {
     "/api/v1/me/term-calendar": {
       thesis_id: "thesis-1",
       academic_year_id: "year-1",
@@ -1044,9 +1132,13 @@ test("my defence calendar and committee service", async ({ page }, testInfo) => 
         version: 1,
       },
     ]),
+    "/api/v1/me/teacher-availability": list(),
   });
   await page.goto("/my-defence");
-  await expect(page.getByText("First term")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Defence calendar and appointments" }),
+  ).toBeVisible();
+  await expect(page.getByText("My committee services")).toBeVisible();
   await expect(page.getByText("Reliable systems").first()).toBeVisible();
   await capture(page, testInfo, "my-defence");
 });

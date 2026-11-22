@@ -7,6 +7,7 @@ import {
   MODALITY_KEYS,
   SUPERVISOR_KEYS,
 } from "../../i18n/labels";
+import { formatClock, formatSchoolDate } from "../../i18n/format";
 import { ThesisStampList } from "./ThesisStampList";
 import { orderedSupervisors } from "./thesisSupervisors";
 
@@ -50,7 +51,7 @@ export function ThesisFactsPanel({
   titleId: string;
   showStudentEmail: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { session } = useAuth();
   const ownEmail = session?.user.email.toLowerCase();
   const supervisors = orderedSupervisors(thesis.supervisors);
@@ -111,6 +112,41 @@ export function ThesisFactsPanel({
           <dt>{t("tfe.thesis.modality")}</dt>
           <dd>{t(MODALITY_KEYS[thesis.modality])}</dd>
         </div>
+        {thesis.enrolment ? (
+          <div>
+            <dt>{t("tfe.thesis.enrolment")}</dt>
+            <dd>
+              {t(`status.${thesis.enrolment.status}`)} · {thesis.enrolment.call_code}
+              <span className="thesis-fact-sub">
+                {thesis.enrolment.call_name}
+              </span>
+            </dd>
+          </div>
+        ) : null}
+        {thesis.committee ? (
+          <div>
+            <dt>{t("tfe.thesis.committee")}</dt>
+            <dd>
+              {thesis.committee.members.map((member) => (
+                <span key={`${member.role}-${member.teacher_id}`}>
+                  {member.display_name} · {t(`p27.committeeRole.${member.role}`)}
+                  <br />
+                </span>
+              ))}
+            </dd>
+          </div>
+        ) : null}
+        {thesis.defence ? (
+          <div>
+            <dt>{t("tfe.thesis.defence")}</dt>
+            <dd>
+              {formatSchoolDate(thesis.defence.slot_date, locale)} ·{" "}
+              {formatClock(thesis.defence.start_time)}–
+              {formatClock(thesis.defence.end_time)}
+              <span className="thesis-fact-sub">{thesis.defence.room_name}</span>
+            </dd>
+          </div>
+        ) : null}
         {supervisors.map(({ supervisor, number }) => (
           <div
             key={`${supervisor.role}-${supervisor.teacher_id ?? supervisor.external_person_id}`}

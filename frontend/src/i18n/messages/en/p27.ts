@@ -174,6 +174,8 @@ export const p27 = {
   "p27.home.title": "My defence",
   "p27.home.body": "Check your confirmed defence appointment, committee service, and term dates.",
   "p27.home.action": "Open my defence",
+  "p27.home.studentBody": "Your confirmed defence, committee, and term dates are in your thesis workspace.",
+  "p27.home.studentAction": "Open my thesis",
   "p27.myDefence.availabilityKicker": "Availability",
   "p27.myDefence.availabilityTitle": "My availability",
   "p27.myDefence.availabilityDescription": "Active availability exclusions that affect your committee service.",

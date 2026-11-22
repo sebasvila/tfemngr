@@ -153,6 +153,44 @@ describe("action-first home", () => {
     expect(screen.getByText("A-University")).toBeInTheDocument();
   });
 
+  it("links the student defence card to the thesis workspace", async () => {
+    installHome(sessionFor(["STUDENT"]), [
+      route("GET", "/api/v1/topic-requests", () =>
+        jsonResponse({
+          items: [acceptedRequest],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        }),
+      ),
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+
+    renderRoute("/");
+
+    expect(
+      await screen.findByRole("heading", { name: "My defence" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open my thesis" })).toHaveAttribute(
+      "href",
+      "/theses/thesis-1/workspace",
+    );
+  });
+
+  it("keeps the my-defence page for teachers", async () => {
+    installHome(sessionFor(["TEACHER"]));
+
+    renderRoute("/");
+
+    expect(
+      await screen.findByRole("heading", { name: "My defence" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open my defence" })).toHaveAttribute(
+      "href",
+      "/my-defence",
+    );
+  });
+
   it("shows a pending inscription as context rather than an action", async () => {
     installHome(sessionFor(["STUDENT"]), [
       route("GET", "/api/v1/topic-requests", () =>

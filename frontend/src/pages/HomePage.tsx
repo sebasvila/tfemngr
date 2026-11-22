@@ -11,16 +11,17 @@ import { useHomeView } from "./home/useHomeView";
 export function HomePage() {
   const { user, view, studentThesis, homeError, isLoading } = useHomeView();
   const { t, locale } = useI18n();
-  const canSeeDefence =
+  const hasStaffDefence =
     user?.roles.some((role) =>
-      [
-        "STUDENT",
-        "TEACHER",
-        "VICEDEAN",
-        "DEGREE_COORDINATOR",
-        "SUPERUSER",
-      ].includes(role),
+      ["TEACHER", "VICEDEAN", "DEGREE_COORDINATOR", "SUPERUSER"].includes(
+        role,
+      ),
     ) ?? false;
+  const defenceHref = hasStaffDefence
+    ? "/my-defence"
+    : user?.roles.includes("STUDENT") && studentThesis
+      ? `/theses/${studentThesis.id}/workspace`
+      : null;
 
   if (!user) {
     return (
@@ -97,14 +98,18 @@ export function HomePage() {
         <StateCard card={view.studentStateCard} />
       ) : null}
 
-      {canSeeDefence ? (
+      {defenceHref ? (
         <StateCard
           card={{
             tone: "neutral",
             titleKey: "p27.home.title",
-            bodyKey: "p27.home.body",
-            actionKey: "p27.home.action",
-            actionHref: "/my-defence",
+            bodyKey: hasStaffDefence
+              ? "p27.home.body"
+              : "p27.home.studentBody",
+            actionKey: hasStaffDefence
+              ? "p27.home.action"
+              : "p27.home.studentAction",
+            actionHref: defenceHref,
             icon: "clock",
           }}
         />

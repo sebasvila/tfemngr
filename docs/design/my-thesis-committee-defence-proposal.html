@@ -149,6 +149,12 @@
       .known span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
       .known strong { display: block; margin-top: 3px; font-size: 11px; line-height: 1.35; }
       .detail-grid { display: grid; gap: 12px; }
+      .work-panel { border-left: 3px solid var(--clay); }
+      .work-panel h3 { margin-bottom: 6px; }
+      .abstract-label { margin: 10px 0 4px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .abstract-copy { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.7; }
+      .abstract-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .abstract-meta span { padding: 3px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 700; }
       .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin-top: 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--line); }
       .fact { padding: 9px 11px; background: var(--surface); }
       .fact span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
@@ -161,7 +167,7 @@
       .stamp small { color: var(--muted); font-family: var(--mono); font-size: 9px; text-align: right; }
       .shared-note { display: flex; gap: 10px; padding: 11px 13px; border: 1px solid #c8dbe8; border-radius: 5px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11px; line-height: 1.5; }
       .shared-note strong { display: block; margin-bottom: 2px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
-      .findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .findings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
       .finding { padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
       .finding h3 { margin-bottom: 6px; }
       .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
@@ -231,7 +237,7 @@
         <div class="metric"><span>Student surface</span><strong>1 workspace</strong><small>No separate student /my-defence</small></div>
         <div class="metric"><span>Shared thesis view</span><strong>All profiles</strong><small>Authorized readers see the same committee and defence</small></div>
         <div class="metric"><span>New student panels</span><strong>2</strong><small>Known dates and committee/defence</small></div>
-        <div class="metric"><span>New detail blocks</span><strong>3</strong><small>Registered stamps, academic facts, compact committee/defence</small></div>
+        <div class="metric"><span>Detail blocks</span><strong>4</strong><small>Thesis work/abstract retained, academic facts, registered stamps, compact committee/defence</small></div>
       </section>
 
       <section class="section">
@@ -355,6 +361,26 @@
               </div>
 
               <div id="detail-panel" class="tab-panel detail-grid" role="tabpanel" aria-labelledby="detail-tab" hidden>
+                <section class="panel work-panel" aria-labelledby="work-title">
+                  <p class="panel-kicker" id="work-title">Thesis work</p>
+                  <h3>[HV ordinary-single] Single-degree thesis</h3>
+                  <p class="abstract-label">Abstract</p>
+                  <p class="abstract-copy">
+                    This thesis studies how reliable software systems are designed, verified,
+                    and operated under uncertainty. It combines a structured review of
+                    failure modes with a small prototype and an evaluation of the resulting
+                    operational practices. The work is deliberately scoped to a single
+                    degree and a single defence cycle so the thesis record remains the
+                    stable center of the student experience.
+                  </p>
+                  <div class="abstract-meta">
+                    <span>Modality A</span>
+                    <span>18 TFE credits</span>
+                    <span>GINF · Computer Engineering</span>
+                    <span>Advisor: Owner Teacher</span>
+                  </div>
+                </section>
+
                 <section class="panel" aria-labelledby="facts-title">
                   <p class="panel-kicker" id="facts-title">Academic facts</p>
                   <h3>Compact record for quick reading</h3>
@@ -410,6 +436,7 @@
           <article class="finding"><h3>Dates move to the thesis</h3><p>Term dates, enrolment windows, and deadlines belong to the thesis state, not to a separate defence page.</p></article>
           <article class="finding"><h3>Committee and defence are visible</h3><p>Members, roles, date, time, and place appear after Next action and again compactly in Academic facts.</p></article>
           <article class="finding"><h3>One shared read model</h3><p>Students and authorized staff read the same thesis committee and confirmed defence blocks; provisional data stays staff-only.</p></article>
+          <article class="finding"><h3>The abstract stays visible</h3><p>The Details tab keeps the existing Thesis work panel with the title and abstract; the new facts and stamps sit around it, not instead of it.</p></article>
         </div>
       </section>
 
@@ -428,7 +455,7 @@
             <tr><td>Known dates placement</td><td>State and actions → Known dates; deadlines also reflected in the Thesis process diagram.</td><td><span class="tag ok">Proposed</span></td></tr>
             <tr><td>Next action</td><td>State and actions → Next action, before the committee and defence panel.</td><td><span class="tag ok">Proposed</span></td></tr>
             <tr><td>Committee and defence detail</td><td>Members and roles, date, time, and place/room; confirmed data only.</td><td><span class="tag ok">Proposed</span></td></tr>
-            <tr><td>Details tab</td><td>Academic facts gets a compact committee/defence block; Registered stamps lists every registered date.</td><td><span class="tag ok">Proposed</span></td></tr>
+            <tr><td>Details tab</td><td>Thesis work keeps the title and abstract; Academic facts gets a compact committee/defence block; Registered stamps lists every registered date.</td><td><span class="tag ok">Proposed</span></td></tr>
             <tr><td>Other profiles</td><td>The thesis view is shared; authorized readers see the same committee/defence blocks.</td><td><span class="tag ok">Proposed</span></td></tr>
             <tr><td>Read model</td><td>Thesis detail must expose active committee members/roles and confirmed defence slot/room; no provisional defence to students.</td><td><span class="tag">Needs design</span></td></tr>
             <tr><td>Labels and copy</td><td>“Known dates”, “Registered stamps”, “Academic facts”, “Committee and defence”.</td><td><span class="tag">Needs agreement</span></td></tr>

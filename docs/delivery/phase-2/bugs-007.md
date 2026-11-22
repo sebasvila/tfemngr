@@ -146,6 +146,9 @@ separate student page.
 
 **Details tab**
 
+- **Thesis work:** the existing title and abstract panel is retained at the top
+  of the tab. The abstract is part of the thesis record and must not disappear
+  when the committee and defence data are integrated.
 - **Registered stamps:** every registered date is annotated here.
 - **Academic facts:** the committee members/roles and the defence date, time,
   and place are shown compactly here.

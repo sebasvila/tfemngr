@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 52 | 2026-11-22 | Reclassified the thesis process workflow style contract from P2.10 to [detail-register Q-011](detail-register.md); removed the future package and plan amendment. No scope change. | — |
 | 51 | 2026-11-22 | Filed P2.10 as a future Phase 2 task for the thesis process workflow style contract; no implementation. | — |
 | 50 | 2026-11-21 | Completed P2.9: implemented all remaining scenarios, optional extensions, and issue-window probes, with service-first workflows, catalogue verification, idempotency, access checks, and tests. | — |
 | 49 | 2026-11-21 | Corrected P2.9 scenario taxonomy: `clerk-review` is the required next scenario, not optional; cleaned the human verification fixture docs, commands, and coverage statuses. | — |
@@ -307,7 +308,6 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Complete — approved 2026-11-21 |
 | P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Ready — P2.7 complete |
 | P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | Complete — all scenarios implemented 2026-11-21; owner acceptance pending |
-| <mark class="revision">P2.10 Thesis process workflow style contract</mark> | <mark class="revision">Workflow state colours, deadline treatment, date syntax, legend, accessibility, and responsive contract</mark> | <mark class="revision">P2.7</mark> | <mark class="revision">Plan amendment</mark> | <mark class="revision">Future — filed 2026-11-22; not started</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -854,33 +854,6 @@ not here.
 - **Status:** Complete — all catalogue scenarios
   implemented 2026-11-21; owner acceptance pending.
 
-<div class="revision">
-
-### P2.10 — Thesis process workflow style contract
-
-- **Outcome:** an approved style contract for the **Thesis process** workflow
-  panel: state vocabulary and colours, deadline treatment, date and range
-  syntax, legend, accessibility, responsive behaviour, and consistency with
-  **Next action**, **Known dates**, and **Registered stamps**.
-- **Interfaces:** the frontend style guide, the thesis workspace component, and
-  the approved visual artifact. No API, permission, data-model, or migration
-  change.
-- **Acceptance tests:** the contract resolves the listed details, uses existing
-  design tokens or documents new ones, covers English and Catalan at 390 px and
-  1440 px for `done` / `current` / `scheduled` / `future` plus a deadline
-  boundary, and is owner-approved. No component change is part of this task.
-- **Out of scope:** changing workflow states or data sources, redesigning other
-  thesis panels, and implementing the visual rules before a separate order.
-- **Detail budget:** the open style details close in
-  [plan-amend-005](plan-amend-005-thesis-process-style-contract.md) and the
-  frontend style guide; no package code.
-- **Spec:** none; plan-amend-005 is the task definition.
-- **Kickoff:** not started; future task filed 2026-11-22. Starts only on an
-  explicit owner order.
-- **Status:** Future — filed 2026-11-22; not started.
-
-</div>
-
 ## 5. Interfaces and sequencing
 
 - P2.0 precedes everything.
@@ -893,8 +866,6 @@ not here.
 - P2.8 runs continuously and closes the phase.
 - P2.9 follows P2.7 and is independent of P2.8; it starts only on an explicit
   owner order.
-- <mark class="revision">P2.10 is a future task; it does not block P2.8 or P2.9
-  and starts only on an explicit owner order.</mark>
 
 Cross-package interfaces to fix before the dependent package starts:
 
@@ -930,7 +901,6 @@ appropriate amendment.
 | P2.7 | None | UI and notifications use existing outbox and audit tables |
 | P2.8 | None | Documentation and tests only |
 | P2.9 | None | CLI, Make, and documentation only; no migrations |
-| <mark class="revision">P2.10</mark> | <mark class="revision">None</mark> | <mark class="revision">Documentation and design only</mark> |
 
 The migration chain is linear from `0020_topic_request_closed_reason`. Each
 package adds its own Alembic revision; no package edits a prior revision. The
@@ -958,7 +928,6 @@ endpoint must have an object-level check and an authorization-matrix test.
 | P2.7 | Uses the package permissions above | UI and notification delivery |
 | P2.8 | Test coverage only | authorization matrix and object-level checks |
 | P2.9 | None | CLI/Make only; no API permissions |
-| <mark class="revision">P2.10</mark> | <mark class="revision">None</mark> | <mark class="revision">None; style contract only</mark> |
 
 Every mutation uses the existing CSRF/origin protection, optimistic versions,
 audit, and outbox patterns. Batch apply and scheduling confirmation commit

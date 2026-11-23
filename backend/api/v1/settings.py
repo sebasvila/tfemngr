@@ -15,6 +15,8 @@ from backend.api.deps import (
 )
 from backend.modules.admin.schemas import (
     AdminSettingsRead,
+    DefendedRetentionSettingRead,
+    DefendedRetentionSettingUpdate,
     EmailSignatureRead,
     EmailSignatureUpdate,
     TopicInactivitySettingRead,
@@ -72,6 +74,38 @@ def update_topic_inactivity(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> TopicInactivitySettingRead:
     return service.update_topic_inactivity(actor, payload, context)
+
+
+@router.get(
+    "/defended-retention",
+    response_model=DefendedRetentionSettingRead,
+    summary="Read the defended-thesis retention period",
+)
+def get_defended_retention(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.FOUNDATION_SETTINGS_READ)),
+    ],
+    service: Annotated[AdminSettingsService, Depends(get_admin_settings_service)],
+) -> DefendedRetentionSettingRead:
+    return service.get_defended_retention(actor)
+
+
+@router.put(
+    "/defended-retention",
+    response_model=DefendedRetentionSettingRead,
+    summary="Update the defended-thesis retention period",
+)
+def update_defended_retention(
+    payload: DefendedRetentionSettingUpdate,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.FOUNDATION_SETTINGS_WRITE)),
+    ],
+    service: Annotated[AdminSettingsService, Depends(get_admin_settings_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> DefendedRetentionSettingRead:
+    return service.update_defended_retention(actor, payload, context)
 
 
 @router.get(

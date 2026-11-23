@@ -6,64 +6,77 @@ import { CountChip } from "../../components/CountChip";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
-import { MODALITY_KEYS, SUPERVISOR_KEYS } from "../../i18n/labels";
+import {
+  MODALITY_KEYS,
+  SUPERVISOR_KEYS,
+  VISIBLE_STATE_KEYS,
+} from "../../i18n/labels";
 import type { TranslationKey } from "../../i18n/resources";
-import { formatSchoolDateTime } from "../../i18n/format";
+import {
+  formatClock,
+  formatSchoolDate,
+} from "../../i18n/format";
 import { useTheses } from "../../features/tfe/queries";
 import { ResourceTable } from "../foundation/shared";
 
 type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
+type ThesisVisibleState = components["schemas"]["ThesisVisibleState"];
 
-type Ball =
-  | "NEEDS_YOU"
-  | "STUDENT"
-  | "REGISTRAR"
-  | "INSCRIBED"
-  | "CANCELLED";
+type GroupKey =
+  | "AGREEMENT"
+  | "ENROLMENT"
+  | "REVIEW"
+  | "APPROVED"
+  | "DEFENDED";
 
-const GROUPS: { ball: Ball; titleKey: TranslationKey; order: number }[] = [
-  { ball: "NEEDS_YOU", titleKey: "tfe.progress.groupNeedsYou", order: 0 },
-  { ball: "STUDENT", titleKey: "tfe.progress.groupStudent", order: 1 },
-  { ball: "REGISTRAR", titleKey: "tfe.progress.groupRegistrar", order: 2 },
-  { ball: "INSCRIBED", titleKey: "tfe.progress.groupInscribed", order: 3 },
-  { ball: "CANCELLED", titleKey: "tfe.progress.groupCancelled", order: 4 },
+const GROUPS: { key: GroupKey; titleKey: TranslationKey; order: number }[] = [
+  {
+    key: "AGREEMENT",
+    titleKey: "tfe.progress.groupAgreement",
+    order: 0,
+  },
+  {
+    key: "ENROLMENT",
+    titleKey: "tfe.progress.groupEnrolment",
+    order: 1,
+  },
+  { key: "REVIEW", titleKey: "tfe.progress.groupReview", order: 2 },
+  { key: "APPROVED", titleKey: "tfe.progress.groupApproved", order: 3 },
+  { key: "DEFENDED", titleKey: "tfe.progress.groupDefended", order: 4 },
 ];
 
-function holdsBall(thesis: ThesisOverview): Ball {
-  if (thesis.your_role === "CO_ADVISOR") {
-    return thesis.status === "INSCRIBED" ? "INSCRIBED" : "STUDENT";
+function groupForState(state: ThesisVisibleState): GroupKey | null {
+  switch (state) {
+    case "STUDENT_AGREEMENT_PENDING":
+    case "AWAITING_INSCRIPTION":
+      return "AGREEMENT";
+    case "ENROLMENT_PENDING":
+    case "SUBMISSION_PENDING":
+      return "ENROLMENT";
+    case "UNDER_REVIEW":
+      return "REVIEW";
+    case "APPROVED_FOR_DEFENCE":
+      return "APPROVED";
+    case "DEFENDED":
+      return "DEFENDED";
+    case "CLOSED":
+      return null;
   }
-  if (thesis.status === "CANCELLED") return "CANCELLED";
-  if (thesis.status === "INSCRIBED") return "INSCRIBED";
-  if (thesis.status === "PENDING_REGISTRAR_INSCRIPTION") return "REGISTRAR";
-  if (thesis.status === "DRAFT") {
-    // The advisor accepts by assignment, so an open draft waits for the student.
-    return thesis.student_accepted_at ? "REGISTRAR" : "STUDENT";
-  }
-  return "STUDENT";
-}
-
-function stageLabel(thesis: ThesisOverview): TranslationKey {
-  if (thesis.status === "CANCELLED") return "tfe.progress.stageCancelled";
-  if (thesis.status === "INSCRIBED") return "tfe.progress.stageInscribed";
-  if (thesis.status === "PENDING_REGISTRAR_INSCRIPTION") {
-    return "tfe.progress.stagePendingInscription";
-  }
-  return thesis.student_accepted_at
-    ? "tfe.progress.stageAgreed"
-    : "tfe.progress.stageStudentAgreement";
 }
 
 export function ThesesInProgressPage() {
   const { t, locale } = useI18n();
   const thesesQuery = useTheses("MINE");
-  const theses = thesesQuery.data?.items ?? [];
-  const coAdvised = theses.filter((thesis) => thesis.your_role === "CO_ADVISOR").length;
+  const theses = (thesesQuery.data?.items ?? []).filter(
+    (thesis) => thesis.progress_visible,
+  );
+  const coAdvised = theses.filter(
+    (thesis) => thesis.your_role === "CO_ADVISOR",
+  ).length;
   const groups = GROUPS.map((group) => ({
     ...group,
-    theses: theses.filter((thesis) => holdsBall(thesis) === group.ball),
+    theses: theses.filter((thesis) => groupForState(thesis.visible_state) === group.key),
   })).filter((group) => group.theses.length > 0);
-  const needsYou = groups.find((group) => group.ball === "NEEDS_YOU")?.theses.length ?? 0;
 
   return (
     <div className="page-stack">
@@ -75,16 +88,23 @@ export function ThesesInProgressPage() {
             <p className="panel-note-copy">{t("tfe.progress.lede")}</p>
             {theses.length > 0 ? (
               <p className="panel-note-copy">
-                {t("tfe.progress.summary", { count: theses.length, needsYou })}
-                {coAdvised > 0 ? ` ${t("tfe.progress.coAdvisedCount", { count: coAdvised })}` : ""}
+                {t("tfe.progress.summary", { count: theses.length })}
+                {coAdvised > 0
+                  ? ` ${t("tfe.progress.coAdvisedCount", { count: coAdvised })}`
+                  : ""}
               </p>
             ) : null}
           </div>
         </div>
         {thesesQuery.isError ? (
-          <ProblemAlert error={thesesQuery.error} message={t("tfe.progress.loadFailed")} />
+          <ProblemAlert
+            error={thesesQuery.error}
+            message={t("tfe.progress.loadFailed")}
+          />
         ) : null}
-        {thesesQuery.isPending ? <p className="loading-line">{t("common.loading")}</p> : null}
+        {thesesQuery.isPending ? (
+          <p className="loading-line">{t("common.loading")}</p>
+        ) : null}
         {!thesesQuery.isPending && theses.length === 0 ? (
           <p className="empty-state">{t("tfe.progress.empty")}</p>
         ) : null}
@@ -96,16 +116,18 @@ export function ThesesInProgressPage() {
               t("tfe.progress.student"),
               t("tfe.progress.degrees"),
               t("tfe.progress.role"),
-              t("common.status"),
-              t("tfe.progress.inscription"),
+              t("tfe.progress.visibleState"),
+              t("tfe.progress.committee"),
+              t("tfe.progress.defence"),
+              t("tfe.progress.action"),
             ]}
           >
             {groups.map((group) => (
-              <Fragment key={group.ball}>
+              <Fragment key={group.key}>
                 <tr className="request-topic-row progress-group-row">
-                  <th colSpan={6} scope="colgroup">
+                  <th colSpan={8} scope="colgroup">
                     <div className="progress-group-head">
-                      <h3 id={`group-${group.ball}`}>{t(group.titleKey)}</h3>
+                      <h3 id={`group-${group.key}`}>{t(group.titleKey)}</h3>
                       <CountChip count={group.theses.length} />
                     </div>
                   </th>
@@ -125,7 +147,9 @@ export function ThesesInProgressPage() {
                         {thesis.student_short_name}
                       </span>
                       <span className="cell-subtitle">
-                        <a href={`mailto:${thesis.student_email}`}>{thesis.student_email}</a>
+                        <a href={`mailto:${thesis.student_email}`}>
+                          {thesis.student_email}
+                        </a>
                       </span>
                     </td>
                     <td data-label={t("tfe.progress.degrees")}>
@@ -139,23 +163,87 @@ export function ThesesInProgressPage() {
                           {t(SUPERVISOR_KEYS[thesis.your_role])}
                         </span>
                       ) : (
-                        <span className="muted">{t("tfe.progress.roleOther")}</span>
+                        <span className="muted">
+                          {t("tfe.progress.roleOther")}
+                        </span>
                       )}
                     </td>
-                    <td data-label={t("common.status")}>
-                      <StatusBadge status={thesis.status} label={t(stageLabel(thesis))} />
+                    <td data-label={t("tfe.progress.visibleState")}>
+                      <StatusBadge
+                        status={thesis.visible_state}
+                        label={t(VISIBLE_STATE_KEYS[thesis.visible_state])}
+                      />
                       {thesis.your_role === "CO_ADVISOR" ? (
-                        <span className="cell-subtitle">{t("tfe.progress.readOnly")}</span>
+                        <span className="cell-subtitle">
+                          {t("tfe.progress.readOnly")}
+                        </span>
                       ) : null}
                     </td>
-                    <td data-label={t("tfe.progress.inscription")}>
-                      {thesis.registrar_confirmed_at ? (
-                        formatSchoolDateTime(thesis.registrar_confirmed_at, locale)
-                      ) : thesis.registrar_reference ? (
-                        thesis.registrar_reference
+                    <td data-label={t("tfe.progress.committee")}>
+                      {thesis.committee ? (
+                        <>
+                          <strong>{t("tfe.progress.appointed")}</strong>
+                          <span className="cell-subtitle">
+                            {t("tfe.progress.memberCount", {
+                              count: thesis.committee.member_count,
+                            })}
+                          </span>
+                        </>
                       ) : (
-                        <span className="muted">{t("tfe.overview.pending")}</span>
+                        <span className="muted">
+                          {t("tfe.progress.notAppointed")}
+                        </span>
                       )}
+                    </td>
+                    <td data-label={t("tfe.progress.defence")}>
+                      {thesis.defence ? (
+                        <>
+                          <StatusBadge status={thesis.defence.state} />
+                          <span className="cell-subtitle">
+                            {formatSchoolDate(thesis.defence.slot_date, locale)}
+                          </span>
+                          <span className="cell-subtitle">
+                            {formatClock(thesis.defence.start_time)} –{" "}
+                            {formatClock(thesis.defence.end_time)} ·{" "}
+                            {thesis.defence.room_name}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="muted">
+                          {t("tfe.progress.notScheduled")}
+                        </span>
+                      )}
+                    </td>
+                    <td
+                      className="row-actions-cell"
+                      data-label={t("tfe.progress.action")}
+                    >
+                      <div className="row-actions">
+                        <Link
+                          className="row-icon-link"
+                          to={`/theses/${thesis.id}`}
+                          aria-label={t("tfe.progress.openThesis", {
+                            title: thesis.title,
+                          })}
+                          title={t("tfe.progress.openThesis", {
+                            title: thesis.title,
+                          })}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M6 3h8l4 4v14H6z" />
+                            <path d="M14 3v4h4" />
+                            <path d="M9 13h6M9 17h4" />
+                          </svg>
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

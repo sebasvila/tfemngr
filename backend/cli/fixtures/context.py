@@ -123,7 +123,7 @@ def build_context(
         directory=DirectoryService(database, settings),
         people=PeopleService(database, settings),
         topics=TopicService(database),
-        theses=ThesisService(database),
+        theses=ThesisService(database, timezone=settings.timezone),
         registrar=RegistrarService(database),
         imports=RegistrarImportService(database, settings),
         committees=CommitteeService(database, timezone=settings.timezone),

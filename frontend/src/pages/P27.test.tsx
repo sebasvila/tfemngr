@@ -97,10 +97,16 @@ const committee = {
   attempt_id: "attempt-1",
   thesis_id: "thesis-1",
   thesis_title: "Reliable systems",
+  modality: "A",
+  student_id: "student-1",
+  student_name: "A. Student",
+  student_full_name: "Ada Student",
   call_name: "Ordinary call",
   role: "PRESIDENT",
   member_id: "member-1",
   committee_status: "ACTIVE",
+  member_count: 3,
+  is_past: false,
   appointment: {
     id: "appt-1",
     state: "CONFIRMED",
@@ -243,8 +249,12 @@ describe("P2.7 scheduling and committee screens", () => {
         name: "Scheduling runs and appointments",
       }),
     ).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
+    const reviewRun = await screen.findByRole("button", { name: "Review plan" });
+    fireEvent.click(reviewRun);
     expect(await screen.findByText("Plan diagnostics")).toBeInTheDocument();
+    expect(
+      document.querySelector("#scheduling-run-detail .thesis-facts"),
+    ).not.toBeNull();
     const appointmentRow = await screen.findByRole("row", {
       name: /Reliable systems/,
     });
@@ -256,6 +266,80 @@ describe("P2.7 scheduling and committee screens", () => {
     await waitFor(() => expect(confirmBody).toEqual({ version: 1 }));
     expect(
       await screen.findByText("The appointment was confirmed."),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Close run details" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Plan diagnostics")).not.toBeInTheDocument(),
+    );
+    expect(reviewRun).toHaveFocus();
+  });
+
+  it("confirms a completed plan only from its reviewed detail", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerk",
+        email: "clerk@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    let confirmBody: unknown = null;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/defence-calls", () =>
+          jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/scheduling-runs", () =>
+          jsonResponse({ items: [runSummary], total: 1, limit: 50, offset: 0 }),
+        ),
+        route("GET", "/api/v1/scheduling-runs/run-1", () =>
+          jsonResponse({
+            ...runDetail,
+            appointments: [appointment],
+          }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
+          jsonResponse({ items: [appointment], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("POST", "/api/v1/scheduling-runs/run-1/confirm", async (request) => {
+          confirmBody = await request.clone().json();
+          return jsonResponse({ ...runDetail, appointments: [appointment] });
+        }),
+      ]),
+    );
+
+    renderRoute("/scheduling");
+    expect(
+      await screen.findByRole("heading", {
+        name: "Scheduling runs and appointments",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Confirm plan" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Review plan" }),
+    );
+    expect(await screen.findByText("Plan diagnostics")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Review the provisional appointments and diagnostics before confirming this plan.",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm plan" }),
+    );
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Confirm this run?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm plan" }));
+    await waitFor(() => expect(confirmBody).toEqual({ version: 1 }));
+    expect(
+      await screen.findByText("The plan was confirmed."),
     ).toBeInTheDocument();
   });
 
@@ -369,13 +453,38 @@ describe("P2.7 scheduling and committee screens", () => {
               {
                 ...committee,
                 committee_id: "committee-2",
+                thesis_id: "thesis-2",
                 thesis_title: "Secure telemetry",
                 member_id: "member-2",
                 role: "FIRST_VOCAL",
                 issue_window_open: false,
               },
+              {
+                ...committee,
+                committee_id: "committee-superseded",
+                thesis_id: "thesis-superseded",
+                thesis_title: "Superseded thesis",
+                committee_status: "SUPERSEDED",
+                member_id: "member-3",
+              },
+              {
+                ...committee,
+                committee_id: "committee-past",
+                thesis_id: "thesis-past",
+                thesis_title: "Past thesis",
+                member_id: "member-4",
+                is_past: true,
+              },
+              {
+                ...committee,
+                committee_id: "committee-student",
+                thesis_id: "thesis-student",
+                thesis_title: "My own student thesis",
+                member_id: null,
+                role: null,
+              },
             ],
-            total: 2,
+            total: 5,
             limit: 100,
             offset: 0,
           }),
@@ -426,25 +535,43 @@ describe("P2.7 scheduling and committee screens", () => {
       ]),
     );
     renderRoute("/my-defence");
-    expect(await screen.findByText("My committee services")).toBeInTheDocument();
-    expect(await screen.findByText("My availability")).toBeInTheDocument();
+    const committeeHeading = await screen.findByRole("heading", {
+      name: "Active committee memberships",
+    });
+    const availabilityHeading = await screen.findByRole("heading", {
+      name: "Approved availability exclusions",
+    });
+    expect(
+      committeeHeading.compareDocumentPosition(availabilityHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(await screen.findByText("Medical leave.")).toBeInTheDocument();
     expect((await screen.findAllByText("2 Dec 2026")).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/09:00 – 10:00/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Closes 17 Nov 2026")).toBeInTheDocument();
     expect(
-      await screen.findAllByText(/Closed on/),
-    ).not.toHaveLength(0);
+      screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
+    ).toHaveAttribute("href", "/theses/thesis-1?from=committee");
+    expect(screen.queryByText("Closed on 17 Nov 2026")).not.toBeInTheDocument();
+    expect(screen.queryByText("Superseded thesis")).not.toBeInTheDocument();
+    expect(screen.queryByText("Past thesis")).not.toBeInTheDocument();
+    expect(screen.queryByText("My own student thesis")).not.toBeInTheDocument();
+    const primaryNav = screen.getByRole("navigation", { name: "Primary" });
+    const committeeLink = within(primaryNav).getByRole("link", {
+      name: /Committee service/,
+    });
+    expect(within(committeeLink).getByText("2")).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: "Report an issue" }),
+      screen.getAllByRole("button", { name: /^Report issue:/ }),
     ).toHaveLength(1);
     fireEvent.click(
-      await screen.findByRole("button", { name: "Report an issue" }),
+      await screen.findByRole("button", { name: /^Report issue:/ }),
     );
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "I cannot continue serving." },
     });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Report an issue" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Report issue" }));
     await waitFor(() =>
       expect(issueBody).toEqual({ reason: "I cannot continue serving." }),
     );
@@ -474,7 +601,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      within(nav).queryByRole("link", { name: "My defence" }),
+      within(nav).queryByRole("link", { name: "Committee service" }),
     ).not.toBeInTheDocument();
   });
 

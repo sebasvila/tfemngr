@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Committee service proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 900px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 70px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 6px; font-size: 20px; line-height: 1.12; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .9em; }
+      .shell { width: min(1260px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0 19px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 58px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr); gap: 44px; align-items: end; padding-bottom: 42px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 800px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin-bottom: 10px; font-size: 13px; line-height: 1.6; }
+      .decision { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 12px; font-weight: 750; }
+      .decision::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--clay); }
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin-bottom: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--line); }
+      .metric { padding: 16px 17px; background: var(--surface); }
+      .metric span { display: block; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 4px; font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: -.04em; }
+      .metric small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 22px; }
+      .section-head p { max-width: 720px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .device-label { color: var(--muted); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+      .browser { overflow: hidden; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+      .browser-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 11px; }
+      .browser-dots { display: flex; gap: 5px; }
+      .browser-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+      .browser-url { overflow: hidden; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); text-overflow: ellipsis; white-space: nowrap; }
+      .app { display: grid; grid-template-columns: 188px minmax(0, 1fr); min-height: 560px; background: var(--paper); }
+      .app > * { min-width: 0; }
+      .rail { padding: 18px 12px; background: var(--ink); color: #f5f0e6; }
+      .rail-brand { margin: 0 8px 24px; font-family: var(--serif); font-size: 20px; letter-spacing: -.04em; }
+      .rail-brand small { display: block; margin-top: 2px; color: #b8c0bf; font-family: var(--sans); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+      .rail-group { margin: 17px 8px 6px; color: #9fa9aa; font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .rail-link { display: flex; align-items: center; gap: 8px; margin: 2px 0; padding: 7px 9px; border-radius: 4px; color: #e8e2d5; font-size: 12px; font-weight: 600; }
+      .rail-link.is-active { background: rgb(255 253 248 / 12%); color: #fff; box-shadow: inset 2px 0 0 var(--clay); }
+      .rail-link .dot { width: 6px; height: 6px; border-radius: 50%; background: #7f8d8d; }
+      .rail-link.is-active .dot { background: #f0b18f; }
+      .rail-count { display: inline-flex; min-width: 17px; height: 17px; margin-left: auto; align-items: center; justify-content: center; border-radius: 999px; background: var(--clay); color: #fff; font-size: 9px; font-weight: 800; }
+      .rail-user { display: flex; align-items: center; gap: 9px; margin-top: 28px; padding-top: 15px; border-top: 1px solid rgb(255 255 255 / 12%); }
+      .avatar { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--clay); color: #fff; font-size: 10px; font-weight: 800; }
+      .rail-user small { display: block; color: #b8c0bf; font-size: 10px; }
+      .workspace { padding: 21px 24px 30px; background: linear-gradient(180deg, #f7f3ea 0%, var(--paper) 100%); }
+      .workspace-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 17px; }
+      .workspace-kicker { margin-bottom: 4px; color: var(--clay); font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .workspace-title { margin: 0 0 5px; font-size: 29px; }
+      .workspace-subtitle { margin: 0; color: var(--muted); font-size: 12px; }
+      .panel { padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .workspace .panel + .panel { margin-top: 12px; }
+      .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .panel-count { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+      .panel-kicker { margin-bottom: 5px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .panel-note { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .table-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 5px; }
+      .progress-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 10px; }
+      .progress-table th, .progress-table td { padding: 8px 7px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .progress-table thead th { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .progress-table tbody tr:hover td { background: #fcf8ef; }
+      .thesis-title { display: block; color: var(--ink); font-size: 11px; font-weight: 800; line-height: 1.3; }
+      .cell-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+      .role-tag { display: inline-flex; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink-3); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+      .fact { display: block; color: var(--ink-3); font-size: 9px; font-weight: 700; line-height: 1.35; }
+      .fact strong { display: block; color: var(--ink); font-size: 10px; }
+      .fact .sub { display: block; margin-top: 1px; color: var(--muted); font-size: 8px; font-weight: 400; }
+      .row-icon { display: inline-grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--accent); text-decoration: none; }
+      .row-icon:hover { border-color: var(--accent); background: var(--accent-soft); }
+      .row-icon svg { width: 14px; height: 14px; }
+      .row-button { display: inline-flex; min-height: 26px; align-items: center; justify-content: center; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink-3); font: inherit; font-size: 8px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+      .row-button:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-dark); }
+      .issue-deadline { display: block; margin-top: 3px; color: var(--clay); font-size: 8px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+      .row-action { width: 168px; text-align: right; }
+      .exclusions-table th:first-child { width: 24%; }
+      .row-action-inner { display: inline-flex; align-items: center; justify-content: flex-end; gap: 9px; }
+      .issue-stack { display: inline-flex; flex-direction: column; align-items: flex-end; }
+      .caption { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+      .findings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .finding { padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
+      .finding h3 { margin-bottom: 6px; }
+      .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
+      .agreement { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 12px; }
+      .agreement th, .agreement td { padding: 10px 12px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .agreement th { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .agreement td:first-child { width: 28%; font-weight: 750; }
+      .agreement td:last-child { width: 110px; white-space: nowrap; }
+      .tag { display: inline-flex; padding: 3px 7px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      .tag.draft { background: var(--clay-soft); color: var(--clay); }
+      .tag.accepted { background: var(--ok-soft); color: var(--ok); }
+      .tag.deferred { background: var(--surface-2); color: var(--muted); }
+      .note-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .note-list li { padding: 11px 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink-3); font-size: 12px; line-height: 1.55; }
+      .note-list strong { color: var(--ink); }
+      @media (max-width: 980px) {
+        .hero { grid-template-columns: 1fr; gap: 24px; }
+        .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .app { grid-template-columns: 1fr; }
+        .rail { display: none; }
+        .workspace { padding: 18px; }
+        .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 680px) {
+        .shell { width: min(100% - 24px, 1260px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .workspace-head { flex-direction: column; }
+        .findings { grid-template-columns: 1fr; }
+        .progress-table { min-width: 0; font-size: 11px; }
+        .progress-table thead { display: none; }
+        .progress-table tbody tr { display: block; padding: 11px 11px 12px; border-top: 1px solid var(--line); }
+        .progress-table tbody tr:first-child { border-top: 0; }
+        .progress-table tbody tr:hover td { background: transparent; }
+        .progress-table td { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 2px 0; border: 0; text-align: right; }
+        .progress-table td::before { content: attr(data-label); color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+        .progress-table td.cell-thesis { display: block; margin-bottom: 5px; text-align: left; }
+        .progress-table td.cell-thesis::before { content: none; }
+        .progress-table td.row-action { display: block; width: auto; margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--line); text-align: left; }
+        .row-action-inner { justify-content: flex-start; }
+        .issue-stack { align-items: flex-start; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="proposal-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="" />
+        <div>OficinaTFE<small>Design proposal · revised 2026-11-23</small></div>
+      </div>
+      <span class="proposal-pill"><i></i>Accepted design · bugs-007/3 · 2026-11-23</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Teacher · Committee service</p>
+          <h1>One place for active committee service.</h1>
+          <p class="lede">
+            The teacher-only page lists only committees where the caller serves as
+            a member. Each active row carries the two things committee work needs:
+            a condensed <strong>Report issue</strong> action with its deadline while
+            the window is open, and a trailing document icon that opens the current
+            thesis. Approved availability exclusions follow the service table, so
+            the teacher can see what may affect assignment.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>Accepted design</strong>
+          <p>
+            This artifact records the accepted
+            <strong>bugs-007 observation 3</strong> design for
+            <code>/my-defence</code> as Committee service. Accepted on
+            2026-11-23; implementation is tracked separately.
+          </p>
+          <span class="decision">Accepted: memberships, actions, thesis access, and exclusions</span>
+        </aside>
+      </section>
+
+      <section class="metrics" aria-label="Proposal summary">
+        <div class="metric"><span>Active services</span><strong>2</strong><small>Only committees where the teacher is a member</small></div>
+        <div class="metric"><span>Issue windows</span><strong>2 open</strong><small>Condensed action and deadline in the row</small></div>
+        <div class="metric"><span>Thesis access</span><strong>1 icon per row</strong><small>Trailing icon opens the current thesis</small></div>
+        <div class="metric"><span>Approved exclusions</span><strong>2</strong><small>Shown after the service table</small></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>Committee service</h2>
+            <p>
+              The rail entry carries the active-service counter. The table answers
+              what the teacher needs for committee work: thesis, student, role,
+              appointment, and a direct way into the thesis. Approved availability
+              exclusions follow the table.
+            </p>
+          </div>
+          <span class="device-label">Desktop · 1440 px</span>
+        </div>
+
+        <div class="browser">
+          <div class="browser-bar">
+            <span class="browser-dots"><i></i><i></i><i></i></span>
+            <span class="browser-url">http://localhost:8081/my-defence</span>
+          </div>
+          <div class="app">
+            <aside class="rail" aria-label="Proposed teacher rail">
+              <div class="rail-brand">OficinaTFE<small>UPC Manresa</small></div>
+              <div class="rail-group">Workspace</div>
+              <div class="rail-link"><span class="dot"></span>Home</div>
+              <div class="rail-group">My TFE</div>
+              <div class="rail-link"><span class="dot"></span>My theses</div>
+              <div class="rail-link"><span class="dot"></span>Topics</div>
+              <div class="rail-link"><span class="dot"></span>Requests</div>
+              <div class="rail-link is-active"><span class="dot"></span>Committee service<span class="rail-count">2</span></div>
+              <div class="rail-user"><span class="avatar">TT</span><div>Tina Teacher<small>Teacher · committee member</small></div></div>
+            </aside>
+
+            <div class="workspace">
+              <header class="workspace-head">
+                <div>
+                  <p class="workspace-kicker">Committee service</p>
+                  <h2 class="workspace-title">Active committee memberships</h2>
+                  <p class="workspace-subtitle">2 active services · 2 approved exclusions</p>
+                </div>
+              </header>
+
+              <section class="panel" aria-labelledby="service-title">
+                <p class="panel-kicker" id="service-title">Your committees</p>
+                <h3>Thesis access stays one click away</h3>
+                <p class="panel-note">
+                  Use <strong>Report issue</strong> while its window is open to raise
+                  an incompatibility, or the trailing document icon to open the
+                  thesis data needed for evaluation. Committee changes continue
+                  through the issue and replacement flow; this table is not an
+                  editing surface.
+                </p>
+
+                <div class="table-wrap">
+                  <table class="progress-table">
+                    <thead>
+                      <tr>
+                        <th>Thesis</th>
+                        <th>Student</th>
+                        <th>Your role</th>
+                        <th>Committee</th>
+                        <th>Defence</th>
+                        <th class="row-action">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="cell-thesis">
+                          <span class="thesis-title">[HV ordinary-single] Single-degree thesis</span>
+                          <span class="cell-sub">Modality A</span>
+                        </td>
+                        <td data-label="Student">Student One<span class="cell-sub">student1@example.com</span></td>
+                        <td data-label="Your role"><span class="role-tag">Member</span></td>
+                        <td data-label="Committee"><span class="fact">Appointed<span class="sub">3 members</span></span></td>
+                        <td data-label="Defence"><span class="fact"><strong>Confirmed</strong>21 Dec 2026<span class="sub">09:00–10:00 · HV-R1</span></span></td>
+                        <td class="row-action">
+                          <span class="row-action-inner">
+                            <span class="issue-stack">
+                              <button class="row-button" type="button" aria-label="Report issue for Student One">Report issue</button>
+                              <span class="issue-deadline">Closes 15 Dec</span>
+                            </span>
+                            <a class="row-icon" href="/theses/hv-ordinary-single" aria-label="Open thesis for Student One" title="Open thesis">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 3h8l4 4v14H6z"></path>
+                                <path d="M14 3v4h4"></path>
+                                <path d="M9 13h6M9 17h4"></path>
+                              </svg>
+                            </a>
+                          </span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td class="cell-thesis">
+                          <span class="thesis-title">[HV submitted] Single-degree thesis</span>
+                          <span class="cell-sub">Modality A</span>
+                        </td>
+                        <td data-label="Student">Student Four<span class="cell-sub">student4@example.com</span></td>
+                        <td data-label="Your role"><span class="role-tag">Member</span></td>
+                        <td data-label="Committee"><span class="fact">Appointed<span class="sub">3 members</span></span></td>
+                        <td data-label="Defence"><span class="fact"><strong>Confirmed</strong>12 Jan 2027<span class="sub">10:00–11:00 · HV-R2</span></span></td>
+                        <td class="row-action">
+                          <span class="row-action-inner">
+                            <span class="issue-stack">
+                              <button class="row-button" type="button" aria-label="Report issue for Student Four">Report issue</button>
+                              <span class="issue-deadline">Closes 5 Jan</span>
+                            </span>
+                            <a class="row-icon" href="/theses/hv-submitted" aria-label="Open thesis for Student Four" title="Open thesis">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 3h8l4 4v14H6z"></path>
+                                <path d="M14 3v4h4"></path>
+                                <path d="M9 13h6M9 17h4"></path>
+                              </svg>
+                            </a>
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="caption">
+                  Both row actions stay in the final column: a condensed
+                  <strong>Report issue</strong> button with its deadline while the
+                  committee issue window is open, and the thesis-access icon.
+                  Closing dates are illustrative; the cutoff follows the
+                  call-scoped rule in detail-register Q-010. Cancelled or past
+                  services are not listed.
+                </p>
+              </section>
+
+              <section class="panel" aria-labelledby="exclusions-title">
+                <div class="panel-head">
+                  <div>
+                    <p class="panel-kicker" id="exclusions-title">Availability</p>
+                    <h3>Approved availability exclusions</h3>
+                  </div>
+                  <span class="panel-count">2 current</span>
+                </div>
+                <p class="panel-note">
+                  Current approved exclusions that affect committee assignment and
+                  defence scheduling. Cancelled and past exclusions are not shown.
+                </p>
+
+                <div class="table-wrap">
+                  <table class="progress-table exclusions-table">
+                    <thead>
+                      <tr>
+                        <th>Scope</th>
+                        <th>Reason</th>
+                        <th>Capacity</th>
+                        <th>Private note</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="cell-thesis">
+                          <span class="fact"><strong>T1</strong><span class="sub">2026-27 · whole term</span></span>
+                        </td>
+                        <td data-label="Reason">Leave</td>
+                        <td data-label="Capacity">0%</td>
+                        <td data-label="Private note">Medical leave.</td>
+                      </tr>
+                      <tr>
+                        <td class="cell-thesis">
+                          <span class="fact"><strong>T1</strong><span class="sub">2026-27 · call HV</span></span>
+                        </td>
+                        <td data-label="Reason">Reduced load</td>
+                        <td data-label="Capacity">50%</td>
+                        <td data-label="Private note">—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="caption">
+                  Read-only. Academic Administration manages exclusions; the
+                  teacher sees only their own approved, current exclusions. With
+                  none, the panel reads “No current approved exclusions.”
+                </p>
+              </section>
+            </div>
+          </div>
+        </div>
+        <p class="caption">
+          Accepted layout for bugs-007 observation 3. The final column carries
+          the condensed <strong>Report issue</strong> action with its deadline and
+          the thesis-access icon that opens <code>/theses/{id}</code>. Approved
+          availability exclusions follow the committee table. Accepted on
+          2026-11-23.
+        </p>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>What the page says</h2>
+            <p>The table is a service list; the exclusions panel is read-only context.</p>
+          </div>
+        </div>
+        <div class="findings">
+          <article class="finding">
+            <h3>Active only</h3>
+            <p>Rows are active committees where the teacher serves as a member. Cancelled and past services are not listed.</p>
+          </article>
+          <article class="finding">
+            <h3>Confirmed only</h3>
+            <p>Teachers see confirmed appointments. Provisional appointments remain visible to clerks and administrators.</p>
+          </article>
+          <article class="finding">
+            <h3>Issue window</h3>
+            <p>While the committee issue window is open, the row shows a condensed <em>Report issue</em> button and its closing date. Once the window closes, neither is shown.</p>
+          </article>
+          <article class="finding">
+            <h3>Exclusions after service</h3>
+            <p>Approved, current availability exclusions appear after the committee table, so the teacher can see what may affect assignment. Cancelled and past exclusions are not shown.</p>
+          </article>
+          <article class="finding">
+            <h3>Accessible thesis</h3>
+            <p>The trailing document icon opens <code>/theses/{id}</code> for the current thesis. The row itself is not a link.</p>
+          </article>
+          <article class="finding">
+            <h3>No editing here</h3>
+            <p>Committee changes continue through the issue and replacement flow; this table is not an editing surface.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Design status</h2>
+            <p>Accepted for implementation on 2026-11-23. Deferred items remain outside this scope.</p>
+          </div>
+        </div>
+        <table class="agreement">
+          <thead>
+            <tr><th>Point</th><th>Decision</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Rail entry</td><td>Teachers only; label <em>Committee service</em>.</td><td><span class="tag accepted">Accepted</span></td></tr>
+            <tr><td>Counter</td><td>Number of active committee memberships.</td><td><span class="tag accepted">Accepted</span></td></tr>
+            <tr><td>Rows</td><td>Only committees where the caller serves as a member; confirmed appointments only.</td><td><span class="tag accepted">Accepted</span></td></tr>
+            <tr><td>Thesis access</td><td>Every active row ends with a document icon that opens <code>/theses/{id}</code>; no other row navigation is added.</td><td><span class="tag accepted">Accepted</span></td></tr>
+            <tr><td>Issue action</td><td>The final action column also carries a condensed <em>Report issue</em> button with its deadline while the window is open; it is not a separate column or panel. The deadline is the call-scoped cutoff defined by Q-010.</td><td><span class="tag accepted">Accepted</span></td></tr>
+            <tr><td>Availability exclusions</td><td>Approved, current exclusions appear in a read-only panel after the committee table; cancelled and past exclusions are omitted. Academic Administration manages changes.</td><td><span class="tag accepted">Accepted</span></td></tr>
+            <tr><td>Past or cancelled</td><td>Not listed; the trailing icon is not shown for them.</td><td><span class="tag accepted">Accepted</span></td></tr>
+            <tr><td>Oversight view</td><td>Rail entry and page shape for oversight roles deferred.</td><td><span class="tag deferred">Deferred</span></td></tr>
+            <tr><td>Workflow style contract</td><td>Colours, deadline treatment, and date syntax remain under Q-011.</td><td><span class="tag deferred">Q-011</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Not in this artifact</h2>
+          </div>
+        </div>
+        <ul class="note-list">
+          <li><strong>Design reference.</strong> The accepted layout guides the implementation; code and tests define the shipped behaviour.</li>
+          <li><strong>No manual committee editing.</strong> Replacements remain the only modification path.</li>
+          <li><strong>No exclusion editing.</strong> Teachers see their approved exclusions; Academic Administration manages changes.</li>
+          <li><strong>No oversight decision.</strong> The teacher-only rail entry is accepted; the oversight experience remains open.</li>
+          <li><strong>No style contract.</strong> Colours and date syntax remain under Q-011.</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

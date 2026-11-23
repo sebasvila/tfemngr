@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — observations 1–2 implemented; observation 3 draft assessment recorded, not agreed; observations 4–8 open
+- **Status:** Open — observations 1–3, 5, 9, and 10 implemented; observation 4 resolved by observation 3; observations 6–8 open
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md) §4 P2.9; [human fixture data catalogue](../../operations/human-verification-fixtures.md); [bugs-006](bugs-006.md)
-- **Applied:** Observations 1–2 — 2026-11-22
-- **Verification:** Observations 1–2 verified 2026-11-22; see each observation
+- **Applied:** Observations 1–3, 5, 9, and 10 — 2026-11-22 to 2026-11-23
+- **Verification:** Observations 1–3, 5, 9, and 10 verified 2026-11-22 to 2026-11-23; observation 4 resolved by observation 3; see each observation
 
 ## Purpose
 
@@ -259,27 +259,47 @@ No implementation has been started.
 
 Pending. No fix has been applied.
 
-### Observation 3 — Teachers have no rail entry for `/my-defence` and no service counter
+### Observation 3 — `/my-defence` committee service lacks navigation, row actions, and an exclusions panel after the service table
 
-- **Status:** Open — 2026-11-22 assessment recorded; draft design only, not agreed; owner review pending.
-- **Design artifact:** [theses-in-progress-proposal.html](../../design/theses-in-progress-proposal.html) — draft for review 2026-11-22; not agreed.
+- **Status:** Implemented — 2026-11-23.
+- **Design artifact:** [my-defence-committee-service-proposal.html](../../design/my-defence-committee-service-proposal.html) — `/my-defence` accepted design, 2026-11-23.
 
 #### Original report
 
 > Teachers should see `/my-defence` through the left rail with a suitable name
 > and a counter of the number of active services endorsed.
 
+#### Additional report — 2026-11-23
+
+> Active committee memberships must open access to current thesis data. The
+> committee needs it to evaluate. Access must be an icon at the end of the row,
+> bringing the user to a page like `/theses/{id}`.
+
+The `/theses-in-progress` part of the 2026-11-23 report is tracked separately in
+Observation 9.
+
+#### Owner direction — 2026-11-23
+
+> `/my-defence` should include a panel to inform of committee service
+> availability exclusions. Current approved exclusions should be shown after the
+> committee services.
+
 #### Assessment
 
-**Confirmed for the rail entry and counter.** The 2026-11-22 owner assessment
-refocuses the observation:
+**Confirmed for the rail entry, counter, committee row actions, and
+availability context.** The 2026-11-22 owner assessment and the 2026-11-23
+direction refocus the observation:
 
 - advisor/co-advisor committee and defence details are informative and are
   already exposed through `/theses/{id}`, reached from `/theses-in-progress`;
 - `/my-defence` should show only the committees the teacher serves on;
 - `/my-defence` needs an explicit rail entry;
-- `/theses-in-progress` needs a state review because its rendered state does not
-  match `/theses/{id}`.
+- active committee rows need a trailing thesis-access icon that opens
+  `/theses/{id}`;
+- while the issue window is open, active rows also need the condensed issue
+  action and its deadline;
+- approved, current availability exclusions need to be visible after the
+  committee service table.
 
 Current findings:
 
@@ -295,27 +315,14 @@ Current findings:
 - `GET /me/defence-appointments` returns the caller's own student appointments,
   committee memberships, and supervised-thesis appointments. This is why
   supervised theses currently appear on `/my-defence`.
-- `/theses-in-progress` derives its own group and stage labels
-  (`holdsBall` / `stageLabel`) while `/theses/{id}` renders the raw thesis
-  status. The two surfaces therefore describe the same thesis differently.
-- The backend overview query excludes `CANCELLED`, so the frontend
-  “Cancelled or rejected” group is unreachable. The Registrar's Office rejection
-  path sets the thesis to `CANCELLED`; `REGISTRAR_INSCRIPTION_REJECTED` is in the
-  enum but is not the persisted rejection state.
-- Co-advisor rows collapse every non-inscribed thesis to “Waiting for the
-  student”, regardless of the real state.
-- No branch of `holdsBall` returns `NEEDS_YOU`, so that group and its counter are
-  currently dead.
-- `ThesisOverviewRead` carries the thesis lifecycle status and agreement
-  timestamps, but not the active attempt, committee, or defence progress. For
-  `ordinary-single`, the thesis status remains `INSCRIBED` while the attempt is
-  `ENROLLED`; the list says “Inscribed” while the detail stamps show
-  “Enrolment confirmed”.
+- The current page already loads `/me/teacher-availability-exclusions?current_only=true`
+  and renders a **My availability** panel, but the panel precedes the committee
+  table and does not state that cancelled and past exclusions are filtered.
 
-#### Draft design (not agreed)
+#### Accepted design — 2026-11-23
 
-The following is the current draft for owner review. It is not an approval and
-must not be implemented until the owner accepts it.
+The owner accepted this design on 2026-11-23. The artifact is the reference for
+the implementation below.
 
 ##### `/my-defence` — Committee service
 
@@ -329,75 +336,77 @@ must not be implemented until the owner accepts it.
 - Add an explicit rail entry for teachers only. No oversight entry for now;
   the oversight view is deferred.
 - Counter: **active committee memberships**.
+- Every active committee membership row ends with a document icon that opens the
+  current thesis at `/theses/{id}`. The row itself is not a link; the thesis page
+  is the place for the full data needed to evaluate.
+- While the committee issue window is open, the same final action column also
+  carries a condensed **Report issue** button with its closing date (for
+  example, *Closes 15 Dec*). It is not a separate panel or column. The date is
+  the call-scoped cutoff defined by Q-010; when the window closes, neither the
+  button nor the date is shown.
 - Teachers, co-advisors, vice-deans, and coordinators see only confirmed
   appointments. Provisional appointments remain visible to `CLERK_ADMIN`,
   `CLERK_PLAIN`, and `SUPERUSER` only.
 
-##### Single visible state
+##### Availability exclusions
 
-Use one visible state per thesis across `/theses-in-progress` and
-`/theses/{id}`. Committee and defence are parallel facts, not states.
-
-| Visible state | Meaning |
-|---|---|
-| **Student agreement pending** | Draft; the student has not accepted |
-| **Awaiting inscription** | Agreement complete; the Registrar's Office is pending |
-| **Enrolment pending** | Inscribed; no active attempt |
-| **Submission pending** | Attempt `ENROLLED` |
-| **Under review** | Attempt `UNDER_REVIEW` |
-| **Approved for defence** | Attempt `APPROVED_FOR_DEFENCE` |
-| **Defended** | Completed; retained temporarily |
-| **Closed** | Cancelled, rejected, or expired; not shown |
-
-Committee designation and defence scheduling run in parallel once the thesis is
-enrolled. A confirmed appointment does not replace the visible state; it is
-shown in the Defence column.
-
-##### Groups and columns
-
-| Group | Visible states |
-|---|---|
-| Agreement and inscription | Student agreement pending; Awaiting inscription |
-| Enrolment and submission | Enrolment pending; Submission pending |
-| Under review | Under review |
-| Approved for defence | Approved for defence |
-| Defended | Defended — temporary |
-| Closed | Cancelled/rejected/expired — not shown |
-
-Each row shows separate **Committee** and **Defence** columns:
-
-- Committee: **Appointed / Not appointed**.
-- Defence: **Not scheduled / Confirmed**, with date, time, and room when known.
-  Provisional appointments are not shown to teachers.
-- Co-advisors use the real visible state; the role label distinguishes them.
-
-##### Defended retention
-
-- All defended theses use the same retention rule.
-- Start: the confirmed defence appointment date.
-- End: defence date + `theses.defended_retention_days`.
-- Default `30`; range `0–365`; `0` removes at the defence date.
-- Fallback when no appointment date exists: the call's defence window end plus
-  the same period.
-- After retention: remove from `/theses-in-progress`; the thesis remains
-  reachable through the original topic/thesis path.
-- The setting is a system setting in the existing foundation settings surface
-  and is audited.
+- Show a read-only exclusions panel immediately after the committee service
+  table.
+- Show only approved, current exclusions: status `ACTIVE` whose term, or call
+  defence period, has not ended before today. Cancelled and past exclusions are
+  omitted.
+- Each row shows the term code, whether it covers the whole term or a call code,
+  the reason category, the capacity factor, and the teacher's private note.
+- Empty state: **No current approved exclusions.**
+- Academic Administration manages exclusions. The panel has no edit action and
+  does not expose other teachers' exclusions.
+- Reuse `GET /me/teacher-availability-exclusions?current_only=true` from Q-008;
+  no new endpoint is required.
 
 ##### Deferred
 
-- The future action to allow the defence of a submitted thesis and any
-  **Needs your action** group belong to the defence phase.
 - The oversight roles' rail entry and page shape remain deferred.
-- No implementation starts until the owner approves this draft.
+
+#### Implementation — 2026-11-23
+
+- Added the teacher-only **Committee service** rail entry and the active-membership counter. The count reuses `/me/committees` and excludes student, supervised, superseded, and past rows.
+- `/my-defence` now lists only active committees where the caller is a member, with thesis, student, role, committee, member count, confirmed appointment, and a final action column.
+- Each row carries the condensed **Report issue** action with its cutoff date while the window is open, and a thesis-access icon to `/theses/{id}`. A teacher serving on an active committee can read the thesis detail; unrelated teachers remain denied.
+- The committee read model now carries the short and full student name, thesis modality, member count, and an `is_past` flag.
+- Approved, current availability exclusions appear in a read-only panel after the committee table, using `/me/teacher-availability-exclusions?current_only=true`.
+- Removed the student term-calendar and student defence panels from `/my-defence`; students remain denied.
+- Renamed the route label and teacher home card to **Committee service**.
 
 #### Verification
 
-Pending. No fix has been applied.
+- `make check` passed: 301 backend tests (1 skipped), 87.56% coverage; 270
+  frontend tests across 47 files; lint, typecheck, schema, OpenAPI/client drift,
+  and the production build are clean.
+- `make visual` passed 29 tests at 390 px and 1440 px; 3 desktop-only tests were
+  skipped on mobile as designed.
+- No database migration is required; the new read fields are computed from
+  existing committee, attempt, thesis, student, call, slot, and room data.
+- Backend coverage includes a committee member reading the thesis and an
+  unrelated teacher being denied; the thesis back link returns to Committee
+  service when opened from the committee table.
 
 ### Observation 4 — Redesign `/my-defence` around the teacher's role and thesis access
 
-- **Status:** Open — design discussion required; do not fix yet.
+- **Status:** Resolved — 2026-11-23; superseded by Observation 3's accepted Committee service design.
+
+#### Resolution — 2026-11-23
+
+Observation 3 now settles the redesign. No separate implementation is required.
+
+| Decision | Resolution |
+|---|---|
+| Role matrix | Supervisors use `/theses-in-progress` and `/theses/{id}` for supervision context. Committee members use **Committee service** with only their active memberships. Oversight roles keep direct page access; their broader view remains deferred. |
+| Thesis access | Every active committee row opens `/theses/{id}`. Active committee members may read the thesis detail; unrelated teachers remain denied. The thesis page carries the evaluation data. |
+| Page shape | A separate Committee service page, not one role-adaptive page. Supervisors keep the existing list and detail. |
+| Relationship to `/my-thesis` | `/my-thesis` remains the student workspace. Supervisors use My theses; committee members use Committee service. |
+| Rail entry and counter | Teacher-only **Committee service** rail entry with the active-membership count; no oversight entry yet. |
+
+The assessment and decision list below remain as the historical design brief.
 
 #### Original report
 
@@ -416,7 +425,9 @@ to the teacher’s relationship with the thesis:
 - A **supervisor** (advisor, co-advisor, or tutor) needs the thesis context,
   supervision relationship, defence date/time, room, and committee composition.
 - A **committee member** needs the defence logistics, their role, the other
-  members, the issue window, and the actions allowed for that role.
+  members, the issue window, and the actions allowed for that role. Observation
+  3's accepted design illustrates the issue window as a condensed
+  **Report issue** action and deadline in the active row.
 - Oversight roles (`VICEDEAN`, `DEGREE_COORDINATOR`, `SUPERUSER`) may need a
   broader read-only view or a different landing point.
 
@@ -444,16 +455,15 @@ experience, together with Observation 3’s rail entry and service counter.
 5. Counter and rail entry: settle Observation 3’s label and count at the same
    time as the redesign.
 
-No fix has been applied. Resolve the role matrix and thesis-access policy before
-changing the page or API projections.
+The role matrix and thesis-access policy are settled by the resolution above.
 
 #### Verification
 
-Pending. No fix has been applied.
+Resolved by Observation 3; implementation and verification are recorded there.
 
 ### Observation 5 — Scheduling run detail panel cannot be closed
 
-- **Status:** Open — no fix applied.
+- **Status:** Implemented — 2026-11-23.
 
 #### Original report
 
@@ -472,20 +482,23 @@ The only current way to clear the panel is to change the selected defence call,
 which resets `selectedRunId`. A clerk who wants to dismiss the diagnostics and
 return to the schedule must reload the page or switch calls.
 
-#### Fix
+#### Fix — implemented 2026-11-23
 
-- The run detail panel should have a clearly labelled close control.
-- Closing it should clear the selected run, return focus to the originating
-  “Open” button, and leave the runs table and selected call unchanged.
-- The close control should be keyboard-accessible and work at 390 and 1440 px.
-- Add a regression test that opens a run, closes it, and asserts the panel is
-  removed and focus returns to the trigger.
-
-No fix has been applied.
+- The run detail panel has a clearly labelled **Close** control.
+- Closing it clears the selected run, cancels an open confirmation dialog,
+  returns focus to the originating **Review plan** button, and leaves the runs
+  table and selected call unchanged.
+- The close control is keyboard-accessible and works at 390 and 1440 px.
+- The row trigger exposes `aria-expanded` and `aria-controls` while its panel is
+  open.
+- The run summary uses the shared `thesis-facts` grid, matching the academic
+  facts panel on `/theses/{id}`.
+- A regression test opens a run, closes it, and asserts the panel is removed and
+  focus returns to the trigger.
 
 #### Verification
 
-Pending. No fix has been applied.
+Verified by the P27 close/focus regression and `make visual` at 390 px and 1440 px; `make check` passed: 303 backend tests (1 skipped), 87.60% coverage, and 272 frontend tests across 47 files.
 
 ### Observation 6 — `/committee-review` lacks issue count, wording, and actions
 
@@ -677,3 +690,211 @@ modification path.
 #### Verification
 
 Pending. No implementation has been started.
+
+### Observation 9 — `/theses-in-progress` lacks thesis access and disagrees with the thesis detail state
+
+- **Status:** Implemented — 2026-11-23.
+- **Design artifact:** [theses-in-progress-proposal.html](../../design/theses-in-progress-proposal.html) — `/theses-in-progress` accepted design, 2026-11-23.
+
+This observation was split out of the former combined Observation 3 on
+2026-11-23.
+
+#### Report — 2026-11-23
+
+> The same thesis-access icon must also be available at the end of every row in
+> `/theses-in-progress`.
+
+This is the `/theses-in-progress` part of the 2026-11-23 report; the
+`/my-defence` part is tracked in Observation 3.
+
+#### Assessment
+
+**Confirmed for thesis access and a state review.** The 2026-11-22 owner
+assessment refocuses the observation:
+
+- `/theses-in-progress` needs a trailing thesis-access icon that opens
+  `/theses/{id}`;
+- the list needs a state review because its rendered state does not match
+  `/theses/{id}`.
+
+Current findings:
+
+- `/theses-in-progress` derives its own group and stage labels
+  (`holdsBall` / `stageLabel`) while `/theses/{id}` renders the raw thesis
+  status. The two surfaces therefore describe the same thesis differently.
+- The backend overview query excludes `CANCELLED`, so the frontend
+  “Cancelled or rejected” group is unreachable. The Registrar's Office rejection
+  path sets the thesis to `CANCELLED`; `REGISTRAR_INSCRIPTION_REJECTED` is in the
+  enum but is not the persisted rejection state.
+- Co-advisor rows collapse every non-inscribed thesis to “Waiting for the
+  student”, regardless of the real state.
+- No branch of `holdsBall` returns `NEEDS_YOU`, so that group and its counter are
+  currently dead.
+- `ThesisOverviewRead` carries the thesis lifecycle status and agreement
+  timestamps, but not the active attempt, committee, or defence progress. For
+  `ordinary-single`, the thesis status remains `INSCRIBED` while the attempt is
+  `ENROLLED`; the list says “Inscribed” while the detail stamps show
+  “Enrolment confirmed”.
+
+#### Accepted design — 2026-11-23
+
+The owner accepted this design on 2026-11-23. The artifact is the reference for
+the implementation below.
+
+##### Row thesis access
+
+- Every row ends with a document icon that opens the current thesis at
+  `/theses/{id}`. The row itself is not a link, and no other row action is added;
+  the visible state and the thesis title remain unchanged.
+
+##### Single visible state
+
+Use one visible state per thesis across `/theses-in-progress` and
+`/theses/{id}`. Committee and defence are parallel facts, not states.
+
+| Visible state | Meaning |
+|---|---|
+| **Student agreement pending** | Draft; the student has not accepted |
+| **Awaiting inscription** | Agreement complete; the Registrar's Office is pending |
+| **Enrolment pending** | Inscribed; no active attempt |
+| **Submission pending** | Attempt `ENROLLED` |
+| **Under review** | Attempt `UNDER_REVIEW` |
+| **Approved for defence** | Attempt `APPROVED_FOR_DEFENCE` |
+| **Defended** | Completed; retained temporarily |
+| **Closed** | Cancelled, rejected, or expired; not shown |
+
+Committee designation and defence scheduling run in parallel once the thesis is
+enrolled. A confirmed appointment does not replace the visible state; it is
+shown in the Defence column.
+
+##### Groups and columns
+
+| Group | Visible states |
+|---|---|
+| Agreement and inscription | Student agreement pending; Awaiting inscription |
+| Enrolment and submission | Enrolment pending; Submission pending |
+| Under review | Under review |
+| Approved for defence | Approved for defence |
+| Defended | Defended — temporary |
+| Closed | Cancelled/rejected/expired — not shown |
+
+Each row shows separate **Committee** and **Defence** columns:
+
+- Committee: **Appointed / Not appointed**.
+- Defence: **Not scheduled / Confirmed**, with date, time, and room when known.
+  Provisional appointments are not shown to teachers.
+- Co-advisors use the real visible state; the role label distinguishes them.
+
+##### Defended retention
+
+- All defended theses use the same retention rule.
+- Start: the confirmed defence appointment date.
+- End: defence date + `theses.defended_retention_days`.
+- Default `30`; range `0–365`; `0` removes at the defence date.
+- Fallback when no appointment date exists: the call's defence window end plus
+  the same period.
+- After retention: remove from `/theses-in-progress`; the thesis remains
+  reachable through the original topic/thesis path.
+- The setting is a system setting in the existing foundation settings surface
+  and is audited.
+
+##### Deferred
+
+- The future action to allow the defence of a submitted thesis and any
+  **Needs your action** group belong to the defence phase.
+
+#### Implementation — 2026-11-23
+
+- Added one `visible_state` to the thesis detail and progress read models: Student agreement pending, Awaiting inscription, Enrolment pending, Submission pending, Under review, Approved for defence, Defended, or Closed.
+- `/theses-in-progress` now groups by Agreement and inscription, Enrolment and submission, Under review, Approved for defence, and Defended. Closed theses are omitted from the teacher list.
+- Replaced the raw-status and inscription columns with the visible state, Committee, and Defence columns; each row ends with a thesis-access icon to `/theses/{id}`.
+- The progress read model now batches the current attempt, active committee and member count, and confirmed defence appointment.
+- Added the `theses.defended_retention_days` foundation setting, default 30, range 0–365, audited through the settings surface. A defended thesis remains visible until the confirmed defence date plus the retention period; the call defence-window end is the fallback.
+- Updated the shared thesis detail state badge and note to use the same visible state.
+
+#### Verification
+
+- `make check` passed: 303 backend tests (1 skipped), 87.59% coverage; 271 frontend tests across 47 files; lint, typecheck, schema, OpenAPI/client drift, and the production build are clean.
+- `make visual` passed 31 tests at 390 px and 1440 px; 3 desktop-only tests were skipped on mobile as designed.
+- No database migration is required; the overview fields are computed from existing attempts, committees, appointments, slots, rooms, and calls, and the retention value is stored as a foundation setting.
+
+### Observation 10 — Opening a scheduling run silently unlocks **Confirm plan**
+
+- **Status:** Implemented — 2026-11-23.
+
+#### Original report
+
+> In `/scheduling` → “Scheduling runs”, pressing **Open** makes **Confirm plan**
+> available. Does it make sense?
+
+#### Assessment
+
+**Confirmed: the dependency is confusing and the current behaviour does not
+express a clear review gate.**
+
+- A completed run row already shows **Confirm plan**, but the button is
+  disabled until that row has been opened and its detail has loaded:
+  `run.id === selectedRunId && selectedRun`.
+- Nothing explains why the row action is disabled or that **Open** is the
+  prerequisite. **Open** reads as a view action, not as a state change.
+- The opened run panel shows a second **Confirm plan** button for the same
+  operation. The duplication makes the row action look like a shortcut that is
+  broken.
+- Opening the run does not prove that the plan was reviewed. A clerk can press
+  **Open** and confirm immediately.
+- The run summary already carries the run `version`, and the confirmation
+  endpoint only needs the run id and version, so loading the detail is not a
+  technical prerequisite for confirmation.
+- The row condition only checks `COMPLETED`. It does not check that the run
+  still has provisional appointments to confirm, so the action can remain
+  visible when the backend will reject it with
+  `APPOINTMENT_NOT_PROVISIONAL`.
+- The selected-run detail query does not follow the run-list polling. A run can
+  show `COMPLETED` in the list while its opened detail still says `PENDING` or
+  `RUNNING`, leaving **Confirm plan** disabled or using a stale version.
+
+#### Accepted direction — 2026-11-23
+
+Option 1 was chosen: the review gate becomes explicit.
+
+Two options were considered:
+
+1. **Make the review gate explicit — preferred.** Rename **Open** to
+   **Review plan**. Remove **Confirm plan** from the run row. Show the confirm
+   action only inside the opened detail, for completed runs with at least one
+   provisional appointment, with a short note to review the provisional
+   appointments and diagnostics first. When there is nothing to confirm, state
+   that explicitly.
+2. **Make it a direct row action.** Keep **Confirm plan** in the row and enable
+   it for completed runs without requiring **Open**. Fetch the latest detail
+   and version when the action is chosen, then show the existing confirmation
+   dialog. Explain any unavailable state.
+
+Either option should:
+- refresh or invalidate the selected run while it is `PENDING` or `RUNNING`;
+- avoid two competing confirmation entry points;
+- use the latest run version;
+- hide or explain the action when no provisional appointments remain.
+
+#### Implementation — 2026-11-23
+
+- Renamed **Open** to **Review plan** and removed **Confirm plan** from the run
+  row.
+- **Confirm plan** now appears only inside the opened detail, for completed runs
+  with at least one provisional appointment, with a review hint.
+- Pending or running runs state that confirmation becomes available when they
+  complete; failed or infeasible runs state that only a completed run can be
+  confirmed; completed runs with no provisional appointments say so explicitly.
+- The confirmation dialog counts the provisional appointments that will become
+  firm, not all assigned appointments.
+- The selected run detail refreshes while it is pending or running, so its
+  status and version track the run list.
+
+#### Decision
+
+The review-gated detail action was chosen. Opening the detail is the review
+step; no additional acknowledgement is required.
+
+#### Verification
+
+Verified by the P27 confirmation regression and `make visual`; `make check` passed: 303 backend tests (1 skipped), 87.60% coverage, and 272 frontend tests across 47 files.

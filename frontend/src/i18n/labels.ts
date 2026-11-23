@@ -4,6 +4,8 @@ import type { Locale, TranslationKey } from "./resources";
 
 export type HomeScope = "STUDENT" | "TEACHER" | "VICEDEAN" | "REGISTRAR";
 export type ThesisModality = components["schemas"]["ThesisModality"];
+export type ThesisVisibleState =
+  components["schemas"]["ThesisVisibleState"];
 export type ConfidentialityReason =
   components["schemas"]["ConfidentialityReason"];
 export type SupervisorRole =
@@ -18,6 +20,17 @@ export const LANGUAGE_KEYS: Record<Locale, TranslationKey> = {
 export const MODALITY_KEYS: Record<ThesisModality, TranslationKey> = {
   A: "tfe.modality.A",
   B: "tfe.modality.B",
+};
+
+export const VISIBLE_STATE_KEYS: Record<ThesisVisibleState, TranslationKey> = {
+  STUDENT_AGREEMENT_PENDING: "tfe.visibleState.STUDENT_AGREEMENT_PENDING",
+  AWAITING_INSCRIPTION: "tfe.visibleState.AWAITING_INSCRIPTION",
+  ENROLMENT_PENDING: "tfe.visibleState.ENROLMENT_PENDING",
+  SUBMISSION_PENDING: "tfe.visibleState.SUBMISSION_PENDING",
+  UNDER_REVIEW: "tfe.visibleState.UNDER_REVIEW",
+  APPROVED_FOR_DEFENCE: "tfe.visibleState.APPROVED_FOR_DEFENCE",
+  DEFENDED: "tfe.visibleState.DEFENDED",
+  CLOSED: "tfe.visibleState.CLOSED",
 };
 
 export const CONFIDENTIALITY_REASON_KEYS: Record<

@@ -823,9 +823,91 @@ test("directory row actions follow the available table width", async ({
     .toBeLessThanOrEqual(1);
 });
 
+test("theses in progress by visible state", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/tfe-overview/theses": list([
+      {
+        id: "thesis-1",
+        title: "Reliable systems",
+        owner_name: "Terry Teacher",
+        owner_short_name: "T. Teacher",
+        student_name: "Ada Student",
+        student_short_name: "A. Student",
+        student_email: "student@example.com",
+        degree_codes: ["GINF"],
+        primary_degree_code: "GINF",
+        status: "INSCRIBED",
+        visible_state: "SUBMISSION_PENDING",
+        progress_visible: true,
+        modality: "A",
+        your_role: "ADVISOR",
+        student_accepted_at: "2026-11-05T09:00:00Z",
+        approver_accepted_at: "2026-11-04T09:00:00Z",
+        supervisors: [],
+        committee: { status: "ACTIVE", member_count: 3 },
+        defence: {
+          id: "appointment-1",
+          state: "CONFIRMED",
+          slot_date: "2026-12-21",
+          start_time: "09:00:00",
+          end_time: "10:00:00",
+          room_code: "HV-R1",
+          room_name: "HV-R1",
+          call_code: "HV-ORD",
+          call_name: "Ordinary call",
+          confirmed_at: "2026-11-20T10:00:00Z",
+        },
+        registrar_reference: "HV-INSC-001",
+        registrar_confirmed_at: "2026-11-12T10:00:00Z",
+        confidentiality_status: null,
+        embargo_months: null,
+        updated_at: "2026-11-21T10:00:00Z",
+      },
+      {
+        id: "thesis-2",
+        title: "Embedded systems",
+        owner_name: "Terry Teacher",
+        owner_short_name: "T. Teacher",
+        student_name: "Cesc Student",
+        student_short_name: "C. Student",
+        student_email: "cesc@example.com",
+        degree_codes: ["GINF"],
+        primary_degree_code: "GINF",
+        status: "DRAFT",
+        visible_state: "STUDENT_AGREEMENT_PENDING",
+        progress_visible: true,
+        modality: "A",
+        your_role: "ADVISOR",
+        student_accepted_at: null,
+        approver_accepted_at: "2026-11-04T09:00:00Z",
+        supervisors: [],
+        committee: null,
+        defence: null,
+        registrar_reference: null,
+        registrar_confirmed_at: null,
+        confidentiality_status: null,
+        embargo_months: null,
+        updated_at: "2026-11-05T10:00:00Z",
+      },
+    ]),
+  });
+  await page.goto("/theses-in-progress");
+  await expect(
+    page.getByRole("heading", { name: "Theses by progress" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await expect(page.getByText("Submission pending")).toBeVisible();
+  await expect(page.getByText("Student agreement pending")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open thesis for Reliable systems" }),
+  ).toHaveAttribute("href", "/theses/thesis-1");
+  await capture(page, testInfo, "theses-in-progress");
+});
+
 test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
   const workspaceThesis = makeThesis({
     status: "INSCRIBED",
+    visible_state: "SUBMISSION_PENDING",
     registrar_confirmed_at: "2026-11-12T10:00:00Z",
     registrar_reference: "HV-INSC-001",
     agreement: {
@@ -1036,10 +1118,16 @@ const p27MyCommittee = {
   attempt_id: "attempt-1",
   thesis_id: "thesis-1",
   thesis_title: "Reliable systems",
+  modality: "A",
+  student_id: "student-1",
+  student_name: "A. Student",
+  student_full_name: "Ada Student",
   call_name: "Ordinary call",
   role: "PRESIDENT",
   member_id: "member-1",
   committee_status: "ACTIVE",
+  member_count: 3,
+  is_past: false,
   appointment: {
     id: "appt-1",
     state: "CONFIRMED",
@@ -1069,7 +1157,7 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
       ...p27Run,
       parameters: {},
       diagnostics: [],
-      appointments: [],
+      appointments: [p27Appointment],
     },
     "/api/v1/defence-calls/call-1/appointments": list([p27Appointment]),
   });
@@ -1079,68 +1167,69 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
   ).toBeVisible();
   await expect(page.getByText("Reliable systems")).toBeVisible();
   await capture(page, testInfo, "scheduling");
+
+  const reviewRun = page.getByRole("button", { name: "Review plan" });
+  await reviewRun.click();
+  await expect(page.getByText("Plan diagnostics")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirm plan" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Review the provisional appointments and diagnostics before confirming this plan.",
+    ),
+  ).toBeVisible();
+  await capture(page, testInfo, "scheduling-run-detail");
+
+  await page.getByRole("button", { name: "Close run details" }).click();
+  await expect(page.getByText("Plan diagnostics")).not.toBeVisible();
+  await expect(reviewRun).toBeFocused();
 });
 
-test("my defence calendar and committee service", async ({ page }, testInfo) => {
+test("committee service and availability exclusions", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("TEACHER"), {
-    "/api/v1/me/term-calendar": {
-      thesis_id: "thesis-1",
-      academic_year_id: "year-1",
-      academic_year_code: "2026-27",
-      term_id: "term-1",
-      term_code: "T1",
-      term_name: "First term",
-      inscription_deadline: "2026-10-15T23:59:00Z",
-      timezone: "Europe/Andorra",
-      current_call_id: "call-1",
-      next_action: "ENROL",
-      calls: [
-        {
-          call_id: "call-1",
-          code: "T1-ORD",
-          name: "Ordinary call",
-          kind: "ORDINARY",
-          enrolment_opens_at: "2026-09-01T08:00:00Z",
-          enrolment_closes_at: "2026-11-15T23:59:00Z",
-          submission_deadline: "2026-11-15T23:59:00Z",
-          defence_starts_on: "2026-12-01",
-          defence_ends_on: "2026-12-18",
-          is_current: true,
-        },
-      ],
-    },
     "/api/v1/me/committees": list([
-      { ...p27MyCommittee, role: null, member_id: null },
-    ]),
-    "/api/v1/me/defence-appointments": list([
+      p27MyCommittee,
       {
-        id: "appt-1",
-        thesis_id: "thesis-1",
-        thesis_title: "Reliable systems",
-        student_name: "Ada Student",
-        call_id: "call-1",
-        call_name: "Ordinary call",
-        slot_id: "slot-1",
-        slot_date: "2026-12-02",
-        start_time: "09:00:00",
-        end_time: "10:00:00",
-        room_id: "room-1",
-        room_code: "AULA-1",
-        room_name: "Aula 1",
-        committee_id: "committee-1",
-        state: "CONFIRMED",
-        version: 1,
+        ...p27MyCommittee,
+        committee_id: "committee-2",
+        thesis_id: "thesis-2",
+        thesis_title: "Secure telemetry",
+        role: "FIRST_VOCAL",
+        member_id: "member-2",
+        issue_window_open: false,
       },
     ]),
-    "/api/v1/me/teacher-availability": list(),
+    "/api/v1/me/teacher-availability-exclusions": list([
+      {
+        id: "availability-1",
+        term_code: "T1",
+        defence_call_code: null,
+        reason_category: "LEAVE",
+        capacity_factor: "0.00",
+        private_note: "Medical leave.",
+      },
+      {
+        id: "availability-2",
+        term_code: "T1",
+        defence_call_code: "HV",
+        reason_category: "REDUCED_LOAD",
+        capacity_factor: "0.50",
+        private_note: null,
+      },
+    ]),
   });
   await page.goto("/my-defence");
   await expect(
-    page.getByRole("heading", { name: "Defence calendar and appointments" }),
+    page.getByRole("heading", { name: "Active committee memberships" }),
   ).toBeVisible();
-  await expect(page.getByText("My committee services")).toBeVisible();
-  await expect(page.getByText("Reliable systems").first()).toBeVisible();
-  await capture(page, testInfo, "my-defence");
+  await expect(
+    page.getByRole("heading", { name: "Approved availability exclusions" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await expect(page.getByText("Closes 17 Nov 2026")).toBeVisible();
+  await expect(page.getByText("Medical leave.")).toBeVisible();
+  await capture(page, testInfo, "committee-service");
 });
 
 test("committee review queue", async ({ page }, testInfo) => {

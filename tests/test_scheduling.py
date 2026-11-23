@@ -53,6 +53,7 @@ from backend.shared.domain import (
     DefenceAppointmentState,
     SchedulingRunStatus,
     ThesisAttemptEnrolmentSource,
+    ThesisAttemptStatus,
 )
 from backend.shared.time import utc_now
 from tests.support import create_account
@@ -2029,7 +2030,7 @@ def test_my_committees_and_appointments_reads(
     scheduling_fixture: SchedulingFixture,
     superuser_client: tuple[TestClient, dict[str, str], str],
 ) -> None:
-    del superuser_client
+    admin, headers, _ = superuser_client
     appointment_id = _create_appointment(
         database,
         scheduling_fixture,
@@ -2048,6 +2049,11 @@ def test_my_committees_and_appointments_reads(
         assert item["role"] == "PRESIDENT"
         assert item["member_id"] is not None
         assert item["committee_status"] == "ACTIVE"
+        assert item["student_name"]
+        assert item["student_full_name"]
+        assert item["modality"] in {"A", "B"}
+        assert item["member_count"] >= 1
+        assert isinstance(item["is_past"], bool)
         assert item["appointment"]["id"] == appointment_id
         assert item["appointment"]["room_id"] == scheduling_fixture.room_ids[0]
         superseded = next(
@@ -2090,6 +2096,81 @@ def test_my_committees_and_appointments_reads(
     with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
         assert unrelated.get("/api/v1/me/committees").json()["total"] == 0
         assert unrelated.get("/api/v1/me/defence-appointments").json()["total"] == 0
+
+
+def test_tfe_overview_reports_visible_state_and_committee(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with _client(app, MEMBER_EMAIL) as member:
+        response = member.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE"},
+        )
+        assert response.status_code == 200, response.text
+        item = next(
+            entry
+            for entry in response.json()["items"]
+            if entry["id"] == scheduling_fixture.committee.thesis_id
+        )
+        assert item["visible_state"] == "SUBMISSION_PENDING"
+        assert item["progress_visible"] is True
+        assert item["committee"] is not None
+        assert item["committee"]["status"] == "ACTIVE"
+        assert item["committee"]["member_count"] == 3
+        assert item["defence"]["id"] == appointment_id
+        assert item["defence"]["state"] == "CONFIRMED"
+
+    with database.write_session() as session:
+        attempt = session.get(ThesisAttempt, scheduling_fixture.committee.attempt_id)
+        assert attempt is not None
+        attempt.status = ThesisAttemptStatus.DEFENDED.value
+        slot = session.get(DefenceSlot, scheduling_fixture.slot_ids[0])
+        assert slot is not None
+        slot.slot_date = slot.slot_date - timedelta(days=1)
+
+    with _client(app, MEMBER_EMAIL) as member:
+        response = member.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE"},
+        )
+        assert response.status_code == 200, response.text
+        item = next(
+            entry
+            for entry in response.json()["items"]
+            if entry["id"] == scheduling_fixture.committee.thesis_id
+        )
+        assert item["visible_state"] == "DEFENDED"
+        assert item["progress_visible"] is True
+
+    updated = admin.put(
+        "/api/v1/admin/settings/defended-retention",
+        headers=headers,
+        json={"days": 0, "version": 1},
+    )
+    assert updated.status_code == 200, updated.text
+
+    with _client(app, MEMBER_EMAIL) as member:
+        response = member.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE"},
+        )
+        assert response.status_code == 200, response.text
+        item = next(
+            entry
+            for entry in response.json()["items"]
+            if entry["id"] == scheduling_fixture.committee.thesis_id
+        )
+        assert item["visible_state"] == "DEFENDED"
+        assert item["progress_visible"] is False
 
 
 def test_my_schedule_hides_provisional_appointments(

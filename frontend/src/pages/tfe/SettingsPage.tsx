@@ -6,8 +6,10 @@ import { isSuperuser, useAuth } from "../../auth/session";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import {
+  getDefendedRetentionSetting,
   getEmailSignature,
   getTopicInactivitySetting,
+  updateDefendedRetentionSetting,
   updateEmailSignature,
   updateTopicInactivitySetting,
 } from "../../features/tfe/api";
@@ -15,6 +17,8 @@ import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 
 type TopicInactivity = components["schemas"]["TopicInactivitySettingRead"];
+type DefendedRetention =
+  components["schemas"]["DefendedRetentionSettingRead"];
 type EmailSignature = components["schemas"]["EmailSignatureRead"];
 
 export function SettingsPage() {
@@ -33,6 +37,18 @@ export function SettingsPage() {
   const setting: TopicInactivity | undefined = settingQuery.data;
   const currentTerms = terms || (setting ? String(setting.terms) : "");
 
+  const retentionQuery = useQuery({
+    queryKey: ["tfe", "settings", "defended-retention"],
+    queryFn: getDefendedRetentionSetting,
+  });
+  const retention: DefendedRetention | undefined = retentionQuery.data;
+  const [retentionDays, setRetentionDays] = useState("");
+  const [retentionBusy, setRetentionBusy] = useState(false);
+  const [retentionError, setRetentionError] = useState<Error | null>(null);
+  const [retentionNotice, setRetentionNotice] = useState<string | null>(null);
+  const currentDays =
+    retentionDays || (retention ? String(retention.days) : "");
+
   const signatureQuery = useQuery({
     queryKey: ["tfe", "settings", "email-signature"],
     queryFn: getEmailSignature,
@@ -46,6 +62,31 @@ export function SettingsPage() {
   const caValue = signatureCa ?? signature?.ca ?? "";
   const enValue = signatureEn ?? signature?.en ?? "";
   const maxLength = signature?.max_length ?? 200;
+
+  async function saveRetention(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!retention) return;
+    setRetentionBusy(true);
+    setRetentionError(null);
+    setRetentionNotice(null);
+    try {
+      await updateDefendedRetentionSetting({
+        days: Number(currentDays),
+        version: retention.version,
+      });
+      setRetentionNotice(t("tfe.settings.retentionSaved"));
+      setRetentionDays("");
+      await queryClient.invalidateQueries({ queryKey: ["tfe", "settings"] });
+    } catch (caught) {
+      setRetentionError(
+        caught instanceof Error
+          ? caught
+          : new LocalizedError(t("tfe.settings.retentionSaveFailed")),
+      );
+    } finally {
+      setRetentionBusy(false);
+    }
+  }
 
   async function saveSignature(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -222,6 +263,84 @@ export function SettingsPage() {
               <p className="panel-note-copy">{t("tfe.settings.readOnly")}</p>
             </div>
           )
+        ) : null}
+      </section>
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("tfe.settings.retentionKicker")}</p>
+            <h2>{t("tfe.settings.retentionTitle")}</h2>
+            <p className="panel-note-copy">{t("tfe.settings.retentionLede")}</p>
+          </div>
+        </div>
+        {retentionError ? (
+          <ProblemAlert
+            error={retentionError}
+            message={t("tfe.settings.retentionSaveFailed")}
+          />
+        ) : null}
+        {retentionNotice ? (
+          <p className="form-success" role="status">{retentionNotice}</p>
+        ) : null}
+        {retentionQuery.isError ? (
+          <ProblemAlert error={retentionQuery.error} />
+        ) : null}
+        {retentionQuery.isPending ? (
+          <p className="loading-line">{t("common.loading")}</p>
+        ) : null}
+        {retention ? (
+          <>
+            <dl className="facts">
+              <div>
+                <dt>{t("tfe.settings.retentionCurrent")}</dt>
+                <dd>
+                  {t("tfe.settings.retentionDaysValue", {
+                    count: retention.days,
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("tfe.settings.updated")}</dt>
+                <dd>
+                  {retention.updated_at
+                    ? formatSchoolDateTime(retention.updated_at, locale)
+                    : t("tfe.settings.neverUpdated")}
+                </dd>
+              </div>
+            </dl>
+            {editable ? (
+              <form
+                className="form-stack"
+                onSubmit={(event) => void saveRetention(event)}
+              >
+                <label>
+                  <span>{t("tfe.settings.retentionDays")}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={365}
+                    value={currentDays}
+                    onChange={(event) => setRetentionDays(event.target.value)}
+                    required
+                  />
+                  <small className="field-help">
+                    {t("tfe.settings.retentionHelp")}
+                  </small>
+                </label>
+                <div>
+                  <button
+                    className="button"
+                    type="submit"
+                    disabled={retentionBusy}
+                  >
+                    {retentionBusy ? t("common.saving") : t("common.save")}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <p className="panel-note-copy">{t("tfe.settings.readOnly")}</p>
+            )}
+          </>
         ) : null}
       </section>
     </div>

@@ -20,6 +20,7 @@ from backend.shared.domain import (
     ThesisStatus,
     ThesisSupervisorRole,
     ThesisTopicStatus,
+    ThesisVisibleState,
     TopicRequestClosedReason,
     TopicRequestStatus,
 )
@@ -173,6 +174,7 @@ class ThesisRead(BaseModel):
     supervisors: list[ThesisSupervisorRead]
     your_role: ThesisYourRoleRead | None = None
     agreement: ThesisAgreementRead | None
+    visible_state: ThesisVisibleState
     registrar_confirmed_at: datetime | None = None
     registrar_rejection: ThesisRegistrarRejectionRead | None = None
     enrolment: ThesisEnrolmentRead | None = None
@@ -189,6 +191,11 @@ class ThesisOverviewSupervisorRead(BaseModel):
     organisation: str | None
 
 
+class ThesisOverviewCommitteeRead(BaseModel):
+    status: CommitteeStatus
+    member_count: int
+
+
 class ThesisOverviewRead(BaseModel):
     id: str
     title: str
@@ -200,11 +207,15 @@ class ThesisOverviewRead(BaseModel):
     degree_codes: list[str]
     primary_degree_code: str | None
     status: ThesisStatus
+    visible_state: ThesisVisibleState
+    progress_visible: bool
     modality: ThesisModality
     your_role: ThesisSupervisorRole | None = None
     student_accepted_at: datetime | None = None
     approver_accepted_at: datetime | None = None
     supervisors: list[ThesisOverviewSupervisorRead]
+    committee: ThesisOverviewCommitteeRead | None
+    defence: ThesisDefenceRead | None
     registrar_reference: str | None
     registrar_confirmed_at: datetime | None
     confidentiality_status: ConfidentialityStatus | None

@@ -19,6 +19,7 @@ from backend.shared.domain import (
     CommitteeRunTrigger,
     CommitteeStatus,
     DefenceAppointmentState,
+    ThesisModality,
 )
 
 
@@ -190,10 +191,16 @@ class MyCommitteeRead(BaseModel):
     attempt_id: str
     thesis_id: str
     thesis_title: str
+    modality: ThesisModality | None
+    student_id: str
+    student_name: str
+    student_full_name: str
     call_name: str
     role: CommitteeMemberRole | None
     member_id: str | None
     committee_status: CommitteeStatus
+    member_count: int
+    is_past: bool
     appointment: MyCommitteeAppointmentRead | None
     issue: MyCommitteeIssueRead | None
     replacement: MyCommitteeReplacementRead | None

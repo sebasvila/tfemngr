@@ -102,12 +102,14 @@ export function HomePage() {
         <StateCard
           card={{
             tone: "neutral",
-            titleKey: "p27.home.title",
+            titleKey: hasStaffDefence
+              ? "p27.home.staffTitle"
+              : "p27.home.title",
             bodyKey: hasStaffDefence
-              ? "p27.home.body"
+              ? "p27.home.staffBody"
               : "p27.home.studentBody",
             actionKey: hasStaffDefence
-              ? "p27.home.action"
+              ? "p27.home.staffAction"
               : "p27.home.studentAction",
             actionHref: defenceHref,
             icon: "clock",

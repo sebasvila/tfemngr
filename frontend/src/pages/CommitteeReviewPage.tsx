@@ -336,7 +336,7 @@ export function CommitteeReviewPage() {
           <p className="panel-note-copy">
             {approveTarget.thesis_title} · {approveTarget.call_name}
           </p>
-          <dl className="thesis-fact-grid">
+          <dl className="thesis-facts">
             <div>
               <dt>{t("p27.review.scope")}</dt>
               <dd>

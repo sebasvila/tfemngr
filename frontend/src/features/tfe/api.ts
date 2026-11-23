@@ -242,6 +242,18 @@ export async function updateTopicInactivitySetting(
   );
 }
 
+export async function getDefendedRetentionSetting() {
+  return unwrap(await api.GET("/api/v1/admin/settings/defended-retention"));
+}
+
+export async function updateDefendedRetentionSetting(
+  body: components["schemas"]["DefendedRetentionSettingUpdate"],
+) {
+  return unwrap(
+    await api.PUT("/api/v1/admin/settings/defended-retention", { body }),
+  );
+}
+
 export async function getEmailSignature() {
   return unwrap(await api.GET("/api/v1/admin/settings/email-signature"));
 }

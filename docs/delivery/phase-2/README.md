@@ -6,6 +6,17 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 104 | 2026-11-23 | Uniformized the scheduling run-detail facts with the shared thesis-facts grid used by the academic facts panel. | — |
+| 103 | 2026-11-23 | Implemented bugs-007 observations 5 and 10: closeable run detail with focus return; review-gated **Confirm plan** with provisional-only confirmation, updated states, and detail polling. Verified by `make check` and `make visual`. | — |
+| 102 | 2026-11-23 | Filed bugs-007 observation 10: the scheduling-run **Open** action silently gates **Confirm plan**; UX decision required, no fix applied. | — |
+| 101 | 2026-11-23 | Annotated bugs-007 observation 4 as resolved by observation 3's accepted Committee service design; no separate implementation. | — |
+| 100 | 2026-11-23 | Removed the duplicate active-membership count from the `/my-defence` panel title; the rail counter remains the only count. | — |
+| 99 | 2026-11-23 | Accepted and implemented bugs-007 observation 9: one visible state across the list and detail, progress groups with Committee and Defence columns, row thesis access, and the defended-retention setting. Verified by `make check` and `make visual`. | — |
+| 98 | 2026-11-23 | Fixed committee-member thesis access from Committee service: `/theses/{id}` now allows active committee members while unrelated teachers remain denied; the thesis back link returns to Committee service. | — |
+| 97 | 2026-11-23 | Accepted and implemented bugs-007 observation 3: committee-service rail entry and counter, active-membership table with thesis access and issue actions, and approved availability exclusions panel. Verified by `make check` and `make visual`. | — |
+| 96 | 2026-11-23 | Extended bugs-007 observation 3 and the `/my-defence` draft with an approved availability exclusions panel after the committee service table; not agreed. | — |
+| 95 | 2026-11-23 | Split bugs-007 observation 3 into `/my-defence` committee service (observation 3) and `/theses-in-progress` state and access (observation 9); renamed observation 3; not agreed. | — |
+| 94 | 2026-11-23 | Updated the `/theses-in-progress` draft with row-level thesis access; added the `/my-defence` Committee service draft with thesis access and condensed issue actions and deadlines. Not agreed. | — |
 | 93 | 2026-11-22 | Added the draft `/theses-in-progress` state proposal and referenced it from bugs-007 observation 3; not agreed. | — |
 | 92 | 2026-11-22 | Recorded the bugs-007 observation 3 refocused assessment and draft design; not agreed; owner review pending. | — |
 | 91 | 2026-11-22 | Reclassified the thesis process workflow style contract from P2.10/plan-amend-005 to detail-register Q-011; removed the future package and plan amendment. No implementation. | — |
@@ -138,7 +149,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
-| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observations 1–2 implemented; observation 3 draft assessment recorded, not agreed; observations 4–8 open |
+| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observations 1–3, 5, 9, and 10 implemented; observation 4 resolved by 3; observations 6–8 open |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

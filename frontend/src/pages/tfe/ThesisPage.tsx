@@ -16,6 +16,7 @@ import { tfeKeys } from "../../features/tfe/queryKeys";
 import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
+import { VISIBLE_STATE_KEYS } from "../../i18n/labels";
 import {
   ThesisFactsPanel,
   ThesisStampsPanel,
@@ -24,13 +25,15 @@ import {
 
 type Thesis = components["schemas"]["ThesisRead"];
 
-const THESIS_NOTES: Partial<Record<Thesis["status"], TranslationKey>> = {
-  DRAFT: "tfe.thesis.noteDraft",
-  AGREED: "tfe.thesis.noteDraft",
-  PENDING_REGISTRAR_INSCRIPTION: "tfe.thesis.notePendingRegistrar",
-  INSCRIBED: "tfe.thesis.noteInscribed",
-  REGISTRAR_INSCRIPTION_REJECTED: "tfe.thesis.noteRejectedRegistrar",
-  CANCELLED: "tfe.thesis.noteCancelled",
+const THESIS_NOTES: Partial<Record<Thesis["visible_state"], TranslationKey>> = {
+  STUDENT_AGREEMENT_PENDING: "tfe.thesis.noteStudentAgreement",
+  AWAITING_INSCRIPTION: "tfe.thesis.noteAwaitingInscription",
+  ENROLMENT_PENDING: "tfe.thesis.noteEnrolmentPending",
+  SUBMISSION_PENDING: "tfe.thesis.noteSubmissionPending",
+  UNDER_REVIEW: "tfe.thesis.noteUnderReview",
+  APPROVED_FOR_DEFENCE: "tfe.thesis.noteApprovedForDefence",
+  DEFENDED: "tfe.thesis.noteDefended",
+  CLOSED: "tfe.thesis.noteClosed",
 };
 
 export function ThesisPage() {
@@ -59,6 +62,7 @@ export function ThesisPage() {
   const cameFromAssigned = searchParams.get("from") === "assigned";
   const cameFromRegistrar = searchParams.get("from") === "registrar";
   const cameFromOverview = searchParams.get("from") === "overview";
+  const cameFromCommittee = searchParams.get("from") === "committee";
   const studentCanAccept = Boolean(
     thesis &&
       thesis.status === "DRAFT" &&
@@ -136,7 +140,7 @@ export function ThesisPage() {
 
   const noteKey = thesis.registrar_rejection
     ? undefined
-    : THESIS_NOTES[thesis.status];
+    : THESIS_NOTES[thesis.visible_state];
   const backTarget = studentOwner
     ? {
         href: `/theses/${thesis.id}/workspace`,
@@ -148,8 +152,13 @@ export function ThesisPage() {
         ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
         : cameFromRegistrar
           ? { href: "/registrar", labelKey: "tfe.thesis.backRegistrar" as const }
-          : isTeacher
-            ? { href: "/theses-in-progress", labelKey: "tfe.thesis.backMyTheses" as const }
+          : cameFromCommittee
+            ? {
+                href: "/my-defence",
+                labelKey: "tfe.thesis.backCommitteeService" as const,
+              }
+            : isTeacher
+              ? { href: "/theses-in-progress", labelKey: "tfe.thesis.backMyTheses" as const }
             : isStaff
               ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
               : { href: "/requests", labelKey: "tfe.thesis.back" as const };
@@ -161,7 +170,10 @@ export function ThesisPage() {
           {t("tfe.thesis.stateTitle")}
         </p>
         <div className="thesis-state-main">
-          <StatusBadge status={thesis.status} />
+          <StatusBadge
+            status={thesis.visible_state}
+            label={t(VISIBLE_STATE_KEYS[thesis.visible_state])}
+          />
           <Link
             className="button button-small button-secondary"
             to={backTarget.href}

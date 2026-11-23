@@ -289,6 +289,10 @@ describe("teacher topic tabs", () => {
               student_email: "ada@example.com",
               degree_codes: ["GINF"],
               status: "INSCRIBED",
+              visible_state: "ENROLMENT_PENDING",
+              progress_visible: true,
+              committee: null,
+              defence: null,
               modality: "A",
               your_role: "ADVISOR",
               supervisors: [],
@@ -317,7 +321,7 @@ describe("teacher topic tabs", () => {
     renderTfe("/theses-in-progress");
 
     expect(
-      await screen.findByText("You have no theses. Inscribed theses appear here."),
+      await screen.findByText("You have no active theses."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Back to topics" }),
@@ -341,6 +345,10 @@ describe("teacher topic tabs", () => {
               student_email: "eli@example.com",
               degree_codes: ["DDST"],
               status: "INSCRIBED",
+              visible_state: "ENROLMENT_PENDING",
+              progress_visible: true,
+              committee: null,
+              defence: null,
               modality: "A",
               your_role: "CO_ADVISOR",
               supervisors: [],
@@ -362,7 +370,9 @@ describe("teacher topic tabs", () => {
     expect(await screen.findByText("Co-advisor")).toBeInTheDocument();
     expect(screen.getByText("Co-advisor view — read only")).toBeInTheDocument();
     expect(screen.getByText(/1 as co-advisor, read only/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Inscribed", level: 3 })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Enrolment and submission", level: 3 }),
+    ).toBeInTheDocument();
   });
 });
 

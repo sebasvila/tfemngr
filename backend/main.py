@@ -108,7 +108,10 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     application.state.admin_settings_service = AdminSettingsService(database)
     application.state.people_service = PeopleService(database, active_settings)
     application.state.topic_service = TopicService(database)
-    application.state.thesis_service = ThesisService(database)
+    application.state.thesis_service = ThesisService(
+        database,
+        timezone=active_settings.timezone,
+    )
     application.state.enrolment_service = EnrolmentService(database, active_settings)
     application.state.registrar_service = RegistrarService(database)
     application.state.registrar_import_service = RegistrarImportService(

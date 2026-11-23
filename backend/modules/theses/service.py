@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.modules.admin import repository as admin_repository
 from backend.modules.audit.service import record_audit
 from backend.modules.committees.models import Committee, CommitteeMember
-from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.models import User
 from backend.modules.identity.overview import overview_access
@@ -59,6 +62,7 @@ from backend.modules.theses.schemas import (
     ThesisDefenceRead,
     ThesisDegreeRead,
     ThesisEnrolmentRead,
+    ThesisOverviewCommitteeRead,
     ThesisOverviewList,
     ThesisOverviewRead,
     ThesisOverviewSupervisorRead,
@@ -100,6 +104,7 @@ from backend.shared.domain import (
     ThesisStatus,
     ThesisSupervisorRole,
     ThesisTopicStatus,
+    ThesisVisibleState,
     TopicRequestClosedReason,
     TopicRequestStatus,
 )
@@ -168,13 +173,59 @@ class ThesisOverviewContext:
     agreements: dict[str, ThesisAgreement]
     degrees: dict[str, list[ThesisDegree]]
     students: dict[str, Student]
+    attempts: dict[str, ThesisAttempt]
+    committees: dict[str, Committee]
+    committee_member_counts: dict[str, int]
+    defences: dict[str, DefenceAppointment]
+    slots: dict[str, DefenceSlot]
+    rooms: dict[str, Room]
+    calls: dict[str, DefenceCall]
+    defended_retention_days: int
+
+
+def _visible_state(
+    thesis: Thesis,
+    agreement: ThesisAgreement | None,
+    attempt: ThesisAttempt | None,
+) -> ThesisVisibleState:
+    """Derive the one teacher-facing state used by the list and detail."""
+
+    if thesis.status in (
+        ThesisStatus.CANCELLED.value,
+        ThesisStatus.REGISTRAR_INSCRIPTION_REJECTED.value,
+    ):
+        return ThesisVisibleState.CLOSED
+    if attempt is not None:
+        status = ThesisAttemptStatus(attempt.status)
+        if status is ThesisAttemptStatus.DEFENDED:
+            return ThesisVisibleState.DEFENDED
+        if status is ThesisAttemptStatus.UNDER_REVIEW:
+            return ThesisVisibleState.UNDER_REVIEW
+        if status is ThesisAttemptStatus.APPROVED_FOR_DEFENCE:
+            return ThesisVisibleState.APPROVED_FOR_DEFENCE
+        if status is ThesisAttemptStatus.ENROLLED:
+            return ThesisVisibleState.SUBMISSION_PENDING
+        return ThesisVisibleState.CLOSED
+    if thesis.status == ThesisStatus.INSCRIBED.value:
+        return ThesisVisibleState.ENROLMENT_PENDING
+    if thesis.status in (
+        ThesisStatus.AGREED.value,
+        ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value,
+    ):
+        return ThesisVisibleState.AWAITING_INSCRIPTION
+    if thesis.status == ThesisStatus.DRAFT.value:
+        if agreement is not None and agreement.student_accepted_at is not None:
+            return ThesisVisibleState.AWAITING_INSCRIPTION
+        return ThesisVisibleState.STUDENT_AGREEMENT_PENDING
+    return ThesisVisibleState.CLOSED
 
 
 class ThesisService:
     """Student requests, owner decisions, and thesis snapshots."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(self, database: Database, *, timezone: str = "Europe/Andorra") -> None:
         self.database = database
+        self.timezone = timezone
 
     def _require(self, actor: Actor, permission: Permission) -> None:
         if permission not in actor.permissions:
@@ -240,6 +291,20 @@ class ThesisService:
             .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
             .limit(1)
         )
+
+    def _current_attempt(self, session: Session, thesis_id: str) -> ThesisAttempt | None:
+        """Return the active attempt, falling back to the latest attempt."""
+
+        attempt = session.scalar(
+            select(ThesisAttempt)
+            .where(
+                ThesisAttempt.thesis_id == thesis_id,
+                ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
+            )
+            .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
+            .limit(1)
+        )
+        return attempt or self._latest_attempt(session, thesis_id)
 
     @staticmethod
     def _enrolment_read(
@@ -394,7 +459,7 @@ class ThesisService:
         )
         rejection = registrar_repository.latest_rejection_for_thesis(session, thesis.id)
         confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
-        attempt = self._latest_attempt(session, thesis.id)
+        attempt = self._current_attempt(session, thesis.id)
         include_provisional = Role.STUDENT not in actor.roles
         return ThesisRead(
             your_role=_your_role(session, thesis, actor.user.person_id),
@@ -439,6 +504,7 @@ class ThesisService:
                 for row in repository.thesis_degrees(session, thesis.id)
             ],
             supervisors=supervisors,
+            visible_state=_visible_state(thesis, agreement, attempt),
             agreement=(
                 ThesisAgreementRead(
                     id=agreement.id,
@@ -1343,8 +1409,26 @@ class ThesisService:
                         )
                     )
                     topic = topics_repository.get_topic(session, thesis.source_topic_id)
-                    if supervisor is None and (
-                        topic is None or topic.owner_teacher_id != teacher.id
+                    committee_member = session.scalar(
+                        select(CommitteeMember.id)
+                        .join(
+                            Committee,
+                            Committee.id == CommitteeMember.committee_id,
+                        )
+                        .join(
+                            ThesisAttempt,
+                            ThesisAttempt.id == Committee.attempt_id,
+                        )
+                        .where(
+                            CommitteeMember.teacher_id == teacher.id,
+                            ThesisAttempt.thesis_id == thesis.id,
+                            Committee.status == CommitteeStatus.ACTIVE.value,
+                        )
+                    )
+                    if (
+                        supervisor is None
+                        and (topic is None or topic.owner_teacher_id != teacher.id)
+                        and committee_member is None
                     ):
                         raise _forbidden("You cannot read this thesis.")
                 elif student is None or thesis.student_id != student.id:
@@ -1391,6 +1475,77 @@ class ThesisService:
             session,
             [topic.owner_teacher_id for topic in topics.values()],
         )
+        attempt_rows = session.scalars(
+            select(ThesisAttempt)
+            .where(ThesisAttempt.thesis_id.in_(thesis_ids))
+            .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
+        ).all()
+        attempts_by_thesis: dict[str, list[ThesisAttempt]] = {}
+        for attempt in attempt_rows:
+            attempts_by_thesis.setdefault(attempt.thesis_id, []).append(attempt)
+        attempts = {
+            thesis_id: next(
+                (attempt for attempt in rows if attempt.status in ACTIVE_ATTEMPT_STATUSES),
+                rows[0],
+            )
+            for thesis_id, rows in attempts_by_thesis.items()
+        }
+        attempt_ids = {attempt.id for attempt in attempts.values()}
+        committee_rows = session.scalars(
+            select(Committee)
+            .where(
+                Committee.attempt_id.in_(attempt_ids),
+                Committee.status == CommitteeStatus.ACTIVE.value,
+            )
+            .order_by(Committee.created_at.desc(), Committee.id.desc())
+        ).all()
+        committees: dict[str, Committee] = {}
+        for committee in committee_rows:
+            committees.setdefault(committee.attempt_id, committee)
+        committee_ids = {committee.id for committee in committees.values()}
+        committee_member_counts: dict[str, int] = {
+            str(row[0]): int(row[1])
+            for row in session.execute(
+                select(CommitteeMember.committee_id, func.count())
+                .where(CommitteeMember.committee_id.in_(committee_ids))
+                .group_by(CommitteeMember.committee_id)
+            ).all()
+        }
+        appointment_rows = session.scalars(
+            select(DefenceAppointment)
+            .where(
+                DefenceAppointment.attempt_id.in_(attempt_ids),
+                DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+            )
+            .order_by(
+                DefenceAppointment.created_at.desc(),
+                DefenceAppointment.id.desc(),
+            )
+        ).all()
+        defences: dict[str, DefenceAppointment] = {}
+        for appointment in appointment_rows:
+            defences.setdefault(appointment.attempt_id, appointment)
+        slot_ids = {appointment.slot_id for appointment in defences.values()}
+        slots = {
+            slot.id: slot
+            for slot in session.scalars(
+                select(DefenceSlot).where(DefenceSlot.id.in_(slot_ids))
+            ).all()
+        }
+        room_ids = {appointment.room_id for appointment in defences.values()}
+        rooms = {
+            room.id: room
+            for room in session.scalars(select(Room).where(Room.id.in_(room_ids))).all()
+        }
+        call_ids = {attempt.call_id for attempt in attempts.values()} | {
+            appointment.call_id for appointment in defences.values()
+        }
+        calls = {
+            call.id: call
+            for call in session.scalars(
+                select(DefenceCall).where(DefenceCall.id.in_(call_ids))
+            ).all()
+        }
         return ThesisOverviewContext(
             supervisors=supervisors,
             teachers=people_repository.teachers_by_ids(session, teacher_ids),
@@ -1414,6 +1569,14 @@ class ThesisService:
                 session,
                 [thesis.student_id for thesis in theses],
             ),
+            attempts=attempts,
+            committees=committees,
+            committee_member_counts=committee_member_counts,
+            defences=defences,
+            slots=slots,
+            rooms=rooms,
+            calls=calls,
+            defended_retention_days=admin_repository.defended_retention_days(session),
         )
 
     def list_overview(
@@ -1454,6 +1617,7 @@ class ThesisService:
                 offset=offset,
             )
             context = self._overview_context(session, rows)
+            today = datetime.now(ZoneInfo(self.timezone)).date()
             items: list[ThesisOverviewRead] = []
             for thesis in rows:
                 supervisor_links = context.supervisors.get(thesis.id, [])
@@ -1486,6 +1650,56 @@ class ThesisService:
                     context.confidentiality.get(topic.id) if topic is not None else None
                 )
                 agreement = context.agreements.get(thesis.id)
+                attempt = context.attempts.get(thesis.id)
+                committee = context.committees.get(attempt.id) if attempt is not None else None
+                appointment = context.defences.get(attempt.id) if attempt is not None else None
+                slot = context.slots.get(appointment.slot_id) if appointment is not None else None
+                room = context.rooms.get(appointment.room_id) if appointment is not None else None
+                defence_call = (
+                    context.calls.get(appointment.call_id)
+                    if appointment is not None
+                    else (context.calls.get(attempt.call_id) if attempt is not None else None)
+                )
+                defence_read = (
+                    ThesisDefenceRead(
+                        id=appointment.id,
+                        state=DefenceAppointmentState(appointment.state),
+                        slot_date=slot.slot_date,
+                        start_time=slot.start_time,
+                        end_time=slot.end_time,
+                        room_code=room.code,
+                        room_name=room.name,
+                        call_code=defence_call.code,
+                        call_name=defence_call.name,
+                        confirmed_at=appointment.confirmed_at,
+                    )
+                    if appointment is not None
+                    and slot is not None
+                    and room is not None
+                    and defence_call is not None
+                    else None
+                )
+                committee_read = (
+                    ThesisOverviewCommitteeRead(
+                        status=CommitteeStatus(committee.status),
+                        member_count=context.committee_member_counts.get(committee.id, 0),
+                    )
+                    if committee is not None
+                    else None
+                )
+                visible_state = _visible_state(thesis, agreement, attempt)
+                retention_start = (
+                    slot.slot_date
+                    if slot is not None
+                    else (defence_call.defence_ends_on if defence_call is not None else None)
+                )
+                if visible_state is ThesisVisibleState.DEFENDED:
+                    progress_visible = (
+                        retention_start is None
+                        or retention_start + timedelta(days=context.defended_retention_days) > today
+                    )
+                else:
+                    progress_visible = visible_state is not ThesisVisibleState.CLOSED
                 own_role = next(
                     (
                         ThesisSupervisorRole(link.role)
@@ -1527,6 +1741,8 @@ class ThesisService:
                             primary_degree.code if primary_degree is not None else None
                         ),
                         status=ThesisStatus(thesis.status),
+                        visible_state=visible_state,
+                        progress_visible=progress_visible,
                         modality=ThesisModality(thesis.modality),
                         your_role=own_role,
                         student_accepted_at=(
@@ -1536,6 +1752,8 @@ class ThesisService:
                             agreement.approver_accepted_at if agreement is not None else None
                         ),
                         supervisors=supervisors,
+                        committee=committee_read,
+                        defence=defence_read,
                         registrar_reference=thesis.registrar_reference,
                         registrar_confirmed_at=(
                             confirmation.applied_at or confirmation.created_at

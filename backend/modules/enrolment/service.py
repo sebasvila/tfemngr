@@ -183,7 +183,7 @@ class EnrolmentService:
     def __init__(self, database: Database, settings: Settings) -> None:
         self.database = database
         self.settings = settings
-        self.theses = ThesisService(database)
+        self.theses = ThesisService(database, timezone=settings.timezone)
 
     def _require(self, actor: Actor, permission: Permission) -> None:
         if permission not in actor.permissions:

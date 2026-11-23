@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
@@ -75,7 +75,12 @@ from backend.modules.notifications.templates import (
 )
 from backend.modules.notifications.workflow import notify, recipient_for_teacher
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import Person, Teacher, TeacherAvailabilityExclusion
+from backend.modules.people.models import (
+    Person,
+    Student,
+    Teacher,
+    TeacherAvailabilityExclusion,
+)
 from backend.modules.reference.models import DefenceCall, DefenceSlot, Degree, Room, Term
 from backend.modules.registrar.models import RegistrarTask
 from backend.modules.registrar.service import create_task_item_in_transaction
@@ -113,6 +118,7 @@ from backend.shared.domain import (
     RegistrarTaskStatus,
     RegistrarTaskType,
     ThesisAttemptEnrolmentSource,
+    ThesisModality,
 )
 from backend.shared.time import utc_now
 
@@ -1533,6 +1539,24 @@ class CommitteeService:
                     select(DefenceCall).where(DefenceCall.id.in_(call_ids))
                 ).all()
             }
+            student_ids = {attempt.student_id for attempt in attempts.values()}
+            students = {
+                student.id: student
+                for student in session.scalars(
+                    select(Student).where(Student.id.in_(student_ids))
+                ).all()
+            }
+            member_counts: dict[str, int] = {
+                str(row[0]): int(row[1])
+                for row in session.execute(
+                    select(
+                        CommitteeMember.committee_id,
+                        func.count(),
+                    )
+                    .where(CommitteeMember.committee_id.in_(committee_ids))
+                    .group_by(CommitteeMember.committee_id)
+                ).all()
+            }
 
             confirmed: dict[str, DefenceAppointment] = {}
             for appointment in session.scalars(
@@ -1595,10 +1619,12 @@ class CommitteeService:
                         latest_replacement[stored_replacement.new_committee_id] = stored_replacement
 
             now = utc_now()
+            today = datetime.now(ZoneInfo(self.timezone)).date()
             items: list[MyCommitteeRead] = []
             for committee, member in page:
                 attempt = attempts.get(committee.attempt_id)
                 thesis = theses.get(attempt.thesis_id) if attempt else None
+                student = students.get(attempt.student_id) if attempt else None
                 call = calls.get(committee.call_id)
                 appointment_row = confirmed.get(committee.attempt_id)
                 if appointment_row is not None and appointment_row.committee_id != committee.id:
@@ -1622,6 +1648,9 @@ class CommitteeService:
                 issue_row = latest_issue.get(committee.id)
                 replacement_row = latest_replacement.get(committee.id)
                 cutoff_date = _issue_cutoff_date(call) if call is not None else None
+                appointment_slot = (
+                    slots.get(appointment_row.slot_id) if appointment_row is not None else None
+                )
                 items.append(
                     MyCommitteeRead(
                         committee_id=committee.id,
@@ -1630,10 +1659,20 @@ class CommitteeService:
                         attempt_id=committee.attempt_id,
                         thesis_id=thesis.id if thesis is not None else "",
                         thesis_title=thesis.title if thesis is not None else "",
+                        modality=(ThesisModality(thesis.modality) if thesis is not None else None),
+                        student_id=student.id if student is not None else "",
+                        student_name=(student.person.short_name if student is not None else ""),
+                        student_full_name=(
+                            student.person.display_name if student is not None else ""
+                        ),
                         call_name=call.name if call is not None else "",
                         role=(CommitteeMemberRole(member.role) if member is not None else None),
                         member_id=member.id if member is not None else None,
                         committee_status=CommitteeStatus(committee.status),
+                        member_count=member_counts.get(committee.id, 0),
+                        is_past=(
+                            appointment_slot is not None and appointment_slot.slot_date < today
+                        ),
                         appointment=appointment_read,
                         issue=(
                             MyCommitteeIssueRead(

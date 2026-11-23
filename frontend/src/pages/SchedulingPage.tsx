@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { components } from "../api/schema";
 import { ActionFeedback } from "../components/ActionFeedback";
@@ -62,6 +62,7 @@ export function SchedulingPage() {
 
   const [selectedCallId, setSelectedCallId] = useState("");
   const [selectedRunId, setSelectedRunId] = useState("");
+  const runTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [runStatus, setRunStatus] = useState("");
   const [action, setAction] = useState<ActionState>(null);
   const [confirmTarget, setConfirmTarget] = useState<Appointment | null>(null);
@@ -118,6 +119,11 @@ export function SchedulingPage() {
     queryKey: ["scheduling", "run", selectedRunId],
     queryFn: () => getSchedulingRun(selectedRunId),
     enabled: Boolean(selectedRunId),
+    refetchOnMount: "always",
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "PENDING" || status === "RUNNING" ? 5000 : false;
+    },
   });
 
   const appointmentsQuery = useQuery({
@@ -233,6 +239,23 @@ export function SchedulingPage() {
   );
 
   const selectedRun = runDetailQuery.data;
+  const selectedProvisionalCount =
+    selectedRun?.appointments.filter(
+      (appointment) => appointment.state === "PROVISIONAL",
+    ).length ?? 0;
+  const confirmRunProvisionalCount =
+    confirmRunTarget?.appointments.filter(
+      (appointment) => appointment.state === "PROVISIONAL",
+    ).length ?? 0;
+
+  function closeRunDetail() {
+    const trigger = selectedRunId
+      ? runTriggerRefs.current[selectedRunId]
+      : null;
+    setConfirmRunTarget(null);
+    setSelectedRunId("");
+    trigger?.focus();
+  }
 
   function openAction(kind: ActionKind, appointment: Appointment) {
     setNotice(null);
@@ -391,23 +414,21 @@ export function SchedulingPage() {
                       <td>
                         <div className="button-row">
                           <button
+                            ref={(element) => {
+                              runTriggerRefs.current[run.id] = element;
+                            }}
                             className="button button-secondary button-small"
                             type="button"
+                            aria-controls={
+                              run.id === selectedRunId
+                                ? "scheduling-run-detail"
+                                : undefined
+                            }
+                            aria-expanded={run.id === selectedRunId}
                             onClick={() => setSelectedRunId(run.id)}
                           >
                             {t("p27.scheduling.openRun")}
                           </button>
-                          {canBulkConfirm(roles) &&
-                          run.status === "COMPLETED" ? (
-                            <button
-                              className="button button-small"
-                              type="button"
-                              onClick={() => setConfirmRunTarget(runDetailQuery.data ?? null)}
-                              disabled={run.id !== selectedRunId || !selectedRun}
-                            >
-                              {t("p27.scheduling.confirmRun")}
-                            </button>
-                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -420,15 +441,31 @@ export function SchedulingPage() {
       ) : null}
 
       {selectedRun ? (
-        <section className="panel">
+        <section
+          className="panel"
+          id="scheduling-run-detail"
+          aria-labelledby="scheduling-run-detail-title"
+        >
           <div className="panel-heading">
             <div>
               <p className="panel-kicker">{t("p27.scheduling.runDetailKicker")}</p>
-              <h2>{t("p27.scheduling.runDetailTitle")}</h2>
+              <h2 id="scheduling-run-detail-title">
+                {t("p27.scheduling.runDetailTitle")}
+              </h2>
             </div>
-            <StatusBadge status={selectedRun.status} />
+            <div className="panel-heading-actions">
+              <StatusBadge status={selectedRun.status} />
+              <button
+                className="button button-secondary button-small"
+                type="button"
+                aria-label={t("p27.scheduling.closeRun")}
+                onClick={closeRunDetail}
+              >
+                {t("common.close")}
+              </button>
+            </div>
           </div>
-          <dl className="thesis-fact-grid">
+          <dl className="thesis-facts">
             <div>
               <dt>{t("p27.scheduling.status")}</dt>
               <dd>{t(`status.${selectedRun.status}`)}</dd>
@@ -475,16 +512,38 @@ export function SchedulingPage() {
               </table>
             </div>
           ) : null}
-          {canBulkConfirm(roles) && selectedRun.status === "COMPLETED" ? (
-            <div className="form-actions">
-              <button
-                className="button"
-                type="button"
-                onClick={() => setConfirmRunTarget(selectedRun)}
-              >
-                {t("p27.scheduling.confirmRun")}
-              </button>
-            </div>
+          {canBulkConfirm(roles) ? (
+            selectedRun.status === "COMPLETED" ? (
+              selectedProvisionalCount > 0 ? (
+                <>
+                  <p className="panel-note-copy">
+                    {t("p27.scheduling.confirmRunHint")}
+                  </p>
+                  <div className="form-actions">
+                    <button
+                      className="button"
+                      type="button"
+                      onClick={() => setConfirmRunTarget(selectedRun)}
+                    >
+                      {t("p27.scheduling.confirmRun")}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="panel-note-copy">
+                  {t("p27.scheduling.noProvisional")}
+                </p>
+              )
+            ) : selectedRun.status === "PENDING" ||
+              selectedRun.status === "RUNNING" ? (
+              <p className="panel-note-copy">
+                {t("p27.scheduling.confirmRunPending")}
+              </p>
+            ) : (
+              <p className="panel-note-copy">
+                {t("p27.scheduling.confirmRunUnavailable")}
+              </p>
+            )
           ) : null}
         </section>
       ) : null}
@@ -697,7 +756,7 @@ export function SchedulingPage() {
         <ConfirmDialog
           title={t("p27.scheduling.confirmRunTitle")}
           description={t("p27.scheduling.confirmRunBody", {
-            count: confirmRunTarget.assigned_count,
+            count: confirmRunProvisionalCount,
           })}
           confirmLabel={t("p27.scheduling.confirmRun")}
           busy={confirmRunMutation.isPending}

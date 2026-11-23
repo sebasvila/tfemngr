@@ -625,10 +625,17 @@ def test_committee_read_surfaces_and_object_access(
     with _client(app, MEMBER_EMAIL) as member:
         assert member.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code == 200
 
+    with _client(app, OTHER_TEACHER_EMAIL) as committee_member:
+        thesis_read = committee_member.get(f"/api/v1/theses/{committee_fixture.thesis_id}")
+        assert thesis_read.status_code == 200, thesis_read.text
+        assert thesis_read.json()["id"] == committee_fixture.thesis_id
+
     with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
         assert (
             unrelated.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code == 403
         )
+        denied_thesis = unrelated.get(f"/api/v1/theses/{committee_fixture.thesis_id}")
+        assert denied_thesis.status_code == 403, denied_thesis.text
 
     with _client(app, COORDINATOR_EMAIL) as coordinator:
         assert (

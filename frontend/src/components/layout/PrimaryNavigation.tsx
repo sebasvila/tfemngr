@@ -15,6 +15,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     topicWorkspace,
     studentWorkspace,
     teacherWorkspace,
+    activeCommitteeCount,
     pendingDecisionCount,
     studentHasActiveThesis,
     showTopicsNav,
@@ -95,6 +96,19 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.myTheses")}</span>
+            </NavLink>
+          ) : null}
+          {teacherWorkspace ? (
+            <NavLink
+              to="/my-defence"
+              className={navLink}
+              title={compact ? t("nav.committeeService") : undefined}
+            >
+              {compact ? <CompactNavIcon name="thesis" /> : null}
+              <span>{t("nav.committeeService")}</span>
+              {activeCommitteeCount > 0 ? (
+                <span className="nav-count">{activeCommitteeCount}</span>
+              ) : null}
             </NavLink>
           ) : null}
         </>

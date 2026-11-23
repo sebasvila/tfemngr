@@ -6,6 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 10 | 2026-11-23 | Documented the My theses visible-state list, progress groups, parallel Committee and Defence columns, row thesis access, and defended retention. | — |
+| 9 | 2026-11-23 | Documented the teacher **Committee service** rail entry and count, the row-level thesis-access icon, and the condensed committee issue action. | — |
 | 8 | 2026-11-19 | Added the Catalan masculine-generic rule; documented specific validation feedback, compact facts, auto-fill checkbox grids, bordered slot choices, and form action rows. | — |
 | 7 | — | Added the feedback rules for status regions and panel notes. | — |
 | 6 | — | Added the confirmation-dialog rule and the shared `ConfirmDialog` component. | — |
@@ -114,6 +116,8 @@ Rules:
 - Group labels in small uppercase text.
 - Rail groups run **Workspace**, **My TFE**, **Oversight**, then **Administration sections**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. A single **Account / Compte** link sits above the identity block, never under Administration sections. Do not add a separate Password link or an Account group label.
 - A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. Every second-level back action begins with **Back to** / **Tornar a** and names the destination, for example **Back to TFE overview** or **Back to My theses**. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.
+- Teachers see **Committee service / Servei al tribunal** for `/my-defence`, with the count of active committee memberships where they serve. Oversight roles keep direct access without a rail entry until their view is designed.
+- <mark class="revision">The teacher **My theses / Els meus TFEs** list uses one visible state per row: Student agreement pending, Awaiting inscription, Enrolment pending, Submission pending, Under review, Approved for defence, or Defended. Closed theses are not listed. Rows group under Agreement and inscription, Enrolment and submission, Under review, Approved for defence, and Defended; Committee and Defence are separate parallel columns.</mark>
 - Active item uses a quiet highlight and a 2 px light-blue edge.
 - Page top bar: breadcrumb, current academic context, account avatar.
 - Main content width: up to 1240 px with 27–32 px page padding.
@@ -168,12 +172,15 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Table density: 10 px vertical / 12 px horizontal cell padding, 22 px chips and statuses, 32 px row actions, 40 px filter and page controls.
 - Compact table person names use the computed short form (`P. Garriga`, `JM. Giménez`) with the full name in the tooltip. Full names remain in detail pages, drawers, forms, and confirmation dialogs; search and sorting always use the full name.
 - Row actions stay in the final column. Destructive actions require confirmation.
+- A row-level thesis-access icon in the final action column uses a 32 px neutral icon link, has an accessible label naming the thesis, opens `/theses/{id}`, and never makes the whole row a link.
+- A condensed committee issue action is a secondary small button with its filing cutoff directly below it. Show it only while the window is open; deadline styling remains under the Q-011 contract.
 - Row action policy: render one or two actions directly. Render three or more directly when the table has enough horizontal space; otherwise use the shared row menu. A row rendered as a panel or card never uses the row menu. The shared `RowActions` component implements this with explicit `inlineFrom` breakpoints per table: one or two actions are always inline, panel layout is always inline, and three or more switch to the menu below their breakpoint. A table may use one breakpoint for every action count or a per-count map when wider action sets need more room. Do not use an overflow-measurement heuristic that moves buttons after render.
 - Default a list by the name it displays. The row menu is a fixed popover portalled outside the table, anchored to its trigger; opening it must not move the trigger or reflow the table. Escape closes it and returns focus to the trigger; an outside click closes it without stealing focus from the clicked control, and choosing an action closes it.
 - Action emphasis: blue fill belongs to the page-level primary action. Row actions use neutral secondary or quiet treatments; their hover uses the dedicated control wash, never the table row wash. A destructive row action keeps the danger treatment and its confirmation dialog even when it is rendered directly; do not hide it in the overflow menu solely for safety.
 - When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.
 - Teacher request tables group rows under a topic header and show the group count with the shared `CountChip`; student request tables keep one row per request and make the derived thesis state explicit. Do not repeat a topic status that the current view already guarantees, and do not mix request state and thesis state in one status badge.
 - Do not keep a column that is empty for every row in the current view. Omit it and carry the state in the row where it belongs. A closed request without a thesis reads **Closed — no thesis**, not **No thesis yet**. When a task and its thesis both carry state, label the columns **Task status** and **Thesis status**.
+- <mark class="revision">A defended thesis remains in My theses until its confirmed defence date plus `theses.defended_retention_days`; use the call defence-window end as the fallback. The setting is audited in the foundation settings surface.</mark>
 - Read-only oversight tables show names and operational state, never contact-email columns. Email addresses appear only in counterpart contexts as `mailto:` links: published topic supervision, the owner request inbox, and thesis supervision/detail.
 - A registration stamp is only *pending* once its prerequisite exists; before that it reads *not reached*. Number repeated supervisor roles inside their own role, so two co-advisors are 1 and 2.
 - The thesis detail for non-student readers is four blocks in a fixed order: a **Thesis state** card with only the status badge, next-step note, and actions; a **Thesis work** block with the title and the full abstract expanded by default; an **Academic facts** block with student, degree and level, credits, modality, and every supervisor; and a **Registered stamps** block listing accepted, pending, rejected, and later-phase registrations.
@@ -199,8 +206,8 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Do not render controls for actions that the current state or permissions make impossible. Show the current state and a short reason instead; keep backend validation as the final guard.
 - Read-only settings show the saved values as text, without editable controls, character counters, or editing instructions.
 - Keep the submit action enabled and validate a missing required choice in place, next to the field. Do not leave the button disabled without an adjacent reason.
-- <mark class="revision">For incompatible numeric values, show a specific inline message with the actual numbers and connect it to the input through `aria-invalid` and `aria-describedby`. A generic help line or a disabled button alone is not sufficient feedback.</mark>
-- <mark class="revision">Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.</mark>
+- For incompatible numeric values, show a specific inline message with the actual numbers and connect it to the input through `aria-invalid` and `aria-describedby`. A generic help line or a disabled button alone is not sufficient feedback.
+- Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.
 
 
 ### Markdown content
@@ -279,7 +286,7 @@ Examples:
 - Error messages follow the error-copy policy above: stable problem codes, intent-specific localized primary copy, localized field guidance, and diagnostics only in a secondary disclosure. Never render raw API `detail` text as the primary message.
 - Describe the `OPEN` topic state as **Published / Publicat** in status labels, headings, actions, help text, and notification emails. Use “open” only for generic UI actions such as opening a record, never as the user-facing topic state. Keep `OPEN` as the internal API and data-model identifier.
 - In Catalan UI copy, name the topic entity **Oferta** or **Oferta de projecte**. Use **Ofertes de projecte** for page titles and empty states, and **Ofertes** for navigation, table headers, buttons, and compact labels. Keep `Topic` and `ThesisTopic` as internal code and API identifiers.
-- <mark class="revision">Use the normative masculine as the generic form in Catalan copy. Do not write composed gender forms such as “Matriculat/ada” or “Professor/a”; write “Matriculat” and “Professor”. Slash-separated role alternatives such as “Director / Tutor” are not gender forms.</mark>
+- Use the normative masculine as the generic form in Catalan copy. Do not write composed gender forms such as “Matriculat/ada” or “Professor/a”; write “Matriculat” and “Professor”. Slash-separated role alternatives such as “Director / Tutor” are not gender forms.
 - For a topic with an approved confidentiality decision, show **Confidential / Confidencial** rather than the generic **Approved / Aprovat**. Until the defence has ended, show the configured window as **Embargo: {{count}} months / Embargament: {{count}} mesos**. Once a defence end date exists, the calculated end may be shown as **Embargo until {{date}} / Embargament fins a {{date}}**.
 - Maintain minimum contrast for small text and controls.
 - Keep keyboard navigation, skip links, visible focus, reduced motion, and labelled controls.

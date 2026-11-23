@@ -94,6 +94,19 @@ class ThesisStatus(StrEnum):
     CANCELLED = "CANCELLED"
 
 
+class ThesisVisibleState(StrEnum):
+    """One teacher-facing state for every thesis surface."""
+
+    STUDENT_AGREEMENT_PENDING = "STUDENT_AGREEMENT_PENDING"
+    AWAITING_INSCRIPTION = "AWAITING_INSCRIPTION"
+    ENROLMENT_PENDING = "ENROLMENT_PENDING"
+    SUBMISSION_PENDING = "SUBMISSION_PENDING"
+    UNDER_REVIEW = "UNDER_REVIEW"
+    APPROVED_FOR_DEFENCE = "APPROVED_FOR_DEFENCE"
+    DEFENDED = "DEFENDED"
+    CLOSED = "CLOSED"
+
+
 class ThesisSupervisorRole(StrEnum):
     """Supervisor relationship role."""
 

@@ -6,6 +6,11 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 9 | 2026-11-23 | Accepted the `/theses-in-progress` state and access design (bugs-007 observation 9) and updated the artifact status; implementation is recorded in Phase 2. |
+| 8 | 2026-11-23 | Accepted the `/my-defence` committee-service design (bugs-007 observation 3) and updated the artifact status; implementation is recorded in Phase 2. |
+| 7 | 2026-11-23 | Extended the `/my-defence` committee-service draft with an approved availability exclusions panel after the committee table; no implementation. |
+| 6 | 2026-11-23 | Split the combined bugs-007 observation 3 into `/my-defence` committee service (observation 3) and `/theses-in-progress` state and access (observation 9); no implementation. |
+| 5 | 2026-11-23 | Added row-level thesis access to the Theses in progress proposal and added the Committee service proposal for `/my-defence` under bugs-007 observation 3. |
 | 4 | 2026-11-22 | Added the Theses in progress state proposal for bugs-007 observation 3. |
 | 3 | 2026-11-22 | Added the My Thesis committee/defence integration design proposal. |
 | 2 | 2026-11-17 | Added the evaluation-results guide to the index and stated its precedence over historical records and source snapshots. |
@@ -14,7 +19,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** 2026-11-22
+**Last organized:** 2026-11-23
 
 ## 1. Start here
 
@@ -71,7 +76,8 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [Security page proposal](design/security-page-proposal.html)
 - [Forced MFA setup flow design record](design/mfa-setup-flow-proposal.html)
 - [My Thesis committee and defence proposal (approved)](design/my-thesis-committee-defence-proposal.html)
-- <mark class="revision">[Theses in progress state proposal (draft, not agreed)](design/theses-in-progress-proposal.html)</mark>
+- <mark class="revision">[Theses in progress state proposal (accepted 2026-11-23)](design/theses-in-progress-proposal.html)</mark>
+- [Committee service proposal for /my-defence (accepted 2026-11-23)](design/my-defence-committee-service-proposal.html)
 - [UPC logo asset](design/assets/upc-logo.svg)
 
 Design files are prototypes and visual references, not production page specifications unless explicitly stated.

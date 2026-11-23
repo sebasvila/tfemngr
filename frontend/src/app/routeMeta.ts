@@ -220,12 +220,12 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   },
   "/my-defence": {
     path: "/my-defence",
-    labelKey: "nav.myDefence",
+    labelKey: "nav.committeeService",
     access: ["TEACHER", "VICEDEAN", "DEGREE_COORDINATOR", "SUPERUSER"],
     nav: {
       group: "tfe",
-      labelKey: "nav.myDefence",
-      roles: ["TEACHER", "VICEDEAN", "DEGREE_COORDINATOR", "SUPERUSER"],
+      labelKey: "nav.committeeService",
+      roles: ["TEACHER"],
     },
   },
   "/scheduling": {

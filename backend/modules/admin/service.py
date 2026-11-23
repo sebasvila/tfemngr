@@ -9,6 +9,8 @@ from backend.modules.admin import repository
 from backend.modules.admin.models import FoundationSetting
 from backend.modules.admin.schemas import (
     AdminSettingsRead,
+    DefendedRetentionSettingRead,
+    DefendedRetentionSettingUpdate,
     EmailSignatureRead,
     EmailSignatureUpdate,
     TopicInactivitySettingRead,
@@ -25,6 +27,9 @@ _SIGNATURE_DESCRIPTION = "Institutional signature appended to workflow emails."
 
 _SETTING_DESCRIPTION = (
     "Consecutive academic terms without a request before a published topic returns to draft."
+)
+_RETENTION_DESCRIPTION = (
+    "Days a defended thesis remains in the teacher progress list after its defence date."
 )
 
 
@@ -57,6 +62,28 @@ def _read(setting: FoundationSetting | None) -> TopicInactivitySettingRead:
         terms = repository.DEFAULT_TOPIC_INACTIVITY_TERMS
     return TopicInactivitySettingRead(
         terms=terms,
+        version=setting.version,
+        updated_at=setting.updated_at,
+    )
+
+
+def _retention_read(setting: FoundationSetting | None) -> DefendedRetentionSettingRead:
+    if setting is None:
+        return DefendedRetentionSettingRead(
+            days=repository.DEFAULT_DEFENDED_RETENTION_DAYS,
+            version=1,
+            updated_at=None,
+        )
+    try:
+        days = int(setting.value)
+    except (TypeError, ValueError):
+        days = repository.DEFAULT_DEFENDED_RETENTION_DAYS
+    days = min(
+        repository.DEFENDED_RETENTION_MAX_DAYS,
+        max(repository.DEFENDED_RETENTION_MIN_DAYS, days),
+    )
+    return DefendedRetentionSettingRead(
+        days=days,
         version=setting.version,
         updated_at=setting.updated_at,
     )
@@ -108,11 +135,17 @@ class AdminSettingsService:
             repository.SettingRepository(session).get_by_key(repository.TOPIC_INACTIVITY_KEY)
         )
 
+    def _defended_retention(self, session: Session) -> DefendedRetentionSettingRead:
+        return _retention_read(
+            repository.SettingRepository(session).get_by_key(repository.DEFENDED_RETENTION_KEY)
+        )
+
     def get_settings(self, actor: Actor) -> AdminSettingsRead:
         self._require(actor, Permission.FOUNDATION_SETTINGS_READ)
         with self.database.read_session() as session:
             return AdminSettingsRead(
                 topic_inactivity=self._topic_inactivity(session),
+                defended_retention=self._defended_retention(session),
                 email_signature=_signature(session),
             )
 
@@ -160,6 +193,51 @@ class AdminSettingsService:
                 after={"terms": payload.terms, "version": setting.version},
             )
             return _read(setting)
+
+    def get_defended_retention(self, actor: Actor) -> DefendedRetentionSettingRead:
+        self._require(actor, Permission.FOUNDATION_SETTINGS_READ)
+        with self.database.read_session() as session:
+            return self._defended_retention(session)
+
+    def update_defended_retention(
+        self,
+        actor: Actor,
+        payload: DefendedRetentionSettingUpdate,
+        context: RequestContext,
+    ) -> DefendedRetentionSettingRead:
+        self._require(actor, Permission.FOUNDATION_SETTINGS_WRITE)
+        with self.database.write_session() as session:
+            repo = repository.SettingRepository(session)
+            setting = repo.get_by_key(repository.DEFENDED_RETENTION_KEY)
+            if setting is None:
+                if payload.version != 1:
+                    raise _stale()
+                setting = repo.create(
+                    key=repository.DEFENDED_RETENTION_KEY,
+                    value=str(payload.days),
+                    description=_RETENTION_DESCRIPTION,
+                )
+                before = None
+            else:
+                if setting.version != payload.version:
+                    raise _stale()
+                before = {"days": setting.value, "version": setting.version}
+                setting.value = str(payload.days)
+                setting.description = _RETENTION_DESCRIPTION
+                setting.updated_at = utc_now()
+                session.flush()
+            record_audit(
+                session,
+                action="admin.setting.defended_retention.updated",
+                entity_type="admin_setting",
+                entity_id=setting.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before=before,
+                after={"days": payload.days, "version": setting.version},
+            )
+            return _retention_read(setting)
 
     def get_email_signature(self, actor: Actor) -> EmailSignatureRead:
         self._require(actor, Permission.FOUNDATION_SETTINGS_READ)

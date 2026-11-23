@@ -22,6 +22,17 @@ describe("thesis agreement screen", () => {
     ).toHaveAttribute("href", "/overview");
   });
 
+  it("returns to Committee service when opened from a committee", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1?from=committee");
+
+    expect(
+      await screen.findByRole("link", { name: "Back to Committee service" }),
+    ).toHaveAttribute("href", "/my-defence");
+  });
+
   it("labels the teacher return path to My theses", async () => {
     installTfe(teacherSession, [
       route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
@@ -225,6 +236,7 @@ describe("thesis agreement screen", () => {
         jsonResponse({
           ...thesis,
           status: "CANCELLED",
+          visible_state: "CLOSED",
           registrar_rejection: {
             reason: "THESIS_DATA_MISMATCH",
             notes: "The registrar rejected the inscription.",
@@ -249,6 +261,7 @@ describe("thesis agreement screen", () => {
         jsonResponse({
           ...thesis,
           status: "PENDING_REGISTRAR_INSCRIPTION",
+          visible_state: "AWAITING_INSCRIPTION",
           agreement: {
             ...thesis.agreement,
             student_accepted_at: "2026-11-04T10:00:00Z",

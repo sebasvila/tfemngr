@@ -1,9 +1,15 @@
 import { Suspense, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { isSuperuser, nextStepPath, useAuth } from "../auth/session";
 import { useDialogFocus } from "./useDialogFocus";
 import { useI18n } from "../i18n";
+import {
+  activeCommitteeMemberships,
+  myCommitteesQueryKey,
+} from "../features/committees/active";
+import { listMyCommittees } from "../features/committees/api";
 import { useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 import { ROUTE_META, canSeeNav, routeLabelKey } from "../app/routeMeta";
@@ -123,6 +129,14 @@ export function Layout() {
   }, [pageLabel, t]);
   const accountLabel = session?.user.display_name ?? "";
   const separateWorkspace = location.pathname.endsWith("/workspace");
+  const activeCommitteesQuery = useQuery({
+    queryKey: myCommitteesQueryKey(session?.user.id),
+    queryFn: listMyCommittees,
+    enabled: Boolean(fullSession && teacherWorkspace),
+  });
+  const activeCommitteeCount = activeCommitteeMemberships(
+    activeCommitteesQuery.data?.items ?? [],
+  ).length;
   const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(
       fullSession &&
@@ -132,7 +146,7 @@ export function Layout() {
     ),
   });
   const teacherRequestsQuery = useTopicRequests("TEACHER", {
-    enabled: Boolean(fullSession && teacherWorkspace && !separateWorkspace),
+    enabled: Boolean(fullSession && teacherWorkspace),
   });
   const pendingDecisionCount =
     teacherRequestsQuery.data?.items.filter(
@@ -163,6 +177,7 @@ export function Layout() {
     topicWorkspace,
     studentWorkspace,
     teacherWorkspace,
+    activeCommitteeCount,
     pendingDecisionCount,
     studentHasActiveThesis,
     showTopicsNav,

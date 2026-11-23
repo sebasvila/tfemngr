@@ -138,6 +138,12 @@
 .icon-button:hover { background: var(--danger-soft); }
 .icon-button:disabled { opacity: .5; cursor: not-allowed; }
 .icon-button svg { width: 16px; height: 16px; }
+.row-icon-link { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--accent); }
+.row-icon-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+.row-icon-link svg { width: 16px; height: 16px; }
+.issue-action { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.issue-action .button { white-space: nowrap; }
+.issue-action .cell-subtitle { margin-top: 0; white-space: nowrap; }
 .locale-switcher { display: inline-flex; align-items: center; gap: 4px; }
 .locale-switcher select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .7rem; font-weight: 650; }
 .locale-error { display: inline-flex; align-items: center; gap: 4px; max-width: 12rem; margin-left: 4px; color: var(--error); font-size: .75rem; line-height: 1.3; }

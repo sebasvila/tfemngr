@@ -1,32 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import type { components } from "../api/schema";
+import { isTeacher, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
+import { CountChip } from "../components/CountChip";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
-import { isStudent, isTeacher, useAuth } from "../auth/session";
+import {
+  activeCommitteeMemberships,
+  myCommitteesQueryKey,
+} from "../features/committees/active";
 import {
   fileCommitteeIssue,
   listMyCommittees,
 } from "../features/committees/api";
-import {
-  getMyTermCalendar,
-  listMyDefenceAppointments,
-} from "../features/scheduling/api";
 import { listMyTeacherAvailability } from "../features/peoplePolicy/api";
-import { reasonKey } from "./peoplePolicy/options";
 import { useI18n } from "../i18n";
-import {
-  formatClock,
-  formatSchoolDate,
-  formatSchoolDateTime,
-} from "../i18n/format";
+import { formatClock, formatSchoolDate } from "../i18n/format";
+import { MODALITY_KEYS } from "../i18n/labels";
+import { reasonKey } from "./peoplePolicy/options";
 
+type TeacherAvailability =
+  components["schemas"]["TeacherAvailabilityExclusionRead"];
 type MyCommittee = components["schemas"]["MyCommitteeRead"];
-type Appointment = components["schemas"]["MyDefenceAppointmentRead"];
-type Calendar = components["schemas"]["StudentTermCalendarRead"];
 
 export function MyDefencePage() {
   const { t, locale } = useI18n();
@@ -38,23 +37,11 @@ export function MyDefencePage() {
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const student = isStudent(user);
   const teacher = isTeacher(user);
   const userKey = user.id;
 
-  const calendarQuery = useQuery({
-    queryKey: ["my-defence", userKey, "calendar"],
-    queryFn: getMyTermCalendar,
-    enabled: student,
-    refetchOnMount: "always",
-  });
-  const appointmentsQuery = useQuery({
-    queryKey: ["my-defence", userKey, "appointments"],
-    queryFn: listMyDefenceAppointments,
-    refetchOnMount: "always",
-  });
   const committeesQuery = useQuery({
-    queryKey: ["my-defence", userKey, "committees"],
+    queryKey: myCommitteesQueryKey(userKey),
     queryFn: listMyCommittees,
     refetchOnMount: "always",
   });
@@ -65,10 +52,14 @@ export function MyDefencePage() {
     refetchOnMount: "always",
   });
 
-  const appointments: Appointment[] = appointmentsQuery.data?.items ?? [];
-  const committees: MyCommittee[] = committeesQuery.data?.items ?? [];
-  const availability = availabilityQuery.data?.items ?? [];
-  const calendar: Calendar | undefined = calendarQuery.data;
+  const committees = activeCommitteeMemberships(
+    committeesQuery.data?.items ?? [],
+  );
+  const availability: TeacherAvailability[] =
+    availabilityQuery.data?.items ?? [];
+  const loadError = committeesQuery.error as Error | null;
+  const availabilityError = availabilityQuery.error as Error | null;
+  const loading = committeesQuery.isLoading;
 
   const issueMutation = useMutation({
     mutationFn: (committee: MyCommittee) =>
@@ -77,15 +68,12 @@ export function MyDefencePage() {
       setIssueTarget(null);
       setReason("");
       setNotice(t("p27.committees.issueSubmitted"));
-      void queryClient.invalidateQueries({ queryKey: ["my-defence", userKey] });
+      void queryClient.invalidateQueries({
+        queryKey: myCommitteesQueryKey(userKey),
+      });
     },
     onError: (mutationError: Error) => setError(mutationError),
   });
-
-  const currentCall = useMemo(() => {
-    if (!calendar) return undefined;
-    return calendar.calls.find((call) => call.is_current) ?? calendar.calls[0];
-  }, [calendar]);
 
   function openIssue(committee: MyCommittee) {
     setNotice(null);
@@ -94,125 +82,181 @@ export function MyDefencePage() {
     setIssueTarget(committee);
   }
 
-  const loading =
-    appointmentsQuery.isLoading ||
-    committeesQuery.isLoading ||
-    (student && calendarQuery.isLoading);
-  const loadError =
-    (appointmentsQuery.error as Error | null) ??
-    (committeesQuery.error as Error | null) ??
-    (student ? (calendarQuery.error as Error | null) : null);
-
   return (
     <div className="page-stack">
+      {loadError ? (
+        <ProblemAlert
+          error={loadError}
+          message={t("p27.myDefence.loadFailed")}
+        />
+      ) : null}
+      <ActionFeedback error={error} notice={notice} />
+
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <p className="panel-kicker">{t("p27.myDefence.kicker")}</p>
-            <h2>{t("p27.myDefence.title")}</h2>
-            <p className="panel-note-copy">
-              {t("p27.myDefence.description")}
-            </p>
+            <p className="panel-kicker">{t("p27.committees.kicker")}</p>
+            <h2>{t("p27.myDefence.openCommittees")}</h2>
           </div>
         </div>
+        <p className="panel-note-copy">{t("p27.committees.description")}</p>
+
         {loading ? (
           <p className="loading-line" role="status">
             {t("common.loading")}
           </p>
-        ) : null}
-        {loadError ? (
-          <ProblemAlert
-            error={loadError}
-            message={t("p27.myDefence.loadFailed")}
-          />
-        ) : null}
-        <ActionFeedback error={error} notice={notice} />
-      </section>
-
-      {calendar ? (
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <p className="panel-kicker">{t("p27.myDefence.term")}</p>
-              <h2>{calendar.term_name ?? calendar.term_code}</h2>
-            </div>
-          </div>
-          <dl className="thesis-fact-grid">
-            <div>
-              <dt>{t("p27.myDefence.nextAction")}</dt>
-              <dd>{t(`p27.myDefence.nextAction.${calendar.next_action}`)}</dd>
-            </div>
-            <div>
-              <dt>{t("p27.myDefence.inscriptionDeadline")}</dt>
-              <dd>
-                {calendar.inscription_deadline
-                  ? formatSchoolDateTime(
-                      calendar.inscription_deadline,
-                      locale,
-                    )
-                  : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt>{t("p27.myDefence.currentCall")}</dt>
-              <dd>{currentCall ? `${currentCall.code} · ${currentCall.name}` : "—"}</dd>
-            </div>
-            {currentCall ? (
-              <div>
-                <dt>{t("p27.myDefence.enrolmentWindow")}</dt>
-                <dd>
-                  {formatSchoolDateTime(currentCall.enrolment_opens_at, locale)} –{" "}
-                  {formatSchoolDateTime(currentCall.enrolment_closes_at, locale)}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        </section>
-      ) : null}
-
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <p className="panel-kicker">{t("p27.myDefence.appointment")}</p>
-            <h2>{t("p27.myDefence.appointmentsTitle")}</h2>
-          </div>
-        </div>
-        {appointments.length === 0 ? (
-          <p className="panel-note-copy">
-            {t("p27.myDefence.noAppointments")}
-          </p>
+        ) : committees.length === 0 ? (
+          loadError ? null : (
+            <p className="panel-note-copy">
+              {t("p27.committees.noCommittees")}
+            </p>
+          )
         ) : (
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>{t("p27.scheduling.date")}</th>
                   <th>{t("p27.scheduling.thesis")}</th>
                   <th>{t("p27.myDefence.student")}</th>
-                  <th>{t("p27.scheduling.room")}</th>
-                  <th>{t("p27.scheduling.state")}</th>
+                  <th>{t("p27.committees.role")}</th>
+                  <th>{t("p27.committees.committee")}</th>
+                  <th>{t("p27.committees.appointment")}</th>
+                  <th>{t("p27.scheduling.actions")}</th>
                 </tr>
               </thead>
               <tbody>
-                {appointments.map((appointment) => (
-                  <tr key={appointment.id}>
-                    <td>
-                      <strong>
-                        {formatSchoolDate(appointment.slot_date, locale)}
-                      </strong>
-                      <span className="cell-subtitle">
-                        {formatClock(appointment.start_time)} –{" "}
-                        {formatClock(appointment.end_time)}
-                      </span>
-                    </td>
-                    <td>{appointment.thesis_title}</td>
-                    <td>{appointment.student_name}</td>
-                    <td>{appointment.room_name}</td>
-                    <td>
-                      <StatusBadge status={appointment.state} />
-                    </td>
-                  </tr>
-                ))}
+                {committees.map((committee) => {
+                  const cutoff = formatSchoolDate(
+                    committee.issue_cutoff_date,
+                    locale,
+                  );
+                  const canReport =
+                    teacher &&
+                    committee.issue === null &&
+                    committee.replacement === null &&
+                    committee.issue_window_open;
+                  const studentLabel =
+                    committee.student_name || committee.student_full_name;
+                  return (
+                    <tr key={committee.committee_id}>
+                      <td>
+                        <strong>{committee.thesis_title}</strong>
+                        {committee.modality ? (
+                          <span className="cell-subtitle">
+                            {t(MODALITY_KEYS[committee.modality])}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td data-label={t("p27.myDefence.student")}>
+                        <strong
+                          title={committee.student_full_name || undefined}
+                        >
+                          {studentLabel || "—"}
+                        </strong>
+                      </td>
+                      <td data-label={t("p27.committees.role")}>
+                        {committee.role
+                          ? t(`p27.committeeRole.${committee.role}`)
+                          : "—"}
+                      </td>
+                      <td data-label={t("p27.committees.committee")}>
+                        <strong>{t("p27.committees.appointed")}</strong>
+                        <span className="cell-subtitle">
+                          {t("p27.committees.memberCount", {
+                            count: committee.member_count,
+                          })}
+                        </span>
+                      </td>
+                      <td data-label={t("p27.committees.appointment")}>
+                        {committee.appointment ? (
+                          <>
+                            <StatusBadge status={committee.appointment.state} />
+                            <span className="cell-subtitle">
+                              {formatSchoolDate(
+                                committee.appointment.slot_date,
+                                locale,
+                              )}
+                            </span>
+                            <span className="cell-subtitle">
+                              {formatClock(committee.appointment.start_time)} –{" "}
+                              {formatClock(committee.appointment.end_time)} ·{" "}
+                              {committee.appointment.room_name}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="cell-subtitle">
+                            {t("p27.committees.notScheduled")}
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        className="row-actions-cell"
+                        data-label={t("p27.scheduling.actions")}
+                      >
+                        <div className="row-actions">
+                          {committee.issue ? (
+                            <StatusBadge
+                              status={committee.issue.status}
+                              label={t(
+                                `p27.issueStatus.${committee.issue.status}`,
+                              )}
+                            />
+                          ) : committee.replacement ? (
+                            <StatusBadge
+                              status={committee.replacement.status}
+                              label={t(
+                                `p27.replacementStatus.${committee.replacement.status}`,
+                              )}
+                            />
+                          ) : canReport ? (
+                            <span className="issue-action">
+                              <button
+                                className="button button-secondary button-small"
+                                type="button"
+                                aria-label={t(
+                                  "p27.committees.reportIssueFor",
+                                  { thesis: committee.thesis_title },
+                                )}
+                                onClick={() => openIssue(committee)}
+                              >
+                                {t("p27.committees.fileIssue")}
+                              </button>
+                              <span className="cell-subtitle">
+                                {t("p27.committees.issueCloses", {
+                                  date: cutoff,
+                                })}
+                              </span>
+                            </span>
+                          ) : null}
+                          {committee.thesis_id ? (
+                            <Link
+                              className="row-icon-link"
+                              to={`/theses/${committee.thesis_id}?from=committee`}
+                              aria-label={t("p27.committees.openThesisFor", {
+                                thesis: committee.thesis_title,
+                              })}
+                              title={t("p27.committees.openThesis")}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M6 3h8l4 4v14H6z" />
+                                <path d="M14 3v4h4" />
+                                <path d="M9 13h6M9 17h4" />
+                              </svg>
+                            </Link>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -223,14 +267,29 @@ export function MyDefencePage() {
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <p className="panel-kicker">{t("p27.myDefence.availabilityKicker")}</p>
-              <h2>{t("p27.myDefence.availabilityTitle")}</h2>
-              <p className="panel-note-copy">
-                {t("p27.myDefence.availabilityDescription")}
+              <p className="panel-kicker">
+                {t("p27.myDefence.availabilityKicker")}
               </p>
+              <h2>{t("p27.myDefence.availabilityTitle")}</h2>
             </div>
+            {availability.length > 0 ? (
+              <CountChip count={availability.length} />
+            ) : null}
           </div>
-          {availability.length === 0 ? (
+          <p className="panel-note-copy">
+            {t("p27.myDefence.availabilityDescription")}
+          </p>
+
+          {availabilityError ? (
+            <ProblemAlert
+              error={availabilityError}
+              message={t("p27.myDefence.availabilityLoadFailed")}
+            />
+          ) : availabilityQuery.isLoading ? (
+            <p className="loading-line" role="status">
+              {t("common.loading")}
+            </p>
+          ) : availability.length === 0 ? (
             <p className="panel-note-copy">
               {t("p27.myDefence.availabilityEmpty")}
             </p>
@@ -239,8 +298,7 @@ export function MyDefencePage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>{t("p27.myDefence.availabilityTerm")}</th>
-                    <th>{t("p27.myDefence.availabilityCall")}</th>
+                    <th>{t("p27.myDefence.availabilityScope")}</th>
                     <th>{t("p27.myDefence.availabilityReason")}</th>
                     <th>{t("p27.myDefence.availabilityCapacity")}</th>
                     <th>{t("p27.myDefence.availabilityNote")}</th>
@@ -249,14 +307,22 @@ export function MyDefencePage() {
                 <tbody>
                   {availability.map((item) => (
                     <tr key={item.id}>
-                      <td>{item.term_code}</td>
                       <td>
-                        {item.defence_call_code ??
-                          t("p27.myDefence.availabilityWholeTerm")}
+                        <strong>{item.term_code}</strong>
+                        <span className="cell-subtitle">
+                          {item.defence_call_code ??
+                            t("p27.myDefence.availabilityWholeTerm")}
+                        </span>
                       </td>
-                      <td>{t(reasonKey(item.reason_category))}</td>
-                      <td>{item.capacity_factor}</td>
-                      <td>{item.private_note ?? "—"}</td>
+                      <td data-label={t("p27.myDefence.availabilityReason")}>
+                        {t(reasonKey(item.reason_category))}
+                      </td>
+                      <td data-label={t("p27.myDefence.availabilityCapacity")}>
+                        {capacityPercent(item.capacity_factor)}
+                      </td>
+                      <td data-label={t("p27.myDefence.availabilityNote")}>
+                        {item.private_note ?? "—"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -265,122 +331,6 @@ export function MyDefencePage() {
           )}
         </section>
       ) : null}
-
-      <section className="panel">
-        <div className="panel-heading">
-          <div>
-            <p className="panel-kicker">{t("p27.committees.kicker")}</p>
-            <h2>{t("p27.myDefence.openCommittees")}</h2>
-            <p className="panel-note-copy">{t("p27.committees.description")}</p>
-          </div>
-        </div>
-        {committees.length === 0 ? (
-          <p className="panel-note-copy">{t("p27.committees.noCommittees")}</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t("p27.committees.committee")}</th>
-                  <th>{t("p27.committees.role")}</th>
-                  <th>{t("p27.committees.committeeState")}</th>
-                  <th>{t("p27.committees.appointment")}</th>
-                  <th>{t("p27.committees.issueCutoff")}</th>
-                  <th>{t("p27.committees.issue")}</th>
-                  <th>{t("p27.scheduling.actions")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {committees.map((committee) => {
-                  const cutoff = formatSchoolDate(
-                    committee.issue_cutoff_date,
-                    locale,
-                  );
-                  return (
-                    <tr key={committee.committee_id}>
-                      <td>
-                        <strong>{committee.thesis_title}</strong>
-                        <span className="cell-subtitle">{committee.call_name}</span>
-                      </td>
-                      <td>
-                        {committee.role
-                          ? t(`p27.committeeRole.${committee.role}`)
-                          : "—"}
-                      </td>
-                      <td>
-                        <StatusBadge status={committee.committee_status} />
-                      </td>
-                      <td>
-                        {committee.appointment ? (
-                          <>
-                            <strong>
-                              {formatSchoolDate(
-                                committee.appointment.slot_date,
-                                locale,
-                              )}
-                            </strong>
-                            <span className="cell-subtitle">
-                              {formatClock(committee.appointment.start_time)}{" "}
-                              · {committee.appointment.room_name}
-                            </span>
-                          </>
-                        ) : (
-                          t("p27.committees.noAppointment")
-                        )}
-                      </td>
-                      <td>
-                        {committee.issue_window_open
-                          ? t("p27.committees.issueOpen", { date: cutoff })
-                          : t("p27.committees.issueClosed", { date: cutoff })}
-                      </td>
-                      <td>
-                        {committee.issue ? (
-                          <StatusBadge
-                            status={committee.issue.status}
-                            label={t(
-                              `p27.issueStatus.${committee.issue.status}`,
-                            )}
-                          />
-                        ) : committee.replacement ? (
-                          <StatusBadge
-                            status={committee.replacement.status}
-                            label={t(
-                              `p27.replacementStatus.${committee.replacement.status}`,
-                            )}
-                          />
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>
-                        {teacher &&
-                        committee.member_id &&
-                        committee.committee_status === "ACTIVE" ? (
-                          committee.issue_window_open ? (
-                            <button
-                              className="button button-small"
-                              type="button"
-                              onClick={() => openIssue(committee)}
-                            >
-                              {t("p27.committees.fileIssue")}
-                            </button>
-                          ) : (
-                            <span className="field-help">
-                              {t("p27.committees.cutoffClosed")}
-                            </span>
-                          )
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
 
       {issueTarget ? (
         <Drawer
@@ -440,4 +390,9 @@ export function MyDefencePage() {
       ) : null}
     </div>
   );
+}
+
+function capacityPercent(value: string): string {
+  const factor = Number(value);
+  return Number.isFinite(factor) ? `${Math.round(factor * 100)}%` : value;
 }

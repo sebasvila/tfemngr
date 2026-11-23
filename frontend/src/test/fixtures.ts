@@ -178,6 +178,7 @@ const thesisDefaults: ThesisRead = {
   source_topic_id: "topic-1",
   degree_id: "degree-1",
   status: "DRAFT",
+  visible_state: "STUDENT_AGREEMENT_PENDING",
   title: "Reliable systems",
   abstract: "A topic about reliable systems.",
   modality: "A",

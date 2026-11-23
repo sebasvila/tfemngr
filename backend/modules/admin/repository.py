@@ -14,6 +14,11 @@ from backend.shared.time import utc_now
 TOPIC_INACTIVITY_KEY = "topic.inactivity_terms"
 DEFAULT_TOPIC_INACTIVITY_TERMS = 2
 
+DEFENDED_RETENTION_KEY = "theses.defended_retention_days"
+DEFAULT_DEFENDED_RETENTION_DAYS = 30
+DEFENDED_RETENTION_MIN_DAYS = 0
+DEFENDED_RETENTION_MAX_DAYS = 365
+
 EMAIL_SIGNATURE_MAX_LENGTH = 200
 EMAIL_SIGNATURE_KEYS = {
     "ca": "email.signature.ca",
@@ -116,3 +121,16 @@ def email_signature(session: Session, locale: str) -> str:
     if setting is None or not setting.value.strip():
         return DEFAULT_EMAIL_SIGNATURES[locale]
     return setting.value.strip()
+
+
+def defended_retention_days(session: Session) -> int:
+    """Return how long a defended thesis remains in the teacher progress list."""
+
+    setting = SettingRepository(session).get_by_key(DEFENDED_RETENTION_KEY)
+    if setting is None:
+        return DEFAULT_DEFENDED_RETENTION_DAYS
+    try:
+        days = int(setting.value)
+    except (TypeError, ValueError):
+        return DEFAULT_DEFENDED_RETENTION_DAYS
+    return min(DEFENDED_RETENTION_MAX_DAYS, max(DEFENDED_RETENTION_MIN_DAYS, days))

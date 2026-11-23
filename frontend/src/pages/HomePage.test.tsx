@@ -183,12 +183,11 @@ describe("action-first home", () => {
     renderRoute("/");
 
     expect(
-      await screen.findByRole("heading", { name: "My defence" }),
+      await screen.findByRole("heading", { name: "Committee service" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open my defence" })).toHaveAttribute(
-      "href",
-      "/my-defence",
-    );
+    expect(
+      screen.getByRole("link", { name: "Open committee service" }),
+    ).toHaveAttribute("href", "/my-defence");
   });
 
   it("shows a pending inscription as context rather than an action", async () => {

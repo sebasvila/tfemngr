@@ -85,6 +85,7 @@
       .browser-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
       .browser-url { overflow: hidden; padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); text-overflow: ellipsis; white-space: nowrap; }
       .app { display: grid; grid-template-columns: 188px minmax(0, 1fr); min-height: 620px; background: var(--paper); }
+      .app > * { min-width: 0; }
       .rail { padding: 18px 12px; background: var(--ink); color: #f5f0e6; }
       .rail-brand { margin: 0 8px 24px; font-family: var(--serif); font-size: 20px; letter-spacing: -.04em; }
       .rail-brand small { display: block; margin-top: 2px; color: #b8c0bf; font-family: var(--sans); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
@@ -118,6 +119,10 @@
       .cell-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.4; }
       .role-tag { display: inline-flex; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink-3); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
       .role-tag.readonly { border-style: dashed; color: var(--muted); }
+      .row-icon { display: inline-grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--accent); text-decoration: none; }
+      .row-icon:hover { border-color: var(--accent); background: var(--accent-soft); }
+      .row-icon svg { width: 14px; height: 14px; }
+      .row-action { width: 48px; text-align: right; }
       .state { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 999px; font-size: 8px; font-weight: 800; letter-spacing: .04em; line-height: 1.2; white-space: nowrap; }
       .state::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
       .state.pending { background: var(--amber-soft); color: var(--amber); }
@@ -132,6 +137,8 @@
       .finding { padding: 17px 18px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 6px; background: rgb(255 253 248 / 72%); }
       .finding h3 { margin-bottom: 6px; }
       .finding p { margin: 0; font-size: 12px; line-height: 1.6; }
+      .doc-table-wrap { overflow-x: auto; }
+      .doc-table-wrap table { min-width: 560px; }
       .mapping { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 12px; }
       .mapping th, .mapping td { padding: 9px 11px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
       .mapping th { border-top: 0; background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
@@ -144,6 +151,7 @@
       .agreement td:last-child { width: 110px; white-space: nowrap; }
       .tag { display: inline-flex; padding: 3px 7px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
       .tag.draft { background: var(--clay-soft); color: var(--clay); }
+      .tag.accepted { background: var(--ok-soft); color: var(--ok); }
       .tag.deferred { background: var(--surface-2); color: var(--muted); }
       .note-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
       .note-list li { padding: 11px 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink-3); font-size: 12px; line-height: 1.55; }
@@ -167,9 +175,9 @@
     <header class="proposal-header shell">
       <div class="wordmark">
         <img class="upc-logo" src="assets/upc-logo.svg" alt="" />
-        <div>OficinaTFE<small>Design proposal · 2026-11-22</small></div>
+        <div>OficinaTFE<small>Design proposal · revised 2026-11-23</small></div>
       </div>
-      <span class="proposal-pill"><i></i>Draft design · bugs-007/3 · not agreed</span>
+      <span class="proposal-pill"><i></i>Accepted design · bugs-007/9 · 2026-11-23</span>
     </header>
 
     <main class="shell">
@@ -185,13 +193,14 @@
           </p>
         </div>
         <aside class="hero-note">
-          <strong>Review draft</strong>
+          <strong>Accepted design</strong>
           <p>
-            This artifact records the 2026-11-22 assessment for
-            <strong>bugs-007 observation 3</strong>. It is not agreed and no
-            implementation has started.
+            This artifact records the accepted
+            <strong>bugs-007 observation 9</strong> design for My theses, updated
+            on 2026-11-23. Accepted on 2026-11-23; implementation is tracked
+            separately.
           </p>
-          <span class="decision">Draft: single visible state</span>
+          <span class="decision">Accepted: one visible state</span>
         </aside>
       </section>
 
@@ -263,11 +272,12 @@
                         <th>Visible state</th>
                         <th>Committee</th>
                         <th>Defence</th>
+                        <th class="row-action">Action</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr class="group-row">
-                        <th colspan="7"><span class="group-inner"><span>Agreement and inscription</span><span class="count">1</span></span></th>
+                        <th colspan="8"><span class="group-inner"><span>Agreement and inscription</span><span class="count">1</span></span></th>
                       </tr>
                       <tr>
                         <td>
@@ -280,10 +290,19 @@
                         <td><span class="state pending">Student agreement pending</span></td>
                         <td><span class="fact">Not appointed</span></td>
                         <td><span class="fact">Not scheduled</span></td>
+                        <td class="row-action">
+                          <a class="row-icon" href="/theses/{id}" aria-label="Open thesis for Student Two" title="Open thesis">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M6 3h8l4 4v14H6z"></path>
+                              <path d="M14 3v4h4"></path>
+                              <path d="M9 13h6M9 17h4"></path>
+                            </svg>
+                          </a>
+                        </td>
                       </tr>
 
                       <tr class="group-row">
-                        <th colspan="7"><span class="group-inner"><span>Enrolment and submission</span><span class="count">2</span></span></th>
+                        <th colspan="8"><span class="group-inner"><span>Enrolment and submission</span><span class="count">2</span></span></th>
                       </tr>
                       <tr>
                         <td>
@@ -296,6 +315,15 @@
                         <td><span class="state neutral">Enrolment pending</span></td>
                         <td><span class="fact">Not appointed</span></td>
                         <td><span class="fact">Not scheduled</span></td>
+                        <td class="row-action">
+                          <a class="row-icon" href="/theses/{id}" aria-label="Open thesis for Student Three" title="Open thesis">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M6 3h8l4 4v14H6z"></path>
+                              <path d="M14 3v4h4"></path>
+                              <path d="M9 13h6M9 17h4"></path>
+                            </svg>
+                          </a>
+                        </td>
                       </tr>
                       <tr>
                         <td>
@@ -308,10 +336,19 @@
                         <td><span class="state pending">Submission pending</span></td>
                         <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
                         <td><span class="fact"><strong>Confirmed</strong>21 Dec 2026<span class="sub">09:00–10:00 · HV-R1</span></span></td>
+                        <td class="row-action">
+                          <a class="row-icon" href="/theses/{id}" aria-label="Open thesis for Student One" title="Open thesis">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M6 3h8l4 4v14H6z"></path>
+                              <path d="M14 3v4h4"></path>
+                              <path d="M9 13h6M9 17h4"></path>
+                            </svg>
+                          </a>
+                        </td>
                       </tr>
 
                       <tr class="group-row">
-                        <th colspan="7"><span class="group-inner"><span>Under review</span><span class="count">1</span></span></th>
+                        <th colspan="8"><span class="group-inner"><span>Under review</span><span class="count">1</span></span></th>
                       </tr>
                       <tr>
                         <td>
@@ -324,10 +361,19 @@
                         <td><span class="state review">Under review</span></td>
                         <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
                         <td><span class="fact"><strong>Confirmed</strong>12 Jan 2027<span class="sub">10:00–11:00 · HV-R2</span></span></td>
+                        <td class="row-action">
+                          <a class="row-icon" href="/theses/{id}" aria-label="Open thesis for Student Four" title="Open thesis">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M6 3h8l4 4v14H6z"></path>
+                              <path d="M14 3v4h4"></path>
+                              <path d="M9 13h6M9 17h4"></path>
+                            </svg>
+                          </a>
+                        </td>
                       </tr>
 
                       <tr class="group-row">
-                        <th colspan="7"><span class="group-inner"><span>Approved for defence</span><span class="count">1</span></span></th>
+                        <th colspan="8"><span class="group-inner"><span>Approved for defence</span><span class="count">1</span></span></th>
                       </tr>
                       <tr>
                         <td>
@@ -340,10 +386,19 @@
                         <td><span class="state review">Approved for defence</span></td>
                         <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
                         <td><span class="fact"><strong>Confirmed</strong>15 Jan 2027<span class="sub">09:00–10:00 · HV-R3</span></span></td>
+                        <td class="row-action">
+                          <a class="row-icon" href="/theses/{id}" aria-label="Open thesis for Student Five" title="Open thesis">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M6 3h8l4 4v14H6z"></path>
+                              <path d="M14 3v4h4"></path>
+                              <path d="M9 13h6M9 17h4"></path>
+                            </svg>
+                          </a>
+                        </td>
                       </tr>
 
                       <tr class="group-row">
-                        <th colspan="7"><span class="group-inner"><span>Defended</span><span class="count">1</span></span></th>
+                        <th colspan="8"><span class="group-inner"><span>Defended</span><span class="count">1</span></span></th>
                       </tr>
                       <tr>
                         <td>
@@ -356,22 +411,32 @@
                         <td><span class="state ok">Defended</span></td>
                         <td><span class="fact">Appointed<span class="sub">3 members</span></span></td>
                         <td><span class="fact"><strong>Confirmed</strong>02 Dec 2026<span class="sub">11:00–12:00 · HV-R1</span></span></td>
+                        <td class="row-action">
+                          <a class="row-icon" href="/theses/{id}" aria-label="Open thesis for Student Six" title="Open thesis">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M6 3h8l4 4v14H6z"></path>
+                              <path d="M14 3v4h4"></path>
+                              <path d="M9 13h6M9 17h4"></path>
+                            </svg>
+                          </a>
+                        </td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
                 <p class="caption">
-                  Illustrative data. The style contract for workflow colours and
-                  date syntax is tracked separately as detail-register Q-011.
+                  Illustrative data. Every row ends with a thesis-access icon to
+                  <code>/theses/{id}</code>. The style contract for workflow colours
+                  and date syntax is tracked separately as detail-register Q-011.
                 </p>
               </section>
             </div>
           </div>
         </div>
         <p class="caption">
-          Draft layout for bugs-007 observation 3. The row state is the only state
-          label; committee and defence are parallel facts. Not agreed and not an
-          implementation contract.
+          Accepted layout for bugs-007 observation 9. The row state is the only
+          state label; committee and defence are parallel facts. Accepted on
+          2026-11-23.
         </p>
       </section>
 
@@ -411,48 +476,70 @@
             <p>The internal thesis status remains available to administration; the teacher-facing screens use this single visible state.</p>
           </div>
         </div>
+        <div class="doc-table-wrap">
         <table class="mapping">
           <thead>
             <tr><th>Visible state</th><th>Derived from</th><th>Group</th><th>Notes</th></tr>
           </thead>
           <tbody>
-            <tr><td>Student agreement pending</td><td><code>DRAFT</code>; student has not accepted</td><td>Agreement and inscription</td><td>Advisor accepts by assignment</td></tr>
-            <tr><td>Awaiting inscription</td><td>Agreement complete; Registrar&rsquo;s Office pending</td><td>Agreement and inscription</td><td>Thesis record state may be <code>PENDING_REGISTRAR_INSCRIPTION</code></td></tr>
-            <tr><td>Enrolment pending</td><td><code>INSCRIBED</code>; no active attempt</td><td>Enrolment and submission</td><td>Eligibility and window detail stays in the thesis/calendar views</td></tr>
-            <tr><td>Submission pending</td><td>Attempt <code>ENROLLED</code></td><td>Enrolment and submission</td><td>Committee and defence may already be known</td></tr>
-            <tr><td>Under review</td><td>Attempt <code>UNDER_REVIEW</code></td><td>Under review</td><td>Future defence-authorisation action is deferred</td></tr>
-            <tr><td>Approved for defence</td><td>Attempt <code>APPROVED_FOR_DEFENCE</code></td><td>Approved for defence</td><td>Appointment may be confirmed or not scheduled</td></tr>
-            <tr><td>Defended</td><td>Attempt <code>DEFENDED</code></td><td>Defended</td><td>Retained temporarily; then removed from the list</td></tr>
-            <tr><td>Closed</td><td>Cancelled, rejected, or expired</td><td>Not shown</td><td>Reachable through the original topic/thesis path</td></tr>
+            <tr><td>Student agreement pending</td><td><code>DRAFT</code>; student has not accepted</td><td>Agreement and inscription</td><td>Advisor accepts by assignment</td>
+                      </tr>
+            <tr><td>Awaiting inscription</td><td>Agreement complete; Registrar&rsquo;s Office pending</td><td>Agreement and inscription</td><td>Thesis record state may be <code>PENDING_REGISTRAR_INSCRIPTION</code></td>
+                      </tr>
+            <tr><td>Enrolment pending</td><td><code>INSCRIBED</code>; no active attempt</td><td>Enrolment and submission</td><td>Eligibility and window detail stays in the thesis/calendar views</td>
+                      </tr>
+            <tr><td>Submission pending</td><td>Attempt <code>ENROLLED</code></td><td>Enrolment and submission</td><td>Committee and defence may already be known</td>
+                      </tr>
+            <tr><td>Under review</td><td>Attempt <code>UNDER_REVIEW</code></td><td>Under review</td><td>Future defence-authorisation action is deferred</td>
+                      </tr>
+            <tr><td>Approved for defence</td><td>Attempt <code>APPROVED_FOR_DEFENCE</code></td><td>Approved for defence</td><td>Appointment may be confirmed or not scheduled</td>
+                      </tr>
+            <tr><td>Defended</td><td>Attempt <code>DEFENDED</code></td><td>Defended</td><td>Retained temporarily; then removed from the list</td>
+                      </tr>
+            <tr><td>Closed</td><td>Cancelled, rejected, or expired</td><td>Not shown</td><td>Reachable through the original topic/thesis path</td>
+                      </tr>
           </tbody>
         </table>
+        </div>
       </section>
 
       <section class="section">
         <div class="section-head">
           <div>
             <span class="section-number">04</span>
-            <h2>Review status</h2>
-            <p>This is the assessment draft. Nothing below is approved for implementation.</p>
+            <h2>Design status</h2>
+            <p>Accepted for implementation on 2026-11-23. Deferred items remain outside this scope.</p>
           </div>
         </div>
+        <div class="doc-table-wrap">
         <table class="agreement">
           <thead>
-            <tr><th>Point</th><th>Draft answer</th><th>Status</th></tr>
+            <tr><th>Point</th><th>Decision</th><th>Status</th></tr>
           </thead>
           <tbody>
-            <tr><td>Visible state</td><td>One teacher-facing state used by the list and thesis detail; internal status remains administrative.</td><td><span class="tag draft">Draft</span></td></tr>
-            <tr><td>Groups</td><td>Agreement and inscription; Enrolment and submission; Under review; Approved for defence; Defended.</td><td><span class="tag draft">Draft</span></td></tr>
-            <tr><td>Parallel facts</td><td>Separate Committee and Defence columns; they never change the visible state.</td><td><span class="tag draft">Draft</span></td></tr>
-            <tr><td>Committee column</td><td>Appointed / Not appointed only.</td><td><span class="tag draft">Draft</span></td></tr>
-            <tr><td>Defence column</td><td>Not scheduled / Confirmed with date, time, and room; provisional hidden from teachers.</td><td><span class="tag draft">Draft</span></td></tr>
-            <tr><td>Defended retention</td><td>Defence date + configurable days, default 30, range 0–365; fallback to the call&rsquo;s defence window end.</td><td><span class="tag draft">Draft</span></td></tr>
-            <tr><td>Committee service rail entry</td><td>Teachers only; label <em>Committee service</em>; counter is active committee memberships.</td><td><span class="tag draft">Draft</span></td></tr>
-            <tr><td>Needs your action</td><td>Future defence-authorisation action; deferred to the defence phase.</td><td><span class="tag deferred">Deferred</span></td></tr>
-            <tr><td>Oversight view</td><td>Rail entry and page shape for oversight roles deferred.</td><td><span class="tag deferred">Deferred</span></td></tr>
-            <tr><td>Workflow style contract</td><td>Colours, deadline treatment, and date syntax are tracked separately as Q-011.</td><td><span class="tag deferred">Q-011</span></td></tr>
+            <tr><td>Visible state</td><td>One teacher-facing state used by the list and thesis detail; internal status remains administrative.</td><td><span class="tag accepted">Accepted</span></td>
+                      </tr>
+            <tr><td>Groups</td><td>Agreement and inscription; Enrolment and submission; Under review; Approved for defence; Defended.</td><td><span class="tag accepted">Accepted</span></td>
+                      </tr>
+            <tr><td>Parallel facts</td><td>Separate Committee and Defence columns; they never change the visible state.</td><td><span class="tag accepted">Accepted</span></td>
+                      </tr>
+            <tr><td>Committee column</td><td>Appointed / Not appointed only.</td><td><span class="tag accepted">Accepted</span></td>
+                      </tr>
+            <tr><td>Defence column</td><td>Not scheduled / Confirmed with date, time, and room; provisional hidden from teachers.</td><td><span class="tag accepted">Accepted</span></td>
+                      </tr>
+            <tr><td>Defended retention</td><td>Defence date + configurable days, default 30, range 0–365; fallback to the call&rsquo;s defence window end.</td><td><span class="tag accepted">Accepted</span></td>
+                      </tr>
+            <tr><td>List thesis access</td><td>Every thesis row ends with a document icon that opens the current thesis at <code>/theses/{id}</code>; no other row action is added.</td><td><span class="tag accepted">Accepted</span></td>
+                      </tr>
+            <tr><td>Needs your action</td><td>Future defence-authorisation action; deferred to the defence phase.</td><td><span class="tag deferred">Deferred</span></td>
+                      </tr>
+            <tr><td>Oversight view</td><td>Rail entry and page shape for oversight roles deferred.</td><td><span class="tag deferred">Deferred</span></td>
+                      </tr>
+            <tr><td>Workflow style contract</td><td>Colours, deadline treatment, and date syntax are tracked separately as Q-011.</td><td><span class="tag deferred">Q-011</span></td>
+                      </tr>
           </tbody>
         </table>
+        </div>
       </section>
 
       <section class="section">
@@ -463,9 +550,9 @@
           </div>
         </div>
         <ul class="note-list">
-          <li><strong>No implementation contract.</strong> The layout is review material for bugs-007 observation 3.</li>
+          <li><strong>Design reference.</strong> The accepted layout guides the implementation; code and tests define the shipped behaviour.</li>
           <li><strong>No workflow changes.</strong> Internal thesis statuses, attempt statuses, and scheduling policy are unchanged.</li>
-          <li><strong>No oversight decision.</strong> The teacher-only rail entry is drafted; the oversight experience remains open.</li>
+          <li><strong>No oversight decision.</strong> The teacher-facing progress list is accepted; the oversight experience remains open.</li>
           <li><strong>No style contract.</strong> Colours and date syntax remain under Q-011.</li>
         </ul>
       </section>

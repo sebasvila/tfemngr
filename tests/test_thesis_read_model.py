@@ -44,6 +44,7 @@ def test_thesis_read_exposes_enrolment_committee_and_confirmed_defence(
     with _client(app, STUDENT_EMAIL) as student:
         body = _thesis_payload(student, fixture.thesis_id)
 
+    assert body["visible_state"] == "SUBMISSION_PENDING"
     assert body["enrolment"]["status"] == "ENROLLED"
     assert body["enrolment"]["call_code"] == "COM-ORD"
     assert body["committee"]["id"] == fixture.committee_id

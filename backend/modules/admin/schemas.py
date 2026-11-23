@@ -18,6 +18,17 @@ class TopicInactivitySettingUpdate(BaseModel):
     version: int = Field(ge=1)
 
 
+class DefendedRetentionSettingRead(BaseModel):
+    days: int
+    version: int
+    updated_at: datetime | None
+
+
+class DefendedRetentionSettingUpdate(BaseModel):
+    days: int = Field(ge=0, le=365)
+    version: int = Field(ge=1)
+
+
 class EmailSignatureRead(BaseModel):
     ca: str
     en: str
@@ -34,4 +45,5 @@ class EmailSignatureUpdate(BaseModel):
 
 class AdminSettingsRead(BaseModel):
     topic_inactivity: TopicInactivitySettingRead
+    defended_retention: DefendedRetentionSettingRead
     email_signature: EmailSignatureRead | None = None

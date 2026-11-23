@@ -4,6 +4,7 @@ export type LayoutNavModel = {
   topicWorkspace: boolean;
   studentWorkspace: boolean;
   teacherWorkspace: boolean;
+  activeCommitteeCount: number;
   pendingDecisionCount: number;
   studentHasActiveThesis: boolean;
   showTopicsNav: boolean;

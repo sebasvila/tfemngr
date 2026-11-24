@@ -635,7 +635,7 @@ the amendment. The design was accepted on 2026-11-23 and implemented on
 #### Verification
 
 `make lint`, `make typecheck`, `make test` (309 passed, 1 skipped, 5
-deselected, 87.52% coverage), `make schema-check`, `make api-check`,
+deselected, 87.50% coverage), `make schema-check`, `make api-check`,
 `make frontend-build-only`, and `make visual` (33 passed, 3 skipped) passed on
 2026-11-24. Observation 6 is resolved.
 

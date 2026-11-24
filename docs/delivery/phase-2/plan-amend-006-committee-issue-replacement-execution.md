@@ -756,7 +756,7 @@ Implemented 2026-11-24.
 
 - `make lint`: passed 2026-11-24.
 - `make typecheck`: passed 2026-11-24.
-- `make test`: 309 passed, 1 skipped, 5 deselected; 87.52% coverage.
+- `make test`: 309 passed, 1 skipped, 5 deselected; 87.50% coverage.
 - `make schema-check`: fresh SQLite upgrade and `alembic check` passed.
 - `make api-check`: OpenAPI and generated client are current.
 - `make frontend-build-only`: passed.

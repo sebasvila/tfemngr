@@ -1187,7 +1187,12 @@ def test_replacement_read_surface_and_object_access(
     assert body["revalidation"] == {"rules": ["FULL_TIME", "AREA"]}
 
     with _client(app, STUDENT_EMAIL) as student:
-        assert student.get(f"/api/v1/committee-replacements/{replacement_id}").status_code == 200
+        denied = student.get(f"/api/v1/committee-replacements/{replacement_id}")
+        assert denied.status_code == 403, denied.text
+
+    with _client(app, CLERK_ADMIN_EMAIL) as clerk_admin:
+        allowed = clerk_admin.get(f"/api/v1/committee-replacements/{replacement_id}")
+        assert allowed.status_code == 200, allowed.text
 
     with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
         assert unrelated.get(f"/api/v1/committee-replacements/{replacement_id}").status_code == 403

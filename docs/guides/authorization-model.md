@@ -152,7 +152,7 @@ The <mark class="revision">Vice-dean, Teacher, Coordinator, and Student roles co
 | `GET /committee-replacements` | `COMMITTEE_REPLACE` | Clerk queue; retry/reject/history |
 | `POST /committee-replacements/{replacement_id}/retry` | `COMMITTEE_REPLACE` | Pending replacement; fixed-to-movable only |
 | `POST /committee-replacements/{replacement_id}/reject` | `COMMITTEE_REPLACE` | Pending replacement; dismisses a linked issue |
-| `GET /committee-replacements/{replacement_id}` | `COMMITTEE_READ` | Object-scoped committee or replacement access |
+| `GET /committee-replacements/{replacement_id}` | `COMMITTEE_REPLACE` | Clerk queue detail; object-scoped committee access |
 
 The vice-dean cannot execute or reject a replacement. The clerk administrator cannot accept or dismiss an issue. `CLERK_PLAIN` receives neither surface. `SUPERUSER` retains technical access to both.
 

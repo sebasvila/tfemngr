@@ -283,7 +283,7 @@ def get_committee_replacement(
     replacement_id: str,
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.COMMITTEE_READ)),
+        Depends(require_permission(Permission.COMMITTEE_REPLACE)),
     ],
     service: Annotated[CommitteeService, Depends(get_committee_service)],
 ) -> CommitteeReplacementRead:

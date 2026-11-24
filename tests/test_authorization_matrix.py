@@ -304,15 +304,19 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 200 if role is Role.STUDENT else 403
         assert response.status_code == expected, (role, response.text)
 
-        # Every Phase 2 role holds COMMITTEE_READ; object access is exercised
-        # in the committee tests.
+        # Committee run and committee reads use COMMITTEE_READ; the replacement
+        # detail uses the clerk replacement permission.
         for endpoint in (
             "/api/v1/committee-runs/00000000-0000-0000-0000-000000000000",
             "/api/v1/committees/00000000-0000-0000-0000-000000000000",
-            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000",
         ):
             response = client.get(endpoint)
             assert response.status_code == 404, (role, endpoint, response.text)
+
+        replacement_detail_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
+        response = client.get("/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000")
+        expected = 404 if role in replacement_detail_roles else 403
+        assert response.status_code == expected, (role, response.text)
 
         response = client.post(
             "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/committee-runs",

@@ -66,7 +66,7 @@ export function PeoplePolicyPage() {
   });
   const teachersQuery = useQuery({
     queryKey: ["people-policy", "teachers"],
-    queryFn: listTeachersForPolicy,
+    queryFn: () => listTeachersForPolicy(),
   });
   const termsQuery = useQuery({
     queryKey: ["people-policy", "terms"],

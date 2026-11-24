@@ -17,12 +17,15 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     teacherWorkspace,
     activeCommitteeCount,
     pendingDecisionCount,
+    unresolvedIssueCount,
+    pendingReplacementCount,
     studentHasActiveThesis,
     showTopicsNav,
     overviewReader,
     confidentialityReader,
     schedulingReader,
     committeeReviewReader,
+    replacementQueueReader,
     registrarReader,
     foundationReader,
     adminReader,
@@ -118,7 +121,8 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
       (overviewReader ||
         confidentialityReader ||
         schedulingReader ||
-        committeeReviewReader) ? (
+        committeeReviewReader ||
+        replacementQueueReader) ? (
         <>
           {!compact ? (
             <p className="nav-group-label">{t("nav.oversightGroup")}</p>
@@ -161,6 +165,22 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.committeeReview")}</span>
+              {unresolvedIssueCount > 0 ? (
+                <span className="nav-count">{unresolvedIssueCount}</span>
+              ) : null}
+            </NavLink>
+          ) : null}
+          {replacementQueueReader ? (
+            <NavLink
+              to="/committee-replacements"
+              className={navLink}
+              title={compact ? t("nav.committeeReplacements") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.committeeReplacements")}</span>
+              {pendingReplacementCount > 0 ? (
+                <span className="nav-count">{pendingReplacementCount}</span>
+              ) : null}
             </NavLink>
           ) : null}
         </>

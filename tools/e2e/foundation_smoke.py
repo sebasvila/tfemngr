@@ -1007,37 +1007,21 @@ def main() -> None:
     ).json()
     assert issue["committee_member_id"] == second_vocal["id"], issue
     assert issue["teacher_id"] == second_vocal["teacher_id"], issue
-    replacement = check(
+    accepted = check(
         admin.post(
-            f"{API}/api/v1/committees/{committee['id']}/replacements",
+            f"{API}/api/v1/committee-issues/{issue['id']}/accept",
             headers=csrf(admin),
-            json={
-                "issue_id": issue["id"],
-                "scope": "SINGLE_MEMBER",
-                "reason": "E2E replacement after the second vocal issue.",
-            },
-        ),
-        201,
-        "request committee replacement",
-    ).json()
-    assert replacement["replaced_committee_member_id"] == second_vocal["id"], replacement
-    approved = check(
-        admin.post(
-            f"{API}/api/v1/committee-replacements/{replacement['id']}/approve",
-            headers=csrf(admin),
-            json={
-                "version": replacement["version"],
-                "reason": "E2E vice-dean approval.",
-            },
+            json={"version": issue["version"]},
         ),
         200,
-        "approve committee replacement",
+        "accept committee issue",
     ).json()
-    assert approved["status"] == "APPROVED", approved
-    assert approved["new_committee_id"] is not None, approved
-    assert approved["old_committee"]["status"] == "SUPERSEDED", approved
-    assert approved["new_committee"]["status"] == "ACTIVE", approved
-    assert approved["issue"]["status"] == "RESOLVED", approved
+    replacement = accepted["replacement"]
+    assert replacement["status"] == "COMPLETED", replacement
+    assert replacement["new_committee_id"] is not None, replacement
+    assert replacement["old_committee"]["status"] == "SUPERSEDED", replacement
+    assert replacement["new_committee"]["status"] == "ACTIVE", replacement
+    assert accepted["issue"]["status"] == "RESOLVED", accepted
 
     room = check(
         clerk.post(
@@ -1102,12 +1086,12 @@ def main() -> None:
 
     current_second_vocal = next(
         member
-        for member in approved["new_committee"]["members"]
+        for member in replacement["new_committee"]["members"]
         if member["role"] == "SECOND_VOCAL"
     )
     post_replacement = check(
         admin.post(
-            f"{API}/api/v1/committees/{approved['new_committee_id']}/replacements",
+            f"{API}/api/v1/committees/{replacement['new_committee_id']}/replacements",
             headers=csrf(admin),
             json={
                 "scope": "SINGLE_MEMBER",
@@ -1116,30 +1100,18 @@ def main() -> None:
             },
         ),
         201,
-        "request post-scheduling replacement",
+        "execute post-scheduling replacement",
     ).json()
+    assert post_replacement["status"] == "COMPLETED", post_replacement
     assert post_replacement["mode"] == "POST_SCHEDULING_FIXED", post_replacement
     assert post_replacement["old_appointment_id"] == confirmed_run["appointments"][0]["id"], (
         post_replacement
     )
-    post_approved = check(
-        admin.post(
-            f"{API}/api/v1/committee-replacements/{post_replacement['id']}/approve",
-            headers=csrf(admin),
-            json={
-                "version": post_replacement["version"],
-                "reason": "E2E post-scheduling approval.",
-            },
-        ),
-        200,
-        "approve post-scheduling replacement",
-    ).json()
-    assert post_approved["status"] == "APPROVED", post_approved
-    assert post_approved["new_appointment_id"] is not None, post_approved
-    assert post_approved["old_committee"]["status"] == "SUPERSEDED", post_approved
-    assert post_approved["new_committee"]["status"] == "ACTIVE", post_approved
-    assert post_approved["revalidation"]["slot_preserved"] is True, post_approved
-    assert post_approved["revalidation"]["room_preserved"] is True, post_approved
+    assert post_replacement["new_appointment_id"] is not None, post_replacement
+    assert post_replacement["old_committee"]["status"] == "SUPERSEDED", post_replacement
+    assert post_replacement["new_committee"]["status"] == "ACTIVE", post_replacement
+    assert post_replacement["revalidation"]["slot_preserved"] is True, post_replacement
+    assert post_replacement["revalidation"]["room_preserved"] is True, post_replacement
     updated_schedule = check(
         student_session.get(f"{API}/api/v1/defence-calls/{committee_case['call_id']}/appointments"),
         200,
@@ -1149,7 +1121,7 @@ def main() -> None:
     assert updated_schedule["items"][0]["state"] == "CONFIRMED", updated_schedule
     assert updated_schedule["items"][0]["slot_id"] == appointment["slot_id"], updated_schedule
     assert updated_schedule["items"][0]["room_id"] == appointment["room_id"], updated_schedule
-    assert updated_schedule["items"][0]["committee_id"] == post_approved["new_committee_id"], (
+    assert updated_schedule["items"][0]["committee_id"] == post_replacement["new_committee_id"], (
         updated_schedule
     )
 

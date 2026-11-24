@@ -6,6 +6,8 @@
 
 <mark class="revision">Revised 2026-11-07: assignment now closes competing requests so those students can apply elsewhere; failed assignments reopen the topic and notify the previously interested students that they may reapply.</mark>
 
+<mark class="revision">Revised 2026-11-24: added committee replacement completion notifications for confirmed and unscheduled defences, issue dismissal, issue-linked replacement rejection, and the silent exceptional-rejection case.</mark>
+
 </div>
 
 # Workflow notification policy
@@ -51,6 +53,13 @@ The audit trail always records the actor. Notification suppression does not hide
 | Topic returned by inactivity or degree disable | System/clerk | Owner teacher | Notify, excluding the actor |
 | Confidentiality requested | Teacher | Vice-deans | Exclude the actor if they are also a vice-dean |
 | Confidentiality decided | Vice-dean | Topic owner | Exclude the actor if they are the owner |
+| Committee issue accepted | Vice-dean | None | Acceptance itself is silent; replacement completion or rejection is the meaningful event |
+| Committee replacement completed, confirmed appointment | Vice-dean or clerk administrator | Replaced member, new committee, internal supervisors | Exclude the actor; use `defence-committee-replacement` |
+| Committee replacement completed, pre-scheduling | Vice-dean or clerk administrator | Replaced member, new committee, internal supervisors | Exclude the actor; use the unscheduled committee-change template with no date, time, or room |
+| Committee replacement completed, provisional successor | Vice-dean or clerk administrator | None at replacement time | Later confirmation uses the P2.6 confirmed set |
+| Issue-linked replacement rejected | Clerk administrator | Reporting teacher | State that the replacement could not be completed; no separate rejection reason is required |
+| Committee issue dismissed directly | Vice-dean | Reporting teacher | Include the optional reason; use neutral dismissal copy otherwise |
+| Exceptional replacement rejected | Clerk administrator | None | Nothing changed |
 | Topic request received | Student | Topic owner | Exclude the actor if they are the owner |
 | Request accepted | Teacher | Student | <mark class="revision">One combined “request accepted; accept the agreement” email; accepting the request also signs the draft thesis agreement for the owner.</mark> |
 | <mark class="revision">Request accepted, other pending requesters</mark> | Teacher | <mark class="revision">Other students with pending requests for the same topic</mark> | <mark class="revision">Tell each student that the topic was assigned to another student and their request is closed so they can apply elsewhere.</mark> |

@@ -15,13 +15,17 @@ from backend.api.deps import (
 )
 from backend.modules.committees.schemas import (
     CommitteeIssueCreate,
+    CommitteeIssueDecision,
+    CommitteeIssueDecisionRead,
+    CommitteeIssueDismiss,
     CommitteeIssueList,
     CommitteeIssueRead,
     CommitteeRead,
-    CommitteeReplacementApprove,
     CommitteeReplacementCreate,
     CommitteeReplacementList,
     CommitteeReplacementRead,
+    CommitteeReplacementReject,
+    CommitteeReplacementRetry,
     CommitteeRunCreate,
     CommitteeRunRead,
     MyCommitteeList,
@@ -114,10 +118,11 @@ def list_my_committees(
 def list_committee_issues(
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.COMMITTEE_REPLACE)),
+        Depends(require_permission(Permission.COMMITTEE_ISSUE_DECIDE)),
     ],
     service: Annotated[CommitteeService, Depends(get_committee_service)],
     status: Annotated[CommitteeIssueStatus | None, Query()] = None,
+    unresolved: Annotated[bool, Query()] = False,
     committee_id: Annotated[str | None, Query(max_length=36)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -125,6 +130,7 @@ def list_committee_issues(
     return service.list_issues(
         actor,
         status=status,
+        unresolved=unresolved,
         committee_id=committee_id,
         limit=limit,
         offset=offset,
@@ -178,10 +184,46 @@ def file_committee_issue(
 
 
 @router.post(
+    "/committee-issues/{issue_id}/accept",
+    response_model=CommitteeIssueDecisionRead,
+    summary="Accept a committee issue and execute its replacement",
+)
+def accept_committee_issue(
+    issue_id: str,
+    payload: CommitteeIssueDecision,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.COMMITTEE_ISSUE_DECIDE)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> CommitteeIssueDecisionRead:
+    return service.accept_issue(actor, issue_id, payload, context)
+
+
+@router.post(
+    "/committee-issues/{issue_id}/dismiss",
+    response_model=CommitteeIssueRead,
+    summary="Dismiss a committee issue",
+)
+def dismiss_committee_issue(
+    issue_id: str,
+    payload: CommitteeIssueDismiss,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.COMMITTEE_ISSUE_DECIDE)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> CommitteeIssueRead:
+    return service.dismiss_issue(actor, issue_id, payload, context)
+
+
+@router.post(
     "/committees/{committee_id}/replacements",
     response_model=CommitteeReplacementRead,
     status_code=201,
-    summary="Request a committee replacement",
+    summary="Create and execute an exceptional committee replacement",
 )
 def create_committee_replacement(
     committee_id: str,
@@ -197,13 +239,13 @@ def create_committee_replacement(
 
 
 @router.post(
-    "/committee-replacements/{replacement_id}/approve",
+    "/committee-replacements/{replacement_id}/retry",
     response_model=CommitteeReplacementRead,
-    summary="Approve a committee replacement",
+    summary="Retry a pending committee replacement",
 )
-def approve_committee_replacement(
+def retry_committee_replacement(
     replacement_id: str,
-    payload: CommitteeReplacementApprove,
+    payload: CommitteeReplacementRetry,
     actor: Annotated[
         Actor,
         Depends(require_permission_mutation(Permission.COMMITTEE_REPLACE)),
@@ -211,7 +253,25 @@ def approve_committee_replacement(
     service: Annotated[CommitteeService, Depends(get_committee_service)],
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> CommitteeReplacementRead:
-    return service.approve_replacement(actor, replacement_id, payload, context)
+    return service.retry_replacement(actor, replacement_id, payload, context)
+
+
+@router.post(
+    "/committee-replacements/{replacement_id}/reject",
+    response_model=CommitteeReplacementRead,
+    summary="Reject a pending committee replacement",
+)
+def reject_committee_replacement(
+    replacement_id: str,
+    payload: CommitteeReplacementReject,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.COMMITTEE_REPLACE)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> CommitteeReplacementRead:
+    return service.reject_replacement(actor, replacement_id, payload, context)
 
 
 @router.get(

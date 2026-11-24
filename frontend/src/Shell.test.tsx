@@ -85,6 +85,8 @@ function installShellFetch(
     route("GET", "/api/v1/topics", emptyList),
     route("GET", "/api/v1/confidentiality-requests", emptyList),
     route("GET", "/api/v1/registrar/tasks", emptyList),
+    listRoute("/api/v1/committee-issues"),
+    listRoute("/api/v1/committee-replacements"),
     ...extraRoutes,
   ]);
 }
@@ -205,16 +207,16 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   );
 
   it.each([
-    ["CLERK_PLAIN", true, false],
-    ["CLERK_ADMIN", true, false],
-    ["VICEDEAN", true, true],
-    ["DEGREE_COORDINATOR", true, false],
-    ["SUPERUSER", true, true],
-    ["TEACHER", false, false],
-    ["STUDENT", false, false],
+    ["CLERK_PLAIN", true, false, false],
+    ["CLERK_ADMIN", true, false, true],
+    ["VICEDEAN", true, true, false],
+    ["DEGREE_COORDINATOR", true, false, false],
+    ["SUPERUSER", true, true, true],
+    ["TEACHER", false, false, false],
+    ["STUDENT", false, false, false],
   ] as const)(
-    "shows scheduling and committee-review rail links for %s",
-    async (role, seesScheduling, seesCommitteeReview) => {
+    "shows scheduling, issue, and replacement rail links for %s",
+    async (role, seesScheduling, seesIssues, seesReplacements) => {
       installShellFetch(sessionFor(role));
       renderRoute("/");
 
@@ -222,8 +224,11 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       const scheduling = within(nav).queryByRole("link", {
         name: "Scheduling",
       });
-      const committeeReview = within(nav).queryByRole("link", {
-        name: "Committee review",
+      const committeeIssues = within(nav).queryByRole("link", {
+        name: "Committee issues",
+      });
+      const committeeReplacements = within(nav).queryByRole("link", {
+        name: "Committee replacements",
       });
       if (seesScheduling) {
         expect(scheduling).toHaveAttribute("href", "/scheduling");
@@ -231,10 +236,18 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       } else {
         expect(scheduling).not.toBeInTheDocument();
       }
-      if (seesCommitteeReview) {
-        expect(committeeReview).toHaveAttribute("href", "/committee-review");
+      if (seesIssues) {
+        expect(committeeIssues).toHaveAttribute("href", "/committee-review");
       } else {
-        expect(committeeReview).not.toBeInTheDocument();
+        expect(committeeIssues).not.toBeInTheDocument();
+      }
+      if (seesReplacements) {
+        expect(committeeReplacements).toHaveAttribute(
+          "href",
+          "/committee-replacements",
+        );
+      } else {
+        expect(committeeReplacements).not.toBeInTheDocument();
       }
     },
   );

@@ -6,6 +6,9 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 107 | 2026-11-24 | Implemented plan-amend-006: issue accept/dismiss, automatic and durable replacement execution, clerk retry/reject, exceptional replacements, migration `0034`, permissions, notifications, CLI fixtures, split issue/clerk queues, teacher status display, and verification. | — |
+| 106 | 2026-11-23 | Recorded accepted plan-amend-006: vice-dean issue acceptance executes a single-member replacement, durable `REPLACEMENT_PENDING`, issue-decision/replacement permission split, clerk-administrator replacement ownership, vice-issue/clerk-replacement UI split, queue actions, status and field renames, and revised notifications; no implementation. | — |
+| 105 | 2026-11-23 | Kicked off bugs-007 observation 6: unresolved-issue counter, rail wording, issue actions, and replacement dependencies recorded; decisions pending, no implementation. | — |
 | 104 | 2026-11-23 | Uniformized the scheduling run-detail facts with the shared thesis-facts grid used by the academic facts panel. | — |
 | 103 | 2026-11-23 | Implemented bugs-007 observations 5 and 10: closeable run detail with focus return; review-gated **Confirm plan** with provisional-only confirmation, updated states, and detail polling. Verified by `make check` and `make visual`. | — |
 | 102 | 2026-11-23 | Filed bugs-007 observation 10: the scheduling-run **Open** action silently gates **Confirm plan**; UX decision required, no fix applied. | — |
@@ -113,7 +116,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** <mark class="revision">P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. P2.9 is complete: L0–L2 and all 19 catalogue scenarios and probes are implemented; owner acceptance is pending. plan-amend-002 is implemented; Q-008 and Q-010 are resolved. The fairness measure is interim pending Phase 4 (Q-009).</mark><br />
+**Status:** P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. P2.9 is complete: L0–L2 and all 19 catalogue scenarios and probes are implemented; owner acceptance is pending. <mark class="revision">plan-amend-006 is implemented and verified; it supersedes the replacement-approval clauses in plan-amend-002, planning-brief D8, and the P2.5a/P2.5b contracts. plan-amend-002 remains implemented, and Q-008 and Q-010 remain resolved.</mark> The fairness measure is interim pending Phase 4 (Q-009).<br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -143,13 +146,15 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 |---|---|---|---|
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
+| <mark class="revision">[plan-amend-002-committee-issue-scope-and-cutoff.md](plan-amend-002-committee-issue-scope-and-cutoff.md)</mark> | <mark class="revision">Plan amendment</mark> | <mark class="revision">Implemented — replacement-approval clauses superseded by plan-amend-006</mark> | <mark class="revision">Self-scoped committee issue filing and call-scoped cutoff</mark> |
 | [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Implemented — all scenarios and probes complete 2026-11-21 | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and issue-window probes |
+| <mark class="revision">[plan-amend-006-committee-issue-replacement-execution.md](plan-amend-006-committee-issue-replacement-execution.md)</mark> | <mark class="revision">Plan amendment</mark> | <mark class="revision">Implemented — verified 2026-11-24</mark> | <mark class="revision">Committee issue decisions, automatic issue-linked replacement execution, durable `REPLACEMENT_PENDING`, clerk-administrator retry and rejection, exceptional replacements, split vice issue and clerk replacement surfaces, counters, status renames, and notifications</mark> |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
-| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | Observations 1–3, 5, 9, and 10 implemented; observation 4 resolved by 3; observations 6–8 open |
+| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | <mark class="revision">Observations 1–3, 5, 6, 9, and 10 implemented; observation 4 resolved by 3; observations 7–8 open</mark> |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |
@@ -171,6 +176,10 @@ complete under the frozen [scheduling contract](spec-004-scheduling-cp-sat.md);
 P2.5b is complete with its package-local contract.
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md)
 implements Q-010's self-scoped issue filing and call-scoped cutoff.
+<mark class="revision">[plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md) is
+implemented and verified. It supersedes the replacement-approval clauses in
+plan-amend-002, planning-brief D8, and the P2.5a/P2.5b contracts; the issue and
+replacement routes are split by role.</mark>
 P2.7 is complete with its package-local
 contract.
 

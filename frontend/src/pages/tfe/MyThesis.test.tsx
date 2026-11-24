@@ -76,16 +76,19 @@ function makeScheduledThesis(
       created_at: "2026-11-21T10:00:00Z",
       members: [
         {
+          member_id: "member-president",
           teacher_id: "teacher-president",
           display_name: "President Teacher",
           role: "PRESIDENT",
         },
         {
+          member_id: "member-first",
           teacher_id: "teacher-first",
           display_name: "Replacement Teacher",
           role: "FIRST_VOCAL",
         },
         {
+          member_id: "member-second",
           teacher_id: "teacher-second",
           display_name: "Second Vocal Teacher",
           role: "SECOND_VOCAL",

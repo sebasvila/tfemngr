@@ -296,16 +296,17 @@ class CommitteeIssueStatus(StrEnum):
     """Lifecycle of a teacher-reported committee issue."""
 
     OPEN = "OPEN"
+    REPLACEMENT_PENDING = "REPLACEMENT_PENDING"
     RESOLVED = "RESOLVED"
     DISMISSED = "DISMISSED"
     WITHDRAWN = "WITHDRAWN"
 
 
 class CommitteeReplacementStatus(StrEnum):
-    """Lifecycle of a committee replacement request."""
+    """Lifecycle of a committee replacement execution."""
 
     PENDING = "PENDING"
-    APPROVED = "APPROVED"
+    COMPLETED = "COMPLETED"
     REJECTED = "REJECTED"
 
 

@@ -361,6 +361,7 @@ class ThesisService:
             teacher = session.get(Teacher, member.teacher_id)
             reads.append(
                 ThesisCommitteeMemberRead(
+                    member_id=member.id,
                     teacher_id=member.teacher_id,
                     display_name=(
                         teacher.person.display_name if teacher is not None else member.teacher_id

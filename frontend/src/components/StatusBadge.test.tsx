@@ -13,10 +13,10 @@ function englishContext(): I18nContextValue {
   };
 }
 
-function renderBadge(status: string) {
+function renderBadge(status: string, tone?: "ok" | "pending" | "error" | "neutral") {
   return render(
     <I18nContext.Provider value={englishContext()}>
-      <StatusBadge status={status} />
+      <StatusBadge status={status} tone={tone} />
     </I18nContext.Provider>,
   );
 }
@@ -30,5 +30,10 @@ describe("StatusBadge", () => {
   it("keeps genuinely pending states in the pending tone", () => {
     renderBadge("PENDING");
     expect(screen.getByText("Pending")).toHaveClass("status-badge-pending");
+  });
+
+  it("uses a committee-context tone override", () => {
+    renderBadge("OPEN", "pending");
+    expect(screen.getByText("Published")).toHaveClass("status-badge-pending");
   });
 });

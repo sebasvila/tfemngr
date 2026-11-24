@@ -401,13 +401,13 @@ export const identity = {
       "Administració completa del sistema, inclosa la inicialització i la gestió d'usuaris.",
   "role.CLERK_ADMIN.label": "Administrador de gestió acadèmica",
   "role.CLERK_ADMIN.description":
-      "Gestiona els comptes que no són de superusuari i el flux de gestió acadèmica.",
+      "Gestiona els comptes que no són de superusuari, el flux de gestió acadèmica i les substitucions de tribunals.",
   "role.CLERK_PLAIN.label": "Administratiu",
   "role.CLERK_PLAIN.description":
       "Fa les tasques diàries d'elegibilitat, matrícula i planificació.",
   "role.VICEDEAN.label": "Vicedegà",
   "role.VICEDEAN.description":
-      "Revisa incidències, confidencialitat, substitucions i correccions.",
+      "Revisa incidències, confidencialitat i correccions, i decideix les incidències de tribunals.",
   "role.TEACHER.label": "Professor",
   "role.TEACHER.description": "Membre del personal docent.",
   "role.DEGREE_COORDINATOR.label": "Coordinador de titulació",

@@ -13,6 +13,7 @@
 - **Kickoff:** 2026-11-21; owner: Project owner; first-increment contract frozen
 - **Implementation:** Complete — CLI, L0–L2, all 19 catalogue scenarios and both issue-window probes implemented
 - **Verification:** Local backend suite 298 passed, 1 skipped, 87.41% coverage; scenario apply/reapply and catalogue checks pass
+- **Amendment:** Replacement scenarios use plan-amend-006 issue acceptance and execution semantics — 2026-11-24
 
 ## 1. Requirement delta
 
@@ -92,14 +93,14 @@ Scenarios compose levels and stateful service actions:
 | `ordinary-single` | Implemented | L0–L5; one single-degree thesis, valid committee, confirmed ordinary appointment |
 | `clerk-review` | Implemented | One ordinary thesis; provisional appointment ready for individual confirmation or move |
 | `ddst-additional` | Implemented | DDST thesis, base-degree committee eligibility, cancelled ordinary attempt, additional call, confirmed appointment |
-| `replacement-review` | Implemented | Open issue and pending pre-scheduling replacement in the reviewer queue |
+| `replacement-review` | Implemented | Accepted issue and pending pre-scheduling replacement with diagnostics in the clerk queue |
 | `infeasible` | Implemented | Firm first appointment and a second scheduling run with diagnostics and a reconciliation task |
 | `stale-resources` | Implemented | Blackout invalidating a provisional appointment |
-| `notification-matrix` | Implemented | Confirmed, replacement, rescheduled, and cancelled outbox events |
+| `notification-matrix` | Implemented | Confirmed, replacement completion, rescheduled, and cancelled outbox events |
 | `coordinator-scope` | Implemented | Two degrees, coordinator scoped to one, records on both sides |
 | `late-enrolment` | Implemented | Late ordinary attempt, single-attempt committee and scheduling, firm appointment fixed |
 | `availability-exclusion` | Implemented | Reduced load, call-scoped leave, cancelled history; revalidation and self-view |
-| `post-scheduling-replacement` | Implemented | Confirmed appointment, issue, fixed replacement, history, staff notifications |
+| `post-scheduling-replacement` | Implemented | Confirmed appointment, accepted issue, completed fixed replacement, history, staff notifications |
 | `registrar-imports` | Implemented | Eligibility, enrolment, onboarding, invalid rows, and duplicate uploads |
 | `eligibility-review` | Implemented | Positive, pending, negative, and reconciliation decisions; past-deadline guidance |
 | `object-access` | Implemented | Unrelated teacher, student, and coordinator denial; staff-only provisional data |
@@ -271,7 +272,7 @@ P2.8 and this amendment are independent. This work must not be folded into P2.8 
 - `ordinary-single` reaches a completed committee, completed scheduling run, and confirmed appointment through services.
 - Every §4 and §12.1 scenario applies on a fresh L0–L2 base, reaches the catalogue state, and passes `verify`.
 - `clerk-review` leaves one provisional appointment; individual confirmation, provisional move, bulk-confirm gating, and provisional-hidden projections are covered by tests.
-- `replacement-review`, `post-scheduling-replacement`, and `availability-exclusion` leave the expected issue, replacement, and exclusion records.
+- `replacement-review`, `post-scheduling-replacement`, and `availability-exclusion` leave the expected accepted issue, executed or pending replacement, and exclusion records.
 - `infeasible`, `committee-diagnostics`, and the rejected third `room-concurrency` run create the expected diagnostics and reconciliation tasks.
 - `notification-matrix` and `audit-outbox-review` expose the confirmed, replacement, rescheduled, and cancelled outbox and audit history.
 - `object-access` denies unrelated teacher, student, and coordinator reads and keeps provisional data and diagnostics staff-only.

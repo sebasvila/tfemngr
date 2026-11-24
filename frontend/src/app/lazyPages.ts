@@ -76,3 +76,8 @@ export const MyDefencePage = lazy(() =>
 export const CommitteeReviewPage = lazy(() =>
   import("../pages/CommitteeReviewPage").then((module) => ({ default: module.CommitteeReviewPage })),
 );
+export const CommitteeReplacementsPage = lazy(() =>
+  import("../pages/CommitteeReplacementsPage").then((module) => ({
+    default: module.CommitteeReplacementsPage,
+  })),
+);

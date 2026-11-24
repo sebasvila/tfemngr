@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from backend.modules.committees.models import (
@@ -19,6 +19,8 @@ from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import AcademicYear, DefenceCall, Term
 from backend.modules.theses.models import ThesisSupervisor
 from backend.shared.domain import (
+    CommitteeIssueStatus,
+    CommitteeReplacementStatus,
     CommitteeStatus,
     DefenceCallKind,
     RecordStatus,
@@ -295,6 +297,7 @@ def list_issues(
     session: Session,
     *,
     status: str | None,
+    unresolved: bool,
     committee_id: str | None,
     limit: int,
     offset: int,
@@ -302,6 +305,15 @@ def list_issues(
     conditions = []
     if status is not None:
         conditions.append(CommitteeIssue.status == status)
+    elif unresolved:
+        conditions.append(
+            CommitteeIssue.status.in_(
+                (
+                    CommitteeIssueStatus.OPEN.value,
+                    CommitteeIssueStatus.REPLACEMENT_PENDING.value,
+                )
+            )
+        )
     if committee_id is not None:
         conditions.append(CommitteeIssue.committee_id == committee_id)
     query = select(CommitteeIssue)
@@ -310,13 +322,16 @@ def list_issues(
         query = query.where(condition)
         count_query = count_query.where(condition)
     total = session.scalar(count_query) or 0
-    items = list(
-        session.scalars(
-            query.order_by(CommitteeIssue.created_at.desc(), CommitteeIssue.id)
-            .limit(limit)
-            .offset(offset)
-        ).all()
+    oldest_first = unresolved or status in (
+        CommitteeIssueStatus.OPEN.value,
+        CommitteeIssueStatus.REPLACEMENT_PENDING.value,
     )
+    order = (
+        (CommitteeIssue.created_at.asc(), CommitteeIssue.id)
+        if oldest_first
+        else (CommitteeIssue.created_at.desc(), CommitteeIssue.id)
+    )
+    items = list(session.scalars(query.order_by(*order).limit(limit).offset(offset)).all())
     return items, total
 
 
@@ -348,6 +363,17 @@ def list_replacements(
     items = list(
         session.scalars(
             query.order_by(
+                case(
+                    (CommitteeReplacement.status == CommitteeReplacementStatus.PENDING.value, 0),
+                    else_=1,
+                ),
+                case(
+                    (
+                        CommitteeReplacement.status == CommitteeReplacementStatus.PENDING.value,
+                        CommitteeReplacement.created_at,
+                    ),
+                    else_=None,
+                ).asc(),
                 CommitteeReplacement.created_at.desc(),
                 CommitteeReplacement.id,
             )

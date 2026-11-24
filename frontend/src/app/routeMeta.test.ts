@@ -26,6 +26,39 @@ describe("route access metadata", () => {
     expect(canAccess(sessionFor(["CLERK_ADMIN"]), ROUTE_META["/admin/outbox"].access)).toBe(true);
   });
 
+  it("splits committee issues and replacements by role", () => {
+    expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/committee-review"])).toBe(
+      true,
+    );
+    expect(
+      canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/committee-replacements"]),
+    ).toBe(false);
+    expect(
+      canSeeNav(sessionFor(["CLERK_ADMIN"]), ROUTE_META["/committee-review"]),
+    ).toBe(false);
+    expect(
+      canSeeNav(sessionFor(["CLERK_ADMIN"]), ROUTE_META["/committee-replacements"]),
+    ).toBe(true);
+    expect(
+      canSeeNav(sessionFor(["CLERK_PLAIN"]), ROUTE_META["/committee-review"]),
+    ).toBe(false);
+    expect(
+      canSeeNav(sessionFor(["CLERK_PLAIN"]), ROUTE_META["/committee-replacements"]),
+    ).toBe(false);
+    expect(
+      canSeeNav(sessionFor(["SUPERUSER"]), ROUTE_META["/committee-review"]),
+    ).toBe(true);
+    expect(
+      canSeeNav(sessionFor(["SUPERUSER"]), ROUTE_META["/committee-replacements"]),
+    ).toBe(true);
+    expect(canSeeNav(sessionFor(["TEACHER"]), ROUTE_META["/committee-review"])).toBe(
+      false,
+    );
+    expect(
+      canSeeNav(sessionFor(["STUDENT"]), ROUTE_META["/committee-replacements"]),
+    ).toBe(false);
+  });
+
   it("shows the registrar console to clerks and superusers", () => {
     for (const role of ["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"] as const) {
       expect(canSeeNav(sessionFor([role]), ROUTE_META["/registrar"])).toBe(

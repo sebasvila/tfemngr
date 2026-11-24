@@ -568,6 +568,50 @@ DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE = _workflow_template(
     ),
 )
 
+DEFENCE_COMMITTEE_REPLACEMENT_UNSCHEDULED_TEMPLATE = _workflow_template(
+    key="defence-committee-replacement-unscheduled",
+    ca_subject="OficinaTFE — canvi de tribunal: {thesis_title}",
+    en_subject="OficinaTFE — defence committee changed: {thesis_title}",
+    ca_body=(
+        "El tribunal de la defensa de «{thesis_title}» ha canviat. La defensa "
+        "encara no té data, hora ni aula assignades. Canvis: {changed_roles}. "
+        "Motiu: {reason}."
+    ),
+    en_body=(
+        "The committee for the defence of “{thesis_title}” has changed. The "
+        "defence has no date, time, or room yet. Changes: {changed_roles}. "
+        "Reason: {reason}."
+    ),
+)
+
+COMMITTEE_ISSUE_DISMISSED_TEMPLATE = _workflow_template(
+    key="committee-issue-dismissed",
+    ca_subject="OficinaTFE — incidència descartada: {thesis_title}",
+    en_subject="OficinaTFE — committee issue dismissed: {thesis_title}",
+    ca_body=(
+        "La incidència que vau presentar sobre la vostra participació en el "
+        "tribunal de «{thesis_title}» s'ha descartat. Motiu: {reason}."
+    ),
+    en_body=(
+        "The issue you filed about your participation in the committee for "
+        "“{thesis_title}” was dismissed. Reason: {reason}."
+    ),
+)
+
+COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE = _workflow_template(
+    key="committee-issue-replacement-failed",
+    ca_subject="OficinaTFE — substitució no completada: {thesis_title}",
+    en_subject="OficinaTFE — committee replacement not completed: {thesis_title}",
+    ca_body=(
+        "La substitució del tribunal de «{thesis_title}» no s'ha pogut "
+        "completar. La incidència que vau presentar s'ha descartat."
+    ),
+    en_body=(
+        "The committee replacement for “{thesis_title}” could not be completed. "
+        "The issue you filed was dismissed."
+    ),
+)
+
 _WORKFLOW_TEMPLATES = (
     TOPIC_RETURNED_TEMPLATE,
     CONFIDENTIALITY_REQUESTED_TEMPLATE,
@@ -598,6 +642,9 @@ _WORKFLOW_TEMPLATES = (
     DEFENCE_APPOINTMENT_RESCHEDULED_TEMPLATE,
     DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE,
     DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+    DEFENCE_COMMITTEE_REPLACEMENT_UNSCHEDULED_TEMPLATE,
+    COMMITTEE_ISSUE_DISMISSED_TEMPLATE,
+    COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE,
 )
 _LEGACY_WORKFLOW_TEMPLATES = (
     TOPIC_OPENED_TEMPLATE,

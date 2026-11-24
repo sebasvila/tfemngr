@@ -398,11 +398,13 @@ export const identity = {
   "role.SUPERUSER.label": "Superuser",
   "role.SUPERUSER.description": "Full system administration, including bootstrap and user management.",
   "role.CLERK_ADMIN.label": "Clerk administrator",
-  "role.CLERK_ADMIN.description": "Manages non-superuser accounts and the clerical workflow.",
+  "role.CLERK_ADMIN.description":
+    "Manages non-superuser accounts, the clerical workflow, and committee replacements.",
   "role.CLERK_PLAIN.label": "Clerk",
   "role.CLERK_PLAIN.description": "Performs day-to-day eligibility, enrolment, and scheduling work.",
   "role.VICEDEAN.label": "Vice-dean",
-  "role.VICEDEAN.description": "Reviews incidences, confidentiality, replacements, and corrections.",
+  "role.VICEDEAN.description":
+    "Reviews incidences, confidentiality, and corrections, and decides committee issues.",
   "role.TEACHER.label": "Teacher",
   "role.TEACHER.description": "Teaching staff member.",
   "role.DEGREE_COORDINATOR.label": "Degree coordinator",

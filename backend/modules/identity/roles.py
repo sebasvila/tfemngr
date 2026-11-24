@@ -97,6 +97,7 @@ class Permission(StrEnum):
     COMMITTEE_READ = "COMMITTEE_READ"
     COMMITTEE_RUN = "COMMITTEE_RUN"
     COMMITTEE_ISSUE = "COMMITTEE_ISSUE"
+    COMMITTEE_ISSUE_DECIDE = "COMMITTEE_ISSUE_DECIDE"
     COMMITTEE_REPLACE = "COMMITTEE_REPLACE"
     SCHEDULING_READ = "SCHEDULING_READ"
     SCHEDULING_RUN = "SCHEDULING_RUN"
@@ -119,9 +120,13 @@ ROLE_LABELS: dict[Role, str] = {
 
 ROLE_DESCRIPTIONS: dict[Role, str] = {
     Role.SUPERUSER: "Full system administration, including bootstrap and user management.",
-    Role.CLERK_ADMIN: "Manages non-superuser accounts and the clerical workflow.",
+    Role.CLERK_ADMIN: (
+        "Manages non-superuser accounts, the clerical workflow, and committee replacements."
+    ),
     Role.CLERK_PLAIN: "Performs day-to-day eligibility, enrolment, and scheduling work.",
-    Role.VICEDEAN: "Reviews incidences, confidentiality, replacements, and corrections.",
+    Role.VICEDEAN: (
+        "Reviews incidences, confidentiality, and corrections, and decides committee issues."
+    ),
     Role.TEACHER: "Teaching staff member.",
     Role.DEGREE_COORDINATOR: "Reviews degree-level results and honors decisions.",
     Role.STUDENT: "Student portal access.",
@@ -164,6 +169,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_CANCEL,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_RUN,
+            Permission.COMMITTEE_REPLACE,
             Permission.SCHEDULING_READ,
             Permission.SCHEDULING_RUN,
             Permission.SCHEDULING_CONFIRM,
@@ -204,7 +210,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_READ,
             Permission.ENROLMENT_READ,
             Permission.COMMITTEE_READ,
-            Permission.COMMITTEE_REPLACE,
+            Permission.COMMITTEE_ISSUE_DECIDE,
             Permission.SCHEDULING_READ,
         }
     ),

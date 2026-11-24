@@ -27,6 +27,36 @@ export const teacherSession = makeSession(
   }),
 );
 
+export const clerkAdminSession = makeSession(
+  makeUser({
+    id: "user-clerkadmin",
+    person_id: "person-clerkadmin",
+    login_id: "clerkadmin",
+    first_name: "Casey",
+    last_name: "Clerk",
+    display_name: "Casey Clerk",
+    email: "clerkadmin@example.com",
+    registrar_user_id: null,
+    roles: ["CLERK_ADMIN", "CLERK_PLAIN"],
+    role_grants: [],
+  }),
+);
+
+export const vicedeanSession = makeSession(
+  makeUser({
+    id: "user-vicedean",
+    person_id: "person-vicedean",
+    login_id: "vicedean",
+    first_name: "Vera",
+    last_name: "Vice",
+    display_name: "Vera Vice",
+    email: "vicedean@example.com",
+    registrar_user_id: null,
+    roles: ["VICEDEAN", "TEACHER"],
+    role_grants: [],
+  }),
+);
+
 export const topicFormOptions = {
   current_teacher_id: "teacher-1",
   degrees: [

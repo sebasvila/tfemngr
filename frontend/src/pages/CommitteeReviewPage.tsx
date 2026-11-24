@@ -6,81 +6,110 @@ import { ActionFeedback } from "../components/ActionFeedback";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
-import { Tabs, type TabItem } from "../components/Tabs";
+import { committeeIssueTone } from "../components/statusTone";
 import {
-  approveCommitteeReplacement,
+  acceptCommitteeIssue,
+  dismissCommitteeIssue,
   listCommitteeIssues,
-  listCommitteeReplacements,
 } from "../features/committees/api";
 import { useI18n } from "../i18n";
 import { formatSchoolDate } from "../i18n/format";
 
 type Issue = components["schemas"]["CommitteeIssueSummaryRead"];
-type Replacement = components["schemas"]["CommitteeReplacementSummaryRead"];
-type Tab = "issues" | "replacements";
+type IssueStatus = components["schemas"]["CommitteeIssueStatus"];
+type IssueFilter = "UNRESOLVED" | IssueStatus;
 
-const ISSUE_STATUSES = ["OPEN", "RESOLVED", "DISMISSED"] as const;
-const REPLACEMENT_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
+const ISSUE_FILTERS: readonly IssueFilter[] = [
+  "UNRESOLVED",
+  "OPEN",
+  "REPLACEMENT_PENDING",
+  "RESOLVED",
+  "DISMISSED",
+  "WITHDRAWN",
+];
+
+function filterLabel(t: ReturnType<typeof useI18n>["t"], filter: IssueFilter): string {
+  if (filter === "UNRESOLVED") return t("p27.review.unresolved");
+  return t(`p27.issueStatus.${filter}`);
+}
 
 export function CommitteeReviewPage() {
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<Tab>("issues");
-  const [issueStatus, setIssueStatus] = useState("");
-  const [replacementStatus, setReplacementStatus] = useState("PENDING");
-  const [approveTarget, setApproveTarget] = useState<Replacement | null>(null);
-  const [reason, setReason] = useState("");
+  const [issueFilter, setIssueFilter] = useState<IssueFilter>("UNRESOLVED");
+  const [acceptTarget, setAcceptTarget] = useState<Issue | null>(null);
+  const [dismissTarget, setDismissTarget] = useState<Issue | null>(null);
+  const [dismissReason, setDismissReason] = useState("");
+  const [pendingDiagnostics, setPendingDiagnostics] = useState<
+    components["schemas"]["CommitteeDiagnosticRead"][] | null
+  >(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const issuesQuery = useQuery({
-    queryKey: ["committee-review", "issues", issueStatus],
+    queryKey: ["committee-review", "issues", issueFilter],
     queryFn: () =>
-      listCommitteeIssues({
-        status: (issueStatus || undefined) as
-          | components["schemas"]["CommitteeIssueStatus"]
-          | undefined,
-      }),
-    enabled: tab === "issues",
-  });
-  const replacementsQuery = useQuery({
-    queryKey: ["committee-review", "replacements", replacementStatus],
-    queryFn: () =>
-      listCommitteeReplacements({
-        status: (replacementStatus || undefined) as
-          | components["schemas"]["CommitteeReplacementStatus"]
-          | undefined,
-      }),
-    enabled: tab === "replacements",
+      listCommitteeIssues(
+        issueFilter === "UNRESOLVED"
+          ? { unresolved: true }
+          : { status: issueFilter },
+      ),
   });
 
   const issues: Issue[] = issuesQuery.data?.items ?? [];
-  const replacements: Replacement[] = replacementsQuery.data?.items ?? [];
 
-  const approveMutation = useMutation({
-    mutationFn: (replacement: Replacement) =>
-      approveCommitteeReplacement(replacement.id, {
-        version: replacement.version,
-        reason,
-      }),
-    onSuccess: () => {
-      setApproveTarget(null);
-      setReason("");
-      setNotice(t("p27.review.approved"));
+  const acceptMutation = useMutation({
+    mutationFn: (issue: Issue) =>
+      acceptCommitteeIssue(issue.id, { version: issue.version }),
+    onSuccess: (data) => {
+      setAcceptTarget(null);
+      setPendingDiagnostics(
+        data.replacement?.status === "PENDING"
+          ? (data.replacement.diagnostics ?? null)
+          : null,
+      );
+      setNotice(
+        data.issue.status === "RESOLVED"
+          ? t("p27.review.acceptedCompleted")
+          : t("p27.review.acceptedPending"),
+      );
       void queryClient.invalidateQueries({ queryKey: ["committee-review"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-defence"] });
     },
     onError: (mutationError: Error) => setError(mutationError),
   });
 
-  const tabs: readonly TabItem<Tab>[] = [
-    { value: "issues", label: t("p27.review.issues") },
-    { value: "replacements", label: t("p27.review.replacements") },
-  ];
+  const dismissMutation = useMutation({
+    mutationFn: (issue: Issue) =>
+      dismissCommitteeIssue(issue.id, {
+        version: issue.version,
+        reason: dismissReason.trim() || undefined,
+      }),
+    onSuccess: () => {
+      setDismissTarget(null);
+      setDismissReason("");
+      setNotice(t("p27.review.dismissedNotice"));
+      void queryClient.invalidateQueries({ queryKey: ["committee-review"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-defence"] });
+    },
+    onError: (mutationError: Error) => setError(mutationError),
+  });
 
-  const loadError =
-    tab === "issues"
-      ? (issuesQuery.error as Error | null)
-      : (replacementsQuery.error as Error | null);
+  function openAccept(issue: Issue) {
+    setNotice(null);
+    setError(null);
+    setPendingDiagnostics(null);
+    setAcceptTarget(issue);
+  }
+
+  function openDismiss(issue: Issue) {
+    setNotice(null);
+    setError(null);
+    setDismissReason("");
+    setDismissTarget(issue);
+  }
+
+  const loadError = issuesQuery.error as Error | null;
 
   return (
     <div className="page-stack">
@@ -92,17 +121,26 @@ export function CommitteeReviewPage() {
             <p className="panel-note-copy">{t("p27.review.description")}</p>
           </div>
         </div>
-        <Tabs
-          id="committee-review-tabs"
-          label={t("p27.review.title")}
-          value={tab}
-          onChange={(value) => {
-            setTab(value);
-            setNotice(null);
-            setError(null);
-          }}
-          items={tabs}
-        />
+        <div className="filter-row">
+          <label>
+            {t("p27.review.filterStatus")}
+            <select
+              value={issueFilter}
+              onChange={(event) => {
+                setIssueFilter(event.target.value as IssueFilter);
+                setNotice(null);
+                setError(null);
+                setPendingDiagnostics(null);
+              }}
+            >
+              {ISSUE_FILTERS.map((filter) => (
+                <option key={filter} value={filter}>
+                  {filterLabel(t, filter)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <ActionFeedback error={error} notice={notice} />
         {loadError ? (
           <ProblemAlert
@@ -110,263 +148,233 @@ export function CommitteeReviewPage() {
             message={t("p27.review.loadFailed")}
           />
         ) : null}
+        {pendingDiagnostics ? (
+          <details className="diagnostics-disclosure">
+            <summary>{t("p27.review.pendingDiagnostics")}</summary>
+            <ul>
+              {pendingDiagnostics.map((diagnostic, index) => (
+                <li key={`${diagnostic.code}-${index}`}>
+                  <strong>{diagnostic.code}</strong> · {diagnostic.message}
+                  {diagnostic.blocking_rules.length > 0 ? (
+                    <span className="cell-subtitle">
+                      {diagnostic.blocking_rules.join(", ")}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </section>
 
-      <section
-        className="panel"
-        id="committee-review-tabs-panel"
-        role="tabpanel"
-        aria-labelledby={`committee-review-tabs-${tab}`}
-      >
-        {tab === "issues" ? (
-          <>
-            <div className="panel-heading">
-              <div>
-                <h2>{t("p27.review.issues")}</h2>
-              </div>
-              <div className="filter-row">
-                <label>
-                  {t("p27.review.filterStatus")}
-                  <select
-                    value={issueStatus}
-                    onChange={(event) => setIssueStatus(event.target.value)}
-                  >
-                    <option value="">{t("p27.review.allStatuses")}</option>
-                    {ISSUE_STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {t(`p27.issueStatus.${status}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            </div>
-            {issues.length === 0 ? (
-              <p className="panel-note-copy">{t("p27.review.noIssues")}</p>
-            ) : (
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{t("p27.review.committee")}</th>
-                      <th>{t("p27.review.member")}</th>
-                      <th>{t("p27.review.reason")}</th>
-                      <th>{t("p27.review.created")}</th>
-                      <th>{t("p27.review.status")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {issues.map((issue) => (
-                      <tr key={issue.id}>
-                        <td>
-                          <strong>{issue.thesis_title}</strong>
-                          <span className="cell-subtitle">{issue.call_name}</span>
-                        </td>
-                        <td>
-                          <strong>{issue.teacher_name}</strong>
-                          <span className="cell-subtitle">
-                            {issue.member_role
-                              ? t(`p27.committeeRole.${issue.member_role}`)
-                              : "—"}
-                          </span>
-                        </td>
-                        <td>{issue.reason}</td>
-                        <td>
-                          {formatSchoolDate(
-                            issue.created_at.slice(0, 10),
-                            locale,
-                          )}
-                        </td>
-                        <td>
-                          <StatusBadge
-                            status={issue.status}
-                            label={t(`p27.issueStatus.${issue.status}`)}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
+      <section className="panel">
+        {issuesQuery.isLoading ? (
+          <p className="loading-line" role="status">
+            {t("common.loading")}
+          </p>
+        ) : issues.length === 0 ? (
+          <p className="panel-note-copy">
+            {issueFilter === "UNRESOLVED"
+              ? t("p27.review.allCaughtUp")
+              : t("p27.review.noIssues")}
+          </p>
         ) : (
-          <>
-            <div className="panel-heading">
-              <div>
-                <h2>{t("p27.review.replacements")}</h2>
-              </div>
-              <div className="filter-row">
-                <label>
-                  {t("p27.review.filterStatus")}
-                  <select
-                    value={replacementStatus}
-                    onChange={(event) =>
-                      setReplacementStatus(event.target.value)
-                    }
-                  >
-                    <option value="">{t("p27.review.allStatuses")}</option>
-                    {REPLACEMENT_STATUSES.map((status) => (
-                      <option key={status} value={status}>
-                        {t(`p27.replacementStatus.${status}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            </div>
-            {replacements.length === 0 ? (
-              <p className="panel-note-copy">
-                {t("p27.review.noReplacements")}
-              </p>
-            ) : (
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>{t("p27.review.committee")}</th>
-                      <th>{t("p27.review.member")}</th>
-                      <th>{t("p27.review.scope")}</th>
-                      <th>{t("p27.review.mode")}</th>
-                      <th>{t("p27.review.status")}</th>
-                      <th>{t("p27.review.actions")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {replacements.map((replacement) => (
-                      <tr key={replacement.id}>
-                        <td>
-                          <strong>{replacement.thesis_title}</strong>
-                          <span className="cell-subtitle">
-                            {replacement.call_name}
-                          </span>
-                        </td>
-                        <td>
-                          {replacement.replaced_teacher_name ?? "—"}
-                          {replacement.replaced_member_role
-                            ? ` · ${t(
-                                `p27.committeeRole.${replacement.replaced_member_role}`,
-                              )}`
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t("p27.review.committee")}</th>
+                  <th>{t("p27.review.member")}</th>
+                  <th>{t("p27.review.reason")}</th>
+                  <th>{t("p27.review.created")}</th>
+                  <th>{t("p27.review.status")}</th>
+                  <th>{t("p27.review.actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {issues.map((issue) => (
+                  <tr key={issue.id}>
+                    <td>
+                      <strong>{issue.thesis_title}</strong>
+                      <span className="cell-subtitle">{issue.call_name}</span>
+                    </td>
+                    <td>
+                      <strong>{issue.teacher_name}</strong>
+                      <span className="cell-subtitle">
+                        {issue.member_role
+                          ? t(`p27.committeeRole.${issue.member_role}`)
+                          : "—"}
+                      </span>
+                    </td>
+                    <td>{issue.reason}</td>
+                    <td>
+                      {formatSchoolDate(issue.created_at.slice(0, 10), locale)}
+                    </td>
+                    <td>
+                      <StatusBadge
+                        status={issue.status}
+                        label={t(`p27.issueStatus.${issue.status}`)}
+                        tone={committeeIssueTone(issue.status)}
+                      />
+                      {issue.status === "REPLACEMENT_PENDING" ? (
+                        <span className="cell-subtitle">
+                          {issue.replacement_status
+                            ? t(
+                                `p27.replacementStatus.${issue.replacement_status}`,
+                              )
                             : ""}
-                        </td>
-                        <td>
-                          {replacement.scope === "FULL_COMMITTEE"
-                            ? t("p27.review.scopeFull")
-                            : t("p27.review.scopeSingle")}
-                        </td>
-                        <td>
-                          {replacement.mode === "PRE_SCHEDULING"
-                            ? t("p27.review.modePreScheduling")
-                            : replacement.mode === "POST_SCHEDULING_MOVABLE"
-                              ? t("p27.review.modeMovable")
-                              : t("p27.review.modeFixed")}
-                        </td>
-                        <td>
-                          <StatusBadge
-                            status={replacement.status}
-                            label={t(
-                              `p27.replacementStatus.${replacement.status}`,
-                            )}
-                          />
-                        </td>
-                        <td>
-                          {replacement.status === "PENDING" ? (
-                            <button
-                              className="button button-small"
-                              type="button"
-                              onClick={() => {
-                                setNotice(null);
-                                setError(null);
-                                setReason("");
-                                setApproveTarget(replacement);
-                              }}
-                            >
-                              {t("p27.review.review")}
-                            </button>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </>
+                          {issue.replacement_mode
+                            ? ` · ${
+                                issue.replacement_mode === "PRE_SCHEDULING"
+                                  ? t("p27.review.modePreScheduling")
+                                  : issue.replacement_mode ===
+                                      "POST_SCHEDULING_MOVABLE"
+                                    ? t("p27.review.modeMovable")
+                                    : t("p27.review.modeFixed")
+                              }`
+                            : ""}
+                          {" · "}
+                          {t("p27.review.clerkManaged")}
+                        </span>
+                      ) : null}
+                      {issue.decision_reason ? (
+                        <span className="cell-subtitle">
+                          {issue.decision_reason}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="row-actions-cell">
+                      {issue.status === "OPEN" ? (
+                        <div className="row-actions">
+                          <button
+                            className="button button-small"
+                            type="button"
+                            onClick={() => openAccept(issue)}
+                          >
+                            {t("p27.review.accept")}
+                          </button>
+                          <button
+                            className="button button-small button-destructive"
+                            type="button"
+                            onClick={() => openDismiss(issue)}
+                          >
+                            {t("p27.review.dismiss")}
+                          </button>
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
-      {approveTarget ? (
+      {acceptTarget ? (
         <Drawer
-          titleId="committee-approve-title"
-          title={t("p27.review.approveTitle")}
-          description={t("p27.review.approveDescription")}
-          onClose={() => setApproveTarget(null)}
+          titleId="committee-accept-title"
+          title={t("p27.review.acceptTitle")}
+          description={t("p27.review.acceptDescription")}
+          onClose={() => setAcceptTarget(null)}
           onSubmit={(event) => {
             event.preventDefault();
-            if (!reason.trim()) {
-              setError(new Error(t("p27.scheduling.reasonRequired")));
-              return;
-            }
             setError(null);
-            approveMutation.mutate(approveTarget);
+            acceptMutation.mutate(acceptTarget);
           }}
           footer={
             <div className="form-actions">
               <button
                 className="button button-secondary"
                 type="button"
-                onClick={() => setApproveTarget(null)}
+                onClick={() => setAcceptTarget(null)}
               >
                 {t("common.cancel")}
               </button>
               <button
                 className="button"
                 type="submit"
-                disabled={approveMutation.isPending}
+                disabled={acceptMutation.isPending}
               >
-                {approveMutation.isPending
+                {acceptMutation.isPending
                   ? t("common.saving")
-                  : t("p27.review.approve")}
+                  : t("p27.review.accept")}
               </button>
             </div>
           }
         >
           <p className="panel-note-copy">
-            {approveTarget.thesis_title} · {approveTarget.call_name}
+            {acceptTarget.thesis_title} · {acceptTarget.call_name}
           </p>
           <dl className="thesis-facts">
             <div>
-              <dt>{t("p27.review.scope")}</dt>
+              <dt>{t("p27.review.member")}</dt>
               <dd>
-                {approveTarget.scope === "FULL_COMMITTEE"
-                  ? t("p27.review.scopeFull")
-                  : t("p27.review.scopeSingle")}
+                {acceptTarget.teacher_name}
+                {acceptTarget.member_role
+                  ? ` · ${t(`p27.committeeRole.${acceptTarget.member_role}`)}`
+                  : ""}
               </dd>
             </div>
             <div>
-              <dt>{t("p27.review.mode")}</dt>
-              <dd>
-                {approveTarget.mode === "PRE_SCHEDULING"
-                  ? t("p27.review.modePreScheduling")
-                  : approveTarget.mode === "POST_SCHEDULING_MOVABLE"
-                    ? t("p27.review.modeMovable")
-                    : t("p27.review.modeFixed")}
-              </dd>
+              <dt>{t("p27.review.reason")}</dt>
+              <dd>{acceptTarget.reason}</dd>
             </div>
           </dl>
+          <ActionFeedback
+            error={error}
+            errorMessage={t("p27.review.acceptFailed")}
+          />
+        </Drawer>
+      ) : null}
+
+      {dismissTarget ? (
+        <Drawer
+          titleId="committee-dismiss-title"
+          title={t("p27.review.dismissTitle")}
+          description={t("p27.review.dismissDescription")}
+          onClose={() => setDismissTarget(null)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setError(null);
+            dismissMutation.mutate(dismissTarget);
+          }}
+          footer={
+            <div className="form-actions">
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => setDismissTarget(null)}
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                className="button button-destructive"
+                type="submit"
+                disabled={dismissMutation.isPending}
+              >
+                {dismissMutation.isPending
+                  ? t("common.saving")
+                  : t("p27.review.dismiss")}
+              </button>
+            </div>
+          }
+        >
+          <p className="panel-note-copy">
+            {dismissTarget.thesis_title} · {dismissTarget.call_name}
+          </p>
           <label>
-            {t("p27.review.decisionReason")}
+            {t("p27.review.dismissReason")}
             <textarea
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              required
+              value={dismissReason}
+              onChange={(event) => setDismissReason(event.target.value)}
             />
           </label>
           <ActionFeedback
             error={error}
-            errorMessage={t("p27.review.failed")}
+            errorMessage={t("p27.review.dismissFailed")}
           />
         </Drawer>
       ) : null}

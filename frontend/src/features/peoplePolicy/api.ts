@@ -25,10 +25,23 @@ export async function listStudentsForPolicy(): Promise<StudentList> {
   );
 }
 
-export async function listTeachersForPolicy(): Promise<TeacherList> {
+export async function listTeachersForPolicy(
+  params: {
+    search?: string;
+    status?: components["schemas"]["RecordStatus"];
+    limit?: number;
+  } = {},
+): Promise<TeacherList> {
   return unwrap(
     await api.GET("/api/v1/teachers", {
-      params: { query: { limit: 100, offset: 0 } },
+      params: {
+        query: {
+          limit: params.limit ?? 100,
+          offset: 0,
+          search: params.search,
+          status: params.status,
+        },
+      },
     }),
   );
 }

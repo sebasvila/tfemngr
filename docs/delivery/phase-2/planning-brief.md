@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 37 | 2026-11-24 | Recorded plan-amend-006 in D8: replacement approval is removed; the vice-dean decides issues, acceptance executes a single-member replacement, and clerk administrators own retry/reject and exceptional replacements. | — |
 | 36 | 2026-11-21 | Recorded plan-amend-002: self-scoped committee issues and the call-scoped `K`-week filing cutoff. | — |
 | 35 | 2026-11-19 | Recorded the documentation-placement rule: package planning stays in `plan.md`, specs are contract-only, and public exchange contracts are split from internal implementation contracts. Refreshed the stale plan pointers. | — |
 | 34 | 2026-11-18 | Adopted the Phase 2 detail-control working agreement; froze D1–D18, D18a, and D18b as the phase contract; routed remaining plan/spec details to the detail register and just-in-time package specs. | `03f1bb8` |
@@ -423,6 +424,14 @@ Decision affects: dependency size, determinism, diagnostics, and load tests.
 Approval is by the vice-dean or an explicitly designated chair, with a
 mandatory reason, online revalidation, and a supersession record. A teacher may
 file an issue but cannot approve its replacement.
+
+<mark class="revision">Amended 2026-11-24 by
+[plan-amend-006](../../delivery/phase-2/plan-amend-006-committee-issue-replacement-execution.md):
+the separate replacement-approval step is removed. The vice-dean accepts or
+dismisses issues; acceptance creates and executes a single-member replacement.
+Clerk administrators own retry/reject and exceptional replacements. The
+remaining replacement modes, revalidation, and supersession rules in this
+decision still apply.</mark>
 
 ### D9. Scheduling resources, appointment states, and moves
 

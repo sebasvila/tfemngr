@@ -1,0 +1,470 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+
+import type { components } from "../api/schema";
+import { ActionFeedback } from "../components/ActionFeedback";
+import { CountChip } from "../components/CountChip";
+import { Drawer } from "../components/Drawer";
+import { ProblemAlert } from "../components/ProblemAlert";
+import { StatusBadge } from "../components/StatusBadge";
+import { committeeReplacementTone } from "../components/statusTone";
+import {
+  getCommitteeReplacement,
+  listCommitteeReplacements,
+  rejectCommitteeReplacement,
+  retryCommitteeReplacement,
+} from "../features/committees/api";
+import { useI18n } from "../i18n";
+import { formatSchoolDate } from "../i18n/format";
+
+type Replacement = components["schemas"]["CommitteeReplacementSummaryRead"];
+type ReplacementStatus =
+  components["schemas"]["CommitteeReplacementStatus"];
+type ReplacementFilter = "ALL" | ReplacementStatus;
+type ActionKind = "retry" | "reject";
+
+const FILTERS: readonly ReplacementFilter[] = [
+  "PENDING",
+  "COMPLETED",
+  "REJECTED",
+  "ALL",
+];
+
+function modeLabel(
+  t: ReturnType<typeof useI18n>["t"],
+  mode: components["schemas"]["CommitteeReplacementMode"],
+): string {
+  if (mode === "PRE_SCHEDULING") return t("p27.review.modePreScheduling");
+  if (mode === "POST_SCHEDULING_MOVABLE") return t("p27.review.modeMovable");
+  return t("p27.review.modeFixed");
+}
+
+export function CommitteeReplacementsPage() {
+  const { t, locale } = useI18n();
+  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filter, setFilter] = useState<ReplacementFilter>("PENDING");
+  const [action, setAction] = useState<{
+    kind: ActionKind;
+    replacementId: string;
+  } | null>(null);
+  const [allowMovable, setAllowMovable] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [error, setError] = useState<Error | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const replacementsQuery = useQuery({
+    queryKey: ["committee-replacements", "list", filter],
+    queryFn: () =>
+      listCommitteeReplacements(
+        filter === "ALL" ? {} : { status: filter },
+      ),
+  });
+  const replacements: Replacement[] = replacementsQuery.data?.items ?? [];
+
+  const detailQuery = useQuery({
+    queryKey: ["committee-replacements", "detail", action?.replacementId],
+    queryFn: () => getCommitteeReplacement(action!.replacementId),
+    enabled: Boolean(action),
+  });
+  const detail = detailQuery.data;
+
+  useEffect(() => {
+    const replacementId = searchParams.get("replacement");
+    if (replacementId) {
+      setAction({ kind: "retry", replacementId });
+    }
+  }, [searchParams]);
+
+  function openAction(kind: ActionKind, replacement: Replacement) {
+    setNotice(null);
+    setError(null);
+    setAllowMovable(false);
+    setRejectReason("");
+    setAction({ kind, replacementId: replacement.id });
+  }
+
+  function closeAction() {
+    setAction(null);
+    setError(null);
+    setAllowMovable(false);
+    setRejectReason("");
+    if (searchParams.has("replacement")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("replacement");
+      setSearchParams(next, { replace: true });
+    }
+  }
+
+  const retryMutation = useMutation({
+    mutationFn: () => {
+      if (!detail) throw new Error(t("p27.replacements.notLoaded"));
+      return retryCommitteeReplacement(detail.id, {
+        version: detail.version,
+        mode: allowMovable ? "POST_SCHEDULING_MOVABLE" : undefined,
+      });
+    },
+    onSuccess: (replacement) => {
+      setNotice(
+        replacement.status === "COMPLETED"
+          ? t("p27.replacements.retryCompleted")
+          : t("p27.replacements.retryPending"),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: ["committee-replacements"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["committee-review"] });
+      if (replacement.status === "COMPLETED") {
+        closeAction();
+      }
+    },
+    onError: (mutationError: Error) => setError(mutationError),
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: () => {
+      if (!detail) throw new Error(t("p27.replacements.notLoaded"));
+      return rejectCommitteeReplacement(detail.id, {
+        version: detail.version,
+        reason: rejectReason.trim() || undefined,
+      });
+    },
+    onSuccess: () => {
+      setNotice(t("p27.replacements.rejectedNotice"));
+      void queryClient.invalidateQueries({
+        queryKey: ["committee-replacements"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["committee-review"] });
+      closeAction();
+    },
+    onError: (mutationError: Error) => setError(mutationError),
+  });
+
+  const loadError = replacementsQuery.error as Error | null;
+  const detailError = detailQuery.error as Error | null;
+  const summary = replacements.find(
+    (replacement) => replacement.id === action?.replacementId,
+  );
+  const modalTitle =
+    action?.kind === "reject"
+      ? t("p27.replacements.rejectTitle")
+      : t("p27.replacements.retryTitle");
+
+  return (
+    <div className="page-stack">
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("p27.replacements.kicker")}</p>
+            <h2>{t("p27.replacements.title")}</h2>
+            <p className="panel-note-copy">{t("p27.replacements.description")}</p>
+          </div>
+          <Link className="button button-secondary" to="/overview">
+            {t("p27.replacements.findThesis")}
+          </Link>
+        </div>
+        <div className="filter-row">
+          <label>
+            {t("p27.review.filterStatus")}
+            <select
+              value={filter}
+              onChange={(event) => {
+                setFilter(event.target.value as ReplacementFilter);
+                setNotice(null);
+                setError(null);
+              }}
+            >
+              {FILTERS.map((value) => (
+                <option key={value} value={value}>
+                  {value === "ALL"
+                    ? t("p27.review.allStatuses")
+                    : t(`p27.replacementStatus.${value}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <ActionFeedback error={error} notice={notice} />
+        {loadError ? (
+          <ProblemAlert
+            error={loadError}
+            message={t("p27.replacements.loadFailed")}
+          />
+        ) : null}
+      </section>
+
+      <section className="panel">
+        {replacementsQuery.isLoading ? (
+          <p className="loading-line" role="status">
+            {t("common.loading")}
+          </p>
+        ) : replacements.length === 0 ? (
+          <p className="panel-note-copy">
+            {filter === "PENDING"
+              ? t("p27.replacements.allCaughtUp")
+              : t("p27.replacements.noReplacements")}
+          </p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t("p27.review.committee")}</th>
+                  <th>{t("p27.replacements.origin")}</th>
+                  <th>{t("p27.review.member")}</th>
+                  <th>{t("p27.review.scope")}</th>
+                  <th>{t("p27.review.mode")}</th>
+                  <th>{t("p27.review.status")}</th>
+                  <th>{t("p27.review.diagnostics")}</th>
+                  <th>{t("p27.review.created")}</th>
+                  <th>{t("p27.review.actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {replacements.map((replacement) => (
+                  <tr key={replacement.id}>
+                    <td>
+                      <strong>{replacement.thesis_title}</strong>
+                      <span className="cell-subtitle">
+                        {replacement.call_name}
+                      </span>
+                    </td>
+                    <td>
+                      {replacement.issue_id
+                        ? t("p27.replacements.originIssue")
+                        : t("p27.replacements.originExceptional")}
+                    </td>
+                    <td>
+                      <strong>{replacement.replaced_teacher_name ?? "—"}</strong>
+                      <span className="cell-subtitle">
+                        {replacement.replaced_member_role
+                          ? t(
+                              `p27.committeeRole.${replacement.replaced_member_role}`,
+                            )
+                          : "—"}
+                      </span>
+                      {replacement.requested_teacher_name ? (
+                        <span className="cell-subtitle">
+                          {t("p27.replacements.requestedTeacher", {
+                            name: replacement.requested_teacher_name,
+                          })}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      {replacement.scope === "FULL_COMMITTEE"
+                        ? t("p27.review.scopeFull")
+                        : t("p27.review.scopeSingle")}
+                    </td>
+                    <td>{modeLabel(t, replacement.mode)}</td>
+                    <td>
+                      <StatusBadge
+                        status={replacement.status}
+                        label={t(
+                          `p27.replacementStatus.${replacement.status}`,
+                        )}
+                        tone={committeeReplacementTone(replacement.status)}
+                      />
+                      {replacement.completed_at ? (
+                        <span className="cell-subtitle">
+                          {formatSchoolDate(
+                            replacement.completed_at.slice(0, 10),
+                            locale,
+                          )}
+                        </span>
+                      ) : null}
+                      {replacement.decision_reason ? (
+                        <span className="cell-subtitle">
+                          {replacement.decision_reason}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      {replacement.diagnostic_count > 0 ? (
+                        <CountChip count={replacement.diagnostic_count} />
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>
+                      {formatSchoolDate(
+                        replacement.created_at.slice(0, 10),
+                        locale,
+                      )}
+                    </td>
+                    <td className="row-actions-cell">
+                      {replacement.status === "PENDING" ? (
+                        <div className="row-actions">
+                          <button
+                            className="button button-small"
+                            type="button"
+                            onClick={() => openAction("retry", replacement)}
+                          >
+                            {t("p27.replacements.retry")}
+                          </button>
+                          <button
+                            className="button button-small button-destructive"
+                            type="button"
+                            onClick={() => openAction("reject", replacement)}
+                          >
+                            {t("p27.replacements.reject")}
+                          </button>
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {action ? (
+        <Drawer
+          titleId="committee-replacement-action-title"
+          title={modalTitle}
+          description={
+            action.kind === "reject"
+              ? t("p27.replacements.rejectDescription")
+              : t("p27.replacements.retryDescription")
+          }
+          onClose={closeAction}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setError(null);
+            if (action.kind === "reject") {
+              rejectMutation.mutate();
+            } else {
+              retryMutation.mutate();
+            }
+          }}
+          footer={
+            <div className="form-actions">
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={closeAction}
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                className={
+                  action.kind === "reject"
+                    ? "button button-destructive"
+                    : "button"
+                }
+                type="submit"
+                disabled={
+                  !detail ||
+                  retryMutation.isPending ||
+                  rejectMutation.isPending
+                }
+              >
+                {retryMutation.isPending || rejectMutation.isPending
+                  ? t("common.saving")
+                  : action.kind === "reject"
+                    ? t("p27.replacements.reject")
+                    : t("p27.replacements.retry")}
+              </button>
+            </div>
+          }
+        >
+          {detailError ? (
+            <ProblemAlert
+              error={detailError}
+              message={t("p27.replacements.loadFailed")}
+            />
+          ) : detailQuery.isLoading || !detail ? (
+            <p className="loading-line" role="status">
+              {t("common.loading")}
+            </p>
+          ) : (
+            <>
+              <p className="panel-note-copy">
+                {detail.issue
+                  ? `${t("p27.replacements.issueLinked")} · ${detail.issue.reason}`
+                  : null}
+              </p>
+              <dl className="thesis-facts">
+                <div>
+                  <dt>{t("p27.review.reason")}</dt>
+                  <dd>{detail.reason}</dd>
+                </div>
+                <div>
+                  <dt>{t("p27.review.scope")}</dt>
+                  <dd>
+                    {detail.scope === "FULL_COMMITTEE"
+                      ? t("p27.review.scopeFull")
+                      : t("p27.review.scopeSingle")}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t("p27.review.mode")}</dt>
+                  <dd>{modeLabel(t, detail.mode)}</dd>
+                </div>
+                <div>
+                  <dt>{t("p27.review.member")}</dt>
+                  <dd>
+                    {summary?.replaced_teacher_name ?? "—"}
+                    {summary?.replaced_member_role
+                      ? ` · ${t(`p27.committeeRole.${summary.replaced_member_role}`)}`
+                      : ""}
+                  </dd>
+                </div>
+              </dl>
+              {action.kind === "retry" &&
+              detail.mode === "POST_SCHEDULING_FIXED" ? (
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={allowMovable}
+                    onChange={(event) => setAllowMovable(event.target.checked)}
+                  />
+                  <span>{t("p27.replacements.allowMovable")}</span>
+                </label>
+              ) : null}
+              {action.kind === "reject" ? (
+                <label>
+                  {t("p27.replacements.rejectReason")}
+                  <textarea
+                    value={rejectReason}
+                    onChange={(event) => setRejectReason(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              {detail.diagnostics.length > 0 ? (
+                <details className="diagnostics-disclosure">
+                  <summary>{t("p27.review.pendingDiagnostics")}</summary>
+                  <ul>
+                    {detail.diagnostics.map((diagnostic, index) => (
+                      <li key={`${diagnostic.code}-${index}`}>
+                        <strong>{diagnostic.code}</strong> · {diagnostic.message}
+                        {diagnostic.blocking_rules.length > 0 ? (
+                          <span className="cell-subtitle">
+                            {diagnostic.blocking_rules.join(", ")}
+                          </span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+              <ActionFeedback
+                error={error}
+                errorMessage={
+                  action.kind === "reject"
+                    ? t("p27.replacements.rejectFailed")
+                    : t("p27.replacements.retryFailed")
+                }
+              />
+            </>
+          )}
+        </Drawer>
+      ) : null}
+    </div>
+  );
+}

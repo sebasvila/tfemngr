@@ -6,12 +6,15 @@ export type LayoutNavModel = {
   teacherWorkspace: boolean;
   activeCommitteeCount: number;
   pendingDecisionCount: number;
+  unresolvedIssueCount: number;
+  pendingReplacementCount: number;
   studentHasActiveThesis: boolean;
   showTopicsNav: boolean;
   overviewReader: boolean;
   confidentialityReader: boolean;
   schedulingReader: boolean;
   committeeReviewReader: boolean;
+  replacementQueueReader: boolean;
   registrarReader: boolean;
   foundationReader: boolean;
   adminReader: boolean;

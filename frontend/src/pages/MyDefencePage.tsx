@@ -10,6 +10,10 @@ import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
 import {
+  committeeIssueTone,
+  committeeReplacementTone,
+} from "../components/statusTone";
+import {
   activeCommitteeMemberships,
   myCommitteesQueryKey,
 } from "../features/committees/active";
@@ -133,7 +137,6 @@ export function MyDefencePage() {
                   const canReport =
                     teacher &&
                     committee.issue === null &&
-                    committee.replacement === null &&
                     committee.issue_window_open;
                   const studentLabel =
                     committee.student_name || committee.student_full_name;
@@ -195,39 +198,68 @@ export function MyDefencePage() {
                       >
                         <div className="row-actions">
                           {committee.issue ? (
+                            <>
                             <StatusBadge
                               status={committee.issue.status}
                               label={t(
                                 `p27.issueStatus.${committee.issue.status}`,
                               )}
-                            />
-                          ) : committee.replacement ? (
-                            <StatusBadge
-                              status={committee.replacement.status}
-                              label={t(
-                                `p27.replacementStatus.${committee.replacement.status}`,
+                              tone={committeeIssueTone(
+                                committee.issue.status,
                               )}
                             />
-                          ) : canReport ? (
-                            <span className="issue-action">
-                              <button
-                                className="button button-secondary button-small"
-                                type="button"
-                                aria-label={t(
-                                  "p27.committees.reportIssueFor",
-                                  { thesis: committee.thesis_title },
-                                )}
-                                onClick={() => openIssue(committee)}
-                              >
-                                {t("p27.committees.fileIssue")}
-                              </button>
+                            {committee.issue.status ===
+                            "REPLACEMENT_PENDING" ? (
                               <span className="cell-subtitle">
-                                {t("p27.committees.issueCloses", {
-                                  date: cutoff,
-                                })}
+                                {t("p27.committees.replacementPendingNote")}
                               </span>
-                            </span>
-                          ) : null}
+                            ) : null}
+                            {committee.issue.decision_reason ? (
+                              <span className="cell-subtitle">
+                                {committee.issue.decision_reason}
+                              </span>
+                            ) : null}
+                            </>
+                          ) : (
+                            <>
+                              {committee.replacement ? (
+                                <StatusBadge
+                                  status={committee.replacement.status}
+                                  label={t(
+                                    `p27.replacementStatus.${committee.replacement.status}`,
+                                  )}
+                                  tone={committeeReplacementTone(
+                                    committee.replacement.status,
+                                  )}
+                                />
+                              ) : null}
+                              {canReport ? (
+                                <span className="issue-action">
+                                  <button
+                                    className="button button-secondary button-small"
+                                    type="button"
+                                    aria-label={t(
+                                      "p27.committees.reportIssueFor",
+                                      { thesis: committee.thesis_title },
+                                    )}
+                                    onClick={() => openIssue(committee)}
+                                  >
+                                    {t("p27.committees.fileIssue")}
+                                  </button>
+                                  <span className="cell-subtitle">
+                                    {t("p27.committees.issueCloses", {
+                                      date: cutoff,
+                                    })}
+                                  </span>
+                                </span>
+                              ) : null}
+                              {!committee.issue_window_open ? (
+                                <span className="cell-subtitle">
+                                  {t("p27.committees.cutoffClosed")}
+                                </span>
+                              ) : null}
+                            </>
+                          )}
                           {committee.thesis_id ? (
                             <Link
                               className="row-icon-link"

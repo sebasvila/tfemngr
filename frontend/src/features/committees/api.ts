@@ -4,10 +4,16 @@ import type { components } from "../../api/schema";
 
 type CommitteeIssueCreate = components["schemas"]["CommitteeIssueCreate"];
 type CommitteeIssueRead = components["schemas"]["CommitteeIssueRead"];
+type CommitteeIssueDecision = components["schemas"]["CommitteeIssueDecision"];
+type CommitteeIssueDismiss = components["schemas"]["CommitteeIssueDismiss"];
+type CommitteeIssueDecisionRead =
+  components["schemas"]["CommitteeIssueDecisionRead"];
 type CommitteeReplacementCreate =
   components["schemas"]["CommitteeReplacementCreate"];
-type CommitteeReplacementApprove =
-  components["schemas"]["CommitteeReplacementApprove"];
+type CommitteeReplacementRetry =
+  components["schemas"]["CommitteeReplacementRetry"];
+type CommitteeReplacementReject =
+  components["schemas"]["CommitteeReplacementReject"];
 type CommitteeReplacementRead =
   components["schemas"]["CommitteeReplacementRead"];
 type CommitteeIssueList = components["schemas"]["CommitteeIssueList"];
@@ -40,6 +46,30 @@ export async function fileCommitteeIssue(
   );
 }
 
+export async function acceptCommitteeIssue(
+  issueId: string,
+  body: CommitteeIssueDecision,
+): Promise<CommitteeIssueDecisionRead> {
+  return unwrap(
+    await api.POST("/api/v1/committee-issues/{issue_id}/accept", {
+      params: { path: { issue_id: issueId } },
+      body,
+    }),
+  );
+}
+
+export async function dismissCommitteeIssue(
+  issueId: string,
+  body: CommitteeIssueDismiss,
+): Promise<CommitteeIssueRead> {
+  return unwrap(
+    await api.POST("/api/v1/committee-issues/{issue_id}/dismiss", {
+      params: { path: { issue_id: issueId } },
+      body,
+    }),
+  );
+}
+
 export async function requestCommitteeReplacement(
   committeeId: string,
   body: CommitteeReplacementCreate,
@@ -52,28 +82,57 @@ export async function requestCommitteeReplacement(
   );
 }
 
-export async function approveCommitteeReplacement(
+export async function retryCommitteeReplacement(
   replacementId: string,
-  body: CommitteeReplacementApprove,
+  body: CommitteeReplacementRetry,
 ): Promise<CommitteeReplacementRead> {
   return unwrap(
-    await api.POST("/api/v1/committee-replacements/{replacement_id}/approve", {
+    await api.POST("/api/v1/committee-replacements/{replacement_id}/retry", {
       params: { path: { replacement_id: replacementId } },
       body,
     }),
   );
 }
 
+export async function rejectCommitteeReplacement(
+  replacementId: string,
+  body: CommitteeReplacementReject,
+): Promise<CommitteeReplacementRead> {
+  return unwrap(
+    await api.POST("/api/v1/committee-replacements/{replacement_id}/reject", {
+      params: { path: { replacement_id: replacementId } },
+      body,
+    }),
+  );
+}
+
+export async function getCommitteeReplacement(
+  replacementId: string,
+): Promise<CommitteeReplacementRead> {
+  return unwrap(
+    await api.GET("/api/v1/committee-replacements/{replacement_id}", {
+      params: { path: { replacement_id: replacementId } },
+    }),
+  );
+}
+
 export async function listCommitteeIssues(
-  params: { status?: CommitteeIssueStatus; committeeId?: string } = {},
+  params: {
+    status?: CommitteeIssueStatus;
+    unresolved?: boolean;
+    committeeId?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
 ): Promise<CommitteeIssueList> {
   return unwrap(
     await api.GET("/api/v1/committee-issues", {
       params: {
         query: {
-          limit: 100,
-          offset: 0,
+          limit: params.limit ?? 100,
+          offset: params.offset ?? 0,
           status: params.status,
+          unresolved: params.unresolved,
           committee_id: params.committeeId,
         },
       },
@@ -86,14 +145,16 @@ export async function listCommitteeReplacements(
     status?: CommitteeReplacementStatus;
     committeeId?: string;
     mode?: CommitteeReplacementMode;
+    limit?: number;
+    offset?: number;
   } = {},
 ): Promise<CommitteeReplacementList> {
   return unwrap(
     await api.GET("/api/v1/committee-replacements", {
       params: {
         query: {
-          limit: 100,
-          offset: 0,
+          limit: params.limit ?? 100,
+          offset: params.offset ?? 0,
           status: params.status,
           committee_id: params.committeeId,
           mode: params.mode,

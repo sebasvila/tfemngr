@@ -9,7 +9,11 @@ import {
   activeCommitteeMemberships,
   myCommitteesQueryKey,
 } from "../features/committees/active";
-import { listMyCommittees } from "../features/committees/api";
+import {
+  listCommitteeIssues,
+  listCommitteeReplacements,
+  listMyCommittees,
+} from "../features/committees/api";
 import { useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 import { ROUTE_META, canSeeNav, routeLabelKey } from "../app/routeMeta";
@@ -85,6 +89,10 @@ export function Layout() {
     session,
     ROUTE_META["/committee-review"],
   );
+  const replacementQueueReader = canSeeNav(
+    session,
+    ROUTE_META["/committee-replacements"],
+  );
   const registrarReader = canSeeNav(session, ROUTE_META["/registrar"]);
   const foundationReader = canSeeNav(session, ROUTE_META["/admin/people"]);
   const adminReader = canSeeNav(session, ROUTE_META["/admin/outbox"]);
@@ -137,6 +145,18 @@ export function Layout() {
   const activeCommitteeCount = activeCommitteeMemberships(
     activeCommitteesQuery.data?.items ?? [],
   ).length;
+  const unresolvedIssuesQuery = useQuery({
+    queryKey: ["committee-review", "issues", "unresolved", "count"],
+    queryFn: () => listCommitteeIssues({ unresolved: true, limit: 1 }),
+    enabled: Boolean(fullSession && committeeReviewReader),
+  });
+  const pendingReplacementsQuery = useQuery({
+    queryKey: ["committee-replacements", "pending", "count"],
+    queryFn: () => listCommitteeReplacements({ status: "PENDING", limit: 1 }),
+    enabled: Boolean(fullSession && replacementQueueReader),
+  });
+  const unresolvedIssueCount = unresolvedIssuesQuery.data?.total ?? 0;
+  const pendingReplacementCount = pendingReplacementsQuery.data?.total ?? 0;
   const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(
       fullSession &&
@@ -179,12 +199,15 @@ export function Layout() {
     teacherWorkspace,
     activeCommitteeCount,
     pendingDecisionCount,
+    unresolvedIssueCount,
+    pendingReplacementCount,
     studentHasActiveThesis,
     showTopicsNav,
     overviewReader,
     confidentialityReader,
     schedulingReader,
     committeeReviewReader,
+    replacementQueueReader,
     registrarReader,
     foundationReader,
     adminReader,

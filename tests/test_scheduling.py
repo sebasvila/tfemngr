@@ -1474,27 +1474,17 @@ def test_post_scheduling_replacement_mode_and_appointment_link(
     )
     assert requested.status_code == 201, requested.text
     body = requested.json()
+    assert body["status"] == "COMPLETED"
     assert body["mode"] == "POST_SCHEDULING_FIXED"
     assert body["old_appointment_id"] == appointment_id
-    assert body["new_appointment_id"] is None
+    assert body["new_appointment_id"] is not None
+    assert body["new_committee_id"] is not None
+    assert body["completed_at"] is not None
 
     read = admin.get(f"/api/v1/committee-replacements/{body['id']}")
     assert read.status_code == 200, read.text
     assert read.json()["old_appointment_id"] == appointment_id
-
-    movable = admin.post(
-        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
-        headers=headers,
-        json={
-            "mode": "POST_SCHEDULING_MOVABLE",
-            "scope": "SINGLE_MEMBER",
-            "replaced_committee_member_id": replacement_member_id,
-            "reason": "Try a movable replacement.",
-        },
-    )
-    assert movable.status_code == 201, movable.text
-    assert movable.json()["mode"] == "POST_SCHEDULING_MOVABLE"
-    assert movable.json()["old_appointment_id"] == appointment_id
+    assert read.json()["completed_at"] is not None
 
 
 def test_post_scheduling_replacement_mode_guards(
@@ -1589,18 +1579,8 @@ def test_fixed_post_scheduling_replacement_keeps_slot_and_room(
         },
     )
     assert requested.status_code == 201, requested.text
-    replacement = requested.json()
-    approved = admin.post(
-        f"/api/v1/committee-replacements/{replacement['id']}/approve",
-        headers=headers,
-        json={
-            "version": replacement["version"],
-            "reason": "Approved by the vice-dean.",
-        },
-    )
-    assert approved.status_code == 200, approved.text
-    body = approved.json()
-    assert body["status"] == "APPROVED", body
+    body = requested.json()
+    assert body["status"] == "COMPLETED", body
     assert body["old_appointment_id"] == appointment_id
     assert body["new_appointment_id"] is not None
     assert body["new_committee_id"] is not None
@@ -1639,7 +1619,7 @@ def test_fixed_post_scheduling_replacement_keeps_slot_and_room(
         events = session.scalars(
             select(OutboxEvent).where(
                 OutboxEvent.aggregate_type == "committee_replacement",
-                OutboxEvent.aggregate_id == replacement["id"],
+                OutboxEvent.aggregate_id == body["id"],
             )
         ).all()
         assert len(events) == 4
@@ -1651,7 +1631,7 @@ def test_fixed_post_scheduling_replacement_keeps_slot_and_room(
         actions = set(session.scalars(select(AuditEvent.action)).all())
         assert {
             "committee.replacement.requested",
-            "committee.replacement.approved",
+            "committee.replacement.completed",
             "committee.superseded",
             "defence.appointment.superseded",
             "defence.appointment.created",
@@ -1695,17 +1675,7 @@ def test_fixed_post_scheduling_replacement_without_candidate_creates_diagnostics
         },
     )
     assert requested.status_code == 201, requested.text
-    replacement = requested.json()
-    approved = admin.post(
-        f"/api/v1/committee-replacements/{replacement['id']}/approve",
-        headers=headers,
-        json={
-            "version": replacement["version"],
-            "reason": "Review the infeasible replacement.",
-        },
-    )
-    assert approved.status_code == 200, approved.text
-    body = approved.json()
+    body = requested.json()
     assert body["status"] == "PENDING", body
     assert body["new_committee_id"] is None
     assert body["new_appointment_id"] is None
@@ -1756,18 +1726,8 @@ def test_fixed_post_scheduling_replacement_preserves_provisional_state(
         },
     )
     assert requested.status_code == 201, requested.text
-    replacement = requested.json()
-    approved = admin.post(
-        f"/api/v1/committee-replacements/{replacement['id']}/approve",
-        headers=headers,
-        json={
-            "version": replacement["version"],
-            "reason": "Approve the provisional replacement.",
-        },
-    )
-    assert approved.status_code == 200, approved.text
-    body = approved.json()
-    assert body["status"] == "APPROVED", body
+    body = requested.json()
+    assert body["status"] == "COMPLETED", body
 
     with database.read_session() as session:
         new = session.get(DefenceAppointment, body["new_appointment_id"])
@@ -1779,7 +1739,7 @@ def test_fixed_post_scheduling_replacement_preserves_provisional_state(
         events = session.scalars(
             select(OutboxEvent).where(
                 OutboxEvent.aggregate_type == "committee_replacement",
-                OutboxEvent.aggregate_id == replacement["id"],
+                OutboxEvent.aggregate_id == body["id"],
             )
         ).all()
         assert events == []
@@ -1872,18 +1832,8 @@ def test_movable_post_scheduling_replacement_moves_only_affected_defence(
         },
     )
     assert requested.status_code == 201, requested.text
-    replacement = requested.json()
-    approved = admin.post(
-        f"/api/v1/committee-replacements/{replacement['id']}/approve",
-        headers=headers,
-        json={
-            "version": replacement["version"],
-            "reason": "Approve the single-defence move.",
-        },
-    )
-    assert approved.status_code == 200, approved.text
-    body = approved.json()
-    assert body["status"] == "APPROVED", body
+    body = requested.json()
+    assert body["status"] == "COMPLETED", body
     assert body["revalidation"]["slot_preserved"] is False
     assert body["revalidation"]["slot_id"] != old_slot_id
 
@@ -1904,7 +1854,7 @@ def test_movable_post_scheduling_replacement_moves_only_affected_defence(
         assert old.room_id == old_room_id
 
 
-def test_post_scheduling_replacement_approval_blocked_by_active_run(
+def test_post_scheduling_replacement_retry_blocked_by_active_run(
     database: Database,
     scheduling_fixture: SchedulingFixture,
     superuser_client: tuple[TestClient, dict[str, str], str],
@@ -1920,6 +1870,14 @@ def test_post_scheduling_replacement_approval_blocked_by_active_run(
         appointment = session.get(DefenceAppointment, appointment_id)
         assert appointment is not None
         committee_id = appointment.committee_id
+        president = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_id,
+                CommitteeMember.role == "PRESIDENT",
+            )
+        )
+        assert president is not None
+        requested_teacher_id = president.teacher_id
 
     requested = admin.post(
         f"/api/v1/committees/{committee_id}/replacements",
@@ -1927,11 +1885,14 @@ def test_post_scheduling_replacement_approval_blocked_by_active_run(
         json={
             "scope": "SINGLE_MEMBER",
             "replaced_committee_member_id": replacement_member_id,
-            "reason": "Approve after the scheduling run.",
+            "requested_teacher_id": requested_teacher_id,
+            "reason": "Create a pending replacement for the retry guard.",
         },
     )
     assert requested.status_code == 201, requested.text
-    replacement = requested.json()
+    body = requested.json()
+    assert body["status"] == "PENDING", body
+
     with database.write_session() as session:
         session.add(
             SchedulingRun(
@@ -1943,24 +1904,86 @@ def test_post_scheduling_replacement_approval_blocked_by_active_run(
             )
         )
 
-    approved = admin.post(
-        f"/api/v1/committee-replacements/{replacement['id']}/approve",
+    retried = admin.post(
+        f"/api/v1/committee-replacements/{body['id']}/retry",
         headers=headers,
-        json={
-            "version": replacement["version"],
-            "reason": "Approval during a scheduling run.",
-        },
+        json={"version": body["version"]},
     )
-    assert approved.status_code == 409, approved.text
-    assert approved.json()["code"] == "SCHEDULING_RUN_IN_PROGRESS"
+    assert retried.status_code == 409, retried.text
+    assert retried.json()["code"] == "SCHEDULING_RUN_IN_PROGRESS"
 
     with database.read_session() as session:
         appointment = session.get(DefenceAppointment, appointment_id)
         assert appointment is not None
         assert appointment.state == "CONFIRMED"
-        replacement_row = session.get(CommitteeReplacement, replacement["id"])
+        replacement_row = session.get(CommitteeReplacement, body["id"])
         assert replacement_row is not None
         assert replacement_row.status == "PENDING"
+
+
+def test_retry_replacement_allows_fixed_to_movable_only(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        committee_id = appointment.committee_id
+        president = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_id,
+                CommitteeMember.role == "PRESIDENT",
+            )
+        )
+        assert president is not None
+        requested_teacher_id = president.teacher_id
+
+    requested = admin.post(
+        f"/api/v1/committees/{committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": replacement_member_id,
+            "requested_teacher_id": requested_teacher_id,
+            "reason": "Create a fixed pending replacement.",
+        },
+    )
+    assert requested.status_code == 201, requested.text
+    body = requested.json()
+    assert body["status"] == "PENDING", body
+    assert body["mode"] == "POST_SCHEDULING_FIXED"
+
+    retried = admin.post(
+        f"/api/v1/committee-replacements/{body['id']}/retry",
+        headers=headers,
+        json={
+            "version": body["version"],
+            "mode": "POST_SCHEDULING_MOVABLE",
+        },
+    )
+    assert retried.status_code == 200, retried.text
+    retried_body = retried.json()
+    assert retried_body["status"] == "PENDING"
+    assert retried_body["mode"] == "POST_SCHEDULING_MOVABLE"
+
+    denied = admin.post(
+        f"/api/v1/committee-replacements/{body['id']}/retry",
+        headers=headers,
+        json={
+            "version": retried_body["version"],
+            "mode": "POST_SCHEDULING_FIXED",
+        },
+    )
+    assert denied.status_code == 409, denied.text
+    assert denied.json()["code"] == "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED"
 
 
 def test_post_scheduling_replacement_reviewer_roles(
@@ -1971,11 +1994,18 @@ def test_post_scheduling_replacement_reviewer_roles(
 ) -> None:
     admin, headers, _ = superuser_client
     vicedean_email = "committee.vicedean@example.com"
+    clerkadmin_email = "committee.clerkadmin@example.com"
     create_account(
         database,
         email=vicedean_email,
         password=PASSWORD,
         roles=(Role.VICEDEAN,),
+    )
+    create_account(
+        database,
+        email=clerkadmin_email,
+        password=PASSWORD,
+        roles=(Role.CLERK_ADMIN,),
     )
     replacement_member_id = _committee_member_id(database, scheduling_fixture)
     _create_appointment(
@@ -1991,6 +2021,14 @@ def test_post_scheduling_replacement_reviewer_roles(
         )
         assert appointment is not None
         committee_id = appointment.committee_id
+        president = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_id,
+                CommitteeMember.role == "PRESIDENT",
+            )
+        )
+        assert president is not None
+        requested_teacher_id = president.teacher_id
 
     requested = admin.post(
         f"/api/v1/committees/{committee_id}/replacements",
@@ -1998,30 +2036,57 @@ def test_post_scheduling_replacement_reviewer_roles(
         json={
             "scope": "SINGLE_MEMBER",
             "replaced_committee_member_id": replacement_member_id,
-            "reason": "A vice-dean reviews this replacement.",
+            "requested_teacher_id": requested_teacher_id,
+            "reason": "A pending replacement for the role matrix.",
         },
     )
     assert requested.status_code == 201, requested.text
-    replacement = requested.json()
+    body = requested.json()
+    assert body["status"] == "PENDING", body
+
     with _client(app, vicedean_email) as vicedean:
-        approved = vicedean.post(
-            f"/api/v1/committee-replacements/{replacement['id']}/approve",
+        denied = vicedean.post(
+            f"/api/v1/committee-replacements/{body['id']}/retry",
+            headers={"X-CSRF-Token": vicedean.cookies["tfemngr_csrf"]},
+            json={"version": body["version"]},
+        )
+        assert denied.status_code == 403, denied.text
+        denied_create = vicedean.post(
+            f"/api/v1/committees/{committee_id}/replacements",
             headers={"X-CSRF-Token": vicedean.cookies["tfemngr_csrf"]},
             json={
-                "version": replacement["version"],
-                "reason": "Vice-dean approval.",
+                "scope": "SINGLE_MEMBER",
+                "replaced_committee_member_id": replacement_member_id,
+                "reason": "A vice-dean cannot create an exceptional replacement.",
             },
         )
-    assert approved.status_code == 200, approved.text
-    assert approved.json()["status"] == "APPROVED"
+        assert denied_create.status_code == 403, denied_create.text
+
+    with _client(app, clerkadmin_email) as clerk:
+        retried = clerk.post(
+            f"/api/v1/committee-replacements/{body['id']}/retry",
+            headers={"X-CSRF-Token": clerk.cookies["tfemngr_csrf"]},
+            json={"version": body["version"]},
+        )
+        assert retried.status_code == 200, retried.text
+        assert retried.json()["status"] == "PENDING"
+        not_found = clerk.post(
+            "/api/v1/committees/00000000-0000-0000-0000-000000000000/replacements",
+            headers={"X-CSRF-Token": clerk.cookies["tfemngr_csrf"]},
+            json={
+                "scope": "FULL_COMMITTEE",
+                "reason": "Permission check for an exceptional replacement.",
+            },
+        )
+        assert not_found.status_code == 404, not_found.text
 
     with _client(app, MEMBER_EMAIL) as teacher:
         denied = teacher.post(
-            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/approve",
+            f"/api/v1/committee-replacements/{body['id']}/retry",
             headers={"X-CSRF-Token": teacher.cookies["tfemngr_csrf"]},
-            json={"version": 1, "reason": "Teacher approval attempt."},
+            json={"version": body["version"]},
         )
-    assert denied.status_code == 403, denied.text
+        assert denied.status_code == 403, denied.text
 
 
 def test_my_committees_and_appointments_reads(

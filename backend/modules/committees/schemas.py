@@ -104,6 +104,9 @@ class CommitteeIssueRead(BaseModel):
     committee_member_id: str | None
     teacher_id: str
     created_by_user_id: str | None
+    decided_by_user_id: str | None
+    decided_at: datetime | None
+    decision_reason: str | None
     reason: str
     status: CommitteeIssueStatus
     version: int
@@ -111,8 +114,22 @@ class CommitteeIssueRead(BaseModel):
     updated_at: datetime
 
 
+class CommitteeIssueDecision(BaseModel):
+    version: int = Field(ge=1)
+
+
+class CommitteeIssueDismiss(BaseModel):
+    version: int = Field(ge=1)
+    reason: str | None = Field(default=None, max_length=2000)
+
+
 class CommitteeReplacementCreate(BaseModel):
-    issue_id: str | None = None
+    issue_id: str | None = Field(
+        default=None,
+        description=(
+            "Must be omitted. Issue-linked replacements are created by accepting a committee issue."
+        ),
+    )
     mode: CommitteeReplacementMode | None = None
     scope: CommitteeReplacementScope = CommitteeReplacementScope.SINGLE_MEMBER
     replaced_committee_member_id: str | None = None
@@ -120,9 +137,14 @@ class CommitteeReplacementCreate(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
 
 
-class CommitteeReplacementApprove(BaseModel):
+class CommitteeReplacementRetry(BaseModel):
     version: int = Field(ge=1)
-    reason: str = Field(min_length=1, max_length=2000)
+    mode: CommitteeReplacementMode | None = None
+
+
+class CommitteeReplacementReject(BaseModel):
+    version: int = Field(ge=1)
+    reason: str | None = Field(default=None, max_length=2000)
 
 
 class CommitteeReplacementRead(BaseModel):
@@ -138,12 +160,13 @@ class CommitteeReplacementRead(BaseModel):
     scope: CommitteeReplacementScope
     replaced_committee_member_id: str | None
     requested_teacher_id: str | None
+    requested_teacher_name: str | None
     status: CommitteeReplacementStatus
     reason: str
     decision_reason: str | None
     requested_by_user_id: str | None
-    approved_by_user_id: str | None
-    approved_at: datetime | None
+    completed_by_user_id: str | None
+    completed_at: datetime | None
     revalidation: dict[str, Any]
     diagnostics: list[CommitteeDiagnosticRead]
     old_committee: CommitteeRead | None
@@ -151,6 +174,11 @@ class CommitteeReplacementRead(BaseModel):
     version: int
     created_at: datetime
     updated_at: datetime
+
+
+class CommitteeIssueDecisionRead(BaseModel):
+    issue: CommitteeIssueRead
+    replacement: CommitteeReplacementRead | None = None
 
 
 class MyCommitteeAppointmentRead(BaseModel):
@@ -169,6 +197,7 @@ class MyCommitteeIssueRead(BaseModel):
     id: str
     status: CommitteeIssueStatus
     reason: str
+    decision_reason: str | None
     created_at: datetime
 
 
@@ -182,6 +211,7 @@ class MyCommitteeReplacementRead(BaseModel):
     old_appointment_id: str | None
     new_appointment_id: str | None
     created_at: datetime
+    completed_at: datetime | None
 
 
 class MyCommitteeRead(BaseModel):
@@ -230,6 +260,13 @@ class CommitteeIssueSummaryRead(BaseModel):
     member_role: CommitteeMemberRole | None
     reason: str
     status: CommitteeIssueStatus
+    decided_by_user_id: str | None
+    decided_at: datetime | None
+    decision_reason: str | None
+    replacement_id: str | None
+    replacement_status: CommitteeReplacementStatus | None
+    replacement_mode: CommitteeReplacementMode | None
+    version: int
     created_at: datetime
     updated_at: datetime
 
@@ -257,12 +294,14 @@ class CommitteeReplacementSummaryRead(BaseModel):
     scope: CommitteeReplacementScope
     replaced_committee_member_id: str | None
     requested_teacher_id: str | None
+    requested_teacher_name: str | None
     status: CommitteeReplacementStatus
     reason: str
     decision_reason: str | None
     requested_by_user_id: str | None
-    approved_by_user_id: str | None
-    approved_at: datetime | None
+    completed_by_user_id: str | None
+    completed_at: datetime | None
+    diagnostic_count: int
     version: int
     created_at: datetime
     updated_at: datetime

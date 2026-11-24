@@ -48,15 +48,19 @@ from backend.modules.committees.replacement import (
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
     CommitteeIssueCreate,
+    CommitteeIssueDecision,
+    CommitteeIssueDecisionRead,
+    CommitteeIssueDismiss,
     CommitteeIssueList,
     CommitteeIssueRead,
     CommitteeIssueSummaryRead,
     CommitteeMemberRead,
     CommitteeRead,
-    CommitteeReplacementApprove,
     CommitteeReplacementCreate,
     CommitteeReplacementList,
     CommitteeReplacementRead,
+    CommitteeReplacementReject,
+    CommitteeReplacementRetry,
     CommitteeReplacementSummaryRead,
     CommitteeRunCreate,
     CommitteeRunRead,
@@ -71,7 +75,10 @@ from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.overview import overview_access
 from backend.modules.identity.roles import Permission
 from backend.modules.notifications.templates import (
+    COMMITTEE_ISSUE_DISMISSED_TEMPLATE,
+    COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE,
     DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+    DEFENCE_COMMITTEE_REPLACEMENT_UNSCHEDULED_TEMPLATE,
 )
 from backend.modules.notifications.workflow import notify, recipient_for_teacher
 from backend.modules.people import repository as people_repository
@@ -82,8 +89,11 @@ from backend.modules.people.models import (
     TeacherAvailabilityExclusion,
 )
 from backend.modules.reference.models import DefenceCall, DefenceSlot, Degree, Room, Term
-from backend.modules.registrar.models import RegistrarTask
-from backend.modules.registrar.service import create_task_item_in_transaction
+from backend.modules.registrar.models import RegistrarTask, RegistrarTaskItem
+from backend.modules.registrar.service import (
+    create_task_item_in_transaction,
+    update_task_item_status,
+)
 from backend.modules.scheduling import repository as scheduling_repository
 from backend.modules.scheduling.constraints import (
     appointment_rules_error,
@@ -114,6 +124,7 @@ from backend.shared.domain import (
     DefenceAppointmentState,
     DefenceCallKind,
     RecordStatus,
+    RegistrarTaskItemStatus,
     RegistrarTaskItemType,
     RegistrarTaskStatus,
     RegistrarTaskType,
@@ -195,36 +206,51 @@ def _notify_committee_replacement(
     actor: Actor,
     context: RequestContext,
     replacement: CommitteeReplacement,
-    appointment: DefenceAppointment,
+    appointment: DefenceAppointment | None,
     old_members: list[CommitteeMember],
     new_members: tuple[PlannedMember, ...],
 ) -> None:
-    if appointment.state != DefenceAppointmentState.CONFIRMED.value:
+    if appointment is not None and appointment.state != DefenceAppointmentState.CONFIRMED.value:
         return
-    attempt = repository.get_attempt(session, appointment.attempt_id)
+    committee = repository.get_committee(session, replacement.old_committee_id)
+    if committee is None:
+        return
+    attempt = repository.get_attempt(session, committee.attempt_id)
     if attempt is None:
         return
     thesis = session.get(Thesis, attempt.thesis_id)
-    call = session.get(DefenceCall, appointment.call_id)
-    slot = session.get(DefenceSlot, appointment.slot_id)
-    room = session.get(Room, appointment.room_id)
-    if thesis is None or call is None or slot is None or room is None:
+    call = session.get(DefenceCall, committee.call_id)
+    if thesis is None or call is None:
         return
 
     new_teacher_ids = {member.teacher_id for member in new_members}
     changed_roles = sorted(
         member.role for member in old_members if member.teacher_id not in new_teacher_ids
     )
-    variables = {
+    template = (
+        DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE
+        if appointment is not None
+        else DEFENCE_COMMITTEE_REPLACEMENT_UNSCHEDULED_TEMPLATE
+    )
+    variables: dict[str, str] = {
         "thesis_title": thesis.title,
         "call_name": call.name,
-        "defence_date": slot.slot_date.isoformat(),
-        "start_time": slot.start_time.strftime("%H:%M"),
-        "end_time": slot.end_time.strftime("%H:%M"),
-        "room_name": room.name,
         "changed_roles": ", ".join(changed_roles),
         "reason": replacement.reason,
     }
+    if appointment is not None:
+        slot = session.get(DefenceSlot, appointment.slot_id)
+        room = session.get(Room, appointment.room_id)
+        if slot is None or room is None:
+            return
+        variables.update(
+            {
+                "defence_date": slot.slot_date.isoformat(),
+                "start_time": slot.start_time.strftime("%H:%M"),
+                "end_time": slot.end_time.strftime("%H:%M"),
+                "room_name": room.name,
+            }
+        )
 
     recipients: dict[str, Any] = {}
 
@@ -250,16 +276,67 @@ def _notify_committee_replacement(
         notify(
             session,
             recipient=recipient,
-            template=DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+            template=template,
             variables=variables,
-            dedupe_key=(
-                f"{DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE.key}:{replacement.id}:{person_id}"
-            ),
+            dedupe_key=f"{template.key}:{replacement.id}:{person_id}",
             aggregate_type="committee_replacement",
             aggregate_id=replacement.id,
             request_id=context.request_id,
             exclude_person_id=actor.user.person_id,
         )
+
+
+def _issue_thesis(session: Session, issue: CommitteeIssue) -> Thesis | None:
+    committee = repository.get_committee(session, issue.committee_id)
+    if committee is None:
+        return None
+    attempt = repository.get_attempt(session, committee.attempt_id)
+    if attempt is None:
+        return None
+    return session.get(Thesis, attempt.thesis_id)
+
+
+def _notify_issue_dismissed(
+    session: Session,
+    *,
+    actor: Actor,
+    context: RequestContext,
+    issue: CommitteeIssue,
+    replacement_failed: bool,
+    reason: str | None,
+) -> None:
+    recipient = recipient_for_teacher(session, issue.teacher_id)
+    if recipient is None:
+        return
+    thesis = _issue_thesis(session, issue)
+    template = (
+        COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE
+        if replacement_failed
+        else COMMITTEE_ISSUE_DISMISSED_TEMPLATE
+    )
+    variables: dict[str, Any] = {
+        "thesis_title": thesis.title if thesis is not None else "",
+    }
+    if not replacement_failed:
+        if reason:
+            variables["reason"] = reason
+        else:
+            variables["reason"] = (
+                "No s'ha indicat cap motiu."
+                if recipient.locale.value == "ca"
+                else "No reason was provided."
+            )
+    notify(
+        session,
+        recipient=recipient,
+        template=template,
+        variables=variables,
+        dedupe_key=f"{template.key}:{issue.id}:{recipient.person_id}",
+        aggregate_type="committee_issue",
+        aggregate_id=issue.id,
+        request_id=context.request_id,
+        exclude_person_id=actor.user.person_id,
+    )
 
 
 def _json_list(value: str) -> list[str]:
@@ -274,6 +351,16 @@ def _json_dict(value: str) -> dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _teacher_name(session: Session, teacher_id: str | None) -> str | None:
+    if teacher_id is None:
+        return None
+    teacher = session.get(Teacher, teacher_id)
+    if teacher is None:
+        return None
+    person = session.get(Person, teacher.person_id)
+    return person.display_name if person is not None else None
+
+
 def _issue_read(value: CommitteeIssue) -> CommitteeIssueRead:
     return CommitteeIssueRead(
         id=value.id,
@@ -281,6 +368,9 @@ def _issue_read(value: CommitteeIssue) -> CommitteeIssueRead:
         committee_member_id=value.committee_member_id,
         teacher_id=value.teacher_id,
         created_by_user_id=value.created_by_user_id,
+        decided_by_user_id=value.decided_by_user_id,
+        decided_at=value.decided_at,
+        decision_reason=value.decision_reason,
         reason=value.reason,
         status=CommitteeIssueStatus(value.status),
         version=value.version,
@@ -470,6 +560,9 @@ class CommitteeService:
             attempt = repository.get_attempt(session, committee.attempt_id)
             if attempt is None:
                 raise _not_found("The enrolment attempt does not exist.")
+            session.execute(
+                select(ThesisAttempt.id).where(ThesisAttempt.id == attempt.id).with_for_update()
+            )
             call = session.get(DefenceCall, committee.call_id)
             if call is None:
                 raise _not_found("The defence call does not exist.")
@@ -494,6 +587,22 @@ class CommitteeService:
                 raise _validation(
                     "committee_member_id",
                     "You can only file an issue about your own committee participation.",
+                )
+
+            existing_issue = session.scalar(
+                select(CommitteeIssue)
+                .join(Committee, Committee.id == CommitteeIssue.committee_id)
+                .where(
+                    Committee.attempt_id == committee.attempt_id,
+                    CommitteeIssue.teacher_id == teacher.id,
+                )
+                .limit(1)
+            )
+            if existing_issue is not None:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_ISSUE_ALREADY_FILED,
+                    "You have already filed an issue for this committee service.",
                 )
 
             cutoff_date = _issue_cutoff_date(call)
@@ -812,6 +921,291 @@ class CommitteeService:
         planner_context = self._planner_context(session, term, call)
         return committee, attempt, thesis, term, call, target, planner_context
 
+    def _resolve_replacement_mode(
+        self,
+        session: Session,
+        committee: Committee,
+        requested_mode: CommitteeReplacementMode | None,
+    ) -> tuple[CommitteeReplacementMode, DefenceAppointment | None]:
+        appointment = _active_appointment(session, committee.attempt_id)
+        mode = requested_mode
+        if mode is None:
+            mode = (
+                CommitteeReplacementMode.POST_SCHEDULING_FIXED
+                if appointment is not None
+                else CommitteeReplacementMode.PRE_SCHEDULING
+            )
+        if mode is CommitteeReplacementMode.PRE_SCHEDULING:
+            _require_no_active_appointment(session, committee.attempt_id)
+            return mode, None
+        if appointment is None:
+            raise _validation(
+                "mode",
+                "A post-scheduling replacement requires an active appointment.",
+            )
+        if appointment.committee_id != committee.id:
+            raise _problem(
+                409,
+                ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                "The active appointment belongs to a different committee.",
+            )
+        if scheduling_repository.active_run_for_call(session, committee.call_id) is not None:
+            raise _problem(
+                409,
+                ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
+                "A scheduling run is in progress for this defence call.",
+            )
+        return mode, appointment
+
+    def _resolve_replacement_target(
+        self,
+        session: Session,
+        committee: Committee,
+        *,
+        scope: CommitteeReplacementScope,
+        replaced_committee_member_id: str | None,
+        requested_teacher_id: str | None,
+    ) -> CommitteeMember | None:
+        replaced_member = None
+        if scope is CommitteeReplacementScope.SINGLE_MEMBER:
+            if replaced_committee_member_id is None:
+                raise _validation(
+                    "replaced_committee_member_id",
+                    "A single-member replacement requires a committee member.",
+                )
+            replaced_member = session.scalar(
+                select(CommitteeMember).where(
+                    CommitteeMember.id == replaced_committee_member_id,
+                    CommitteeMember.committee_id == committee.id,
+                )
+            )
+            if replaced_member is None:
+                raise _validation(
+                    "replaced_committee_member_id",
+                    "The member does not belong to this committee.",
+                )
+        elif replaced_committee_member_id is not None or requested_teacher_id is not None:
+            raise _validation(
+                "scope",
+                "A full-committee replacement does not accept a member or teacher.",
+            )
+
+        if requested_teacher_id is not None:
+            teacher = session.get(Teacher, requested_teacher_id)
+            if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
+                raise _validation(
+                    "requested_teacher_id",
+                    "The requested teacher is not active.",
+                )
+        return replaced_member
+
+    def _pending_replacement_for_committee(
+        self,
+        session: Session,
+        committee_id: str,
+    ) -> CommitteeReplacement | None:
+        return session.scalar(
+            select(CommitteeReplacement)
+            .where(
+                CommitteeReplacement.old_committee_id == committee_id,
+                CommitteeReplacement.status == CommitteeReplacementStatus.PENDING.value,
+            )
+            .limit(1)
+        )
+
+    def accept_issue(
+        self,
+        actor: Actor,
+        issue_id: str,
+        payload: CommitteeIssueDecision,
+        context: RequestContext,
+    ) -> CommitteeIssueDecisionRead:
+        self._require(actor, Permission.COMMITTEE_ISSUE_DECIDE)
+        with self.database.write_session() as session:
+            issue = repository.get_issue(session, issue_id)
+            if issue is None:
+                raise _not_found("The committee issue does not exist.")
+            session.execute(
+                select(CommitteeIssue.id).where(CommitteeIssue.id == issue.id).with_for_update()
+            )
+            if issue.version != payload.version:
+                raise _stale()
+            if issue.status != CommitteeIssueStatus.OPEN.value:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_ISSUE_NOT_OPEN,
+                    "Only an open issue can be accepted.",
+                )
+            committee = repository.get_committee(session, issue.committee_id)
+            if committee is None:
+                raise _not_found("The committee does not exist.")
+            session.execute(
+                select(Committee.id).where(Committee.id == committee.id).with_for_update()
+            )
+            if committee.status != CommitteeStatus.ACTIVE.value:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_ISSUE_NOT_ACCEPTED,
+                    "Only an active committee can be changed.",
+                )
+            if issue.committee_member_id is None:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                    "The issue has no filing committee member.",
+                )
+            replaced_member = session.scalar(
+                select(CommitteeMember).where(
+                    CommitteeMember.id == issue.committee_member_id,
+                    CommitteeMember.committee_id == committee.id,
+                )
+            )
+            if replaced_member is None:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                    "The filing member no longer belongs to the committee.",
+                )
+            existing = session.scalar(
+                select(CommitteeReplacement)
+                .where(CommitteeReplacement.issue_id == issue.id)
+                .limit(1)
+            )
+            if existing is not None:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_ALREADY_PENDING,
+                    "The issue already has a replacement.",
+                )
+            if self._pending_replacement_for_committee(session, committee.id) is not None:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_ALREADY_PENDING,
+                    "A replacement is already pending for this committee.",
+                )
+
+            mode, appointment = self._resolve_replacement_mode(
+                session,
+                committee,
+                None,
+            )
+            now = utc_now()
+            replacement = CommitteeReplacement(
+                issue_id=issue.id,
+                old_committee_id=committee.id,
+                old_appointment_id=appointment.id if appointment is not None else None,
+                mode=mode.value,
+                scope=CommitteeReplacementScope.SINGLE_MEMBER.value,
+                replaced_committee_member_id=replaced_member.id,
+                requested_teacher_id=None,
+                status=CommitteeReplacementStatus.PENDING.value,
+                reason=issue.reason,
+                requested_by_user_id=actor.user_id,
+            )
+            session.add(replacement)
+            issue.status = CommitteeIssueStatus.REPLACEMENT_PENDING.value
+            issue.decided_by_user_id = actor.user_id
+            issue.decided_at = now
+            issue.decision_reason = None
+            session.flush()
+            record_audit(
+                session,
+                action="committee.issue.accepted",
+                entity_type="committee_issue",
+                entity_id=issue.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "status": issue.status,
+                    "replacement_id": replacement.id,
+                    "committee_id": committee.id,
+                },
+            )
+            record_audit(
+                session,
+                action="committee.replacement.requested",
+                entity_type="committee_replacement",
+                entity_id=replacement.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "old_committee_id": committee.id,
+                    "old_appointment_id": replacement.old_appointment_id,
+                    "mode": replacement.mode,
+                    "issue_id": replacement.issue_id,
+                    "scope": replacement.scope,
+                    "replaced_committee_member_id": replacement.replaced_committee_member_id,
+                    "reason": replacement.reason,
+                    "status": replacement.status,
+                },
+            )
+            replacement = self._execute_replacement(
+                session,
+                actor,
+                replacement,
+                context,
+                decision_reason=None,
+            )
+            return CommitteeIssueDecisionRead(
+                issue=_issue_read(issue),
+                replacement=self._replacement_read(session, replacement),
+            )
+
+    def dismiss_issue(
+        self,
+        actor: Actor,
+        issue_id: str,
+        payload: CommitteeIssueDismiss,
+        context: RequestContext,
+    ) -> CommitteeIssueRead:
+        self._require(actor, Permission.COMMITTEE_ISSUE_DECIDE)
+        with self.database.write_session() as session:
+            issue = repository.get_issue(session, issue_id)
+            if issue is None:
+                raise _not_found("The committee issue does not exist.")
+            session.execute(
+                select(CommitteeIssue.id).where(CommitteeIssue.id == issue.id).with_for_update()
+            )
+            if issue.version != payload.version:
+                raise _stale()
+            if issue.status != CommitteeIssueStatus.OPEN.value:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_ISSUE_NOT_OPEN,
+                    "Only an open issue can be dismissed.",
+                )
+            reason = (payload.reason or "").strip() or None
+            issue.status = CommitteeIssueStatus.DISMISSED.value
+            issue.decided_by_user_id = actor.user_id
+            issue.decided_at = utc_now()
+            issue.decision_reason = reason
+            record_audit(
+                session,
+                action="committee.issue.dismissed",
+                entity_type="committee_issue",
+                entity_id=issue.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "status": issue.status,
+                    "decision_reason": reason,
+                    "cause": "VICE_DECISION",
+                },
+            )
+            _notify_issue_dismissed(
+                session,
+                actor=actor,
+                context=context,
+                issue=issue,
+                replacement_failed=False,
+                reason=reason,
+            )
+            session.flush()
+            return _issue_read(issue)
+
     def create_replacement(
         self,
         actor: Actor,
@@ -824,111 +1218,45 @@ class CommitteeService:
             committee = repository.get_committee(session, committee_id)
             if committee is None:
                 raise _not_found("The committee does not exist.")
+            session.execute(
+                select(Committee.id).where(Committee.id == committee.id).with_for_update()
+            )
             if committee.status != CommitteeStatus.ACTIVE.value:
                 raise _problem(
                     409,
                     ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
-                    "Only an active committee accepts a replacement request.",
+                    "Only an active committee accepts a replacement.",
                 )
-            appointment = _active_appointment(session, committee.attempt_id)
-            mode = payload.mode
-            if mode is None:
-                mode = (
-                    CommitteeReplacementMode.POST_SCHEDULING_FIXED
-                    if appointment is not None
-                    else CommitteeReplacementMode.PRE_SCHEDULING
-                )
-            if mode is CommitteeReplacementMode.PRE_SCHEDULING:
-                _require_no_active_appointment(session, committee.attempt_id)
-            elif appointment is None:
-                raise _validation(
-                    "mode",
-                    "A post-scheduling replacement requires an active appointment.",
-                )
-            elif appointment.committee_id != committee.id:
-                raise _problem(
-                    409,
-                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
-                    "The active appointment belongs to a different committee.",
-                )
-            if mode is not CommitteeReplacementMode.PRE_SCHEDULING and (
-                scheduling_repository.active_run_for_call(session, committee.call_id) is not None
-            ):
-                raise _problem(
-                    409,
-                    ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
-                    "A scheduling run is in progress for this defence call.",
-                )
-
-            issue = None
             if payload.issue_id is not None:
-                issue = repository.get_issue(session, payload.issue_id)
-                if issue is None or issue.committee_id != committee.id:
-                    raise _validation(
-                        "issue_id",
-                        "The issue does not belong to this committee.",
-                    )
-                if issue.status != CommitteeIssueStatus.OPEN.value:
-                    raise _problem(
-                        409,
-                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
-                        "Only an open issue can be resolved by a replacement.",
-                    )
-
-            replaced_member = None
-            if payload.scope is CommitteeReplacementScope.SINGLE_MEMBER:
-                target_member_id = payload.replaced_committee_member_id
-                if issue is not None and issue.committee_member_id is not None:
-                    if (
-                        target_member_id is not None
-                        and target_member_id != issue.committee_member_id
-                    ):
-                        raise _validation(
-                            "replaced_committee_member_id",
-                            "A replacement linked to an issue must replace the issue's member.",
-                        )
-                    target_member_id = issue.committee_member_id
-                if target_member_id is None:
-                    raise _validation(
-                        "replaced_committee_member_id",
-                        "A single-member replacement requires a committee member.",
-                    )
-                replaced_member = session.scalar(
-                    select(CommitteeMember).where(
-                        CommitteeMember.id == target_member_id,
-                        CommitteeMember.committee_id == committee.id,
-                    )
+                raise _validation(
+                    "issue_id",
+                    "Issue-linked replacements are created by accepting an issue.",
                 )
-                if replaced_member is None:
-                    raise _validation(
-                        "replaced_committee_member_id",
-                        "The member does not belong to this committee.",
-                    )
-            else:
-                if (
-                    payload.replaced_committee_member_id is not None
-                    or payload.requested_teacher_id is not None
-                ):
-                    raise _validation(
-                        "scope",
-                        "A full-committee replacement does not accept a member or teacher.",
-                    )
-
-            if payload.requested_teacher_id is not None:
-                teacher = session.get(Teacher, payload.requested_teacher_id)
-                if teacher is None or teacher.status != RecordStatus.ACTIVE.value:
-                    raise _validation(
-                        "requested_teacher_id",
-                        "The requested teacher is not active.",
-                    )
-
+            if self._pending_replacement_for_committee(session, committee.id) is not None:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_ALREADY_PENDING,
+                    "A replacement is already pending for this committee.",
+                )
+            mode, appointment = self._resolve_replacement_mode(
+                session,
+                committee,
+                payload.mode,
+            )
+            replaced_member = self._resolve_replacement_target(
+                session,
+                committee,
+                scope=payload.scope,
+                replaced_committee_member_id=payload.replaced_committee_member_id,
+                requested_teacher_id=payload.requested_teacher_id,
+            )
             reason = payload.reason.strip()
             if not reason:
                 raise _validation("reason", "A reason is required.")
             replacement = CommitteeReplacement(
-                issue_id=issue.id if issue is not None else None,
+                issue_id=None,
                 old_committee_id=committee.id,
-                old_appointment_id=(appointment.id if appointment is not None else None),
+                old_appointment_id=appointment.id if appointment is not None else None,
                 mode=mode.value,
                 scope=payload.scope.value,
                 replaced_committee_member_id=(
@@ -961,13 +1289,20 @@ class CommitteeService:
                     "status": replacement.status,
                 },
             )
+            replacement = self._execute_replacement(
+                session,
+                actor,
+                replacement,
+                context,
+                decision_reason=None,
+            )
             return self._replacement_read(session, replacement)
 
-    def approve_replacement(
+    def retry_replacement(
         self,
         actor: Actor,
         replacement_id: str,
-        payload: CommitteeReplacementApprove,
+        payload: CommitteeReplacementRetry,
         context: RequestContext,
     ) -> CommitteeReplacementRead:
         self._require(actor, Permission.COMMITTEE_REPLACE)
@@ -975,354 +1310,269 @@ class CommitteeService:
             replacement = repository.get_replacement(session, replacement_id)
             if replacement is None:
                 raise _not_found("The committee replacement does not exist.")
+            session.execute(
+                select(CommitteeReplacement.id)
+                .where(CommitteeReplacement.id == replacement.id)
+                .with_for_update()
+            )
             if replacement.version != payload.version:
                 raise _stale()
             if replacement.status != CommitteeReplacementStatus.PENDING.value:
                 raise _problem(
                     409,
                     ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
-                    "Only a pending replacement can be approved.",
+                    "Only a pending replacement can be retried.",
                 )
-            if replacement.issue_id is not None:
-                issue = repository.get_issue(session, replacement.issue_id)
-                if issue is not None and issue.status != CommitteeIssueStatus.OPEN.value:
-                    raise _problem(
-                        409,
-                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
-                        "The linked issue is no longer open.",
-                    )
-            decision_reason = payload.reason.strip()
-            if not decision_reason:
-                raise _validation("reason", "A reason is required.")
-
-            committee, attempt, thesis, term, call, target, planner_context = (
-                self._replacement_context(session, replacement)
+            if payload.mode is not None:
+                current_mode = CommitteeReplacementMode(replacement.mode)
+                if payload.mode is not current_mode:
+                    if (
+                        current_mode is CommitteeReplacementMode.POST_SCHEDULING_FIXED
+                        and payload.mode is CommitteeReplacementMode.POST_SCHEDULING_MOVABLE
+                    ):
+                        replacement.mode = payload.mode.value
+                    else:
+                        raise _problem(
+                            409,
+                            ErrorCode.COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED,
+                            "The replacement mode cannot change that way.",
+                        )
+            replacement = self._execute_replacement(
+                session,
+                actor,
+                replacement,
+                context,
+                decision_reason=None,
             )
-            del thesis
-            if committee.status != CommitteeStatus.ACTIVE.value:
+            return self._replacement_read(session, replacement)
+
+    def reject_replacement(
+        self,
+        actor: Actor,
+        replacement_id: str,
+        payload: CommitteeReplacementReject,
+        context: RequestContext,
+    ) -> CommitteeReplacementRead:
+        self._require(actor, Permission.COMMITTEE_REPLACE)
+        with self.database.write_session() as session:
+            replacement = repository.get_replacement(session, replacement_id)
+            if replacement is None:
+                raise _not_found("The committee replacement does not exist.")
+            session.execute(
+                select(CommitteeReplacement.id)
+                .where(CommitteeReplacement.id == replacement.id)
+                .with_for_update()
+            )
+            if replacement.version != payload.version:
+                raise _stale()
+            if replacement.status != CommitteeReplacementStatus.PENDING.value:
                 raise _problem(
                     409,
-                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
-                    "Only an active committee can be replaced.",
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
+                    "Only a pending replacement can be rejected.",
                 )
-            mode = CommitteeReplacementMode(replacement.mode)
-            appointment: DefenceAppointment | None = None
-            selected: tuple[PlannedMember, ...] | ReplacementSelection | CommitteePlanDiagnostic
-            if mode is CommitteeReplacementMode.PRE_SCHEDULING:
-                _require_no_active_appointment(session, committee.attempt_id)
-                old_members = repository.list_members(session, committee.id)
-                if replacement.scope == CommitteeReplacementScope.SINGLE_MEMBER.value:
-                    selected = self._single_replacement_members(
-                        target,
-                        old_members,
-                        planner_context,
-                        replacement.replaced_committee_member_id or "",
-                        replacement.requested_teacher_id,
-                    )
-                else:
-                    selected = self._full_replacement_members(
-                        target,
-                        old_members,
-                        planner_context,
-                    )
-            else:
-                if replacement.old_appointment_id is None:
-                    raise _problem(
-                        409,
-                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
-                        "The replacement has no linked defence appointment.",
-                    )
-                appointment = session.get(
-                    DefenceAppointment,
-                    replacement.old_appointment_id,
-                )
-                if appointment is None:
-                    raise _not_found("The defence appointment does not exist.")
-                if appointment.state not in (
-                    DefenceAppointmentState.PROVISIONAL.value,
-                    DefenceAppointmentState.CONFIRMED.value,
-                ):
-                    raise _problem(
-                        409,
-                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
-                        "Only an active defence appointment can be replaced.",
-                    )
-                if appointment.committee_id != committee.id:
-                    raise _problem(
-                        409,
-                        ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
-                        "The defence appointment belongs to a different committee.",
-                    )
-                if scheduling_repository.active_run_for_call(session, call.id) is not None:
-                    raise _problem(
-                        409,
-                        ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
-                        "A scheduling run is in progress for this defence call.",
-                    )
-                old_members = repository.list_members(session, committee.id)
-                if mode is CommitteeReplacementMode.POST_SCHEDULING_MOVABLE:
-                    selected = select_movable_replacement(
-                        session,
-                        call=call,
-                        target=target,
-                        old_members=old_members,
-                        teachers=planner_context.teachers,
-                        replaced_member_id=replacement.replaced_committee_member_id,
-                        requested_teacher_id=replacement.requested_teacher_id,
-                        scope=CommitteeReplacementScope(replacement.scope),
-                        appointment=appointment,
-                    )
-                else:
-                    selected = select_fixed_replacement(
-                        session,
-                        call=call,
-                        target=target,
-                        old_members=old_members,
-                        teachers=planner_context.teachers,
-                        replaced_member_id=replacement.replaced_committee_member_id,
-                        requested_teacher_id=replacement.requested_teacher_id,
-                        scope=CommitteeReplacementScope(replacement.scope),
-                        appointment=appointment,
-                    )
-
-            if isinstance(selected, CommitteePlanDiagnostic):
-                run = self._create_replacement_run(
-                    session,
-                    actor=actor,
-                    replacement=replacement,
-                    target=target,
-                    planner_context=planner_context,
-                    diagnostics=[selected],
-                    status=CommitteeRunStatus.PARTIAL,
-                )
-                replacement.diagnostics_json = json.dumps(
-                    [
-                        {
-                            "code": selected.code,
-                            "attempt_id": selected.attempt_id,
-                            "thesis_id": selected.thesis_id,
-                            "message": selected.message,
-                            "blocking_rules": list(selected.blocking_rules),
-                        }
-                    ],
-                    ensure_ascii=False,
-                    sort_keys=True,
-                )
-                replacement.revalidation_json = json.dumps(
-                    {
-                        "scope": replacement.scope,
-                        "mode": replacement.mode,
-                        "old_appointment_id": replacement.old_appointment_id,
-                        "blocking_rules": list(selected.blocking_rules),
-                    },
-                    ensure_ascii=False,
-                    sort_keys=True,
-                )
-                replacement.run_id = run.id
-                replacement.decision_reason = decision_reason
-                self._create_reconciliation_task(
-                    session,
-                    run=run,
-                    diagnostics=[selected],
-                    attempt_by_id={attempt.id: attempt},
-                    calls={call.id: call},
-                    term=term,
-                    actor=actor,
-                    context=context,
-                )
-                record_audit(
-                    session,
-                    action="committee.replacement.diagnostics",
-                    entity_type="committee_replacement",
-                    entity_id=replacement.id,
-                    actor_user_id=actor.user_id,
-                    request_id=context.request_id,
-                    ip_address=context.ip_address,
-                    after={
-                        "run_id": run.id,
-                        "old_appointment_id": replacement.old_appointment_id,
-                        "blocking_rules": list(selected.blocking_rules),
-                    },
-                )
-                session.flush()
-                return self._replacement_read(session, replacement)
-
-            selected_members = (
-                selected.members if isinstance(selected, ReplacementSelection) else selected
-            )
-            placement = selected if isinstance(selected, ReplacementSelection) else None
-            run = self._create_replacement_run(
-                session,
-                actor=actor,
-                replacement=replacement,
-                target=target,
-                planner_context=planner_context,
-                diagnostics=[],
-                status=CommitteeRunStatus.COMPLETED,
-            )
-            committee.status = CommitteeStatus.SUPERSEDED.value
-            session.flush()
-            new_committee = self._write_committee(
-                session,
-                run=run,
-                target=target,
-                members=selected_members,
-                reused_from_committee_id=None,
-                actor=actor,
-                context=context,
-            )
-            committee.superseded_by_id = new_committee.id
-            previous_slot_id = appointment.slot_id if appointment is not None else None
-            previous_room_id = appointment.room_id if appointment is not None else None
-            now = utc_now()
-            new_appointment: DefenceAppointment | None = None
-            if appointment is not None:
-                assert placement is not None
-                previous_state = appointment.state
-                previous_confirmed_by = appointment.confirmed_by_user_id
-                previous_confirmed_at = appointment.confirmed_at
-                appointment.state = DefenceAppointmentState.SUPERSEDED.value
-                appointment.updated_at = now
-                session.flush()
-                new_appointment = DefenceAppointment(
-                    attempt_id=appointment.attempt_id,
-                    committee_id=new_committee.id,
-                    call_id=appointment.call_id,
-                    slot_id=placement.slot_id,
-                    room_id=placement.room_id,
-                    run_id=None,
-                    state=previous_state,
-                    source=DefenceAppointmentSource.REPLACEMENT.value,
-                    pinned=previous_state == DefenceAppointmentState.CONFIRMED.value,
-                    confirmed_by_user_id=(
-                        previous_confirmed_by
-                        if previous_state == DefenceAppointmentState.CONFIRMED.value
-                        else None
-                    ),
-                    confirmed_at=(
-                        previous_confirmed_at
-                        if previous_state == DefenceAppointmentState.CONFIRMED.value
-                        else None
-                    ),
-                    created_at=now,
-                    updated_at=now,
-                )
-                session.add(new_appointment)
-                session.flush()
-                appointment.superseded_by_id = new_appointment.id
-                replacement.new_appointment_id = new_appointment.id
-                record_audit(
-                    session,
-                    action="defence.appointment.superseded",
-                    entity_type="defence_appointment",
-                    entity_id=appointment.id,
-                    actor_user_id=actor.user_id,
-                    request_id=context.request_id,
-                    ip_address=context.ip_address,
-                    after={"superseded_by_id": new_appointment.id},
-                )
-                record_audit(
-                    session,
-                    action="defence.appointment.created",
-                    entity_type="defence_appointment",
-                    entity_id=new_appointment.id,
-                    actor_user_id=actor.user_id,
-                    request_id=context.request_id,
-                    ip_address=context.ip_address,
-                    after={
-                        "replacement_id": replacement.id,
-                        "slot_id": new_appointment.slot_id,
-                        "room_id": new_appointment.room_id,
-                        "source": new_appointment.source,
-                    },
-                )
-                record_audit(
-                    session,
-                    action="defence.appointment.replaced",
-                    entity_type="defence_appointment",
-                    entity_id=new_appointment.id,
-                    actor_user_id=actor.user_id,
-                    request_id=context.request_id,
-                    ip_address=context.ip_address,
-                    reason=replacement.reason,
-                    after={
-                        "replacement_id": replacement.id,
-                        "old_appointment_id": appointment.id,
-                        "old_committee_id": committee.id,
-                        "new_committee_id": new_committee.id,
-                        "slot_id": new_appointment.slot_id,
-                        "room_id": new_appointment.room_id,
-                        "slot_preserved": new_appointment.slot_id == previous_slot_id,
-                        "room_preserved": new_appointment.room_id == previous_room_id,
-                    },
-                )
-            replacement.status = CommitteeReplacementStatus.APPROVED.value
-            replacement.new_committee_id = new_committee.id
-            replacement.run_id = run.id
-            replacement.approved_by_user_id = actor.user_id
-            replacement.approved_at = utc_now()
-            replacement.decision_reason = decision_reason
-            revalidation: dict[str, Any] = {
-                "scope": replacement.scope,
-                "mode": replacement.mode,
-                "old_committee_id": committee.id,
-                "new_committee_id": new_committee.id,
-                "members": [
-                    {
-                        "teacher_id": member.teacher_id,
-                        "role": member.role.value,
-                        "rules": member.rule_trace,
-                    }
-                    for member in selected_members
-                ],
-            }
-            if new_appointment is not None:
-                revalidation.update(
-                    {
-                        "old_appointment_id": appointment.id if appointment is not None else None,
-                        "new_appointment_id": new_appointment.id,
-                        "slot_id": new_appointment.slot_id,
-                        "room_id": new_appointment.room_id,
-                        "slot_preserved": new_appointment.slot_id == previous_slot_id,
-                        "room_preserved": new_appointment.room_id == previous_room_id,
-                    }
-                )
-            replacement.revalidation_json = json.dumps(
-                revalidation,
-                ensure_ascii=False,
-                sort_keys=True,
-            )
-            replacement.diagnostics_json = "[]"
+            note = (payload.reason or "").strip() or None
+            replacement.status = CommitteeReplacementStatus.REJECTED.value
+            replacement.decision_reason = note
             if replacement.issue_id is not None:
                 issue = repository.get_issue(session, replacement.issue_id)
-                if issue is not None:
-                    issue.status = CommitteeIssueStatus.RESOLVED.value
+                if issue is not None and issue.status in (
+                    CommitteeIssueStatus.OPEN.value,
+                    CommitteeIssueStatus.REPLACEMENT_PENDING.value,
+                ):
+                    issue.status = CommitteeIssueStatus.DISMISSED.value
                     record_audit(
                         session,
-                        action="committee.issue.resolved",
+                        action="committee.issue.dismissed",
                         entity_type="committee_issue",
                         entity_id=issue.id,
                         actor_user_id=actor.user_id,
                         request_id=context.request_id,
                         ip_address=context.ip_address,
                         after={
+                            "status": issue.status,
                             "replacement_id": replacement.id,
-                            "committee_id": new_committee.id,
+                            "cause": "REPLACEMENT_REJECTED",
                         },
+                    )
+                    _notify_issue_dismissed(
+                        session,
+                        actor=actor,
+                        context=context,
+                        issue=issue,
+                        replacement_failed=True,
+                        reason=note,
                     )
             record_audit(
                 session,
-                action="committee.superseded",
-                entity_type="committee",
-                entity_id=committee.id,
+                action="committee.replacement.rejected",
+                entity_type="committee_replacement",
+                entity_id=replacement.id,
                 actor_user_id=actor.user_id,
                 request_id=context.request_id,
                 ip_address=context.ip_address,
-                after={"superseded_by_id": new_committee.id, "run_id": run.id},
+                after={
+                    "status": replacement.status,
+                    "decision_reason": note,
+                },
+            )
+            self._close_reconciliation_items(
+                session,
+                replacement=replacement,
+                actor=actor,
+                context=context,
+                status=RegistrarTaskItemStatus.CANCELLED,
+            )
+            session.flush()
+            return self._replacement_read(session, replacement)
+
+    def _execute_replacement(
+        self,
+        session: Session,
+        actor: Actor,
+        replacement: CommitteeReplacement,
+        context: RequestContext,
+        *,
+        decision_reason: str | None,
+    ) -> CommitteeReplacement:
+        committee, attempt, thesis, term, call, target, planner_context = self._replacement_context(
+            session, replacement
+        )
+        del thesis
+        if committee.status != CommitteeStatus.ACTIVE.value:
+            raise _problem(
+                409,
+                ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                "Only an active committee can be replaced.",
+            )
+        mode = CommitteeReplacementMode(replacement.mode)
+        appointment: DefenceAppointment | None = None
+        selected: tuple[PlannedMember, ...] | ReplacementSelection | CommitteePlanDiagnostic
+        if mode is CommitteeReplacementMode.PRE_SCHEDULING:
+            _require_no_active_appointment(session, committee.attempt_id)
+            old_members = repository.list_members(session, committee.id)
+            if replacement.scope == CommitteeReplacementScope.SINGLE_MEMBER.value:
+                selected = self._single_replacement_members(
+                    target,
+                    old_members,
+                    planner_context,
+                    replacement.replaced_committee_member_id or "",
+                    replacement.requested_teacher_id,
+                )
+            else:
+                selected = self._full_replacement_members(
+                    target,
+                    old_members,
+                    planner_context,
+                )
+        else:
+            if replacement.old_appointment_id is None:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
+                    "The replacement has no linked defence appointment.",
+                )
+            appointment = session.get(
+                DefenceAppointment,
+                replacement.old_appointment_id,
+            )
+            if appointment is None:
+                raise _not_found("The defence appointment does not exist.")
+            if appointment.state not in (
+                DefenceAppointmentState.PROVISIONAL.value,
+                DefenceAppointmentState.CONFIRMED.value,
+            ):
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_PENDING,
+                    "Only an active defence appointment can be replaced.",
+                )
+            if appointment.committee_id != committee.id:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                    "The defence appointment belongs to a different committee.",
+                )
+            if scheduling_repository.active_run_for_call(session, call.id) is not None:
+                raise _problem(
+                    409,
+                    ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
+                    "A scheduling run is in progress for this defence call.",
+                )
+            old_members = repository.list_members(session, committee.id)
+            if mode is CommitteeReplacementMode.POST_SCHEDULING_MOVABLE:
+                selected = select_movable_replacement(
+                    session,
+                    call=call,
+                    target=target,
+                    old_members=old_members,
+                    teachers=planner_context.teachers,
+                    replaced_member_id=replacement.replaced_committee_member_id,
+                    requested_teacher_id=replacement.requested_teacher_id,
+                    scope=CommitteeReplacementScope(replacement.scope),
+                    appointment=appointment,
+                )
+            else:
+                selected = select_fixed_replacement(
+                    session,
+                    call=call,
+                    target=target,
+                    old_members=old_members,
+                    teachers=planner_context.teachers,
+                    replaced_member_id=replacement.replaced_committee_member_id,
+                    requested_teacher_id=replacement.requested_teacher_id,
+                    scope=CommitteeReplacementScope(replacement.scope),
+                    appointment=appointment,
+                )
+
+        if isinstance(selected, CommitteePlanDiagnostic):
+            run = self._create_replacement_run(
+                session,
+                actor=actor,
+                replacement=replacement,
+                target=target,
+                planner_context=planner_context,
+                diagnostics=[selected],
+                status=CommitteeRunStatus.PARTIAL,
+            )
+            replacement.diagnostics_json = json.dumps(
+                [
+                    {
+                        "code": selected.code,
+                        "attempt_id": selected.attempt_id,
+                        "thesis_id": selected.thesis_id,
+                        "message": selected.message,
+                        "blocking_rules": list(selected.blocking_rules),
+                    }
+                ],
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            replacement.revalidation_json = json.dumps(
+                {
+                    "scope": replacement.scope,
+                    "mode": replacement.mode,
+                    "old_appointment_id": replacement.old_appointment_id,
+                    "blocking_rules": list(selected.blocking_rules),
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            replacement.run_id = run.id
+            replacement.decision_reason = decision_reason
+            self._create_reconciliation_task(
+                session,
+                run=run,
+                diagnostics=[selected],
+                attempt_by_id={attempt.id: attempt},
+                calls={call.id: call},
+                term=term,
+                actor=actor,
+                context=context,
             )
             record_audit(
                 session,
-                action="committee.replacement.approved",
+                action="committee.replacement.diagnostics",
                 entity_type="committee_replacement",
                 entity_id=replacement.id,
                 actor_user_id=actor.user_id,
@@ -1330,46 +1580,307 @@ class CommitteeService:
                 ip_address=context.ip_address,
                 after={
                     "run_id": run.id,
-                    "new_committee_id": new_committee.id,
                     "old_appointment_id": replacement.old_appointment_id,
-                    "new_appointment_id": replacement.new_appointment_id,
-                    "decision_reason": decision_reason,
+                    "blocking_rules": list(selected.blocking_rules),
                 },
             )
             session.flush()
-            if new_appointment is not None:
-                candidate = booking_for(session, new_appointment)
-                existing = load_bookings(
+            return replacement
+
+        selected_members = (
+            selected.members if isinstance(selected, ReplacementSelection) else selected
+        )
+        placement = selected if isinstance(selected, ReplacementSelection) else None
+        run = self._create_replacement_run(
+            session,
+            actor=actor,
+            replacement=replacement,
+            target=target,
+            planner_context=planner_context,
+            diagnostics=[],
+            status=CommitteeRunStatus.COMPLETED,
+        )
+        committee.status = CommitteeStatus.SUPERSEDED.value
+        session.flush()
+        new_committee = self._write_committee(
+            session,
+            run=run,
+            target=target,
+            members=selected_members,
+            reused_from_committee_id=None,
+            actor=actor,
+            context=context,
+        )
+        committee.superseded_by_id = new_committee.id
+        previous_slot_id = appointment.slot_id if appointment is not None else None
+        previous_room_id = appointment.room_id if appointment is not None else None
+        now = utc_now()
+        new_appointment: DefenceAppointment | None = None
+        if appointment is not None:
+            assert placement is not None
+            previous_state = appointment.state
+            previous_confirmed_by = appointment.confirmed_by_user_id
+            previous_confirmed_at = appointment.confirmed_at
+            appointment.state = DefenceAppointmentState.SUPERSEDED.value
+            appointment.updated_at = now
+            session.flush()
+            new_appointment = DefenceAppointment(
+                attempt_id=appointment.attempt_id,
+                committee_id=new_committee.id,
+                call_id=appointment.call_id,
+                slot_id=placement.slot_id,
+                room_id=placement.room_id,
+                run_id=None,
+                state=previous_state,
+                source=DefenceAppointmentSource.REPLACEMENT.value,
+                pinned=previous_state == DefenceAppointmentState.CONFIRMED.value,
+                confirmed_by_user_id=(
+                    previous_confirmed_by
+                    if previous_state == DefenceAppointmentState.CONFIRMED.value
+                    else None
+                ),
+                confirmed_at=(
+                    previous_confirmed_at
+                    if previous_state == DefenceAppointmentState.CONFIRMED.value
+                    else None
+                ),
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(new_appointment)
+            session.flush()
+            appointment.superseded_by_id = new_appointment.id
+            replacement.new_appointment_id = new_appointment.id
+            record_audit(
+                session,
+                action="defence.appointment.superseded",
+                entity_type="defence_appointment",
+                entity_id=appointment.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={"superseded_by_id": new_appointment.id},
+            )
+            record_audit(
+                session,
+                action="defence.appointment.created",
+                entity_type="defence_appointment",
+                entity_id=new_appointment.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "replacement_id": replacement.id,
+                    "slot_id": new_appointment.slot_id,
+                    "room_id": new_appointment.room_id,
+                    "source": new_appointment.source,
+                },
+            )
+            record_audit(
+                session,
+                action="defence.appointment.replaced",
+                entity_type="defence_appointment",
+                entity_id=new_appointment.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                reason=replacement.reason,
+                after={
+                    "replacement_id": replacement.id,
+                    "old_appointment_id": appointment.id,
+                    "old_committee_id": committee.id,
+                    "new_committee_id": new_committee.id,
+                    "slot_id": new_appointment.slot_id,
+                    "room_id": new_appointment.room_id,
+                    "slot_preserved": new_appointment.slot_id == previous_slot_id,
+                    "room_preserved": new_appointment.room_id == previous_room_id,
+                },
+            )
+        replacement.status = CommitteeReplacementStatus.COMPLETED.value
+        replacement.new_committee_id = new_committee.id
+        replacement.run_id = run.id
+        replacement.completed_by_user_id = actor.user_id
+        replacement.completed_at = utc_now()
+        replacement.decision_reason = decision_reason
+        revalidation: dict[str, Any] = {
+            "scope": replacement.scope,
+            "mode": replacement.mode,
+            "old_committee_id": committee.id,
+            "new_committee_id": new_committee.id,
+            "members": [
+                {
+                    "teacher_id": member.teacher_id,
+                    "role": member.role.value,
+                    "rules": member.rule_trace,
+                }
+                for member in selected_members
+            ],
+        }
+        if new_appointment is not None:
+            revalidation.update(
+                {
+                    "old_appointment_id": appointment.id if appointment is not None else None,
+                    "new_appointment_id": new_appointment.id,
+                    "slot_id": new_appointment.slot_id,
+                    "room_id": new_appointment.room_id,
+                    "slot_preserved": new_appointment.slot_id == previous_slot_id,
+                    "room_preserved": new_appointment.room_id == previous_room_id,
+                }
+            )
+        replacement.revalidation_json = json.dumps(
+            revalidation,
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        replacement.diagnostics_json = "[]"
+        if replacement.issue_id is not None:
+            issue = repository.get_issue(session, replacement.issue_id)
+            if issue is not None and issue.status in (
+                CommitteeIssueStatus.OPEN.value,
+                CommitteeIssueStatus.REPLACEMENT_PENDING.value,
+            ):
+                issue.status = CommitteeIssueStatus.RESOLVED.value
+                record_audit(
                     session,
-                    states=(
-                        DefenceAppointmentState.PROVISIONAL.value,
-                        DefenceAppointmentState.CONFIRMED.value,
+                    action="committee.issue.resolved",
+                    entity_type="committee_issue",
+                    entity_id=issue.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    after={
+                        "replacement_id": replacement.id,
+                        "committee_id": new_committee.id,
+                    },
+                )
+        record_audit(
+            session,
+            action="committee.superseded",
+            entity_type="committee",
+            entity_id=committee.id,
+            actor_user_id=actor.user_id,
+            request_id=context.request_id,
+            ip_address=context.ip_address,
+            after={"superseded_by_id": new_committee.id, "run_id": run.id},
+        )
+        record_audit(
+            session,
+            action="committee.replacement.completed",
+            entity_type="committee_replacement",
+            entity_id=replacement.id,
+            actor_user_id=actor.user_id,
+            request_id=context.request_id,
+            ip_address=context.ip_address,
+            after={
+                "run_id": run.id,
+                "new_committee_id": new_committee.id,
+                "old_appointment_id": replacement.old_appointment_id,
+                "new_appointment_id": replacement.new_appointment_id,
+                "decision_reason": decision_reason,
+            },
+        )
+        session.flush()
+        if new_appointment is not None:
+            candidate = booking_for(session, new_appointment)
+            existing = load_bookings(
+                session,
+                states=(
+                    DefenceAppointmentState.PROVISIONAL.value,
+                    DefenceAppointmentState.CONFIRMED.value,
+                ),
+                exclude_ids={new_appointment.id},
+            )
+            rules = validate_candidates(
+                session,
+                call=call,
+                candidates=[candidate],
+                existing_bookings=existing,
+                ignored_ids=set(),
+            ).get(new_appointment.id, ())
+            if rules:
+                raise appointment_rules_error(
+                    ErrorCode.APPOINTMENT_CONSTRAINT_VIOLATED,
+                    rules,
+                    "The replacement no longer satisfies the scheduling constraints.",
+                )
+        _notify_committee_replacement(
+            session,
+            actor=actor,
+            context=context,
+            replacement=replacement,
+            appointment=new_appointment,
+            old_members=old_members,
+            new_members=selected_members,
+        )
+        self._close_reconciliation_items(
+            session,
+            replacement=replacement,
+            actor=actor,
+            context=context,
+            status=RegistrarTaskItemStatus.APPLIED,
+        )
+        session.flush()
+        return replacement
+
+    def _close_reconciliation_items(
+        self,
+        session: Session,
+        *,
+        replacement: CommitteeReplacement,
+        actor: Actor,
+        context: RequestContext,
+        status: RegistrarTaskItemStatus,
+    ) -> None:
+        run_ids: set[str] = set()
+        if replacement.run_id is not None:
+            run_ids.add(replacement.run_id)
+        for run in session.scalars(
+            select(CommitteeRun).where(
+                CommitteeRun.trigger == CommitteeRunTrigger.REPLACEMENT.value,
+                CommitteeRun.parameters_json.like(f'%"replacement_id": "{replacement.id}"%'),
+            )
+        ).all():
+            run_ids.add(run.id)
+        if not run_ids:
+            return
+        items = list(
+            session.scalars(
+                select(RegistrarTaskItem).where(
+                    or_(
+                        *[
+                            RegistrarTaskItem.external_reference.like(f"committee-run:{run_id}:%")
+                            for run_id in run_ids
+                        ]
                     ),
-                    exclude_ids={new_appointment.id},
+                    RegistrarTaskItem.status == RegistrarTaskItemStatus.PENDING.value,
                 )
-                rules = validate_candidates(
-                    session,
-                    call=call,
-                    candidates=[candidate],
-                    existing_bookings=existing,
-                    ignored_ids=set(),
-                ).get(new_appointment.id, ())
-                if rules:
-                    raise appointment_rules_error(
-                        ErrorCode.APPOINTMENT_CONSTRAINT_VIOLATED,
-                        rules,
-                        "The replacement no longer satisfies the scheduling constraints.",
-                    )
-                _notify_committee_replacement(
-                    session,
-                    actor=actor,
-                    context=context,
-                    replacement=replacement,
-                    appointment=new_appointment,
-                    old_members=old_members,
-                    new_members=selected_members,
+            ).all()
+        )
+        for item in items:
+            update_task_item_status(
+                session,
+                item,
+                status=status,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+            )
+        for task_id in {item.task_id for item in items}:
+            remaining = session.scalar(
+                select(func.count())
+                .select_from(RegistrarTaskItem)
+                .where(
+                    RegistrarTaskItem.task_id == task_id,
+                    RegistrarTaskItem.status == RegistrarTaskItemStatus.PENDING.value,
                 )
-            return self._replacement_read(session, replacement)
+            )
+            if not remaining:
+                task = session.get(RegistrarTask, task_id)
+                if task is not None and task.status in (
+                    RegistrarTaskStatus.PENDING.value,
+                    RegistrarTaskStatus.CLAIMED.value,
+                ):
+                    task.status = RegistrarTaskStatus.COMPLETED.value
 
     def _replacement_read(
         self,
@@ -1402,12 +1913,13 @@ class CommitteeService:
             scope=CommitteeReplacementScope(replacement.scope),
             replaced_committee_member_id=replacement.replaced_committee_member_id,
             requested_teacher_id=replacement.requested_teacher_id,
+            requested_teacher_name=_teacher_name(session, replacement.requested_teacher_id),
             status=CommitteeReplacementStatus(replacement.status),
             reason=replacement.reason,
             decision_reason=replacement.decision_reason,
             requested_by_user_id=replacement.requested_by_user_id,
-            approved_by_user_id=replacement.approved_by_user_id,
-            approved_at=replacement.approved_at,
+            completed_by_user_id=replacement.completed_by_user_id,
+            completed_at=replacement.completed_at,
             revalidation=_json_dict(replacement.revalidation_json),
             diagnostics=[
                 CommitteeDiagnosticRead.model_validate(item)
@@ -1585,13 +2097,14 @@ class CommitteeService:
                 for room in session.scalars(select(Room).where(Room.id.in_(room_ids))).all()
             }
 
-            latest_issue: dict[str, CommitteeIssue] = {}
+            issue_by_attempt: dict[str, CommitteeIssue] = {}
             latest_replacement: dict[str, CommitteeReplacement] = {}
             if teacher is not None:
-                for stored_issue in session.scalars(
-                    select(CommitteeIssue)
+                for stored_issue, attempt_id in session.execute(
+                    select(CommitteeIssue, Committee.attempt_id)
+                    .join(Committee, Committee.id == CommitteeIssue.committee_id)
                     .where(
-                        CommitteeIssue.committee_id.in_(committee_ids),
+                        Committee.attempt_id.in_(attempt_ids),
                         CommitteeIssue.teacher_id == teacher.id,
                     )
                     .order_by(
@@ -1599,7 +2112,7 @@ class CommitteeService:
                         CommitteeIssue.id,
                     )
                 ).all():
-                    latest_issue[stored_issue.committee_id] = stored_issue
+                    issue_by_attempt[attempt_id] = stored_issue
                 for stored_replacement in session.scalars(
                     select(CommitteeReplacement)
                     .where(
@@ -1645,7 +2158,7 @@ class CommitteeService:
                             room_code=room.code,
                             room_name=room.name,
                         )
-                issue_row = latest_issue.get(committee.id)
+                issue_row = issue_by_attempt.get(committee.attempt_id)
                 replacement_row = latest_replacement.get(committee.id)
                 cutoff_date = _issue_cutoff_date(call) if call is not None else None
                 appointment_slot = (
@@ -1679,6 +2192,7 @@ class CommitteeService:
                                 id=issue_row.id,
                                 status=CommitteeIssueStatus(issue_row.status),
                                 reason=issue_row.reason,
+                                decision_reason=issue_row.decision_reason,
                                 created_at=issue_row.created_at,
                             )
                             if issue_row is not None
@@ -1695,6 +2209,7 @@ class CommitteeService:
                                 old_appointment_id=(replacement_row.old_appointment_id),
                                 new_appointment_id=(replacement_row.new_appointment_id),
                                 created_at=replacement_row.created_at,
+                                completed_at=replacement_row.completed_at,
                             )
                             if replacement_row is not None
                             else None
@@ -1723,19 +2238,34 @@ class CommitteeService:
         actor: Actor,
         *,
         status: CommitteeIssueStatus | None,
+        unresolved: bool,
         committee_id: str | None,
         limit: int,
         offset: int,
     ) -> CommitteeIssueList:
-        self._require(actor, Permission.COMMITTEE_REPLACE)
+        self._require(actor, Permission.COMMITTEE_ISSUE_DECIDE)
         with self.database.read_session() as session:
             items, total = repository.list_issues(
                 session,
                 status=status.value if status is not None else None,
+                unresolved=unresolved,
                 committee_id=committee_id,
                 limit=limit,
                 offset=offset,
             )
+            issue_ids = {item.id for item in items}
+            replacements_by_issue: dict[str, CommitteeReplacement] = {}
+            if issue_ids:
+                for replacement in session.scalars(
+                    select(CommitteeReplacement)
+                    .where(CommitteeReplacement.issue_id.in_(issue_ids))
+                    .order_by(
+                        CommitteeReplacement.created_at,
+                        CommitteeReplacement.id,
+                    )
+                ).all():
+                    if replacement.issue_id is not None:
+                        replacements_by_issue[replacement.issue_id] = replacement
             committee_ids = {item.committee_id for item in items}
             committees = {
                 committee.id: committee
@@ -1821,6 +2351,25 @@ class CommitteeService:
                         ),
                         reason=item.reason,
                         status=CommitteeIssueStatus(item.status),
+                        decided_by_user_id=item.decided_by_user_id,
+                        decided_at=item.decided_at,
+                        decision_reason=item.decision_reason,
+                        replacement_id=(
+                            replacements_by_issue[item.id].id
+                            if item.id in replacements_by_issue
+                            else None
+                        ),
+                        replacement_status=(
+                            CommitteeReplacementStatus(replacements_by_issue[item.id].status)
+                            if item.id in replacements_by_issue
+                            else None
+                        ),
+                        replacement_mode=(
+                            CommitteeReplacementMode(replacements_by_issue[item.id].mode)
+                            if item.id in replacements_by_issue
+                            else None
+                        ),
+                        version=item.version,
                         created_at=item.created_at,
                         updated_at=item.updated_at,
                     )
@@ -1929,6 +2478,11 @@ class CommitteeService:
                 person = persons.get(teacher.person_id) if teacher else None
                 return person.display_name if person is not None else ""
 
+            def requested_teacher_name(teacher_id_value: str | None) -> str | None:
+                teacher = teachers.get(teacher_id_value or "")
+                person = persons.get(teacher.person_id) if teacher else None
+                return person.display_name if person is not None else None
+
             return CommitteeReplacementList(
                 items=[
                     CommitteeReplacementSummaryRead(
@@ -1953,12 +2507,14 @@ class CommitteeService:
                         scope=CommitteeReplacementScope(item.scope),
                         replaced_committee_member_id=item.replaced_committee_member_id,
                         requested_teacher_id=item.requested_teacher_id,
+                        requested_teacher_name=requested_teacher_name(item.requested_teacher_id),
                         status=CommitteeReplacementStatus(item.status),
                         reason=item.reason,
                         decision_reason=item.decision_reason,
                         requested_by_user_id=item.requested_by_user_id,
-                        approved_by_user_id=item.approved_by_user_id,
-                        approved_at=item.approved_at,
+                        completed_by_user_id=item.completed_by_user_id,
+                        completed_at=item.completed_at,
+                        diagnostic_count=len(json.loads(item.diagnostics_json)),
                         version=item.version,
                         created_at=item.created_at,
                         updated_at=item.updated_at,

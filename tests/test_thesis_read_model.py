@@ -54,6 +54,7 @@ def test_thesis_read_exposes_enrolment_committee_and_confirmed_defence(
         "FIRST_VOCAL",
         "SECOND_VOCAL",
     ]
+    assert all(member["member_id"] for member in body["committee"]["members"])
     assert body["defence"]["state"] == "CONFIRMED"
     assert body["defence"]["room_code"] == "SCH-A"
     assert body["defence"]["room_name"] == "Scheduling room A"

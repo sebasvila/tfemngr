@@ -342,7 +342,7 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 404 if role in issue_roles else 403
         assert response.status_code == expected, (role, response.text)
 
-        replace_roles = {Role.SUPERUSER, Role.VICEDEAN}
+        replace_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
         response = client.post(
             "/api/v1/committees/00000000-0000-0000-0000-000000000000/replacements",
             headers=csrf(client),
@@ -355,13 +355,31 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 404 if role in replace_roles else 403
         assert response.status_code == expected, (role, response.text)
 
-        response = client.post(
-            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/approve",
-            headers=csrf(client),
-            json={"version": 1, "reason": "Matrix authorization check."},
-        )
-        expected = 404 if role in replace_roles else 403
-        assert response.status_code == expected, (role, response.text)
+        issue_decision_roles = {Role.SUPERUSER, Role.VICEDEAN}
+        for endpoint in (
+            "/api/v1/committee-issues/00000000-0000-0000-0000-000000000000/accept",
+            "/api/v1/committee-issues/00000000-0000-0000-0000-000000000000/dismiss",
+        ):
+            response = client.post(
+                endpoint,
+                headers=csrf(client),
+                json={"version": 1},
+            )
+            expected = 404 if role in issue_decision_roles else 403
+            assert response.status_code == expected, (role, endpoint, response.text)
+
+        replacement_execution_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
+        for endpoint in (
+            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/retry",
+            "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/reject",
+        ):
+            response = client.post(
+                endpoint,
+                headers=csrf(client),
+                json={"version": 1},
+            )
+            expected = 404 if role in replacement_execution_roles else 403
+            assert response.status_code == expected, (role, endpoint, response.text)
 
         scheduling_read_roles = {
             Role.SUPERUSER,
@@ -387,14 +405,15 @@ def test_phase_one_role_and_object_surface_authorization(
             response = client.get(endpoint)
             assert response.status_code == 200, (role, endpoint, response.text)
 
-        reviewer_roles = {Role.SUPERUSER, Role.VICEDEAN}
-        for endpoint in (
-            "/api/v1/committee-issues",
-            "/api/v1/committee-replacements",
-        ):
-            response = client.get(endpoint)
-            expected = 200 if role in reviewer_roles else 403
-            assert response.status_code == expected, (role, endpoint, response.text)
+        issue_reviewer_roles = {Role.SUPERUSER, Role.VICEDEAN}
+        response = client.get("/api/v1/committee-issues")
+        expected = 200 if role in issue_reviewer_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        replacement_reviewer_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
+        response = client.get("/api/v1/committee-replacements")
+        expected = 200 if role in replacement_reviewer_roles else 403
+        assert response.status_code == expected, (role, response.text)
 
         run_list_roles = {
             Role.SUPERUSER,

@@ -31,11 +31,28 @@ const PENDING_STATUSES = new Set([
   "PENDING_REGISTRAR_INSCRIPTION",
   "CLAIMED",
   "RECONCILIATION",
+  "REPLACEMENT_PENDING",
 ]);
 
-export function statusTone(status: string): string {
+export type StatusTone = "ok" | "pending" | "error" | "neutral";
+
+export function statusTone(status: string): StatusTone {
   if (ERROR_STATUSES.has(status)) return "error";
   if (OK_STATUSES.has(status)) return "ok";
   if (PENDING_STATUSES.has(status)) return "pending";
   return "neutral";
+}
+
+export function committeeIssueTone(status: string): StatusTone {
+  if (status === "OPEN" || status === "REPLACEMENT_PENDING") return "pending";
+  if (status === "RESOLVED") return "ok";
+  if (status === "DISMISSED" || status === "WITHDRAWN") return "neutral";
+  return statusTone(status);
+}
+
+export function committeeReplacementTone(status: string): StatusTone {
+  if (status === "PENDING") return "pending";
+  if (status === "COMPLETED") return "ok";
+  if (status === "REJECTED") return "error";
+  return statusTone(status);
 }

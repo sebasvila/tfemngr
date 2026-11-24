@@ -16,15 +16,20 @@ from backend.cli.fixtures.context import FixtureContext, FixtureError, actor_for
 from backend.cli.fixtures.manifest import record_scenario
 from backend.modules.committees.models import (
     Committee,
+    CommitteeIssue,
     CommitteeMember,
+    CommitteeReplacement,
     CommitteeRun,
 )
 from backend.modules.committees.schemas import (
     CommitteeIssueCreate,
+    CommitteeIssueDecision,
+    CommitteeIssueDismiss,
     CommitteeIssueRead,
-    CommitteeReplacementApprove,
     CommitteeReplacementCreate,
     CommitteeReplacementRead,
+    CommitteeReplacementReject,
+    CommitteeReplacementRetry,
     CommitteeRunCreate,
     CommitteeRunRead,
 )
@@ -982,37 +987,106 @@ def request_replacement(
     context: FixtureContext,
     *,
     committee_id: str,
-    issue_id: str | None,
     reason: str,
     mode: CommitteeReplacementMode | None = None,
     scope: CommitteeReplacementScope = CommitteeReplacementScope.SINGLE_MEMBER,
     replaced_committee_member_id: str | None = None,
-    actor_login: str = "vice",
+    requested_teacher_id: str | None = None,
+    actor_login: str = "clerkadmin",
 ) -> CommitteeReplacementRead:
     actor = actor_for(context, actor_login)
     payload = CommitteeReplacementCreate(
-        issue_id=issue_id,
         mode=mode,
         scope=scope,
         replaced_committee_member_id=replaced_committee_member_id,
+        requested_teacher_id=requested_teacher_id,
         reason=reason,
     )
     return context.committees.create_replacement(actor, committee_id, payload, context.request)
 
 
-def approve_replacement(
+def accept_issue(
     context: FixtureContext,
-    replacement_id: str,
+    issue_id: str,
     *,
-    reason: str,
     actor_login: str = "vice",
 ) -> CommitteeReplacementRead:
     actor = actor_for(context, actor_login)
-    replacement = context.committees.get_replacement(actor, replacement_id)
-    return context.committees.approve_replacement(
+    with context.database.read_session() as session:
+        issue = session.get(CommitteeIssue, issue_id)
+        if issue is None:
+            raise FixtureError("The committee issue is missing.")
+        version = issue.version
+    decision = context.committees.accept_issue(
         actor,
-        replacement.id,
-        CommitteeReplacementApprove(version=replacement.version, reason=reason),
+        issue_id,
+        CommitteeIssueDecision(version=version),
+        context.request,
+    )
+    if decision.replacement is None:
+        raise FixtureError("The accepted issue did not create a replacement.")
+    return decision.replacement
+
+
+def dismiss_issue(
+    context: FixtureContext,
+    issue_id: str,
+    *,
+    reason: str | None = None,
+    actor_login: str = "vice",
+) -> CommitteeIssueRead:
+    actor = actor_for(context, actor_login)
+    with context.database.read_session() as session:
+        issue = session.get(CommitteeIssue, issue_id)
+        if issue is None:
+            raise FixtureError("The committee issue is missing.")
+        version = issue.version
+    return context.committees.dismiss_issue(
+        actor,
+        issue_id,
+        CommitteeIssueDismiss(version=version, reason=reason),
+        context.request,
+    )
+
+
+def retry_replacement(
+    context: FixtureContext,
+    replacement_id: str,
+    *,
+    mode: CommitteeReplacementMode | None = None,
+    actor_login: str = "clerkadmin",
+) -> CommitteeReplacementRead:
+    actor = actor_for(context, actor_login)
+    with context.database.read_session() as session:
+        replacement = session.get(CommitteeReplacement, replacement_id)
+        if replacement is None:
+            raise FixtureError("The committee replacement is missing.")
+        version = replacement.version
+    return context.committees.retry_replacement(
+        actor,
+        replacement_id,
+        CommitteeReplacementRetry(version=version, mode=mode),
+        context.request,
+    )
+
+
+def reject_replacement(
+    context: FixtureContext,
+    replacement_id: str,
+    *,
+    reason: str | None = None,
+    actor_login: str = "clerkadmin",
+) -> CommitteeReplacementRead:
+    actor = actor_for(context, actor_login)
+    with context.database.read_session() as session:
+        replacement = session.get(CommitteeReplacement, replacement_id)
+        if replacement is None:
+            raise FixtureError("The committee replacement is missing.")
+        version = replacement.version
+    return context.committees.reject_replacement(
+        actor,
+        replacement_id,
+        CommitteeReplacementReject(version=version, reason=reason),
         context.request,
     )
 

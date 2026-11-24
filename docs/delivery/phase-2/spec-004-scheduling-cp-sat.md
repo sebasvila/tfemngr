@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-11-24 | Recorded plan-amend-006: post-scheduling replacement is executed by clerk administration with retry/reject; there is no separate replacement approval. | — |
 | 2 | 2026-11-20 | Clarified scheduling read access for teacher-profile roles: a degree coordinator inherits the teacher baseline read permission and remains object-filtered; run detail stays staff-only. | — |
 | 1 | 2026-11-20 | New document. P2.6 kickoff: freezes the scheduling policy, slots, rooms, blackouts, appointment states, `K`, supervisor conflicts, the CP-SAT planner port, worker execution, diagnostics, API and authorization, resource locks, notifications, image-delta measurement, and load contract. | — |
 
@@ -576,7 +577,7 @@ commits nothing.
   the appointment model, revalidation rules, and history needed for that flow;
   it does not implement committee replacement.
 - While an active `PROVISIONAL` or `CONFIRMED` appointment exists, the
-  pre-scheduling P2.5a replacement request or approval is rejected with
+  pre-scheduling P2.5a replacement creation or retry is rejected with
   `409 COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING`. It must not orphan an
   appointment or supersede a committee without the post-scheduling path. P2.5b
   owns that path.
@@ -963,7 +964,7 @@ This spec does not define:
 
 - committee assignment, fairness, issues, or pre-scheduling replacement (P2.4,
   P2.5a);
-- post-scheduling committee replacement and its approval workflow (P2.5b);
+- post-scheduling committee replacement and its execution/retry workflow (P2.5b);
 - clerk-console, teacher, and student screens, final notification copy, and
   visual checks (P2.7);
 - defence acts, attendance, evaluations, results, honors, public directory,

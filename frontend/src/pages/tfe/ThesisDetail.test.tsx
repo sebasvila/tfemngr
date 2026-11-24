@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { jsonResponse, route } from "../../test/http";
@@ -8,6 +8,8 @@ import {
   session,
   teacherSession,
   thesis,
+  clerkAdminSession,
+  vicedeanSession,
 } from "./testSupport";
 
 describe("thesis agreement screen", () => {
@@ -278,5 +280,120 @@ describe("thesis agreement screen", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept agreement" })).not.toBeInTheDocument();
+  });
+
+  it("lets a clerk create an exceptional replacement from the committee block", async () => {
+    let replacementBody: unknown = null;
+    const committeeThesis = {
+      ...thesis,
+      visible_state: "APPROVED_FOR_DEFENCE",
+      committee: {
+        id: "committee-1",
+        status: "ACTIVE",
+        created_at: "2026-11-21T10:00:00Z",
+        members: [
+          {
+            member_id: "member-1",
+            teacher_id: "teacher-1",
+            display_name: "Tina Teacher",
+            role: "PRESIDENT",
+          },
+          {
+            member_id: "member-2",
+            teacher_id: "teacher-2",
+            display_name: "Terry Teacher",
+            role: "FIRST_VOCAL",
+          },
+          {
+            member_id: "member-3",
+            teacher_id: "teacher-3",
+            display_name: "Tara Teacher",
+            role: "SECOND_VOCAL",
+          },
+        ],
+      },
+      defence: null,
+    };
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(committeeThesis),
+      ),
+      route("GET", "/api/v1/committee-replacements", () =>
+        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      ),
+      route("GET", "/api/v1/teachers", () =>
+        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      ),
+      route(
+        "POST",
+        "/api/v1/committees/committee-1/replacements",
+        async (request) => {
+          replacementBody = await request.clone().json();
+          return jsonResponse({
+            id: "replacement-1",
+            status: "COMPLETED",
+            diagnostics: [],
+          });
+        },
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Exceptional replacement" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "The president cannot continue." },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Create and execute replacement",
+      }),
+    );
+    await waitFor(() =>
+      expect(replacementBody).toEqual({
+        scope: "SINGLE_MEMBER",
+        replaced_committee_member_id: "member-1",
+        reason: "The president cannot continue.",
+      }),
+    );
+    expect(
+      await screen.findByText("The exceptional replacement was completed."),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the exceptional replacement action from the vice-dean", async () => {
+    const committeeThesis = {
+      ...thesis,
+      visible_state: "APPROVED_FOR_DEFENCE",
+      committee: {
+        id: "committee-1",
+        status: "ACTIVE",
+        created_at: "2026-11-21T10:00:00Z",
+        members: [
+          {
+            member_id: "member-1",
+            teacher_id: "teacher-1",
+            display_name: "Tina Teacher",
+            role: "PRESIDENT",
+          },
+        ],
+      },
+      defence: null,
+    };
+    installTfe(vicedeanSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(committeeThesis),
+      ),
+      route("GET", "/api/v1/committee-issues", () =>
+        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+    await screen.findByText("Reliable systems");
+    expect(
+      screen.queryByRole("button", { name: "Exceptional replacement" }),
+    ).not.toBeInTheDocument();
   });
 });

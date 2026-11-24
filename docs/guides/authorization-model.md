@@ -2,13 +2,15 @@
 
 <mark class="revision">New document.</mark> This guide records the authorization model implemented at schema head `0020_topic_request_closed_reason`. It was originally introduced at head `0014`; the Phase 1 amendment adds topic, request, thesis, confidentiality, registrar, and topic-policy permissions.
 
+<mark class="revision">Revised 2026-11-24: added the Phase 2 committee issue and replacement permissions, moved `COMMITTEE_REPLACE` to clerk administration, added `COMMITTEE_ISSUE_DECIDE` for the vice-dean, and documented the split issue and replacement surfaces.</mark>
+
 </div>
 
 # Authorization model
 
 **Status:** Current
-**Date:** 2026-11-04
-**Scope:** The implemented Phase 0 foundation plus Phase 1 topics and theses: profiles, effective roles, permissions, account administration, reference data, people, outbox, MFA gating, topic lifecycle, requests, thesis acceptance, registrar inscription, and topic-inactivity settings.
+**Date:** 2026-11-24
+**Scope:** The implemented Phase 0 foundation plus Phase 1 topics and theses and the Phase 2 committee issue/replacement surfaces: profiles, effective roles, permissions, account administration, reference data, people, outbox, MFA gating, topic lifecycle, requests, thesis acceptance, registrar inscription, topic-inactivity settings, and committee replacement execution.
 **Source of truth:** `backend/modules/identity/roles.py` defines the permission matrix and grant ceilings. `backend/modules/identity/repository.py` resolves effective roles and scopes. API and service code enforce the checks.
 
 This document describes **current behaviour**, not the wider capabilities described by the product roadmap or the role descriptions shown in the UI.
@@ -89,9 +91,9 @@ Examples:
 | Person has | Effective roles | Effective permission result |
 |---|---|---|
 | Active Staff only | `CLERK_PLAIN` | <mark class="revision">Foundation read, registrar normal tasks; no settings read</mark> |
-| Active Staff + `CLERK_ADMIN` | `CLERK_PLAIN`, `CLERK_ADMIN` | <mark class="revision">Foundation administration, registrar normal tasks, settings read</mark> |
-| Active Teacher | `TEACHER` | <mark class="revision">Own topic management, request decisions, thesis read/acceptance; no foundation access</mark> |
-| Active Teacher + `VICEDEAN` | `TEACHER`, `VICEDEAN` | <mark class="revision">Teacher permissions plus confidentiality decision and read access</mark> |
+| Active Staff + `CLERK_ADMIN` | `CLERK_PLAIN`, `CLERK_ADMIN` | <mark class="revision">Foundation administration, registrar normal tasks, settings read, committee replacement execution</mark> |
+| Active Teacher | `TEACHER` | <mark class="revision">Own topic management, request decisions, thesis read/acceptance; committee issue filing; no foundation access</mark> |
+| Active Teacher + `VICEDEAN` | `TEACHER`, `VICEDEAN` | <mark class="revision">Teacher permissions plus confidentiality and committee issue decisions</mark> |
 | Active Teacher + `DEGREE_COORDINATOR` | `TEACHER`, `DEGREE_COORDINATOR` | <mark class="revision">Teacher permissions plus degree-scoped TFE overview; honors actions deferred</mark> |
 | Active Student only | `STUDENT` | <mark class="revision">Topic catalogue/request, own thesis read/acceptance, no foundation access, no MFA</mark> |
 | Active Staff + Student | `CLERK_PLAIN`, `STUDENT` | <mark class="revision">Union of staff and student permissions</mark> |
@@ -127,10 +129,32 @@ The matrix below is exhaustive for the current `Permission` enum.
 | <mark class="revision">`REGISTRAR_TASK_READ`</mark> | yes | yes | yes | no | no | no | no |
 | <mark class="revision">`REGISTRAR_TASK_COMPLETE`</mark> | yes | yes | yes | no | no | no | no |
 | <mark class="revision">`REGISTRAR_EVENT_APPLY`</mark> | yes | yes | yes | no | no | no | no |
+| `COMMITTEE_READ` | yes | yes | yes | yes | yes | yes | yes |
+| `COMMITTEE_RUN` | yes | yes | yes | no | no | no | no |
+| `COMMITTEE_ISSUE` | yes | no | no | no | yes | no | no |
+| `COMMITTEE_ISSUE_DECIDE` | yes | no | no | yes | no | no | no |
+| `COMMITTEE_REPLACE` | yes | yes | no | no | no | no | no |
 
-`SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion but no settings permissions.
+`SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion but no settings permissions. `COMMITTEE_ISSUE` comes from the Teacher baseline, so effective Vice-dean and Coordinator accounts also hold it; the table lists the role contribution, not the combined baseline.
 
-The <mark class="revision">Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment adds the degree-scoped TFE overview read model, while honors remains deferred.</mark>
+The <mark class="revision">Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1 and Phase 2 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment adds the degree-scoped TFE overview read model, while honors remains deferred.</mark>
+
+### 3.1 Committee and replacement surfaces
+
+| Surface | Permission | Object scope |
+|---|---|---|
+| `GET /me/committees` | `COMMITTEE_READ` | Caller's own committee service or thesis |
+| `POST /committees/{committee_id}/issues` | `COMMITTEE_ISSUE` | Caller's own active committee membership |
+| `GET /committee-issues` | `COMMITTEE_ISSUE_DECIDE` | Vice-dean issue roster; no replacement actions |
+| `POST /committee-issues/{issue_id}/accept` | `COMMITTEE_ISSUE_DECIDE` | Accepts the issue and executes its replacement |
+| `POST /committee-issues/{issue_id}/dismiss` | `COMMITTEE_ISSUE_DECIDE` | Dismisses the issue and notifies the teacher |
+| `POST /committees/{committee_id}/replacements` | `COMMITTEE_REPLACE` | Exceptional path only; no issue ID |
+| `GET /committee-replacements` | `COMMITTEE_REPLACE` | Clerk queue; retry/reject/history |
+| `POST /committee-replacements/{replacement_id}/retry` | `COMMITTEE_REPLACE` | Pending replacement; fixed-to-movable only |
+| `POST /committee-replacements/{replacement_id}/reject` | `COMMITTEE_REPLACE` | Pending replacement; dismisses a linked issue |
+| `GET /committee-replacements/{replacement_id}` | `COMMITTEE_READ` | Object-scoped committee or replacement access |
+
+The vice-dean cannot execute or reject a replacement. The clerk administrator cannot accept or dismiss an issue. `CLERK_PLAIN` receives neither surface. `SUPERUSER` retains technical access to both.
 
 ## 4. Permission-to-data mapping
 

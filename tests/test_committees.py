@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
 from backend.modules.audit.models import AuditEvent
@@ -45,7 +45,7 @@ from backend.modules.reference.models import (
     KnowledgeArea,
     Term,
 )
-from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
+from backend.modules.registrar.models import RegistrarEvent, RegistrarTask, RegistrarTaskItem
 from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
@@ -81,6 +81,8 @@ OTHER_TEACHER_EMAIL = "committee.other@example.com"
 THIRD_TEACHER_EMAIL = "committee.third@example.com"
 UNRELATED_TEACHER_EMAIL = "committee.unrelated@example.com"
 COORDINATOR_EMAIL = "committee.coordinator@example.com"
+CLERK_ADMIN_EMAIL = "committee.clerkadmin@example.com"
+VICE_EMAIL = "committee.vice@example.com"
 PASSWORD = "Committee-Horse-Battery-2026!Aa"
 
 
@@ -569,6 +571,18 @@ def _seed(
         password=PASSWORD,
         roles=(Role.TEACHER,),
     )
+    create_account(
+        database,
+        email=CLERK_ADMIN_EMAIL,
+        password=PASSWORD,
+        roles=(Role.CLERK_ADMIN,),
+    )
+    create_account(
+        database,
+        email=VICE_EMAIL,
+        password=PASSWORD,
+        roles=(Role.VICEDEAN,),
+    )
     set_role_scopes(
         database,
         email=COORDINATOR_EMAIL,
@@ -840,62 +854,61 @@ def test_single_member_replacement_approval_preserves_history(
         )
         assert denied.status_code == 403, denied.text
 
-    requested = admin.post(
-        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+    accepted = admin.post(
+        f"/api/v1/committee-issues/{issue_id}/accept",
         headers=headers,
-        json={
-            "issue_id": issue_id,
-            "scope": "SINGLE_MEMBER",
-            "reason": "The second vocal cannot continue.",
-        },
+        json={"version": issue_response.json()["version"]},
     )
-    assert requested.status_code == 201, requested.text
-    replacement = requested.json()
-    assert replacement["status"] == "PENDING"
+    assert accepted.status_code == 200, accepted.text
+    body = accepted.json()
+    assert body["issue"]["status"] == "RESOLVED"
+    replacement = body["replacement"]
+    assert replacement is not None
+    assert replacement["status"] == "COMPLETED"
     assert replacement["issue_id"] == issue_id
     assert replacement["replaced_committee_member_id"] == second_vocal.id
-
-    approved = admin.post(
-        f"/api/v1/committee-replacements/{replacement['id']}/approve",
-        headers=headers,
-        json={
-            "version": replacement["version"],
-            "reason": "Reviewed and approved by the vice-dean.",
-        },
-    )
-    assert approved.status_code == 200, approved.text
-    body = approved.json()
-    assert body["status"] == "APPROVED"
-    assert body["new_committee_id"] is not None
-    assert body["run_id"] is not None
-    assert body["new_committee"]["status"] == "ACTIVE"
-    assert len(body["new_committee"]["members"]) == 3
-    assert body["old_committee"]["status"] == "SUPERSEDED"
+    assert replacement["new_committee_id"] is not None
+    assert replacement["run_id"] is not None
+    assert replacement["completed_by_user_id"] is not None
+    assert replacement["completed_at"] is not None
+    assert replacement["new_committee"]["status"] == "ACTIVE"
+    assert len(replacement["new_committee"]["members"]) == 3
+    assert replacement["old_committee"]["status"] == "SUPERSEDED"
     new_second_vocal = next(
-        member for member in body["new_committee"]["members"] if member["role"] == "SECOND_VOCAL"
+        member
+        for member in replacement["new_committee"]["members"]
+        if member["role"] == "SECOND_VOCAL"
     )
     assert new_second_vocal["teacher_id"] != second_vocal.teacher_id
-    assert body["decision_reason"] == "Reviewed and approved by the vice-dean."
 
     with database.read_session() as session:
         old = session.get(Committee, committee_fixture.committee_id)
         assert old is not None
         assert old.status == "SUPERSEDED"
-        assert old.superseded_by_id == body["new_committee_id"]
+        assert old.superseded_by_id == replacement["new_committee_id"]
         issue = session.get(CommitteeIssue, issue_id)
         assert issue is not None
         assert issue.status == "RESOLVED"
         assert issue.committee_member_id == second_vocal.id
         assert issue.teacher_id == second_vocal.teacher_id
-        run = session.get(CommitteeRun, body["run_id"])
+        assert issue.decided_by_user_id is not None
+        assert issue.decided_at is not None
+        run = session.get(CommitteeRun, replacement["run_id"])
         assert run is not None
         assert run.trigger == "REPLACEMENT"
         assert run.scope == "SINGLE_ATTEMPT"
-        assert session.scalar(select(OutboxEvent)) is None
+        outbox = [
+            json.loads(event.payload_json) for event in session.scalars(select(OutboxEvent)).all()
+        ]
+        assert any(
+            payload["template_key"] == "defence-committee-replacement-unscheduled"
+            for payload in outbox
+        )
         actions = set(session.scalars(select(AuditEvent.action)).all())
         assert {
+            "committee.issue.accepted",
             "committee.replacement.requested",
-            "committee.replacement.approved",
+            "committee.replacement.completed",
             "committee.superseded",
             "committee.issue.resolved",
         } <= actions
@@ -939,30 +952,30 @@ def test_linked_replacement_must_replace_the_issue_member(
         assert issue_response.status_code == 201, issue_response.text
         issue_id = issue_response.json()["id"]
 
-    mismatch = admin.post(
+    exceptional_with_issue = admin.post(
         f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
         headers=headers,
         json={
             "issue_id": issue_id,
             "scope": "SINGLE_MEMBER",
             "replaced_committee_member_id": other_id,
-            "reason": "Try to replace another member.",
+            "reason": "Try to bypass the issue decision.",
         },
     )
-    assert mismatch.status_code == 422, mismatch.text
-    assert mismatch.json()["code"] == "VALIDATION_ERROR"
+    assert exceptional_with_issue.status_code == 422, exceptional_with_issue.text
+    assert exceptional_with_issue.json()["code"] == "VALIDATION_ERROR"
 
-    derived = admin.post(
-        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+    accepted = admin.post(
+        f"/api/v1/committee-issues/{issue_id}/accept",
         headers=headers,
-        json={
-            "issue_id": issue_id,
-            "scope": "SINGLE_MEMBER",
-            "reason": "Replace the issue member.",
-        },
+        json={"version": issue_response.json()["version"]},
     )
-    assert derived.status_code == 201, derived.text
-    assert derived.json()["replaced_committee_member_id"] == member_id
+    assert accepted.status_code == 200, accepted.text
+    replacement = accepted.json()["replacement"]
+    assert replacement is not None
+    assert replacement["replaced_committee_member_id"] == member_id
+    assert replacement["scope"] == "SINGLE_MEMBER"
+    assert replacement["issue_id"] == issue_id
 
 
 def test_committee_issue_cutoff_is_call_scoped(
@@ -991,6 +1004,9 @@ def test_committee_issue_cutoff_is_call_scoped(
             json={"reason": "Filed just before the cutoff."},
         )
         assert accepted.status_code == 201, accepted.text
+
+        with database.write_session() as session:
+            session.execute(delete(CommitteeIssue))
 
         now[0] = cutoff
         rejected = client.post(
@@ -1022,6 +1038,9 @@ def test_committee_issue_cutoff_is_call_scoped(
         )
         assert accepted_zero.status_code == 201, accepted_zero.text
 
+        with database.write_session() as session:
+            session.execute(delete(CommitteeIssue))
+
         now[0] = cutoff_zero
         rejected_zero = client.post(
             f"/api/v1/committees/{committee_fixture.committee_id}/issues",
@@ -1047,12 +1066,33 @@ def test_replacement_mutations_require_csrf(
     assert create.status_code == 403, create.text
     assert create.json()["code"] == "CSRF_INVALID"
 
-    approve = admin.post(
-        "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/approve",
-        json={"version": 1, "reason": "Missing CSRF."},
+    accept = admin.post(
+        "/api/v1/committee-issues/00000000-0000-0000-0000-000000000000/accept",
+        json={"version": 1},
     )
-    assert approve.status_code == 403, approve.text
-    assert approve.json()["code"] == "CSRF_INVALID"
+    assert accept.status_code == 403, accept.text
+    assert accept.json()["code"] == "CSRF_INVALID"
+
+    dismiss = admin.post(
+        "/api/v1/committee-issues/00000000-0000-0000-0000-000000000000/dismiss",
+        json={"version": 1},
+    )
+    assert dismiss.status_code == 403, dismiss.text
+    assert dismiss.json()["code"] == "CSRF_INVALID"
+
+    retry = admin.post(
+        "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/retry",
+        json={"version": 1},
+    )
+    assert retry.status_code == 403, retry.text
+    assert retry.json()["code"] == "CSRF_INVALID"
+
+    reject = admin.post(
+        "/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000/reject",
+        json={"version": 1},
+    )
+    assert reject.status_code == 403, reject.text
+    assert reject.json()["code"] == "CSRF_INVALID"
 
 
 def test_full_replacement_without_candidates_creates_diagnostics(
@@ -1070,17 +1110,7 @@ def test_full_replacement_without_candidates_creates_diagnostics(
         },
     )
     assert requested.status_code == 201, requested.text
-    replacement = requested.json()
-    approved = admin.post(
-        f"/api/v1/committee-replacements/{replacement['id']}/approve",
-        headers=headers,
-        json={
-            "version": replacement["version"],
-            "reason": "Reviewed for full replacement.",
-        },
-    )
-    assert approved.status_code == 200, approved.text
-    body = approved.json()
+    body = requested.json()
     assert body["status"] == "PENDING"
     assert body["new_committee_id"] is None
     assert body["run_id"] is not None
@@ -1203,7 +1233,7 @@ def test_committee_reviewer_queues(
         lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
     )
     admin, headers, _ = superuser_client
-    with _client(app, MEMBER_EMAIL) as member:
+    with _client(app, THIRD_TEACHER_EMAIL) as member:
         issue = member.post(
             f"/api/v1/committees/{committee_fixture.committee_id}/issues",
             headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
@@ -1212,42 +1242,263 @@ def test_committee_reviewer_queues(
         assert issue.status_code == 201, issue.text
         issue_body = issue.json()
 
-    replacement = admin.post(
-        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+    accepted = admin.post(
+        f"/api/v1/committee-issues/{issue_body['id']}/accept",
         headers=headers,
-        json={
-            "issue_id": issue_body["id"],
-            "scope": "SINGLE_MEMBER",
-            "reason": "Review queue replacement.",
-        },
+        json={"version": issue_body["version"]},
     )
-    assert replacement.status_code == 201, replacement.text
-    replacement_body = replacement.json()
+    assert accepted.status_code == 200, accepted.text
+    replacement_body = accepted.json()["replacement"]
+    assert replacement_body is not None
+    assert accepted.json()["issue"]["status"] == "RESOLVED"
+    assert replacement_body["status"] == "COMPLETED"
 
     issues = admin.get("/api/v1/committee-issues")
     assert issues.status_code == 200, issues.text
     assert issues.json()["total"] == 1, issues.json()
     assert issues.json()["items"][0]["id"] == issue_body["id"]
     assert issues.json()["items"][0]["committee_member_id"] == issue_body["committee_member_id"]
+    assert issues.json()["items"][0]["status"] == "RESOLVED"
+    assert issues.json()["items"][0]["replacement_id"] == replacement_body["id"]
+
+    unresolved = admin.get("/api/v1/committee-issues", params={"unresolved": True})
+    assert unresolved.json()["total"] == 0
 
     resolved = admin.get("/api/v1/committee-issues", params={"status": "RESOLVED"})
-    assert resolved.json()["total"] == 0
+    assert resolved.json()["total"] == 1
 
     replacements = admin.get("/api/v1/committee-replacements")
     assert replacements.status_code == 200, replacements.text
     assert replacements.json()["total"] == 1, replacements.json()
     assert replacements.json()["items"][0]["id"] == replacement_body["id"]
-    assert replacements.json()["items"][0]["status"] == "PENDING"
+    assert replacements.json()["items"][0]["status"] == "COMPLETED"
+    assert replacements.json()["items"][0]["diagnostic_count"] == 0
 
-    approved = admin.get(
-        "/api/v1/committee-replacements",
-        params={"status": "APPROVED"},
-    )
-    assert approved.json()["total"] == 0
-
+    with _client(app, VICE_EMAIL) as vice:
+        assert vice.get("/api/v1/committee-issues").status_code == 200
+        denied_replacements = vice.get("/api/v1/committee-replacements")
+        assert denied_replacements.status_code == 403, denied_replacements.text
+    with _client(app, CLERK_ADMIN_EMAIL) as clerk_admin:
+        denied_issues = clerk_admin.get("/api/v1/committee-issues")
+        assert denied_issues.status_code == 403, denied_issues.text
+        assert clerk_admin.get("/api/v1/committee-replacements").status_code == 200
     with _client(app, MEMBER_EMAIL) as member:
         assert member.get("/api/v1/committee-issues").status_code == 403
         assert member.get("/api/v1/committee-replacements").status_code == 403
     with _client(app, STUDENT_EMAIL) as student:
         assert student.get("/api/v1/committee-issues").status_code == 403
         assert student.get("/api/v1/committee-replacements").status_code == 403
+
+
+def test_duplicate_issue_filing_is_rejected_for_the_service(
+    app: FastAPI,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
+    )
+    with _client(app, MEMBER_EMAIL) as member:
+        first = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={"reason": "The first issue."},
+        )
+        assert first.status_code == 201, first.text
+        duplicate = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={"reason": "A second issue for the same service."},
+        )
+        assert duplicate.status_code == 409, duplicate.text
+        assert duplicate.json()["code"] == "COMMITTEE_ISSUE_ALREADY_FILED"
+
+    admin, headers, _ = superuser_client
+    dismissed = admin.post(
+        f"/api/v1/committee-issues/{first.json()['id']}/dismiss",
+        headers=headers,
+        json={"version": first.json()["version"]},
+    )
+    assert dismissed.status_code == 200, dismissed.text
+    assert dismissed.json()["status"] == "DISMISSED"
+
+    with _client(app, MEMBER_EMAIL) as member:
+        after_dismissal = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={"reason": "Try to file again after dismissal."},
+        )
+        assert after_dismissal.status_code == 409, after_dismissal.text
+        assert after_dismissal.json()["code"] == "COMMITTEE_ISSUE_ALREADY_FILED"
+
+
+def test_issue_dismissal_notifies_the_reporting_teacher(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
+    )
+    with _client(app, MEMBER_EMAIL) as member:
+        issue = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={"reason": "Please dismiss this issue."},
+        )
+        assert issue.status_code == 201, issue.text
+
+    admin, headers, _ = superuser_client
+    dismissed = admin.post(
+        f"/api/v1/committee-issues/{issue.json()['id']}/dismiss",
+        headers=headers,
+        json={
+            "version": issue.json()["version"],
+            "reason": "The committee service is unchanged.",
+        },
+    )
+    assert dismissed.status_code == 200, dismissed.text
+    body = dismissed.json()
+    assert body["status"] == "DISMISSED"
+    assert body["decision_reason"] == "The committee service is unchanged."
+    assert body["decided_by_user_id"] is not None
+    assert body["decided_at"] is not None
+
+    with database.read_session() as session:
+        events = [
+            json.loads(event.payload_json) for event in session.scalars(select(OutboxEvent)).all()
+        ]
+        dismissed_events = [
+            event for event in events if event["template_key"] == "committee-issue-dismissed"
+        ]
+        assert len(dismissed_events) == 1
+        assert dismissed_events[0]["recipient"] == MEMBER_EMAIL
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert "committee.issue.dismissed" in actions
+
+
+def test_pending_replacement_retry_and_reject(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "backend.modules.committees.service.utc_now",
+        lambda: datetime(2026, 10, 1, 12, 0, tzinfo=UTC),
+    )
+    with _client(app, MEMBER_EMAIL) as member:
+        issue = member.post(
+            f"/api/v1/committees/{committee_fixture.committee_id}/issues",
+            headers={"X-CSRF-Token": member.cookies["tfemngr_csrf"]},
+            json={"reason": "The president cannot continue."},
+        )
+        assert issue.status_code == 201, issue.text
+
+    admin, headers, _ = superuser_client
+    accepted = admin.post(
+        f"/api/v1/committee-issues/{issue.json()['id']}/accept",
+        headers=headers,
+        json={"version": issue.json()["version"]},
+    )
+    assert accepted.status_code == 200, accepted.text
+    accepted_body = accepted.json()
+    assert accepted_body["issue"]["status"] == "REPLACEMENT_PENDING"
+    replacement = accepted_body["replacement"]
+    assert replacement["status"] == "PENDING", replacement
+    assert replacement["diagnostics"]
+
+    retried = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/retry",
+        headers=headers,
+        json={"version": replacement["version"]},
+    )
+    assert retried.status_code == 200, retried.text
+    retried_body = retried.json()
+    assert retried_body["status"] == "PENDING"
+
+    rejected = admin.post(
+        f"/api/v1/committee-replacements/{replacement['id']}/reject",
+        headers=headers,
+        json={
+            "version": retried_body["version"],
+            "reason": "No eligible replacement exists.",
+        },
+    )
+    assert rejected.status_code == 200, rejected.text
+    rejected_body = rejected.json()
+    assert rejected_body["status"] == "REJECTED"
+    assert rejected_body["decision_reason"] == "No eligible replacement exists."
+
+    with database.read_session() as session:
+        stored_issue = session.get(CommitteeIssue, issue.json()["id"])
+        assert stored_issue is not None
+        assert stored_issue.status == "DISMISSED"
+        items = list(session.scalars(select(RegistrarTaskItem)).all())
+        assert items
+        assert all(item.status == "CANCELLED" for item in items)
+        task = session.get(RegistrarTask, items[0].task_id)
+        assert task is not None
+        assert task.status == "COMPLETED"
+        events = [
+            json.loads(event.payload_json) for event in session.scalars(select(OutboxEvent)).all()
+        ]
+        assert any(
+            event["template_key"] == "committee-issue-replacement-failed" for event in events
+        )
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert {
+            "committee.issue.accepted",
+            "committee.replacement.diagnostics",
+            "committee.replacement.rejected",
+            "committee.issue.dismissed",
+        } <= actions
+
+
+def test_exceptional_replacement_completes_immediately(
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    with database.read_session() as session:
+        second_vocal = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.role == CommitteeMemberRole.SECOND_VOCAL.value,
+            )
+        )
+        assert second_vocal is not None
+
+    created = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": second_vocal.id,
+            "reason": "Exceptional replacement for the second vocal.",
+        },
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["status"] == "COMPLETED", body
+    assert body["new_committee_id"] is not None
+    assert body["completed_by_user_id"] is not None
+    assert body["completed_at"] is not None
+    assert body["issue_id"] is None
+
+    with database.read_session() as session:
+        actions = set(session.scalars(select(AuditEvent.action)).all())
+        assert "committee.replacement.completed" in actions
+        events = [
+            json.loads(event.payload_json) for event in session.scalars(select(OutboxEvent)).all()
+        ]
+        assert any(
+            event["template_key"] == "defence-committee-replacement-unscheduled" for event in events
+        )

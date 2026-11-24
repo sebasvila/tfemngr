@@ -37,6 +37,7 @@ import {
   SchedulingPage,
   MyDefencePage,
   CommitteeReviewPage,
+  CommitteeReplacementsPage,
 } from "./lazyPages";
 import { ROUTE_META } from "./routeMeta";
 
@@ -152,6 +153,13 @@ export const routes: RouteObject[] = [
       {
         path: "committee-review",
         element: protectedPage("/committee-review", <CommitteeReviewPage />),
+      },
+      {
+        path: "committee-replacements",
+        element: protectedPage(
+          "/committee-replacements",
+          <CommitteeReplacementsPage />,
+        ),
       },
       { path: "*", element: <NotFoundPage /> },
     ],

@@ -1,13 +1,20 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
-import { useAuth } from "../../auth/session";
+import { isSuperuser, useAuth } from "../../auth/session";
+import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
+import {
+  listCommitteeReplacements,
+  requestCommitteeReplacement,
+} from "../../features/committees/api";
+import { listTeachersForPolicy } from "../../features/peoplePolicy/api";
 import {
   acceptThesisAgreement,
   rejectThesis,
@@ -24,6 +31,9 @@ import {
 } from "./ThesisPanels";
 
 type Thesis = components["schemas"]["ThesisRead"];
+type Replacement = components["schemas"]["CommitteeReplacementSummaryRead"];
+type ReplacementRead = components["schemas"]["CommitteeReplacementRead"];
+type ReplacementScope = components["schemas"]["CommitteeReplacementScope"];
 
 const THESIS_NOTES: Partial<Record<Thesis["visible_state"], TranslationKey>> = {
   STUDENT_AGREEMENT_PENDING: "tfe.thesis.noteStudentAgreement",
@@ -70,6 +80,93 @@ export function ThesisPage() {
       !thesis.agreement?.student_accepted_at,
   );
   const studentCanReject = studentCanAccept;
+
+  const [exceptionalOpen, setExceptionalOpen] = useState(false);
+  const [replacementScope, setReplacementScope] =
+    useState<ReplacementScope>("SINGLE_MEMBER");
+  const [replacementMemberId, setReplacementMemberId] = useState("");
+  const [requestedTeacherId, setRequestedTeacherId] = useState("");
+  const [allowMovable, setAllowMovable] = useState(false);
+  const [replacementReason, setReplacementReason] = useState("");
+  const [exceptionalPending, setExceptionalPending] =
+    useState<ReplacementRead | null>(null);
+
+  const canManageReplacements = Boolean(
+    session &&
+      (session.user.roles.includes("CLERK_ADMIN") ||
+        isSuperuser(session.user)),
+  );
+  const committeeId = thesis?.committee?.id;
+  const canChangeCommittee = Boolean(
+    canManageReplacements &&
+      thesis?.committee &&
+      !["CLOSED", "DEFENDED"].includes(thesis.visible_state) &&
+      (!thesis.defence ||
+        ["PROVISIONAL", "CONFIRMED"].includes(thesis.defence.state)),
+  );
+  const pendingReplacementQuery = useQuery({
+    queryKey: ["committee-replacements", "committee", committeeId, "pending"],
+    queryFn: () =>
+      listCommitteeReplacements({
+        committeeId,
+        status: "PENDING",
+        limit: 1,
+      }),
+    enabled: Boolean(canManageReplacements && committeeId),
+  });
+  const pendingReplacement: Replacement | undefined =
+    pendingReplacementQuery.data?.items[0];
+  const teachersQuery = useQuery({
+    queryKey: ["committee-replacements", "teachers", "active"],
+    queryFn: () => listTeachersForPolicy({ status: "ACTIVE", limit: 100 }),
+    enabled: exceptionalOpen,
+  });
+
+  const exceptionalMutation = useMutation({
+    mutationFn: () => {
+      if (!committeeId) throw new Error(t("p27.committees.replacementMissing"));
+      return requestCommitteeReplacement(committeeId, {
+        scope: replacementScope,
+        replaced_committee_member_id:
+          replacementScope === "SINGLE_MEMBER"
+            ? replacementMemberId
+            : undefined,
+        requested_teacher_id: requestedTeacherId || undefined,
+        mode: allowMovable ? "POST_SCHEDULING_MOVABLE" : undefined,
+        reason: replacementReason,
+      });
+    },
+    onSuccess: (replacement) => {
+      setExceptionalOpen(false);
+      setExceptionalPending(
+        replacement.status === "PENDING" ? replacement : null,
+      );
+      setNotice(
+        replacement.status === "COMPLETED"
+          ? t("p27.committees.exceptionalCompleted")
+          : t("p27.committees.exceptionalPending"),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["tfe"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["committee-replacements"],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["committee-review"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-defence"] });
+    },
+    onError: (mutationError: Error) => setError(mutationError),
+  });
+
+  function openExceptional() {
+    setError(null);
+    setNotice(null);
+    setExceptionalPending(null);
+    setReplacementScope("SINGLE_MEMBER");
+    setReplacementMemberId(thesis?.committee?.members[0]?.member_id ?? "");
+    setRequestedTeacherId("");
+    setAllowMovable(false);
+    setReplacementReason("");
+    setExceptionalOpen(true);
+  }
 
   async function acceptAgreement() {
     if (!thesis) return;
@@ -228,7 +325,191 @@ export function ThesisPage() {
         titleId="thesis-facts-title"
         showStudentEmail={!studentOwner}
       />
+
+      {canChangeCommittee ? (
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">
+                {t("p27.committees.replacementKicker")}
+              </p>
+              <h2>{t("p27.committees.replacementTitle")}</h2>
+              <p className="panel-note-copy">
+                {t("p27.committees.replacementDescription")}
+              </p>
+            </div>
+          </div>
+          {pendingReplacement ? (
+            <p className="panel-note-copy">
+              {t("p27.committees.replacementAlreadyPending")}{" "}
+              <Link
+                to={`/committee-replacements?replacement=${pendingReplacement.id}`}
+              >
+                {t("p27.committees.openReplacementQueue")}
+              </Link>
+            </p>
+          ) : (
+            <div className="link-row">
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={openExceptional}
+              >
+                {t("p27.committees.exceptionalReplacement")}
+              </button>
+            </div>
+          )}
+          {exceptionalPending ? (
+            <div className="panel-note-copy">
+              <p>
+                {t("p27.committees.exceptionalPending")}{" "}
+                <Link
+                  to={`/committee-replacements?replacement=${exceptionalPending.id}`}
+                >
+                  {t("p27.committees.openReplacementQueue")}
+                </Link>
+              </p>
+              {exceptionalPending.diagnostics.length > 0 ? (
+                <details className="diagnostics-disclosure">
+                  <summary>{t("p27.review.pendingDiagnostics")}</summary>
+                  <ul>
+                    {exceptionalPending.diagnostics.map(
+                      (diagnostic, index) => (
+                        <li key={`${diagnostic.code}-${index}`}>
+                          <strong>{diagnostic.code}</strong> ·{" "}
+                          {diagnostic.message}
+                          {diagnostic.blocking_rules.length > 0 ? (
+                            <span className="cell-subtitle">
+                              {diagnostic.blocking_rules.join(", ")}
+                            </span>
+                          ) : null}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </details>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <ThesisStampsPanel thesis={thesis} titleId="thesis-stamps-title" />
+
+      {exceptionalOpen ? (
+        <Drawer
+          titleId="exceptional-replacement-title"
+          title={t("p27.committees.exceptionalTitle")}
+          description={t("p27.committees.exceptionalDescription")}
+          onClose={() => setExceptionalOpen(false)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!replacementReason.trim()) {
+              setError(new Error(t("p27.scheduling.reasonRequired")));
+              return;
+            }
+            setError(null);
+            exceptionalMutation.mutate();
+          }}
+          footer={
+            <div className="form-actions">
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => setExceptionalOpen(false)}
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                className="button"
+                type="submit"
+                disabled={exceptionalMutation.isPending}
+              >
+                {exceptionalMutation.isPending
+                  ? t("common.saving")
+                  : t("p27.committees.exceptionalSubmit")}
+              </button>
+            </div>
+          }
+        >
+          <p className="panel-note-copy">
+            {thesis.title} · {thesis.committee?.status}
+          </p>
+          <label>
+            {t("p27.review.scope")}
+            <select
+              value={replacementScope}
+              onChange={(event) =>
+                setReplacementScope(event.target.value as ReplacementScope)
+              }
+            >
+              <option value="SINGLE_MEMBER">
+                {t("p27.review.scopeSingle")}
+              </option>
+              <option value="FULL_COMMITTEE">
+                {t("p27.review.scopeFull")}
+              </option>
+            </select>
+          </label>
+          {replacementScope === "SINGLE_MEMBER" ? (
+            <label>
+              {t("p27.committees.replacedMember")}
+              <select
+                value={replacementMemberId}
+                onChange={(event) =>
+                  setReplacementMemberId(event.target.value)
+                }
+                required
+              >
+                {(thesis.committee?.members ?? []).map((member) => (
+                  <option key={member.member_id} value={member.member_id}>
+                    {member.display_name} ·{" "}
+                    {t(`p27.committeeRole.${member.role}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          <label>
+            {t("p27.committees.requestedTeacher")}
+            <select
+              value={requestedTeacherId}
+              onChange={(event) =>
+                setRequestedTeacherId(event.target.value)
+              }
+            >
+              <option value="">{t("p27.committees.noRequestedTeacher")}</option>
+              {(teachersQuery.data?.items ?? []).map((teacher) => (
+                <option key={teacher.id} value={teacher.id}>
+                  {teacher.first_name} {teacher.last_name} · {teacher.email}
+                </option>
+              ))}
+            </select>
+          </label>
+          {thesis.defence ? (
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={allowMovable}
+                onChange={(event) => setAllowMovable(event.target.checked)}
+              />
+              <span>{t("p27.committees.allowMovable")}</span>
+            </label>
+          ) : null}
+          <label>
+            {t("p27.committees.exceptionalReason")}
+            <textarea
+              value={replacementReason}
+              onChange={(event) => setReplacementReason(event.target.value)}
+              required
+            />
+          </label>
+          <ActionFeedback
+            error={error}
+            errorMessage={t("p27.committees.exceptionalFailed")}
+          />
+        </Drawer>
+      ) : null}
     </div>
   );
 }

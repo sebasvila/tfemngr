@@ -934,16 +934,19 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
       created_at: "2026-11-21T10:00:00Z",
       members: [
         {
+          member_id: "member-president",
           teacher_id: "teacher-president",
           display_name: "President Teacher",
           role: "PRESIDENT",
         },
         {
+          member_id: "member-first",
           teacher_id: "teacher-first",
           display_name: "Replacement Teacher",
           role: "FIRST_VOCAL",
         },
         {
+          member_id: "member-second",
           teacher_id: "teacher-second",
           display_name: "Second Vocal Teacher",
           role: "SECOND_VOCAL",
@@ -1232,7 +1235,7 @@ test("committee service and availability exclusions", async ({ page }, testInfo)
   await capture(page, testInfo, "committee-service");
 });
 
-test("committee review queue", async ({ page }, testInfo) => {
+test("committee issue queue", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("VICEDEAN"), {
     "/api/v1/committee-issues": list([
       {
@@ -1246,43 +1249,96 @@ test("committee review queue", async ({ page }, testInfo) => {
         member_role: "PRESIDENT",
         reason: "I cannot continue serving.",
         status: "OPEN",
+        decided_by_user_id: null,
+        decided_at: null,
+        decision_reason: null,
+        replacement_id: null,
+        replacement_status: null,
+        replacement_mode: null,
+        version: 1,
         created_at: "2026-10-05T09:00:00Z",
         updated_at: "2026-10-05T09:00:00Z",
-      },
-    ]),
-    "/api/v1/committee-replacements": list([
-      {
-        id: "replacement-1",
-        issue_id: "issue-1",
-        old_committee_id: "committee-1",
-        thesis_title: "Reliable systems",
-        call_name: "Ordinary call",
-        replaced_teacher_name: "Tina Teacher",
-        replaced_member_role: "PRESIDENT",
-        new_committee_id: null,
-        old_appointment_id: null,
-        new_appointment_id: null,
-        run_id: null,
-        mode: "PRE_SCHEDULING",
-        scope: "SINGLE_MEMBER",
-        replaced_committee_member_id: "member-1",
-        requested_teacher_id: null,
-        status: "PENDING",
-        reason: "The president cannot continue.",
-        decision_reason: null,
-        requested_by_user_id: "user-vicedean",
-        approved_by_user_id: null,
-        approved_at: null,
-        version: 1,
-        created_at: "2026-10-06T09:00:00Z",
-        updated_at: "2026-10-06T09:00:00Z",
       },
     ]),
   });
   await page.goto("/committee-review");
   await expect(page.getByText("Tina Teacher")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dismiss" })).toBeVisible();
   await capture(page, testInfo, "committee-review");
-  await page.getByRole("tab", { name: "Replacement requests" }).click();
-  await expect(page.getByText("Tina Teacher").first()).toBeVisible();
-  await capture(page, testInfo, "committee-review-replacements");
+});
+
+test("clerk replacement queue", async ({ page }, testInfo) => {
+  const replacement = {
+    id: "replacement-1",
+    issue_id: "issue-1",
+    old_committee_id: "committee-1",
+    thesis_title: "Reliable systems",
+    call_name: "Ordinary call",
+    replaced_teacher_name: "Tina Teacher",
+    replaced_member_role: "PRESIDENT",
+    new_committee_id: null,
+    old_appointment_id: null,
+    new_appointment_id: null,
+    run_id: null,
+    mode: "PRE_SCHEDULING",
+    scope: "SINGLE_MEMBER",
+    replaced_committee_member_id: "member-1",
+    requested_teacher_id: null,
+    requested_teacher_name: null,
+    status: "PENDING",
+    reason: "The president cannot continue.",
+    decision_reason: null,
+    requested_by_user_id: "user-vicedean",
+    completed_by_user_id: null,
+    completed_at: null,
+    diagnostic_count: 1,
+    version: 1,
+    created_at: "2026-10-06T09:00:00Z",
+    updated_at: "2026-10-06T09:00:00Z",
+  };
+  const detail = {
+    ...replacement,
+    issue: {
+      id: "issue-1",
+      committee_id: "committee-1",
+      committee_member_id: "member-1",
+      teacher_id: "teacher-1",
+      created_by_user_id: "user-teacher",
+      decided_by_user_id: "user-vicedean",
+      decided_at: "2026-10-05T10:00:00Z",
+      decision_reason: null,
+      reason: "I cannot continue serving.",
+      status: "REPLACEMENT_PENDING",
+      version: 2,
+      created_at: "2026-10-05T09:00:00Z",
+      updated_at: "2026-10-05T10:00:00Z",
+    },
+    revalidation: {},
+    diagnostics: [
+      {
+        code: "COMMITTEE_REPLACEMENT_INFEASIBLE",
+        attempt_id: null,
+        thesis_id: "thesis-1",
+        message: "No eligible teacher can replace this committee member.",
+        blocking_rules: ["NO_ELIGIBLE_REPLACEMENT"],
+      },
+    ],
+    old_committee: null,
+    new_committee: null,
+  };
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/committee-replacements": list([replacement]),
+    "/api/v1/committee-replacements/replacement-1": detail,
+  });
+  await page.goto("/committee-replacements");
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reject" })).toBeVisible();
+  await capture(page, testInfo, "committee-replacements");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByText("Pending replacement diagnostics").click();
+  await expect(page.getByText("No eligible teacher can replace")).toBeVisible();
+  await capture(page, testInfo, "committee-replacements-retry");
 });

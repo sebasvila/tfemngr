@@ -293,9 +293,16 @@ class CommitteeIssue(Base):
         ForeignKey("auth_user.id", ondelete="SET NULL"),
         nullable=True,
     )
+    decided_by_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("auth_user.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    decision_reason: Mapped[str | None] = mapped_column(Text(), nullable=True)
     reason: Mapped[str] = mapped_column(Text(), nullable=False)
     status: Mapped[str] = mapped_column(
-        String(16),
+        String(24),
         nullable=False,
         default=CommitteeIssueStatus.OPEN.value,
     )
@@ -414,12 +421,12 @@ class CommitteeReplacement(Base):
         ForeignKey("auth_user.id", ondelete="SET NULL"),
         nullable=True,
     )
-    approved_by_user_id: Mapped[str | None] = mapped_column(
+    completed_by_user_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("auth_user.id", ondelete="SET NULL"),
         nullable=True,
     )
-    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     revalidation_json: Mapped[str] = mapped_column(Text(), nullable=False, default="{}")
     diagnostics_json: Mapped[str] = mapped_column(Text(), nullable=False, default="[]")
     version: Mapped[int] = mapped_column(Integer(), nullable=False, default=1)

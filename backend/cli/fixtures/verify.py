@@ -538,32 +538,41 @@ def _check_replacement_review(context: FixtureContext) -> list[CheckResult]:
         issue = (
             session.scalar(
                 select(CommitteeIssue)
-                .where(CommitteeIssue.committee_id == committee.id)
+                .join(Committee, Committee.id == CommitteeIssue.committee_id)
+                .where(Committee.attempt_id == attempt.id)
                 .order_by(CommitteeIssue.created_at.desc())
                 .limit(1)
             )
-            if committee
+            if attempt
             else None
         )
         replacement = (
             session.scalar(
                 select(CommitteeReplacement)
-                .where(CommitteeReplacement.old_committee_id == committee.id)
+                .join(
+                    Committee,
+                    Committee.id == CommitteeReplacement.old_committee_id,
+                )
+                .where(Committee.attempt_id == attempt.id)
                 .order_by(CommitteeReplacement.created_at.desc())
                 .limit(1)
             )
-            if committee
+            if attempt
             else None
         )
         appointment = _active_appointment(session, attempt.id) if attempt else None
     return [
         _result("replacement-review committee", committee is not None),
-        _result("replacement-review issue", issue is not None and issue.status == "OPEN"),
+        _result(
+            "replacement-review issue",
+            issue is not None and issue.status == "REPLACEMENT_PENDING",
+        ),
         _result(
             "replacement-review pending",
             replacement is not None
             and replacement.status == "PENDING"
-            and replacement.mode == "PRE_SCHEDULING",
+            and replacement.mode == "PRE_SCHEDULING"
+            and bool(replacement.diagnostics_json not in ("", "[]")),
         ),
         _result("replacement-review no appointment", appointment is None),
     ]
@@ -603,8 +612,8 @@ def _check_post_scheduling_replacement(context: FixtureContext) -> list[CheckRes
         templates = _outbox_templates(session)
     return [
         _result(
-            "post-scheduling replacement approved",
-            replacement is not None and replacement.status == "APPROVED",
+            "post-scheduling replacement completed",
+            replacement is not None and replacement.status == "COMPLETED",
         ),
         _result(
             "post-scheduling issue resolved",
@@ -719,7 +728,7 @@ def _notification_checks(context: FixtureContext, *, prefix: str) -> list[CheckR
         "defence.appointment.confirmed",
         "defence.appointment.rescheduled",
         "defence.appointment.cancelled",
-        "committee.replacement.approved",
+        "committee.replacement.completed",
     }
     return [
         _result(

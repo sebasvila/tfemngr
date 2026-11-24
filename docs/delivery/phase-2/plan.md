@@ -6,6 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 54 | 2026-11-24 | Implemented and verified plan-amend-006: committee issue accept/dismiss, automatic replacement execution, durable `REPLACEMENT_PENDING`, clerk retry/reject, exceptional replacements, migration `0034`, permissions, notifications, CLI fixtures, split issue/clerk queues, and teacher status display. | — |
+| 53 | 2026-11-23 | Accepted plan-amend-006: committee issue acceptance executes a single-member replacement without a second approval, `REPLACEMENT_PENDING` is durable, clerk administrators own replacement retry and rejection, the issue-decision and replacement permissions split, the vice issue and clerk replacement surfaces split, and replacement statuses and completion fields are renamed. Supersedes the replacement-approval clauses in P2.5a, P2.5b, plan-amend-002, and planning-brief D8; implementation not started. | — |
 | 52 | 2026-11-22 | Reclassified the thesis process workflow style contract from P2.10 to [detail-register Q-011](detail-register.md); removed the future package and plan amendment. No scope change. | — |
 | 51 | 2026-11-22 | Filed P2.10 as a future Phase 2 task for the thesis process workflow style contract; no implementation. | — |
 | 50 | 2026-11-21 | Completed P2.9: implemented all remaining scenarios, optional extensions, and issue-window probes, with service-first workflows, catalogue verification, idempotency, access checks, and tests. | — |
@@ -161,8 +163,9 @@ settled for Phase 2; changing one requires a plan amendment.
 ### 2.3 Replacement modes (D8)
 
 - **Default:** single-member replacement.
-- **Full-committee replacement** requires privileged approval and a reason; use
-  it when the issue is committee-wide or no single member is feasible.
+- **Full-committee replacement** is an exceptional clerk-administrator action
+  with a reason; use it when the issue is committee-wide or no single member is
+  feasible.
 - **Pre-scheduling:** replace the committee only; no appointment constraints.
 - **Post-scheduling, fixed appointment (default):** keep the existing slot and
   room; revalidate committee rules, availability, simultaneous committee
@@ -312,6 +315,17 @@ settled for Phase 2; changing one requires a plan amendment.
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
 P2.5a filing and does not reopen the P2.5b appointment contract.
+
+<div class="revision">
+[plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md) is
+implemented and verified. It supersedes the replacement-approval clauses in
+P2.5a, P2.5b, plan-amend-002, and planning-brief D8: the vice-dean decides
+issues, acceptance executes a single-member replacement without a second
+approval, `REPLACEMENT_PENDING` is durable on execution failure, clerk
+administrators own retry and rejection, and replacement statuses and completion
+fields use execution language. The P2.5a/P2.5b contracts below now describe
+this flow.
+</div>
 
 The project owner is the default owner of every package; a package may name a
 delegate at kickoff. The delegate is recorded in this plan or the detail
@@ -495,74 +509,84 @@ not here.
   fairness measure remains interim under [Q-009](detail-register.md#1-open-items);
   Phase 4 owns the completed-service and attendance rework.
 
-### P2.5a — Committee issues and pre-scheduling replacement
+### P2.5a — Committee issues and replacement execution
 
-- **Outcome:** a teacher can file an issue; a privileged reviewer can approve a
-  replacement before a firm appointment; the replacement revalidates all rules
-  and preserves history.
+- **Outcome:** a teacher can file a self-scoped issue; the vice-dean accepts or
+  dismisses it; acceptance creates and immediately executes a single-member
+  replacement; execution revalidates every rule and preserves history. A
+  failed execution leaves a durable `REPLACEMENT_PENDING` case for clerk
+  administration.
 - **Interfaces:** `POST /committees/{committee_id}/issues`;
-  `POST /committees/{committee_id}/replacements`;
-  `GET /committee-replacements/{replacement_id}`;
-  `POST /committee-replacements/{replacement_id}/approve`; `CommitteeIssue`;
+  `GET /committee-issues`; `POST /committee-issues/{issue_id}/accept`;
+  `POST /committee-issues/{issue_id}/dismiss`;
+  `POST /committees/{committee_id}/replacements` (exceptional path);
+  `GET /committee-replacements/{replacement_id}`; `CommitteeIssue`;
   `CommitteeReplacement`.
-- **Acceptance tests:** mandatory reason; approval; full revalidation; old
-  committee preserved; no notification before a firm appointment; authorization;
-  audit.
-- **Out of scope:** post-scheduling replacement (P2.5b).
-- **Detail budget:** issue reasons, review UI, and replacement diagnostics close
+- **Acceptance tests:** mandatory reason; self-scoped filing; call-scoped
+  cutoff; one issue per teacher per committee service; accept and dismiss;
+  automatic execution; durable pending on diagnostics; full revalidation; old
+  committee preserved; notification rules; authorization; audit.
+- **Out of scope:** post-scheduling appointment mechanics (P2.5b).
+- **Detail budget:** issue reasons, queue UI, and replacement diagnostics close
   in the package.
-- **Spec:** none; package contract and tests.
+- **Spec:** none; package contract, [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md),
+  and [plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md).
 - **Kickoff:** 2026-11-19; owner: Project owner; contract frozen. P2.4 is
-  complete.
-- **Authorization and gates:** a `TEACHER` with
-  `COMMITTEE_ISSUE` may file an issue only about their own participation in an
-  `ACTIVE` committee; the issue is tied to their own committee-member row. A
-  supervisor who is not a member cannot file, and a member cannot target another
-  member. New filings close at 00:00 school time `K`
-  weeks before the call's defence period starts; `K` is call-scoped, defaults
-  to 2, and is configurable in the range 0–52. Existing issues remain valid;
-  privileged replacements remain available after the cutoff. A teacher
-  cannot approve a replacement. `COMMITTEE_REPLACE` covers the privileged
-  review and approval path, with the `VICEDEAN` as the Phase 2 reviewer and
-  `SUPERUSER` as the audited override.
-- **State and provenance:** P2.5a is pre-scheduling, so
-  no appointment exists. The old committee is preserved as history and marked
-  `SUPERSEDED`; the replacement committee becomes `ACTIVE` and the
-  `CommitteeReplacement` record carries the reason, approver, and revalidation
-  evidence. A replacement-scoped `CommitteeRun` with
+  complete. The issue-decision and execution contract is amended by
+  plan-amend-006.
+- **Authorization and gates:** a `TEACHER` with `COMMITTEE_ISSUE` may file an
+  issue only about their own participation in an `ACTIVE` committee; the issue
+  is tied to their own committee-member row. A supervisor who is not a member
+  cannot file, and a member cannot target another member. New filings close at
+  00:00 school time `K` weeks before the call's defence period starts; `K` is
+  call-scoped, defaults to 2, and is configurable in the range 0–52. Existing
+  issues remain valid; exceptional replacements remain available after the
+  cutoff. `COMMITTEE_ISSUE_DECIDE` covers the vice-dean's accept/dismiss
+  decisions and the issue roster. `COMMITTEE_REPLACE` belongs to
+  `CLERK_ADMIN`, with `SUPERUSER` as the audited technical override; the
+  vice-dean and teachers cannot manage replacements.
+- **State and provenance:** the issue is `OPEN`, `REPLACEMENT_PENDING`,
+  `RESOLVED`, `DISMISSED`, or `WITHDRAWN`. Acceptance creates a single-member
+  issue-linked replacement with the issue reason and filing member. The
+  replacement is `PENDING`, then `COMPLETED` or `REJECTED`; completion records
+  `completed_by_user_id` and `completed_at`. The old committee is preserved as
+  history and marked `SUPERSEDED`; the replacement committee becomes `ACTIVE`.
+  A replacement-scoped `CommitteeRun` with
   `scope=SINGLE_ATTEMPT, trigger=REPLACEMENT` provides internal provenance; the
   public run endpoint rejects that trigger.
-- **Slices:** (1) `CommitteeIssue` and `CommitteeReplacement` models,
-  permissions, migration, and replacement read surface; (2) issue filing with
-  committee-state, object-level, reason, and audit checks; (3) pre-scheduling
-  replacement request and approval with full revalidation, committee
-  supersession, history, diagnostics, and audit; (4) API/OpenAPI, authorization
-  matrix, migration and E2E verification, and package close-out.
-- **Status:** Complete — approved 2026-11-20.
-- **Close-out:** complete and approved 2026-11-20; all four slices are
-  implemented. Issue filing, single-member and full-committee replacement
-  requests, approval revalidation, committee supersession, diagnostics, audit,
-  and the internal replacement run are covered. Authorization, CSRF, migration
-  chain `0030_replacement_scope_and_targets`, OpenAPI/client, `make check`, and
-  the foundation E2E issue/replacement flow are green. The package sends no
-  notification before a firm appointment. Q-010 is
-  resolved by plan-amend-002: filing is self-scoped, and the call-scoped
-  `K`-week cutoff is enforced at issue filing.
+- **Slices:** (1) models, permissions, migration, and replacement read surface;
+  (2) issue filing with self-scope, committee-state, cutoff, duplicate, reason,
+  and audit checks; (3) issue accept/dismiss, automatic execution, durable
+  pending, committee supersession, diagnostics, and audit; (4) API/OpenAPI,
+  authorization matrix, migration and E2E verification, and package close-out.
+  Plan-amend-006 reworked slices 3–4 and added the clerk retry/reject and
+  exceptional execution paths.
+- **Status:** Complete — approved 2026-11-20; amended and verified 2026-11-24.
+- **Close-out:** issue filing, acceptance, dismissal, automatic replacement
+  execution, durable pending, committee supersession, diagnostics, audit, and
+  the internal replacement run are covered. Authorization, CSRF, migration
+  chains `0030_replacement_scope_and_targets` and
+  `0034_committee_issue_decisions`, OpenAPI/client, `make check`, and the
+  foundation E2E issue/replacement flow are green. Q-010 is resolved by
+  plan-amend-002: filing is self-scoped, and the call-scoped `K`-week cutoff is
+  enforced at issue filing.
 
-### P2.5b — Post-scheduling replacement
+### P2.5b — Post-scheduling replacement execution
 
 - **Outcome:** a fixed-appointment replacement keeps the slot and room and
   revalidates every constraint; an optional single-defence move is available;
-  no other defence is rescheduled.
-- **Interfaces:** the replacement endpoints; appointment supersession;
-  `CommitteeReplacement` with old/new appointment links.
+  no other defence is rescheduled. Clerk administration can retry a pending
+  replacement, including fixed-to-movable, or reject it.
+- **Interfaces:** `POST /committee-replacements/{replacement_id}/retry`;
+  `POST /committee-replacements/{replacement_id}/reject`; appointment
+  supersession; `CommitteeReplacement` with old/new appointment links;
+  exceptional creation through `POST /committees/{committee_id}/replacements`.
 - **Acceptance tests:** fixed slot and room; `K`; supervisor conflicts; no
-  candidate produces diagnostics; only the affected defence moves; history and
-  notifications.
+  candidate produces diagnostics; only the affected defence moves; retry and
+  reject; history and notifications.
 - **Out of scope:** batch rescheduling or cascading changes.
 - **Detail budget:** move UI and diagnostics close in the package.
 - **Spec:** none; package contract and tests.
-
 - **Kickoff:** 2026-11-20; owner: Project owner; contract frozen. P2.5a and
   P2.6 are complete. P2.5b consumes the appointment, move, revalidation,
   supersession, and notification contract frozen in spec-004.
@@ -572,11 +596,13 @@ not here.
   `PRE_SCHEDULING` request with an active appointment returns
   `409 COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING`; a post-scheduling mode
   without one returns `422 VALIDATION_ERROR`. `POST_SCHEDULING_MOVABLE` is the
-  only mode that may change the slot or room.
-- **Authorization and gates:** request and approval remain gated by
-  `COMMITTEE_REPLACE`; the Phase 2 reviewer is `VICEDEAN`, with `SUPERUSER` as
-  the audited override, and a teacher cannot approve. A `PENDING`/`RUNNING`
-  scheduling run for the call blocks request and approval with
+  only mode that may change the slot or room. Retry may change only
+  `POST_SCHEDULING_FIXED` to `POST_SCHEDULING_MOVABLE`.
+- **Authorization and gates:** replacement creation, retry, and rejection are
+  gated by `COMMITTEE_REPLACE`; the operational owner is `CLERK_ADMIN`, with
+  `SUPERUSER` as the audited technical override. The vice-dean decides the
+  source issue but cannot execute a replacement. A `PENDING`/`RUNNING`
+  scheduling run for the call blocks a post-scheduling create or retry with
   `409 SCHEDULING_RUN_IN_PROGRESS`. CSRF, stale-version, object access, and
   mandatory-reason rules match P2.5a.
 - **Fixed revalidation:** keep the existing slot and room. Revalidate committee
@@ -585,7 +611,7 @@ not here.
   supervisor conflicts, slot and room validity, blackouts, room and call
   capacity, target schedulability, and `K`. If no member or committee is
   feasible, the old committee and appointment remain untouched and a
-  diagnostics task is created.
+  diagnostics task is created; the replacement stays `PENDING`.
 - **Movable revalidation:** move only the affected defence. Prefer the existing
   slot and room, then the nearest chronological slot and an active room,
   revalidating every fixed-mode rule against all other appointments. Other
@@ -598,40 +624,42 @@ not here.
   confirmation actor and time. The replacement stores
   `old_appointment_id` and `new_appointment_id`, and its revalidation evidence
   records the mode, slot/room preservation, member rule traces, and passes.
+  Completion records the executing actor and time.
 - **Notifications:** a replacement whose successor appointment is `CONFIRMED`
   sends `defence-committee-replacement` version `1` to the replaced member, the
-  new committee, and internal supervisors, excluding the actor. A provisional
-  replacement sends nothing; later confirmation uses the P2.6 confirmed set. No
-  student notification is sent in P2.5b.
-- **Audit:** request, approval, diagnostics, committee supersession, and
-  appointment supersession/creation/replacement events carry the replacement,
-  old/new committee and appointment IDs, mode, reason, and decision reason.
+  new committee, and internal supervisors, excluding the actor. A
+  pre-scheduling replacement sends the unscheduled committee-change template.
+  A provisional successor sends nothing at replacement time; later
+  confirmation uses the P2.6 confirmed set. No student notification is sent in
+  P2.5b. Rejecting an issue-linked replacement notifies the reporting teacher;
+  rejecting an exceptional replacement notifies nobody.
+- **Audit:** request, completion, rejection, diagnostics, committee
+  supersession, and appointment supersession/creation/replacement events carry
+  the replacement, old/new committee and appointment IDs, mode, reason, and
+  decision note.
 - **Migration:** `0032_post_scheduling_replacement_links` adds the appointment
-  links and their indexes. The post-scheduling approval path replaces the
-  original pre-scheduling guard for active appointments.
+  links and their indexes. `0034_committee_issue_decisions` renames the
+  completion fields and status values.
 - **Slices:** (1) shared appointment-constraint extraction, appointment-link
   model and migration, mode-aware create/read schemas, OpenAPI/client, and
-  tests; implemented 2026-11-20. (2) fixed replacement approval, member
-  selection, committee and appointment supersession, diagnostics, audit, and
-  tests; implemented 2026-11-20. (3) movable replacement selection,
-  notifications, the active-run guard, and tests; implemented 2026-11-20.
-  (4) authorization matrix, migration and E2E
-  verification, OpenAPI/client, documentation, and package close-out;
-  implemented 2026-11-20.
-- **Status:** Complete — approved 2026-11-20.
-- **Close-out:** complete and approved 2026-11-20; all
-  four slices are implemented. The package delivers mode-aware replacement
-  requests, shared appointment-constraint validation, fixed and movable
-  post-scheduling approval, committee and appointment supersession,
-  diagnostics tasks, the `defence-committee-replacement` notification for firm
-  appointments, audit, migration `0032_post_scheduling_replacement_links`,
-  OpenAPI/client, and the foundation E2E post-scheduling replacement flow.
-  Authorization covers the `VICEDEAN` reviewer, the `SUPERUSER` override, and
-  teacher denial; the migration chain upgrades, downgrades, and re-upgrades
-  cleanly. `make check`, the Compose E2E smoke, and CI are green. No other
-  defence is moved by a movable replacement. Q-009 remains a Phase 4 fairness
-  item; Q-010 is resolved by plan-amend-002, which adds
-  self-scoped committee issues and the call-scoped `K`-week filing cutoff.
+  tests. (2) fixed replacement execution, member selection, committee and
+  appointment supersession, diagnostics, audit, and tests. (3) movable
+  replacement selection, notifications, the active-run guard, and tests.
+  (4) authorization matrix, migration and E2E verification, OpenAPI/client,
+  documentation, and package close-out. Plan-amend-006 reworked execution,
+  retry/reject, and notifications.
+- **Status:** Complete — approved 2026-11-20; amended and verified 2026-11-24.
+- **Close-out:** the package delivers mode-aware replacement creation,
+  shared appointment-constraint validation, fixed and movable execution,
+  clerk retry/reject, committee and appointment supersession, diagnostics
+  tasks, the confirmed and unscheduled committee-change notifications, audit,
+  migrations `0032_post_scheduling_replacement_links` and
+  `0034_committee_issue_decisions`, OpenAPI/client, and the foundation E2E
+  post-scheduling replacement flow. Authorization covers clerk administration,
+  the `SUPERUSER` technical override, and teacher/vice denial; the migration
+  chain upgrades, downgrades, and re-upgrades cleanly. No other defence is
+  moved by a movable replacement. Q-009 remains a Phase 4 fairness item; Q-010
+  is resolved by plan-amend-002.
 
 ### P2.6 — Scheduling engine
 
@@ -741,32 +769,36 @@ not here.
 - **Kickoff:** 2026-11-21; owner: Project owner; contract frozen. P2.2–P2.6,
   P2.5b, and plan-amend-002 are complete.
 - **Read models:** `GET /me/committees` returns the caller's committee services
-  with role, committee state, appointment summary, own member ID, issue and
-  replacement state, and the call's cutoff date; it is scoped to the caller's
-  membership or thesis. `GET /me/defence-appointments` returns the caller's
-  confirmed appointments only. `GET /defence-calls/{call_id}/scheduling-runs`
-  returns the call's runs for staff with `SCHEDULING_READ`, not for teachers or
-  students. `GET /committee-issues` and `GET /committee-replacements` provide
-  the `VICEDEAN`/`SUPERUSER` reviewer queues with status, committee, mode, and
-  pagination filters. The existing committee, run, appointment, term-calendar,
-  reference, and outbox reads are reused. The teacher's
-  own availability exclusions use
+  with role, committee state, appointment summary, own member ID, the
+  service-lineage issue and replacement state, decision outcome, and the call's
+  cutoff date; it is scoped to the caller's membership or thesis.
+  `GET /me/defence-appointments` returns the caller's confirmed appointments
+  only. `GET /defence-calls/{call_id}/scheduling-runs` returns the call's runs
+  for staff with `SCHEDULING_READ`, not for teachers or students.
+  `GET /committee-issues` provides the `VICEDEAN`/`SUPERUSER` issue queue with
+  decision and linked-replacement fields; `GET /committee-replacements`
+  provides the `CLERK_ADMIN`/`SUPERUSER` execution queue with diagnostics,
+  requested-teacher name, completion fields, and pagination filters. The
+  existing committee, run, appointment, term-calendar, reference, and outbox
+  reads are reused. The teacher's own availability exclusions use
   `GET /me/teacher-availability-exclusions?current_only=true`, filtered to
   active exclusions whose term or call defence end is not before today.
   All list reads enforce object and degree scoping.
 - **Screens and routes:** students use My Thesis and Home for the term calendar,
   eligibility milestone, and confirmed defence appointment. Teachers use a
-  self-scoped committee service view for their own participation and issue
-  filing. Vice-deans use a review queue for issues, replacements, and
-  diagnostics. Clerks use scheduling-run and call-appointment screens for run
-  request/detail/confirmation, provisional moves, confirmed reschedules,
-  cancellation, and diagnostics. Coordinators receive read-only oversight scoped
-  to their degrees; superusers receive every screen. Existing registrar,
-  directory, reference, slots, people-policy, and outbox screens are reused;
-  P2.7 adds the committee, scheduling, and student surfaces and the copy they
-  need. The shared `/my-defence` screen carries the
-  student term calendar, confirmed appointments, teacher committee services,
-  cutoff state, self-issue form, and the current availability self-view.
+  self-scoped committee service view for their own participation, issue filing,
+  `REPLACEMENT_PENDING`, and dismissal outcomes. Vice-deans use the issue-only
+  queue at `/committee-review` with an unresolved counter and accept/dismiss
+  actions; clerk administrators use `/committee-replacements` for retry/reject,
+  diagnostics, and history, and create exceptional replacements from the
+  thesis committee block. Clerks use scheduling-run and call-appointment screens
+  for run request/detail/confirmation, provisional moves, confirmed reschedules,
+  cancellation, and diagnostics. Coordinators receive read-only oversight
+  scoped to their degrees; superusers receive every screen. Existing registrar,
+  directory, reference, slots, people-policy, and outbox screens are reused.
+  The shared `/my-defence` screen carries the student term calendar, confirmed
+  appointments, teacher committee services, cutoff state, self-issue form, and
+  the current availability self-view.
 - **Presentation and privacy:** provisional appointments, internal diagnostics,
   and staff-only replacement detail never reach students. Students see only
   confirmed appointments and their own term data. Teachers see their own
@@ -774,35 +806,40 @@ not here.
   staff-only.
 - **Notifications:** P2.7 confirms the P2.6 `defence-appointment-confirmed`,
   `-rescheduled`, and `-cancelled` set, the P2.5b
-  `defence-committee-replacement` template, and the P2.3 eligibility email. No
-  new notification triggers; copy and locale polish only.
+  `defence-committee-replacement` and unscheduled committee-change templates,
+  the issue-dismissed and issue-replacement-failed templates, and the P2.3
+  eligibility email. Acceptance itself sends no teacher email; completion,
+  direct dismissal, and clerk rejection carry the meaningful notification.
+  Copy and locale polish remain in scope.
 - **Slices:** (1) read-only projections and list endpoints, shared
   route/nav/access metadata, scheduling-run list/detail, run confirmation, and
   call appointment schedule/move/reschedule/cancel for clerks and superusers,
-  with coordinator read-only oversight; (2) teacher
-  self-scoped committee service, issue filing with cutoff state, and vice-dean
-  replacement review/approval with diagnostics and history; (3) student term
-  calendar, confirmed defence appointment, eligibility milestone/email surface,
-  teacher confirmed schedule, and Home cards; (4) notification and bilingual copy
-  polish, authorization matrix, Playwright/E2E, visual checks at 390 and
-  1440 px, OpenAPI/client verification, and package close-out.
+  with coordinator read-only oversight; (2) teacher self-scoped committee
+  service, issue filing with cutoff state, and the split vice issue queue and
+  clerk replacement queue; (3) student term calendar, confirmed defence
+  appointment, eligibility milestone/email surface, teacher confirmed schedule,
+  and Home cards; (4) notification and bilingual copy polish, authorization
+  matrix, Playwright/E2E, visual checks at 390 and 1440 px, OpenAPI/client
+  verification, and package close-out. Plan-amend-006 reworked slice 2 and the
+  notification set.
 - **Implementation:** all four slices implemented
   2026-11-21: the read-only projections and queues, staff scheduling screens,
   teacher and vice-dean committee screens, the student/teacher `/my-defence`
   surface, the availability self-view, bilingual copy, authorization coverage,
   the Playwright scenarios at 390 and 1440 px, and the foundation E2E
-  assertions.
-- **Status:** Complete — approved 2026-11-21.
-- **Close-out:** complete and approved 2026-11-21. The
-  package delivers `/me/committees`, `/me/defence-appointments`, the call
-  scheduling-run list, the issue and replacement reviewer queues, the staff
-  scheduling page, the committee review queue, the teacher/student My defence
-  page, the current availability self-view, and the Home entry point. Existing
-  P2.2–P2.6 screens are reused. `make check` passed with 270 backend tests,
-  86.42% coverage, and 251 frontend tests; `make visual` passed at 390 and
-  1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are green. Q-008 is resolved
-  by the active-only, past-filtered self-view; Q-010 is resolved by
-  plan-amend-002; Q-009 remains a Phase 4 fairness item.
+  assertions. Plan-amend-006 reworked the issue/replacement queues and
+  notification set on 2026-11-24.
+- **Status:** Complete — approved 2026-11-21; amended and verified 2026-11-24.
+- **Close-out:** complete and approved 2026-11-21, amended by plan-amend-006.
+  The package delivers `/me/committees`, `/me/defence-appointments`, the call
+  scheduling-run list, the split issue and replacement queues, the staff
+  scheduling page, the teacher/student My defence page, the current
+  availability self-view, and the Home entry point. Existing P2.2–P2.6 screens
+  are reused. The plan-amend-006 verification passed with 309 backend tests
+  (1 skipped), 87.52% coverage, and 285 frontend tests; `make visual` passed at
+  390 and 1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are
+  green. Q-008 is resolved by the active-only, past-filtered self-view; Q-010
+  is resolved by plan-amend-002; Q-009 remains a Phase 4 fairness item.
 
 
 ### P2.8 — Quality and documentation
@@ -896,7 +933,7 @@ appropriate amendment.
 | P2.2 | `RegistrarTaskItem` types and `call_id`, `CsvImportBatch`, `CsvImportRow` | Extend the existing registrar task/event tables; add item and batch tables; backfill defaults; retain Phase 1 rows |
 | P2.3 | `EligibilityDecision`, `ThesisAttempt`, `ThesisTermOutcome` | Introduce `ThesisAttempt`; the architecture's `ThesisEnrolment` reference is removed, not migrated; no `PLANNED` state; unique active-attempt constraint; new tables |
 | P2.4 | `CommitteeRun`, `Committee`, `CommitteeMember` snapshots and policy fields | New committee tables; no policy table; service projection is a query, not a counter |
-| P2.5a/b | `CommitteeIssue`, `CommitteeReplacement`, appointment links | New tables and links; preserve old committees and appointments |
+| P2.5a/b | `CommitteeIssue`, `CommitteeReplacement`, appointment links | New tables and links; preserve old committees and appointments; migration `0034` adds issue decisions and execution fields |
 | P2.6 | `SchedulingRun`, `DefenceAppointment`, slot and room snapshots | New tables `scheduling_run` and `defence_appointment`, appointment-state and source enums, partial unique indexes, and history links; no destructive change. Service-level resource locks protect firm appointments. |
 | P2.7 | None | UI and notifications use existing outbox and audit tables |
 | P2.8 | None | Documentation and tests only |
@@ -923,7 +960,7 @@ endpoint must have an object-level check and an authorization-matrix test.
 | P2.2 | `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, `PEOPLE_IMPORT` | registrar tasks, imports, dry-run, apply |
 | P2.3 | `ELIGIBILITY_RUN/READ`, `ENROLMENT_READ`, `TERM_CALENDAR_READ` | eligibility runs, attempts, own term calendar |
 | P2.4 | `COMMITTEE_READ`, `COMMITTEE_RUN` | committee runs, committees, rule traces |
-| P2.5a/b | `COMMITTEE_ISSUE`, `COMMITTEE_REPLACE` | issues, replacements, approvals |
+| P2.5a/b | `COMMITTEE_ISSUE`, `COMMITTEE_ISSUE_DECIDE`, `COMMITTEE_REPLACE` | issues, replacement execution, retry/reject |
 | P2.6 | `SCHEDULING_READ/RUN/CONFIRM/MOVE/RESCHEDULE` | scheduling runs, appointments, moves, reschedules |
 | P2.7 | Uses the package permissions above | UI and notification delivery |
 | P2.8 | Test coverage only | authorization matrix and object-level checks |

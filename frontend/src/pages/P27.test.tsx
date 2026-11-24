@@ -158,6 +158,13 @@ const issueSummary = {
   member_role: "PRESIDENT",
   reason: "I cannot continue serving.",
   status: "OPEN",
+  decided_by_user_id: null,
+  decided_at: null,
+  decision_reason: null,
+  replacement_id: null,
+  replacement_status: null,
+  replacement_mode: null,
+  version: 1,
   created_at: "2026-10-05T09:00:00Z",
   updated_at: "2026-10-05T09:00:00Z",
 };
@@ -178,15 +185,34 @@ const replacementSummary = {
   scope: "SINGLE_MEMBER",
   replaced_committee_member_id: "member-1",
   requested_teacher_id: null,
+  requested_teacher_name: null,
   status: "PENDING",
   reason: "The president cannot continue.",
   decision_reason: null,
   requested_by_user_id: "user-vicedean",
-  approved_by_user_id: null,
-  approved_at: null,
+  completed_by_user_id: null,
+  completed_at: null,
+  diagnostic_count: 1,
   version: 1,
   created_at: "2026-10-06T09:00:00Z",
   updated_at: "2026-10-06T09:00:00Z",
+};
+
+const replacementDetail = {
+  ...replacementSummary,
+  issue: issueSummary,
+  revalidation: {},
+  diagnostics: [
+    {
+      code: "COMMITTEE_REPLACEMENT_INFEASIBLE",
+      attempt_id: null,
+      thesis_id: "thesis-1",
+      message: "No eligible teacher can replace this committee member.",
+      blocking_rules: ["NO_ELIGIBLE_REPLACEMENT"],
+    },
+  ],
+  old_committee: null,
+  new_committee: null,
 };
 
 function baseRoutes(session: ReturnType<typeof makeSession>, extra: ReturnType<typeof route>[] = []) {
@@ -580,6 +606,113 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows replacement pending and hides the issue action", async () => {
+    const session = makeSession(
+      makeUserForRole("TEACHER", {
+        id: "user-teacher",
+        email: "teacher@example.com",
+        display_name: "Tina Teacher",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    const pendingCommittee = {
+      ...committee,
+      issue: {
+        id: "issue-1",
+        status: "REPLACEMENT_PENDING",
+        reason: "I cannot continue serving.",
+        decision_reason: null,
+        created_at: "2026-10-05T09:00:00Z",
+      },
+      replacement: {
+        id: "replacement-1",
+        status: "PENDING",
+        mode: "PRE_SCHEDULING",
+        scope: "SINGLE_MEMBER",
+        old_committee_id: "committee-1",
+        new_committee_id: null,
+        old_appointment_id: null,
+        new_appointment_id: null,
+        created_at: "2026-10-06T09:00:00Z",
+        completed_at: null,
+      },
+    };
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({
+            items: [pendingCommittee],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/me/teacher-availability-exclusions", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+    renderRoute("/my-defence");
+    expect(
+      await screen.findByText("Replacement pending"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The Registrar's Office is resolving the replacement."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Report issue:/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets a new member file an issue despite committee replacement history", async () => {
+    const session = makeSession(
+      makeUserForRole("TEACHER", {
+        id: "user-teacher",
+        email: "teacher@example.com",
+        display_name: "Tina Teacher",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    const replacementCommittee = {
+      ...committee,
+      issue: null,
+      replacement: {
+        id: "replacement-1",
+        status: "COMPLETED",
+        mode: "POST_SCHEDULING_FIXED",
+        scope: "SINGLE_MEMBER",
+        old_committee_id: "committee-1",
+        new_committee_id: "committee-2",
+        old_appointment_id: "appt-1",
+        new_appointment_id: "appt-2",
+        created_at: "2026-10-06T09:00:00Z",
+        completed_at: "2026-10-06T10:00:00Z",
+      },
+    };
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({
+            items: [replacementCommittee],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/me/teacher-availability-exclusions", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+    renderRoute("/my-defence");
+    expect(
+      await screen.findByRole("button", { name: /^Report issue:/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+  });
+
   it("does not expose my-defence to students", async () => {
     const session = makeSession(
       makeUserForRole("STUDENT", {
@@ -605,7 +738,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("lets a vice-dean approve a replacement with a reason", async () => {
+  it("lets a vice-dean accept an issue and execute the replacement", async () => {
     const session = makeSession(
       makeUserForRole("VICEDEAN", {
         id: "user-vicedean",
@@ -615,26 +748,26 @@ describe("P2.7 scheduling and committee screens", () => {
         mfa_required: true,
       }),
     );
-    let approveBody: unknown = null;
+    let acceptBody: unknown = null;
     installFetchMock(
       baseRoutes(session, [
         route("GET", "/api/v1/committee-issues", () =>
           jsonResponse({ items: [issueSummary], total: 1, limit: 100, offset: 0 }),
         ),
-        route("GET", "/api/v1/committee-replacements", () =>
-          jsonResponse({
-            items: [replacementSummary],
-            total: 1,
-            limit: 100,
-            offset: 0,
-          }),
-        ),
         route(
           "POST",
-          "/api/v1/committee-replacements/replacement-1/approve",
+          "/api/v1/committee-issues/issue-1/accept",
           async (request) => {
-            approveBody = await request.clone().json();
-            return jsonResponse({ ...replacementSummary, status: "APPROVED" });
+            acceptBody = await request.clone().json();
+            return jsonResponse({
+              issue: { ...issueSummary, status: "RESOLVED", version: 2 },
+              replacement: {
+                ...replacementSummary,
+                status: "COMPLETED",
+                completed_at: "2026-10-06T10:00:00Z",
+                version: 2,
+              },
+            });
           },
         ),
       ]),
@@ -643,26 +776,198 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(
       await screen.findByText("Reliable systems"),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Replacement requests" }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(acceptBody).toEqual({ version: 1 }));
     expect(
-      await screen.findByText("Tina Teacher · President"),
+      await screen.findByText("Issue accepted; replacement completed."),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+  });
+
+  it("lets a vice-dean dismiss an issue with an optional reason", async () => {
+    const session = makeSession(
+      makeUserForRole("VICEDEAN", {
+        id: "user-vicedean",
+        email: "vicedean@example.com",
+        display_name: "Vice Dean",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    let dismissBody: unknown = null;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/committee-issues", () =>
+          jsonResponse({ items: [issueSummary], total: 1, limit: 100, offset: 0 }),
+        ),
+        route(
+          "POST",
+          "/api/v1/committee-issues/issue-1/dismiss",
+          async (request) => {
+            dismissBody = await request.clone().json();
+            return jsonResponse({
+              ...issueSummary,
+              status: "DISMISSED",
+              decision_reason: "Not a committee matter.",
+              version: 2,
+            });
+          },
+        ),
+      ]),
+    );
+    renderRoute("/committee-review");
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), {
-      target: { value: "Reviewed and approved." },
+      target: { value: "Not a committee matter." },
     });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Approve replacement" }),
-    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dismiss" }));
     await waitFor(() =>
-      expect(approveBody).toEqual({
+      expect(dismissBody).toEqual({
         version: 1,
-        reason: "Reviewed and approved.",
+        reason: "Not a committee matter.",
       }),
     );
     expect(
-      await screen.findByText("The replacement was approved."),
+      await screen.findByText(
+        "Issue dismissed; the teacher was notified.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("lets a clerk retry a pending replacement", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerkadmin",
+        email: "clerkadmin@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    let retryBody: unknown = null;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/committee-replacements", () =>
+          jsonResponse({
+            items: [replacementSummary],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/committee-replacements/replacement-1", () =>
+          jsonResponse(replacementDetail),
+        ),
+        route(
+          "POST",
+          "/api/v1/committee-replacements/replacement-1/retry",
+          async (request) => {
+            retryBody = await request.clone().json();
+            return jsonResponse({
+              ...replacementSummary,
+              status: "COMPLETED",
+              completed_at: "2026-10-06T10:00:00Z",
+              version: 2,
+            });
+          },
+        ),
+      ]),
+    );
+    renderRoute("/committee-replacements");
+    expect(
+      await screen.findByText("Reliable systems"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("The president cannot continue.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(retryBody).toEqual({ version: 1 }));
+    expect(
+      await screen.findByText(
+        "Replacement completed; the affected people were notified.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("lets a clerk reject a pending replacement", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerkadmin",
+        email: "clerkadmin@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    let rejectBody: unknown = null;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/committee-replacements", () =>
+          jsonResponse({
+            items: [replacementSummary],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/committee-replacements/replacement-1", () =>
+          jsonResponse(replacementDetail),
+        ),
+        route(
+          "POST",
+          "/api/v1/committee-replacements/replacement-1/reject",
+          async (request) => {
+            rejectBody = await request.clone().json();
+            return jsonResponse({
+              ...replacementSummary,
+              status: "REJECTED",
+              decision_reason: "No reconciliation is possible.",
+              version: 2,
+            });
+          },
+        ),
+      ]),
+    );
+    renderRoute("/committee-replacements");
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog");
+    const note = await within(dialog).findByRole("textbox");
+    fireEvent.change(note, {
+      target: { value: "No reconciliation is possible." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reject" }));
+    await waitFor(() =>
+      expect(rejectBody).toEqual({
+        version: 1,
+        reason: "No reconciliation is possible.",
+      }),
+    );
+    expect(
+      await screen.findByText("Replacement rejected."),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["CLERK_ADMIN", "/committee-review"],
+    ["VICEDEAN", "/committee-replacements"],
+    ["TEACHER", "/committee-replacements"],
+    ["CLERK_PLAIN", "/committee-replacements"],
+  ] as const)("forbids %s from %s", async (role, path) => {
+    const user = makeUserForRole(role, {
+      id: `user-${role.toLowerCase()}`,
+      email: `${role.toLowerCase()}@example.com`,
+      display_name: role,
+      mfa_enabled: true,
+      mfa_required: role !== "TEACHER",
+    });
+    installFetchMock(baseRoutes(makeSession(user)));
+    renderRoute(path);
+    expect(
+      await screen.findByText("Not available for this account"),
     ).toBeInTheDocument();
   });
 

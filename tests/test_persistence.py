@@ -11,7 +11,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import inspect, select, text, update
+from sqlalchemy import create_engine, inspect, select, text, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm.exc import StaleDataError
 
@@ -20,7 +20,9 @@ from backend.config import Settings
 from backend.main import create_app
 from backend.modules.admin.models import FoundationSetting
 from backend.modules.admin.repository import SettingRepository
+from backend.modules.committees.models import CommitteeReplacement
 from backend.modules.identity.models import RoleAssignment, User
+from backend.modules.identity.roles import Role
 from backend.modules.people.models import (
     ExternalPerson,
     Person,
@@ -40,6 +42,8 @@ from backend.platform.schema import (
 )
 from backend.shared.ids import new_uuid7, new_uuid7_str
 from backend.shared.time import utc_now
+from tests.support import create_account
+from tests.test_committees import _seed
 
 
 def test_uuid7_has_version_variant_and_timestamp() -> None:
@@ -247,6 +251,11 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             issue_columns = {
                 column["name"] for column in inspect(connection).get_columns("committee_issue")
             }
+            issue_status_length = next(
+                column
+                for column in inspect(connection).get_columns("committee_issue")
+                if column["name"] == "status"
+            )["type"].length
             replacement_columns = {
                 column["name"]
                 for column in inspect(connection).get_columns("committee_replacement")
@@ -312,9 +321,13 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             "committee_member_id",
             "teacher_id",
             "created_by_user_id",
+            "decided_by_user_id",
+            "decided_at",
+            "decision_reason",
             "reason",
             "status",
         } <= issue_columns
+        assert issue_status_length >= len("REPLACEMENT_PENDING")
         assert {
             "issue_id",
             "old_committee_id",
@@ -328,8 +341,8 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
             "reason",
             "decision_reason",
             "requested_by_user_id",
-            "approved_by_user_id",
-            "approved_at",
+            "completed_by_user_id",
+            "completed_at",
             "revalidation_json",
             "diagnostics_json",
         } <= replacement_columns
@@ -612,6 +625,90 @@ def test_migration_can_downgrade(database_url: str) -> None:
         assert "audit_event" not in tables
     finally:
         database.dispose()
+
+
+def test_committee_replacement_status_migration_cycle(
+    migrated_database_url: str,
+) -> None:
+    database = Database(migrated_database_url)
+    try:
+        create_account(
+            database,
+            email="admin@example.com",
+            password="Migration-Horse-2026!Aa",
+            roles=(Role.SUPERUSER,),
+        )
+        fixture = _seed(database, with_previous_year=False)
+        with database.write_session() as session:
+            admin = session.scalar(select(User).where(User.login_id == "admin"))
+            assert admin is not None
+            replacement = CommitteeReplacement(
+                old_committee_id=fixture.committee_id,
+                mode="PRE_SCHEDULING",
+                scope="SINGLE_MEMBER",
+                status="COMPLETED",
+                reason="Migration cycle replacement.",
+                requested_by_user_id=admin.id,
+                completed_by_user_id=admin.id,
+                completed_at=utc_now(),
+                revalidation_json="{}",
+                diagnostics_json="[]",
+            )
+            session.add(replacement)
+            session.flush()
+            replacement_id = replacement.id
+    finally:
+        database.dispose()
+
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", migrated_database_url)
+    command.downgrade(config, "0033_defence_call_issue_cutoff")
+
+    engine = create_engine(migrated_database_url)
+    try:
+        with engine.connect() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT status, approved_by_user_id, approved_at "
+                    "FROM committee_replacement WHERE id = :id"
+                ),
+                {"id": replacement_id},
+            ).one()
+            assert row[0] == "APPROVED"
+            assert row[1] is not None
+            assert row[2] is not None
+            columns = {
+                column["name"]
+                for column in inspect(connection).get_columns("committee_replacement")
+            }
+            assert "completed_by_user_id" not in columns
+            assert "approved_by_user_id" in columns
+    finally:
+        engine.dispose()
+
+    command.upgrade(config, "head")
+
+    engine = create_engine(migrated_database_url)
+    try:
+        with engine.connect() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT status, completed_by_user_id, completed_at "
+                    "FROM committee_replacement WHERE id = :id"
+                ),
+                {"id": replacement_id},
+            ).one()
+            assert row[0] == "COMPLETED"
+            assert row[1] is not None
+            assert row[2] is not None
+            columns = {
+                column["name"]
+                for column in inspect(connection).get_columns("committee_replacement")
+            }
+            assert "completed_by_user_id" in columns
+            assert "approved_by_user_id" not in columns
+    finally:
+        engine.dispose()
 
 
 def test_unmigrated_database_is_rejected(database_url: str) -> None:

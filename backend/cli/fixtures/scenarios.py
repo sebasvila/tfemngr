@@ -15,11 +15,11 @@ from backend.cli.fixtures.workflows import (
     SCENARIO_REGISTRY,
     ScenarioData,
     ThesisBundle,
+    accept_issue,
     add_availability,
     apply_eligibility,
     apply_enrolment,
     appointment_for_attempt,
-    approve_replacement,
     attempt_for,
     audit_actions,
     blackout_slots,
@@ -42,7 +42,6 @@ from backend.cli.fixtures.workflows import (
     onboarding_teacher_row,
     prepare_base,
     refresh_bundle,
-    request_replacement,
     reschedule_appointment,
     run_committee,
     scenario,
@@ -53,14 +52,15 @@ from backend.cli.fixtures.workflows import (
     upload_csv,
     upload_onboarding,
 )
+from backend.modules.committees.models import CommitteeMember
 from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.people.models import Person, Teacher
 from backend.modules.reference.models import Room
 from backend.modules.registrar.templates import ELIGIBILITY_TEMPLATE
 from backend.modules.scheduling.schemas import SchedulingRunCreate
 from backend.modules.scheduling.worker import SchedulingWorker
 from backend.modules.theses.models import Thesis
 from backend.shared.domain import (
-    CommitteeReplacementMode,
     CommitteeRunTrigger,
     DefenceAppointmentState,
     SchedulingRunScope,
@@ -290,18 +290,41 @@ def apply_replacement_review(context: FixtureContext, data: ScenarioData) -> Non
     committee = committee_for_attempt(context, bundle.attempt_id or "")
     if committee is None:
         raise FixtureError("The replacement-review committee is missing.")
+    with context.database.read_session() as session:
+        committee_teacher_ids = set(
+            session.scalars(
+                select(CommitteeMember.teacher_id).where(
+                    CommitteeMember.committee_id == committee.id
+                )
+            ).all()
+        )
+        other_teacher_logins = [
+            email.split("@", 1)[0]
+            for email in session.scalars(
+                select(Person.email)
+                .join(Teacher, Teacher.person_id == Person.id)
+                .where(
+                    Teacher.id.not_in(committee_teacher_ids),
+                    Teacher.status == "ACTIVE",
+                )
+            ).all()
+        ]
+    for login in other_teacher_logins:
+        add_availability(
+            context,
+            teacher_login=login,
+            reason=TeacherAvailabilityReason.LEAVE,
+            call_code="HV-ORD",
+            capacity_factor=Decimal("0"),
+        )
     issue = file_issue(
         context,
         committee_id=committee.id,
         actor_login="teacher3",
         reason="Scheduling conflict in the proposed week.",
     )
-    replacement = request_replacement(
-        context,
-        committee_id=committee.id,
-        issue_id=issue.id,
-        reason="Replace the president before scheduling.",
-    )
+    replacement = accept_issue(context, issue.id)
+    bundle = refresh_bundle(context, bundle)
     data.add(bundle)
     data.ids["issue"] = issue.id
     data.ids["replacement"] = replacement.id
@@ -330,25 +353,14 @@ def apply_post_scheduling_replacement(context: FixtureContext, data: ScenarioDat
         actor_login="teacher5",
         reason="Member unavailable for the confirmed defence.",
     )
-    replacement = request_replacement(
-        context,
-        committee_id=committee.id,
-        issue_id=issue.id,
-        reason="Replace the unavailable second vocal.",
-        mode=CommitteeReplacementMode.POST_SCHEDULING_FIXED,
-    )
-    approved = approve_replacement(
-        context,
-        replacement.id,
-        reason="Replacement revalidated and approved.",
-    )
+    replacement = accept_issue(context, issue.id)
     bundle = refresh_bundle(context, bundle)
     data.add(bundle)
     data.ids["issue"] = issue.id
     data.ids["replacement"] = replacement.id
     data.ids["old_appointment"] = appointment.id
-    if approved.new_appointment_id:
-        data.ids["appointment"] = approved.new_appointment_id
+    if replacement.new_appointment_id:
+        data.ids["appointment"] = replacement.new_appointment_id
 
 
 @scenario("infeasible")
@@ -482,18 +494,7 @@ def _build_notification_history(
         actor_login="teacher5",
         reason="Notification matrix replacement.",
     )
-    replacement = request_replacement(
-        context,
-        committee_id=committee.id,
-        issue_id=issue.id,
-        reason="Replacement to exercise the notification matrix.",
-        mode=CommitteeReplacementMode.POST_SCHEDULING_FIXED,
-    )
-    approved = approve_replacement(
-        context,
-        replacement.id,
-        reason="Approved for the notification matrix.",
-    )
+    replacement = accept_issue(context, issue.id)
     new_appointment = appointment_for_attempt(context, bundle.attempt_id or "")
     if new_appointment is None:
         raise FixtureError("The replacement appointment is missing.")
@@ -519,7 +520,7 @@ def _build_notification_history(
     data.ids["issue"] = issue.id
     data.ids["replacement"] = replacement.id
     data.ids["confirmed_appointment"] = appointment.id
-    data.ids["replacement_appointment"] = approved.new_appointment_id or new_appointment.id
+    data.ids["replacement_appointment"] = replacement.new_appointment_id or new_appointment.id
     data.ids["rescheduled_appointment"] = rescheduled.id
     data.ids["cancelled_appointment"] = cancelled.id
 
@@ -586,12 +587,8 @@ def apply_availability_exclusion(context: FixtureContext, data: ScenarioData) ->
         actor_login="teacher3",
         reason="Revalidate the committee against current availability.",
     )
-    replacement = request_replacement(
-        context,
-        committee_id=committee.id,
-        issue_id=issue.id,
-        reason="Replacement revalidation with an active exclusion.",
-    )
+    replacement = accept_issue(context, issue.id)
+    bundle = refresh_bundle(context, bundle)
     data.add(bundle)
     data.ids["reduced_load"] = reduced.id
     data.ids["call_leave"] = call_leave.id

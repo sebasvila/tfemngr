@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — observations 1–3, 5, 9, and 10 implemented; observation 4 resolved by observation 3; observations 6–8 open
+- **Status:** Open — observations 1–3, 5, 6, 9, and 10 implemented; observation 4 resolved by observation 3; observations 7–8 open
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md) §4 P2.9; [human fixture data catalogue](../../operations/human-verification-fixtures.md); [bugs-006](bugs-006.md)
-- **Applied:** Observations 1–3, 5, 9, and 10 — 2026-11-22 to 2026-11-23
-- **Verification:** Observations 1–3, 5, 9, and 10 verified 2026-11-22 to 2026-11-23; observation 4 resolved by observation 3; see each observation
+- **Applied:** Observations 1–3, 5, 9, and 10 — 2026-11-22 to 2026-11-23; observation 6 — 2026-11-24
+- **Verification:** Observations 1–3, 5, 6, 9, and 10 verified 2026-11-22 to 2026-11-24; observation 4 resolved by observation 3; see each observation
 
 ## Purpose
 
@@ -502,7 +502,7 @@ Verified by the P27 close/focus regression and `make visual` at 390 px and 1440 
 
 ### Observation 6 — `/committee-review` lacks issue count, wording, and actions
 
-- **Status:** Open — requires a product/functional decision; do not fix yet.
+- **Status:** Implemented — verified 2026-11-24 in [plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md).
 
 #### Original report
 
@@ -534,24 +534,110 @@ Verified by the P27 close/focus regression and `make visual` at 390 px and 1440 
 The gap is therefore UI and product-flow, not just a missing button. The
 reviewer needs a defined action set.
 
-#### Decision needed
+#### Recorded decision — 2026-11-23
 
-1. Counter definition: count only `OPEN` issues, or `OPEN` plus pending
-   replacements? The reporter asks for unresolved issues.
-2. Counter source: reuse `/api/v1/committee-issues?status=OPEN` in the layout,
-   carry the count in a shared read model, or add a lightweight count endpoint.
-   Avoid a heavy list request on every page.
-3. Final labels: Catalan “Incidences tribunals” and equivalent English wording.
-4. Issue actions: “Request replacement”, “Dismiss issue”, or both? If dismissal
-   is allowed, a service/API path is needed because none exists today.
-5. Replacement flow: should the vice-dean choose the mode/scope and candidate
-   from the issue row, or is the existing separate replacement tab sufficient?
+**Status:** Design accepted in
+[plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md);
+implementation not started. The UI surface split and required changes are
+recorded in [§4.3](plan-amend-006-committee-issue-replacement-execution.md#43-ui-surfaces).
 
-No fix has been applied.
+The kickoff's `OPEN`-only counter, manual replacement approval, and optional
+dismissal are superseded. The accepted flow is:
+
+**Authority**
+
+- `VICEDEAN` decides issues with **Accept** and **Dismiss** through
+  `COMMITTEE_ISSUE_DECIDE`.
+- `CLERK_ADMIN` owns replacement execution with `COMMITTEE_REPLACE`: retry,
+  fixed-to-movable retry, rejection, and exceptional replacements.
+- `CLERK_PLAIN` has no replacement management and no issue decisions.
+- `SUPERUSER` retains technical access but is not the operational replacement
+  owner.
+
+**Issue lifecycle**
+
+- `OPEN → REPLACEMENT_PENDING` when the vice accepts and the linked replacement
+  is created.
+- Acceptance immediately attempts execution. Success stores the issue
+  `RESOLVED`; diagnostics or infeasibility keep it `REPLACEMENT_PENDING` with
+  the replacement `PENDING`.
+- `REPLACEMENT_PENDING` is durable and read-only in the vice roster. Clerk
+  administration can retry or reject; diagnostics never auto-dismiss the issue.
+- A successful retry resolves the issue. Clerk rejection dismisses it and
+  notifies the reporting teacher. Direct vice dismissal also notifies the
+  teacher and accepts an optional reason.
+- Acceptance before replacement creation fails and leaves the issue `OPEN`; no
+  partial decision is stored.
+
+**Counter and wording**
+
+- The vice rail counter and roster count `OPEN + REPLACEMENT_PENDING` using one
+  unresolved count or filter.
+- The label change remains in scope: Catalan “Incidències de tribunals” and
+  English “Committee issues”, with the final Catalan grammatical form confirmed
+  at implementation.
+
+**Replacement semantics**
+
+- Statuses become `PENDING`, `COMPLETED`, and `REJECTED`; approval fields and
+  audit copy become completion fields and copy; the approval endpoint is
+  removed.
+- Issue-linked replacements are single-member, use the issue's filing member
+  and reason, infer `POST_SCHEDULING_FIXED` when an active appointment exists,
+  and require no second approval.
+- Exceptional replacements are `CLERK_ADMIN`-only, execute immediately, notify
+  the affected committee and supervisors on success, and notify nobody when
+  rejected.
+- Successful replacements notify affected people even when pre-scheduling or
+  otherwise unscheduled.
+
+**UI actions**
+
+- `OPEN`: **Accept** and **Dismiss**.
+- `REPLACEMENT_PENDING`: read-only, showing the linked replacement state and
+  clerk ownership.
+- Terminal states: read-only.
+- Clerk replacement queue: **Retry**, **Reject**, and exceptional replacement
+  creation.
+
+**Closed decision list**
+
+1. Counter: `OPEN + REPLACEMENT_PENDING`.
+2. Counter source: one unresolved count or filter; no heavy list request.
+3. Labels: the wording above, subject to final Catalan copy review.
+4. Issue actions: both **Accept** and **Dismiss**.
+5. Replacement flow: acceptance uses the system-derived single-member
+   replacement; the vice does not choose mode or scope. Clerk retry may change
+   fixed to movable.
+
+The original report and assessment above are retained as history. The
+superseded kickoff outline and decision list are replaced by this summary and
+the amendment. The design was accepted on 2026-11-23 and implemented on
+2026-11-24.
+
+#### Implementation — 2026-11-24
+
+- `/committee-review` is the issue-only vice queue with the unresolved counter,
+  **Accept**/**Dismiss**, read-only `REPLACEMENT_PENDING` rows, and no approval
+  tab.
+- `/committee-replacements` is the clerk queue with **Retry**/**Reject**,
+  diagnostics, history, and a pending counter.
+- Issue acceptance creates and executes a single-member replacement
+  immediately; diagnostics leave the issue `REPLACEMENT_PENDING`.
+- Exceptional replacements start from the thesis committee block and execute
+  immediately.
+- `/my-defence` shows `REPLACEMENT_PENDING` and dismissal outcomes and no
+  longer blocks a new member because the committee has replacement history.
+- Migration `0034_committee_issue_decisions`, the permission split, completion
+  field renames, and the confirmed/unscheduled/dismissal notifications are in
+  place.
 
 #### Verification
 
-Pending. No fix has been applied.
+`make lint`, `make typecheck`, `make test` (309 passed, 1 skipped, 5
+deselected, 87.52% coverage), `make schema-check`, `make api-check`,
+`make frontend-build-only`, and `make visual` (33 passed, 3 skipped) passed on
+2026-11-24. Observation 6 is resolved.
 
 ### Observation 7 — Bulk CSV import has no clerk-facing UI
 
@@ -644,7 +730,7 @@ Frontend state:
 
 Committee assignment is deliberately algorithmic and code-owned. Direct member
 editing is not an existing backend capability. The supported modification path
-is the issue → replacement → approval workflow.
+is the issue → replacement → execution workflow.
 
 #### Recorded decision
 

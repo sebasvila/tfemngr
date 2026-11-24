@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-11-24 | Recorded plan-amend-006: P2.5 replacement handling is issue decision plus execution/retry, not a separate approval stage. | — |
 | 5 | 2026-11-19 | Added the internal `REPLACEMENT` run trigger used by P2.5a replacement provenance; it is not accepted by the public run request. | — |
 | 4 | 2026-11-19 | Recorded the synchronous committee-run execution decision and its measured rationale; no contract change. | — |
 | 3 | 2026-11-19 | Clarified that P2.1 rejects overlapping active exclusions for the same teacher and term; the minimum-factor rule is defensive. Tightened the capacity formula to require the exclusion term to match the call term. | — |
@@ -520,8 +521,8 @@ The contract is verified by tests for:
 
 This spec does not define:
 
-- committee issues, replacement requests, approvals, or post-scheduling
-  revalidation (P2.5);
+- committee issue decisions, replacement execution, retry/reject, or
+  post-scheduling revalidation (P2.5; plan-amend-006);
 - scheduling runs, rooms, slots, blackouts, appointments, or firm notifications
   (P2.6);
 - clerk-console or student-facing committee screens and copy (P2.7);

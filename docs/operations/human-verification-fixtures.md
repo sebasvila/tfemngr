@@ -1,6 +1,6 @@
 # Human verification fixture data catalogue
 
-- **Status:** Complete — L0–L2 and all 19 catalogue scenarios implemented 2026-11-21; the L3–L5 layers are composed by scenarios. Contract for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
+- **Status:** Complete — L0–L2 and all 19 catalogue scenarios implemented 2026-11-21; replacement scenarios amended for plan-amend-006 execution semantics 2026-11-24. Contract for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
 - **Audience:** Human testers and reviewers using the disposable `tfemngr-hv` stack
 - **Source of truth:** The fixture CLI and its `status`/`verify` output must match this catalogue
 - **Related:** [Human verification plan](workflow-human-verification-plan.md); [plan amendment](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [runbook](runbook.md)
@@ -258,12 +258,13 @@ identifiers are catalogue labels; the actual record IDs are printed by
 - **Anchor:** `A`.
 - **Final records:**
   - Committee active; no appointment.
-  - An issue is open and owned by `teacher3`.
-  - A pre-scheduling single-member replacement is pending for `vice` review.
+  - `teacher3`'s issue is accepted and `REPLACEMENT_PENDING`.
+  - A pre-scheduling single-member replacement is pending with diagnostics for clerk administration.
 - **What to check:**
   - `teacher3` can file only about their own participation.
-  - `vice` sees the issue and replacement in the reviewer queues.
-  - `teacher3` cannot approve the replacement.
+  - `vice` sees the issue in the issue queue and cannot execute the replacement.
+  - `clerkadmin` sees the pending replacement in the replacement queue and can retry or reject it.
+  - `teacher3` cannot manage replacements.
 
 ### 4.5 `infeasible`
 
@@ -298,13 +299,13 @@ identifiers are catalogue labels; the actual record IDs are printed by
 - **Anchor:** `A`.
 - **Actions:**
   - Confirm the appointment; queue `defence-appointment-confirmed`.
-  - Approve a fixed post-scheduling replacement; queue `defence-committee-replacement`.
+  - Accept the issue and execute the fixed post-scheduling replacement; queue `defence-committee-replacement`.
   - Reschedule the replacement appointment; queue `defence-appointment-rescheduled`.
   - Cancel the rescheduled appointment with a reason; queue `defence-appointment-cancelled`.
 - **Final records:**
   - Four appointment history rows: confirmed, replaced, rescheduled, cancelled.
   - Outbox rows for all four templates.
-  - Audit actions for confirmation, replacement approval, reschedule, and cancellation.
+  - Audit actions for confirmation, replacement completion, reschedule, and cancellation.
 - **What to check:**
   - No provisional edit sends email.
   - Reschedule and cancellation preserve history.
@@ -342,8 +343,8 @@ now implemented. Each remains independently runnable on a fresh HV stack.
 | Scenario | Adds / final state | What to check |
 |---|---|---|
 | `late-enrolment` | A confirmed firm ordinary thesis plus a late ordinary thesis on `A+10`, its own committee, and a confirmed appointment; the firm appointment never moves. | Late reason and source are visible; the single-attempt run keeps the firm appointment fixed. |
-| `availability-exclusion` | Teacher 4 reduced load `0.5`, teacher 2 call-scoped leave on `HV-ADD`, teacher 7 cancelled exclusion; committee and replacement revalidation. | The teacher self-view shows the private note; other teachers cannot read it; the pending replacement is visible to `vice`. |
-| `post-scheduling-replacement` | A confirmed appointment, an open issue, a fixed replacement, a new active committee, and a confirmed successor at the same slot. | The old committee and appointment remain as history; the issue is resolved; replacement staff receive the notification. |
+| `availability-exclusion` | Teacher 4 reduced load `0.5`, teacher 2 call-scoped leave on `HV-ADD`, teacher 7 cancelled exclusion; committee and replacement revalidation. | The teacher self-view shows the private note; other teachers cannot read it; the pending replacement is visible to `clerkadmin`. |
+| `post-scheduling-replacement` | A confirmed appointment, an accepted issue, a completed fixed replacement, a new active committee, and a confirmed successor at the same slot. | The old committee and appointment remain as history; the issue is resolved; replacement staff receive the notification. |
 | `registrar-imports` | Six CSV batches covering eligibility, enrolment, invalid rows, duplicates, and student/teacher onboarding. | Invalid rows are visible, duplicate uploads are idempotent, and both onboarded people exist. |
 | `eligibility-review` | Positive, pending, negative, and enrolment-reconciliation decisions; a past term inscription deadline. | The positive student receives an eligibility email, the negative student does not, and the pending student sees `CONTACT_REGISTRAR`. |
 | `object-access` | Two provisional appointments plus the access matrix. | An unrelated teacher, student, and coordinator are denied; provisional data and run diagnostics stay staff-only. |
@@ -372,8 +373,8 @@ manual-review states. It is deliberately bounded by the Phase 2 contract.
 | Valid committee run | `ordinary-single`, `ddst-additional` | Implemented |
 | Committee diagnostics | `committee-diagnostics` | Implemented |
 | Issue cutoff before/after | `issue-window-open`, `issue-window-closed` | Implemented |
-| Pre-scheduling replacement | `replacement-review` | Implemented |
-| Post-scheduling fixed replacement | `post-scheduling-replacement`, `notification-matrix` | Implemented |
+| Pre-scheduling replacement | `replacement-review` | Implemented — issue accepted; replacement pending with diagnostics |
+| Post-scheduling fixed replacement | `post-scheduling-replacement`, `notification-matrix` | Implemented — completed on execution |
 | Provisional appointment and move | `clerk-review` | Implemented |
 | Individual confirmation | `clerk-review` | Implemented |
 | Bulk confirmation | `ordinary-single` | Implemented |
@@ -408,7 +409,7 @@ database.
 | `ordinary-single` | 1 | 1 | 1 | 1 | confirmed |
 | `clerk-review` | 1 | 1 | 1 | 1 | provisional |
 | `ddst-additional` | 2 | 3 | 3 | 2 | one confirmed additional appointment |
-| `replacement-review` | 1 | 1 | 1 | 0 | issue/replacement pending |
+| `replacement-review` | 1 | 1 | 1 | 0 | issue accepted; replacement pending with diagnostics |
 | `infeasible` | 2 | 2 | 2 | 1 | firm first thesis; second run infeasible |
 | `stale-resources` | 1 | 1 | 1 | 1 | provisional and stale |
 | `notification-matrix` | 1 | 1 | 2 | 4 history rows | confirmed → replaced → rescheduled → cancelled |

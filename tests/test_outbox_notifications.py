@@ -33,10 +33,13 @@ from backend.modules.notifications.models import (
 from backend.modules.notifications.service import enqueue_email_in_transaction
 from backend.modules.notifications.templates import (
     CO_ADVISOR_TOPIC_OPENED_TEMPLATE,
+    COMMITTEE_ISSUE_DISMISSED_TEMPLATE,
+    COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE,
     DEFENCE_APPOINTMENT_CANCELLED_TEMPLATE,
     DEFENCE_APPOINTMENT_CONFIRMED_TEMPLATE,
     DEFENCE_APPOINTMENT_RESCHEDULED_TEMPLATE,
     DEFENCE_COMMITTEE_REPLACEMENT_TEMPLATE,
+    DEFENCE_COMMITTEE_REPLACEMENT_UNSCHEDULED_TEMPLATE,
     ELIGIBILITY_CONFIRMED_TEMPLATE,
     ELIGIBILITY_CORRECTION_TEMPLATE,
     EXTERNAL_ADVISOR_TOPIC_OPENED_TEMPLATE,
@@ -703,6 +706,28 @@ def test_defence_and_eligibility_templates_render_both_locales() -> None:
                 "room_name": "Aula 1",
                 "changed_roles": "President",
                 "reason": "The member cannot continue.",
+            },
+        ),
+        (
+            DEFENCE_COMMITTEE_REPLACEMENT_UNSCHEDULED_TEMPLATE,
+            {
+                "thesis_title": "Reliable systems",
+                "call_name": "Ordinary call",
+                "changed_roles": "President",
+                "reason": "The member cannot continue.",
+            },
+        ),
+        (
+            COMMITTEE_ISSUE_DISMISSED_TEMPLATE,
+            {
+                "thesis_title": "Reliable systems",
+                "reason": "The committee service is unchanged.",
+            },
+        ),
+        (
+            COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE,
+            {
+                "thesis_title": "Reliable systems",
             },
         ),
         (

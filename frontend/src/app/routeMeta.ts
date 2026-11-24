@@ -260,6 +260,16 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       roles: ["VICEDEAN", "SUPERUSER"],
     },
   },
+  "/committee-replacements": {
+    path: "/committee-replacements",
+    labelKey: "nav.committeeReplacements",
+    access: ["CLERK_ADMIN", "SUPERUSER"],
+    nav: {
+      group: "oversight",
+      labelKey: "nav.committeeReplacements",
+      roles: ["CLERK_ADMIN", "SUPERUSER"],
+    },
+  },
   "/admin/outbox": {
     path: "/admin/outbox",
     labelKey: "outbox.title",

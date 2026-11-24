@@ -112,56 +112,125 @@ export const p27 = {
   "p27.committees.issueSubmitted": "S'ha registrat la incidència.",
   "p27.committees.issueFailed": "No s'ha pogut registrar la incidència.",
   "p27.committees.cutoffClosed":
-    "La finestra d'incidències és tancada. Contacteu amb el vicerector si cal una substitució privilegiada.",
+    "La finestra d'incidències és tancada. Contacteu amb la Secretaria acadèmica si cal una substitució excepcional.",
+  "p27.committees.replacementPendingNote":
+    "La Secretaria acadèmica està resolent la substitució.",
+  "p27.committees.replacementKicker": "Gestió acadèmica",
+  "p27.committees.replacementTitle": "Substitució excepcional",
+  "p27.committees.replacementDescription":
+    "Gestioneu una substitució excepcional del tribunal d'aquest treball. L'acció s'executa immediatament i no requereix aprovació.",
+  "p27.committees.replacementAlreadyPending":
+    "Aquest tribunal ja té una substitució pendent.",
+  "p27.committees.openReplacementQueue": "Obrir la cua de substitucions",
+  "p27.committees.exceptionalReplacement": "Substitució excepcional",
+  "p27.committees.exceptionalPending":
+    "La substitució s'ha creat però queda pendent de resolució.",
+  "p27.committees.exceptionalCompleted":
+    "La substitució excepcional s'ha completat.",
+  "p27.committees.exceptionalTitle": "Substitució excepcional",
+  "p27.committees.exceptionalDescription":
+    "Aquesta acció crea i executa la substitució immediatament. Si no es pot completar, quedarà pendent a la cua de la Secretaria acadèmica.",
+  "p27.committees.exceptionalSubmit": "Crear i executar la substitució",
+  "p27.committees.exceptionalFailed":
+    "No s'ha pogut iniciar la substitució excepcional.",
+  "p27.committees.replacedMember": "Membre a substituir",
+  "p27.committees.requestedTeacher": "Professorat sol·licitat (opcional)",
+  "p27.committees.noRequestedTeacher": "Sense preferència",
+  "p27.committees.allowMovable":
+    "Permetre un moviment si no hi ha cap franja fixa disponible",
+  "p27.committees.exceptionalReason": "Motiu de la substitució",
+  "p27.committees.replacementMissing": "El tribunal actiu no és disponible.",
   "p27.committees.deadline": "La finestra es tanca a les 00:00 del {{date}} (hora de l'escola).",
-  "p27.review.kicker": "Revisió de tribunals",
-  "p27.review.title": "Revisió d'incidències i substitucions",
+  "p27.review.kicker": "Incidències de tribunals",
+  "p27.review.title": "Incidències de tribunals",
   "p27.review.description":
-    "Reviseu les incidències pròpies dels membres, les sol·licituds de substitució i les proves de revalidació.",
-  "p27.review.issues": "Incidències obertes",
-  "p27.review.replacements": "Sol·licituds de substitució",
+    "Reviseu les incidències dels membres i decidiu si cal una substitució.",
   "p27.review.noIssues": "No hi ha incidències amb aquest filtre.",
-  "p27.review.noReplacements": "No hi ha substitucions amb aquest filtre.",
+  "p27.review.allCaughtUp": "No hi ha incidències pendents.",
+  "p27.review.unresolved": "Sense resoldre",
   "p27.review.committee": "Tribunal",
   "p27.review.member": "Membre",
   "p27.review.reason": "Motiu",
   "p27.review.created": "Registrada",
   "p27.issueStatus.OPEN": "Oberta",
+  "p27.issueStatus.REPLACEMENT_PENDING": "Substitució pendent",
   "p27.issueStatus.RESOLVED": "Resolta",
   "p27.issueStatus.DISMISSED": "Descartada",
-  "p27.replacementStatus.PENDING": "Pendent",
-  "p27.replacementStatus.APPROVED": "Aprovada",
-  "p27.replacementStatus.REJECTED": "Rebutjada",
   "p27.issueStatus.WITHDRAWN": "Retirada",
+  "p27.replacementStatus.PENDING": "Pendent",
+  "p27.replacementStatus.COMPLETED": "Completada",
+  "p27.replacementStatus.REJECTED": "Rebutjada",
   "p27.review.status": "Estat",
   "p27.review.mode": "Mode",
   "p27.review.scope": "Abast",
   "p27.review.actions": "Accions",
-  "p27.review.review": "Revisar",
-  "p27.review.approveTitle": "Aprovar aquesta substitució?",
-  "p27.review.approveDescription":
-    "L'aprovació revalida el tribunal i, en una substitució fixa, manté la franja i l'aula de la defensa.",
-  "p27.review.approve": "Aprovar la substitució",
-  "p27.review.decisionReason": "Motiu de la decisió",
-  "p27.review.approved": "S'ha aprovat la substitució.",
-  "p27.review.failed": "No s'ha pogut completar l'acció de revisió.",
-  "p27.review.loadFailed": "No s'ha pogut carregar la cua de revisió.",
+  "p27.review.accept": "Acceptar",
+  "p27.review.acceptTitle": "Acceptar aquesta incidència?",
+  "p27.review.acceptDescription":
+    "L'acceptació crea una substitució d'un sol membre i intenta executar-la immediatament. No es pot desfer.",
+  "p27.review.acceptedCompleted":
+    "Incidència acceptada; substitució completada.",
+  "p27.review.acceptedPending":
+    "Incidència acceptada; substitució pendent de la Secretaria acadèmica.",
+  "p27.review.acceptFailed": "No s'ha pogut acceptar la incidència.",
+  "p27.review.dismiss": "Descartar",
+  "p27.review.dismissTitle": "Descartar aquesta incidència?",
+  "p27.review.dismissDescription":
+    "El descart és definitiu i el professorat rebrà una notificació. Aquest servei no podrà presentar una altra incidència.",
+  "p27.review.dismissReason": "Motiu (opcional)",
+  "p27.review.dismissedNotice":
+    "Incidència descartada; el professorat ha estat notificat.",
+  "p27.review.dismissFailed": "No s'ha pogut descartar la incidència.",
+  "p27.review.pendingDiagnostics":
+    "Diagnòstics de la substitució pendent",
+  "p27.review.clerkManaged": "Gestionada per la Secretaria acadèmica",
+  "p27.review.loadFailed":
+    "No s'ha pogut carregar la cua d'incidències.",
   "p27.review.filterStatus": "Estat",
   "p27.review.allStatuses": "Tots els estats",
-  "p27.review.pending": "Pendent",
   "p27.review.diagnostics": "Diagnòstics",
-  "p27.review.diagnosticCount": "Diagnòstics",
-  "p27.review.newReplacement": "Sol·licitar substitució",
-  "p27.review.newReplacementTitle": "Sol·licitar una substitució privilegiada",
-  "p27.review.newReplacementDescription":
-    "Utilitzeu aquest camí quan no hi hagi una incidència docent o el cas sigui urgent. El motiu és obligatori.",
-  "p27.review.replacementSubmitted": "S'ha creat la sol·licitud de substitució.",
-  "p27.review.replacementFailed": "No s'ha pogut crear la sol·licitud de substitució.",
   "p27.review.modePreScheduling": "Abans de la planificació",
   "p27.review.scopeSingle": "Un membre",
   "p27.review.scopeFull": "Tot el tribunal",
   "p27.review.modeFixed": "Mantenir franja i aula",
   "p27.review.modeMovable": "Permetre un moviment",
+  "p27.replacements.kicker": "Gestió acadèmica",
+  "p27.replacements.title": "Substitucions de tribunals",
+  "p27.replacements.description":
+    "Resoleu les substitucions pendents, reviseu els diagnòstics i rebutgeu els casos que no es poden reconciliar.",
+  "p27.replacements.findThesis": "Cercar un treball",
+  "p27.replacements.loadFailed":
+    "No s'ha pogut carregar la cua de substitucions.",
+  "p27.replacements.allCaughtUp": "No hi ha substitucions pendents.",
+  "p27.replacements.noReplacements":
+    "No hi ha substitucions amb aquest filtre.",
+  "p27.replacements.origin": "Origen",
+  "p27.replacements.originIssue": "Incidència",
+  "p27.replacements.originExceptional": "Excepcional",
+  "p27.replacements.requestedTeacher": "Sol·licitat: {{name}}",
+  "p27.replacements.retry": "Tornar a provar",
+  "p27.replacements.reject": "Rebutjar",
+  "p27.replacements.retryTitle": "Tornar a provar la substitució",
+  "p27.replacements.retryDescription":
+    "La revalidació torna a comprovar el tribunal i la disponibilitat actuals. Si no hi ha cap substitució vàlida, quedarà pendent.",
+  "p27.replacements.retryCompleted":
+    "Substitució completada; les persones afectades han estat notificades.",
+  "p27.replacements.retryPending":
+    "Encara pendent; no s'ha trobat cap substitució vàlida.",
+  "p27.replacements.retryFailed":
+    "No s'ha pogut tornar a provar la substitució.",
+  "p27.replacements.rejectTitle": "Rebutjar la substitució",
+  "p27.replacements.rejectDescription":
+    "El rebuig és definitiu. Si la substitució prové d'una incidència, la incidència es descartarà i el professorat rebrà una notificació.",
+  "p27.replacements.rejectReason": "Nota (opcional)",
+  "p27.replacements.rejectFailed":
+    "No s'ha pogut rebutjar la substitució.",
+  "p27.replacements.rejectedNotice": "Substitució rebutjada.",
+  "p27.replacements.issueLinked": "Vinculada a una incidència",
+  "p27.replacements.allowMovable":
+    "Permetre un moviment si no hi ha cap franja fixa disponible",
+  "p27.replacements.notLoaded":
+    "La substitució encara no s'ha carregat.",
   "p27.myDefence.openLink": "Obrir el calendari de defensa",
   "p27.myDefence.kicker": "La meva defensa",
   "p27.myDefence.title": "Calendari i defenses",
@@ -213,6 +282,7 @@ export const p27 = {
   "p27.myDefence.availabilityNote": "Nota privada",
   "nav.scheduling": "Planificació",
   "nav.committees": "Els meus tribunals",
-  "nav.committeeReview": "Revisió de tribunals",
+  "nav.committeeReview": "Incidències de tribunals",
+  "nav.committeeReplacements": "Substitucions de tribunals",
   "nav.committeeService": "Servei al tribunal",
 };

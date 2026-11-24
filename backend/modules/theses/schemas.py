@@ -118,6 +118,7 @@ class ThesisRegistrarRejectionRead(BaseModel):
 
 
 class ThesisCommitteeMemberRead(BaseModel):
+    member_id: str
     teacher_id: str
     display_name: str
     role: CommitteeMemberRole

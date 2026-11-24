@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
@@ -12,10 +12,10 @@ import { ReplacementStatusNotice } from "../../components/ReplacementStatusNotic
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import {
+  listCommitteeReplacementCandidates,
   listCommitteeReplacements,
   requestCommitteeReplacement,
 } from "../../features/committees/api";
-import { listTeachersForPolicy } from "../../features/peoplePolicy/api";
 import {
   acceptThesisAgreement,
   rejectThesis,
@@ -124,11 +124,47 @@ export function ThesisPage() {
   });
   const pendingReplacement: Replacement | undefined =
     pendingReplacementQuery.data?.items[0];
-  const teachersQuery = useQuery({
-    queryKey: ["committee-replacements", "teachers", "active"],
-    queryFn: () => listTeachersForPolicy({ status: "ACTIVE", limit: 100 }),
-    enabled: exceptionalOpen,
+  const candidateMode = allowMovable ? "POST_SCHEDULING_MOVABLE" : "AUTO";
+  const replacementCandidatesQuery = useQuery({
+    queryKey: [
+      "committee-replacements",
+      "candidates",
+      committeeId,
+      replacementMemberId,
+      candidateMode,
+    ],
+    queryFn: () =>
+      listCommitteeReplacementCandidates(committeeId!, {
+        replacedMemberId: replacementMemberId,
+        mode: allowMovable ? "POST_SCHEDULING_MOVABLE" : undefined,
+      }),
+    enabled: Boolean(
+      exceptionalOpen &&
+        committeeId &&
+        replacementScope === "SINGLE_MEMBER" &&
+        replacementMemberId,
+    ),
   });
+  const replacementCandidates = useMemo(
+    () => replacementCandidatesQuery.data?.items ?? [],
+    [replacementCandidatesQuery.data],
+  );
+
+  useEffect(() => {
+    if (!replacementCandidatesQuery.isSuccess) return;
+    if (
+      requestedTeacherId &&
+      !replacementCandidates.some(
+        (candidate) => candidate.teacher_id === requestedTeacherId,
+      )
+    ) {
+      setRequestedTeacherId("");
+    }
+  }, [
+    replacementCandidates,
+    replacementCandidatesQuery.isSuccess,
+    requestedTeacherId,
+  ]);
 
   const exceptionalMutation = useMutation({
     mutationFn: () => {
@@ -139,7 +175,10 @@ export function ThesisPage() {
           replacementScope === "SINGLE_MEMBER"
             ? replacementMemberId
             : undefined,
-        requested_teacher_id: requestedTeacherId || undefined,
+        requested_teacher_id:
+          replacementScope === "SINGLE_MEMBER"
+            ? requestedTeacherId || undefined
+            : undefined,
         mode: allowMovable ? "POST_SCHEDULING_MOVABLE" : undefined,
         reason: replacementReason,
       });
@@ -460,9 +499,10 @@ export function ThesisPage() {
             {t("p27.review.scope")}
             <select
               value={replacementScope}
-              onChange={(event) =>
-                setReplacementScope(event.target.value as ReplacementScope)
-              }
+              onChange={(event) => {
+                setReplacementScope(event.target.value as ReplacementScope);
+                setRequestedTeacherId("");
+              }}
             >
               <option value="SINGLE_MEMBER">
                 {t("p27.review.scopeSingle")}
@@ -477,9 +517,10 @@ export function ThesisPage() {
               {t("p27.committees.replacedMember")}
               <select
                 value={replacementMemberId}
-                onChange={(event) =>
-                  setReplacementMemberId(event.target.value)
-                }
+                onChange={(event) => {
+                  setReplacementMemberId(event.target.value);
+                  setRequestedTeacherId("");
+                }}
                 required
               >
                 {(thesis.committee?.members ?? []).map((member) => (
@@ -491,22 +532,46 @@ export function ThesisPage() {
               </select>
             </label>
           ) : null}
-          <label>
-            {t("p27.committees.requestedTeacher")}
-            <select
-              value={requestedTeacherId}
-              onChange={(event) =>
-                setRequestedTeacherId(event.target.value)
-              }
-            >
-              <option value="">{t("p27.committees.noRequestedTeacher")}</option>
-              {(teachersQuery.data?.items ?? []).map((teacher) => (
-                <option key={teacher.id} value={teacher.id}>
-                  {teacher.first_name} {teacher.last_name} · {teacher.email}
-                </option>
-              ))}
-            </select>
-          </label>
+          {replacementScope === "SINGLE_MEMBER" ? (
+            <>
+              <label>
+                {t("p27.committees.requestedTeacher")}
+                <select
+                  value={requestedTeacherId}
+                  onChange={(event) =>
+                    setRequestedTeacherId(event.target.value)
+                  }
+                >
+                  <option value="">
+                    {t("p27.committees.noRequestedTeacher")}
+                  </option>
+                  {replacementCandidates.map((candidate) => (
+                    <option
+                      key={candidate.teacher_id}
+                      value={candidate.teacher_id}
+                    >
+                      {candidate.display_name} · {candidate.email}
+                    </option>
+                  ))}
+                </select>
+                <span className="field-help">
+                  {t("p27.committees.candidatesHelp")}
+                </span>
+              </label>
+              {replacementCandidatesQuery.error ? (
+                <ProblemAlert
+                  error={replacementCandidatesQuery.error as Error}
+                  message={t("p27.committees.candidatesLoadFailed")}
+                />
+              ) : null}
+              {replacementCandidatesQuery.isSuccess &&
+              replacementCandidates.length === 0 ? (
+                <p className="panel-note-copy">
+                  {t("p27.committees.noReplacementCandidates")}
+                </p>
+              ) : null}
+            </>
+          ) : null}
           {thesis.defence ? (
             <label className="checkbox-row">
               <input

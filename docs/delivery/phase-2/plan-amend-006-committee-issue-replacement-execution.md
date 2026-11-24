@@ -367,6 +367,14 @@ Where they conflict with this amendment, this amendment governs future work.
 - `POST /committees/{committee_id}/replacements` — `COMMITTEE_REPLACE`;
   exceptional path only; rejects an `issue_id`; creates and executes
   immediately.
+- `GET /committees/{committee_id}/replacement-candidates` —
+  `COMMITTEE_REPLACE`; requires `replaced_member_id` and accepts an optional
+  `mode`. Returns only teachers that pass the hard committee rules for that
+  member and role, excluding current members and every teacher discarded by a
+  completed replacement in the lineage. For `POST_SCHEDULING_FIXED`, it also
+  keeps only candidates that fit the current slot and room; for
+  `POST_SCHEDULING_MOVABLE`, placement is validated on submit. This is a read
+  model for the clerk picker; it does not reserve or create anything.
 - Remove `POST /committee-replacements/{replacement_id}/approve`.
 - Keep `GET /committee-replacements/{replacement_id}` and the replacement
   list for the clerk queue. The list summary carries `diagnostic_count`; the
@@ -551,8 +559,13 @@ are already visible.
   - Scope: single member (default) or full committee.
   - Single member: select from the active committee members, using member ID,
     name, and role.
-  - Requested teacher: optional; reuse the existing teacher search
-    (`GET /teachers?search=&status=ACTIVE`), restricted to active teachers.
+  - Requested teacher: optional. Fetch only the teachers eligible for the
+    selected member and mode from
+    `GET /committees/{committee_id}/replacement-candidates?replaced_member_id=<id>&mode=<mode>`.
+    The endpoint applies the same hard rules, current-member and
+    discarded-member exclusions, and, for fixed post-scheduling, the slot/room
+    check. Keep the automatic **No preference** option; revalidate on submit.
+    Do not show the requested-teacher field for a full-committee replacement.
   - Mode: infer `PRE_SCHEDULING` when there is no appointment and
     `POST_SCHEDULING_FIXED` when there is one. If an appointment exists, show
     its date, time, room, and state before the mode choice. Offer “Allow one
@@ -762,7 +775,8 @@ Implemented 2026-11-24.
   replacements. Substitute selection excludes current members and every
   teacher removed by a prior completed replacement in the committee lineage,
   for automatic and requested candidates, and returns
-  `PREVIOUS_MEMBER_EXCLUDED` when a requested teacher is excluded.
+  `PREVIOUS_MEMBER_EXCLUDED` when a requested teacher is excluded. A
+  clerk-only candidate read reuses the same filters for the picker.
 - **Read models:** issue summaries carry decision and linked-replacement
   fields plus the thesis ID; replacement summaries carry `diagnostic_count`,
   requested-teacher name, completion fields, and the thesis ID; teacher
@@ -784,6 +798,8 @@ Implemented 2026-11-24.
   dedicated Issue column, shows `REPLACEMENT_PENDING` and dismissal outcomes,
   and no longer blocks a new member because the committee has replacement
   history; the thesis committee block hosts the exceptional replacement drawer.
+  Its requested-teacher picker lists only the candidates returned for the
+  selected member and mode, with an automatic **No preference** option.
   Approval tabs, drawers, copy, and the `APPROVED` frontend status are
   removed.
 
@@ -791,7 +807,7 @@ Implemented 2026-11-24.
 
 - `make lint`: passed 2026-11-24.
 - `make typecheck`: passed 2026-11-24.
-- `make test`: 311 passed, 1 skipped, 5 deselected; 87.50% coverage.
+- `make test`: 313 passed, 1 skipped, 5 deselected; 87.50% coverage.
 - `make schema-check`: fresh SQLite upgrade and `alembic check` passed.
 - `make api-check`: OpenAPI and generated client are current.
 - Frontend tests: 294 passed.

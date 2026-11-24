@@ -135,6 +135,12 @@ export const p27 = {
   "p27.committees.replacedMember": "Membre a substituir",
   "p27.committees.requestedTeacher": "Professorat sol·licitat (opcional)",
   "p27.committees.noRequestedTeacher": "Sense preferència",
+  "p27.committees.candidatesHelp":
+    "Només es mostren els docents que compleixen actualment les regles del tribunal per a aquest rol.",
+  "p27.committees.candidatesLoadFailed":
+    "No s'han pogut carregar els docents elegibles. Actualitzeu la pàgina i torneu-ho a provar.",
+  "p27.committees.noReplacementCandidates":
+    "Cap docent compleix actualment les regles del tribunal per a aquest rol.",
   "p27.committees.allowMovable":
     "Permetre un moviment si no hi ha cap franja fixa disponible",
   "p27.committees.exceptionalReason": "Motiu de la substitució",

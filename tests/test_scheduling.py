@@ -2300,3 +2300,48 @@ def test_scheduling_run_list_is_staff_only(
         )
         assert denied.status_code == 403, denied.text
     assert database is not None
+
+
+def test_post_scheduling_replacement_candidates_use_fixed_slot(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    with database.read_session() as session:
+        replaced = session.get(CommitteeMember, replacement_member_id)
+        assert replaced is not None
+        current_teacher_ids = {
+            member.teacher_id
+            for member in session.scalars(
+                select(CommitteeMember).where(
+                    CommitteeMember.committee_id == scheduling_fixture.committee.committee_id
+                )
+            ).all()
+        }
+
+    response = admin.get(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacement-candidates",
+        params={"replaced_member_id": replacement_member_id},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    candidate_ids = {item["teacher_id"] for item in body["items"]}
+    assert body["total"] == len(body["items"])
+    assert replaced.teacher_id not in candidate_ids
+    assert candidate_ids.isdisjoint(current_teacher_ids)
+
+    movable = admin.get(
+        f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacement-candidates",
+        params={
+            "replaced_member_id": replacement_member_id,
+            "mode": "POST_SCHEDULING_MOVABLE",
+        },
+    )
+    assert movable.status_code == 200, movable.text

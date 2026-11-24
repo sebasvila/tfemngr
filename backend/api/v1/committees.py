@@ -21,6 +21,7 @@ from backend.modules.committees.schemas import (
     CommitteeIssueList,
     CommitteeIssueRead,
     CommitteeRead,
+    CommitteeReplacementCandidateList,
     CommitteeReplacementCreate,
     CommitteeReplacementList,
     CommitteeReplacementRead,
@@ -217,6 +218,29 @@ def dismiss_committee_issue(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> CommitteeIssueRead:
     return service.dismiss_issue(actor, issue_id, payload, context)
+
+
+@router.get(
+    "/committees/{committee_id}/replacement-candidates",
+    response_model=CommitteeReplacementCandidateList,
+    summary="List teachers eligible to replace one committee member",
+)
+def list_committee_replacement_candidates(
+    committee_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_REPLACE)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    replaced_member_id: Annotated[str, Query(min_length=1)],
+    mode: Annotated[CommitteeReplacementMode | None, Query()] = None,
+) -> CommitteeReplacementCandidateList:
+    return service.list_replacement_candidates(
+        actor,
+        committee_id,
+        replaced_member_id=replaced_member_id,
+        mode=mode,
+    )
 
 
 @router.post(

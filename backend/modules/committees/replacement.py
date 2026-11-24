@@ -243,6 +243,75 @@ def _member_sets(
     )
 
 
+def single_member_candidates(
+    target: CommitteeTarget,
+    old_members: list[CommitteeMember],
+    teachers: tuple[PlannerTeacher, ...],
+    replaced_member_id: str,
+    discarded_teacher_ids: set[str],
+) -> tuple[list[tuple[PlannedMember, ...]], tuple[str, ...]]:
+    """Return every hard-rule-valid single-member replacement set."""
+
+    return _single_member_sets(
+        target,
+        old_members,
+        teachers,
+        replaced_member_id,
+        None,
+        discarded_teacher_ids,
+    )
+
+
+def fixed_replacement_candidates(
+    session: Session,
+    *,
+    call: DefenceCall,
+    target: CommitteeTarget,
+    appointment: DefenceAppointment,
+    member_sets: list[tuple[PlannedMember, ...]],
+) -> list[tuple[PlannedMember, ...]]:
+    """Keep candidate committees that remain feasible at the fixed slot and room."""
+
+    slot = session.get(DefenceSlot, appointment.slot_id)
+    room = session.get(Room, appointment.room_id)
+    if slot is None or room is None:
+        return []
+    existing = load_bookings(
+        session,
+        states=(
+            DefenceAppointmentState.PROVISIONAL.value,
+            DefenceAppointmentState.CONFIRMED.value,
+        ),
+        exclude_ids={appointment.id},
+    )
+    feasible: list[tuple[PlannedMember, ...]] = []
+    for members in member_sets:
+        candidate = Booking(
+            appointment_id=appointment.id,
+            attempt_id=appointment.attempt_id,
+            call_id=appointment.call_id,
+            slot_id=slot.id,
+            slot_date=slot.slot_date,
+            start_time=slot.start_time,
+            end_time=slot.end_time,
+            room_id=room.id,
+            committee_id=appointment.committee_id,
+            committee_member_ids=tuple(member.teacher_id for member in members),
+            supervisor_teacher_ids=tuple(sorted(target.supervisor_teacher_ids)),
+            state=appointment.state,
+        )
+        rules = validate_proposed_booking(
+            session,
+            call=call,
+            candidate=candidate,
+            existing_bookings=existing,
+            ignored_ids={appointment.id},
+        )
+        if not rules:
+            feasible.append(members)
+    return feasible
+
+
 def select_fixed_replacement(
     session: Session,
     *,

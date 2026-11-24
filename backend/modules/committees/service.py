@@ -42,8 +42,10 @@ from backend.modules.committees.policy import (
 )
 from backend.modules.committees.replacement import (
     ReplacementSelection,
+    fixed_replacement_candidates,
     select_fixed_replacement,
     select_movable_replacement,
+    single_member_candidates,
 )
 from backend.modules.committees.schemas import (
     CommitteeDiagnosticRead,
@@ -56,6 +58,8 @@ from backend.modules.committees.schemas import (
     CommitteeIssueSummaryRead,
     CommitteeMemberRead,
     CommitteeRead,
+    CommitteeReplacementCandidateList,
+    CommitteeReplacementCandidateRead,
     CommitteeReplacementCreate,
     CommitteeReplacementList,
     CommitteeReplacementRead,
@@ -692,15 +696,22 @@ class CommitteeService:
     def _teacher_load(teacher: PlannerTeacher) -> Decimal:
         return Decimal(teacher.service_count + 1) / teacher.capacity_units
 
-    def _single_replacement_members(
+    def _single_replacement_candidate_members(
         self,
         target: CommitteeTarget,
         old_members: list[CommitteeMember],
         planner_context: _PlannerContext,
         replaced_member_id: str,
-        requested_teacher_id: str | None,
         discarded_teacher_ids: set[str],
-    ) -> tuple[PlannedMember, ...] | CommitteePlanDiagnostic:
+        requested_teacher_id: str | None = None,
+    ) -> (
+        tuple[
+            list[PlannedMember],
+            list[tuple[tuple[Decimal, datetime, str], PlannedMember]],
+            set[str],
+        ]
+        | CommitteePlanDiagnostic
+    ):
         old_roles = {CommitteeMemberRole(member.role): member for member in old_members}
         if len(old_roles) != len(COMMITTEE_ROLES):
             return self._replacement_diagnostic(
@@ -719,8 +730,7 @@ class CommitteeService:
                 ("REPLACED_MEMBER_NOT_FOUND",),
             )
         replaced_role = CommitteeMemberRole(replaced.role)
-        old_teacher_ids = {member.teacher_id for member in old_members}
-        excluded_teacher_ids = old_teacher_ids | discarded_teacher_ids
+        excluded_teacher_ids = {member.teacher_id for member in old_members} | discarded_teacher_ids
         planned_fixed: list[PlannedMember] = []
         fixed_violations: list[str] = []
         for role, member in old_roles.items():
@@ -772,6 +782,28 @@ class CommitteeService:
                     planned,
                 )
             )
+        return planned_fixed, candidates, blocking
+
+    def _single_replacement_members(
+        self,
+        target: CommitteeTarget,
+        old_members: list[CommitteeMember],
+        planner_context: _PlannerContext,
+        replaced_member_id: str,
+        requested_teacher_id: str | None,
+        discarded_teacher_ids: set[str],
+    ) -> tuple[PlannedMember, ...] | CommitteePlanDiagnostic:
+        candidate_result = self._single_replacement_candidate_members(
+            target,
+            old_members,
+            planner_context,
+            replaced_member_id,
+            discarded_teacher_ids,
+            requested_teacher_id,
+        )
+        if isinstance(candidate_result, CommitteePlanDiagnostic):
+            return candidate_result
+        planned_fixed, candidates, blocking = candidate_result
         if not candidates:
             if requested_teacher_id is not None:
                 blocking.add("REQUESTED_TEACHER_INELIGIBLE")
@@ -904,14 +936,14 @@ class CommitteeService:
         session.flush()
         return run
 
-    def _replacement_context(
+    def _committee_planning_context(
         self,
         session: Session,
-        replacement: CommitteeReplacement,
+        committee_id: str,
     ) -> tuple[
         Committee, ThesisAttempt, Thesis, Term, DefenceCall, CommitteeTarget, _PlannerContext
     ]:
-        committee = repository.get_committee(session, replacement.old_committee_id)
+        committee = repository.get_committee(session, committee_id)
         if committee is None:
             raise _not_found("The replaced committee does not exist.")
         attempt = repository.get_attempt(session, committee.attempt_id)
@@ -927,6 +959,15 @@ class CommitteeService:
         target = self._target_for_attempts(session, [attempt], call, term)[attempt.id]
         planner_context = self._planner_context(session, term, call)
         return committee, attempt, thesis, term, call, target, planner_context
+
+    def _replacement_context(
+        self,
+        session: Session,
+        replacement: CommitteeReplacement,
+    ) -> tuple[
+        Committee, ThesisAttempt, Thesis, Term, DefenceCall, CommitteeTarget, _PlannerContext
+    ]:
+        return self._committee_planning_context(session, replacement.old_committee_id)
 
     def _resolve_replacement_mode(
         self,
@@ -1058,6 +1099,105 @@ class CommitteeService:
             discarded.update(old_teacher_ids - current_teacher_ids)
             current = prior_committee
         return discarded
+
+    def list_replacement_candidates(
+        self,
+        actor: Actor,
+        committee_id: str,
+        *,
+        replaced_member_id: str,
+        mode: CommitteeReplacementMode | None,
+    ) -> CommitteeReplacementCandidateList:
+        self._require(actor, Permission.COMMITTEE_REPLACE)
+        with self.database.read_session() as session:
+            (
+                committee,
+                attempt,
+                thesis,
+                term,
+                call,
+                target,
+                planner_context,
+            ) = self._committee_planning_context(session, committee_id)
+            del attempt, thesis, term
+            if committee.status != CommitteeStatus.ACTIVE.value:
+                raise _problem(
+                    409,
+                    ErrorCode.COMMITTEE_REPLACEMENT_NOT_ACCEPTED,
+                    "Only an active committee can be replaced.",
+                )
+            old_members = repository.list_members(session, committee.id)
+            replaced = next(
+                (member for member in old_members if member.id == replaced_member_id),
+                None,
+            )
+            if replaced is None:
+                raise _validation(
+                    "replaced_member_id",
+                    "The member does not belong to this committee.",
+                )
+            resolved_mode, appointment = self._resolve_replacement_mode(
+                session,
+                committee,
+                mode,
+            )
+            discarded_teacher_ids = self._discarded_teacher_ids(session, committee)
+            if resolved_mode is CommitteeReplacementMode.PRE_SCHEDULING:
+                candidate_result = self._single_replacement_candidate_members(
+                    target,
+                    old_members,
+                    planner_context,
+                    replaced_member_id,
+                    discarded_teacher_ids,
+                )
+                if isinstance(candidate_result, CommitteePlanDiagnostic):
+                    member_sets: list[tuple[PlannedMember, ...]] = []
+                else:
+                    planned_fixed, candidates, _ = candidate_result
+                    member_sets = [
+                        self._member_order(tuple(planned_fixed + [planned]))
+                        for _, planned in candidates
+                    ]
+            else:
+                member_sets, _ = single_member_candidates(
+                    target,
+                    old_members,
+                    planner_context.teachers,
+                    replaced_member_id,
+                    discarded_teacher_ids,
+                )
+                if (
+                    resolved_mode is CommitteeReplacementMode.POST_SCHEDULING_FIXED
+                    and appointment is not None
+                ):
+                    member_sets = fixed_replacement_candidates(
+                        session,
+                        call=call,
+                        target=target,
+                        appointment=appointment,
+                        member_sets=member_sets,
+                    )
+
+            replaced_role = CommitteeMemberRole(replaced.role)
+            candidate_ids = {
+                member.teacher_id
+                for members in member_sets
+                for member in members
+                if member.role == replaced_role
+            }
+            if not candidate_ids:
+                return CommitteeReplacementCandidateList(items=[], total=0)
+            teachers = session.scalars(select(Teacher).where(Teacher.id.in_(candidate_ids))).all()
+            items = [
+                CommitteeReplacementCandidateRead(
+                    teacher_id=teacher.id,
+                    display_name=teacher.person.display_name,
+                    email=teacher.person.email,
+                )
+                for teacher in teachers
+            ]
+            items.sort(key=lambda item: item.display_name.casefold())
+            return CommitteeReplacementCandidateList(items=items, total=len(items))
 
     def accept_issue(
         self,

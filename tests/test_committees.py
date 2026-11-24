@@ -1635,3 +1635,94 @@ def test_automatic_replacement_selection_excludes_discarded_members(
         rule for diagnostic in second_body["diagnostics"] for rule in diagnostic["blocking_rules"]
     }
     assert "PREVIOUS_MEMBER_EXCLUDED" in rules
+
+
+def test_replacement_candidate_list_excludes_current_and_discarded_members(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    with database.read_session() as session:
+        second_vocal = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.role == CommitteeMemberRole.SECOND_VOCAL.value,
+            )
+        )
+        assert second_vocal is not None
+        original_member_id = second_vocal.id
+        original_teacher_id = second_vocal.teacher_id
+        current_teacher_ids = {
+            member.teacher_id
+            for member in session.scalars(
+                select(CommitteeMember).where(
+                    CommitteeMember.committee_id == committee_fixture.committee_id
+                )
+            ).all()
+        }
+
+    candidates = admin.get(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacement-candidates",
+        params={"replaced_member_id": original_member_id},
+    )
+    assert candidates.status_code == 200, candidates.text
+    body = candidates.json()
+    candidate_ids = {item["teacher_id"] for item in body["items"]}
+    assert body["total"] == len(body["items"])
+    assert original_teacher_id not in candidate_ids
+    assert candidate_ids.isdisjoint(current_teacher_ids)
+
+    first = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": original_member_id,
+            "reason": "The second vocal cannot continue.",
+        },
+    )
+    assert first.status_code == 201, first.text
+    first_body = first.json()
+    assert first_body["status"] == "COMPLETED", first_body
+    new_committee_id = first_body["new_committee_id"]
+    assert new_committee_id is not None
+    new_second_vocal = next(
+        member
+        for member in first_body["new_committee"]["members"]
+        if member["role"] == "SECOND_VOCAL"
+    )
+
+    after = admin.get(
+        f"/api/v1/committees/{new_committee_id}/replacement-candidates",
+        params={"replaced_member_id": new_second_vocal["id"]},
+    )
+    assert after.status_code == 200, after.text
+    after_ids = {item["teacher_id"] for item in after.json()["items"]}
+    assert original_teacher_id not in after_ids
+
+    with _client(app, MEMBER_EMAIL) as teacher:
+        denied = teacher.get(
+            f"/api/v1/committees/{new_committee_id}/replacement-candidates",
+            params={"replaced_member_id": new_second_vocal["id"]},
+        )
+        assert denied.status_code == 403, denied.text
+    with _client(app, VICE_EMAIL) as vice:
+        denied = vice.get(
+            f"/api/v1/committees/{new_committee_id}/replacement-candidates",
+            params={"replaced_member_id": new_second_vocal["id"]},
+        )
+        assert denied.status_code == 403, denied.text
+    with _client(app, CLERK_ADMIN_EMAIL) as clerk_admin:
+        allowed = clerk_admin.get(
+            f"/api/v1/committees/{new_committee_id}/replacement-candidates",
+            params={"replaced_member_id": new_second_vocal["id"]},
+        )
+        assert allowed.status_code == 200, allowed.text
+    with _client(app, STUDENT_EMAIL) as student:
+        denied = student.get(
+            f"/api/v1/committees/{new_committee_id}/replacement-candidates",
+            params={"replaced_member_id": new_second_vocal["id"]},
+        )
+        assert denied.status_code == 403, denied.text

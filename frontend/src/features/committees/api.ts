@@ -19,6 +19,8 @@ type CommitteeReplacementRead =
 type CommitteeIssueList = components["schemas"]["CommitteeIssueList"];
 type CommitteeReplacementList =
   components["schemas"]["CommitteeReplacementList"];
+type CommitteeReplacementCandidateList =
+  components["schemas"]["CommitteeReplacementCandidateList"];
 type MyCommitteeList = components["schemas"]["MyCommitteeList"];
 type CommitteeIssueStatus = components["schemas"]["CommitteeIssueStatus"];
 type CommitteeReplacementStatus =
@@ -79,6 +81,29 @@ export async function requestCommitteeReplacement(
       params: { path: { committee_id: committeeId } },
       body,
     }),
+  );
+}
+
+export async function listCommitteeReplacementCandidates(
+  committeeId: string,
+  params: {
+    replacedMemberId: string;
+    mode?: CommitteeReplacementMode;
+  },
+): Promise<CommitteeReplacementCandidateList> {
+  return unwrap(
+    await api.GET(
+      "/api/v1/committees/{committee_id}/replacement-candidates",
+      {
+        params: {
+          path: { committee_id: committeeId },
+          query: {
+            replaced_member_id: params.replacedMemberId,
+            mode: params.mode,
+          },
+        },
+      },
+    ),
   );
 }
 

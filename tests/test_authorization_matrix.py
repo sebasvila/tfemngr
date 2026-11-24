@@ -419,6 +419,13 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 200 if role in replacement_reviewer_roles else 403
         assert response.status_code == expected, (role, response.text)
 
+        response = client.get(
+            "/api/v1/committees/00000000-0000-0000-0000-000000000000/replacement-candidates",
+            params={"replaced_member_id": "00000000-0000-0000-0000-000000000000"},
+        )
+        expected = 404 if role in replacement_reviewer_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
         run_list_roles = {
             Role.SUPERUSER,
             Role.CLERK_ADMIN,

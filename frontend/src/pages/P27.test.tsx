@@ -1019,8 +1019,10 @@ describe("P2.7 scheduling and committee screens", () => {
         route("GET", "/api/v1/theses/thesis-1", () =>
           jsonResponse(orderThesis),
         ),
-        route("GET", "/api/v1/teachers", () =>
-          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        route(
+          "GET",
+          "/api/v1/committees/committee-1/replacement-candidates",
+          () => jsonResponse({ items: [], total: 0 }),
         ),
       ]),
     );

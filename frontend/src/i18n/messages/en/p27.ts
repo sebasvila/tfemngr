@@ -134,6 +134,12 @@ export const p27 = {
   "p27.committees.replacedMember": "Member to replace",
   "p27.committees.requestedTeacher": "Requested teacher (optional)",
   "p27.committees.noRequestedTeacher": "No preference",
+  "p27.committees.candidatesHelp":
+    "Only teachers who currently meet the committee rules for this role are listed.",
+  "p27.committees.candidatesLoadFailed":
+    "We couldn't load the eligible teachers. Refresh and try again.",
+  "p27.committees.noReplacementCandidates":
+    "No teacher currently meets the committee rules for this role.",
   "p27.committees.allowMovable":
     "Allow one move if no fixed slot is available",
   "p27.committees.exceptionalReason": "Replacement reason",

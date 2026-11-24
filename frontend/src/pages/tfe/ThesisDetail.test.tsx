@@ -321,8 +321,20 @@ describe("thesis agreement screen", () => {
       route("GET", "/api/v1/committee-replacements", () =>
         jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
       ),
-      route("GET", "/api/v1/teachers", () =>
-        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      route(
+        "GET",
+        "/api/v1/committees/committee-1/replacement-candidates",
+        () =>
+          jsonResponse({
+            items: [
+              {
+                teacher_id: "teacher-9",
+                display_name: "Eligible Teacher",
+                email: "eligible@example.com",
+              },
+            ],
+            total: 1,
+          }),
       ),
       route(
         "POST",
@@ -343,6 +355,17 @@ describe("thesis agreement screen", () => {
       await screen.findByRole("button", { name: "Exceptional replacement" }),
     );
     const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByRole("option", {
+        name: "Eligible Teacher · eligible@example.com",
+      }),
+    ).toBeInTheDocument();
+    fireEvent.change(
+      within(dialog).getByRole("combobox", {
+        name: /Requested teacher/,
+      }),
+      { target: { value: "teacher-9" } },
+    );
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "The president cannot continue." },
     });
@@ -355,6 +378,7 @@ describe("thesis agreement screen", () => {
       expect(replacementBody).toEqual({
         scope: "SINGLE_MEMBER",
         replaced_committee_member_id: "member-1",
+        requested_teacher_id: "teacher-9",
         reason: "The president cannot continue.",
       }),
     );
@@ -389,8 +413,10 @@ describe("thesis agreement screen", () => {
       route("GET", "/api/v1/committee-replacements", () =>
         jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
       ),
-      route("GET", "/api/v1/teachers", () =>
-        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      route(
+        "GET",
+        "/api/v1/committees/committee-1/replacement-candidates",
+        () => jsonResponse({ items: [], total: 0 }),
       ),
       route(
         "POST",
@@ -417,6 +443,11 @@ describe("thesis agreement screen", () => {
       await screen.findByRole("button", { name: "Exceptional replacement" }),
     );
     const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(
+        "No teacher currently meets the committee rules for this role.",
+      ),
+    ).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "The president cannot continue." },
     });

@@ -314,3 +314,14 @@ class CommitteeReplacementList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class CommitteeReplacementCandidateRead(BaseModel):
+    teacher_id: str
+    display_name: str
+    email: str
+
+
+class CommitteeReplacementCandidateList(BaseModel):
+    items: list[CommitteeReplacementCandidateRead]
+    total: int

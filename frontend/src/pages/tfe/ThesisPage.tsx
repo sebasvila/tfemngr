@@ -8,6 +8,7 @@ import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { ReplacementStatusNotice } from "../../components/ReplacementStatusNotice";
 import { StatusBadge } from "../../components/StatusBadge";
 import { LocalizedError } from "../../errors";
 import {
@@ -144,7 +145,7 @@ export function ThesisPage() {
       setNotice(
         replacement.status === "COMPLETED"
           ? t("p27.committees.exceptionalCompleted")
-          : t("p27.committees.exceptionalPending"),
+          : null,
       );
       void queryClient.invalidateQueries({ queryKey: ["tfe"] });
       void queryClient.invalidateQueries({
@@ -360,36 +361,19 @@ export function ThesisPage() {
             </div>
           )}
           {exceptionalPending ? (
-            <div className="panel-note-copy">
+            <ReplacementStatusNotice
+              diagnostics={exceptionalPending.diagnostics}
+              mode={exceptionalPending.mode}
+              audience="creator"
+            >
               <p>
-                {t("p27.committees.exceptionalPending")}{" "}
                 <Link
                   to={`/committee-replacements?replacement=${exceptionalPending.id}`}
                 >
                   {t("p27.committees.openReplacementQueue")}
                 </Link>
               </p>
-              {exceptionalPending.diagnostics.length > 0 ? (
-                <details className="diagnostics-disclosure">
-                  <summary>{t("p27.review.pendingDiagnostics")}</summary>
-                  <ul>
-                    {exceptionalPending.diagnostics.map(
-                      (diagnostic, index) => (
-                        <li key={`${diagnostic.code}-${index}`}>
-                          <strong>{diagnostic.code}</strong> ·{" "}
-                          {diagnostic.message}
-                          {diagnostic.blocking_rules.length > 0 ? (
-                            <span className="cell-subtitle">
-                              {diagnostic.blocking_rules.join(", ")}
-                            </span>
-                          ) : null}
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                </details>
-              ) : null}
-            </div>
+            </ReplacementStatusNotice>
           ) : null}
         </section>
       ) : null}

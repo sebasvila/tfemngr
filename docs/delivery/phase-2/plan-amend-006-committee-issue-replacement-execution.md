@@ -759,6 +759,7 @@ Implemented 2026-11-24.
 - `make test`: 309 passed, 1 skipped, 5 deselected; 87.50% coverage.
 - `make schema-check`: fresh SQLite upgrade and `alembic check` passed.
 - `make api-check`: OpenAPI and generated client are current.
+- Frontend tests: 292 passed.
 - `make frontend-build-only`: passed.
 - `make visual`: 33 passed, 3 skipped at 390 px and 1440 px, including the
   vice issue queue, clerk replacement queue, teacher committee service, and

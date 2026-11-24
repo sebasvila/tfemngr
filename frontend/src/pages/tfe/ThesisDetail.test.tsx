@@ -363,6 +363,84 @@ describe("thesis agreement screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains a pending exceptional replacement and links to the queue", async () => {
+    const committeeThesis = {
+      ...thesis,
+      visible_state: "APPROVED_FOR_DEFENCE",
+      committee: {
+        id: "committee-1",
+        status: "ACTIVE",
+        created_at: "2026-11-21T10:00:00Z",
+        members: [
+          {
+            member_id: "member-1",
+            teacher_id: "teacher-1",
+            display_name: "Tina Teacher",
+            role: "PRESIDENT",
+          },
+        ],
+      },
+      defence: null,
+    };
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(committeeThesis),
+      ),
+      route("GET", "/api/v1/committee-replacements", () =>
+        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      ),
+      route("GET", "/api/v1/teachers", () =>
+        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      ),
+      route(
+        "POST",
+        "/api/v1/committees/committee-1/replacements",
+        () =>
+          jsonResponse({
+            id: "replacement-1",
+            status: "PENDING",
+            mode: "PRE_SCHEDULING",
+            diagnostics: [
+              {
+                code: "COMMITTEE_REPLACEMENT_INFEASIBLE",
+                attempt_id: null,
+                thesis_id: "thesis-1",
+                message: "No eligible teacher can replace this committee member.",
+                blocking_rules: ["MAIN_AREA_COVERAGE"],
+              },
+            ],
+          }),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Exceptional replacement" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "The president cannot continue." },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Create and execute replacement",
+      }),
+    );
+    expect(
+      await screen.findByText("Replacement not completed yet"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The remaining committee would no longer cover the thesis’s main area.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open replacement queue" }),
+    ).toHaveAttribute(
+      "href",
+      "/committee-replacements?replacement=replacement-1",
+    );
+  });
+
   it("hides the exceptional replacement action from the vice-dean", async () => {
     const committeeThesis = {
       ...thesis,

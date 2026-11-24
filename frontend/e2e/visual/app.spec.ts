@@ -1338,7 +1338,9 @@ test("clerk replacement queue", async ({ page }, testInfo) => {
   await capture(page, testInfo, "committee-replacements");
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByText("Pending replacement diagnostics").click();
-  await expect(page.getByText("No eligible teacher can replace")).toBeVisible();
+  await expect(page.getByText("Replacement not completed yet")).toBeVisible();
+  await expect(
+    page.getByText("No teacher in the current pool meets all the rules."),
+  ).toBeVisible();
   await capture(page, testInfo, "committee-replacements-retry");
 });

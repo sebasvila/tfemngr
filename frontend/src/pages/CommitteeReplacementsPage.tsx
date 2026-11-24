@@ -7,6 +7,7 @@ import { ActionFeedback } from "../components/ActionFeedback";
 import { CountChip } from "../components/CountChip";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
 import { committeeReplacementTone } from "../components/statusTone";
 import {
@@ -51,6 +52,9 @@ export function CommitteeReplacementsPage() {
   } | null>(null);
   const [allowMovable, setAllowMovable] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  const [pendingOutcome, setPendingOutcome] = useState<
+    components["schemas"]["CommitteeReplacementRead"] | null
+  >(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -82,6 +86,7 @@ export function CommitteeReplacementsPage() {
     setError(null);
     setAllowMovable(false);
     setRejectReason("");
+    setPendingOutcome(null);
     setAction({ kind, replacementId: replacement.id });
   }
 
@@ -90,6 +95,7 @@ export function CommitteeReplacementsPage() {
     setError(null);
     setAllowMovable(false);
     setRejectReason("");
+    setPendingOutcome(null);
     if (searchParams.has("replacement")) {
       const next = new URLSearchParams(searchParams);
       next.delete("replacement");
@@ -106,17 +112,16 @@ export function CommitteeReplacementsPage() {
       });
     },
     onSuccess: (replacement) => {
-      setNotice(
-        replacement.status === "COMPLETED"
-          ? t("p27.replacements.retryCompleted")
-          : t("p27.replacements.retryPending"),
-      );
       void queryClient.invalidateQueries({
         queryKey: ["committee-replacements"],
       });
       void queryClient.invalidateQueries({ queryKey: ["committee-review"] });
       if (replacement.status === "COMPLETED") {
+        setPendingOutcome(null);
+        setNotice(t("p27.replacements.retryCompleted"));
         closeAction();
+      } else {
+        setPendingOutcome(replacement);
       }
     },
     onError: (mutationError: Error) => setError(mutationError),
@@ -131,6 +136,7 @@ export function CommitteeReplacementsPage() {
       });
     },
     onSuccess: () => {
+      setPendingOutcome(null);
       setNotice(t("p27.replacements.rejectedNotice"));
       void queryClient.invalidateQueries({
         queryKey: ["committee-replacements"],
@@ -146,6 +152,8 @@ export function CommitteeReplacementsPage() {
   const summary = replacements.find(
     (replacement) => replacement.id === action?.replacementId,
   );
+  const diagnostics = pendingOutcome?.diagnostics ?? detail?.diagnostics ?? [];
+  const currentMode = pendingOutcome?.mode ?? detail?.mode;
   const modalTitle =
     action?.kind === "reject"
       ? t("p27.replacements.rejectTitle")
@@ -416,6 +424,11 @@ export function CommitteeReplacementsPage() {
                   </dd>
                 </div>
               </dl>
+              <ReplacementStatusNotice
+                diagnostics={diagnostics}
+                mode={currentMode}
+                audience="clerk"
+              />
               {action.kind === "retry" &&
               detail.mode === "POST_SCHEDULING_FIXED" ? (
                 <label className="checkbox-row">
@@ -435,23 +448,6 @@ export function CommitteeReplacementsPage() {
                     onChange={(event) => setRejectReason(event.target.value)}
                   />
                 </label>
-              ) : null}
-              {detail.diagnostics.length > 0 ? (
-                <details className="diagnostics-disclosure">
-                  <summary>{t("p27.review.pendingDiagnostics")}</summary>
-                  <ul>
-                    {detail.diagnostics.map((diagnostic, index) => (
-                      <li key={`${diagnostic.code}-${index}`}>
-                        <strong>{diagnostic.code}</strong> · {diagnostic.message}
-                        {diagnostic.blocking_rules.length > 0 ? (
-                          <span className="cell-subtitle">
-                            {diagnostic.blocking_rules.join(", ")}
-                          </span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
               ) : null}
               <ActionFeedback
                 error={error}

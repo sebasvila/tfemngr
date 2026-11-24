@@ -5,6 +5,7 @@ import type { components } from "../api/schema";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
 import { committeeIssueTone } from "../components/statusTone";
 import {
@@ -40,8 +41,8 @@ export function CommitteeReviewPage() {
   const [acceptTarget, setAcceptTarget] = useState<Issue | null>(null);
   const [dismissTarget, setDismissTarget] = useState<Issue | null>(null);
   const [dismissReason, setDismissReason] = useState("");
-  const [pendingDiagnostics, setPendingDiagnostics] = useState<
-    components["schemas"]["CommitteeDiagnosticRead"][] | null
+  const [pendingReplacement, setPendingReplacement] = useState<
+    components["schemas"]["CommitteeReplacementRead"] | null
   >(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,10 +64,8 @@ export function CommitteeReviewPage() {
       acceptCommitteeIssue(issue.id, { version: issue.version }),
     onSuccess: (data) => {
       setAcceptTarget(null);
-      setPendingDiagnostics(
-        data.replacement?.status === "PENDING"
-          ? (data.replacement.diagnostics ?? null)
-          : null,
+      setPendingReplacement(
+        data.replacement?.status === "PENDING" ? data.replacement : null,
       );
       setNotice(
         data.issue.status === "RESOLVED"
@@ -98,7 +97,7 @@ export function CommitteeReviewPage() {
   function openAccept(issue: Issue) {
     setNotice(null);
     setError(null);
-    setPendingDiagnostics(null);
+    setPendingReplacement(null);
     setAcceptTarget(issue);
   }
 
@@ -130,7 +129,7 @@ export function CommitteeReviewPage() {
                 setIssueFilter(event.target.value as IssueFilter);
                 setNotice(null);
                 setError(null);
-                setPendingDiagnostics(null);
+                setPendingReplacement(null);
               }}
             >
               {ISSUE_FILTERS.map((filter) => (
@@ -148,22 +147,12 @@ export function CommitteeReviewPage() {
             message={t("p27.review.loadFailed")}
           />
         ) : null}
-        {pendingDiagnostics ? (
-          <details className="diagnostics-disclosure">
-            <summary>{t("p27.review.pendingDiagnostics")}</summary>
-            <ul>
-              {pendingDiagnostics.map((diagnostic, index) => (
-                <li key={`${diagnostic.code}-${index}`}>
-                  <strong>{diagnostic.code}</strong> · {diagnostic.message}
-                  {diagnostic.blocking_rules.length > 0 ? (
-                    <span className="cell-subtitle">
-                      {diagnostic.blocking_rules.join(", ")}
-                    </span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </details>
+        {pendingReplacement ? (
+          <ReplacementStatusNotice
+            diagnostics={pendingReplacement.diagnostics}
+            mode={pendingReplacement.mode}
+            audience="vice"
+          />
         ) : null}
       </section>
 

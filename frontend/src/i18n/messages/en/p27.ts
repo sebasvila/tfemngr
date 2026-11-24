@@ -122,8 +122,6 @@ export const p27 = {
     "This committee already has a pending replacement.",
   "p27.committees.openReplacementQueue": "Open replacement queue",
   "p27.committees.exceptionalReplacement": "Exceptional replacement",
-  "p27.committees.exceptionalPending":
-    "The replacement was created but remains pending resolution.",
   "p27.committees.exceptionalCompleted":
     "The exceptional replacement was completed.",
   "p27.committees.exceptionalTitle": "Exceptional replacement",
@@ -131,7 +129,7 @@ export const p27 = {
     "This action creates and executes the replacement immediately. If it cannot be completed, it remains pending in the Registrar's Office queue.",
   "p27.committees.exceptionalSubmit": "Create and execute replacement",
   "p27.committees.exceptionalFailed":
-    "The exceptional replacement could not be started.",
+    "We couldn't start the exceptional replacement. Review the committee and try again.",
   "p27.committees.replacedMember": "Member to replace",
   "p27.committees.requestedTeacher": "Requested teacher (optional)",
   "p27.committees.noRequestedTeacher": "No preference",
@@ -171,7 +169,8 @@ export const p27 = {
     "Issue accepted; replacement completed.",
   "p27.review.acceptedPending":
     "Issue accepted; replacement pending with the Registrar's Office.",
-  "p27.review.acceptFailed": "The issue could not be accepted.",
+  "p27.review.acceptFailed":
+    "We couldn't accept the issue. Refresh and try again.",
   "p27.review.dismiss": "Dismiss",
   "p27.review.dismissTitle": "Dismiss this issue?",
   "p27.review.dismissDescription":
@@ -179,8 +178,8 @@ export const p27 = {
   "p27.review.dismissReason": "Reason (optional)",
   "p27.review.dismissedNotice":
     "Issue dismissed; the teacher was notified.",
-  "p27.review.dismissFailed": "The issue could not be dismissed.",
-  "p27.review.pendingDiagnostics": "Pending replacement diagnostics",
+  "p27.review.dismissFailed":
+    "We couldn't dismiss the issue. Refresh and try again.",
   "p27.review.clerkManaged": "Managed by the Registrar's Office",
   "p27.review.loadFailed": "The issue queue could not be loaded.",
   "p27.review.filterStatus": "Status",
@@ -191,6 +190,72 @@ export const p27 = {
   "p27.review.scopeFull": "Full committee",
   "p27.review.modeFixed": "Keep slot and room",
   "p27.review.modeMovable": "Allow one move",
+  "p27.replacementStatus.title": "Replacement not completed yet",
+  "p27.replacementStatus.description":
+    "The committee still needs a teacher for this role. The current rules prevented an automatic match.",
+  "p27.replacementStatus.whyTitle": "Why",
+  "p27.replacementStatus.nextTitle": "What you can do",
+  "p27.replacementStatus.nextVice":
+    "Clerk administration will review the blocking rules and retry or reject the replacement. You do not need to act.",
+  "p27.replacementStatus.nextReview":
+    "Review availability, degree/area eligibility, and exclusions, then try again.",
+  "p27.replacementStatus.nextMovable":
+    "If the current slot or room cannot be kept, try again with “Allow one move”.",
+  "p27.replacementStatus.nextReject":
+    "If no teacher can meet the rules, reject the replacement. The linked issue will be dismissed and the teacher notified.",
+  "p27.replacementStatus.nextQueue":
+    "Open the replacement queue to retry or reject it.",
+  "p27.replacementStatus.technical": "Technical details",
+  "p27.replacementWhy.fullTime":
+    "The teacher does not have a full-time profile for this committee.",
+  "p27.replacementWhy.degree":
+    "The teacher does not teach the thesis degree.",
+  "p27.replacementWhy.roleArea":
+    "The teacher does not cover the knowledge area required for this role.",
+  "p27.replacementWhy.mainArea":
+    "The remaining committee would no longer cover the thesis’s main area.",
+  "p27.replacementWhy.supervisor": "The teacher supervises this thesis.",
+  "p27.replacementWhy.availability":
+    "The teacher has an availability exclusion for this call or term.",
+  "p27.replacementWhy.unavailable":
+    "The teacher is unavailable for this call or term.",
+  "p27.replacementWhy.committeeConflict":
+    "The teacher is already serving on another committee at the same time.",
+  "p27.replacementWhy.supervisorConflict":
+    "The teacher is supervising another defence at the same time.",
+  "p27.replacementWhy.consecutiveLimit":
+    "The teacher would exceed the consecutive-slot limit.",
+  "p27.replacementWhy.callCapacity":
+    "The call’s simultaneous defence limit would be exceeded.",
+  "p27.replacementWhy.slotInvalid":
+    "The current slot is no longer valid.",
+  "p27.replacementWhy.roomInvalid":
+    "The current room is no longer valid.",
+  "p27.replacementWhy.blackout":
+    "The current slot is blacked out for the room.",
+  "p27.replacementWhy.roomCapacity":
+    "The room would exceed its simultaneous defence capacity.",
+  "p27.replacementWhy.requestedTeacher":
+    "The requested teacher cannot take this role for the reasons above.",
+  "p27.replacementWhy.noCandidate":
+    "No teacher in the current pool meets all the rules.",
+  "p27.replacementWhy.incompleteCommittee": "The committee is incomplete.",
+  "p27.replacementWhy.dataChanged":
+    "The committee data changed; refresh and try again.",
+  "p27.replacementWhy.inactiveMember":
+    "One of the remaining committee members is no longer active.",
+  "p27.replacementWhy.appointmentConflict":
+    "The active appointment conflicts with the replacement.",
+  "p27.replacementWhy.committeeInvalid":
+    "The committee is no longer valid.",
+  "p27.replacementWhy.committeeMissing":
+    "The committee or its appointment is missing.",
+  "p27.replacementWhy.targetNotSchedulable":
+    "The thesis cannot currently be placed in a valid slot and room.",
+  "p27.replacementWhy.serviceCapacity":
+    "The teacher would exceed the service capacity limit.",
+  "p27.replacementWhy.other":
+    "A committee rule is blocking the replacement.",
   "p27.replacements.kicker": "Academic administration",
   "p27.replacements.title": "Committee replacements",
   "p27.replacements.description":
@@ -209,17 +274,17 @@ export const p27 = {
   "p27.replacements.reject": "Reject",
   "p27.replacements.retryTitle": "Retry this replacement",
   "p27.replacements.retryDescription":
-    "Retry revalidates the current committee and availability. If no valid replacement is found, it remains pending.",
+    "Retry revalidates the current committee and availability. If the rules still block it, you’ll see what needs attention.",
   "p27.replacements.retryCompleted":
     "Replacement completed; the affected people were notified.",
-  "p27.replacements.retryPending":
-    "Still pending; no valid replacement was found.",
-  "p27.replacements.retryFailed": "The replacement could not be retried.",
+  "p27.replacements.retryFailed":
+    "We couldn't send the retry. Check your connection and try again.",
   "p27.replacements.rejectTitle": "Reject this replacement",
   "p27.replacements.rejectDescription":
     "Rejection is final. If the replacement came from an issue, the issue will be dismissed and the teacher notified.",
   "p27.replacements.rejectReason": "Note (optional)",
-  "p27.replacements.rejectFailed": "The replacement could not be rejected.",
+  "p27.replacements.rejectFailed":
+    "We couldn't reject the replacement. Refresh and try again.",
   "p27.replacements.rejectedNotice": "Replacement rejected.",
   "p27.replacements.issueLinked": "Linked to an issue",
   "p27.replacements.allowMovable":

@@ -193,6 +193,14 @@
 .inline-error p { margin: 0 0 .5rem; }
 .inline-error .trace { margin-bottom: 0; color: #81404a; font-size: .75rem; }
 .inline-error .button { margin-top: 4px; }
+.replacement-status-notice { margin: 0 0 14px; padding: 12px 14px; border: 1px solid #dcc78e; border-left: 3px solid var(--pending); border-radius: 4px; background: var(--pending-bg); color: var(--ink-3); font-size: .79rem; line-height: 1.55; }
+.replacement-status-notice h3 { margin: 0 0 .35rem; color: var(--pending); font-size: .88rem; }
+.replacement-status-notice p { margin: 0 0 .45rem; }
+.replacement-status-notice .replacement-status-label { margin: .6rem 0 .25rem; color: var(--pending); font-weight: 700; }
+.replacement-status-notice ul { margin: 0 0 .4rem 1.1rem; padding: 0; }
+.replacement-status-notice li { margin: .15rem 0; }
+.replacement-status-notice .diagnostics-disclosure { margin-top: .6rem; }
+.replacement-status-notice .form-actions { margin-top: .6rem; }
 .problem-errors { margin: 0 0 .55rem; padding-left: 1.05rem; font-size: .74rem; }
 .problem-technical { margin-top: 6px; color: var(--muted); font-size: .75rem; }
 .problem-technical summary { color: var(--ink-3, var(--ink)); cursor: pointer; font-weight: 700; }

@@ -892,6 +892,138 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains why a retry remains pending", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerkadmin",
+        email: "clerkadmin@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/committee-replacements", () =>
+          jsonResponse({
+            items: [replacementSummary],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/committee-replacements/replacement-1", () =>
+          jsonResponse(replacementDetail),
+        ),
+        route(
+          "POST",
+          "/api/v1/committee-replacements/replacement-1/retry",
+          () =>
+            jsonResponse({
+              ...replacementSummary,
+              status: "PENDING",
+              version: 2,
+              diagnostics: [
+                {
+                  code: "COMMITTEE_REPLACEMENT_INFEASIBLE",
+                  attempt_id: null,
+                  thesis_id: "thesis-1",
+                  message: "No eligible teacher can replace this committee member.",
+                  blocking_rules: [
+                    "MAIN_AREA_COVERAGE",
+                    "TEACHER_UNAVAILABLE",
+                  ],
+                },
+              ],
+            }),
+        ),
+      ]),
+    );
+    renderRoute("/committee-replacements");
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("The president cannot continue.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("Replacement not completed yet"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The remaining committee would no longer cover the thesis’s main area.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The teacher is unavailable for this call or term."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Technical details")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Still pending; no valid replacement was found."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains a pending issue acceptance to the vice-dean", async () => {
+    const session = makeSession(
+      makeUserForRole("VICEDEAN", {
+        id: "user-vicedean",
+        email: "vicedean@example.com",
+        display_name: "Vice Dean",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/committee-issues", () =>
+          jsonResponse({ items: [issueSummary], total: 1, limit: 100, offset: 0 }),
+        ),
+        route(
+          "POST",
+          "/api/v1/committee-issues/issue-1/accept",
+          () =>
+            jsonResponse({
+              issue: {
+                ...issueSummary,
+                status: "REPLACEMENT_PENDING",
+                version: 2,
+              },
+              replacement: {
+                ...replacementSummary,
+                status: "PENDING",
+                version: 2,
+                diagnostics: [
+                  {
+                    code: "COMMITTEE_REPLACEMENT_INFEASIBLE",
+                    attempt_id: null,
+                    thesis_id: "thesis-1",
+                    message:
+                      "No eligible teacher can replace this committee member.",
+                    blocking_rules: ["NO_ELIGIBLE_REPLACEMENT"],
+                  },
+                ],
+              },
+            }),
+        ),
+      ]),
+    );
+    renderRoute("/committee-review");
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
+    expect(
+      await screen.findByText("Replacement not completed yet"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Clerk administration will review the blocking rules and retry or reject the replacement. You do not need to act.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Retry" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("lets a clerk reject a pending replacement", async () => {
     const session = makeSession(
       makeUserForRole("CLERK_ADMIN", {

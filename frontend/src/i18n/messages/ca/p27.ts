@@ -123,8 +123,6 @@ export const p27 = {
     "Aquest tribunal ja té una substitució pendent.",
   "p27.committees.openReplacementQueue": "Obrir la cua de substitucions",
   "p27.committees.exceptionalReplacement": "Substitució excepcional",
-  "p27.committees.exceptionalPending":
-    "La substitució s'ha creat però queda pendent de resolució.",
   "p27.committees.exceptionalCompleted":
     "La substitució excepcional s'ha completat.",
   "p27.committees.exceptionalTitle": "Substitució excepcional",
@@ -132,7 +130,7 @@ export const p27 = {
     "Aquesta acció crea i executa la substitució immediatament. Si no es pot completar, quedarà pendent a la cua de la Secretaria acadèmica.",
   "p27.committees.exceptionalSubmit": "Crear i executar la substitució",
   "p27.committees.exceptionalFailed":
-    "No s'ha pogut iniciar la substitució excepcional.",
+    "No s'ha pogut iniciar la substitució excepcional. Reviseu el tribunal i torneu-ho a provar.",
   "p27.committees.replacedMember": "Membre a substituir",
   "p27.committees.requestedTeacher": "Professorat sol·licitat (opcional)",
   "p27.committees.noRequestedTeacher": "Sense preferència",
@@ -172,7 +170,8 @@ export const p27 = {
     "Incidència acceptada; substitució completada.",
   "p27.review.acceptedPending":
     "Incidència acceptada; substitució pendent de la Secretaria acadèmica.",
-  "p27.review.acceptFailed": "No s'ha pogut acceptar la incidència.",
+  "p27.review.acceptFailed":
+    "No s'ha pogut acceptar la incidència. Actualitzeu la pàgina i torneu-ho a provar.",
   "p27.review.dismiss": "Descartar",
   "p27.review.dismissTitle": "Descartar aquesta incidència?",
   "p27.review.dismissDescription":
@@ -180,9 +179,8 @@ export const p27 = {
   "p27.review.dismissReason": "Motiu (opcional)",
   "p27.review.dismissedNotice":
     "Incidència descartada; el professorat ha estat notificat.",
-  "p27.review.dismissFailed": "No s'ha pogut descartar la incidència.",
-  "p27.review.pendingDiagnostics":
-    "Diagnòstics de la substitució pendent",
+  "p27.review.dismissFailed":
+    "No s'ha pogut descartar la incidència. Actualitzeu la pàgina i torneu-ho a provar.",
   "p27.review.clerkManaged": "Gestionada per la Secretaria acadèmica",
   "p27.review.loadFailed":
     "No s'ha pogut carregar la cua d'incidències.",
@@ -194,6 +192,72 @@ export const p27 = {
   "p27.review.scopeFull": "Tot el tribunal",
   "p27.review.modeFixed": "Mantenir franja i aula",
   "p27.review.modeMovable": "Permetre un moviment",
+  "p27.replacementStatus.title": "La substitució encara no s'ha completat",
+  "p27.replacementStatus.description":
+    "El tribunal encara necessita un docent per a aquest rol. Les regles actuals han impedit una assignació automàtica.",
+  "p27.replacementStatus.whyTitle": "Per què",
+  "p27.replacementStatus.nextTitle": "Què podeu fer",
+  "p27.replacementStatus.nextVice":
+    "La Secretaria acadèmica revisarà les regles blocants i reintentarà o rebutjarà la substitució. No cal que feu cap acció.",
+  "p27.replacementStatus.nextReview":
+    "Reviseu la disponibilitat, els requisits de titulació/àrea i les exclusions, i torneu-ho a provar.",
+  "p27.replacementStatus.nextMovable":
+    "Si no es pot mantenir la franja o l'aula actuals, torneu-ho a provar amb «Permetre un moviment».",
+  "p27.replacementStatus.nextReject":
+    "Si cap docent compleix les regles, rebutgeu la substitució. La incidència vinculada es descartarà i el professorat rebrà una notificació.",
+  "p27.replacementStatus.nextQueue":
+    "Obriu la cua de substitucions per reintentar-la o rebutjar-la.",
+  "p27.replacementStatus.technical": "Detalls tècnics",
+  "p27.replacementWhy.fullTime":
+    "El docent no té perfil a temps complet per a aquest tribunal.",
+  "p27.replacementWhy.degree":
+    "El docent no imparteix la titulació del treball.",
+  "p27.replacementWhy.roleArea":
+    "El docent no cobreix l'àrea de coneixement requerida per a aquest rol.",
+  "p27.replacementWhy.mainArea":
+    "El tribunal restant ja no cobriria l'àrea principal del treball.",
+  "p27.replacementWhy.supervisor": "El docent supervisa aquest treball.",
+  "p27.replacementWhy.availability":
+    "El docent té una exclusió de disponibilitat per a aquesta convocatòria o terme.",
+  "p27.replacementWhy.unavailable":
+    "El docent no és disponible per a aquesta convocatòria o terme.",
+  "p27.replacementWhy.committeeConflict":
+    "El docent ja serveix en un altre tribunal al mateix temps.",
+  "p27.replacementWhy.supervisorConflict":
+    "El docent supervisa una altra defensa al mateix temps.",
+  "p27.replacementWhy.consecutiveLimit":
+    "El docent superaria el límit de franges consecutives.",
+  "p27.replacementWhy.callCapacity":
+    "Se superaria el límit de defenses simultànies de la convocatòria.",
+  "p27.replacementWhy.slotInvalid":
+    "La franja actual ja no és vàlida.",
+  "p27.replacementWhy.roomInvalid":
+    "L'aula actual ja no és vàlida.",
+  "p27.replacementWhy.blackout":
+    "La franja actual està bloquejada per a l'aula.",
+  "p27.replacementWhy.roomCapacity":
+    "L'aula superaria la seva capacitat de defenses simultànies.",
+  "p27.replacementWhy.requestedTeacher":
+    "El docent sol·licitat no pot assumir aquest rol pels motius anteriors.",
+  "p27.replacementWhy.noCandidate":
+    "Cap docent del conjunt actual compleix totes les regles.",
+  "p27.replacementWhy.incompleteCommittee": "El tribunal està incomplet.",
+  "p27.replacementWhy.dataChanged":
+    "Les dades del tribunal han canviat; actualitzeu la pàgina i torneu-ho a provar.",
+  "p27.replacementWhy.inactiveMember":
+    "Un dels membres restants del tribunal ja no és actiu.",
+  "p27.replacementWhy.appointmentConflict":
+    "La defensa activa entra en conflicte amb la substitució.",
+  "p27.replacementWhy.committeeInvalid":
+    "El tribunal ja no és vàlid.",
+  "p27.replacementWhy.committeeMissing":
+    "Falta el tribunal o la seva defensa.",
+  "p27.replacementWhy.targetNotSchedulable":
+    "Actualment no es pot col·locar el treball en una franja i aula vàlides.",
+  "p27.replacementWhy.serviceCapacity":
+    "El docent superaria el límit de capacitat de servei.",
+  "p27.replacementWhy.other":
+    "Una regla del tribunal bloqueja la substitució.",
   "p27.replacements.kicker": "Gestió acadèmica",
   "p27.replacements.title": "Substitucions de tribunals",
   "p27.replacements.description":
@@ -212,19 +276,17 @@ export const p27 = {
   "p27.replacements.reject": "Rebutjar",
   "p27.replacements.retryTitle": "Tornar a provar la substitució",
   "p27.replacements.retryDescription":
-    "La revalidació torna a comprovar el tribunal i la disponibilitat actuals. Si no hi ha cap substitució vàlida, quedarà pendent.",
+    "La revalidació torna a comprovar el tribunal i la disponibilitat actuals. Si les regles encara ho bloquegen, veureu què cal revisar.",
   "p27.replacements.retryCompleted":
     "Substitució completada; les persones afectades han estat notificades.",
-  "p27.replacements.retryPending":
-    "Encara pendent; no s'ha trobat cap substitució vàlida.",
   "p27.replacements.retryFailed":
-    "No s'ha pogut tornar a provar la substitució.",
+    "No s'ha pogut enviar el reintent. Comproveu la connexió i torneu-ho a provar.",
   "p27.replacements.rejectTitle": "Rebutjar la substitució",
   "p27.replacements.rejectDescription":
     "El rebuig és definitiu. Si la substitució prové d'una incidència, la incidència es descartarà i el professorat rebrà una notificació.",
   "p27.replacements.rejectReason": "Nota (opcional)",
   "p27.replacements.rejectFailed":
-    "No s'ha pogut rebutjar la substitució.",
+    "No s'ha pogut rebutjar la substitució. Actualitzeu la pàgina i torneu-ho a provar.",
   "p27.replacements.rejectedNotice": "Substitució rebutjada.",
   "p27.replacements.issueLinked": "Vinculada a una incidència",
   "p27.replacements.allowMovable":

@@ -1509,3 +1509,129 @@ def test_exceptional_replacement_completes_immediately(
         assert any(
             event["template_key"] == "defence-committee-replacement-unscheduled" for event in events
         )
+
+
+def test_replacement_cannot_reuse_a_previously_discarded_member(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del app
+    admin, headers, _ = superuser_client
+    with database.read_session() as session:
+        second_vocal = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.role == CommitteeMemberRole.SECOND_VOCAL.value,
+            )
+        )
+        assert second_vocal is not None
+        original_member_id = second_vocal.id
+        original_teacher_id = second_vocal.teacher_id
+
+    first = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": original_member_id,
+            "reason": "The second vocal cannot continue.",
+        },
+    )
+    assert first.status_code == 201, first.text
+    first_body = first.json()
+    assert first_body["status"] == "COMPLETED", first_body
+    new_committee_id = first_body["new_committee_id"]
+    assert new_committee_id is not None
+    new_second_vocal = next(
+        member
+        for member in first_body["new_committee"]["members"]
+        if member["role"] == "SECOND_VOCAL"
+    )
+    assert new_second_vocal["teacher_id"] != original_teacher_id
+
+    second = admin.post(
+        f"/api/v1/committees/{new_committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": new_second_vocal["id"],
+            "requested_teacher_id": original_teacher_id,
+            "reason": "The new second vocal cannot continue.",
+        },
+    )
+    assert second.status_code == 201, second.text
+    second_body = second.json()
+    assert second_body["status"] == "PENDING", second_body
+    assert second_body["new_committee_id"] is None
+    rules = {
+        rule for diagnostic in second_body["diagnostics"] for rule in diagnostic["blocking_rules"]
+    }
+    assert "PREVIOUS_MEMBER_EXCLUDED" in rules
+
+
+def test_automatic_replacement_selection_excludes_discarded_members(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del app
+    admin, headers, _ = superuser_client
+    with database.read_session() as session:
+        second_vocal = session.scalar(
+            select(CommitteeMember).where(
+                CommitteeMember.committee_id == committee_fixture.committee_id,
+                CommitteeMember.role == CommitteeMemberRole.SECOND_VOCAL.value,
+            )
+        )
+        assert second_vocal is not None
+        original_member_id = second_vocal.id
+        original_teacher_id = second_vocal.teacher_id
+
+    first = admin.post(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": original_member_id,
+            "reason": "The second vocal cannot continue.",
+        },
+    )
+    assert first.status_code == 201, first.text
+    first_body = first.json()
+    assert first_body["status"] == "COMPLETED", first_body
+    new_committee_id = first_body["new_committee_id"]
+    assert new_committee_id is not None
+    new_second_vocal = next(
+        member
+        for member in first_body["new_committee"]["members"]
+        if member["role"] == "SECOND_VOCAL"
+    )
+    assert new_second_vocal["teacher_id"] != original_teacher_id
+    keep_teacher_ids = {member["teacher_id"] for member in first_body["old_committee"]["members"]}
+    assert original_teacher_id in keep_teacher_ids
+
+    with database.write_session() as session:
+        for teacher in session.scalars(select(Teacher)).all():
+            if teacher.id not in keep_teacher_ids:
+                teacher.status = RecordStatus.DISABLED.value
+
+    second = admin.post(
+        f"/api/v1/committees/{new_committee_id}/replacements",
+        headers=headers,
+        json={
+            "scope": "SINGLE_MEMBER",
+            "replaced_committee_member_id": new_second_vocal["id"],
+            "reason": "The new second vocal cannot continue.",
+        },
+    )
+    assert second.status_code == 201, second.text
+    second_body = second.json()
+    assert second_body["status"] == "PENDING", second_body
+    assert second_body["new_committee_id"] is None
+    rules = {
+        rule for diagnostic in second_body["diagnostics"] for rule in diagnostic["blocking_rules"]
+    }
+    assert "PREVIOUS_MEMBER_EXCLUDED" in rules

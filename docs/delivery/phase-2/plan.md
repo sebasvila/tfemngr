@@ -835,8 +835,8 @@ not here.
   scheduling-run list, the split issue and replacement queues, the staff
   scheduling page, the teacher/student My defence page, the current
   availability self-view, and the Home entry point. Existing P2.2–P2.6 screens
-  are reused. The plan-amend-006 verification passed with 309 backend tests
-  (1 skipped), 87.50% coverage, and 293 frontend tests; `make visual` passed at
+  are reused. The plan-amend-006 verification passed with 311 backend tests
+  (1 skipped), 87.50% coverage, and 294 frontend tests; `make visual` passed at
   390 and 1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are
   green. Q-008 is resolved by the active-only, past-filtered self-view; Q-010
   is resolved by plan-amend-002; Q-009 remains a Phase 4 fairness item.

@@ -90,6 +90,7 @@ def _single_member_sets(
     teachers: tuple[PlannerTeacher, ...],
     replaced_member_id: str,
     requested_teacher_id: str | None,
+    discarded_teacher_ids: set[str],
 ) -> tuple[list[tuple[PlannedMember, ...]], tuple[str, ...]]:
     old_roles = {CommitteeMemberRole(member.role): member for member in old_members}
     if len(old_roles) != len(COMMITTEE_ROLES):
@@ -102,6 +103,7 @@ def _single_member_sets(
         return [], ("REPLACED_MEMBER_NOT_FOUND",)
     replaced_role = CommitteeMemberRole(replaced.role)
     old_teacher_ids = {member.teacher_id for member in old_members}
+    excluded_teacher_ids = old_teacher_ids | discarded_teacher_ids
     planned_fixed: list[PlannedMember] = []
     fixed_violations: set[str] = set()
     for role, member in old_roles.items():
@@ -125,7 +127,11 @@ def _single_member_sets(
     candidates: list[tuple[tuple[Decimal, datetime, str], PlannedMember]] = []
     blocking: set[str] = set()
     for teacher in teachers:
-        if teacher.teacher_id in old_teacher_ids:
+        if teacher.teacher_id in excluded_teacher_ids:
+            if teacher.teacher_id in discarded_teacher_ids and not member_rule_violations(
+                target, teacher, replaced_role
+            ):
+                blocking.add("PREVIOUS_MEMBER_EXCLUDED")
             continue
         if requested_teacher_id is not None and teacher.teacher_id != requested_teacher_id:
             continue
@@ -164,9 +170,10 @@ def _full_member_sets(
     target: CommitteeTarget,
     old_members: list[CommitteeMember],
     teachers: tuple[PlannerTeacher, ...],
+    discarded_teacher_ids: set[str],
 ) -> tuple[list[tuple[PlannedMember, ...]], tuple[str, ...]]:
-    old_teacher_ids = {member.teacher_id for member in old_members}
-    pool = tuple(teacher for teacher in teachers if teacher.teacher_id not in old_teacher_ids)
+    excluded_teacher_ids = {member.teacher_id for member in old_members} | discarded_teacher_ids
+    pool = tuple(teacher for teacher in teachers if teacher.teacher_id not in excluded_teacher_ids)
     candidates = generate_candidates(target, pool)
     if not candidates.triples:
         return [], candidates.blocking_rules or ("NO_ELIGIBLE_REPLACEMENT",)
@@ -215,6 +222,7 @@ def _member_sets(
     replaced_member_id: str | None,
     requested_teacher_id: str | None,
     scope: CommitteeReplacementScope,
+    discarded_teacher_ids: set[str],
 ) -> tuple[list[tuple[PlannedMember, ...]], tuple[str, ...]]:
     if scope is CommitteeReplacementScope.SINGLE_MEMBER:
         if replaced_member_id is None:
@@ -225,8 +233,14 @@ def _member_sets(
             teachers,
             replaced_member_id,
             requested_teacher_id,
+            discarded_teacher_ids,
         )
-    return _full_member_sets(target, old_members, teachers)
+    return _full_member_sets(
+        target,
+        old_members,
+        teachers,
+        discarded_teacher_ids,
+    )
 
 
 def select_fixed_replacement(
@@ -240,6 +254,7 @@ def select_fixed_replacement(
     requested_teacher_id: str | None,
     scope: CommitteeReplacementScope,
     appointment: DefenceAppointment,
+    discarded_teacher_ids: set[str],
 ) -> ReplacementSelection | CommitteePlanDiagnostic:
     """Choose the best committee that keeps the appointment slot and room."""
 
@@ -250,6 +265,7 @@ def select_fixed_replacement(
         replaced_member_id=replaced_member_id,
         requested_teacher_id=requested_teacher_id,
         scope=scope,
+        discarded_teacher_ids=discarded_teacher_ids,
     )
     if not member_sets:
         return _diagnostic(
@@ -331,6 +347,7 @@ def select_movable_replacement(
     requested_teacher_id: str | None,
     scope: CommitteeReplacementScope,
     appointment: DefenceAppointment,
+    discarded_teacher_ids: set[str],
 ) -> ReplacementSelection | CommitteePlanDiagnostic:
     """Choose the best committee and the nearest valid slot and room."""
 
@@ -341,6 +358,7 @@ def select_movable_replacement(
         replaced_member_id=replaced_member_id,
         requested_teacher_id=requested_teacher_id,
         scope=scope,
+        discarded_teacher_ids=discarded_teacher_ids,
     )
     if not member_sets:
         return _diagnostic(

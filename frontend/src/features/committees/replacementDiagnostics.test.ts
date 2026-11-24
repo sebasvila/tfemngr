@@ -57,4 +57,10 @@ describe("replacement diagnostics", () => {
       "A committee rule is blocking the replacement.",
     ]);
   });
+
+  it("explains a teacher excluded by committee replacement history", () => {
+    expect(replacementReasons([diagnostic(["PREVIOUS_MEMBER_EXCLUDED"])], t)).toEqual([
+      "The teacher was removed from this committee by an earlier replacement and cannot return.",
+    ]);
+  });
 });

@@ -699,6 +699,7 @@ class CommitteeService:
         planner_context: _PlannerContext,
         replaced_member_id: str,
         requested_teacher_id: str | None,
+        discarded_teacher_ids: set[str],
     ) -> tuple[PlannedMember, ...] | CommitteePlanDiagnostic:
         old_roles = {CommitteeMemberRole(member.role): member for member in old_members}
         if len(old_roles) != len(COMMITTEE_ROLES):
@@ -719,6 +720,7 @@ class CommitteeService:
             )
         replaced_role = CommitteeMemberRole(replaced.role)
         old_teacher_ids = {member.teacher_id for member in old_members}
+        excluded_teacher_ids = old_teacher_ids | discarded_teacher_ids
         planned_fixed: list[PlannedMember] = []
         fixed_violations: list[str] = []
         for role, member in old_roles.items():
@@ -743,7 +745,11 @@ class CommitteeService:
         candidates: list[tuple[tuple[Decimal, datetime, str], PlannedMember]] = []
         blocking: set[str] = set()
         for teacher in planner_context.teachers:
-            if teacher.teacher_id in old_teacher_ids:
+            if teacher.teacher_id in excluded_teacher_ids:
+                if teacher.teacher_id in discarded_teacher_ids and not member_rule_violations(
+                    target, teacher, replaced_role
+                ):
+                    blocking.add("PREVIOUS_MEMBER_EXCLUDED")
                 continue
             if requested_teacher_id is not None and teacher.teacher_id != requested_teacher_id:
                 continue
@@ -784,12 +790,13 @@ class CommitteeService:
         target: CommitteeTarget,
         old_members: list[CommitteeMember],
         planner_context: _PlannerContext,
+        discarded_teacher_ids: set[str],
     ) -> tuple[PlannedMember, ...] | CommitteePlanDiagnostic:
-        old_teacher_ids = {member.teacher_id for member in old_members}
+        excluded_teacher_ids = {member.teacher_id for member in old_members} | discarded_teacher_ids
         teachers = tuple(
             teacher
             for teacher in planner_context.teachers
-            if teacher.teacher_id not in old_teacher_ids
+            if teacher.teacher_id not in excluded_teacher_ids
         )
         candidates = generate_candidates(target, teachers)
         if not candidates.triples:
@@ -1012,6 +1019,45 @@ class CommitteeService:
             )
             .limit(1)
         )
+
+    def _discarded_teacher_ids(
+        self,
+        session: Session,
+        committee: Committee,
+    ) -> set[str]:
+        """Teachers removed from this committee lineage by completed replacements."""
+
+        discarded: set[str] = set()
+        seen: set[str] = set()
+        current = committee
+        while current.id not in seen:
+            seen.add(current.id)
+            prior = session.scalar(
+                select(CommitteeReplacement)
+                .where(
+                    CommitteeReplacement.new_committee_id == current.id,
+                    CommitteeReplacement.status == CommitteeReplacementStatus.COMPLETED.value,
+                )
+                .order_by(
+                    CommitteeReplacement.created_at.desc(),
+                    CommitteeReplacement.id.desc(),
+                )
+                .limit(1)
+            )
+            if prior is None:
+                break
+            prior_committee = repository.get_committee(session, prior.old_committee_id)
+            if prior_committee is None:
+                break
+            old_teacher_ids = {
+                member.teacher_id for member in repository.list_members(session, prior_committee.id)
+            }
+            current_teacher_ids = {
+                member.teacher_id for member in repository.list_members(session, current.id)
+            }
+            discarded.update(old_teacher_ids - current_teacher_ids)
+            current = prior_committee
+        return discarded
 
     def accept_issue(
         self,
@@ -1447,10 +1493,11 @@ class CommitteeService:
             )
         mode = CommitteeReplacementMode(replacement.mode)
         appointment: DefenceAppointment | None = None
+        old_members = repository.list_members(session, committee.id)
+        discarded_teacher_ids = self._discarded_teacher_ids(session, committee)
         selected: tuple[PlannedMember, ...] | ReplacementSelection | CommitteePlanDiagnostic
         if mode is CommitteeReplacementMode.PRE_SCHEDULING:
             _require_no_active_appointment(session, committee.attempt_id)
-            old_members = repository.list_members(session, committee.id)
             if replacement.scope == CommitteeReplacementScope.SINGLE_MEMBER.value:
                 selected = self._single_replacement_members(
                     target,
@@ -1458,12 +1505,14 @@ class CommitteeService:
                     planner_context,
                     replacement.replaced_committee_member_id or "",
                     replacement.requested_teacher_id,
+                    discarded_teacher_ids,
                 )
             else:
                 selected = self._full_replacement_members(
                     target,
                     old_members,
                     planner_context,
+                    discarded_teacher_ids,
                 )
         else:
             if replacement.old_appointment_id is None:
@@ -1499,7 +1548,6 @@ class CommitteeService:
                     ErrorCode.SCHEDULING_RUN_IN_PROGRESS,
                     "A scheduling run is in progress for this defence call.",
                 )
-            old_members = repository.list_members(session, committee.id)
             if mode is CommitteeReplacementMode.POST_SCHEDULING_MOVABLE:
                 selected = select_movable_replacement(
                     session,
@@ -1511,6 +1559,7 @@ class CommitteeService:
                     requested_teacher_id=replacement.requested_teacher_id,
                     scope=CommitteeReplacementScope(replacement.scope),
                     appointment=appointment,
+                    discarded_teacher_ids=discarded_teacher_ids,
                 )
             else:
                 selected = select_fixed_replacement(
@@ -1523,6 +1572,7 @@ class CommitteeService:
                     requested_teacher_id=replacement.requested_teacher_id,
                     scope=CommitteeReplacementScope(replacement.scope),
                     appointment=appointment,
+                    discarded_teacher_ids=discarded_teacher_ids,
                 )
 
         if isinstance(selected, CommitteePlanDiagnostic):

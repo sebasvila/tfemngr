@@ -25,6 +25,7 @@ const RULE_KEYS: Record<string, TranslationKey> = {
   ROOM_BLACKOUT: "p27.replacementWhy.blackout",
   ROOM_CAPACITY: "p27.replacementWhy.roomCapacity",
   REQUESTED_TEACHER_INELIGIBLE: "p27.replacementWhy.requestedTeacher",
+  PREVIOUS_MEMBER_EXCLUDED: "p27.replacementWhy.previousMember",
   NO_ELIGIBLE_REPLACEMENT: "p27.replacementWhy.noCandidate",
   INCOMPLETE_COMMITTEE: "p27.replacementWhy.incompleteCommittee",
   REPLACED_MEMBER_NOT_FOUND: "p27.replacementWhy.dataChanged",

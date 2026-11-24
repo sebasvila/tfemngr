@@ -238,6 +238,8 @@ export const p27 = {
     "The room would exceed its simultaneous defence capacity.",
   "p27.replacementWhy.requestedTeacher":
     "The requested teacher cannot take this role for the reasons above.",
+  "p27.replacementWhy.previousMember":
+    "The teacher was removed from this committee by an earlier replacement and cannot return.",
   "p27.replacementWhy.noCandidate":
     "No teacher in the current pool meets all the rules.",
   "p27.replacementWhy.incompleteCommittee": "The committee is incomplete.",

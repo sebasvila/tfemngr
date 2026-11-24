@@ -159,6 +159,14 @@ approval gate; it does not weaken any hard committee or appointment rule.
 Only one replacement may be linked to an issue. Acceptance is rejected when a
 replacement already exists for the issue.
 
+Substitute selection also excludes every teacher already removed from the
+committee's replacement lineage by a completed replacement. This prevents an
+A → B → A cycle and any return by a member discarded in an earlier replacement
+of the same committee service. The exclusion applies to automatic selection,
+full-committee replacement, and an optional requested teacher. When the
+requested teacher is excluded, the replacement stays `PENDING` with the
+`PREVIOUS_MEMBER_EXCLUDED` blocking rule.
+
 ### 2.4 Clerk retry and rejection
 
 Clerk administrators manage replacements in `PENDING`:
@@ -751,7 +759,10 @@ Implemented 2026-11-24.
   replacement `PENDING`. Retry supports fixed-to-movable only. Rejection
   dismisses a linked issue, notifies the teacher, and closes reconciliation
   items. Exceptional create rejects `issue_id` and duplicate pending
-  replacements.
+  replacements. Substitute selection excludes current members and every
+  teacher removed by a prior completed replacement in the committee lineage,
+  for automatic and requested candidates, and returns
+  `PREVIOUS_MEMBER_EXCLUDED` when a requested teacher is excluded.
 - **Read models:** issue summaries carry decision and linked-replacement
   fields plus the thesis ID; replacement summaries carry `diagnostic_count`,
   requested-teacher name, completion fields, and the thesis ID; teacher
@@ -780,10 +791,10 @@ Implemented 2026-11-24.
 
 - `make lint`: passed 2026-11-24.
 - `make typecheck`: passed 2026-11-24.
-- `make test`: 309 passed, 1 skipped, 5 deselected; 87.50% coverage.
+- `make test`: 311 passed, 1 skipped, 5 deselected; 87.50% coverage.
 - `make schema-check`: fresh SQLite upgrade and `alembic check` passed.
 - `make api-check`: OpenAPI and generated client are current.
-- Frontend tests: 293 passed.
+- Frontend tests: 294 passed.
 - `make frontend-build-only`: passed.
 - `make visual`: 33 passed, 3 skipped at 390 px and 1440 px, including the
   vice issue queue, clerk replacement queue, teacher committee service, and

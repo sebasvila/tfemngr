@@ -240,6 +240,8 @@ export const p27 = {
     "L'aula superaria la seva capacitat de defenses simultànies.",
   "p27.replacementWhy.requestedTeacher":
     "El docent sol·licitat no pot assumir aquest rol pels motius anteriors.",
+  "p27.replacementWhy.previousMember":
+    "El docent va ser retirat d'aquest tribunal per una substitució anterior i no hi pot tornar.",
   "p27.replacementWhy.noCandidate":
     "Cap docent del conjunt actual compleix totes les regles.",
   "p27.replacementWhy.incompleteCommittee": "El tribunal està incomplet.",

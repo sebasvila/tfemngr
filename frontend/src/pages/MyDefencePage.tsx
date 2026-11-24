@@ -9,10 +9,7 @@ import { CountChip } from "../components/CountChip";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
-import {
-  committeeIssueTone,
-  committeeReplacementTone,
-} from "../components/statusTone";
+import { committeeIssueTone } from "../components/statusTone";
 import {
   activeCommitteeMemberships,
   myCommitteesQueryKey,
@@ -125,6 +122,7 @@ export function MyDefencePage() {
                   <th>{t("p27.committees.role")}</th>
                   <th>{t("p27.committees.committee")}</th>
                   <th>{t("p27.committees.appointment")}</th>
+                  <th>{t("p27.committees.issue")}</th>
                   <th>{t("p27.scheduling.actions")}</th>
                 </tr>
               </thead>
@@ -169,6 +167,15 @@ export function MyDefencePage() {
                             count: committee.member_count,
                           })}
                         </span>
+                        {committee.replacement && !committee.issue ? (
+                          <span className="cell-subtitle">
+                            {t("p27.committees.replacementContext", {
+                              status: t(
+                                `p27.replacementStatus.${committee.replacement.status}`,
+                              ),
+                            })}
+                          </span>
+                        ) : null}
                       </td>
                       <td data-label={t("p27.committees.appointment")}>
                         {committee.appointment ? (
@@ -192,13 +199,9 @@ export function MyDefencePage() {
                           </span>
                         )}
                       </td>
-                      <td
-                        className="row-actions-cell"
-                        data-label={t("p27.scheduling.actions")}
-                      >
-                        <div className="row-actions">
-                          {committee.issue ? (
-                            <>
+                      <td data-label={t("p27.committees.issue")}>
+                        {committee.issue ? (
+                          <>
                             <StatusBadge
                               status={committee.issue.status}
                               label={t(
@@ -219,47 +222,42 @@ export function MyDefencePage() {
                                 {committee.issue.decision_reason}
                               </span>
                             ) : null}
-                            </>
-                          ) : (
-                            <>
-                              {committee.replacement ? (
-                                <StatusBadge
-                                  status={committee.replacement.status}
-                                  label={t(
-                                    `p27.replacementStatus.${committee.replacement.status}`,
+                          </>
+                        ) : (
+                          <>
+                            {canReport ? (
+                              <span className="issue-action">
+                                <button
+                                  className="button button-secondary button-small"
+                                  type="button"
+                                  aria-label={t(
+                                    "p27.committees.reportIssueFor",
+                                    { thesis: committee.thesis_title },
                                   )}
-                                  tone={committeeReplacementTone(
-                                    committee.replacement.status,
-                                  )}
-                                />
-                              ) : null}
-                              {canReport ? (
-                                <span className="issue-action">
-                                  <button
-                                    className="button button-secondary button-small"
-                                    type="button"
-                                    aria-label={t(
-                                      "p27.committees.reportIssueFor",
-                                      { thesis: committee.thesis_title },
-                                    )}
-                                    onClick={() => openIssue(committee)}
-                                  >
-                                    {t("p27.committees.fileIssue")}
-                                  </button>
-                                  <span className="cell-subtitle">
-                                    {t("p27.committees.issueCloses", {
-                                      date: cutoff,
-                                    })}
-                                  </span>
-                                </span>
-                              ) : null}
-                              {!committee.issue_window_open ? (
+                                  onClick={() => openIssue(committee)}
+                                >
+                                  {t("p27.committees.fileIssue")}
+                                </button>
                                 <span className="cell-subtitle">
-                                  {t("p27.committees.cutoffClosed")}
+                                  {t("p27.committees.issueCloses", {
+                                    date: cutoff,
+                                  })}
                                 </span>
-                              ) : null}
-                            </>
-                          )}
+                              </span>
+                            ) : null}
+                            {!committee.issue_window_open ? (
+                              <span className="cell-subtitle">
+                                {t("p27.committees.cutoffClosed")}
+                              </span>
+                            ) : null}
+                          </>
+                        )}
+                      </td>
+                      <td
+                        className="row-actions-cell"
+                        data-label={t("p27.scheduling.actions")}
+                      >
+                        <div className="row-actions">
                           {committee.thesis_id ? (
                             <Link
                               className="row-icon-link"

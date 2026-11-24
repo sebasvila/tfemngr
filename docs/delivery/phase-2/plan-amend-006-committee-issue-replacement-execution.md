@@ -561,6 +561,12 @@ history page in this amendment.
   - `RESOLVED` — resolved.
   - `DISMISSED` — dismissed, with the optional vice-decision reason.
   - `WITHDRAWN` — withdrawn, if the path exists.
+- Put the issue state and the **Report issue** action in a dedicated **Issue**
+  column before the final action column, so the state is not mixed with row
+  actions. Before filing, the column holds the report action and its cutoff;
+  after filing, it holds the issue state and decision context. Keep thesis
+  access in the final column and show a committee-level replacement as
+  secondary context on the committee cell when the teacher has no issue.
 - Show the committee-level replacement as secondary context. A replacement on
   the committee does not mean the current teacher has an issue.
 - Allow **Report issue** only when the teacher has no issue for the service,
@@ -746,9 +752,10 @@ Implemented 2026-11-24.
 - **Frontend:** `/committee-review` is the issue-only vice queue with
   Accept/Dismiss and the unresolved counter; `/committee-replacements` is the
   clerk queue with Retry/Reject, diagnostics, history, and a pending counter;
-  `/my-defence` shows `REPLACEMENT_PENDING` and dismissal outcomes and no
-  longer blocks a new member because the committee has replacement history;
-  the thesis committee block hosts the exceptional replacement drawer.
+  `/my-defence` shows the issue state and **Report issue** action in a
+  dedicated Issue column, shows `REPLACEMENT_PENDING` and dismissal outcomes,
+  and no longer blocks a new member because the committee has replacement
+  history; the thesis committee block hosts the exceptional replacement drawer.
   Approval tabs, drawers, copy, and the `APPROVED` frontend status are
   removed.
 

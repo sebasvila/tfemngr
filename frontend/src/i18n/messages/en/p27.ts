@@ -78,7 +78,7 @@ export const p27 = {
   "p27.committees.kicker": "Your committees",
   "p27.committees.title": "My committees",
   "p27.committees.description":
-    "Active committees where you serve as a member. Use the last column to open the thesis or report an issue while its window is open.",
+    "Active committees where you serve as a member. Use the Issue column to report an issue while its window is open, and the last column to open the thesis.",
   "p27.committees.noCommittees": "You have no active committee services yet.",
   "p27.committeeRole.PRESIDENT": "President",
   "p27.committeeRole.FIRST_VOCAL": "First vocal",
@@ -102,6 +102,7 @@ export const p27 = {
   "p27.committees.issueResolved": "Resolved",
   "p27.committees.replacement": "Replacement",
   "p27.committees.replacementStatus": "Status",
+  "p27.committees.replacementContext": "Committee replacement: {{status}}",
   "p27.committees.fileIssue": "Report issue",
   "p27.committees.reportIssueFor": "Report issue: {{thesis}}",
   "p27.committees.fileIssueTitle": "Report an issue about your participation",

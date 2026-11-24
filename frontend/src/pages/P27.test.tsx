@@ -574,6 +574,9 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(await screen.findByText("Medical leave.")).toBeInTheDocument();
     expect((await screen.findAllByText("2 Dec 2026")).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/09:00 – 10:00/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("columnheader", { name: "Issue" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Closes 17 Nov 2026")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
@@ -587,12 +590,18 @@ describe("P2.7 scheduling and committee screens", () => {
       name: /Committee service/,
     });
     expect(within(committeeLink).getByText("2")).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("button", { name: /^Report issue:/ }),
-    ).toHaveLength(1);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /^Report issue:/ }),
+    const reportButtons = screen.getAllByRole("button", {
+      name: /^Report issue:/,
+    });
+    expect(reportButtons).toHaveLength(1);
+    expect(reportButtons[0].closest("td")).toHaveAttribute(
+      "data-label",
+      "Issue",
     );
+    expect(
+      screen.getByText(/The issue window is closed/).closest("td"),
+    ).toHaveAttribute("data-label", "Issue");
+    fireEvent.click(reportButtons[0]);
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "I cannot continue serving." },
@@ -657,9 +666,16 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(
       await screen.findByText("Replacement pending"),
     ).toBeInTheDocument();
+    expect(screen.getByText("Replacement pending").closest("td")).toHaveAttribute(
+      "data-label",
+      "Issue",
+    );
     expect(
       screen.getByText("The Registrar's Office is resolving the replacement."),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Committee replacement: Pending"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Report issue:/ }),
     ).not.toBeInTheDocument();
@@ -710,7 +726,12 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(
       await screen.findByRole("button", { name: /^Report issue:/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Completed")).toBeInTheDocument();
+    expect(
+      screen.getByText("Committee replacement: Completed"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Committee replacement: Completed").closest("td"),
+    ).toHaveAttribute("data-label", "Committee");
   });
 
   it("does not expose my-defence to students", async () => {

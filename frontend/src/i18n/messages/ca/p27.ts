@@ -78,7 +78,7 @@ export const p27 = {
   "p27.committees.kicker": "Els vostres tribunals",
   "p27.committees.title": "Els meus tribunals",
   "p27.committees.description":
-    "Tribunals actius on serveixiu com a membre. Feu servir l'última columna per obrir el treball o informar d'una incidència mentre la finestra sigui oberta.",
+    "Tribunals actius on serveixiu com a membre. Feu servir la columna Incidència per informar d'una incidència mentre la finestra sigui oberta, i l'última columna per obrir el treball.",
   "p27.committees.noCommittees": "Encara no teniu cap servei al tribunal actiu.",
   "p27.committeeRole.PRESIDENT": "President",
   "p27.committeeRole.FIRST_VOCAL": "Primer vocal",
@@ -102,6 +102,7 @@ export const p27 = {
   "p27.committees.issueResolved": "Resolta",
   "p27.committees.replacement": "Substitució",
   "p27.committees.replacementStatus": "Estat",
+  "p27.committees.replacementContext": "Substitució del tribunal: {{status}}",
   "p27.committees.fileIssue": "Informar d'una incidència",
   "p27.committees.reportIssueFor":
     "Informar d'una incidència: {{thesis}}",

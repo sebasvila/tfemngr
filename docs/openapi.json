@@ -821,6 +821,10 @@
             "title": "Teacher Name",
             "type": "string"
           },
+          "thesis_id": {
+            "title": "Thesis Id",
+            "type": "string"
+          },
           "thesis_title": {
             "title": "Thesis Title",
             "type": "string"
@@ -838,6 +842,7 @@
         "required": [
           "id",
           "committee_id",
+          "thesis_id",
           "thesis_title",
           "call_name",
           "committee_member_id",
@@ -1653,6 +1658,10 @@
           "status": {
             "$ref": "#/components/schemas/CommitteeReplacementStatus"
           },
+          "thesis_id": {
+            "title": "Thesis Id",
+            "type": "string"
+          },
           "thesis_title": {
             "title": "Thesis Title",
             "type": "string"
@@ -1671,6 +1680,7 @@
           "id",
           "issue_id",
           "old_committee_id",
+          "thesis_id",
           "thesis_title",
           "call_name",
           "replaced_teacher_name",

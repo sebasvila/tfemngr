@@ -1241,6 +1241,7 @@ test("committee issue queue", async ({ page }, testInfo) => {
       {
         id: "issue-1",
         committee_id: "committee-1",
+        thesis_id: "thesis-1",
         thesis_title: "Reliable systems",
         call_name: "Ordinary call",
         committee_member_id: "member-1",
@@ -1265,6 +1266,9 @@ test("committee issue queue", async ({ page }, testInfo) => {
   await expect(page.getByText("Tina Teacher")).toBeVisible();
   await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Dismiss" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open thesis: Reliable systems" }),
+  ).toBeVisible();
   await capture(page, testInfo, "committee-review");
 });
 
@@ -1273,6 +1277,7 @@ test("clerk replacement queue", async ({ page }, testInfo) => {
     id: "replacement-1",
     issue_id: "issue-1",
     old_committee_id: "committee-1",
+    thesis_id: "thesis-1",
     thesis_title: "Reliable systems",
     call_name: "Ordinary call",
     replaced_teacher_name: "Tina Teacher",
@@ -1327,14 +1332,55 @@ test("clerk replacement queue", async ({ page }, testInfo) => {
     old_committee: null,
     new_committee: null,
   };
+  const orderableThesis = {
+    id: "thesis-order-1",
+    title: "Secure telemetry",
+    owner_name: "Terry Teacher",
+    owner_short_name: "T. Teacher",
+    student_name: "Ada Student",
+    student_short_name: "A. Student",
+    student_email: "ada@example.com",
+    degree_codes: ["GINF"],
+    primary_degree_code: "GINF",
+    status: "INSCRIBED",
+    visible_state: "APPROVED_FOR_DEFENCE",
+    progress_visible: true,
+    modality: "A",
+    your_role: null,
+    student_accepted_at: null,
+    approver_accepted_at: null,
+    supervisors: [],
+    committee: { status: "ACTIVE", member_count: 3 },
+    defence: {
+      id: "defence-order-1",
+      state: "PROVISIONAL",
+      slot_date: "2026-12-03",
+      start_time: "10:00:00",
+      end_time: "11:00:00",
+      room_code: "AULA-2",
+      room_name: "Aula 2",
+      call_code: "T1-ORD",
+      call_name: "Ordinary call",
+      confirmed_at: null,
+    },
+    registrar_reference: null,
+    registrar_confirmed_at: null,
+    confidentiality_status: null,
+    embargo_months: null,
+    updated_at: "2026-11-05T10:00:00Z",
+  };
   await installApi(page, sessionFor("CLERK_ADMIN"), {
     "/api/v1/committee-replacements": list([replacement]),
     "/api/v1/committee-replacements/replacement-1": detail,
+    "/api/v1/tfe-overview/theses": list([orderableThesis]),
   });
   await page.goto("/committee-replacements");
   await expect(page.getByText("Reliable systems")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reject" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open thesis: Reliable systems" }),
+  ).toBeVisible();
   await capture(page, testInfo, "committee-replacements");
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -1343,4 +1389,15 @@ test("clerk replacement queue", async ({ page }, testInfo) => {
     page.getByText("No teacher in the current pool meets all the rules."),
   ).toBeVisible();
   await capture(page, testInfo, "committee-replacements-retry");
+
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Order replacement" }).click();
+  const orderDialog = page.getByRole("dialog");
+  await expect(
+    orderDialog.getByRole("heading", {
+      name: "Order a committee replacement",
+    }),
+  ).toBeVisible();
+  await expect(orderDialog.getByText("Secure telemetry")).toBeVisible();
+  await capture(page, testInfo, "committee-replacements-order");
 });

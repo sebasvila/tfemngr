@@ -2706,6 +2706,8 @@ export interface components {
             teacher_id: string;
             /** Teacher Name */
             teacher_name: string;
+            /** Thesis Id */
+            thesis_id: string;
             /** Thesis Title */
             thesis_title: string;
             /**
@@ -2957,6 +2959,8 @@ export interface components {
             run_id: string | null;
             scope: components["schemas"]["CommitteeReplacementScope"];
             status: components["schemas"]["CommitteeReplacementStatus"];
+            /** Thesis Id */
+            thesis_id: string;
             /** Thesis Title */
             thesis_title: string;
             /**

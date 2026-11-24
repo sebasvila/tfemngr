@@ -144,6 +144,17 @@
 .issue-action { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .issue-action .button { white-space: nowrap; }
 .issue-action .cell-subtitle { margin-top: 0; white-space: nowrap; }
+.order-thesis-body { display: grid; align-content: start; gap: 12px; }
+.order-thesis-search { display: grid; gap: 5px; color: var(--ink); font-size: .73rem; font-weight: 700; }
+.order-thesis-search input { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 500; }
+.order-thesis-search input:focus { border-color: var(--accent); }
+.order-thesis-list { display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
+.order-thesis-option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); cursor: pointer; }
+.order-thesis-option:hover { background: var(--surface-2); }
+.order-thesis-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.order-thesis-option input { width: auto; margin-top: 3px; }
+.order-thesis-option strong { display: block; color: var(--ink); font-size: .82rem; }
+.order-thesis-option .cell-subtitle { margin-top: 2px; }
 .locale-switcher { display: inline-flex; align-items: center; gap: 4px; }
 .locale-switcher select { min-height: 32px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .7rem; font-weight: 650; }
 .locale-error { display: inline-flex; align-items: center; gap: 4px; max-width: 12rem; margin-left: 4px; color: var(--error); font-size: .75rem; line-height: 1.3; }

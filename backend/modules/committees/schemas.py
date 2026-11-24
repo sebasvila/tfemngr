@@ -252,6 +252,7 @@ class MyCommitteeList(BaseModel):
 class CommitteeIssueSummaryRead(BaseModel):
     id: str
     committee_id: str
+    thesis_id: str
     thesis_title: str
     call_name: str
     committee_member_id: str | None
@@ -282,6 +283,7 @@ class CommitteeReplacementSummaryRead(BaseModel):
     id: str
     issue_id: str | None
     old_committee_id: str
+    thesis_id: str
     thesis_title: str
     call_name: str
     replaced_teacher_name: str | None

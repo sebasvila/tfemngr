@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import type { components } from "../api/schema";
 import { isTeacher, useAuth } from "../auth/session";
@@ -9,6 +8,7 @@ import { CountChip } from "../components/CountChip";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
+import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
 import { committeeIssueTone } from "../components/statusTone";
 import {
   activeCommitteeMemberships,
@@ -258,30 +258,11 @@ export function MyDefencePage() {
                         data-label={t("p27.scheduling.actions")}
                       >
                         <div className="row-actions">
-                          {committee.thesis_id ? (
-                            <Link
-                              className="row-icon-link"
-                              to={`/theses/${committee.thesis_id}?from=committee`}
-                              aria-label={t("p27.committees.openThesisFor", {
-                                thesis: committee.thesis_title,
-                              })}
-                              title={t("p27.committees.openThesis")}
-                            >
-                              <svg
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M6 3h8l4 4v14H6z" />
-                                <path d="M14 3v4h4" />
-                                <path d="M9 13h6M9 17h4" />
-                              </svg>
-                            </Link>
-                          ) : null}
+                          <ThesisLinkIcon
+                            thesisId={committee.thesis_id}
+                            thesisTitle={committee.thesis_title}
+                            from="committee"
+                          />
                         </div>
                       </td>
                     </tr>

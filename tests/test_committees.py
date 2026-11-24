@@ -1262,6 +1262,7 @@ def test_committee_reviewer_queues(
     assert issues.status_code == 200, issues.text
     assert issues.json()["total"] == 1, issues.json()
     assert issues.json()["items"][0]["id"] == issue_body["id"]
+    assert issues.json()["items"][0]["thesis_id"] == committee_fixture.thesis_id
     assert issues.json()["items"][0]["committee_member_id"] == issue_body["committee_member_id"]
     assert issues.json()["items"][0]["status"] == "RESOLVED"
     assert issues.json()["items"][0]["replacement_id"] == replacement_body["id"]
@@ -1276,6 +1277,7 @@ def test_committee_reviewer_queues(
     assert replacements.status_code == 200, replacements.text
     assert replacements.json()["total"] == 1, replacements.json()
     assert replacements.json()["items"][0]["id"] == replacement_body["id"]
+    assert replacements.json()["items"][0]["thesis_id"] == committee_fixture.thesis_id
     assert replacements.json()["items"][0]["status"] == "COMPLETED"
     assert replacements.json()["items"][0]["diagnostic_count"] == 0
 

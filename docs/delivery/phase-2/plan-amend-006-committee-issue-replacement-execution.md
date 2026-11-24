@@ -370,8 +370,9 @@ Where they conflict with this amendment, this amendment governs future work.
   drawer.
 - Reuse `GET /teachers?search=&status=ACTIVE` for the optional requested
   teacher; no new teacher-picker endpoint is required.
-- No new committee search or picker endpoint is required: the exceptional
-  action starts from the active committee on the thesis detail.
+- No new committee search or picker endpoint is required: the clerk queue
+  order picker reuses the TFE overview thesis list, and the exceptional action
+  starts from the active committee on the thesis detail.
 - Update error codes and problem copy for non-open issues, duplicate issue
   filing, non-pending replacements, duplicate pending replacements, and
   disallowed mode changes.
@@ -386,7 +387,7 @@ Where they conflict with this amendment, this amendment governs future work.
 | Surface | Entry point | Roles | Current state | Required change |
 |---|---|---|---|---|
 | Vice issue queue | `/committee-review` — `CommitteeReviewPage` | `VICEDEAN`, `SUPERUSER` | Issue and replacement tabs; issue table is read-only; replacement approval drawer | Issue-only queue; unresolved default; **Accept**/**Dismiss**; pending row read-only; remove replacement tab and approval drawer |
-| Clerk replacement queue | new `/committee-replacements` — new page | `CLERK_ADMIN`, `SUPERUSER` | Replacement tab is inside the vice page; clerks cannot reach it | Pending queue with **Retry**/**Reject**, diagnostics, history, and a link to thesis discovery |
+| Clerk replacement queue | new `/committee-replacements` — new page | `CLERK_ADMIN`, `SUPERUSER` | Replacement tab is inside the vice page; clerks cannot reach it | Pending queue with **Retry**/**Reject**, diagnostics, history, per-row thesis access, and **Order replacement** |
 | Exceptional replacement / thesis committee block | `/theses/:thesisId` — `ThesisPage`, `ThesisPanels` | `CLERK_ADMIN`, `SUPERUSER` | Read-only committee facts | Add the exceptional action and drawer; create and execute immediately; refresh the thesis; link to the queue on pending/failure |
 | Navigation rail | `Layout`, `PrimaryNavigation`, `layoutTypes`, `routeMeta` | role-scoped | One **Committee review** link; no issue count | Rename issue entry; add issue counter (`OPEN + REPLACEMENT_PENDING`); add clerk queue link and pending count |
 | Teacher committee service | `/my-defence` — `MyDefencePage` | `TEACHER`; staff read-only | Active services; issue/replacement badge; **Report issue** | Show `REPLACEMENT_PENDING` and dismissal outcome; block refiling by service; do not block a new member because the committee has a replacement |
@@ -411,6 +412,9 @@ Keep the `/committee-review` path and make the page issue-only.
 - Keep the committee, member/role, reason, filed date, and status columns. Add
   an actions column and show the linked replacement status/mode under
   `REPLACEMENT_PENDING`.
+- Every row exposes the thesis through a row-level thesis-access icon in the
+  actions column, linking to `/theses/{id}?from=committee-review` so the
+  reviewer can inspect the full committee context.
 - Row actions:
   - `OPEN`: **Accept** (primary) and **Dismiss** (destructive treatment).
   - `REPLACEMENT_PENDING`: no buttons; show “Replacement pending” and
@@ -458,6 +462,16 @@ vice page.
 - Table columns: thesis/call, origin (issue-linked or exceptional), replaced
   member and role, scope, mode, status, diagnostic count, filed date, and
   actions.
+- Every row exposes the thesis through a row-level thesis-access icon in the
+  actions column, linking to `/theses/{id}?from=committee-replacements`.
+- The page header offers **Order replacement** in addition to **Find thesis**.
+  It opens a drawer that lists theses with an active committee and an
+  eligible defence state from the TFE overview list, with a local search.
+  Selecting one continues to
+  `/theses/{id}?from=committee-replacements&replace=1`, where the exceptional
+  replacement drawer opens with the committee context. Reuse the existing
+  overview, thesis-detail, teacher-picker, and create-replacement endpoints; do
+  not add a committee search endpoint.
 - Pending rows offer:
   - **Retry** — open a drawer with the replacement context and diagnostics.
   - **Reject** — open the rejection drawer.
@@ -739,9 +753,10 @@ Implemented 2026-11-24.
   items. Exceptional create rejects `issue_id` and duplicate pending
   replacements.
 - **Read models:** issue summaries carry decision and linked-replacement
-  fields; replacement summaries carry `diagnostic_count`, requested-teacher
-  name, and completion fields; teacher committee reads resolve the issue across
-  the committee-service lineage; thesis committee members expose `member_id`.
+  fields plus the thesis ID; replacement summaries carry `diagnostic_count`,
+  requested-teacher name, completion fields, and the thesis ID; teacher
+  committee reads resolve the issue across the committee-service lineage;
+  thesis committee members expose `member_id`.
 - **Notifications:** the unscheduled committee-change template, issue-dismissed
   template, and issue-replacement-failed template are registered and used.
   Confirmed replacements keep the existing template; provisional replacements
@@ -750,9 +765,11 @@ Implemented 2026-11-24.
   execution flow; verification checks the new statuses and audit/template
   names. The foundation smoke uses accept and immediate exceptional execution.
 - **Frontend:** `/committee-review` is the issue-only vice queue with
-  Accept/Dismiss and the unresolved counter; `/committee-replacements` is the
-  clerk queue with Retry/Reject, diagnostics, history, and a pending counter;
-  `/my-defence` shows the issue state and **Report issue** action in a
+  Accept/Dismiss, the unresolved counter, and a per-row thesis-access icon;
+  `/committee-replacements` is the clerk queue with Retry/Reject, diagnostics,
+  history, a pending counter, per-row thesis access, and an **Order
+  replacement** picker that opens the exceptional drawer on the selected
+  thesis; `/my-defence` shows the issue state and **Report issue** action in a
   dedicated Issue column, shows `REPLACEMENT_PENDING` and dismissal outcomes,
   and no longer blocks a new member because the committee has replacement
   history; the thesis committee block hosts the exceptional replacement drawer.
@@ -766,7 +783,7 @@ Implemented 2026-11-24.
 - `make test`: 309 passed, 1 skipped, 5 deselected; 87.50% coverage.
 - `make schema-check`: fresh SQLite upgrade and `alembic check` passed.
 - `make api-check`: OpenAPI and generated client are current.
-- Frontend tests: 292 passed.
+- Frontend tests: 293 passed.
 - `make frontend-build-only`: passed.
 - `make visual`: 33 passed, 3 skipped at 390 px and 1440 px, including the
   vice issue queue, clerk replacement queue, teacher committee service, and

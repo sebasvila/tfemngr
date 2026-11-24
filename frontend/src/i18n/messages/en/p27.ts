@@ -262,6 +262,19 @@ export const p27 = {
   "p27.replacements.description":
     "Resolve pending replacements, review diagnostics, and reject cases that cannot be reconciled.",
   "p27.replacements.findThesis": "Find thesis",
+  "p27.replacements.orderReplacement": "Order replacement",
+  "p27.replacements.orderTitle": "Order a committee replacement",
+  "p27.replacements.orderDescription":
+    "Choose the thesis and committee. The replacement form opens on the thesis detail with the committee context.",
+  "p27.replacements.orderSearch": "Find thesis",
+  "p27.replacements.orderSearchPlaceholder":
+    "Search by thesis, student, or owner",
+  "p27.replacements.orderEmpty":
+    "No thesis with an active committee matches.",
+  "p27.replacements.orderSelectThesis": "Select a thesis to continue.",
+  "p27.replacements.orderContinue": "Continue",
+  "p27.replacements.orderLoadFailed":
+    "We couldn't load the theses available for replacement. Refresh and try again.",
   "p27.replacements.loadFailed":
     "The replacement queue could not be loaded.",
   "p27.replacements.allCaughtUp": "No pending replacements.",

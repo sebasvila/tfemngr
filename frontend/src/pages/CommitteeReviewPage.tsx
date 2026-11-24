@@ -7,6 +7,7 @@ import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
+import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
 import { committeeIssueTone } from "../components/statusTone";
 import {
   acceptCommitteeIssue,
@@ -233,26 +234,31 @@ export function CommitteeReviewPage() {
                       ) : null}
                     </td>
                     <td className="row-actions-cell">
-                      {issue.status === "OPEN" ? (
-                        <div className="row-actions">
-                          <button
-                            className="button button-small"
-                            type="button"
-                            onClick={() => openAccept(issue)}
-                          >
-                            {t("p27.review.accept")}
-                          </button>
-                          <button
-                            className="button button-small button-destructive"
-                            type="button"
-                            onClick={() => openDismiss(issue)}
-                          >
-                            {t("p27.review.dismiss")}
-                          </button>
-                        </div>
-                      ) : (
-                        "—"
-                      )}
+                      <div className="row-actions">
+                        {issue.status === "OPEN" ? (
+                          <>
+                            <button
+                              className="button button-small"
+                              type="button"
+                              onClick={() => openAccept(issue)}
+                            >
+                              {t("p27.review.accept")}
+                            </button>
+                            <button
+                              className="button button-small button-destructive"
+                              type="button"
+                              onClick={() => openDismiss(issue)}
+                            >
+                              {t("p27.review.dismiss")}
+                            </button>
+                          </>
+                        ) : null}
+                        <ThesisLinkIcon
+                          thesisId={issue.thesis_id}
+                          thesisTitle={issue.thesis_title}
+                          from="committee-review"
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}

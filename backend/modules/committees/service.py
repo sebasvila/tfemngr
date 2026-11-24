@@ -2329,6 +2329,13 @@ class CommitteeService:
                     call.name if call is not None else "",
                 )
 
+            def thesis_id_for(committee_id_value: str) -> str:
+                committee = committees.get(committee_id_value)
+                if committee is None:
+                    return ""
+                attempt = attempts.get(committee.attempt_id)
+                return attempt.thesis_id if attempt is not None else ""
+
             def teacher_name(teacher_id_value: str) -> str:
                 teacher = teachers.get(teacher_id_value)
                 person = persons.get(teacher.person_id) if teacher else None
@@ -2339,6 +2346,7 @@ class CommitteeService:
                     CommitteeIssueSummaryRead(
                         id=item.id,
                         committee_id=item.committee_id,
+                        thesis_id=thesis_id_for(item.committee_id),
                         thesis_title=context_for(item.committee_id)[0],
                         call_name=context_for(item.committee_id)[1],
                         committee_member_id=item.committee_member_id,
@@ -2472,6 +2480,13 @@ class CommitteeService:
                     call.name if call is not None else "",
                 )
 
+            def thesis_id_for(committee_id_value: str) -> str:
+                committee = committees.get(committee_id_value)
+                if committee is None:
+                    return ""
+                attempt = attempts.get(committee.attempt_id)
+                return attempt.thesis_id if attempt is not None else ""
+
             def member_teacher_name(member_id_value: str | None) -> str:
                 member = members.get(member_id_value or "")
                 teacher = teachers.get(member.teacher_id) if member else None
@@ -2489,6 +2504,7 @@ class CommitteeService:
                         id=item.id,
                         issue_id=item.issue_id,
                         old_committee_id=item.old_committee_id,
+                        thesis_id=thesis_id_for(item.old_committee_id),
                         thesis_title=context_for(item.old_committee_id)[0],
                         call_name=context_for(item.old_committee_id)[1],
                         replaced_teacher_name=member_teacher_name(

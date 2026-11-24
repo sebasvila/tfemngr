@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeSession, makeUserForRole } from "../test/fixtures";
+import { makeSession, makeThesis, makeUserForRole } from "../test/fixtures";
 import { appRoutes } from "../test/api";
 import { installFetchMock, jsonResponse, route } from "../test/http";
 import { renderRoute } from "../test/renderRoute";
@@ -150,6 +150,7 @@ const myAppointment = {
 const issueSummary = {
   id: "issue-1",
   committee_id: "committee-1",
+  thesis_id: "thesis-1",
   thesis_title: "Reliable systems",
   call_name: "Ordinary call",
   committee_member_id: "member-1",
@@ -173,6 +174,7 @@ const replacementSummary = {
   id: "replacement-1",
   issue_id: "issue-1",
   old_committee_id: "committee-1",
+  thesis_id: "thesis-1",
   thesis_title: "Reliable systems",
   call_name: "Ordinary call",
   replaced_teacher_name: "Tina Teacher",
@@ -213,6 +215,75 @@ const replacementDetail = {
   ],
   old_committee: null,
   new_committee: null,
+};
+
+const orderThesis = makeThesis({
+  id: "thesis-1",
+  title: "Reliable systems",
+  visible_state: "APPROVED_FOR_DEFENCE",
+  committee: {
+    id: "committee-1",
+    status: "ACTIVE",
+    created_at: "2026-10-01T09:00:00Z",
+    members: [
+      {
+        member_id: "member-1",
+        teacher_id: "teacher-1",
+        display_name: "Tina Teacher",
+        role: "PRESIDENT",
+      },
+    ],
+  },
+  defence: {
+    id: "defence-1",
+    state: "PROVISIONAL",
+    slot_date: "2026-12-02",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    room_code: "AULA-1",
+    room_name: "Aula 1",
+    call_code: "T1-ORD",
+    call_name: "Ordinary call",
+    confirmed_at: null,
+  },
+});
+
+const orderThesisOverview = {
+  id: "thesis-1",
+  title: "Reliable systems",
+  owner_name: "Terry Teacher",
+  owner_short_name: "T. Teacher",
+  student_name: "Ada Student",
+  student_short_name: "A. Student",
+  student_email: "ada@example.com",
+  degree_codes: ["GINF"],
+  primary_degree_code: "GINF",
+  status: "INSCRIBED",
+  visible_state: "APPROVED_FOR_DEFENCE",
+  progress_visible: true,
+  modality: "A",
+  your_role: null,
+  student_accepted_at: null,
+  approver_accepted_at: null,
+  supervisors: [],
+  committee: { status: "ACTIVE", member_count: 3 },
+  defence: {
+    id: "defence-1",
+    state: "PROVISIONAL",
+    slot_date: "2026-12-02",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    room_code: "AULA-1",
+    room_name: "Aula 1",
+    call_code: "T1-ORD",
+    call_name: "Ordinary call",
+    confirmed_at: null,
+  },
+  registrar_reference: null,
+  registrar_confirmed_at: null,
+  confidentiality_status: null,
+  embargo_months: null,
+  updated_at: "2026-11-05T10:00:00Z",
 };
 
 function baseRoutes(session: ReturnType<typeof makeSession>, extra: ReturnType<typeof route>[] = []) {
@@ -797,6 +868,9 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(
       await screen.findByText("Reliable systems"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
+    ).toHaveAttribute("href", "/theses/thesis-1?from=committee-review");
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Accept" }));
@@ -901,6 +975,12 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(
       await screen.findByText("Reliable systems"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
+    ).toHaveAttribute(
+      "href",
+      "/theses/thesis-1?from=committee-replacements",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("The president cannot continue.");
@@ -911,6 +991,62 @@ describe("P2.7 scheduling and committee screens", () => {
         "Replacement completed; the affected people were notified.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("orders a replacement from the clerk queue", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerkadmin",
+        email: "clerkadmin@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/committee-replacements", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/tfe-overview/theses", () =>
+          jsonResponse({
+            items: [orderThesisOverview],
+            total: 1,
+            limit: 500,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/theses/thesis-1", () =>
+          jsonResponse(orderThesis),
+        ),
+        route("GET", "/api/v1/teachers", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+    renderRoute("/committee-replacements");
+    const orderButton = await screen.findByRole("button", {
+      name: "Order replacement",
+    });
+    fireEvent.click(orderButton);
+    const picker = await screen.findByRole("dialog");
+    expect(
+      await within(picker).findByText("Reliable systems"),
+    ).toBeInTheDocument();
+    fireEvent.click(within(picker).getByRole("button", { name: "Continue" }));
+    expect(within(picker).getByRole("alert")).toHaveTextContent(
+      "Select a thesis to continue.",
+    );
+    fireEvent.click(
+      within(picker).getByRole("radio", { name: /Reliable systems/ }),
+    );
+    fireEvent.click(within(picker).getByRole("button", { name: "Continue" }));
+    expect(
+      await screen.findByRole("heading", { name: "Exceptional replacement" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to committee replacements" }),
+    ).toHaveAttribute("href", "/committee-replacements");
   });
 
   it("explains why a retry remains pending", async () => {

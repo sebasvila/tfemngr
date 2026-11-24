@@ -264,6 +264,19 @@ export const p27 = {
   "p27.replacements.description":
     "Resoleu les substitucions pendents, reviseu els diagnòstics i rebutgeu els casos que no es poden reconciliar.",
   "p27.replacements.findThesis": "Cercar un treball",
+  "p27.replacements.orderReplacement": "Ordenar una substitució",
+  "p27.replacements.orderTitle": "Ordenar una substitució de tribunal",
+  "p27.replacements.orderDescription":
+    "Trieu el treball i el tribunal. El formulari de substitució s'obre al detall del treball amb el context del tribunal.",
+  "p27.replacements.orderSearch": "Cercar treball",
+  "p27.replacements.orderSearchPlaceholder":
+    "Cerqueu per treball, estudiant o propietari",
+  "p27.replacements.orderEmpty":
+    "Cap treball amb un tribunal actiu coincideix.",
+  "p27.replacements.orderSelectThesis": "Seleccioneu un treball per continuar.",
+  "p27.replacements.orderContinue": "Continuar",
+  "p27.replacements.orderLoadFailed":
+    "No s'han pogut carregar els treballs disponibles per a la substitució. Actualitzeu la pàgina i torneu-ho a provar.",
   "p27.replacements.loadFailed":
     "No s'ha pogut carregar la cua de substitucions.",
   "p27.replacements.allCaughtUp": "No hi ha substitucions pendents.",

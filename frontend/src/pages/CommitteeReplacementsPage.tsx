@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import type { components } from "../api/schema";
 import { ActionFeedback } from "../components/ActionFeedback";
@@ -9,6 +9,7 @@ import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
+import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
 import { committeeReplacementTone } from "../components/statusTone";
 import {
   getCommitteeReplacement,
@@ -16,6 +17,7 @@ import {
   rejectCommitteeReplacement,
   retryCommitteeReplacement,
 } from "../features/committees/api";
+import { useTheses } from "../features/tfe/queries";
 import { useI18n } from "../i18n";
 import { formatSchoolDate } from "../i18n/format";
 
@@ -44,6 +46,7 @@ function modeLabel(
 export function CommitteeReplacementsPage() {
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filter, setFilter] = useState<ReplacementFilter>("PENDING");
   const [action, setAction] = useState<{
@@ -55,6 +58,10 @@ export function CommitteeReplacementsPage() {
   const [pendingOutcome, setPendingOutcome] = useState<
     components["schemas"]["CommitteeReplacementRead"] | null
   >(null);
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [orderSearch, setOrderSearch] = useState("");
+  const [orderTarget, setOrderTarget] = useState<string | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -66,6 +73,35 @@ export function CommitteeReplacementsPage() {
       ),
   });
   const replacements: Replacement[] = replacementsQuery.data?.items ?? [];
+
+  const orderThesesQuery = useTheses("ALL", {
+    enabled: orderOpen,
+    limit: 500,
+  });
+  const orderTheses = useMemo(() => {
+    const query = orderSearch.trim().toLocaleLowerCase();
+    return (orderThesesQuery.data?.items ?? []).filter((thesis) => {
+      if (!thesis.committee || thesis.committee.status !== "ACTIVE") {
+        return false;
+      }
+      if (thesis.committee.member_count <= 0) {
+        return false;
+      }
+      if (["CLOSED", "DEFENDED"].includes(thesis.visible_state)) {
+        return false;
+      }
+      if (
+        thesis.defence &&
+        !["PROVISIONAL", "CONFIRMED"].includes(thesis.defence.state)
+      ) {
+        return false;
+      }
+      if (!query) return true;
+      return [thesis.title, thesis.student_name, thesis.owner_name].some(
+        (value) => value.toLocaleLowerCase().includes(query),
+      );
+    });
+  }, [orderSearch, orderThesesQuery.data]);
 
   const detailQuery = useQuery({
     queryKey: ["committee-replacements", "detail", action?.replacementId],
@@ -101,6 +137,22 @@ export function CommitteeReplacementsPage() {
       next.delete("replacement");
       setSearchParams(next, { replace: true });
     }
+  }
+
+  function openOrder() {
+    setNotice(null);
+    setError(null);
+    setOrderSearch("");
+    setOrderTarget(null);
+    setOrderError(null);
+    setOrderOpen(true);
+  }
+
+  function closeOrder() {
+    setOrderOpen(false);
+    setOrderSearch("");
+    setOrderTarget(null);
+    setOrderError(null);
   }
 
   const retryMutation = useMutation({
@@ -168,9 +220,14 @@ export function CommitteeReplacementsPage() {
             <h2>{t("p27.replacements.title")}</h2>
             <p className="panel-note-copy">{t("p27.replacements.description")}</p>
           </div>
-          <Link className="button button-secondary" to="/overview">
-            {t("p27.replacements.findThesis")}
-          </Link>
+          <div className="link-row">
+            <button className="button" type="button" onClick={openOrder}>
+              {t("p27.replacements.orderReplacement")}
+            </button>
+            <Link className="button button-secondary" to="/overview">
+              {t("p27.replacements.findThesis")}
+            </Link>
+          </div>
         </div>
         <div className="filter-row">
           <label>
@@ -302,26 +359,31 @@ export function CommitteeReplacementsPage() {
                       )}
                     </td>
                     <td className="row-actions-cell">
-                      {replacement.status === "PENDING" ? (
-                        <div className="row-actions">
-                          <button
-                            className="button button-small"
-                            type="button"
-                            onClick={() => openAction("retry", replacement)}
-                          >
-                            {t("p27.replacements.retry")}
-                          </button>
-                          <button
-                            className="button button-small button-destructive"
-                            type="button"
-                            onClick={() => openAction("reject", replacement)}
-                          >
-                            {t("p27.replacements.reject")}
-                          </button>
-                        </div>
-                      ) : (
-                        "—"
-                      )}
+                      <div className="row-actions">
+                        {replacement.status === "PENDING" ? (
+                          <>
+                            <button
+                              className="button button-small"
+                              type="button"
+                              onClick={() => openAction("retry", replacement)}
+                            >
+                              {t("p27.replacements.retry")}
+                            </button>
+                            <button
+                              className="button button-small button-destructive"
+                              type="button"
+                              onClick={() => openAction("reject", replacement)}
+                            >
+                              {t("p27.replacements.reject")}
+                            </button>
+                          </>
+                        ) : null}
+                        <ThesisLinkIcon
+                          thesisId={replacement.thesis_id}
+                          thesisTitle={replacement.thesis_title}
+                          from="committee-replacements"
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -459,6 +521,112 @@ export function CommitteeReplacementsPage() {
               />
             </>
           )}
+        </Drawer>
+      ) : null}
+
+      {orderOpen ? (
+        <Drawer
+          titleId="order-replacement-title"
+          title={t("p27.replacements.orderTitle")}
+          description={t("p27.replacements.orderDescription")}
+          bodyClassName="order-thesis-body"
+          onClose={closeOrder}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!orderTarget) {
+              setOrderError(t("p27.replacements.orderSelectThesis"));
+              return;
+            }
+            const target = orderTarget;
+            closeOrder();
+            navigate(
+              `/theses/${target}?from=committee-replacements&replace=1`,
+            );
+          }}
+          footer={
+            <div className="form-actions">
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={closeOrder}
+              >
+                {t("common.cancel")}
+              </button>
+              <button className="button" type="submit">
+                {t("p27.replacements.orderContinue")}
+              </button>
+            </div>
+          }
+        >
+          <label className="order-thesis-search">
+            {t("p27.replacements.orderSearch")}
+            <input
+              type="search"
+              value={orderSearch}
+              placeholder={t("p27.replacements.orderSearchPlaceholder")}
+              onChange={(event) => {
+                setOrderSearch(event.target.value);
+                setOrderError(null);
+              }}
+            />
+          </label>
+          {orderThesesQuery.error ? (
+            <ProblemAlert
+              error={orderThesesQuery.error as Error}
+              message={t("p27.replacements.orderLoadFailed")}
+            />
+          ) : orderThesesQuery.isLoading ? (
+            <p className="loading-line" role="status">
+              {t("common.loading")}
+            </p>
+          ) : orderTheses.length === 0 ? (
+            <p className="panel-note-copy">
+              {t("p27.replacements.orderEmpty")}
+            </p>
+          ) : (
+            <div
+              className="order-thesis-list"
+              role="radiogroup"
+              aria-label={t("p27.replacements.orderTitle")}
+            >
+              {orderTheses.map((thesis) => (
+                <label key={thesis.id} className="order-thesis-option">
+                  <input
+                    type="radio"
+                    name="order-thesis"
+                    value={thesis.id}
+                    checked={orderTarget === thesis.id}
+                    onChange={() => {
+                      setOrderTarget(thesis.id);
+                      setOrderError(null);
+                    }}
+                  />
+                  <span>
+                    <strong>{thesis.title}</strong>
+                    <span className="cell-subtitle">
+                      {thesis.student_name}
+                      {thesis.primary_degree_code
+                        ? ` · ${thesis.primary_degree_code}`
+                        : ""}
+                    </span>
+                    <span className="cell-subtitle">
+                      {thesis.defence
+                        ? `${formatSchoolDate(
+                            thesis.defence.slot_date,
+                            locale,
+                          )} · ${thesis.defence.call_name}`
+                        : t("p27.committees.notScheduled")}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          {orderError ? (
+            <p className="inline-error" role="alert">
+              {orderError}
+            </p>
+          ) : null}
         </Drawer>
       ) : null}
     </div>

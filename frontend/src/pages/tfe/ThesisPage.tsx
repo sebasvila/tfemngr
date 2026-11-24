@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
@@ -74,6 +74,11 @@ export function ThesisPage() {
   const cameFromRegistrar = searchParams.get("from") === "registrar";
   const cameFromOverview = searchParams.get("from") === "overview";
   const cameFromCommittee = searchParams.get("from") === "committee";
+  const cameFromCommitteeReview =
+    searchParams.get("from") === "committee-review";
+  const cameFromCommitteeReplacements =
+    searchParams.get("from") === "committee-replacements";
+  const shouldOpenReplacement = searchParams.get("replace") === "1";
   const studentCanAccept = Boolean(
     thesis &&
       thesis.status === "DRAFT" &&
@@ -91,6 +96,8 @@ export function ThesisPage() {
   const [replacementReason, setReplacementReason] = useState("");
   const [exceptionalPending, setExceptionalPending] =
     useState<ReplacementRead | null>(null);
+  const [replacementOpenedFromQueue, setReplacementOpenedFromQueue] =
+    useState(false);
 
   const canManageReplacements = Boolean(
     session &&
@@ -157,7 +164,7 @@ export function ThesisPage() {
     onError: (mutationError: Error) => setError(mutationError),
   });
 
-  function openExceptional() {
+  const openExceptional = useCallback(() => {
     setError(null);
     setNotice(null);
     setExceptionalPending(null);
@@ -167,7 +174,27 @@ export function ThesisPage() {
     setAllowMovable(false);
     setReplacementReason("");
     setExceptionalOpen(true);
-  }
+  }, [thesis]);
+
+  useEffect(() => {
+    if (
+      shouldOpenReplacement &&
+      !replacementOpenedFromQueue &&
+      canChangeCommittee &&
+      !pendingReplacementQuery.isLoading &&
+      !pendingReplacement
+    ) {
+      setReplacementOpenedFromQueue(true);
+      openExceptional();
+    }
+  }, [
+    canChangeCommittee,
+    openExceptional,
+    pendingReplacement,
+    pendingReplacementQuery.isLoading,
+    replacementOpenedFromQueue,
+    shouldOpenReplacement,
+  ]);
 
   async function acceptAgreement() {
     if (!thesis) return;
@@ -250,16 +277,26 @@ export function ThesisPage() {
         ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
         : cameFromRegistrar
           ? { href: "/registrar", labelKey: "tfe.thesis.backRegistrar" as const }
-          : cameFromCommittee
+          : cameFromCommitteeReview
             ? {
-                href: "/my-defence",
-                labelKey: "tfe.thesis.backCommitteeService" as const,
+                href: "/committee-review",
+                labelKey: "tfe.thesis.backCommitteeReview" as const,
               }
-            : isTeacher
-              ? { href: "/theses-in-progress", labelKey: "tfe.thesis.backMyTheses" as const }
-            : isStaff
-              ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
-              : { href: "/requests", labelKey: "tfe.thesis.back" as const };
+            : cameFromCommitteeReplacements
+              ? {
+                  href: "/committee-replacements",
+                  labelKey: "tfe.thesis.backCommitteeReplacements" as const,
+                }
+              : cameFromCommittee
+                ? {
+                    href: "/my-defence",
+                    labelKey: "tfe.thesis.backCommitteeService" as const,
+                  }
+                : isTeacher
+                  ? { href: "/theses-in-progress", labelKey: "tfe.thesis.backMyTheses" as const }
+                  : isStaff
+                    ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
+                    : { href: "/requests", labelKey: "tfe.thesis.back" as const };
 
   return (
     <div className="page-stack thesis-detail">

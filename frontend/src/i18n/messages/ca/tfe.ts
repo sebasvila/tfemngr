@@ -520,6 +520,9 @@ export const tfe = {
   "tfe.thesis.backRegistrar": "Tornar a la Secretaria acadèmica",
   "tfe.thesis.backMyThesis": "Tornar al meu TFE",
   "tfe.thesis.backCommitteeService": "Tornar al servei al tribunal",
+  "tfe.thesis.backCommitteeReview": "Tornar a les incidències de tribunals",
+  "tfe.thesis.backCommitteeReplacements":
+    "Tornar a les substitucions de tribunals",
   "tfe.thesis.backMyTheses": "Tornar als meus TFEs",
   "tfe.thesis.backOverview": "Tornar a la visió general del TFE",
   "tfe.thesis.studentPending": "Pendent de l'acceptació de l'estudiant",

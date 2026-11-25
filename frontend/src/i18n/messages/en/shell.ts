@@ -89,6 +89,7 @@ export const shell = {
   "nav.myTheses": "My theses",
   "nav.confidentiality": "Confidentiality",
   "nav.registrar": "Registrar's Office",
+  "nav.registrarImports": "CSV imports",
   "nav.settings": "Settings",
   "nav.thesis": "Thesis",
   "nav.tfeGroup": "My TFE",

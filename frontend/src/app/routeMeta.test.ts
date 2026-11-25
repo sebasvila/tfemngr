@@ -77,6 +77,24 @@ describe("route access metadata", () => {
     }
   });
 
+  it("gates registrar imports to clerks and superusers", () => {
+    for (const role of ["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"] as const) {
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/registrar/imports"].access),
+      ).toBe(true);
+    }
+    for (const role of [
+      "TEACHER",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "STUDENT",
+    ] as const) {
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/registrar/imports"].access),
+      ).toBe(false);
+    }
+  });
+
   it("gates the overview to oversight readers only", () => {
     expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/overview"])).toBe(true);
     expect(canSeeNav(sessionFor(["DEGREE_COORDINATOR"]), ROUTE_META["/overview"])).toBe(true);

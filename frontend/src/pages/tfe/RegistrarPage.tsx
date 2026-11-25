@@ -207,20 +207,25 @@ export function RegistrarPage() {
             <h2>{t("tfe.registrar.title")}</h2>
             <p className="panel-note-copy">{t("tfe.registrar.lede")}</p>
           </div>
-          <div className="filter-row filter-row-single">
-            <label>
-              <span>{t("common.status")}</span>
-              <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as RegistrarTaskStatus | "")}
-              >
-                {STATUS_FILTERS.map((status) => (
-                  <option key={status || "all"} value={status}>
-                    {status ? t(statusKey(status)) : t("common.allStatuses")}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="panel-heading-actions">
+            <Link className="button button-secondary" to="/registrar/imports">
+              {t("nav.registrarImports")}
+            </Link>
+            <div className="filter-row filter-row-single">
+              <label>
+                <span>{t("common.status")}</span>
+                <select
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value as RegistrarTaskStatus | "")}
+                >
+                  {STATUS_FILTERS.map((status) => (
+                    <option key={status || "all"} value={status}>
+                      {status ? t(statusKey(status)) : t("common.allStatuses")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
         </div>
         {tasksQuery.isError ? <ProblemAlert error={tasksQuery.error} /> : null}

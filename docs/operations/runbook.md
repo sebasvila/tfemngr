@@ -301,7 +301,7 @@ Rotating the key invalidates existing session cookies? Sessions are opaque and s
 | Signal | Action |
 |---|---|
 | Readiness `503` | Check `docker compose logs api migrate`; verify database volume and schema head. |
-| <mark class="revision">Sole superuser cannot complete MFA</mark> | <mark class="revision">Confirm that no other active superuser exists, obtain incident approval, create a backup, then use the [MFA break-glass recovery runbook](mfa-recovery-break-glass.md).</mark> |
+| Sole superuser cannot complete MFA | Confirm that no other active superuser exists, obtain incident approval, create a backup, then use the [MFA break-glass recovery runbook](mfa-recovery-break-glass.md). |
 | Worker heartbeat stale | Check worker logs, SMTP configuration, and outbox backlog; restart worker if the process is wedged. |
 | Backup heartbeat stale | Check backup logs and free space in `backup-data`; run `make backup` manually. |
 | Outbox backlog or oldest age rising | Check worker health, SMTP credentials, Mailpit/Google reachability, and dead letters in `/admin/outbox`. |
@@ -315,4 +315,20 @@ Rotating the key invalidates existing session cookies? Sessions are opaque and s
 
 `docker compose down` stops containers but retains named volumes. `down -v` deletes the database, files, backups, and TLS volume. Never use `down -v` during an incident unless the operator has a verified off-host backup.
 
-For a decommissioning or migration, copy `app-data`, `file-data`, and `backup-data` together, and record the schema revision from the backup manifest.
+<div class="revision">
+
+## 10. Registrar CSV imports
+
+The Registrar's Office task console links to `/registrar/imports` for bulk CSV exchange. The screen is available to `CLERK_ADMIN`, `CLERK_PLAIN`, and `SUPERUSER`; the API returns only the templates allowed by `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, and `PEOPLE_IMPORT`.
+
+1. Open **CSV imports** from `/registrar`.
+2. Select the matching template and download its header if needed.
+3. Upload the CSV. The upload only validates and stages the file; it does not change domain data.
+4. Review the batch row outcomes, including invalid rows and error codes. Download the row-outcome report when a separate record is needed.
+5. Apply the batch after confirming the valid-row count. Valid rows are applied; invalid rows stay unapplied and remain in the report.
+6. Discard a validated batch when it should not be applied. Discard removes the staged file.
+7. Re-uploading an identical file returns the existing batch by checksum instead of creating a duplicate. Do not attempt to force a second batch by re-uploading the same content.
+
+Staged raw files live under the runtime directory and abandoned validated batches are pruned after the configured retention window. Monitor disk use with the normal host checks. The UI uses the existing registrar import API; no separate worker or shared filesystem is required.
+
+</div>

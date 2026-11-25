@@ -1030,6 +1030,99 @@ test("registrar queue", async ({ page }, testInfo) => {
   await capture(page, testInfo, "registrar");
 });
 
+test("registrar CSV imports", async ({ page }, testInfo) => {
+  const importTemplate = {
+    id: "eligibility-v1",
+    filename: "tfemngr-eligibility-v1.csv",
+    permission: "ELIGIBILITY_IMPORT",
+    columns: [
+      "template_version",
+      "external_reference",
+      "student_registrar_user_id",
+    ],
+  };
+  const importBatch = {
+    id: "batch-1",
+    template_id: "eligibility-v1",
+    status: "VALIDATED",
+    file_name: "eligibility.csv",
+    checksum: "0123456789abcdef0123456789abcdef",
+    file_size: 2048,
+    row_count: 3,
+    valid_count: 2,
+    invalid_count: 1,
+    applied_count: 0,
+    uploaded_by_user_id: "user-clerkadmin",
+    task_id: null,
+    error_code: null,
+    error_message: null,
+    created_at: "2026-11-25T09:00:00Z",
+    updated_at: "2026-11-25T09:00:00Z",
+    applied_at: null,
+  };
+  const importDetail = {
+    ...importBatch,
+    rows: [
+      {
+        id: "row-1",
+        batch_id: "batch-1",
+        row_number: 1,
+        external_reference: "HV-EL-1",
+        status: "VALID",
+        error_code: null,
+        error_field: null,
+        error_message: null,
+        thesis_id: "thesis-1",
+        student_id: "student-1",
+        teacher_id: null,
+        person_id: null,
+        term_id: "term-1",
+        call_id: "call-1",
+        event_id: null,
+        created_at: "2026-11-25T09:00:00Z",
+        updated_at: "2026-11-25T09:00:00Z",
+      },
+      {
+        id: "row-2",
+        batch_id: "batch-1",
+        row_number: 2,
+        external_reference: "HV-UNKNOWN",
+        status: "INVALID",
+        error_code: "ROW_UNKNOWN_REFERENCE",
+        error_field: "student_registrar_user_id",
+        error_message: "The student does not exist.",
+        thesis_id: null,
+        student_id: null,
+        teacher_id: null,
+        person_id: null,
+        term_id: null,
+        call_id: null,
+        event_id: null,
+        created_at: "2026-11-25T09:00:00Z",
+        updated_at: "2026-11-25T09:00:00Z",
+      },
+    ],
+  };
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/registrar/import-templates": list([importTemplate]),
+    "/api/v1/registrar/imports": list([importBatch]),
+    "/api/v1/registrar/imports/batch-1": importDetail,
+  });
+  await page.goto("/registrar/imports");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "CSV imports" }),
+  ).toBeVisible();
+  await expect(page.getByText("eligibility.csv", { exact: true })).toBeVisible();
+  await capture(page, testInfo, "registrar-imports");
+  await page.getByRole("button", { name: "Review" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Dry-run outcomes" }),
+  ).toBeVisible();
+  await expect(page.getByText(/ROW_UNKNOWN_REFERENCE/)).toBeVisible();
+  await capture(page, testInfo, "registrar-imports-batch");
+});
+
 test("public login", async ({ page }, testInfo) => {
   await installApi(page, null);
   await page.goto("/login");

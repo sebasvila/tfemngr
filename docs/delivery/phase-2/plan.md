@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 55 | 2026-11-25 | Implemented bugs-007 observation 7: the clerk-facing `/registrar/imports` screen for CSV template download, upload/dry-run, batch review, apply/discard, and error reports; updated the P2.2/P2.7 records and the registrar runbook. | — |
 | 54 | 2026-11-24 | Implemented and verified plan-amend-006: committee issue accept/dismiss, automatic replacement execution, durable `REPLACEMENT_PENDING`, clerk retry/reject, exceptional replacements, migration `0034`, permissions, notifications, CLI fixtures, split issue/clerk queues, and teacher status display. | — |
 | 53 | 2026-11-23 | Accepted plan-amend-006: committee issue acceptance executes a single-member replacement without a second approval, `REPLACEMENT_PENDING` is durable, clerk administrators own replacement retry and rejection, the issue-decision and replacement permissions split, the vice issue and clerk replacement surfaces split, and replacement statuses and completion fields are renamed. Supersedes the replacement-approval clauses in P2.5a, P2.5b, plan-amend-002, and planning-brief D8; implementation not started. | — |
 | 52 | 2026-11-22 | Reclassified the thesis process workflow style contract from P2.10 to [detail-register Q-011](detail-register.md); removed the future package and plan amendment. No scope change. | — |
@@ -316,17 +317,6 @@ The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
 P2.5a filing and does not reopen the P2.5b appointment contract.
 
-<div class="revision">
-[plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md) is
-implemented and verified. It supersedes the replacement-approval clauses in
-P2.5a, P2.5b, plan-amend-002, and planning-brief D8: the vice-dean decides
-issues, acceptance executes a single-member replacement without a second
-approval, `REPLACEMENT_PENDING` is durable on execution failure, clerk
-administrators own retry and rejection, and replacement statuses and completion
-fields use execution language. The P2.5a/P2.5b contracts below now describe
-this flow.
-</div>
-
 The project owner is the default owner of every package; a package may name a
 delegate at kickoff. The delegate is recorded in this plan or the detail
 register.
@@ -414,6 +404,10 @@ not here.
   foundation E2E smoke are green. CSV template names, non-key column
   sets, and row error codes are revisable package-local details under §2.1;
   the package contract and transport invariants remain frozen.
+- <mark class="revision">**UI delivery:** the P2.7 `/registrar/imports` screen
+  now exposes the P2.2 flow: template header download, upload and dry run,
+  batch and row review, apply/discard with confirmation, and the row-outcome
+  report download. No backend or migration change was required.</mark>
 
 ### P2.3 — Eligibility and enrolment
 
@@ -745,7 +739,8 @@ not here.
 
 - **Outcome:** role-specific screens for the committee and scheduling lifecycle;
   a student term calendar and confirmed defence appointment; the eligibility
-  milestone and email surface; and the frozen notification set in Catalan and
+  milestone and email surface; <mark class="revision">the clerk-facing registrar
+  CSV import screen;</mark> and the frozen notification set in Catalan and
   English, with provisional and internal data hidden from students.
 - **Interfaces:** the existing P2.2–P2.6 APIs and P2.5b replacement contract; the
   frontend route/navigation metadata, i18n catalogue, and notification outbox.
@@ -759,6 +754,8 @@ not here.
   teacher self-scoped issue filing with the cutoff state; vice-dean replacement
   review and approval; clerk scheduling-run, confirmation, move, reschedule, and
   cancellation flows; coordinator read-only scoping; diagnostics visibility;
+  <mark class="revision">registrar CSV upload and dry-run, row outcomes, partial
+  apply, discard, reused-batch idempotency, and report download;</mark>
   notification set and copy; bilingual strings; visual checks at 390 and
   1440 px; no raw API detail in primary error copy.
 - **Out of scope:** new domain behavior, policy changes, planner or solver
@@ -794,7 +791,10 @@ not here.
   thesis committee block. Clerks use scheduling-run and call-appointment screens
   for run request/detail/confirmation, provisional moves, confirmed reschedules,
   cancellation, and diagnostics. Coordinators receive read-only oversight
-  scoped to their degrees; superusers receive every screen. Existing registrar,
+  scoped to their degrees; superusers receive every screen. <mark
+  class="revision">The Registrar's Office console links to the dedicated
+  `/registrar/imports` screen for CSV template download, upload and dry run,
+  batch review, apply/discard, and error reports.</mark> Existing registrar,
   directory, reference, slots, people-policy, and outbox screens are reused.
   The shared `/my-defence` screen carries the student term calendar, confirmed
   appointments, teacher committee services, cutoff state, self-issue form, and
@@ -835,9 +835,13 @@ not here.
   scheduling-run list, the split issue and replacement queues, the staff
   scheduling page, the teacher/student My defence page, the current
   availability self-view, and the Home entry point. Existing P2.2–P2.6 screens
-  are reused. The plan-amend-006 verification passed with 313 backend tests
-  (1 skipped), 87.50% coverage, and 294 frontend tests; `make visual` passed at
-  390 and 1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are
+  are reused. <mark class="revision">The bugs-007 observation-7 follow-up adds
+  the `/registrar/imports` clerk screen for CSV template download, upload and
+  dry run, batch review, apply/discard, and error reports.</mark> The
+  plan-amend-006 verification passed with 313 backend tests
+  (1 skipped), 87.50% coverage, and <mark class="revision">300</mark> frontend
+  tests; `make visual` passed <mark class="revision">35 checks with 3 skips</mark>
+  at 390 and 1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are
   green. Q-008 is resolved by the active-only, past-filtered self-view; Q-010
   is resolved by plan-amend-002; Q-009 remains a Phase 4 fairness item.
 

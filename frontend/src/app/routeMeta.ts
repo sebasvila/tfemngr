@@ -158,6 +158,11 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       roles: ["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"],
     },
   },
+  "/registrar/imports": {
+    path: "/registrar/imports",
+    labelKey: "nav.registrarImports",
+    access: ["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"],
+  },
   "/admin/settings": {
     path: "/admin/settings",
     labelKey: "nav.settings",

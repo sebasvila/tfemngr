@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — observations 1–3, 5, 6, 9, and 10 implemented; observation 4 resolved by observation 3; observations 7–8 open
+- **Status:** Open — observations 1–3, 5–7, 9, and 10 implemented; observation 4 resolved by observation 3; observation 8 open
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md) §4 P2.9; [human fixture data catalogue](../../operations/human-verification-fixtures.md); [bugs-006](bugs-006.md)
-- **Applied:** Observations 1–3, 5, 9, and 10 — 2026-11-22 to 2026-11-23; observation 6 — 2026-11-24
-- **Verification:** Observations 1–3, 5, 6, 9, and 10 verified 2026-11-22 to 2026-11-24; observation 4 resolved by observation 3; see each observation
+- **Applied:** Observations 1–3, 5, 9, and 10 — 2026-11-22 to 2026-11-23; observation 6 — 2026-11-24; observation 7 — 2026-11-25
+- **Verification:** Observations 1–3, 5, 6, 9, and 10 verified 2026-11-22 to 2026-11-24; observation 7 verified 2026-11-25; observation 4 resolved by observation 3; see each observation
 
 ## Purpose
 
@@ -641,7 +641,7 @@ deselected, 87.50% coverage), `make schema-check`, `make api-check`,
 
 ### Observation 7 — Bulk CSV import has no clerk-facing UI
 
-- **Status:** Open — missing P2.7 screen; no fix applied.
+- **Status:** Implemented — 2026-11-25.
 
 #### Original report
 
@@ -696,9 +696,34 @@ directly, which is why the functionality works without a UI.
 
 No backend change appears necessary; the API and service are already present.
 
+#### Fix — implemented 2026-11-25
+
+- Added the dedicated `/registrar/imports` screen and linked it from the
+  Registrar's Office task console. The route is limited to `CLERK_ADMIN`,
+  `CLERK_PLAIN`, and `SUPERUSER`; the backend template list still filters by
+  `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, and `PEOPLE_IMPORT`.
+- Added frontend wrappers for template listing and header download, CSV
+  upload/dry run, batch list and detail, apply, discard, and row-outcome report
+  download.
+- The screen shows template selection and header download, file upload with a
+  dry-run result, batch filters and counts, per-row valid/invalid outcomes with
+  error codes, and apply/discard actions with confirmation.
+- Identical files reuse their existing batch; the screen reports that reuse
+  explicitly and shows the checksum on each batch.
+- The application applies valid rows and leaves invalid rows unapplied; the
+  applied counts and row outcomes remain visible in the batch drawer.
+- No backend or migration change was required.
+
 #### Verification
 
-Pending. No fix has been applied.
+- Frontend tests cover upload and dry-run outcomes, partial apply, discard,
+  reused-batch reporting, clerk access, and denial for teachers.
+- Route metadata tests cover clerk, clerk-admin, and superuser access.
+- Visual checks cover `/registrar/imports` and the batch detail drawer at 390
+  and 1440 px.
+- `make check` and `make visual` are green; exact counts are recorded in
+  [plan.md](plan.md). `make check` passed with 313 backend tests (1 skipped)
+  and 300 frontend tests; `make visual` passed 35 checks with 3 skips.
 
 ### Observation 8 — Committee runs and committees have no management UI
 

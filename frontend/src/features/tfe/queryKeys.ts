@@ -48,6 +48,25 @@ export const tfeKeys = {
   registrarAll: [...tfeRoot, "registrar"] as const,
   registrar: (status: RegistrarTaskStatus | "", limit = 100, offset = 0) =>
     [...tfeRoot, "registrar", status, limit, offset] as const,
+  registrarImportTemplates: [...tfeRoot, "registrar", "import-templates"] as const,
+  registrarImportsAll: [...tfeRoot, "registrar", "imports"] as const,
+  registrarImports: (
+    templateId: string,
+    status: string,
+    limit = 100,
+    offset = 0,
+  ) =>
+    [
+      ...tfeRoot,
+      "registrar",
+      "imports",
+      templateId,
+      status,
+      limit,
+      offset,
+    ] as const,
+  registrarImport: (batchId: string) =>
+    [...tfeRoot, "registrar", "imports", batchId] as const,
   academicYears: (limit = 100, offset = 0) =>
     [...tfeRoot, "academic-years", limit, offset] as const,
 };

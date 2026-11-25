@@ -26,6 +26,7 @@ import {
   PeoplePolicyPage,
   ReferenceDataPage,
   RegistrarPage,
+  RegistrarImportsPage,
   RequestsPage,
   SettingsPage,
   SlotsPage,
@@ -110,6 +111,10 @@ export const routes: RouteObject[] = [
         element: protectedPage("/confidentiality", <ConfidentialityPage />),
       },
       { path: "registrar", element: protectedPage("/registrar", <RegistrarPage />) },
+      {
+        path: "registrar/imports",
+        element: protectedPage("/registrar/imports", <RegistrarImportsPage />),
+      },
       {
         path: "admin/settings",
         element: protectedPage("/admin/settings", <SettingsPage />),

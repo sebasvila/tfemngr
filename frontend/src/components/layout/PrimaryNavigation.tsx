@@ -24,6 +24,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     overviewReader,
     confidentialityReader,
     schedulingReader,
+    committeeConsoleReader,
     committeeReviewReader,
     replacementQueueReader,
     registrarReader,
@@ -121,6 +122,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
       (overviewReader ||
         confidentialityReader ||
         schedulingReader ||
+        committeeConsoleReader ||
         committeeReviewReader ||
         replacementQueueReader) ? (
         <>
@@ -155,6 +157,16 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.scheduling")}</span>
+            </NavLink>
+          ) : null}
+          {committeeConsoleReader ? (
+            <NavLink
+              to="/committees"
+              className={navLink}
+              title={compact ? t("nav.committeeManagement") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.committeeManagement")}</span>
             </NavLink>
           ) : null}
           {committeeReviewReader ? (

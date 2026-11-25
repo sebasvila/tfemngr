@@ -843,6 +843,9 @@ Pending. No implementation has been started.
   scoping.
 - Frontend tests cover clerk run creation with confirmation, run and committee
   drawers, thesis access, the read-only coordinator view, and teacher denial.
+- The shell role matrix verifies the **Committees** rail entry for clerks,
+  vice-deans, degree coordinators, and superusers; teachers and students do not
+  see it.
 - Visual checks cover the console, run drawer, and committee drawer at 390 and
   1440 px.
 - `make check` and `make visual` are green; exact counts are recorded in

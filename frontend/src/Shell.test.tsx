@@ -207,22 +207,25 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   );
 
   it.each([
-    ["CLERK_PLAIN", true, false, false],
-    ["CLERK_ADMIN", true, false, true],
-    ["VICEDEAN", true, true, false],
-    ["DEGREE_COORDINATOR", true, false, false],
-    ["SUPERUSER", true, true, true],
-    ["TEACHER", false, false, false],
-    ["STUDENT", false, false, false],
+    ["CLERK_PLAIN", true, true, false, false],
+    ["CLERK_ADMIN", true, true, false, true],
+    ["VICEDEAN", true, true, true, false],
+    ["DEGREE_COORDINATOR", true, true, false, false],
+    ["SUPERUSER", true, true, true, true],
+    ["TEACHER", false, false, false, false],
+    ["STUDENT", false, false, false, false],
   ] as const)(
-    "shows scheduling, issue, and replacement rail links for %s",
-    async (role, seesScheduling, seesIssues, seesReplacements) => {
+    "shows scheduling, committee, issue, and replacement rail links for %s",
+    async (role, seesScheduling, seesCommittees, seesIssues, seesReplacements) => {
       installShellFetch(sessionFor(role));
       renderRoute("/");
 
       const nav = await screen.findByRole("navigation", { name: "Primary" });
       const scheduling = within(nav).queryByRole("link", {
         name: "Scheduling",
+      });
+      const committees = within(nav).queryByRole("link", {
+        name: "Committees",
       });
       const committeeIssues = within(nav).queryByRole("link", {
         name: "Committee issues",
@@ -235,6 +238,11 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
         expect(within(nav).getByText("Oversight")).toBeInTheDocument();
       } else {
         expect(scheduling).not.toBeInTheDocument();
+      }
+      if (seesCommittees) {
+        expect(committees).toHaveAttribute("href", "/committees");
+      } else {
+        expect(committees).not.toBeInTheDocument();
       }
       if (seesIssues) {
         expect(committeeIssues).toHaveAttribute("href", "/committee-review");

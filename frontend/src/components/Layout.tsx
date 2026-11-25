@@ -85,6 +85,10 @@ export function Layout() {
     ROUTE_META["/confidentiality"],
   );
   const schedulingReader = canSeeNav(session, ROUTE_META["/scheduling"]);
+  const committeeConsoleReader = canSeeNav(
+    session,
+    ROUTE_META["/committees"],
+  );
   const committeeReviewReader = canSeeNav(
     session,
     ROUTE_META["/committee-review"],
@@ -206,6 +210,7 @@ export function Layout() {
     overviewReader,
     confidentialityReader,
     schedulingReader,
+    committeeConsoleReader,
     committeeReviewReader,
     replacementQueueReader,
     registrarReader,

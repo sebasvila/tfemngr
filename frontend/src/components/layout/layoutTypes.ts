@@ -13,6 +13,7 @@ export type LayoutNavModel = {
   overviewReader: boolean;
   confidentialityReader: boolean;
   schedulingReader: boolean;
+  committeeConsoleReader: boolean;
   committeeReviewReader: boolean;
   replacementQueueReader: boolean;
   registrarReader: boolean;

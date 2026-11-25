@@ -81,6 +81,7 @@ OTHER_TEACHER_EMAIL = "committee.other@example.com"
 THIRD_TEACHER_EMAIL = "committee.third@example.com"
 UNRELATED_TEACHER_EMAIL = "committee.unrelated@example.com"
 COORDINATOR_EMAIL = "committee.coordinator@example.com"
+EMPTY_COORDINATOR_EMAIL = "committee.coordinator.empty@example.com"
 CLERK_ADMIN_EMAIL = "committee.clerkadmin@example.com"
 VICE_EMAIL = "committee.vice@example.com"
 PASSWORD = "Committee-Horse-Battery-2026!Aa"
@@ -618,6 +619,7 @@ def test_committee_read_surfaces_and_object_access(
     assert body["target_count"] == 1
     assert body["committees"][0]["thesis_id"] == committee_fixture.thesis_id
     assert len(body["committees"][0]["members"]) == 3
+    assert all(member["display_name"] for member in body["committees"][0]["members"])
 
     detail = admin.get(f"/api/v1/committees/{committee_fixture.committee_id}")
     assert detail.status_code == 200, detail.text
@@ -629,6 +631,7 @@ def test_committee_read_surfaces_and_object_access(
         "FIRST_VOCAL",
         "SECOND_VOCAL",
     }
+    assert all(member["display_name"] for member in committee["members"])
 
     with _client(app, STUDENT_EMAIL) as student:
         own = student.get(f"/api/v1/committees/{committee_fixture.committee_id}")
@@ -659,6 +662,91 @@ def test_committee_read_surfaces_and_object_access(
         assert (
             coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}").status_code == 200
         )
+
+
+def test_committee_console_lists_calls_runs_and_committees(
+    app: FastAPI,
+    database: Database,
+    committee_fixture: CommitteeFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    calls = admin.get("/api/v1/committee-calls")
+    assert calls.status_code == 200, calls.text
+    assert any(call["id"] == committee_fixture.current_call_id for call in calls.json()["items"])
+
+    runs = admin.get(f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs")
+    assert runs.status_code == 200, runs.text
+    run = next(item for item in runs.json()["items"] if item["id"] == committee_fixture.run_id)
+    assert run["status"] == "COMPLETED"
+    assert run["assigned_count"] == 1
+    assert run["target_count"] == 1
+    assert run["diagnostic_count"] == 0
+
+    committees = admin.get(f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees")
+    assert committees.status_code == 200, committees.text
+    committee = next(
+        item for item in committees.json()["items"] if item["id"] == committee_fixture.committee_id
+    )
+    assert committee["thesis_title"]
+    assert committee["student_name"]
+    assert committee["member_count"] == 3
+    assert all(member["display_name"] for member in committee["members"])
+
+    with _client(app, COORDINATOR_EMAIL) as coordinator:
+        scoped = coordinator.get(
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees"
+        )
+        assert scoped.status_code == 200, scoped.text
+        assert committee_fixture.committee_id in {item["id"] for item in scoped.json()["items"]}
+        run_detail = coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}")
+        assert run_detail.status_code == 200, run_detail.text
+        assert run_detail.json()["scope_limited"] is True
+        assert len(run_detail.json()["committees"]) == 1
+
+    create_account(
+        database,
+        email=EMPTY_COORDINATOR_EMAIL,
+        password=PASSWORD,
+        roles=(Role.DEGREE_COORDINATOR,),
+    )
+    with _client(app, EMPTY_COORDINATOR_EMAIL) as coordinator:
+        calls = coordinator.get("/api/v1/committee-calls")
+        assert calls.status_code == 200, calls.text
+        scoped = coordinator.get(
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees"
+        )
+        assert scoped.status_code == 200, scoped.text
+        assert scoped.json()["total"] == 0
+        assert scoped.json()["items"] == []
+        scoped_runs = coordinator.get(
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs"
+        )
+        assert scoped_runs.status_code == 200, scoped_runs.text
+        assert any(item["id"] == committee_fixture.run_id for item in scoped_runs.json()["items"])
+        run_detail = coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}")
+        assert run_detail.status_code == 200, run_detail.text
+        assert run_detail.json()["scope_limited"] is True
+        assert run_detail.json()["committees"] == []
+        assert run_detail.json()["diagnostics"] == []
+        assert run_detail.json()["assigned_count"] == 1
+
+    with _client(app, MEMBER_EMAIL) as teacher:
+        assert teacher.get("/api/v1/committee-calls").status_code == 403
+        assert (
+            teacher.get(
+                f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees"
+            ).status_code
+            == 403
+        )
+        assert (
+            teacher.get(
+                f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs"
+            ).status_code
+            == 403
+        )
+    with _client(app, STUDENT_EMAIL) as student:
+        assert student.get("/api/v1/committee-calls").status_code == 403
 
 
 def test_committee_service_projection_uses_interim_measure(

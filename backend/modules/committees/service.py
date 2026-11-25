@@ -48,6 +48,8 @@ from backend.modules.committees.replacement import (
     single_member_candidates,
 )
 from backend.modules.committees.schemas import (
+    CommitteeCallList,
+    CommitteeCallRead,
     CommitteeDiagnosticRead,
     CommitteeIssueCreate,
     CommitteeIssueDecision,
@@ -57,6 +59,7 @@ from backend.modules.committees.schemas import (
     CommitteeIssueRead,
     CommitteeIssueSummaryRead,
     CommitteeMemberRead,
+    CommitteeMemberSummaryRead,
     CommitteeRead,
     CommitteeReplacementCandidateList,
     CommitteeReplacementCandidateRead,
@@ -67,7 +70,11 @@ from backend.modules.committees.schemas import (
     CommitteeReplacementRetry,
     CommitteeReplacementSummaryRead,
     CommitteeRunCreate,
+    CommitteeRunList,
     CommitteeRunRead,
+    CommitteeRunSummaryRead,
+    CommitteeSummaryList,
+    CommitteeSummaryRead,
     MyCommitteeAppointmentRead,
     MyCommitteeIssueRead,
     MyCommitteeList,
@@ -383,11 +390,12 @@ def _issue_read(value: CommitteeIssue) -> CommitteeIssueRead:
     )
 
 
-def _member_read(value: CommitteeMember) -> CommitteeMemberRead:
+def _member_read(value: CommitteeMember, display_name: str) -> CommitteeMemberRead:
     return CommitteeMemberRead(
         id=value.id,
         committee_id=value.committee_id,
         teacher_id=value.teacher_id,
+        display_name=display_name,
         role=CommitteeMemberRole(value.role),
         full_time_snapshot=value.full_time_snapshot,
         area_ids=_json_list(value.area_ids_snapshot),
@@ -450,11 +458,35 @@ class CommitteeService:
         )
         return student is not None and thesis.student_id == student.id
 
-    def _committee_read(self, session: Session, committee: Committee) -> CommitteeRead:
+    def _teacher_display_names(
+        self,
+        session: Session,
+        teacher_ids: set[str],
+    ) -> dict[str, str]:
+        if not teacher_ids:
+            return {}
+        teachers = session.scalars(select(Teacher).where(Teacher.id.in_(teacher_ids))).all()
+        return {teacher.id: teacher.person.display_name for teacher in teachers}
+
+    def _committee_read(
+        self,
+        session: Session,
+        committee: Committee,
+        display_names: dict[str, str] | None = None,
+        members: list[CommitteeMember] | None = None,
+    ) -> CommitteeRead:
         attempt = repository.get_attempt(session, committee.attempt_id)
         if attempt is None:
             raise _not_found("The enrolment attempt does not exist.")
         thesis = self._thesis_for_attempt(session, attempt)
+        member_rows = (
+            members if members is not None else repository.list_members(session, committee.id)
+        )
+        if display_names is None:
+            display_names = self._teacher_display_names(
+                session,
+                {member.teacher_id for member in member_rows},
+            )
         return CommitteeRead(
             id=committee.id,
             run_id=committee.run_id,
@@ -467,25 +499,64 @@ class CommitteeService:
             reused_from_committee_id=committee.reused_from_committee_id,
             superseded_by_id=committee.superseded_by_id,
             members=[
-                _member_read(member) for member in repository.list_members(session, committee.id)
+                _member_read(
+                    member,
+                    display_names.get(member.teacher_id, member.teacher_id),
+                )
+                for member in member_rows
             ],
             version=committee.version,
             created_at=committee.created_at,
             updated_at=committee.updated_at,
         )
 
-    def _run_read(self, session: Session, run: CommitteeRun) -> CommitteeRunRead:
-        committees = [
-            self._committee_read(session, committee)
-            for committee in repository.list_committees_for_run(session, run.id)
-        ]
-        diagnostics = [
+    def _run_read(
+        self,
+        session: Session,
+        run: CommitteeRun,
+        *,
+        visible_thesis_ids: set[str] | None = None,
+    ) -> CommitteeRunRead:
+        all_committees = repository.list_committees_for_run(session, run.id)
+        all_diagnostics = [
             CommitteeDiagnosticRead.model_validate(item)
             for item in json.loads(run.diagnostics_json)
         ]
-        assigned_count = len(committees)
+        if visible_thesis_ids is None:
+            output_committees = all_committees
+            output_diagnostics = all_diagnostics
+        else:
+            attempt_ids = {committee.attempt_id for committee in all_committees}
+            attempts = {
+                attempt.id: attempt
+                for attempt in session.scalars(
+                    select(ThesisAttempt).where(ThesisAttempt.id.in_(attempt_ids))
+                ).all()
+            }
+            output_committees = [
+                committee
+                for committee in all_committees
+                if (
+                    (attempt := attempts.get(committee.attempt_id)) is not None
+                    and attempt.thesis_id in visible_thesis_ids
+                )
+            ]
+            output_diagnostics = [
+                diagnostic
+                for diagnostic in all_diagnostics
+                if diagnostic.thesis_id is None or diagnostic.thesis_id in visible_thesis_ids
+            ]
+        member_rows = {
+            committee.id: repository.list_members(session, committee.id)
+            for committee in output_committees
+        }
+        display_names = self._teacher_display_names(
+            session,
+            {member.teacher_id for members in member_rows.values() for member in members},
+        )
+        assigned_count = len(all_committees)
         reused_count = sum(
-            1 for committee in committees if committee.reused_from_committee_id is not None
+            1 for committee in all_committees if committee.reused_from_committee_id is not None
         )
         return CommitteeRunRead(
             id=run.id,
@@ -496,12 +567,21 @@ class CommitteeService:
             status=CommitteeRunStatus(run.status),
             policy_version=run.policy_version,
             parameters=_json_dict(run.parameters_json),
-            target_count=assigned_count + len(diagnostics),
+            target_count=assigned_count + len(all_diagnostics),
             assigned_count=assigned_count,
             reused_count=reused_count,
-            diagnostic_count=len(diagnostics),
-            diagnostics=diagnostics,
-            committees=committees,
+            diagnostic_count=len(all_diagnostics),
+            diagnostics=output_diagnostics,
+            committees=[
+                self._committee_read(
+                    session,
+                    committee,
+                    display_names,
+                    member_rows.get(committee.id),
+                )
+                for committee in output_committees
+            ],
+            scope_limited=visible_thesis_ids is not None,
             requested_by_user_id=run.requested_by_user_id,
             started_at=run.started_at,
             completed_at=run.completed_at,
@@ -519,15 +599,33 @@ class CommitteeService:
             access = overview_access(actor)
             if access is None:
                 raise _forbidden("You cannot read this committee run.")
-            if not access.all_records:
-                for committee in repository.list_committees_for_run(session, run.id):
-                    attempt = repository.get_attempt(session, committee.attempt_id)
-                    if attempt is None:
-                        raise _not_found("The enrolment attempt does not exist.")
-                    thesis = self._thesis_for_attempt(session, attempt)
-                    if thesis.degree_id not in access.degree_ids:
-                        raise _forbidden("You cannot read this committee run.")
-            return self._run_read(session, run)
+            if access.all_records:
+                return self._run_read(session, run)
+            committees = repository.list_committees_for_run(session, run.id)
+            attempts = {
+                attempt.id: attempt
+                for attempt in session.scalars(
+                    select(ThesisAttempt).where(
+                        ThesisAttempt.id.in_({committee.attempt_id for committee in committees})
+                    )
+                ).all()
+            }
+            thesis_ids = {attempt.thesis_id for attempt in attempts.values()}
+            for item in json.loads(run.diagnostics_json):
+                if item.get("thesis_id"):
+                    thesis_ids.add(item["thesis_id"])
+            theses = {
+                thesis.id: thesis
+                for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+            }
+            visible_thesis_ids = {
+                thesis.id for thesis in theses.values() if thesis.degree_id in access.degree_ids
+            }
+            return self._run_read(
+                session,
+                run,
+                visible_thesis_ids=visible_thesis_ids,
+            )
 
     def get_committee(self, actor: Actor, committee_id: str) -> CommitteeRead:
         self._require(actor, Permission.COMMITTEE_READ)
@@ -542,6 +640,214 @@ class CommitteeService:
             if not self._can_read_committee(actor, session, committee, attempt, thesis):
                 raise _forbidden("You cannot read this committee.")
             return self._committee_read(session, committee)
+
+    def list_committee_calls(self, actor: Actor) -> CommitteeCallList:
+        self._require(actor, Permission.COMMITTEE_READ)
+        if overview_access(actor) is None:
+            raise _forbidden("You cannot read committee calls.")
+        with self.database.read_session() as session:
+            calls = session.scalars(
+                select(DefenceCall)
+                .where(DefenceCall.status == RecordStatus.ACTIVE.value)
+                .order_by(
+                    DefenceCall.enrolment_opens_at.desc(),
+                    DefenceCall.code,
+                    DefenceCall.id,
+                )
+                .limit(100)
+            ).all()
+            return CommitteeCallList(
+                items=[
+                    CommitteeCallRead(
+                        id=call.id,
+                        code=call.code,
+                        name=call.name,
+                        term_id=call.term_id,
+                        status=call.status,
+                    )
+                    for call in calls
+                ]
+            )
+
+    def list_runs_for_call(
+        self,
+        actor: Actor,
+        call_id: str,
+        *,
+        status: CommitteeRunStatus | None,
+        limit: int,
+        offset: int,
+    ) -> CommitteeRunList:
+        self._require(actor, Permission.COMMITTEE_READ)
+        if overview_access(actor) is None:
+            raise _forbidden("You cannot read committee runs.")
+        with self.database.read_session() as session:
+            if session.get(DefenceCall, call_id) is None:
+                raise _not_found("The defence call does not exist.")
+            rows, total = repository.list_runs_for_call(
+                session,
+                call_id,
+                status=status.value if status is not None else None,
+                limit=limit,
+                offset=offset,
+            )
+            run_ids = {run.id for run in rows}
+            committee_rows = (
+                session.execute(
+                    select(Committee.run_id, Committee.reused_from_committee_id).where(
+                        Committee.run_id.in_(run_ids)
+                    )
+                ).all()
+                if run_ids
+                else []
+            )
+            assigned: dict[str, int] = {}
+            reused: dict[str, int] = {}
+            for run_id, reused_from in committee_rows:
+                assigned[run_id] = assigned.get(run_id, 0) + 1
+                if reused_from is not None:
+                    reused[run_id] = reused.get(run_id, 0) + 1
+            items = []
+            for run in rows:
+                diagnostic_count = len(json.loads(run.diagnostics_json))
+                assigned_count = assigned.get(run.id, 0)
+                items.append(
+                    CommitteeRunSummaryRead(
+                        id=run.id,
+                        call_id=run.call_id,
+                        term_id=run.term_id,
+                        scope=CommitteeRunScope(run.scope),
+                        trigger=CommitteeRunTrigger(run.trigger),
+                        status=CommitteeRunStatus(run.status),
+                        policy_version=run.policy_version,
+                        target_count=assigned_count + diagnostic_count,
+                        assigned_count=assigned_count,
+                        reused_count=reused.get(run.id, 0),
+                        diagnostic_count=diagnostic_count,
+                        requested_by_user_id=run.requested_by_user_id,
+                        started_at=run.started_at,
+                        completed_at=run.completed_at,
+                        version=run.version,
+                        created_at=run.created_at,
+                        updated_at=run.updated_at,
+                    )
+                )
+            return CommitteeRunList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def list_committees_for_call(
+        self,
+        actor: Actor,
+        call_id: str,
+        *,
+        status: CommitteeStatus | None,
+        limit: int,
+        offset: int,
+    ) -> CommitteeSummaryList:
+        self._require(actor, Permission.COMMITTEE_READ)
+        access = overview_access(actor)
+        if access is None:
+            raise _forbidden("You cannot read committees.")
+        with self.database.read_session() as session:
+            if session.get(DefenceCall, call_id) is None:
+                raise _not_found("The defence call does not exist.")
+            rows, total = repository.list_committees_for_call(
+                session,
+                call_id,
+                status=status.value if status is not None else None,
+                degree_ids=None if access.all_records else access.degree_ids,
+                limit=limit,
+                offset=offset,
+            )
+            return CommitteeSummaryList(
+                items=self._committee_summary_reads(session, rows),
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def _committee_summary_reads(
+        self,
+        session: Session,
+        committees: list[Committee],
+    ) -> list[CommitteeSummaryRead]:
+        if not committees:
+            return []
+        attempt_ids = {committee.attempt_id for committee in committees}
+        attempts = {
+            attempt.id: attempt
+            for attempt in session.scalars(
+                select(ThesisAttempt).where(ThesisAttempt.id.in_(attempt_ids))
+            ).all()
+        }
+        thesis_ids = {attempt.thesis_id for attempt in attempts.values()}
+        theses = {
+            thesis.id: thesis
+            for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+        }
+        student_ids = {thesis.student_id for thesis in theses.values()}
+        students = {
+            student.id: student
+            for student in session.scalars(select(Student).where(Student.id.in_(student_ids))).all()
+        }
+        committee_ids = {committee.id for committee in committees}
+        member_rows = session.scalars(
+            select(CommitteeMember)
+            .where(CommitteeMember.committee_id.in_(committee_ids))
+            .order_by(CommitteeMember.committee_id, CommitteeMember.role)
+        ).all()
+        display_names = self._teacher_display_names(
+            session,
+            {member.teacher_id for member in member_rows},
+        )
+        members_by_committee: dict[str, list[CommitteeMemberSummaryRead]] = {}
+        for member in member_rows:
+            members_by_committee.setdefault(member.committee_id, []).append(
+                CommitteeMemberSummaryRead(
+                    id=member.id,
+                    teacher_id=member.teacher_id,
+                    display_name=display_names.get(
+                        member.teacher_id,
+                        member.teacher_id,
+                    ),
+                    role=CommitteeMemberRole(member.role),
+                )
+            )
+        for members in members_by_committee.values():
+            members.sort(key=lambda member: COMMITTEE_ROLES.index(member.role))
+        items: list[CommitteeSummaryRead] = []
+        for committee in committees:
+            attempt = attempts.get(committee.attempt_id)
+            thesis = theses.get(attempt.thesis_id) if attempt is not None else None
+            student = students.get(thesis.student_id) if thesis is not None else None
+            members = members_by_committee.get(committee.id, [])
+            items.append(
+                CommitteeSummaryRead(
+                    id=committee.id,
+                    run_id=committee.run_id,
+                    attempt_id=committee.attempt_id,
+                    thesis_id=thesis.id if thesis is not None else "",
+                    thesis_title=thesis.title if thesis is not None else "",
+                    student_id=student.id if student is not None else "",
+                    student_name=(student.person.display_name if student is not None else ""),
+                    term_id=committee.term_id,
+                    call_id=committee.call_id,
+                    status=CommitteeStatus(committee.status),
+                    policy_version=committee.policy_version,
+                    reused_from_committee_id=committee.reused_from_committee_id,
+                    superseded_by_id=committee.superseded_by_id,
+                    member_count=len(members),
+                    members=members,
+                    version=committee.version,
+                    created_at=committee.created_at,
+                    updated_at=committee.updated_at,
+                )
+            )
+        return items
 
     def file_issue(
         self,

@@ -95,6 +95,25 @@ describe("route access metadata", () => {
     }
   });
 
+  it("shows the committee console to staff and oversight roles", () => {
+    for (const role of [
+      "CLERK_ADMIN",
+      "CLERK_PLAIN",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "SUPERUSER",
+    ] as const) {
+      expect(canSeeNav(sessionFor([role]), ROUTE_META["/committees"])).toBe(
+        true,
+      );
+    }
+    for (const role of ["TEACHER", "STUDENT"] as const) {
+      expect(canSeeNav(sessionFor([role]), ROUTE_META["/committees"])).toBe(
+        false,
+      );
+    }
+  });
+
   it("gates the overview to oversight readers only", () => {
     expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/overview"])).toBe(true);
     expect(canSeeNav(sessionFor(["DEGREE_COORDINATOR"]), ROUTE_META["/overview"])).toBe(true);

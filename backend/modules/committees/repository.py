@@ -17,7 +17,7 @@ from backend.modules.committees.models import (
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.people.models import Teacher, TeacherAvailabilityExclusion
 from backend.modules.reference.models import AcademicYear, DefenceCall, Term
-from backend.modules.theses.models import ThesisSupervisor
+from backend.modules.theses.models import Thesis, ThesisSupervisor
 from backend.shared.domain import (
     CommitteeIssueStatus,
     CommitteeReplacementStatus,
@@ -150,6 +150,66 @@ def list_committees_for_run(session: Session, run_id: str) -> list[Committee]:
             .order_by(Committee.created_at, Committee.id)
         ).all()
     )
+
+
+def list_runs_for_call(
+    session: Session,
+    call_id: str,
+    *,
+    status: str | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[CommitteeRun], int]:
+    conditions = [CommitteeRun.call_id == call_id]
+    if status is not None:
+        conditions.append(CommitteeRun.status == status)
+    total = session.scalar(select(func.count()).select_from(CommitteeRun).where(*conditions)) or 0
+    rows = list(
+        session.scalars(
+            select(CommitteeRun)
+            .where(*conditions)
+            .order_by(CommitteeRun.created_at.desc(), CommitteeRun.id.desc())
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
+def list_committees_for_call(
+    session: Session,
+    call_id: str,
+    *,
+    status: str | None,
+    degree_ids: frozenset[str] | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[Committee], int]:
+    if degree_ids is not None and not degree_ids:
+        return [], 0
+    statement = (
+        select(Committee)
+        .join(ThesisAttempt, ThesisAttempt.id == Committee.attempt_id)
+        .join(Thesis, Thesis.id == ThesisAttempt.thesis_id)
+        .where(Committee.call_id == call_id)
+    )
+    if status is not None:
+        statement = statement.where(Committee.status == status)
+    if degree_ids is not None:
+        statement = statement.where(Thesis.degree_id.in_(degree_ids))
+    total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0
+    rows = list(
+        session.scalars(
+            statement.order_by(
+                case((Committee.status == CommitteeStatus.ACTIVE.value, 0), else_=1),
+                Committee.created_at.desc(),
+                Committee.id.desc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
 
 
 def list_members(session: Session, committee_id: str) -> list[CommitteeMember]:

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import type { components } from "../api/schema";
 import { ActionFeedback } from "../components/ActionFeedback";
@@ -295,8 +296,11 @@ export function SchedulingPage() {
                 : t("p27.scheduling.readOnlyDescription")}
             </p>
           </div>
-          {canRun ? (
-            <div className="panel-heading-actions">
+          <div className="panel-heading-actions">
+            <Link className="button button-secondary" to="/committees">
+              {t("nav.committeeManagement")}
+            </Link>
+            {canRun ? (
               <button
                 className="button"
                 type="button"
@@ -311,8 +315,8 @@ export function SchedulingPage() {
                   ? t("p27.scheduling.requestingRun")
                   : t("p27.scheduling.requestRun")}
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
         <div className="filter-row">
           <label>

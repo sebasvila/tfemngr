@@ -27,6 +27,7 @@ import {
   ReferenceDataPage,
   RegistrarPage,
   RegistrarImportsPage,
+  CommitteesPage,
   RequestsPage,
   SettingsPage,
   SlotsPage,
@@ -154,6 +155,10 @@ export const routes: RouteObject[] = [
       {
         path: "scheduling",
         element: protectedPage("/scheduling", <SchedulingPage />),
+      },
+      {
+        path: "committees",
+        element: protectedPage("/committees", <CommitteesPage />),
       },
       {
         path: "committee-review",

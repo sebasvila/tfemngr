@@ -1123,6 +1123,122 @@ test("registrar CSV imports", async ({ page }, testInfo) => {
   await capture(page, testInfo, "registrar-imports-batch");
 });
 
+test("committee console", async ({ page }, testInfo) => {
+  const runSummary = {
+    id: "run-1",
+    call_id: "call-1",
+    term_id: "term-1",
+    scope: "CALL",
+    trigger: "MAIN",
+    status: "COMPLETED",
+    policy_version: "committee-policy-v1",
+    target_count: 1,
+    assigned_count: 1,
+    reused_count: 0,
+    diagnostic_count: 0,
+    requested_by_user_id: null,
+    started_at: "2026-11-25T09:00:00Z",
+    completed_at: "2026-11-25T09:00:02Z",
+    version: 1,
+    created_at: "2026-11-25T09:00:00Z",
+    updated_at: "2026-11-25T09:00:02Z",
+  };
+  const committeeSummary = {
+    id: "committee-1",
+    run_id: "run-1",
+    attempt_id: "attempt-1",
+    thesis_id: "thesis-1",
+    thesis_title: "Reliable systems",
+    student_id: "student-1",
+    student_name: "Ada Student",
+    term_id: "term-1",
+    call_id: "call-1",
+    status: "ACTIVE",
+    policy_version: "committee-policy-v1",
+    reused_from_committee_id: null,
+    superseded_by_id: null,
+    member_count: 3,
+    members: [
+      {
+        id: "member-1",
+        teacher_id: "teacher-1",
+        display_name: "Tina Teacher",
+        role: "PRESIDENT",
+      },
+      {
+        id: "member-2",
+        teacher_id: "teacher-2",
+        display_name: "Terry Teacher",
+        role: "FIRST_VOCAL",
+      },
+      {
+        id: "member-3",
+        teacher_id: "teacher-3",
+        display_name: "Tara Teacher",
+        role: "SECOND_VOCAL",
+      },
+    ],
+    version: 1,
+    created_at: "2026-11-25T09:00:02Z",
+    updated_at: "2026-11-25T09:00:02Z",
+  };
+  const committeeDetail = {
+    ...committeeSummary,
+    members: committeeSummary.members.map((member) => ({
+      ...member,
+      committee_id: "committee-1",
+      full_time_snapshot: true,
+      area_ids: ["area-1"],
+      degree_ids: ["degree-1"],
+      service_count: 1,
+      weighted_load: "0.500000",
+      rule_trace: { full_time: true, degree: true, main_area: true },
+      version: 1,
+      created_at: "2026-11-25T09:00:02Z",
+      updated_at: "2026-11-25T09:00:02Z",
+    })),
+  };
+  const runDetail = {
+    ...runSummary,
+    parameters: {},
+    diagnostics: [],
+    committees: [committeeDetail],
+    scope_limited: false,
+  };
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/committee-calls": list([
+      {
+        id: "call-1",
+        code: "T1-ORD",
+        name: "Ordinary call",
+        term_id: "term-1",
+        status: "ACTIVE",
+      },
+    ]),
+    "/api/v1/defence-calls/call-1/committee-runs": list([runSummary]),
+    "/api/v1/defence-calls/call-1/committees": list([committeeSummary]),
+    "/api/v1/committee-runs/run-1": runDetail,
+    "/api/v1/committees/committee-1": committeeDetail,
+  });
+  await page.goto("/committees");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Committees" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems").first()).toBeVisible();
+  await capture(page, testInfo, "committees");
+
+  await page.getByRole("button", { name: "Review" }).nth(0).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByText("This run has no diagnostics.")).toBeVisible();
+  await capture(page, testInfo, "committees-run");
+  await page.getByRole("button", { name: "Close" }).first().click();
+
+  await page.getByRole("button", { name: "Review" }).nth(1).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByText("Rule trace").first()).toBeVisible();
+  await capture(page, testInfo, "committees-detail");
+});
+
 test("public login", async ({ page }, testInfo) => {
   await installApi(page, null);
   await page.goto("/login");

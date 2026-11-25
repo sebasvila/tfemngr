@@ -2,12 +2,12 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — observations 1–3, 5–7, 9, and 10 implemented; observation 4 resolved by observation 3; observation 8 open
+- **Status:** Implemented — 2026-11-25; observations 1–3 and 5–10 implemented, observation 4 resolved by observation 3; observation 8 pending details recorded
 - **Opened:** 2026-11-21
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md) §4 P2.9; [human fixture data catalogue](../../operations/human-verification-fixtures.md); [bugs-006](bugs-006.md)
-- **Applied:** Observations 1–3, 5, 9, and 10 — 2026-11-22 to 2026-11-23; observation 6 — 2026-11-24; observation 7 — 2026-11-25
-- **Verification:** Observations 1–3, 5, 6, 9, and 10 verified 2026-11-22 to 2026-11-24; observation 7 verified 2026-11-25; observation 4 resolved by observation 3; see each observation
+- **Applied:** Observations 1–3, 5, 9, and 10 — 2026-11-22 to 2026-11-23; observation 6 — 2026-11-24; observations 7 and 8 — 2026-11-25
+- **Verification:** Observations 1–3, 5–10 verified 2026-11-22 to 2026-11-25; observation 4 resolved by observation 3; see each observation
 
 ## Purpose
 
@@ -722,12 +722,12 @@ No backend change appears necessary; the API and service are already present.
 - Visual checks cover `/registrar/imports` and the batch detail drawer at 390
   and 1440 px.
 - `make check` and `make visual` are green; exact counts are recorded in
-  [plan.md](plan.md). `make check` passed with 313 backend tests (1 skipped)
-  and 300 frontend tests; `make visual` passed 35 checks with 3 skips.
+  [plan.md](plan.md). `make check` passed with 314 backend tests (1 skipped)
+  and 305 frontend tests; `make visual` passed 37 checks with 3 skips.
 
 ### Observation 8 — Committee runs and committees have no management UI
 
-- **Status:** Open — Option A recorded; no implementation yet.
+- **Status:** Implemented — 2026-11-25; call-scoped first slice.
 
 #### Original report
 
@@ -801,6 +801,53 @@ modification path.
 #### Verification
 
 Pending. No implementation has been started.
+
+#### Fix — implemented 2026-11-25
+
+- Added the staff `/committees` console in the Oversight navigation group for
+  `CLERK_ADMIN`, `CLERK_PLAIN`, `VICEDEAN`, `DEGREE_COORDINATOR`, and
+  `SUPERUSER`.
+- The console selects an active defence call and starts a call-scoped
+  `MAIN` committee run only for `CLERK_ADMIN`, `CLERK_PLAIN`, and `SUPERUSER`;
+  the run requires confirmation. Vice-deans and degree coordinators are
+  read-only.
+- Added call-scoped committee-run and committee read endpoints, plus a
+  committee-call selector endpoint. Committee members now include display
+  names.
+- Run history shows scope, trigger, status, target/assigned/reused/diagnostic
+  counts, and completion time. The run drawer shows diagnostics and the
+  scope-limited notice.
+- The committee table shows the thesis, student, active/superseded state, and
+  members with roles. Each row links to the thesis and opens a committee detail
+  drawer with snapshots and rule traces.
+- Degree coordinators see only committees in their degree scope. Their run
+  detail is filtered to the same scope, while run counts remain call-wide and
+  the UI labels the limitation.
+- No manual member editing was added; exceptional replacements and issue-linked
+  replacements remain the modification path.
+
+#### Pending details
+
+- Single-attempt late-enrolment and additional-call runs are deferred; the
+  first slice is call-scoped `MAIN` only.
+- The service/fairness projection is not exposed in this slice.
+- A run filter on the committee table and a direct committee filter on the
+  replacement queue remain optional follow-ups.
+- The committee-to-scheduling link is shown only to roles that can read
+  scheduling calls; the oversight cross-link remains a follow-up.
+
+#### Verification
+
+- Backend tests cover display names, call/run/committee lists, coordinator
+  degree scoping including an empty scope, staff authorization, and run-detail
+  scoping.
+- Frontend tests cover clerk run creation with confirmation, run and committee
+  drawers, thesis access, the read-only coordinator view, and teacher denial.
+- Visual checks cover the console, run drawer, and committee drawer at 390 and
+  1440 px.
+- `make check` and `make visual` are green; exact counts are recorded in
+  [plan.md](plan.md). `make check` passed with 314 backend tests (1 skipped)
+  and 305 frontend tests; `make visual` passed 37 checks with 3 skips.
 
 ### Observation 9 — `/theses-in-progress` lacks thesis access and disagrees with the thesis detail state
 

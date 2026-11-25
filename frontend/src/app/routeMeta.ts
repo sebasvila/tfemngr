@@ -255,6 +255,28 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       ],
     },
   },
+  "/committees": {
+    path: "/committees",
+    labelKey: "nav.committeeManagement",
+    access: [
+      "CLERK_ADMIN",
+      "CLERK_PLAIN",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "SUPERUSER",
+    ],
+    nav: {
+      group: "oversight",
+      labelKey: "nav.committeeManagement",
+      roles: [
+        "CLERK_ADMIN",
+        "CLERK_PLAIN",
+        "VICEDEAN",
+        "DEGREE_COORDINATOR",
+        "SUPERUSER",
+      ],
+    },
+  },
   "/committee-review": {
     path: "/committee-review",
     labelKey: "nav.committeeReview",

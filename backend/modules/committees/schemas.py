@@ -27,6 +27,7 @@ class CommitteeMemberRead(BaseModel):
     id: str
     committee_id: str
     teacher_id: str
+    display_name: str
     role: CommitteeMemberRole
     full_time_snapshot: bool
     area_ids: list[str]
@@ -37,6 +38,13 @@ class CommitteeMemberRead(BaseModel):
     version: int
     created_at: datetime
     updated_at: datetime
+
+
+class CommitteeMemberSummaryRead(BaseModel):
+    id: str
+    teacher_id: str
+    display_name: str
+    role: CommitteeMemberRole
 
 
 class CommitteeRead(BaseModel):
@@ -54,6 +62,34 @@ class CommitteeRead(BaseModel):
     version: int
     created_at: datetime
     updated_at: datetime
+
+
+class CommitteeSummaryRead(BaseModel):
+    id: str
+    run_id: str
+    attempt_id: str
+    thesis_id: str
+    thesis_title: str
+    student_id: str
+    student_name: str
+    term_id: str
+    call_id: str
+    status: CommitteeStatus
+    policy_version: str
+    reused_from_committee_id: str | None
+    superseded_by_id: str | None
+    member_count: int
+    members: list[CommitteeMemberSummaryRead]
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class CommitteeSummaryList(BaseModel):
+    items: list[CommitteeSummaryRead]
+    total: int
+    limit: int
+    offset: int
 
 
 class CommitteeDiagnosticRead(BaseModel):
@@ -79,12 +115,52 @@ class CommitteeRunRead(BaseModel):
     diagnostic_count: int
     diagnostics: list[CommitteeDiagnosticRead]
     committees: list[CommitteeRead]
+    scope_limited: bool = False
     requested_by_user_id: str | None
     started_at: datetime | None
     completed_at: datetime | None
     version: int
     created_at: datetime
     updated_at: datetime
+
+
+class CommitteeRunSummaryRead(BaseModel):
+    id: str
+    call_id: str
+    term_id: str
+    scope: CommitteeRunScope
+    trigger: CommitteeRunTrigger
+    status: CommitteeRunStatus
+    policy_version: str
+    target_count: int
+    assigned_count: int
+    reused_count: int
+    diagnostic_count: int
+    requested_by_user_id: str | None
+    started_at: datetime | None
+    completed_at: datetime | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class CommitteeRunList(BaseModel):
+    items: list[CommitteeRunSummaryRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class CommitteeCallRead(BaseModel):
+    id: str
+    code: str
+    name: str
+    term_id: str
+    status: str
+
+
+class CommitteeCallList(BaseModel):
+    items: list[CommitteeCallRead]
 
 
 class CommitteeRunCreate(BaseModel):

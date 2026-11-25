@@ -14,6 +14,7 @@ from backend.api.deps import (
     require_permission_mutation,
 )
 from backend.modules.committees.schemas import (
+    CommitteeCallList,
     CommitteeIssueCreate,
     CommitteeIssueDecision,
     CommitteeIssueDecisionRead,
@@ -28,7 +29,9 @@ from backend.modules.committees.schemas import (
     CommitteeReplacementReject,
     CommitteeReplacementRetry,
     CommitteeRunCreate,
+    CommitteeRunList,
     CommitteeRunRead,
+    CommitteeSummaryList,
     MyCommitteeList,
 )
 from backend.modules.committees.service import CommitteeService
@@ -38,6 +41,8 @@ from backend.shared.domain import (
     CommitteeIssueStatus,
     CommitteeReplacementMode,
     CommitteeReplacementStatus,
+    CommitteeRunStatus,
+    CommitteeStatus,
 )
 
 router = APIRouter(tags=["committees"], dependencies=[Depends(no_store)])
@@ -60,6 +65,71 @@ def create_committee_run(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> CommitteeRunRead:
     return service.create_run(actor, call_id, payload, context)
+
+
+@router.get(
+    "/committee-calls",
+    response_model=CommitteeCallList,
+    summary="List defence calls for the committee console",
+)
+def list_committee_calls(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_READ)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+) -> CommitteeCallList:
+    return service.list_committee_calls(actor)
+
+
+@router.get(
+    "/defence-calls/{call_id}/committee-runs",
+    response_model=CommitteeRunList,
+    summary="List committee runs for a defence call",
+)
+def list_committee_runs(
+    call_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_READ)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    status: Annotated[CommitteeRunStatus | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> CommitteeRunList:
+    return service.list_runs_for_call(
+        actor,
+        call_id,
+        status=status,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/defence-calls/{call_id}/committees",
+    response_model=CommitteeSummaryList,
+    summary="List committees for a defence call",
+)
+def list_committees_for_call(
+    call_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_READ)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+    status: Annotated[CommitteeStatus | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> CommitteeSummaryList:
+    return service.list_committees_for_call(
+        actor,
+        call_id,
+        status=status,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get(

@@ -45,6 +45,11 @@ export const OverviewPage = lazy(() =>
 export const RegistrarPage = lazy(() =>
   import("../pages/tfe/RegistrarPage").then((module) => ({ default: module.RegistrarPage })),
 );
+export const CommitteesPage = lazy(() =>
+  import("../pages/tfe/CommitteesPage").then((module) => ({
+    default: module.CommitteesPage,
+  })),
+);
 export const RegistrarImportsPage = lazy(() =>
   import("../pages/tfe/RegistrarImportsPage").then((module) => ({
     default: module.RegistrarImportsPage,

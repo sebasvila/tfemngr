@@ -21,6 +21,13 @@ type CommitteeReplacementList =
   components["schemas"]["CommitteeReplacementList"];
 type CommitteeReplacementCandidateList =
   components["schemas"]["CommitteeReplacementCandidateList"];
+type CommitteeCallList = components["schemas"]["CommitteeCallList"];
+type CommitteeRunList = components["schemas"]["CommitteeRunList"];
+type CommitteeRunRead = components["schemas"]["CommitteeRunRead"];
+type CommitteeRunStatus = components["schemas"]["CommitteeRunStatus"];
+type CommitteeSummaryList = components["schemas"]["CommitteeSummaryList"];
+type CommitteeRead = components["schemas"]["CommitteeRead"];
+type CommitteeStatus = components["schemas"]["CommitteeStatus"];
 type MyCommitteeList = components["schemas"]["MyCommitteeList"];
 type CommitteeIssueStatus = components["schemas"]["CommitteeIssueStatus"];
 type CommitteeReplacementStatus =
@@ -32,6 +39,69 @@ export async function listMyCommittees(): Promise<MyCommitteeList> {
   return unwrap(
     await api.GET("/api/v1/me/committees", {
       params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function listCommitteeCalls(): Promise<CommitteeCallList> {
+  return unwrap(await api.GET("/api/v1/committee-calls"));
+}
+
+export async function listCommitteeRuns(
+  callId: string,
+  status?: CommitteeRunStatus,
+): Promise<CommitteeRunList> {
+  return unwrap(
+    await api.GET("/api/v1/defence-calls/{call_id}/committee-runs", {
+      params: {
+        path: { call_id: callId },
+        query: { status, limit: 25, offset: 0 },
+      },
+    }),
+  );
+}
+
+export async function createCommitteeRun(
+  callId: string,
+): Promise<CommitteeRunRead> {
+  return unwrap(
+    await api.POST("/api/v1/defence-calls/{call_id}/committee-runs", {
+      params: { path: { call_id: callId } },
+      body: { scope: "CALL", trigger: "MAIN" },
+    }),
+  );
+}
+
+export async function getCommitteeRun(
+  runId: string,
+): Promise<CommitteeRunRead> {
+  return unwrap(
+    await api.GET("/api/v1/committee-runs/{run_id}", {
+      params: { path: { run_id: runId } },
+    }),
+  );
+}
+
+export async function listCallCommittees(
+  callId: string,
+  status?: CommitteeStatus,
+): Promise<CommitteeSummaryList> {
+  return unwrap(
+    await api.GET("/api/v1/defence-calls/{call_id}/committees", {
+      params: {
+        path: { call_id: callId },
+        query: { status, limit: 50, offset: 0 },
+      },
+    }),
+  );
+}
+
+export async function getCommittee(
+  committeeId: string,
+): Promise<CommitteeRead> {
+  return unwrap(
+    await api.GET("/api/v1/committees/{committee_id}", {
+      params: { path: { committee_id: committeeId } },
     }),
   );
 }

@@ -365,6 +365,7 @@ export const p27 = {
   "p27.myDefence.availabilityCapacity": "Capacitat",
   "p27.myDefence.availabilityNote": "Nota privada",
   "nav.scheduling": "Planificació",
+  "nav.committeeManagement": "Tribunals",
   "nav.committees": "Els meus tribunals",
   "nav.committeeReview": "Incidències de tribunals",
   "nav.committeeReplacements": "Substitucions de tribunals",

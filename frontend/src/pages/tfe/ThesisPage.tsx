@@ -78,6 +78,7 @@ export function ThesisPage() {
     searchParams.get("from") === "committee-review";
   const cameFromCommitteeReplacements =
     searchParams.get("from") === "committee-replacements";
+  const cameFromCommittees = searchParams.get("from") === "committees";
   const shouldOpenReplacement = searchParams.get("replace") === "1";
   const studentCanAccept = Boolean(
     thesis &&
@@ -326,16 +327,21 @@ export function ThesisPage() {
                   href: "/committee-replacements",
                   labelKey: "tfe.thesis.backCommitteeReplacements" as const,
                 }
-              : cameFromCommittee
+              : cameFromCommittees
                 ? {
-                    href: "/my-defence",
-                    labelKey: "tfe.thesis.backCommitteeService" as const,
+                    href: "/committees",
+                    labelKey: "tfe.thesis.backCommittees" as const,
                   }
-                : isTeacher
-                  ? { href: "/theses-in-progress", labelKey: "tfe.thesis.backMyTheses" as const }
-                  : isStaff
-                    ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
-                    : { href: "/requests", labelKey: "tfe.thesis.back" as const };
+                : cameFromCommittee
+                  ? {
+                      href: "/my-defence",
+                      labelKey: "tfe.thesis.backCommitteeService" as const,
+                    }
+                  : isTeacher
+                    ? { href: "/theses-in-progress", labelKey: "tfe.thesis.backMyTheses" as const }
+                    : isStaff
+                      ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
+                      : { href: "/requests", labelKey: "tfe.thesis.back" as const };
 
   return (
     <div className="page-stack thesis-detail">

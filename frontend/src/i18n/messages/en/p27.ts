@@ -362,6 +362,7 @@ export const p27 = {
   "p27.myDefence.availabilityCapacity": "Capacity",
   "p27.myDefence.availabilityNote": "Private note",
   "nav.scheduling": "Scheduling",
+  "nav.committeeManagement": "Committees",
   "nav.committees": "My committees",
   "nav.committeeReview": "Committee issues",
   "nav.committeeReplacements": "Committee replacements",

@@ -8,6 +8,8 @@ type AppointmentConfirm = components["schemas"]["AppointmentConfirm"];
 type AppointmentMove = components["schemas"]["AppointmentMove"];
 type AppointmentReschedule = components["schemas"]["AppointmentReschedule"];
 type AppointmentCancel = components["schemas"]["AppointmentCancel"];
+type AppointmentTargetSlotList =
+  components["schemas"]["AppointmentTargetSlotList"];
 type DefenceCallList = components["schemas"]["DefenceCallList"];
 type SchedulingRunList = components["schemas"]["SchedulingRunList"];
 type SchedulingRunRead = components["schemas"]["SchedulingRunRead"];
@@ -15,7 +17,6 @@ type DefenceAppointmentList = components["schemas"]["DefenceAppointmentList"];
 type DefenceAppointmentRead = components["schemas"]["DefenceAppointmentRead"];
 type MyDefenceAppointmentList =
   components["schemas"]["MyDefenceAppointmentList"];
-type DefenceSlotList = components["schemas"]["DefenceSlotList"];
 type SchedulingRunStatus = components["schemas"]["SchedulingRunStatus"];
 type DefenceAppointmentState = components["schemas"]["DefenceAppointmentState"];
 
@@ -157,13 +158,12 @@ export async function cancelAppointment(
   );
 }
 
-export async function listCallSlots(callId: string): Promise<DefenceSlotList> {
+export async function listAppointmentTargetSlots(
+  appointmentId: string,
+): Promise<AppointmentTargetSlotList> {
   return unwrap(
-    await api.GET("/api/v1/defence-calls/{call_id}/slots", {
-      params: {
-        path: { call_id: callId },
-        query: { limit: 100, offset: 0 },
-      },
+    await api.GET("/api/v1/defence-appointments/{appointment_id}/target-slots", {
+      params: { path: { appointment_id: appointmentId } },
     }),
   );
 }

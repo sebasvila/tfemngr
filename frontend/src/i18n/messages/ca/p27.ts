@@ -64,6 +64,15 @@ export const p27 = {
   "p27.scheduling.actionDescription":
     "Trieu la franja de destí i expliqueu el canvi quan calgui.",
   "p27.scheduling.slot": "Franja de destí",
+  "p27.scheduling.slotCandidates": "Franjes de destí candidates",
+  "p27.scheduling.slotCandidatesHelp":
+    "Franjes sense cap conflicte evident d'aula o de tribunal. La disponibilitat es confirma en desar.",
+  "p27.scheduling.noTargetSlots":
+    "Actualment no hi ha cap franja de destí candidata. Torneu-ho a provar quan canviï la planificació.",
+  "p27.scheduling.targetSlotsLoadFailed":
+    "No s'han pogut carregar les franjes candidates. Actualitzeu la pàgina i torneu-ho a provar.",
+  "p27.scheduling.targetSlotUnavailable":
+    "La franja de destí seleccionada no pot acollir aquesta defensa. Trieu una altra franja candidata.",
   "p27.scheduling.selectSlot": "Trieu una franja",
   "p27.scheduling.slotRequired": "Trieu una franja de destí.",
   "p27.scheduling.reason": "Motiu",

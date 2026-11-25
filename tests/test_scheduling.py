@@ -58,6 +58,7 @@ from backend.shared.domain import (
 from backend.shared.time import utc_now
 from tests.support import create_account
 from tests.test_committees import (
+    CLERK_ADMIN_EMAIL,
     COORDINATOR_EMAIL,
     MEMBER_EMAIL,
     PASSWORD,
@@ -997,6 +998,125 @@ def test_bulk_confirm_run_is_atomic_and_notifies(
             )
         ).all()
         assert len(events) == 4
+
+
+def test_candidate_target_slots_filter_current_and_blackout_slots(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+        slot_index=0,
+    )
+    with database.write_session() as session:
+        for room_id in scheduling_fixture.room_ids:
+            session.add(
+                RoomBlackout(
+                    call_id=scheduling_fixture.committee.current_call_id,
+                    room_id=room_id,
+                    slot_id=scheduling_fixture.slot_ids[1],
+                    reason="Candidate filter test.",
+                )
+            )
+
+    response = admin.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+    assert response.status_code == 200, response.text
+    ids = {item["id"] for item in response.json()["items"]}
+    assert scheduling_fixture.slot_ids[0] not in ids
+    assert scheduling_fixture.slot_ids[1] not in ids
+    assert scheduling_fixture.slot_ids[2] in ids
+
+
+def test_candidate_target_slots_respect_confirmed_permissions(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+        slot_index=0,
+    )
+    assert (
+        admin.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots").status_code == 200
+    )
+    with _client(app, CLERK_ADMIN_EMAIL) as clerk_admin:
+        assert (
+            clerk_admin.get(
+                f"/api/v1/defence-appointments/{appointment_id}/target-slots"
+            ).status_code
+            == 200
+        )
+    with _client(app, COORDINATOR_EMAIL) as coordinator:
+        denied = coordinator.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+        assert denied.status_code == 403, denied.text
+    with _client(app, MEMBER_EMAIL) as teacher:
+        denied = teacher.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+        assert denied.status_code == 403, denied.text
+    with _client(app, STUDENT_EMAIL) as student:
+        denied = student.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+        assert denied.status_code == 403, denied.text
+
+
+def test_candidate_target_slots_respect_provisional_permissions(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+        slot_index=0,
+    )
+    assert (
+        admin.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots").status_code == 200
+    )
+    with _client(app, CLERK_ADMIN_EMAIL) as clerk_admin:
+        assert (
+            clerk_admin.get(
+                f"/api/v1/defence-appointments/{appointment_id}/target-slots"
+            ).status_code
+            == 200
+        )
+    with _client(app, COORDINATOR_EMAIL) as coordinator:
+        denied = coordinator.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+        assert denied.status_code == 403, denied.text
+
+
+def test_candidate_target_slots_reject_terminal_appointments(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    with database.write_session() as session:
+        appointment = DefenceAppointment(
+            attempt_id=scheduling_fixture.committee.attempt_id,
+            committee_id=scheduling_fixture.committee.committee_id,
+            call_id=scheduling_fixture.committee.current_call_id,
+            slot_id=scheduling_fixture.slot_ids[0],
+            room_id=scheduling_fixture.room_ids[0],
+            state=DefenceAppointmentState.CANCELLED.value,
+            source=DefenceAppointmentSource.SCHEDULING_RUN.value,
+            pinned=False,
+        )
+        session.add(appointment)
+        session.flush()
+        appointment_id = appointment.id
+
+    response = admin.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+    assert response.status_code == 409, response.text
+    assert response.json()["code"] == "APPOINTMENT_TERMINAL"
 
 
 def test_move_provisional_appointment_preserves_history_without_notification(

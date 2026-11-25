@@ -1,0 +1,247 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { appRoutes } from "../test/api";
+import { makeSession, makeUserForRole } from "../test/fixtures";
+import { installFetchMock, jsonResponse, route } from "../test/http";
+import { renderRoute } from "../test/renderRoute";
+
+const call = {
+  id: "call-1",
+  term_id: "term-1",
+  code: "T1-ORD",
+  name: "Ordinary call",
+  kind: "ORDINARY",
+  submission_deadline: "2026-11-15T23:59:00Z",
+  enrolment_opens_at: "2026-09-01T08:00:00Z",
+  enrolment_closes_at: "2026-11-15T23:59:00Z",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-18",
+  consecutive_service_limit: null,
+  max_simultaneous_defences: null,
+  solver_time_limit_seconds: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-01T09:00:00Z",
+  updated_at: "2026-10-01T09:00:00Z",
+};
+
+const appointment = {
+  id: "appt-1",
+  attempt_id: "attempt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  student_id: "student-1",
+  student_name: "Ada Student",
+  committee_id: "committee-1",
+  call_id: "call-1",
+  slot_id: "slot-1",
+  slot_date: "2026-12-02",
+  start_time: "09:00:00",
+  end_time: "10:00:00",
+  room_id: "room-1",
+  room_code: "AULA-1",
+  room_name: "Aula 1",
+  state: "CONFIRMED",
+  source: "SCHEDULING_RUN",
+  pinned: true,
+  run_id: "run-1",
+  confirmed_by_user_id: "user-clerkadmin",
+  confirmed_at: "2026-10-02T09:00:00Z",
+  cancelled_by_user_id: null,
+  cancelled_at: null,
+  cancel_reason: null,
+  superseded_by_id: null,
+  version: 1,
+  created_at: "2026-10-02T09:00:00Z",
+  updated_at: "2026-10-02T09:00:00Z",
+};
+
+const targetSlot = {
+  id: "slot-2",
+  call_id: "call-1",
+  slot_date: "2026-12-03",
+  start_time: "10:00:00",
+  end_time: "11:00:00",
+};
+
+function clerkSession() {
+  return makeSession(
+    makeUserForRole("CLERK_ADMIN", {
+      id: "user-clerkadmin",
+      email: "clerkadmin@example.com",
+      display_name: "Clerk Admin",
+      mfa_enabled: true,
+      mfa_required: true,
+    }),
+  );
+}
+
+function baseRoutes(
+  session: ReturnType<typeof clerkSession>,
+  extra: ReturnType<typeof route>[] = [],
+) {
+  return appRoutes(session, [
+    route("GET", "/api/v1/defence-calls", () =>
+      jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
+    ),
+    route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
+      jsonResponse({ items: [appointment], total: 1, limit: 100, offset: 0 }),
+    ),
+    route("GET", "/api/v1/defence-calls/call-1/scheduling-runs", () =>
+      jsonResponse({ items: [], total: 0, limit: 50, offset: 0 }),
+    ),
+    route(
+      "GET",
+      "/api/v1/defence-appointments/appt-1/target-slots",
+      () => jsonResponse({ items: [targetSlot] }),
+    ),
+    ...extra,
+  ]);
+}
+
+describe("appointment candidate target slots", () => {
+  beforeEach(() => {
+    localStorage.setItem("tfemngr.locale", "en");
+    document.cookie = "tfemngr_csrf=test-csrf; path=/";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.removeItem("tfemngr.locale");
+    document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
+  });
+
+  it("shows only candidate target slots for rescheduling", async () => {
+    let rescheduleBody: unknown = null;
+    installFetchMock(
+      baseRoutes(clerkSession(), [
+        route(
+          "POST",
+          "/api/v1/defence-appointments/appt-1/reschedule",
+          async (request) => {
+            rescheduleBody = await request.clone().json();
+            return jsonResponse({
+              ...appointment,
+              slot_id: "slot-2",
+              slot_date: "2026-12-03",
+              start_time: "10:00:00",
+              end_time: "11:00:00",
+              version: 2,
+            });
+          },
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText("Candidate target slots"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/3 Dec 2026 10:00/),
+    ).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByRole("combobox"), {
+      target: { value: "slot-2" },
+    });
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Room conflict on the original date." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply change" }));
+    await waitFor(() =>
+      expect(rescheduleBody).toEqual({
+        version: 1,
+        slot_id: "slot-2",
+        reason: "Room conflict on the original date.",
+      }),
+    );
+    expect(
+      await screen.findByText("The appointment was rescheduled."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows an empty candidate state without a slot selector", async () => {
+    installFetchMock(
+      appRoutes(clerkSession(), [
+        route("GET", "/api/v1/defence-calls", () =>
+          jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
+          jsonResponse({
+            items: [appointment],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/scheduling-runs", () =>
+          jsonResponse({ items: [], total: 0, limit: 50, offset: 0 }),
+        ),
+        route(
+          "GET",
+          "/api/v1/defence-appointments/appt-1/target-slots",
+          () => jsonResponse({ items: [] }),
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(
+        "No candidate target slot is currently available. Try again after the schedule changes.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("combobox"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains a final constraint failure after saving", async () => {
+    installFetchMock(
+      baseRoutes(clerkSession(), [
+        route(
+          "POST",
+          "/api/v1/defence-appointments/appt-1/reschedule",
+          () =>
+            jsonResponse(
+              {
+                type: "urn:tfemngr:problem:appointment-constraint-violated",
+                title: "Conflict",
+                status: 409,
+                detail: "No room can host the appointment in the selected slot.",
+                instance: "/api/v1/defence-appointments/appt-1/reschedule",
+                code: "APPOINTMENT_CONSTRAINT_VIOLATED",
+                trace_id: "trace-1",
+                errors: [{ field: "appointment", message: "CONSECUTIVE_LIMIT" }],
+              },
+              409,
+            ),
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    const dialog = await screen.findByRole("dialog");
+    const slotSelect = await within(dialog).findByRole("combobox");
+    fireEvent.change(slotSelect, { target: { value: "slot-2" } });
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Try the candidate slot." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply change" }));
+    expect(
+      await within(dialog).findByText(
+        "The selected target slot cannot host this appointment. Choose another candidate slot.",
+      ),
+    ).toBeInTheDocument();
+  });
+});

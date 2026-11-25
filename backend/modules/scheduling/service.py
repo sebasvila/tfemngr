@@ -45,6 +45,9 @@ from backend.modules.scheduling.constraints import (
     appointment_rules_error as _appointment_rules_error,
 )
 from backend.modules.scheduling.constraints import (
+    availability_factors as _availability_factors,
+)
+from backend.modules.scheduling.constraints import (
     booking_for as _booking_for,
 )
 from backend.modules.scheduling.constraints import (
@@ -73,6 +76,8 @@ from backend.modules.scheduling.schemas import (
     AppointmentConfirm,
     AppointmentMove,
     AppointmentReschedule,
+    AppointmentTargetSlotList,
+    AppointmentTargetSlotRead,
     DefenceAppointmentList,
     DefenceAppointmentRead,
     MyDefenceAppointmentList,
@@ -915,6 +920,129 @@ class SchedulingService:
                 )
             session.flush()
             return self._run_read(session, run)
+
+    def list_target_slots(
+        self,
+        actor: Actor,
+        appointment_id: str,
+    ) -> AppointmentTargetSlotList:
+        with self.database.read_session() as session:
+            appointment = repository.get_appointment(session, appointment_id)
+            if appointment is None:
+                raise _not_found("The defence appointment does not exist.")
+            if appointment.state == DefenceAppointmentState.PROVISIONAL.value:
+                self._require(actor, Permission.SCHEDULING_MOVE)
+            elif appointment.state == DefenceAppointmentState.CONFIRMED.value:
+                self._require(actor, Permission.SCHEDULING_RESCHEDULE)
+            else:
+                raise _problem(
+                    409,
+                    ErrorCode.APPOINTMENT_TERMINAL,
+                    "Only a provisional or confirmed appointment can be moved.",
+                )
+            call = session.get(DefenceCall, appointment.call_id)
+            if call is None:
+                raise _not_found("The defence call does not exist.")
+            self._guard_no_active_run(session, call.id)
+            attempt = session.get(ThesisAttempt, appointment.attempt_id)
+            if attempt is None or attempt.status not in SCHEDULABLE_ATTEMPT_STATUSES:
+                return AppointmentTargetSlotList(items=[])
+            committee = committee_repository.active_committee_for_attempt(
+                session,
+                attempt.id,
+            )
+            if committee is None:
+                return AppointmentTargetSlotList(items=[])
+            members = committee_repository.list_members(session, committee.id)
+            member_ids = {member.teacher_id for member in members}
+            member_roles = {member.role for member in members}
+            if len(member_ids) != 3 or member_roles != {
+                "PRESIDENT",
+                "FIRST_VOCAL",
+                "SECOND_VOCAL",
+            }:
+                return AppointmentTargetSlotList(items=[])
+            teachers = {
+                teacher.id: teacher
+                for teacher in session.scalars(
+                    select(Teacher).where(Teacher.id.in_(member_ids))
+                ).all()
+            }
+            if any(
+                teacher_id not in teachers
+                or teachers[teacher_id].status != RecordStatus.ACTIVE.value
+                for teacher_id in member_ids
+            ):
+                return AppointmentTargetSlotList(items=[])
+            factors = _availability_factors(
+                session,
+                teacher_ids=member_ids,
+                term_id=attempt.term_id,
+                call_id=call.id,
+            )
+            if any(factor == 0 for factor in factors.values()):
+                return AppointmentTargetSlotList(items=[])
+
+            old = _booking_for(session, appointment)
+            supervisor_ids = set(old.supervisor_teacher_ids)
+            slots = repository.list_slots_for_call(session, call.id)
+            rooms = repository.list_active_rooms(session)
+            blackouts = {
+                (blackout.room_id, blackout.slot_id)
+                for blackout in repository.list_blackouts_for_call(session, call.id)
+            }
+            existing = _load_bookings(
+                session,
+                states=(
+                    DefenceAppointmentState.PROVISIONAL.value,
+                    DefenceAppointmentState.CONFIRMED.value,
+                ),
+                exclude_ids={appointment.id},
+            )
+            room_slot_counts: dict[tuple[str, str], int] = {}
+            call_slot_counts: dict[str, int] = {}
+            teacher_slots: dict[str, set[str]] = {}
+            for booking in existing:
+                room_key = (booking.room_id, booking.slot_id)
+                room_slot_counts[room_key] = room_slot_counts.get(room_key, 0) + 1
+                call_slot_counts[booking.slot_id] = call_slot_counts.get(booking.slot_id, 0) + 1
+                for teacher_id in (
+                    *booking.committee_member_ids,
+                    *booking.supervisor_teacher_ids,
+                ):
+                    teacher_slots.setdefault(teacher_id, set()).add(booking.slot_id)
+
+            conflicting_teacher_ids = member_ids | supervisor_ids
+            candidates: list[AppointmentTargetSlotRead] = []
+            for slot in slots:
+                if slot.id == appointment.slot_id:
+                    continue
+                if (
+                    call.max_simultaneous_defences is not None
+                    and call_slot_counts.get(slot.id, 0) >= call.max_simultaneous_defences
+                ):
+                    continue
+                if any(
+                    slot.id in teacher_slots.get(teacher_id, set())
+                    for teacher_id in conflicting_teacher_ids
+                ):
+                    continue
+                if not any(
+                    (room.id, slot.id) not in blackouts
+                    and room_slot_counts.get((room.id, slot.id), 0) < room.concurrent_defences
+                    for room in rooms
+                ):
+                    continue
+                candidates.append(
+                    AppointmentTargetSlotRead(
+                        id=slot.id,
+                        call_id=slot.call_id,
+                        slot_date=slot.slot_date,
+                        start_time=slot.start_time,
+                        end_time=slot.end_time,
+                    )
+                )
+            return AppointmentTargetSlotList(items=candidates)
 
     def move_appointment(
         self,

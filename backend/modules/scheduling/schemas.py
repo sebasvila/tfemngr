@@ -94,6 +94,18 @@ class AppointmentCancel(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
 
 
+class AppointmentTargetSlotRead(BaseModel):
+    id: str
+    call_id: str
+    slot_date: date
+    start_time: time
+    end_time: time
+
+
+class AppointmentTargetSlotList(BaseModel):
+    items: list[AppointmentTargetSlotRead]
+
+
 class SchedulingRunRead(BaseModel):
     id: str
     call_id: str

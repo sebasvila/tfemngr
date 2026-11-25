@@ -64,6 +64,15 @@ export const p27 = {
   "p27.scheduling.actionDescription":
     "Choose the target slot and explain the change where required.",
   "p27.scheduling.slot": "Target slot",
+  "p27.scheduling.slotCandidates": "Candidate target slots",
+  "p27.scheduling.slotCandidatesHelp":
+    "Slots with no obvious room or committee conflict. Availability is confirmed when you save.",
+  "p27.scheduling.noTargetSlots":
+    "No candidate target slot is currently available. Try again after the schedule changes.",
+  "p27.scheduling.targetSlotsLoadFailed":
+    "The candidate slots could not be loaded. Refresh and try again.",
+  "p27.scheduling.targetSlotUnavailable":
+    "The selected target slot cannot host this appointment. Choose another candidate slot.",
   "p27.scheduling.selectSlot": "Select a slot",
   "p27.scheduling.slotRequired": "Select a target slot.",
   "p27.scheduling.reason": "Reason",

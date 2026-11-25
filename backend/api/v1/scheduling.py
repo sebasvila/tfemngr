@@ -21,6 +21,7 @@ from backend.modules.scheduling.schemas import (
     AppointmentConfirm,
     AppointmentMove,
     AppointmentReschedule,
+    AppointmentTargetSlotList,
     DefenceAppointmentList,
     DefenceAppointmentRead,
     MyDefenceAppointmentList,
@@ -104,6 +105,22 @@ def confirm_defence_appointment(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> DefenceAppointmentRead:
     return service.confirm_appointment(actor, appointment_id, payload, context)
+
+
+@router.get(
+    "/defence-appointments/{appointment_id}/target-slots",
+    response_model=AppointmentTargetSlotList,
+    summary="List candidate target slots for an appointment",
+)
+def list_appointment_target_slots(
+    appointment_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+) -> AppointmentTargetSlotList:
+    return service.list_target_slots(actor, appointment_id)
 
 
 @router.post(

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 57 | 2026-11-25 | Added appointment-specific candidate target slots for provisional moves and confirmed reschedules, with a cheap active-room/blackout/capacity/conflict prefilter and final submit validation; consecutive-service limit remains final-check only. | — |
 | 56 | 2026-11-25 | Implemented bugs-007 observation 8: the call-scoped `/committees` staff console with run creation, run history and diagnostics, committee inspection with member names and rule traces, degree-scoped coordinator visibility, and thesis/replacement links; single-attempt runs and the service projection remain pending. | — |
 | 55 | 2026-11-25 | Implemented bugs-007 observation 7: the clerk-facing `/registrar/imports` screen for CSV template download, upload/dry-run, batch review, apply/discard, and error reports; updated the P2.2/P2.7 records and the registrar runbook. | — |
 | 54 | 2026-11-24 | Implemented and verified plan-amend-006: committee issue accept/dismiss, automatic replacement execution, durable `REPLACEMENT_PENDING`, clerk retry/reject, exceptional replacements, migration `0034`, permissions, notifications, CLI fixtures, split issue/clerk queues, and teacher status display. | — |
@@ -740,8 +741,8 @@ not here.
 
 - **Outcome:** role-specific screens for the committee and scheduling lifecycle;
   a student term calendar and confirmed defence appointment; the eligibility
-  milestone and email surface; <mark class="revision">the call-scoped committee
-  run and oversight console;</mark> the clerk-facing registrar
+  milestone and email surface; the call-scoped committee
+  run and oversight console; the clerk-facing registrar
   CSV import screen; and the frozen notification set in Catalan and
   English, with provisional and internal data hidden from students.
 - **Interfaces:** the existing P2.2–P2.6 APIs and P2.5b replacement contract; the
@@ -755,11 +756,13 @@ not here.
   calendar, deadline, and eligibility milestone;
   teacher self-scoped issue filing with the cutoff state; vice-dean replacement
   review and approval; clerk scheduling-run, confirmation, move, reschedule, and
-  cancellation flows; coordinator read-only scoping; diagnostics visibility;
+  cancellation flows; <mark class="revision">candidate target-slot filtering for
+  provisional moves and confirmed reschedules;</mark> coordinator read-only
+  scoping; diagnostics visibility;
   registrar CSV upload and dry-run, row outcomes, partial
   apply, discard, reused-batch idempotency, and report download;
-  <mark class="revision">committee call/run/committee listing, call-scoped run
-  creation, diagnostics, and degree-scoped coordinator visibility;</mark>
+  committee call/run/committee listing, call-scoped run
+  creation, diagnostics, and degree-scoped coordinator visibility;
   notification set and copy; bilingual strings; visual checks at 390 and
   1440 px; no raw API detail in primary error copy.
 - **Out of scope:** new domain behavior, policy changes, planner or solver
@@ -794,13 +797,15 @@ not here.
   diagnostics, and history, and create exceptional replacements from the
   thesis committee block. Clerks use scheduling-run and call-appointment screens
   for run request/detail/confirmation, provisional moves, confirmed reschedules,
-  cancellation, and diagnostics. Coordinators receive read-only oversight
+  cancellation, and diagnostics. <mark class="revision">Move and Reschedule use
+  appointment-specific candidate target slots; the final save still validates
+  every rule.</mark> Coordinators receive read-only oversight
   scoped to their degrees; superusers receive every screen. The Registrar's Office console links to the dedicated
   `/registrar/imports` screen for CSV template download, upload and dry run,
-  batch review, apply/discard, and error reports. <mark class="revision">The
+  batch review, apply/discard, and error reports. The
   Oversight group adds `/committees` for call-scoped run creation, run history,
   diagnostics, committee inspection, and thesis/replacement links; coordinators
-  see only their degree scope.</mark> Existing registrar,
+  see only their degree scope. Existing registrar,
   directory, reference, slots, people-policy, and outbox screens are reused.
   The shared `/my-defence` screen carries the student term calendar, confirmed
   appointments, teacher committee services, cutoff state, self-issue form, and
@@ -843,12 +848,13 @@ not here.
   availability self-view, and the Home entry point. Existing P2.2–P2.6 screens
   are reused. The bugs-007 observation-7 follow-up adds
   the `/registrar/imports` clerk screen for CSV template download, upload and
-  dry run, batch review, apply/discard, and error reports. <mark
-  class="revision">The observation-8 follow-up adds the `/committees` console
+  dry run, batch review, apply/discard, and error reports. The observation-8 follow-up adds the `/committees` console
   for call-scoped runs, diagnostics, degree-scoped committee inspection, and
-  thesis/replacement links.</mark> The
-  plan-amend-006 verification passed with <mark class="revision">314</mark> backend tests
-  (1 skipped), 87.50% coverage, and <mark class="revision">305</mark> frontend
+  thesis/replacement links. <mark class="revision">The scheduling follow-up adds
+  appointment-specific candidate target slots with a cheap prefilter for Move
+  and Reschedule; consecutive-service limit remains a final-check rule.</mark> The
+  plan-amend-006 verification passed with <mark class="revision">318</mark> backend tests
+  (1 skipped), 87.50% coverage, and <mark class="revision">308</mark> frontend
   tests; `make visual` passed <mark class="revision">37 checks with 3 skips</mark>
   at 390 and 1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are
   green. Q-008 is resolved by the active-only, past-filtered self-view; Q-010

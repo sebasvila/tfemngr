@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { components } from "../api/schema";
+import { ApiRequestError } from "../api/client";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Drawer } from "../components/Drawer";
@@ -16,7 +17,7 @@ import {
   createSchedulingRun,
   getSchedulingRun,
   listCallAppointments,
-  listCallSlots,
+  listAppointmentTargetSlots,
   listCallsForScheduling,
   listSchedulingRuns,
   moveAppointment,
@@ -28,7 +29,7 @@ import { formatClock, formatSchoolDate } from "../i18n/format";
 type DefenceCall = components["schemas"]["DefenceCallRead"];
 type SchedulingRun = components["schemas"]["SchedulingRunRead"];
 type Appointment = components["schemas"]["DefenceAppointmentRead"];
-type Slot = components["schemas"]["DefenceSlotRead"];
+type TargetSlot = components["schemas"]["AppointmentTargetSlotRead"];
 
 type ActionKind = "move" | "reschedule" | "cancel";
 
@@ -134,14 +135,19 @@ export function SchedulingPage() {
   });
   const appointments: Appointment[] = appointmentsQuery.data?.items ?? [];
 
-  const slotsQuery = useQuery({
-    queryKey: ["scheduling", "slots", effectiveCallId],
-    queryFn: () => listCallSlots(effectiveCallId),
-    enabled: Boolean(effectiveCallId && action !== null),
+  const targetSlotsQuery = useQuery({
+    queryKey: [
+      "scheduling",
+      "target-slots",
+      action?.appointment.id,
+      action?.appointment.version,
+    ],
+    queryFn: () => listAppointmentTargetSlots(action!.appointment.id),
+    enabled: Boolean(action && action.kind !== "cancel"),
   });
-  const slots: Slot[] = useMemo(
-    () => slotsQuery.data?.items ?? [],
-    [slotsQuery.data?.items],
+  const targetSlots: TargetSlot[] = useMemo(
+    () => targetSlotsQuery.data?.items ?? [],
+    [targetSlotsQuery.data?.items],
   );
 
   useEffect(() => {
@@ -228,16 +234,13 @@ export function SchedulingPage() {
       );
       void queryClient.invalidateQueries({ queryKey: ["scheduling"] });
     },
-    onError: (error: Error) => setActionError(error),
+    onError: (error: Error) => {
+      setActionError(error);
+      if (action?.kind !== "cancel") {
+        void targetSlotsQuery.refetch();
+      }
+    },
   });
-
-  const targetSlots = useMemo(
-    () =>
-      slots.filter(
-        (slot) => !action || slot.id !== action.appointment.slot_id,
-      ),
-    [slots, action],
-  );
 
   const selectedRun = runDetailQuery.data;
   const selectedProvisionalCount =
@@ -282,6 +285,11 @@ export function SchedulingPage() {
       : action?.kind === "reschedule"
         ? t("p27.scheduling.rescheduleTitle")
         : t("p27.scheduling.cancelTitle");
+  const actionErrorMessage =
+    actionError instanceof ApiRequestError &&
+    actionError.problem?.code === "APPOINTMENT_CONSTRAINT_VIOLATED"
+      ? t("p27.scheduling.targetSlotUnavailable")
+      : t("p27.scheduling.actionFailed");
 
   return (
     <div className="page-stack">
@@ -710,23 +718,41 @@ export function SchedulingPage() {
             {formatClock(action.appointment.start_time)}
           </p>
           {action.kind !== "cancel" ? (
-            <label>
-              {t("p27.scheduling.slot")}
-              <select
-                value={slotId}
-                onChange={(event) => setSlotId(event.target.value)}
-                required
-              >
-                <option value="">{t("p27.scheduling.selectSlot")}</option>
-                {targetSlots.map((slot) => (
-                  <option key={slot.id} value={slot.id}>
-                    {formatSchoolDate(slot.slot_date, locale)}{" "}
-                    {formatClock(slot.start_time)} –{" "}
-                    {formatClock(slot.end_time)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            targetSlotsQuery.isLoading ? (
+              <p className="loading-line" role="status">
+                {t("common.loading")}
+              </p>
+            ) : targetSlotsQuery.isError ? (
+              <ProblemAlert
+                error={targetSlotsQuery.error as Error}
+                message={t("p27.scheduling.targetSlotsLoadFailed")}
+              />
+            ) : targetSlots.length === 0 ? (
+              <p className="panel-note-copy">
+                {t("p27.scheduling.noTargetSlots")}
+              </p>
+            ) : (
+              <label>
+                {t("p27.scheduling.slotCandidates")}
+                <select
+                  value={slotId}
+                  onChange={(event) => setSlotId(event.target.value)}
+                  required
+                >
+                  <option value="">{t("p27.scheduling.selectSlot")}</option>
+                  {targetSlots.map((slot) => (
+                    <option key={slot.id} value={slot.id}>
+                      {formatSchoolDate(slot.slot_date, locale)}{" "}
+                      {formatClock(slot.start_time)} –{" "}
+                      {formatClock(slot.end_time)}
+                    </option>
+                  ))}
+                </select>
+                <span className="field-help">
+                  {t("p27.scheduling.slotCandidatesHelp")}
+                </span>
+              </label>
+            )
           ) : null}
           <label>
             {t("p27.scheduling.reason")}
@@ -736,10 +762,7 @@ export function SchedulingPage() {
               required={action.kind !== "move"}
             />
           </label>
-          <ActionFeedback
-            error={actionError}
-            errorMessage={t("p27.scheduling.actionFailed")}
-          />
+          <ActionFeedback error={actionError} errorMessage={actionErrorMessage} />
         </Drawer>
       ) : null}
 

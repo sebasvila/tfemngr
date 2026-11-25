@@ -396,6 +396,58 @@
         "title": "AppointmentReschedule",
         "type": "object"
       },
+      "AppointmentTargetSlotList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppointmentTargetSlotRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AppointmentTargetSlotList",
+        "type": "object"
+      },
+      "AppointmentTargetSlotRead": {
+        "properties": {
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "end_time": {
+            "format": "time",
+            "title": "End Time",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "slot_date": {
+            "format": "date",
+            "title": "Slot Date",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "time",
+            "title": "Start Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "call_id",
+          "slot_date",
+          "start_time",
+          "end_time"
+        ],
+        "title": "AppointmentTargetSlotRead",
+        "type": "object"
+      },
       "Body_upload_import_api_v1_registrar_imports_post": {
         "properties": {
           "file": {
@@ -97376,6 +97428,1190 @@
           }
         },
         "summary": "Reschedule a confirmed defence appointment",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/defence-appointments/{appointment_id}/target-slots": {
+      "get": {
+        "operationId": "list_appointment_target_slots_api_v1_defence_appointments__appointment_id__target_slots_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "appointment_id",
+            "required": true,
+            "schema": {
+              "title": "Appointment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentTargetSlotList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "description": "RFC 9457 problem details with TFEMngr extensions.",
+                  "properties": {
+                    "code": {
+                      "description": "Stable machine-readable codes shared by the API and the SPA.",
+                      "enum": [
+                        "VALIDATION_ERROR",
+                        "NOT_AUTHENTICATED",
+                        "NOT_AUTHORIZED",
+                        "AUTHENTICATION_FAILED",
+                        "ACCOUNT_LOCKED",
+                        "CSRF_INVALID",
+                        "MFA_REQUIRED",
+                        "MFA_INVALID",
+                        "MFA_NOT_REQUIRED",
+                        "PASSWORD_CHANGE_REQUIRED",
+                        "PASSWORD_POLICY",
+                        "INVALID_TOKEN",
+                        "LAST_SUPERUSER",
+                        "ROLE_NOT_ASSIGNABLE",
+                        "NOT_FOUND",
+                        "METHOD_NOT_ALLOWED",
+                        "CONFLICT",
+                        "STALE_VERSION",
+                        "RATE_LIMITED",
+                        "NOT_READY",
+                        "IMPORT_HANDLER_NOT_READY",
+                        "COMMITTEE_ALREADY_ASSIGNED",
+                        "COMMITTEE_TRIGGER_INVALID",
+                        "COMMITTEE_ISSUE_NOT_ACCEPTED",
+                        "COMMITTEE_ISSUE_NOT_OPEN",
+                        "COMMITTEE_ISSUE_ALREADY_FILED",
+                        "COMMITTEE_ISSUE_CUTOFF_PASSED",
+                        "COMMITTEE_REPLACEMENT_NOT_ACCEPTED",
+                        "COMMITTEE_REPLACEMENT_NOT_PENDING",
+                        "COMMITTEE_REPLACEMENT_ALREADY_PENDING",
+                        "COMMITTEE_REPLACEMENT_MODE_CHANGE_NOT_ALLOWED",
+                        "SCHEDULING_RUN_IN_PROGRESS",
+                        "SCHEDULING_NO_TARGETS",
+                        "SCHEDULING_CONFIGURATION",
+                        "SCHEDULING_TRIGGER_INVALID",
+                        "COMMITTEE_MISSING",
+                        "SCHEDULING_RUN_NOT_COMPLETED",
+                        "APPOINTMENT_NOT_PROVISIONAL",
+                        "APPOINTMENT_NOT_CONFIRMED",
+                        "APPOINTMENT_TERMINAL",
+                        "APPOINTMENT_STALE",
+                        "APPOINTMENT_CONSTRAINT_VIOLATED",
+                        "SLOT_PATTERN_LOCKED",
+                        "BLACKOUT_CONFLICTS_CONFIRMED",
+                        "ROOM_CAPACITY_CONFLICTS_CONFIRMED",
+                        "ROOM_IN_USE",
+                        "CALL_SCHEDULING_LOCKED",
+                        "COMMITTEE_REPLACEMENT_REQUIRES_POST_SCHEDULING",
+                        "INTERNAL_ERROR"
+                      ],
+                      "title": "ErrorCode",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "examples": [
+                        "The requested resource does not exist."
+                      ],
+                      "title": "Detail",
+                      "type": "string"
+                    },
+                    "errors": {
+                      "items": {
+                        "description": "A field-level validation or domain error.",
+                        "properties": {
+                          "field": {
+                            "title": "Field",
+                            "type": "string"
+                          },
+                          "message": {
+                            "title": "Message",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "title": "ProblemFieldError",
+                        "type": "object"
+                      },
+                      "title": "Errors",
+                      "type": "array"
+                    },
+                    "instance": {
+                      "examples": [
+                        "/api/v1/unknown"
+                      ],
+                      "title": "Instance",
+                      "type": "string"
+                    },
+                    "status": {
+                      "examples": [
+                        404
+                      ],
+                      "title": "Status",
+                      "type": "integer"
+                    },
+                    "title": {
+                      "examples": [
+                        "Not Found"
+                      ],
+                      "title": "Title",
+                      "type": "string"
+                    },
+                    "trace_id": {
+                      "examples": [
+                        "0192f0c4-2f2a-7c3a-9e5e-4b5f2c8f0f31"
+                      ],
+                      "title": "Trace Id",
+                      "type": "string"
+                    },
+                    "type": {
+                      "examples": [
+                        "urn:tfemngr:problem:not-found"
+                      ],
+                      "title": "Type",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "detail",
+                    "instance",
+                    "code",
+                    "trace_id"
+                  ],
+                  "title": "ProblemDetail",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          }
+        },
+        "summary": "List candidate target slots for an appointment",
         "tags": [
           "scheduling"
         ]

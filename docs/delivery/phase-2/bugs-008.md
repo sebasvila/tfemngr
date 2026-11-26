@@ -332,6 +332,153 @@ Pending. No fix has been applied.
   inscription. Bulk inscription is the largest because it changes the import
   bus contract.
 
+### Observation 5 — Academic state needs an explicit policy and consequence model
+
+- **Status:** Open — behaviour documented; policy decision pending; no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** `/admin/people-policy` **Academic state**, `/me/academic-state`, student action gates, eligibility candidate run, registrar inscription.
+- **Related:** [student academic state proposal](../../product/student-academic-state-proposal.md); [academic capabilities](../../../backend/modules/people/academic.py); [people policy service](../../../backend/modules/people/service.py); [people policy page](../../../frontend/src/pages/PeoplePolicyPage.tsx); [planning brief D1](planning-brief.md#d1-student-academic-state).
+
+#### Original report
+
+> On clerkadmin*/admin/people-policy the panel 'academic state' allows to change
+> the student academic state. I don't fully undestand (a) consequences (b) if
+> changing state have some lateral efects
+
+#### Assessment
+
+**Confirmed.** The panel is a manual capability gate, not a lifecycle engine.
+It writes one exclusive state row per student, separate from the profile
+`RecordStatus` (account/login enablement).
+
+Current capability map:
+
+| State | Request topic | Be assigned | Accept agreement | Registrar inscription | Enrolment candidate |
+|---|---|---|---|---|---|
+| `ENROLLED` | yes | yes | yes | yes | yes |
+| `TFE_PENDING_ENROLMENT` | yes | yes | yes | **no** | yes |
+| `SUSPENDED` | no | no | no | no | no |
+| `ON_LEAVE` | no | no | no | no | no |
+| `GRADUATED` | no | no | no | no | no |
+| `NOT_ELIGIBLE` | no | no | no | no | no |
+
+**Direct effects**
+
+- Only `CLERK_ADMIN` and `SUPERUSER` can change it; `CLERK_PLAIN` is read-only.
+- A reason is mandatory, but the form pre-fills the previous reason, so a
+  change can silently reuse an old justification.
+- The update uses optimistic locking: a stale version returns
+  `409 STALE_VERSION`.
+- Each change writes one audit event with before/after state, reason, actor,
+  and timestamp.
+- `effective_at` is set to “now”; it is not a start or end date and does not
+  expire.
+- There are no transition rules; any state can move to any other state.
+- No notification or email is sent to the student.
+
+**Where the state is checked**
+
+- Creating a topic request (`request_topic`).
+- A teacher accepting a request (`be_assigned`).
+- The student accepting the thesis agreement (`accept_agreement`).
+- The registrar confirming inscription (`be_inscribed`).
+- Candidate eligibility generation (`enrol`).
+
+**Where it is not checked**
+
+- Login and thesis reads. A suspended or graduated student can still sign in
+  and view their thesis, committee, and defence.
+- Official eligibility import. `NOT_ELIGIBLE` is a local label; it does not
+  create or supersede an `EligibilityDecision`, and the Registrar's Office
+  result remains authoritative.
+- Actual CSV enrolment confirmation. The validator and apply handler do not
+  consult the academic state, so a suspended or graduated student can still be
+  enrolled if the row is otherwise valid. This is inconsistent with
+  inscription, which is hard-blocked.
+- Existing attempts, committees, appointments, and defences. The state change
+  does not cancel, freeze, or reschedule them.
+
+**Lateral effects on work already in flight**
+
+- A pending topic request stays pending. The teacher cannot accept it while
+  assignment is blocked, but the request is not automatically closed.
+- A draft thesis stays draft. The student cannot accept the agreement; if both
+  parties had already accepted, the inscription task is created but its
+  confirmation is blocked.
+- An inscribed or enrolled thesis stays inscribed or enrolled. Its committee
+  and defence remain active.
+- `GRADUATED` does not close or archive the thesis; it only blocks the gated
+  actions.
+
+`TFE_PENDING_ENROLMENT` is the surprising state: it still allows requesting,
+assignment, agreement acceptance, and candidate inclusion, but blocks registrar
+inscription. Because the state is manual and never expires, a pending
+inscription task can remain stuck until a clerk changes it.
+
+**Why the panel is unclear**
+
+- It shows only student, state, reason, and Save. It does not state which
+  actions each state blocks.
+- It does not show `effective_at`, who last changed the state, or the audit
+  history.
+- It has no confirmation step; the selected state is applied immediately.
+- The previous reason is pre-filled, so the audit reason can be stale.
+- The student can read `/me/academic-state`, but no student-facing screen shows
+  the state, its effective date, or the next step.
+- `NOT_ELIGIBLE` and `TFE_PENDING_ENROLMENT` sound like official eligibility
+  states, but they are local operational labels.
+
+#### Fix
+
+Not ordered. The policy must be decided first. Questions to settle:
+
+- Is the state authoritative for student self-service actions only, or also for
+  Registrar's Office inscription and enrolment facts?
+- Should actual enrolment confirmation be blocked, or only the candidate
+  proposal? Current behaviour blocks only the proposal.
+- Should registrar inscription be blocked? Current behaviour blocks it, unlike
+  enrolment.
+- What happens to in-flight work: continue, freeze, or require a correction?
+  Current behaviour continues.
+- Does the state expire or require periodic review? Current behaviour has no
+  expiry.
+- Must the student see the state and be notified when it changes? The API
+  exists; the UI and notifications do not.
+- Should `NOT_ELIGIBLE` be renamed in the UI to avoid confusion with official
+  eligibility?
+- Which transitions are allowed, and should a blocking transition require a
+  fresh reason and a confirmation?
+
+Candidate policy direction:
+
+- Treat the state as a **local TFE workflow gate**, authoritative for
+  student-initiated actions and candidate filtering, but not a substitute for
+  official eligibility or Registrar's Office facts.
+- If that direction is accepted, remove or downgrade the `be_inscribed` hard
+  block so inscription remains a Registrar's Office decision; otherwise enforce
+  the local gate consistently on actual enrolment too.
+- Show the exact action matrix in the panel, display the effective date and
+  last change, require a fresh reason, and add a confirmation for blocking
+  states.
+- Keep existing work intact by default, but make at-risk theses and
+  appointments visible to clerks.
+- Show the state to the student with its effect and the Registrar's Office
+  contact.
+- Consider a termly review or expiry field if manual upkeep is a concern.
+
+#### Verification
+
+Pending. No fix has been applied.
+
+#### Follow-ups
+
+- Record the accepted policy in the proposal, planning brief, and capability
+  map.
+- Add tests for the full state/action matrix, in-flight behaviour, and the
+  enrolment and inscription boundaries.
+- Add UI copy, history, and student visibility if the policy requires them.
+- Decide whether `NOT_ELIGIBLE` and `TFE_PENDING_ENROLMENT` need clearer labels.
+
 _No further observations recorded yet._
 
 When adding one, use this structure:

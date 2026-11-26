@@ -34,11 +34,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
-# Patch the base image OS packages: the pinned debian tag ships a zlib version
-# that no longer passes the container security scan. Keep the upgrade in one
-# layer so the scanned image carries the fixed packages.
+# Patch the base image OS packages: the pinned debian tag ships zlib and
+# zstd versions that no longer pass the container security scan. Keep the
+# upgrade in one layer so the scanned image carries the fixed packages.
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends --only-upgrade zlib1g \
+    && apt-get install --yes --no-install-recommends --only-upgrade zlib1g libzstd1 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip* \

@@ -333,6 +333,24 @@ svg {
   max-width: 100%;
 }
 
+figure {
+  break-inside: avoid;
+  margin: 9pt 0 11pt;
+}
+
+figure img {
+  display: block;
+  margin: 0 auto;
+}
+
+figcaption {
+  color: var(--muted);
+  font-family: "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
+  font-size: 7.4pt;
+  line-height: 1.35;
+  margin-top: 3pt;
+}
+
 /* Mermaid diagrams */
 
 /* Keep the Phase 2 swimlane sections on their own PDF pages. */

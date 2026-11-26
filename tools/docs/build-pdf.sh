@@ -13,7 +13,8 @@
 # a compact serif body and sans-serif headings for screen/print readability.
 #
 # Set PDF_TEMPLATE to use a localized print template; the default is
-# tools/docs/pdf-template.html.
+# tools/docs/pdf-template.html. Set PDF_FROM=markdown when the source uses
+# Pandoc Markdown image attributes or implicit figures.
 #
 # Requirements:
 #   - pandoc 3.x with Lua filter support
@@ -29,6 +30,7 @@ TEMPLATE="${PDF_TEMPLATE:-$SCRIPT_DIR/pdf-template.html}"
 TITLE_FILTER="$SCRIPT_DIR/pdf-title.lua"
 MERMAID="$ROOT_DIR/docs/mermaid.min.js"
 POSTPROCESS="$ROOT_DIR/tools/architecture-html/postprocess.py"
+FROM="${PDF_FROM:-gfm}"
 
 usage() {
   cat <<'EOF'
@@ -38,6 +40,7 @@ Usage: tools/docs/build-pdf.sh DOCUMENT [OUTPUT]
   OUTPUT     Optional PDF path. Defaults to build/pdf/<document>.pdf.
              PDF_OUT is also accepted as an environment override.
   PDF_TEMPLATE Optional Pandoc HTML template path.
+  PDF_FROM   Optional Pandoc input format. Defaults to gfm.
 EOF
 }
 
@@ -108,12 +111,14 @@ esac
 } > "$HEADER"
 
 pandoc "$DOC" \
-  --from=gfm \
+  --from="$FROM" \
   --to=html5 \
   --standalone \
   --toc \
   --toc-depth=3 \
   --wrap=none \
+  --embed-resources \
+  --resource-path="$(dirname "$DOC"):$ROOT_DIR" \
   --metadata "title=$TITLE" \
   --metadata "source=$DOC_REL" \
   --metadata "toc-title=Contents" \

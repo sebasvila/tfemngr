@@ -6,9 +6,11 @@
 **Versió:** 26 de novembre de 2026  
 **Idioma:** Català
 
-Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures, la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
+Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures ja hi són com a suport visual, i la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
 
 > **Nota d'abast.** Aquesta versió cobreix les funcions disponibles actualment: ofertes, sol·licituds, acord, inscripció, matrícula, tribunal i defensa. El lliurament, la revisió i l'avaluació del treball no formen part d'aquesta versió del manual.
+
+> **Sobre les captures.** Les figures utilitzen dades de demostració. Els noms, títols i dates serveixen per il·lustrar el circuit i no corresponen a expedients reals.
 
 <div class="revision-legend">
 
@@ -72,6 +74,24 @@ El circuit habitual és:
 
 La vostra responsabilitat principal és l'oferta, la decisió de les sol·licituds i l'acompanyament acadèmic del treball. La inscripció, la matrícula, el nomenament del tribunal i la programació de la defensa corresponen a la Secretaria acadèmica i a la Gestió acadèmica.
 
+### 3.1 Oferta, sol·licitud i treball
+
+Tres conceptes que sovint es confonen:
+
+| Concepte | Què és | On el veieu |
+|---|---|---|
+| **Oferta** | La proposta de treball que publiqueu perquè l'estudiantat la sol·liciti. Té títol, resum, modalitat, titulacions, àrees i direcció. | **Ofertes** |
+| **Sol·licitud** | La petició d'un estudiant per una oferta concreta. | **Sol·licituds** |
+| **Treball** | L'expedient individual que es crea quan accepteu una sol·licitud. Té estudiant, acord, inscripció, tribunal i defensa. | **Els meus TFEs** |
+
+- Una oferta pot existir sense cap treball.
+- Un treball sempre neix d'una oferta assignada.
+- Quan accepteu una sol·licitud, l'oferta queda en estat **Assignat** i es crea un **treball**. A partir d'aquí, el treball és l'expedient que heu de seguir; l'oferta només conserva la proposta i el seu historial.
+- A la pestanya **Assignades** de **Ofertes** veieu l'oferta i l'etapa del treball. El botó **Obrir treball** porta al treball, no a l'oferta.
+- Si heu de canviar l'oferta abans d'assignar, feu-ho a **Ofertes**. Després d'assignar, els canvis de dades del treball es fan amb la Gestió acadèmica.
+
+![Figura 1. La pestanya **Assignades** mostra l'oferta i l'etapa del treball. **Obrir treball** porta a l'expedient del treball, no a l'oferta. Dades de demostració.](assets/teacher/offers-assigned.png){width=100%}
+
 ## 4. Pàgina d'inici
 
 La pàgina **Inici** us mostra el que espera la vostra decisió:
@@ -90,7 +110,7 @@ Els comptadors de la pàgina d'inici són un resum. La llista completa és sempr
 ### 5.1 Crear una oferta
 
 1. Obriu **Ofertes**.
-2. Seleccioneu **Crear oferta**.
+2. Seleccioneu **Nova oferta**.
 3. Completeu:
    - **Títol**;
    - **Resum** (admet format Markdown i mostra una vista prèvia);
@@ -101,6 +121,8 @@ Els comptadors de la pàgina d'inici són un resum. La llista completa és sempr
 4. Seleccioneu **Crear oferta**.
 
 L'oferta es crea sempre en **Esborrany**. El contingut de l'esborrany és privat fins que la publiqueu.
+
+![Figura 2. Formulari de creació d'una oferta. El resum admet Markdown; la modalitat, les titulacions i la direcció determinen les validacions de publicació. Dades de demostració.](assets/teacher/offer-form.png){width=45%}
 
 **Titulacions.** Podeu oferir una oferta a una o més titulacions de grau. Si oferiu un doble grau, seleccioneu el doble grau com a conjunt; no seleccioneu les seves titulacions base. La interfície només us mostra les titulacions que podeu oferir.
 
@@ -178,6 +200,8 @@ Reviseu sempre el títol, el resum, les titulacions i la confidencialitat abans 
 Obriu **Sol·licituds** per veure les sol·licituds pendents de les ofertes que dirigiu o tutoritzeu. Cada fila mostra l'estudiant, la titulació, l'oferta i la data.
 
 Quan decidiu una sol·licitud, desapareix de la safata. Les sol·licituds decidides es conserven amb la seva oferta a la pestanya **Assignades**, dins de **Sol·licituds** de l'oferta.
+
+![Figura 3. Safata de sol·licituds. Cada fila és una sol·licitud pendent; acceptar-la crea el treball i assigna l'oferta. Dades de demostració.](assets/teacher/requests.png){width=100%}
 
 ### 6.2 Acceptar una sol·licitud
 
@@ -325,6 +349,8 @@ Obriu **Servei al tribunal** per veure els tribunals en què participeu. La taul
 - l'enllaç al treball.
 
 A la llista només hi apareixen les **defenses confirmades**. Una defensa provisional no és definitiva i pot canviar. Quan es confirmi, veureu la data, l'hora i l'aula.
+
+![Figura 4. Servei al tribunal: el treball, el rol, la defensa i la finestra d'incidències. La columna **Incidència** només s'obre per a la vostra participació. Dades de demostració.](assets/teacher/committee-service.png){width=100%}
 
 ### 9.2 Informar d'una incidència
 

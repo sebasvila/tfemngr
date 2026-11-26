@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 108 | 2026-11-26 | Opened bugs-008 as the collection file for new Phase 2 bugs and improvements after bugs-007; no observations or fixes yet. | — |
 | 107 | 2026-11-24 | Implemented plan-amend-006: issue accept/dismiss, automatic and durable replacement execution, clerk retry/reject, exceptional replacements, migration `0034`, permissions, notifications, CLI fixtures, split issue/clerk queues, teacher status display, and verification. | — |
 | 106 | 2026-11-23 | Recorded accepted plan-amend-006: vice-dean issue acceptance executes a single-member replacement, durable `REPLACEMENT_PENDING`, issue-decision/replacement permission split, clerk-administrator replacement ownership, vice-issue/clerk-replacement UI split, queue actions, status and field renames, and revised notifications; no implementation. | — |
 | 105 | 2026-11-23 | Kicked off bugs-007 observation 6: unresolved-issue counter, rail wording, issue actions, and replacement dependencies recorded; decisions pending, no implementation. | — |
@@ -154,7 +155,8 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
-| [bugs-007.md](bugs-007.md) | Bug report | Open — collecting observations | <mark class="revision">Observations 1–3, 5, 6, 9, and 10 implemented; observation 4 resolved by 3; observations 7–8 open</mark> |
+| [bugs-007.md](bugs-007.md) | Bug report | Implemented — 2026-11-25; observation 8 pending details recorded | Observations 1–3 and 5–10 implemented; observation 4 resolved by observation 3 |
+| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | New Phase 2 bugs and improvements after bugs-007; no observations recorded yet |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

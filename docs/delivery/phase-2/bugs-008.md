@@ -228,6 +228,110 @@ Pending. No fix has been applied.
 - Check whether `/overview` needs an explicit definitive-only presentation or
   filter before it can replace the management pages for this role.
 
+### Observation 4 — Registrar actions need matching bulk and singular clerk paths
+
+- **Status:** Open — gap confirmed; scope and priority pending; no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** `/registrar`, `/registrar/imports`, `/theses/{id}`, registrar task/event bus, CSV templates, eligibility and enrolment services.
+
+#### Original report
+
+> clerkadmin has no UI surface to do some singular actions. Say declare a
+> student enrolled. Is this missing?
+>
+> It must be possible to do these actions via a bulk import, but sometimes
+> singular cases arise that require a single action. In these cases, a path
+> must exist for clerks.
+>
+> One detail more to improve this issue: inscription has no bulk path
+> available. MAybe because appeared early in phase-1 has a different
+> consideration than, say, eligibility. This should be reconsidered also.
+
+#### Assessment
+
+**Confirmed.** The registrar flows are asymmetric in both directions:
+
+| Registrar action | Bulk import | Singular action |
+|---|---|---|
+| Thesis inscription | Missing | Yes — `/registrar` task completion |
+| Official eligibility result | Yes — `eligibility-v1` | Missing |
+| Enrolment confirmation | Yes — `enrolment-v1` | Missing |
+| Student/teacher onboarding | Yes | Yes — `/admin/people` |
+
+- Inscription is a Phase 1 task/event flow. A `RegistrarTask` is created per
+  thesis when the agreement is completed
+  (`create_inscription_task_in_transaction`), and `RegistrarService.complete_task`
+  records confirmation or rejection with thesis status, topic/request reopening,
+  notifications, reconciliation, and audit. There is no inscription CSV
+  template and no export of pending inscription tasks.
+- Eligibility and enrolment were added later on the Phase 2 CSV bus. Both have
+  versioned templates and apply handlers, but neither has a singular clerk API
+  or screen. `EnrolmentService` exposes eligibility runs and reads, attempt reads
+  and cancellation, and term calendars; it has no confirmation command.
+  `RegistrarService.complete_task` explicitly rejects non-inscription tasks with
+  “completed through its import or reconciliation flow.”
+- The documented intent is inconsistent with the implementation. The planning
+  brief says the clerk “applies the enrolment CSV or records confirmations
+  individually”; the architecture says individual actions use the clerk console;
+  the architecture endpoint table still lists `POST
+  /attempts/{id}/enrolment-confirmations`, which does not exist and cannot exist
+  as written because the attempt is created by the confirmation.
+- Onboarding is the only pair that already has both paths: CSV onboarding and
+  the singular `/admin/people` create flow.
+- Inscription is not just the same template in reverse. It completes existing
+  tasks instead of creating batch tasks, so the file must carry a stable task
+  reference; before inscription the thesis has no registrar reference to key
+  on. `CsvImportBatch.task_id` is nullable, so a transport-only batch that
+  completes existing inscription tasks is technically possible.
+- Bulk inscription rejection is high-consequence: it cancels the thesis,
+  reopens the topic, and reopens other pending requests. It needs the usual dry
+  run, per-row failures, idempotency, and probably a stricter permission or
+  second confirmation for rejections.
+
+#### Fix
+
+Not ordered. The confirmed requirement is that every registrar action supports
+both a bulk transport and a singular clerk path. Candidate scope:
+
+- Extract one shared domain command per action: `complete_inscription`,
+  `record_eligibility`, and `confirm_enrolment`. Both the CSV handlers and the
+  singular endpoints call the same command.
+- Add singular enrolment and eligibility endpoints and a **Registrar actions**
+  panel on `/theses/{id}` for clerk roles. The selected thesis supplies the
+  student and degree; the clerk supplies term, call, registrar reference, dates,
+  and any late reason or notes.
+- Add a bulk inscription exchange: export pending inscription tasks with a
+  stable task reference and student/thesis context, then import outcomes keyed
+  by that reference. The batch is a transport record; the existing inscription
+  tasks and events remain the durable work records.
+- Do not implement singular actions by generating a one-row CSV; that creates
+  import artifacts and duplicates transport concerns.
+- Keep `ELIGIBILITY_IMPORT` and `ENROLMENT_IMPORT` for bulk. Decide whether
+  singular actions reuse those permissions or add
+  `ELIGIBILITY_RECORD`/`ENROLMENT_CONFIRM`.
+- Decide how a singular action is represented in the task/event bus: a
+  completed one-item task, or a direct event with a nullable task link.
+- Because bulk inscription adds a CSV exchange type and a batch-without-task
+  mode, treat it as a plan-level follow-up or plan amendment, not only a UI fix.
+
+#### Verification
+
+Pending. No fix has been applied.
+
+#### Follow-ups
+
+- Add parity tests proving that the CSV and singular paths produce the same
+  attempt/decision, registrar event, audit, and notifications.
+- Cover duplicate/replay idempotency, active-attempt conflicts, additional-call
+  ordering, late ordinary enrolment, admin-only reactivation, and eligibility
+  supersede/correction.
+- Update the architecture endpoint table and the phase records when the
+  transport and permission decisions are made.
+- Decide whether attempt cancellation joins the same singular clerk panel.
+- Prioritise the slices: singular enrolment, singular eligibility, and bulk
+  inscription. Bulk inscription is the largest because it changes the import
+  bus contract.
+
 _No further observations recorded yet._
 
 When adding one, use this structure:

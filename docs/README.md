@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 10 | 2026-11-26 | Added the Catalan teacher manual draft and its PDF build path. |
 | 9 | 2026-11-23 | Accepted the `/theses-in-progress` state and access design (bugs-007 observation 9) and updated the artifact status; implementation is recorded in Phase 2. |
 | 8 | 2026-11-23 | Accepted the `/my-defence` committee-service design (bugs-007 observation 3) and updated the artifact status; implementation is recorded in Phase 2. |
 | 7 | 2026-11-23 | Extended the `/my-defence` committee-service draft with an approved availability exclusions panel after the committee table; no implementation. |
@@ -19,7 +20,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** 2026-11-23
+**Last organized:** <mark class="revision">2026-11-26</mark>
 
 ## 1. Start here
 
@@ -36,6 +37,7 @@
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |
+| Teacher user manual (Catalan, draft) | <mark class="revision">[Source](manuals/teacher.ca.md). Build with `PDF_TEMPLATE=tools/docs/pdf-template-ca.html make pdf DOC=docs/manuals/teacher.ca.md OUT=build/pdf/manual-professorat.pdf`.</mark> |
 | Delivery record conventions | [Delivery documents](delivery/README.md) |
 | Release versioning and git tags | [Release versioning](guides/release-versioning.md) · [Release record](delivery/releases.md) |
 

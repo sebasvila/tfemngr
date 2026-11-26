@@ -12,6 +12,9 @@
 # metadata paragraph is rendered before the table of contents. The PDF uses
 # a compact serif body and sans-serif headings for screen/print readability.
 #
+# Set PDF_TEMPLATE to use a localized print template; the default is
+# tools/docs/pdf-template.html.
+#
 # Requirements:
 #   - pandoc 3.x with Lua filter support
 #   - chromium (or chromium-browser) for headless printing
@@ -22,7 +25,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 CSS="$SCRIPT_DIR/print.css"
-TEMPLATE="$SCRIPT_DIR/pdf-template.html"
+TEMPLATE="${PDF_TEMPLATE:-$SCRIPT_DIR/pdf-template.html}"
 TITLE_FILTER="$SCRIPT_DIR/pdf-title.lua"
 MERMAID="$ROOT_DIR/docs/mermaid.min.js"
 POSTPROCESS="$ROOT_DIR/tools/architecture-html/postprocess.py"
@@ -34,6 +37,7 @@ Usage: tools/docs/build-pdf.sh DOCUMENT [OUTPUT]
   DOCUMENT   Markdown file to render, for example docs/operations/runbook.md.
   OUTPUT     Optional PDF path. Defaults to build/pdf/<document>.pdf.
              PDF_OUT is also accepted as an environment override.
+  PDF_TEMPLATE Optional Pandoc HTML template path.
 EOF
 }
 

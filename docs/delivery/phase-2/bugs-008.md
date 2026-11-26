@@ -545,6 +545,8 @@ Generation approach:
    volumes, so the normal human-verification stack is untouched.
 6. Provide `volume-up`, `volume-fixture`, `volume-verify`, and `volume-down`.
 
+Use realistic-looking synthetic data wherever possible: plausible personal names, degree codes and names, topic titles, abstracts, organisation names, and varied lengths and accents. Do not use labels such as `Teacher0`, `Student0`, or `Peak thesis 0` in user-visible fields; those are appropriate for automated benchmark data but make a human UI evaluation harder. Keep any synthetic marker in emails, login IDs, metadata, or an internal reference instead.
+
 #### Fix
 
 Not ordered. Candidate implementation:

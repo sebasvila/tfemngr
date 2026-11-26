@@ -479,6 +479,117 @@ Pending. No fix has been applied.
 - Add UI copy, history, and student visibility if the policy requires them.
 - Decide whether `NOT_ELIGIBLE` and `TFE_PENDING_ENROLMENT` need clearer labels.
 
+### Observation 6 — Realistic-volume fixture and human performance test
+
+- **Status:** Open — feasibility confirmed; implementation pending owner order.
+- **Reported by:** Project owner
+- **Surface:** human-verification fixture tool, `/overview`, `/committees`, `/scheduling`, student catalogue, backend read models, UI tables.
+
+#### Original report
+
+> At some time I would like to make human tests with a realistic number of entities
+> in the system. Two things must be discovered: performance of the system with more
+> realistic volumes of data, and how UI performs when data volume is close to real
+> one. Specially in UI I guess some elements will not be apropriate for realistic
+> volumes of data. Is it possible to generate and apply a specific fixture of this
+> kind?
+
+#### Assessment
+
+**Feasible, but the current fixture tool cannot provide it as-is.**
+
+- `backend.cli.fixtures` is a small, deterministic, service-first human-verification
+  tool. It supports levels 0–2 and individual scenarios, not hundreds of records.
+- `tests/load_scenario.py` already seeds the peak shape — 224 theses/attempts in one
+  call and 60 teachers across eight areas with reduced availability — but it is
+  pytest-only and does not create the full UI data set. Requests, committees,
+  appointments, issues, and a realistic annual spread are missing.
+- The UI already shows likely volume pressure points:
+  - `/overview` loads up to 500 topics and theses and filters them client-side.
+  - `/committees` loads 50 committees per call.
+  - `/scheduling` loads 100 appointments per call.
+  - The student catalogue loads at most 100 topics.
+  - These four surfaces have no pagination or “load more”.
+  - `/admin/people` and `/admin/outbox` already use pagination and provide the
+    pattern to reuse.
+- At 224–320 rows, raw React rendering may still be acceptable; the larger risk is
+  truncation and unsuitable table design. The test must measure both performance and
+  fitness for the volume.
+
+**Proposed fixture.** A dedicated volume profile on an isolated stack, not another
+small scenario.
+
+| Data | Recommended realistic volume |
+|---|---|
+| Academic years / terms / calls | One current year, two terms, ordinary and additional calls |
+| Teachers | 60 |
+| Students | 320 |
+| Topics | 320 across draft, open, and assigned states |
+| Requests | 400–600 across pending, accepted, rejected, and withdrawn |
+| Theses | 320, with a peak term of 224 |
+| Attempts | 224 in the peak call, plus 96 elsewhere |
+| Committees | 224 in the peak call, three members each |
+| Appointments | 224 in the peak call, mixed provisional and confirmed |
+| Issues / replacements | 10–20 each, including one pending replacement |
+| Personas | Teacher, coordinator/vice-dean, clerk, clerk-admin, student |
+
+Generation approach:
+
+1. Reuse the deterministic peak shape from `tests/load_scenario.py`.
+2. Add the missing requests, committees, appointments, issues, and representative
+   states.
+3. Use services for representative end-to-end records and bulk inserts for the
+   high-volume records, followed by a verification pass for invariants and counts.
+4. Keep a deterministic seed and anchor.
+5. Use a separate Compose project (`tfemngr-volume`) with separate ports and
+   volumes, so the normal human-verification stack is untouched.
+6. Provide `volume-up`, `volume-fixture`, `volume-verify`, and `volume-down`.
+
+#### Fix
+
+Not ordered. Candidate implementation:
+
+1. Add the volume fixture generator and verification.
+2. Add an isolated volume stack with reproducible make targets.
+3. Add an automated API/UI performance harness and baseline record.
+4. Run a human role-based test and record the findings.
+5. Fix the confirmed UI issues, likely pagination or load-more, server-side filters,
+   and table-density changes.
+
+Candidate test plan:
+
+- **Backend:** API latency and query counts for `/overview`, `/topics`,
+  `/topic-requests`, `/theses`, `/committees`, and `/scheduling`; DB size, memory,
+  and slow-query review.
+- **UI:** route load time, first meaningful render, table render time, filtering,
+  drawer opening, and memory/long-task measurements with Playwright.
+- **Role walks:** teacher (offers, requests, theses, committee service);
+  coordinator/vice-dean (full overview); clerk (committees, scheduling, imports);
+  student (catalogue and own thesis).
+- **Human script:** expected counts, pages to visit, interactions to try, and
+  evidence to capture. The first run should produce findings rather than a pass/fail
+  gate.
+
+Decisions needed:
+
+- Confirm the 320 annual / 224 peak shape, or start with headroom (for example 2×).
+- Include the exception mix (issues, replacements, late/additional enrolments) from
+  the first version, or keep the first run mostly happy-path.
+- Make the first objective a human test or an automated performance baseline.
+- Decide whether the volume fixture is a one-off tooling increment or part of a
+  broader performance-test package.
+
+#### Verification
+
+Pending. No fixture or test harness has been implemented.
+
+#### Follow-ups
+
+- Reuse and extract the peak-call seed from `tests/load_scenario.py`.
+- Document the volume fixture alongside the human-verification fixtures.
+- Capture baseline timings and table counts before changing pagination.
+- Keep the volume stack separate from `tfemngr-hv` and from production data.
+
 _No further observations recorded yet._
 
 When adding one, use this structure:

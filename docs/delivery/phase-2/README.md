@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 114 | 2026-11-26 | Filed bugs-008 observation 6: a realistic-volume fixture and human performance test is feasible but not provided by the current fixture tool; proposed an isolated volume stack with 320 annual / 224 peak records, UI pressure points, and a phased test plan; implementation pending owner order. | — |
 | 113 | 2026-11-26 | Filed bugs-008 observation 5: the academic-state panel is a manual capability gate with no transition/expiry model; documented its gated actions, in-flight-work behaviour, enrolment and official-eligibility boundaries, and UI gaps; policy decision pending, no fix ordered. | — |
 | 112 | 2026-11-26 | Filed bugs-008 observation 4: registrar actions are asymmetric — inscription is singular-only while eligibility and enrolment are bulk-only; confirmed requirement for matching bulk and singular clerk paths, including bulk inscription; scope and priority pending, no fix ordered. | — |
 | 111 | 2026-11-26 | Filed bugs-008 observation 3: vice-dean access to `/committees` and `/scheduling` is proposed as unnecessary because `/overview` reaches committee and schedule facts; policy confirmation pending, no fix ordered. | — |
@@ -161,7 +162,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
 | [bugs-007.md](bugs-007.md) | Bug report | Implemented — 2026-11-25; observation 8 pending details recorded | Observations 1–3 and 5–10 implemented; observation 4 resolved by observation 3 |
-| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–5 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; no fixes ordered |
+| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–6 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; realistic-volume fixture and human performance test pending owner order; no fixes ordered |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

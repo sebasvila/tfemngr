@@ -151,6 +151,83 @@ Pending. No fix has been applied.
   they do not diverge.
 - Keep the current attempt clearly identified if past attempts are added.
 
+### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
+
+- **Status:** Open — policy proposal; confirmation pending; no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** `/committees`, `/scheduling`, `/overview`; vice-dean role and navigation.
+
+#### Original report
+
+> vice view of /commitees and /scheduling is surely not needed. Vice can see
+> definitive committees and schedules through /overview. This policy must be
+> confirmed first.
+
+#### Assessment
+
+**The current access is confirmed; the policy is not yet confirmed.**
+
+- `routeMeta.ts` grants `VICEDEAN` access to both `/scheduling` and
+  `/committees`, and includes both in the Oversight rail. `/overview` is also
+  available to the role. The shell role matrix currently asserts that a
+  vice-dean sees the scheduling and committee rail links.
+- Both management pages are read-only for a vice-dean: the role has
+  `COMMITTEE_READ` and `SCHEDULING_READ`, but not the run, confirm, move, or
+  replacement permissions. The read scope is broad, however:
+  - `/committees` exposes all call-scoped runs and diagnostics plus both active
+    and superseded committees.
+  - `/scheduling` treats a vice-dean as a run reader and exposes run history,
+    diagnostics, and all appointments for the call, including `PROVISIONAL`
+    appointments.
+- A vice-dean is also a global overview reader. `/overview` lists all current
+  (non-cancelled) theses, and each row links to `/theses/{id}`. The overview
+  table itself shows thesis status only; committee and defence facts appear in
+  the linked thesis detail. For staff, that detail includes provisional
+  defence data.
+- The premise is therefore partly true: `/overview` is a path to per-thesis
+  committee and schedule facts. It is not currently a definitive-only
+  consolidated view, and it does not render committee or schedule columns in
+  the table even though the overview read model carries them.
+- If the policy removes the pages, the shared permissions must not be removed
+  blindly. A vice-dean needs `COMMITTEE_READ` for `/my-defence`; the committee
+  issue queue uses the separate `COMMITTEE_ISSUE_DECIDE` permission.
+  `SCHEDULING_READ` gates the management scheduling reads; the policy must
+  decide whether to narrow the role or the endpoints. The management read
+  endpoints currently authorize any all-records overview reader, so a UI-only
+  removal would leave direct API access in place.
+- Tests that encode the current policy would need to change, notably the
+  vice-dean row in `Shell.test.tsx` and any coverage that expects the
+  management pages to be reachable.
+
+#### Fix
+
+Not ordered. The policy must be confirmed before any change. Decisions needed:
+
+- whether "not needed" removes the rail entries and page routes only, or also
+  denies the all-records management reads at API level;
+- what "definitive" means: only confirmed appointments and final committees,
+  or current official records including provisional states;
+- whether `/overview` should expose committee/schedule columns or whether the
+  link to thesis detail is the intended path;
+- confirmation that the vice-dean keeps `/overview`, `/theses/{id}`,
+  `/committee-review`, and `/my-defence`;
+- whether the degree-coordinator role is in scope; the report names only the
+  vice-dean, and coordinator access is degree-scoped.
+
+#### Verification
+
+Pending. No fix has been applied.
+
+#### Follow-ups
+
+- If confirmed, update route metadata, the navigation model, and the shell role
+  matrix together; add a regression check that the vice-dean still reaches
+  overview, thesis detail, committee issues, and their own defence.
+- Decide API-level enforcement separately from the page removal, because the
+  current service checks are shared with legitimate vice-dean surfaces.
+- Check whether `/overview` needs an explicit definitive-only presentation or
+  filter before it can replace the management pages for this role.
+
 _No further observations recorded yet._
 
 When adding one, use this structure:

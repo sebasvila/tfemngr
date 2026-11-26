@@ -1,21 +1,22 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This runbook was introduced with WP7 and has no previous revision.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
 
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> added the single-superuser MFA break-glass incident procedure.
-
-</div>
+| # | Date | Change set |
+|---|---|---|
+| 4 | 2026-11-26 | Added order-of-magnitude host capacity guidance for the 320-thesis, six-year retention case. |
+| 3 | 2026-11-25 | Added the Registrar CSV imports section. |
+| 2 | 2026-11-01 | Added the single-superuser MFA break-glass incident procedure. |
+| 1 | 2026-10-26 | New document introduced with WP7. |
 
 # TFEMngr operations runbook
 
 **Scope:** Phase 0 container delivery, monitoring, backup, restore, updates, rollback, and secret rotation.  
 **Audience:** A second operator who did not build the system.
 
-<mark class="revision">Related records: [Phase 0 acceptance](../delivery/phase-0/acceptance.md), [reviewer demo script](demo-script.md), and [Phase 1 handoff](../delivery/phase-1/handoff.md).</mark>
+Related records: [Phase 0 acceptance](../delivery/phase-0/acceptance.md), [reviewer demo script](demo-script.md), and [Phase 1 handoff](../delivery/phase-1/handoff.md).
 
 ## 1. Delivery shape
 
@@ -41,6 +42,59 @@ Named volumes:
 
 The `backend` network is internal. The API is not published directly. `mailpit` is only started with the `dev` profile.
 
+<div class="revision">
+
+### 1.1 Host sizing hint (order of magnitude)
+
+This is a planning hint, not a benchmark or a vendor sizing. It uses the accepted
+reference volumes: at most **320 theses per academic year**, about **224 in the
+peak call**, about **60 teachers**, about **320 students per year**, and **six
+academic years retained before expunge** (about 1,920 theses). The architecture's
+40 GB manuscript and 60 GB auxiliary-file figures are treated as the live file
+budget; the six-year variant below covers the case where those figures are annual
+budgets. The minimum column is a floor, not a target; use the recommended column
+unless measured data shows otherwise.
+
+**CPU and memory**
+
+| Resource | Minimum | Recommended | Basis |
+|---|---|---|---|
+| CPU | 2 vCPU | 4 vCPU | One API, one worker, web, and backup. The scheduling solver runs with one worker; the 224-target peak run measured about three minutes end to end. Headroom is for last-minute uploads and backups. |
+| RAM | 4 GB | 8 GB | The peak scheduling benchmark reached about 0.9–1.0 GiB RSS. OR-Tools, the API, containers, and filesystem cache need headroom. |
+| Storage type | SSD/NVMe | SSD/NVMe | SQLite latency and upload/backup throughput. Backup storage may be slower if the backup window allows it. |
+
+**Disk, assuming 40 GB + 60 GB is the total live file budget**
+
+| Volume | Minimum | Recommended | Basis |
+|---|---|---|---|
+| `tfemngr_app-data` | 5 GB | 10 GB | About 1,920 theses over six years, plus topics, requests, attempts, committees, audit, indexes, and WAL. Measure the real database after the first year. |
+| `tfemngr_file-data` | 100 GB | 130–150 GB | 40 GB manuscripts + 60 GB auxiliary, plus previous versions, public copies, confidentiality evidence, and 20–30% growth. |
+| `tfemngr_backup-data` | 800 GB | 1 TB | The default backup sidecar keeps **seven full copies** of the database and file volume. Seven copies of 100–130 GB plus the database dominate the disk estimate. |
+| Host total | 1 TB | 1.5 TB | Live volumes, backups, OS, images, logs, and about 20% free-space headroom. |
+
+If the 40 GB and 60 GB figures are **annual** budgets, six years of files are
+about 600 GB before versions and public copies, or roughly 720–780 GB with the
+same 20–30% overhead. Seven full local copies of that file volume are about
+5 TB, so the host would need roughly 6–8 TB unless backups are moved off-host or
+the local backup retention is reduced.
+
+The default seven full local backups are the largest storage consumer at
+realistic file volumes. Plan backup capacity explicitly; if seven full local
+copies are not affordable, change the backup strategy or lower
+`TFEM_BACKUP_RETENTION`, and move copies off-host rather than deleting the only
+verified copy. Schedule full backups outside the upload peak and monitor
+`tfemngr_disk_free_bytes`; keep the existing 20% free-space warning as the
+operating threshold.
+
+Six-year retention is an input to this estimate, not an automatic guarantee:
+set the retention policy to six academic years, produce and verify the archive
+extract before any expunge, and include archive exports in the storage budget.
+If PostgreSQL replaces SQLite, add roughly 2–4 GB RAM and separate database
+storage; the CPU guidance is unchanged. Revisit these numbers after the first
+full academic year with measured database, file, and backup sizes.
+
+</div>
+
 ## 2. Start and stop
 
 Development, including Mailpit:
@@ -54,8 +108,6 @@ Use `make dev-accounts` to list the local account inventory, including known syn
 
 Open <http://localhost:8080> or the self-signed development TLS endpoint at <https://localhost:8443>. Mailpit is at <http://localhost:8025>.
 
-<div class="revision">
-
 On a fresh volume, create the first superuser with a corporate login ID and name/surname:
 
 ```bash
@@ -67,8 +119,6 @@ docker compose -f deploy/compose.yaml exec -T -e TFEM_BOOTSTRAP_PASSWORD='...' a
 ```
 
 The operator is prompted for a password when `TFEM_BOOTSTRAP_PASSWORD` is unset. Sign in with the corporate user ID (`admin`), not the email address. The bootstrap command refuses to run after a superuser exists.
-
-</div>
 
 Production-shaped startup without Mailpit:
 
@@ -97,8 +147,6 @@ docker compose -f deploy/compose.yaml --profile dev down
 
 Do not add `-v` unless you intend to delete the database, files, backups, and TLS material.
 
-<div class="revision">
-
 Development-only reset helpers are available. They refuse unless `TFEM_ENVIRONMENT` is `development` or `test`:
 
 ```bash
@@ -108,8 +156,6 @@ TFEM_ENVIRONMENT=development DRY_RUN=1 make dev-reset
 ```
 
 These targets remove only this Compose project’s named volumes; they do not run `docker system prune`. After a reset, run `make up` and bootstrap the superuser again. See [development data reset](../../tools/dev/README.md).
-
-</div>
 
 ## 3. TLS and security headers
 
@@ -266,13 +312,9 @@ Alembic migrations are forward-only in production. If the new release changed th
 
 ## 7. Secret rotation
 
-<div class="revision">
-
 ### Single-superuser MFA loss
 
 If the only active superuser loses the authenticator device and no other superuser can perform the normal administrative reset, use the dedicated [MFA break-glass recovery runbook](mfa-recovery-break-glass.md). The command is host-only, refuses when another active superuser exists, and records an audit event. Do not use raw database edits, bootstrap, or secret-key rotation as a substitute.
-
-</div>
 
 ### SMTP / Google credentials
 
@@ -315,8 +357,6 @@ Rotating the key invalidates existing session cookies? Sessions are opaque and s
 
 `docker compose down` stops containers but retains named volumes. `down -v` deletes the database, files, backups, and TLS volume. Never use `down -v` during an incident unless the operator has a verified off-host backup.
 
-<div class="revision">
-
 ## 10. Registrar CSV imports
 
 The Registrar's Office task console links to `/registrar/imports` for bulk CSV exchange. The screen is available to `CLERK_ADMIN`, `CLERK_PLAIN`, and `SUPERUSER`; the API returns only the templates allowed by `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, and `PEOPLE_IMPORT`.
@@ -330,5 +370,3 @@ The Registrar's Office task console links to `/registrar/imports` for bulk CSV e
 7. Re-uploading an identical file returns the existing batch by checksum instead of creating a duplicate. Do not attempt to force a second batch by re-uploading the same content.
 
 Staged raw files live under the runtime directory and abandoned validated batches are pruned after the configured retention window. Monitor disk use with the normal host checks. The UI uses the existing registrar import API; no separate worker or shared filesystem is required.
-
-</div>

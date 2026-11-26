@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 110 | 2026-11-26 | Filed bugs-008 observation 2: the cancelled ordinary attempt before the additional-call enrolment is not shown on `/theses/{id}`; the data remains available through the attempts endpoint and audit; product decision pending, no fix ordered. | — |
 | 109 | 2026-11-26 | Filed bugs-008 observation 1: a double-degree thesis shows its base degrees under the user-facing **Degrees** field; assessment recorded, no fix ordered. | — |
 | 108 | 2026-11-26 | Opened bugs-008 as the collection file for new Phase 2 bugs and improvements after bugs-007; no observations or fixes yet. | — |
 | 107 | 2026-11-24 | Implemented plan-amend-006: issue accept/dismiss, automatic and durable replacement execution, clerk retry/reject, exceptional replacements, migration `0034`, permissions, notifications, CLI fixtures, split issue/clerk queues, teacher status display, and verification. | — |
@@ -157,7 +158,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
 | [bugs-007.md](bugs-007.md) | Bug report | Implemented — 2026-11-25; observation 8 pending details recorded | Observations 1–3 and 5–10 implemented; observation 4 resolved by observation 3 |
-| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observation 1 filed — double-degree base degrees shown under **Degrees**; no fix ordered |
+| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–2 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; no fixes ordered |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

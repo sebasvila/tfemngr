@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 116 | 2026-11-27 | Filed bugs-008 observation 7: Catalan UI terminology changes — `àmbit/àmbits`, `període acadèmic`, `participació en tribunals`, `període` for time windows, a pending replacement for `incidència`, and `tongada` for committee/scheduling runs; no fix ordered. | — |
 | 115 | 2026-11-26 | Updated bugs-008 observation 6 to require realistic-looking synthetic data — plausible names, degrees, titles, abstracts, and organisations — for human volume tests, keeping synthetic markers out of user-visible fields; implementation still pending owner order. | — |
 | 114 | 2026-11-26 | Filed bugs-008 observation 6: a realistic-volume fixture and human performance test is feasible but not provided by the current fixture tool; proposed an isolated volume stack with 320 annual / 224 peak records, UI pressure points, and a phased test plan; implementation pending owner order. | — |
 | 113 | 2026-11-26 | Filed bugs-008 observation 5: the academic-state panel is a manual capability gate with no transition/expiry model; documented its gated actions, in-flight-work behaviour, enrolment and official-eligibility boundaries, and UI gaps; policy decision pending, no fix ordered. | — |
@@ -163,7 +164,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
 | [bugs-007.md](bugs-007.md) | Bug report | Implemented — 2026-11-25; observation 8 pending details recorded | Observations 1–3 and 5–10 implemented; observation 4 resolved by observation 3 |
-| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–6 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; realistic-volume fixture with realistic-looking synthetic data pending owner order; no fixes ordered |
+| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–7 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; realistic-volume fixture with realistic-looking synthetic data pending owner order; Catalan UI terminology revision pending; no fixes ordered |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

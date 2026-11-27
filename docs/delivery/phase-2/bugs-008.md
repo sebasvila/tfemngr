@@ -592,6 +592,94 @@ Pending. No fixture or test harness has been implemented.
 - Capture baseline timings and table counts before changing pagination.
 - Keep the volume stack separate from `tfemngr-hv` and from production data.
 
+### Observation 7 — Catalan UI terminology needs revision
+
+- **Status:** Open — terminology requirements confirmed; no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** Catalan UI copy across `/topics`, `/theses/{id}`, `/overview`, `/committees`, `/scheduling`, `/my-defence`, reference data, and shared navigation.
+
+#### Original report
+
+> In Catalan locale, some strings of UI must be changed (1) 'àrea/àrees' (of a
+> topic/thesis) must be named 'àmbi/àmbits' (2) English 'term' must be translated
+> to Catalan UI as 'període acadèmic' (3) Instead of 'servei al tribunal' must
+> use 'participació en tribunals' (4) English (time) window must be translated to
+> Catalan as 'Període' (ex: Període de matrícula) (5) Catalan 'incidència'
+> referred to a committee member that cannot attend the defence act in
+> /my-defence (5) 'Execució' (for English run) as Catalan 'tongada.'
+
+#### Assessment
+
+**Confirmed as a copy-only terminology change.** It does not require a schema or
+API change; the English UI and the internal identifiers remain as they are.
+
+The report contains two item 5s, so they are recorded here as **5a** and **5b**.
+
+| Item | Current Catalan | Requested Catalan | Current examples |
+|---|---|---|---|
+| 1 | **Àrea / àrees** | **Àmbit / àmbits** | `tfe.form.mainArea`, `tfe.form.secondaryArea`, `tfe.detail.mainArea`, `tfe.detail.secondaryArea`, `tfe.committees.memberAreas` |
+| 2 | **Terme / Semestre** | **Període acadèmic** | `tfe.myThesis.knownTerm`, `p27.myDefence.term`, `reference.term.*`, `reference.field.term`, availability copy |
+| 3 | **Servei al tribunal** | **Participació en tribunals** | `nav.committeeService`, `p27.home.staffTitle`, `p27.committees.noCommittees`, `tfe.thesis.backCommitteeService` |
+| 4 | **Finestra** (time window) | **Període** | `tfe.myThesis.actionWindowTitle`, `tfe.myThesis.knownEnrolment`, `tfe.myThesis.knownDefenceWindow`, `p27.committees.issueCutoff`, `reference.term.description` |
+| 5a | **Incidència** | Not specified | `p27.committees.issue`, `p27.committees.fileIssue`, `p27.committees.fileIssueTitle`, `p27.review.*` |
+| 5b | **Execució** (run) | **Tongada** | `tfe.committees.runsTitle`, `tfe.committees.runDetailKicker`, `p27.scheduling.runsTitle`, `p27.scheduling.runDetailTitle` |
+
+Points to settle:
+
+- **Item 1:** the report explicitly scopes “àrea” to a topic/thesis. The
+  reference-data catalogue and teacher profiles also use “Àrees de
+  coneixement”. Decide whether the reference entity is renamed too or only the
+  topic/thesis-facing labels.
+- **Item 2:** Catalan currently mixes “Terme” and “Semestre”. Both should become
+  “Període acadèmic”; the backend `Term` identifier and the English “Term”
+  label stay unchanged.
+- **Item 3:** some copy uses the verb “serveixiu” rather than the noun “servei”.
+  The whole teacher-facing phrase should become “participeu” / “participació en
+  tribunals”, not just the navigation label.
+- **Item 4:** “finestra” is also used for a daily time range and an issue-reporting
+  period. “Període” is the requested generic translation; check each phrase for
+  natural Catalan rather than replacing mechanically.
+- **Item 5a:** the replacement term is missing from the report. Candidate
+  directions are **impediment** or **indisponibilitat**. The word also appears
+  in the vice-dean issue queue, not only `/my-defence`; decide whether to change
+  the whole committee-issue vocabulary for consistency. Backend names such as
+  `CommitteeIssue` stay unchanged.
+- **Item 5b:** “Execució” also appears in non-run contexts such as
+  `home.runtimeStatus` (“Estat d'execució”) and in the verb “executar la
+  substitució”. Only the committee/scheduling run noun should become
+  “tongada”; “tongada” is feminine, so articles and adjectives need adjustment
+  (“la tongada”, “les tongades”).
+
+The teacher manual added in `docs/manuals/teacher.ca.md` also uses “àrea”,
+“servei al tribunal”, and “execució”; it must be aligned if the terminology is
+accepted.
+
+#### Fix
+
+Not ordered. Candidate scope:
+
+- Update the Catalan message catalog under `frontend/src/i18n/messages/ca/`.
+- Keep the English catalog and backend identifiers unchanged.
+- Confirm the scope of the reference-data “àrea” labels and the replacement for
+  “incidència” before editing.
+- Update Catalan tests, visual expectations, and the teacher manual where they
+  assert these labels.
+- Record the accepted glossary terms in the academic terminology guide.
+
+#### Verification
+
+Pending. No copy has been changed.
+
+#### Follow-ups
+
+- Audit all Catalan strings for the six terms, including nested articles and
+  prepositions.
+- Check that “Període acadèmic” and the time-window “Període” remain
+  distinguishable in context.
+- Decide whether “impediment” or “indisponibilitat” is the preferred term for a
+  committee member who cannot attend.
+- Keep “tongada” limited to committee and scheduling runs.
+
 _No further observations recorded yet._
 
 When adding one, use this structure:

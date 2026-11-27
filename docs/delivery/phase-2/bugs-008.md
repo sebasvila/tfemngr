@@ -621,10 +621,10 @@ The report contains two item 5s, so they are recorded here as **5a** and **5b**.
 | 2 | **Terme / Semestre** | **Període acadèmic** | `tfe.myThesis.knownTerm`, `p27.myDefence.term`, `reference.term.*`, `reference.field.term`, availability copy |
 | 3 | **Servei al tribunal** | **Participació en tribunals** | `nav.committeeService`, `p27.home.staffTitle`, `p27.committees.noCommittees`, `tfe.thesis.backCommitteeService` |
 | 4 | **Finestra** (time window) | **Període** | `tfe.myThesis.actionWindowTitle`, `tfe.myThesis.knownEnrolment`, `tfe.myThesis.knownDefenceWindow`, `p27.committees.issueCutoff`, `reference.term.description` |
-| 5a | **Incidència** | **Impediment** | `/my-defence`: `p27.committees.issue`, `p27.committees.fileIssue`, `p27.committees.fileIssueTitle`, `p27.committees.issueCutoff` |
+| 5a | **Incidència** | **Impediment / Impediments** | `/my-defence`: `p27.committees.issue`, `p27.committees.fileIssue`, `p27.committees.fileIssueTitle`, `p27.committees.issueCutoff`; vice-dean queue: `p27.review.*`, `nav.committeeReview`, `tfe.thesis.backCommitteeReview` |
 | 5b | **Execució** (run) | **Tongada** | `tfe.committees.runsTitle`, `tfe.committees.runDetailKicker`, `p27.scheduling.runsTitle`, `p27.scheduling.runDetailTitle` |
 
-Points to settle:
+Decisions and points to settle:
 
 - **Item 1:** the report explicitly scopes “àrea” to a topic/thesis. The
   reference-data catalogue and teacher profiles also use “Àrees de
@@ -639,10 +639,12 @@ Points to settle:
 - **Item 4:** “finestra” is also used for a daily time range and an issue-reporting
   period. “Període” is the requested generic translation; check each phrase for
   natural Catalan rather than replacing mechanically.
-- **Item 5a:** decided by the owner: use **impediment** only for the
-  `/my-defence` committee-participation copy. The vice-dean issue queue
-  (`p27.review.*`), other committee-issue copy outside `/my-defence`, and
-  backend `CommitteeIssue` identifiers stay unchanged.
+- **Item 5a:** decided by the owner: use **impediment** for the
+  committee-member issue and **Impediments de tribunals** as the vice-dean queue
+  title. Apply the term across all committee-issue UI copy, including
+  `/my-defence`, `p27.review.*`, navigation and back links, replacement origin
+  and linkage, and call issue-cutoff labels. Backend `CommitteeIssue`
+  identifiers stay unchanged.
 - **Item 5b:** “Execució” also appears in non-run contexts such as
   `home.runtimeStatus` (“Estat d'execució”) and in the verb “executar la
   substitució”. Only the committee/scheduling run noun should become
@@ -659,8 +661,9 @@ Not ordered. Candidate scope:
 
 - Update the Catalan message catalog under `frontend/src/i18n/messages/ca/`.
 - Keep the English catalog and backend identifiers unchanged.
-- Apply `impediment` only to the `/my-defence` committee-participation strings;
-  leave the vice-dean issue queue as `incidència`.
+- Apply `impediment` across the committee-issue UI, including `/my-defence`,
+  `p27.review.*`, navigation/back links, replacement references, and call
+  issue-cutoff labels; use **Impediments de tribunals** for the vice-dean queue.
 - Confirm the scope of the reference-data “àrea” labels before editing.
 - Update Catalan tests, visual expectations, and the teacher manual where they
   assert these labels.
@@ -676,8 +679,8 @@ Pending. No copy has been changed.
   prepositions.
 - Check that “Període acadèmic” and the time-window “Període” remain
   distinguishable in context.
-- Keep `/my-defence` “impediment” distinct from the vice-dean “incidència”
-  queue by design.
+- Use **Impediments de tribunals** for the vice-dean queue and **Impediment**
+  for one member's issue.
 - Keep “tongada” limited to committee and scheduling runs.
 
 _No further observations recorded yet._

@@ -152,7 +152,7 @@ Verified 2026-11-28:
 
 ### Observation 2 — Cancelled ordinary attempt and additional-call lineage are not visible
 
-- **Status:** Solved — implemented 2026-11-28; the additional branch is data-driven and waits for the Phase 3 eligibility field.
+- **Status:** Solved — implemented 2026-11-28; the process-diagram layout is under review in the fork proposal.
 - **Reported by:** Project owner
 - **Surface:** `/theses/{id}` registered stamps and academic facts, `/overview`, `/theses-in-progress`, the student thesis workspace known dates/process diagram, and the shared thesis read models; `ddst-additional` fixture.
 
@@ -345,6 +345,10 @@ Verified 2026-11-28:
   detail uses `ThesisRead.attempts` as the equivalent history read.
 - Keep the staff/full-reason and student/neutral-reason split if role semantics
   change.
+- Review the continuous-fork layout in
+  [thesis-process-fork-proposal.html](../../design/thesis-process-fork-proposal.html).
+  The production diagram still uses labeled lanes until that proposal is
+  accepted; no production change is part of the review.
 
 #### Phase 3 hand-off
 

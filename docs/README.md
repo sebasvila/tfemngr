@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 13 | 2026-11-28 | Added the thesis process fork proposal artifact for discussion; no production change. |
 | 12 | 2026-11-28 | Replaced the partial academic terminology guide with the central Terminology register, covering identity, academic structure, topics and theses, committees, scheduling, evaluation, and shared UI labels. |
 | 11 | 2026-11-28 | Added the font-stacks and ela-geminada record to the start-here index; linked it from the frontend style guide and bugs-008. |
 | 10 | 2026-11-26 | Added the Catalan teacher manual draft with four compact figures, the Catalan print template, and the PDF build path. |
@@ -35,7 +36,7 @@
 | Authorization, roles, and data access | [Authorization model](guides/authorization-model.md) |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
 | Font stacks and Catalan ela geminada | [Font stacks guide](guides/font-stacks.md) |
-| <mark class="revision">Terminology and UI labels</mark> | <mark class="revision">[Terminology register](guides/terminology.md)</mark> |
+| Terminology and UI labels | [Terminology register](guides/terminology.md) |
 | Final evaluation values and Catalan labels | [Evaluation results](guides/evaluation-results.md) |
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |
@@ -83,6 +84,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [My Thesis committee and defence proposal (approved)](design/my-thesis-committee-defence-proposal.html)
 - [Theses in progress state proposal (accepted 2026-11-23)](design/theses-in-progress-proposal.html)
 - [Committee service proposal for /my-defence (accepted 2026-11-23)](design/my-defence-committee-service-proposal.html)
+- <mark class="revision">[Thesis process fork proposal](design/thesis-process-fork-proposal.html) — discussion artifact; no production change.</mark>
 - [UPC logo asset](design/assets/upc-logo.svg)
 
 Design files are prototypes and visual references, not production page specifications unless explicitly stated.

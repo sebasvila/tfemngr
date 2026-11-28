@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Thesis process fork proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --error: #8b2f3d;
+        --error-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 980px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 70px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 6px; font-size: 20px; line-height: 1.12; }
+      h4 { margin-bottom: 4px; font-size: 15px; line-height: 1.2; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .9em; }
+      .shell { width: min(1260px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0 19px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 58px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr); gap: 44px; align-items: end; padding-bottom: 42px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 800px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 22px; }
+      .section-head p { max-width: 740px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .device-label { color: var(--muted); font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+      .panel { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+      .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 18px 20px 0; }
+      .panel-kicker { margin: 0 0 5px; color: var(--accent); font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .panel-title { margin: 0 0 4px; font-size: 22px; }
+      .panel-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .status-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-3); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+      .status-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--clay); }
+      .diagram-wrap { padding: 16px 20px 20px; overflow-x: auto; }
+      .diagram { display: block; width: 100%; min-width: 980px; height: auto; }
+      .diagram-mobile { min-width: 340px; }
+      .svg-line { fill: none; stroke: var(--line); stroke-width: 2; }
+      .svg-line.is-done { stroke: var(--ok); }
+      .svg-line.is-current { stroke: var(--amber); }
+      .svg-line.is-failed { stroke: var(--error); }
+      .svg-line.is-fork { stroke: var(--clay); stroke-dasharray: 4 4; }
+      .svg-dot { stroke-width: 2; }
+      .svg-dot.is-done { fill: var(--ok-soft); stroke: var(--ok); }
+      .svg-dot.is-current { fill: var(--amber-soft); stroke: var(--amber); }
+      .svg-dot.is-scheduled { fill: var(--surface); stroke: var(--accent); }
+      .svg-dot.is-future { fill: var(--surface); stroke: var(--line-strong); }
+      .svg-dot.is-failed { fill: var(--error-soft); stroke: var(--error); }
+      .svg-glyph { font-family: var(--sans); font-size: 11px; font-weight: 800; text-anchor: middle; dominant-baseline: middle; }
+      .svg-glyph.is-done { fill: var(--ok); }
+      .svg-glyph.is-current { fill: var(--amber); }
+      .svg-glyph.is-scheduled { fill: var(--accent); }
+      .svg-glyph.is-future { fill: var(--line-strong); }
+      .svg-glyph.is-failed { fill: var(--error); }
+      .svg-title { font-family: var(--sans); font-size: 12px; font-weight: 700; fill: var(--ink-3); text-anchor: middle; }
+      .svg-date { font-family: var(--mono); font-size: 10px; fill: var(--muted); text-anchor: middle; }
+      .svg-date.is-current { fill: var(--amber); font-family: var(--sans); font-weight: 700; }
+      .svg-date.is-failed { fill: var(--error); font-family: var(--sans); font-weight: 700; }
+      .svg-date.is-scheduled { fill: var(--ink-3); font-family: var(--sans); font-weight: 700; }
+      .branch-label { font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; fill: var(--ink-3); }
+      .fork-label { font-family: var(--mono); font-size: 9px; fill: var(--clay); }
+      .fork-note { font-family: var(--sans); font-size: 10px; fill: var(--clay); }
+      .legend { display: flex; flex-wrap: wrap; gap: 14px 20px; padding: 0 20px 20px; color: var(--muted); font-size: 11px; }
+      .legend span { display: inline-flex; align-items: center; gap: 7px; }
+      .legend i { width: 18px; height: 2px; border-radius: 2px; background: var(--line); }
+      .legend i.done { background: var(--ok); }
+      .legend i.current { background: var(--amber); }
+      .legend i.scheduled { background: var(--accent); }
+      .legend i.failed { background: var(--error); }
+      .legend i.fork { background: repeating-linear-gradient(90deg, var(--clay) 0 4px, transparent 4px 8px); }
+      .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+      .compare-card { padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .compare-card h3 { margin-bottom: 4px; font-size: 18px; }
+      .compare-card p { margin-bottom: 14px; font-size: 12px; }
+      .lane-mock { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
+      .lane-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+      .lane-row strong { flex: none; width: 80px; color: var(--ink-3); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+      .pill { display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 4px 7px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-3); font-size: 9px; white-space: nowrap; }
+      .pill.done { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+      .pill.current { border-color: var(--amber); background: var(--amber-soft); color: var(--amber); }
+      .pill.failed { border-color: var(--error); background: var(--error-soft); color: var(--error); }
+      .pill.scheduled { border-color: var(--accent); color: var(--accent); }
+      .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+      .note { padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .note h4 { color: var(--ink); }
+      .note p { margin-bottom: 0; font-size: 12px; line-height: 1.55; }
+      .decision-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .decision-card { padding: 18px 19px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .decision-card.recommended { border-color: var(--ok); box-shadow: inset 0 2px 0 var(--ok); }
+      .decision-card .tag { display: inline-flex; margin-bottom: 8px; padding: 3px 7px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      .decision-card h4 { font-size: 16px; }
+      .decision-card p { margin-bottom: 0; font-size: 12px; line-height: 1.55; }
+      .decision-card ul { margin: 8px 0 0; padding-left: 16px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .question-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .question-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink-3); font-size: 13px; line-height: 1.5; }
+      .question-list b { color: var(--clay); font-family: var(--mono); font-size: 11px; }
+      .mobile-wrap { max-width: 420px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .mobile-tree { position: relative; display: grid; gap: 0; padding-left: 18px; }
+      .mobile-tree::before { content: ""; position: absolute; top: 10px; bottom: 10px; left: 5px; width: 2px; background: var(--line); }
+      .tree-item { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 9px; align-items: start; padding: 7px 0; }
+      .tree-item::before { content: ""; position: absolute; top: 18px; left: -13px; width: 12px; height: 2px; background: var(--line); }
+      .tree-dot { display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: 10px; font-weight: 800; }
+      .tree-dot.done { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+      .tree-dot.current { border-color: var(--amber); background: var(--amber-soft); color: var(--amber); }
+      .tree-dot.failed { border-color: var(--error); background: var(--error-soft); color: var(--error); }
+      .tree-dot.scheduled { border-color: var(--accent); color: var(--accent); }
+      .tree-item strong { display: block; color: var(--ink-3); font-size: 12px; line-height: 1.3; }
+      .tree-item small { display: block; margin-top: 1px; color: var(--muted); font-family: var(--mono); font-size: 9px; line-height: 1.35; }
+      .tree-item.failed strong, .tree-item.failed small { color: var(--error); }
+      .tree-item.current strong, .tree-item.current small { color: var(--amber); }
+      .tree-fork { position: relative; margin: 12px 0; padding: 11px 13px; border-left: 2px dashed var(--clay); background: var(--clay-soft); color: var(--ink-3); font-size: 11px; line-height: 1.45; }
+      .tree-fork::before { content: "◆"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); color: var(--clay); font-size: 13px; font-weight: 800; }
+      .tree-branches { display: grid; gap: 12px; margin-top: 4px; }
+      .tree-branch { padding: 2px 0 0 12px; border-left: 2px solid var(--line); }
+      .tree-branch h4 { margin: 0 0 4px; color: var(--ink-3); font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .tree-branch.is-failed { border-left-color: var(--error); }
+      .tree-branch.is-failed h4 { color: var(--error); }
+      .callout { margin-top: 18px; padding: 16px 18px; border-left: 2px solid var(--accent); background: rgb(220 238 252 / 40%); }
+      .callout p { margin: 0; font-size: 13px; line-height: 1.6; }
+      .footer { padding: 28px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+      @media (max-width: 900px) {
+        .hero { grid-template-columns: 1fr; gap: 22px; }
+        .compare, .notes, .decision-grid { grid-template-columns: 1fr; }
+        .section-head { display: block; }
+        .device-label { display: block; margin-top: 8px; }
+        .panel-head { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="proposal-header">
+        <div class="wordmark">
+          <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+          <span>OficinaTFE<small>Design proposal · discussion only</small></span>
+        </div>
+        <span class="proposal-pill"><i></i>Not production</span>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <p class="eyebrow">Thesis process diagram</p>
+            <h1>One continuous process, with a fork only when the ordinary call fails.</h1>
+            <p class="lede">
+              The current implementation presents the ordinary and additional
+              calls as separate horizontal lanes. This proposal keeps a single
+              timeline, then branches once when the ordinary manuscript is not
+              approved for defence. The goal is to read the thesis as one
+              process, not two parallel tracks.
+            </p>
+          </div>
+          <aside class="hero-note">
+            <strong>Decision to make</strong>
+            <p>
+              Should the fork drop below the ordinary path (recommended), sit
+              above it, or replace the ordinary path after the fork? The artifact
+              shows the recommended below-fork layout and the decisions still
+              open.
+            </p>
+          </aside>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="section-number">01 · Current</p>
+              <h2>Two labeled lanes read as parallel processes.</h2>
+            </div>
+            <span class="device-label">Current implementation · simplified</span>
+          </div>
+          <div class="compare">
+            <article class="compare-card">
+              <h3>Current lane layout</h3>
+              <p>
+                Common steps are repeated in a separate row, and the ordinary and
+                additional calls read as two parallel timelines.
+              </p>
+              <div class="lane-mock" aria-label="Current lane layout">
+                <div class="lane-row">
+                  <strong>Common</strong>
+                  <span class="pill done">Request accepted</span>
+                  <span class="pill done">Agreement</span>
+                  <span class="pill done">Inscription</span>
+                </div>
+                <div class="lane-row">
+                  <strong>Ordinary call</strong>
+                  <span class="pill done">Enrolment</span>
+                  <span class="pill failed">Submission</span>
+                  <span class="pill failed">Approved for defence</span>
+                  <span class="pill failed">Defence and result</span>
+                </div>
+                <div class="lane-row">
+                  <strong>Additional call</strong>
+                  <span class="pill done">Enrolment</span>
+                  <span class="pill current">Submission</span>
+                  <span class="pill">Approved for defence</span>
+                  <span class="pill scheduled">Defence and result</span>
+                </div>
+              </div>
+            </article>
+            <article class="compare-card">
+              <h3>What the lane layout communicates</h3>
+              <p>
+                The rows are visually equal. The eye reads the ordinary and
+                additional calls as two peers, even though the additional call
+                only exists because the ordinary path failed.
+              </p>
+              <div class="lane-mock" aria-label="Reading order">
+                <div class="lane-row">
+                  <strong>First read</strong>
+                  <span class="pill">Common row</span>
+                  <span class="pill">Ordinary row</span>
+                  <span class="pill">Additional row</span>
+                </div>
+                <div class="lane-row">
+                  <strong>Missing</strong>
+                  <span class="pill">Fork point</span>
+                  <span class="pill">Causal link</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="section-number">02 · Proposal</p>
+              <h2>A single spine and one fork.</h2>
+              <p>
+                The common stages run once. The ordinary path continues straight.
+                When the ordinary manuscript is not approved for defence, a single
+                fork drops to the additional path. The fork is the event, not a
+                second lane.
+              </p>
+            </div>
+            <span class="device-label">Desktop · 1440 px</span>
+          </div>
+
+          <article class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">Ordinary only</p>
+                <h3 class="panel-title">No additional branch</h3>
+                <p class="panel-note">
+                  Before the ordinary manuscript misses approval, the diagram is a
+                  single continuous line. There is no fork and no additional label.
+                </p>
+              </div>
+              <span class="status-chip">Additional call not visible</span>
+            </div>
+            <div class="diagram-wrap">
+              <svg class="diagram" viewBox="0 0 1440 210" role="img" aria-labelledby="ordinary-title ordinary-desc">
+                <title id="ordinary-title">Ordinary-only thesis process</title>
+                <desc id="ordinary-desc">
+                  Request accepted, agreement, inscription, ordinary enrolment,
+                  submission, approved for defence, and defence and result in one
+                  continuous line. Submission is current; approval and defence are
+                  future.
+                </desc>
+                <path class="svg-line is-done" d="M 90 96 H 660" />
+                <path class="svg-line is-current" d="M 660 96 H 850" />
+                <path class="svg-line" d="M 850 96 H 1230" />
+
+                <g>
+                  <circle class="svg-dot is-done" cx="90" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="90" y="97">✓</text>
+                  <text class="svg-title" x="90" y="126">Request accepted</text>
+                  <text class="svg-date" x="90" y="142">25/10/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-done" cx="280" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="280" y="97">✓</text>
+                  <text class="svg-title" x="280" y="126">Agreement</text>
+                  <text class="svg-date" x="280" y="142">05/11/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-done" cx="470" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="470" y="97">✓</text>
+                  <text class="svg-title" x="470" y="126">Inscription</text>
+                  <text class="svg-date" x="470" y="142">12/11/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-done" cx="660" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="660" y="97">✓</text>
+                  <text class="svg-title" x="660" y="126">Enrolment</text>
+                  <text class="svg-date" x="660" y="142">21/11/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-current" cx="850" cy="96" r="11" />
+                  <text class="svg-glyph is-current" x="850" y="97">•</text>
+                  <text class="svg-title" x="850" y="126">Submission</text>
+                  <text class="svg-date is-current" x="850" y="142">Deadline 6 Dec 2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-future" cx="1040" cy="96" r="11" />
+                  <text class="svg-title" x="1040" y="126">Approved for defence</text>
+                  <text class="svg-date" x="1040" y="142">—</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-future" cx="1230" cy="96" r="11" />
+                  <text class="svg-title" x="1230" y="126">Defence and result</text>
+                  <text class="svg-date" x="1230" y="142">—</text>
+                </g>
+                <text class="branch-label" x="660" y="45">Ordinary call · HV-ORD</text>
+              </svg>
+            </div>
+            <div class="legend">
+              <span><i class="done"></i>done</span>
+              <span><i class="current"></i>current</span>
+              <span><i class="scheduled"></i>confirmed appointment</span>
+              <span><i></i>later step</span>
+            </div>
+          </article>
+
+          <article class="panel" style="margin-top: 18px;">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">Additional call</p>
+                <h3 class="panel-title">One fork after the ordinary path fails</h3>
+                <p class="panel-note">
+                  The common stages are not repeated. The ordinary path continues
+                  to its failure; the additional path starts at the fork and proceeds
+                  from additional enrolment.
+                </p>
+              </div>
+              <span class="status-chip">Eligible · additional call visible</span>
+            </div>
+            <div class="diagram-wrap">
+              <svg class="diagram" viewBox="0 0 1440 410" role="img" aria-labelledby="fork-title fork-desc">
+                <title id="fork-title">Thesis process with an additional-call fork</title>
+                <desc id="fork-desc">
+                  Common stages request, agreement, and inscription. A fork appears
+                  because the ordinary manuscript was not approved for defence. The
+                  ordinary path continues to a failed submission, not-approved
+                  approval, and cancelled defence. The additional path starts at the
+                  fork with additional enrolment, then submission is current,
+                  approval is future, and the defence is scheduled.
+                </desc>
+
+                <path class="svg-line is-done" d="M 90 96 H 470" />
+                <path class="svg-line is-done" d="M 470 96 H 650" />
+                <path class="svg-line is-fork" d="M 650 96 V 300" />
+                <path class="svg-line is-done" d="M 650 96 H 760" />
+                <path class="svg-line is-failed" d="M 760 96 H 1240" />
+                <path class="svg-line is-done" d="M 650 300 H 760" />
+                <path class="svg-line is-current" d="M 760 300 H 920" />
+                <path class="svg-line" d="M 920 300 H 1240" />
+
+                <text class="branch-label" x="760" y="42">Ordinary call · HV-ORD</text>
+                <text class="branch-label" x="760" y="246">Additional call · HV-ADD</text>
+                <circle cx="650" cy="96" r="5" fill="var(--clay)" />
+                <text class="fork-label" x="662" y="198">additional-call</text>
+                <text class="fork-label" x="662" y="211">eligibility</text>
+                <text class="fork-note" x="662" y="228">manuscript not approved</text>
+
+                <g>
+                  <circle class="svg-dot is-done" cx="90" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="90" y="97">✓</text>
+                  <text class="svg-title" x="90" y="126">Request accepted</text>
+                  <text class="svg-date" x="90" y="142">25/10/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-done" cx="280" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="280" y="97">✓</text>
+                  <text class="svg-title" x="280" y="126">Agreement</text>
+                  <text class="svg-date" x="280" y="142">05/11/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-done" cx="470" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="470" y="97">✓</text>
+                  <text class="svg-title" x="470" y="126">Inscription</text>
+                  <text class="svg-date" x="470" y="142">12/11/2026</text>
+                </g>
+
+                <g>
+                  <circle class="svg-dot is-done" cx="760" cy="96" r="11" />
+                  <text class="svg-glyph is-done" x="760" y="97">✓</text>
+                  <text class="svg-title" x="760" y="126">Enrolment</text>
+                  <text class="svg-date" x="760" y="142">21/11/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-failed" cx="920" cy="96" r="11" />
+                  <text class="svg-glyph is-failed" x="920" y="97">!</text>
+                  <text class="svg-title" x="920" y="126">Submission</text>
+                  <text class="svg-date is-failed" x="920" y="142">Deadline 6 Dec 2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-failed" cx="1080" cy="96" r="11" />
+                  <text class="svg-glyph is-failed" x="1080" y="97">!</text>
+                  <text class="svg-title" x="1080" y="126">Approved for defence</text>
+                  <text class="svg-date is-failed" x="1080" y="142">Not approved for defence</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-failed" cx="1240" cy="96" r="11" />
+                  <text class="svg-glyph is-failed" x="1240" y="97">!</text>
+                  <text class="svg-title" x="1240" y="126">Defence and result</text>
+                  <text class="svg-date is-failed" x="1240" y="142">Cancelled</text>
+                </g>
+
+                <g>
+                  <circle class="svg-dot is-done" cx="760" cy="300" r="11" />
+                  <text class="svg-glyph is-done" x="760" y="301">✓</text>
+                  <text class="svg-title" x="760" y="330">Enrolment</text>
+                  <text class="svg-date" x="760" y="346">02/12/2026</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-current" cx="920" cy="300" r="11" />
+                  <text class="svg-glyph is-current" x="920" y="301">•</text>
+                  <text class="svg-title" x="920" y="330">Submission</text>
+                  <text class="svg-date is-current" x="920" y="346">Deadline 10 Jan 2027</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-future" cx="1080" cy="300" r="11" />
+                  <text class="svg-title" x="1080" y="330">Approved for defence</text>
+                  <text class="svg-date" x="1080" y="346">—</text>
+                </g>
+                <g>
+                  <circle class="svg-dot is-scheduled" cx="1240" cy="300" r="11" />
+                  <text class="svg-glyph is-scheduled" x="1240" y="301">•</text>
+                  <text class="svg-title" x="1240" y="330">Defence and result</text>
+                  <text class="svg-date is-scheduled" x="1240" y="346">21 Jan 2027</text>
+                </g>
+              </svg>
+            </div>
+            <div class="legend">
+              <span><i class="done"></i>done</span>
+              <span><i class="current"></i>current</span>
+              <span><i class="scheduled"></i>scheduled appointment</span>
+              <span><i class="failed"></i>failed / not approved / cancelled</span>
+              <span><i class="fork"></i>fork point</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="section-number">03 · Anatomy</p>
+              <h2>What makes it read as one process.</h2>
+            </div>
+          </div>
+          <div class="notes">
+            <article class="note">
+              <h4>One common spine</h4>
+              <p>
+                Request, agreement, and inscription appear once. The fork happens
+                after inscription, so the common history is not repeated.
+              </p>
+            </article>
+            <article class="note">
+              <h4>A real fork point</h4>
+              <p>
+                The split is a visible event, not a second labeled row. The label
+                names the cause: the ordinary manuscript was not approved for
+                defence.
+              </p>
+            </article>
+            <article class="note">
+              <h4>The ordinary path stays visible</h4>
+              <p>
+                The ordinary failure remains on the main line. The additional path
+                does not erase it; it starts from the fork and moves forward.
+              </p>
+            </article>
+            <article class="note">
+              <h4>Consistent stage names</h4>
+              <p>
+                Both paths use the same stages: enrolment, submission, approved for
+                defence, and defence and result. The branch label carries the call.
+              </p>
+            </article>
+            <article class="note">
+              <h4>Failure is not a missing date</h4>
+              <p>
+                Failed, not-approved, and cancelled stages use a red symbol, a
+                reason, and accessible text. They are not represented by an empty
+                grey circle.
+              </p>
+            </article>
+            <article class="note">
+              <h4>No fork before eligibility</h4>
+              <p>
+                The fork appears only when `additional_call_eligible_at` is set.
+                Before that, the ordinary-only line is the whole process.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="section-number">04 · Decisions</p>
+              <h2>Three layout choices for the fork.</h2>
+              <p>
+                The recommendation is A. It preserves the reading direction of the
+                main process and makes the additional call feel like a consequence,
+                not a peer.
+              </p>
+            </div>
+          </div>
+          <div class="decision-grid">
+            <article class="decision-card recommended">
+              <span class="tag">Recommended · A</span>
+              <h4>Fork below the ordinary path</h4>
+              <p>
+                The common spine and ordinary path stay on the main horizontal
+                line. The additional path drops below the fork.
+              </p>
+              <ul>
+                <li>Ordinary is the primary narrative.</li>
+                <li>The fork reads as a consequence.</li>
+                <li>Works with a single horizontal connector.</li>
+              </ul>
+            </article>
+            <article class="decision-card">
+              <span class="tag">Alternative · B</span>
+              <h4>Fork above the ordinary path</h4>
+              <p>
+                The additional path rises above the ordinary line. This keeps the
+                additional branch at the top, but it interrupts the main reading
+                direction.
+              </p>
+              <ul>
+                <li>Useful if additional calls become the dominant case.</li>
+                <li>Less natural for the ordinary-first workflow.</li>
+              </ul>
+            </article>
+            <article class="decision-card">
+              <span class="tag">Alternative · C</span>
+              <h4>Replace the ordinary path after the fork</h4>
+              <p>
+                The line turns into the additional path after failure. This is the
+                most linear, but it hides the cancelled ordinary defence and weakens
+                the audit trail.
+              </p>
+              <ul>
+                <li>Shortest diagram.</li>
+                <li>Not recommended: the ordinary failure becomes hard to inspect.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="section-number">05 · Open questions</p>
+              <h2>What to settle before implementation.</h2>
+            </div>
+          </div>
+          <ol class="question-list">
+            <li><b>01</b><span>Should the fork label say <strong>Additional call</strong>, <strong>Not approved for defence</strong>, or both? The recommendation is a fork label that names the cause and a branch label that names the call.</span></li>
+            <li><b>02</b><span>Should the ordinary defence stage show <strong>Cancelled</strong> when the appointment existed and was cancelled, or disappear when no appointment existed? The recommendation is to show <strong>Cancelled</strong> when there was an appointment and <strong>Not reached</strong> when there was none.</span></li>
+            <li><b>03</b><span>Should the fork be drawn at eligibility before additional enrolment, or only after the additional attempt exists? The recommendation is at eligibility, with the additional enrolment stage current.</span></li>
+            <li><b>04</b><span>Should the ordinary and additional paths share the same width, or should the additional path be narrower to show that it is secondary? The recommendation is equal stage widths with a quieter branch label.</span></li>
+            <li><b>05</b><span>On mobile, should the fork become a vertical branch to the right, or should the whole process become a linear list with a fork marker? The recommendation is a vertical spine with an indented additional branch.</span></li>
+            <li><b>06</b><span>Should a user be able to collapse the additional branch after it is complete? The recommendation is no by default; keep the history visible, with a future optional “show history” control if the process grows.</span></li>
+          </ol>
+          <div class="callout">
+            <p>
+              This artifact is a discussion aid only. The production component
+              remains unchanged until the fork layout, mobile behaviour, and the
+              fork/label semantics are agreed.
+            </p>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <p class="section-number">06 · Mobile</p>
+              <h2>The same fork on a vertical spine.</h2>
+              <p>
+                On phones the common stages run vertically. The fork opens a branch
+                section, and the ordinary and additional call stages stay grouped
+                under it. The tree avoids horizontal scrolling and keeps the fork
+                explicit.
+              </p>
+            </div>
+            <span class="device-label">390 px sketch</span>
+          </div>
+          <div class="mobile-wrap">
+            <div class="mobile-tree" aria-label="Mobile thesis process fork">
+              <div class="tree-item">
+                <span class="tree-dot done">✓</span>
+                <span><strong>Request accepted</strong><small>25/10/2026</small></span>
+              </div>
+              <div class="tree-item">
+                <span class="tree-dot done">✓</span>
+                <span><strong>Agreement</strong><small>05/11/2026</small></span>
+              </div>
+              <div class="tree-item">
+                <span class="tree-dot done">✓</span>
+                <span><strong>Inscription</strong><small>12/11/2026</small></span>
+              </div>
+              <div class="tree-fork">
+                Fork · the ordinary manuscript was not approved for defence
+              </div>
+              <div class="tree-branches">
+                <section class="tree-branch is-failed" aria-label="Ordinary call">
+                  <h4>Ordinary call · HV-ORD</h4>
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Enrolment</strong><small>21/11/2026</small></span>
+                  </div>
+                  <div class="tree-item failed">
+                    <span class="tree-dot failed">!</span>
+                    <span><strong>Submission</strong><small>Deadline 6 Dec 2026</small></span>
+                  </div>
+                  <div class="tree-item failed">
+                    <span class="tree-dot failed">!</span>
+                    <span><strong>Approved for defence</strong><small>Not approved for defence</small></span>
+                  </div>
+                  <div class="tree-item failed">
+                    <span class="tree-dot failed">!</span>
+                    <span><strong>Defence and result</strong><small>Cancelled</small></span>
+                  </div>
+                </section>
+                <section class="tree-branch" aria-label="Additional call">
+                  <h4>Additional call · HV-ADD</h4>
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Enrolment</strong><small>02/12/2026</small></span>
+                  </div>
+                  <div class="tree-item current">
+                    <span class="tree-dot current">•</span>
+                    <span><strong>Submission</strong><small>Deadline 10 Jan 2027</small></span>
+                  </div>
+                  <div class="tree-item">
+                    <span class="tree-dot">—</span>
+                    <span><strong>Approved for defence</strong><small>—</small></span>
+                  </div>
+                  <div class="tree-item">
+                    <span class="tree-dot scheduled">•</span>
+                    <span><strong>Defence and result</strong><small>21 Jan 2027</small></span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="footer">
+          OficinaTFE · Thesis process fork proposal · Discussion artifact, not a
+          production page specification.
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

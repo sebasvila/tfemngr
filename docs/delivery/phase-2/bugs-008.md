@@ -152,7 +152,7 @@ Verified 2026-11-28:
 
 ### Observation 2 — Cancelled ordinary attempt and additional-call lineage are not visible
 
-- **Status:** Open — reassessed 2026-11-28; owner proposal assessed; history-aware stamps, dates, and process proposed; no fix ordered.
+- **Status:** Open — owner decisions recorded 2026-11-28; short labels proposed; no fix ordered.
 - **Reported by:** Project owner
 - **Surface:** `/theses/{id}` registered stamps and academic facts, `/overview`, `/theses-in-progress`, the student thesis workspace known dates/process diagram, and the shared thesis read models; `ddst-additional` fixture.
 
@@ -234,9 +234,43 @@ The proposal does not require changing the current **Academic facts** or
 **Committee and defence** panels. It does require a history read and a
 terminology addition for the compound stamp labels.
 
+**Accepted decisions — 2026-11-28.**
+
+1. **Call column and state subline.** Show the current/latest attempt's call;
+   use `-` when there is no attempt. The **Call** column belongs to the
+   **Theses** tab only. Late ordinary is shown as ordinary; no separate late
+   label or detail is required.
+2. **Registered stamps.** One row per call, ordinary first and additional
+   second. Collapse superseded reschedules within a call. Keep the cancelled
+   ordinary row when the additional call starts. If the ordinary call has no
+   appointment, show **Not scheduled**. The committee stamp remains
+   current-only.
+3. **Cancelled and not-approved states.** The cancelled ordinary appointment is
+   shown as **Cancelled**. The process step reads **Not approved for defence**.
+   No separate late-ordinary detail is required.
+4. **Known dates.** Keep academic year, term, and inscription deadline once.
+   Show the ordinary call's enrolment, submission, and defence windows. Add the
+   additional call's set only once the student becomes eligible because the
+   ordinary manuscript was not approved. Keep the ordinary set visible.
+5. **Process diagram.** Add an explicit **Approved for defence** stage. Show the
+   additional-call branch at automatic eligibility, before additional
+   enrolment; additional enrolment is current/future and becomes done when
+   confirmed. Mark the ordinary approval stage as **Not approved for defence**.
+   Show additional steps only after eligibility.
+6. **Visibility.** Staff and students see the same stamps and known dates.
+   Staff and the Registrar's Office see the full cancellation reason; students
+   see a short neutral explanation.
+7. **Short labels.** Proposed wording:
+   - **Ordinary call enrolment**: **Ordinary enrolment** / **Matrícula ordinària**
+   - **Additional call enrolment**: **Additional enrolment** / **Matrícula addicional**
+   - **Ordinary call defence appointment**: **Ordinary defence appointment** / **Cita de defensa ordinària**
+   - **Additional call defence appointment**: **Additional defence appointment** / **Cita de defensa addicional**
+   - **Call** column: **Call / Convocatòria**; values **Ordinary/Additional** or **Ordinària/Addicional**.
+
 #### Fix
 
-Not ordered. Proposed implementation scope if the owner accepts the hints:
+Not ordered. Agreed implementation scope; implementation awaits the owner's
+order:
 
 **History read**
 
@@ -252,18 +286,21 @@ Not ordered. Proposed implementation scope if the owner accepts the hints:
 - Render one enrolment stamp per attempt/call and one defence-appointment stamp
   per call. Collapse superseded reschedules within a call to a single row; keep
   the ordinary row when the additional call starts.
-- Use a failed or cancelled tone and the cancellation reason when useful.
-- Label the rows **Ordinary call enrolment** and **Additional call enrolment**;
-  apply the same pattern to the defence appointment. Order the call rows
-  chronologically, ordinary before additional.
-- Keep **Academic facts** current-only.
-- Decide whether the committee stamp remains current-only or also shows replaced
-  committees; the proposal names only enrolment and defence.
+- Use a failed or cancelled tone and the cancellation reason when useful. Show
+  the full reason to staff and the Registrar's Office, and a short neutral
+  explanation to students.
+- If the ordinary call has no appointment, show **Not scheduled**.
+- Label the rows **Ordinary enrolment**, **Additional enrolment**, **Ordinary
+  defence appointment**, and **Additional defence appointment**; use the Catalan
+  labels in the accepted decisions. Order the call rows chronologically,
+  ordinary before additional.
+- Keep **Academic facts** and the committee stamp current-only.
 
 **Overview and My theses**
 
-- Add the **Call** column to the **Theses** tab only; values are `-`, ordinary,
-  and additional. Use localized labels and map late ordinary to ordinary.
+- Add the **Call** column to the **Theses** tab only; show the current/latest
+  attempt's call. Values are `-`, ordinary, and additional. Use localized labels
+  and map late ordinary to ordinary without a separate late detail.
 - Add the call as a second line in the **My theses** state cell, using the same
   values and labels.
 - Keep the existing responsive column hiding and state-cell layout readable.
@@ -271,16 +308,20 @@ Not ordered. Proposed implementation scope if the owner accepts the hints:
 **Student thesis workspace**
 
 - Keep **Committee and defence** current-only.
-- Render **Known dates** per call from `StudentTermCalendarRead.calls`, with call
-  labels; keep academic year, term, and inscription deadline once, and repeat
-  only the call-scoped enrolment, submission, and defence windows. Decide
-  whether a cancelled ordinary defence appointment is also shown.
-- Add a failed stage state and an additional-call stage group to the process
-  diagram. Show the additional stages only after the ordinary manuscript is not
-  approved for defence by the ordinary approved-for-defence deadline. Mark the
-  ordinary submission/approval stage as failed or not approved; do not show an
-  ordinary defence stage as current. Use a symbol and accessible text for the
-  failed state, not colour alone.
+- Render **Known dates** from `StudentTermCalendarRead.calls`, with call labels.
+  Keep academic year, term, and inscription deadline once. Show the ordinary
+  call's enrolment, submission, and defence windows; add the additional call's
+  set only when the student becomes eligible because the ordinary manuscript was
+  not approved. Keep the ordinary set visible. Keep the confirmed defence
+  appointment row current-only; the ordinary set shows its defence window.
+- Add an explicit **Approved for defence** stage. Mark the ordinary stage
+  **Not approved for defence** when the ordinary manuscript misses the ordinary
+  approved-for-defence deadline. Do not show an ordinary defence stage as
+  current.
+- Show the additional-call branch at automatic eligibility, before additional
+  enrolment; additional enrolment is current/future and becomes done when
+  confirmed. Add a failed stage state with a symbol and accessible text, not
+  colour alone.
 - Use the ordinary attempt's eligibility/approval signal for this trigger, not
   the calendar visibility rule alone: the calendar currently exposes the
   additional call when the submission deadline passes, which is not sufficient
@@ -297,22 +338,21 @@ Pending. No code or copy has changed.
 
 #### Follow-ups
 
-- Decide whether the **Call** column belongs to the Theses tab only or to both
-  overview tabs.
+- Confirm the proposed short labels before adding them to the central
+  terminology register: **Ordinary enrolment / Matrícula ordinària**,
+  **Additional enrolment / Matrícula addicional**, **Ordinary defence
+  appointment / Cita de defensa ordinària**, and **Additional defence
+  appointment / Cita de defensa addicional**.
 - Confirm the backend signal for **not approved for defence**:
   `additional_call_eligible_at` or an equivalent field, populated at the
   ordinary approved-for-defence deadline. If it remains null, define the
   derivation from the ordinary attempt status rather than the submission
   deadline.
-- Decide the late-ordinary label: **Ordinary call enrolment** with a late note,
-  or **Late ordinary call enrolment**.
-- Decide whether a cancelled ordinary defence appointment appears in the stamps
-  and known dates, and with what tone.
-- Decide whether the committee stamp remains current-only.
-- Add the compound labels and their Catalan equivalents to the central
-  terminology register, update the OpenAPI contract and client, and add tests
-  for the multi-call stamps, call column, state subline, known dates, and failed
-  process state.
+- Confirm whether the process diagram shows only the common stem plus the two
+  call-specific branches, or repeats the full stage list for each call. The
+  recommendation is a common request/agreement/inscription stem.
+- Update the OpenAPI contract and client, and add tests for the multi-call
+  stamps, call column, state subline, known dates, and failed process state.
 - Run visual checks for the extra overview column and the two-call process
   layout at desktop and mobile widths.
 

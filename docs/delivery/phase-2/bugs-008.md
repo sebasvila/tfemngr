@@ -661,7 +661,7 @@ Pending. No fixture or test harness has been implemented.
 
 ### Observation 7 — Catalan UI terminology needs revision
 
-- **Status:** Open — not implemented; reassessed 2026-11-28. Only a partial `àmbit` adoption exists; no requested committee/period/run terminology has been applied.
+- **Status:** Solved — items 1–4 and 5b implemented 2026-11-28; item 5a retained as **Incidència** by owner decision.
 - **Reported by:** Project owner
 - **Surface:** Catalan UI copy across `/topics`, `/theses/{id}`, `/overview`, `/committees`, `/scheduling`, `/my-defence`, reference data, and shared navigation.
 
@@ -706,12 +706,10 @@ Decisions and points to settle:
 - **Item 4:** “finestra” is also used for a daily time range and an issue-reporting
   period. “Període” is the requested generic translation; check each phrase for
   natural Catalan rather than replacing mechanically.
-- **Item 5a:** decided by the owner: use **impediment** for the
-  committee-member issue and **Impediments de tribunals** as the vice-dean queue
-  title. Apply the term across all committee-issue UI copy, including
-  `/my-defence`, `p27.review.*`, navigation and back links, replacement origin
-  and linkage, and call issue-cutoff labels. Backend `CommitteeIssue`
-  identifiers stay unchanged.
+- **Item 5a:** owner decision superseded the earlier impediment direction:
+  keep **Incidència** for the committee-member issue and **Incidències de
+  tribunals** for the vice-dean queue. Do not introduce **Impediment**.
+  Backend `CommitteeIssue` identifiers stay unchanged.
 - **Item 5b:** “Execució” also appears in non-run contexts such as
   `home.runtimeStatus` (“Estat d'execució”) and in the verb “executar la
   substitució”. Only the committee/scheduling run noun should become
@@ -722,55 +720,58 @@ The teacher manual added in `docs/manuals/teacher.ca.md` also uses “àrea”,
 “servei al tribunal”, and “execució”; it must be aligned if the terminology is
 accepted.
 
-#### Current audit — 2026-11-28
+#### Applied changes — 2026-11-28
 
-**No requested terminology change has been applied to the application copy.** Only
-a partial `àmbit` adoption exists in newer scope labels.
+Items 1–4 and 5b are applied. Item 5a remains **Incidència**.
 
-| Term | Current Catalan evidence | Finding |
-|---|---|---|
-| **Àmbit / àmbit** | `tfe.committees.scopeLimited`, `committeeScopeNote`, `adminUsers.degreeScope`, `globalRoleScope`, availability scope | Partial. Topic/thesis area labels still use **Àrea**: `tfe.form.mainArea`, `tfe.form.secondaryArea`, `tfe.detail.mainArea`, `tfe.detail.secondaryArea`, `tfe.committees.memberAreas`. Reference data still says **Àrees de coneixement**. |
-| **Període acadèmic** | 0 occurrences; **Terme** still appears in 14 Catalan lines and **Semestre** in 27 | Not applied. `/my-defence` still uses **Terme**; reference data and settings still use **Semestre**. |
-| **Participació en tribunals** | **Servei al tribunal** in 14 lines, **serveis al tribunal** in 2 | Not applied. Navigation, home, committee-service headings, back links, and the teacher manual still use **servei**. |
-| **Període** (time window) | **Finestra** appears in 31 lines | Not applied. Examples: **Finestra de matrícula**, **Finestra de defensa**, **Finestra d'incidències**. Some uses of “finestra” are legitimate time-window references and need natural rewrite, not blind replacement. |
-| **Impediment / Impediments** | **Incidència** in 43 lines, **incidències** in 19; **impediment** appears only in the teacher manual prose | Not applied in the app. Navigation says **Incidències de tribunals**; `/my-defence` still uses **Incidència**, **Informar d'una incidència**, and **Finestra d'incidències**. The manual is inconsistent: one prose sentence uses **impediment**, while its table and glossary still use **Incidència**. |
-| **Tongada** | 0 occurrences; **Execució** still appears in 17 lines | Not applied. Committee/scheduling run titles and filters still use **Execució**; non-run uses such as **Estat d'execució** and the verb **executar** are separate and must not be mechanically replaced. |
+| Term | Applied change |
+|---|---|
+| **Àmbit / àmbits** | Topic/thesis labels, committee member areas, and replacement reasons now use **Àmbit**: `tfe.form.mainArea`, `secondaryArea`, `tfe.detail.mainArea`, `secondaryArea`, `tfe.committees.memberAreas`, and the committee replacement diagnostics. Reference-data **Àrea de coneixement** and teacher-profile **Àrees de coneixement** remain unchanged pending a separate decision. |
+| **Període acadèmic** | All Catalan UI occurrences of **Terme** and **Semestre** are replaced, including `/my-defence`, `/my-theses`, reference-data Terms, call forms, settings, availability, and validation copy. Internal `Term` identifiers and the English UI remain unchanged. |
+| **Participació en tribunals** | Navigation, home, committee headings, back links, replacement copy, and the teacher manual now use **Participació en tribunals** or natural verb forms such as **participeu**. The full label is retained; no abbreviation was necessary. |
+| **Període** (time window) | Enrolment, defence, issue-reporting, and daily slot windows now use **Període**; **Finestra** is removed from the Catalan catalogs. |
+| **Incidència** | Retained unchanged in the application and vice-dean queue. The teacher manual's stray **impediment** sentence is now **incidència**. |
+| **Tongada** | Committee and scheduling run nouns now use **Tongada / Tongades**. **Execució** remains for system runtime state and the verb **executar**. |
+| **Abbreviations** | **Període complet** is used for the whole-period availability scope. **Participació en tribunals** wraps to two lines in the 218 px rail but remains legible; **Període acadèmic** fits its reference tab on one line. No abbreviation was needed. |
 
-The teacher manual still uses **àrea**, **servei al tribunal**, **incidència**,
-**terme**, **finestra**, and **execució** almost throughout. It cannot be treated
-as aligned.
-
-The academic terminology guide has not yet recorded the accepted glossary
-entries for **àmbit**, **període acadèmic**, **participació en tribunals**,
-**impediment**, or **tongada**.
+The teacher manual is aligned. The academic terminology guide now records the
+accepted UI terms and the reference-data **Àrea de coneixement** exception.
 
 #### Fix
 
-Not ordered. Candidate scope:
-
-- Update the Catalan message catalog under `frontend/src/i18n/messages/ca/`.
-- Keep the English catalog and backend identifiers unchanged.
-- Apply `impediment` across the committee-issue UI, including `/my-defence`,
-  `p27.review.*`, navigation/back links, replacement references, and call
-  issue-cutoff labels; use **Impediments de tribunals** for the vice-dean queue.
-- Confirm the scope of the reference-data “àrea” labels before editing.
-- Update Catalan tests, visual expectations, and the teacher manual where they
-  assert these labels.
-- Record the accepted glossary terms in the academic terminology guide.
+Implemented in the Catalan catalogs under `frontend/src/i18n/messages/ca/`, the
+teacher manual, and the academic terminology guide. The English catalog and
+backend identifiers are unchanged. `incidència` is retained.
 
 #### Verification
 
-Pending. No copy has been changed.
+Verified 2026-11-28:
+
+- `npm --prefix frontend run test` — 52 files, 315 tests passed.
+- `npm --prefix frontend run lint` — passed.
+- `npm --prefix frontend run typecheck` — passed.
+- `npm --prefix frontend run build` — passed.
+- Catalog audit: no Catalan UI occurrences of **Terme**, **Semestre**,
+  **Finestra**, **Servei al tribunal**, or run-context **Execució** remain.
+  **Estat d'execució** is retained as a runtime status, not a run noun.
+- Temporary Playwright layout pass at 1440×900 and 390×844 on `/my-defence`,
+  `/admin/reference`, and `/admin/slots`: no horizontal overflow; the
+  **Períodes acadèmics** tab stays on one line; the
+  **Participació en tribunals** rail label wraps to two lines but remains
+  legible.
+
+The committed visual suite remains English-only; the Catalan layout pass was
+run ad hoc.
 
 #### Follow-ups
 
-- Audit all Catalan strings for the six terms, including nested articles and
-  prepositions.
-- Check that “Període acadèmic” and the time-window “Període” remain
-  distinguishable in context.
-- Use **Impediments de tribunals** for the vice-dean queue and **Impediment**
-  for one member's issue.
-- Keep “tongada” limited to committee and scheduling runs.
+- Decide separately whether the reference-data and teacher-profile entity
+  **Àrea de coneixement** should also become **Àmbit de coneixement**.
+- Add a permanent Catalan visual assertion if the suite stops being
+  English-only. The one-off layout pass found no blocking wrap.
+- Rebuild the Catalan teacher manual PDF and recapture its four screenshots when
+  requested; the Markdown source is aligned, but the existing PDF and images
+  predate the copy change.
 
 ### Observation 8 — `/admin/slots` needs bulk blocking and a more compact pattern form
 

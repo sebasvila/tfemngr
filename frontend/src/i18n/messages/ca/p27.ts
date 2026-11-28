@@ -1,6 +1,6 @@
 export const p27 = {
   "p27.scheduling.kicker": "Planificació de defenses",
-  "p27.scheduling.title": "Execucions i defenses",
+  "p27.scheduling.title": "Tongades i defenses",
   "p27.scheduling.description":
     "Sol·liciteu una planificació, reviseu-ne els diagnòstics, confirmeu el pla i gestioneu el calendari de la convocatòria.",
   "p27.scheduling.readOnlyDescription":
@@ -8,11 +8,11 @@ export const p27 = {
   "p27.scheduling.call": "Convocatòria",
   "p27.scheduling.requestRun": "Sol·licitar planificació",
   "p27.scheduling.requestingRun": "Sol·licitant…",
-  "p27.scheduling.runRequested": "S'ha sol·licitat l'execució de planificació.",
-  "p27.scheduling.runStatusFilter": "Estat de l'execució",
+  "p27.scheduling.runRequested": "S'ha sol·licitat la tongada de planificació.",
+  "p27.scheduling.runStatusFilter": "Estat de la tongada",
   "p27.scheduling.allStatuses": "Tots els estats",
   "p27.scheduling.runsKicker": "Historial",
-  "p27.scheduling.runsTitle": "Execucions de planificació",
+  "p27.scheduling.runsTitle": "Tongades de planificació",
   "p27.scheduling.noRuns": "No hi ha cap planificació sol·licitada per a aquesta convocatòria.",
   "p27.scheduling.created": "Creada",
   "p27.scheduling.status": "Estat",
@@ -20,7 +20,7 @@ export const p27 = {
   "p27.scheduling.diagnostics": "Diagnòstics",
   "p27.scheduling.actions": "Accions",
   "p27.scheduling.openRun": "Revisar el pla",
-  "p27.scheduling.closeRun": "Tancar els detalls de l'execució",
+  "p27.scheduling.closeRun": "Tancar els detalls de la tongada",
   "p27.scheduling.confirmRun": "Confirmar el pla",
   "p27.scheduling.runConfirmed": "S'ha confirmat el pla.",
   "p27.scheduling.confirmRunHint":
@@ -28,10 +28,10 @@ export const p27 = {
   "p27.scheduling.noProvisional":
     "No queden defenses provisionals per confirmar.",
   "p27.scheduling.confirmRunPending":
-    "Aquesta execució es podrà confirmar quan acabi.",
+    "Aquesta tongada es podrà confirmar quan acabi.",
   "p27.scheduling.confirmRunUnavailable":
-    "Només es pot confirmar una execució completada.",
-  "p27.scheduling.runDetailKicker": "Detall de l'execució",
+    "Només es pot confirmar una tongada completada.",
+  "p27.scheduling.runDetailKicker": "Detall de la tongada",
   "p27.scheduling.runDetailTitle": "Diagnòstics del pla",
   "p27.scheduling.policy": "Política",
   "p27.scheduling.diagnosticCode": "Codi",
@@ -83,14 +83,14 @@ export const p27 = {
   "p27.scheduling.confirmAppointmentTitle": "Confirmar aquesta defensa?",
   "p27.scheduling.confirmAppointmentBody":
     "La defensa de «{{thesis}}» esdevé ferma, es fixa per a planificacions posteriors i notifica l'estudiant, el tribunal i els directors.",
-  "p27.scheduling.confirmRunTitle": "Confirmar aquesta execució?",
+  "p27.scheduling.confirmRunTitle": "Confirmar aquesta tongada?",
   "p27.scheduling.confirmRunBody":
-    "Cada defensa provisional d'aquesta execució ({{count}} en total) esdevé ferma i es fixa per a planificacions posteriors.",
+    "Cada defensa provisional d'aquesta tongada ({{count}} en total) esdevé ferma i es fixa per a planificacions posteriors.",
   "p27.committees.kicker": "Els vostres tribunals",
   "p27.committees.title": "Els meus tribunals",
   "p27.committees.description":
-    "Tribunals actius on serveixiu com a membre. Feu servir la columna Incidència per informar d'una incidència mentre la finestra sigui oberta, i l'última columna per obrir el treball.",
-  "p27.committees.noCommittees": "Encara no teniu cap servei al tribunal actiu.",
+    "Tribunals actius on participeu com a membre. Feu servir la columna Incidència per informar d'una incidència mentre el període sigui obert, i l'última columna per obrir el treball.",
+  "p27.committees.noCommittees": "Encara no participeu en cap tribunal.",
   "p27.committeeRole.PRESIDENT": "President",
   "p27.committeeRole.FIRST_VOCAL": "Primer vocal",
   "p27.committeeRole.SECOND_VOCAL": "Segon vocal",
@@ -102,9 +102,9 @@ export const p27 = {
   "p27.committees.memberCount": "{{count}} membres",
   "p27.committees.notScheduled": "Sense programar",
   "p27.committees.noAppointment": "Sense defensa confirmada",
-  "p27.committees.issueCutoff": "Finestra d'incidències",
-  "p27.committees.issueOpen": "Oberta fins al {{date}}",
-  "p27.committees.issueClosed": "Tancada el {{date}}",
+  "p27.committees.issueCutoff": "Període d'incidències",
+  "p27.committees.issueOpen": "Obert fins al {{date}}",
+  "p27.committees.issueClosed": "Tancat el {{date}}",
   "p27.committees.issueCloses": "Tanca {{date}}",
   "p27.committees.openThesis": "Obrir el treball",
   "p27.committees.openThesisFor": "Obrir el treball: {{thesis}}",
@@ -119,12 +119,12 @@ export const p27 = {
     "Informar d'una incidència: {{thesis}}",
   "p27.committees.fileIssueTitle": "Informar d'una incidència sobre la vostra participació",
   "p27.committees.fileIssueDescription":
-    "Aquest informe tracta del vostre propi servei en aquest tribunal. No pot assenyalar un altre membre.",
-  "p27.committees.issueReason": "Què us impedeix servir-hi?",
+    "Aquest informe tracta de la vostra pròpia participació en aquest tribunal. No pot assenyalar un altre membre.",
+  "p27.committees.issueReason": "Què us impedeix participar-hi?",
   "p27.committees.issueSubmitted": "S'ha registrat la incidència.",
   "p27.committees.issueFailed": "No s'ha pogut registrar la incidència.",
   "p27.committees.cutoffClosed":
-    "La finestra d'incidències és tancada. Contacteu amb la Secretaria acadèmica si cal una substitució excepcional.",
+    "El període d'incidències és tancat. Contacteu amb la Secretaria acadèmica si cal una substitució excepcional.",
   "p27.committees.replacementPendingNote":
     "La Secretaria acadèmica està resolent la substitució.",
   "p27.committees.replacementKicker": "Gestió acadèmica",
@@ -156,7 +156,7 @@ export const p27 = {
     "Permetre un moviment si no hi ha cap franja fixa disponible",
   "p27.committees.exceptionalReason": "Motiu de la substitució",
   "p27.committees.replacementMissing": "El tribunal actiu no és disponible.",
-  "p27.committees.deadline": "La finestra es tanca a les 00:00 del {{date}} (hora de l'escola).",
+  "p27.committees.deadline": "El període es tanca a les 00:00 del {{date}} (hora de l'escola).",
   "p27.review.kicker": "Incidències de tribunals",
   "p27.review.title": "Incidències de tribunals",
   "p27.review.description":
@@ -193,7 +193,7 @@ export const p27 = {
   "p27.review.dismiss": "Descartar",
   "p27.review.dismissTitle": "Descartar aquesta incidència?",
   "p27.review.dismissDescription":
-    "El descart és definitiu i el professorat rebrà una notificació. Aquest servei no podrà presentar una altra incidència.",
+    "El descart és definitiu i el professorat rebrà una notificació. Aquesta participació no podrà presentar una altra incidència.",
   "p27.review.dismissReason": "Motiu (opcional)",
   "p27.review.dismissedNotice":
     "Incidència descartada; el professorat ha estat notificat.",
@@ -218,7 +218,7 @@ export const p27 = {
   "p27.replacementStatus.nextVice":
     "La Secretaria acadèmica revisarà les regles blocants i reintentarà o rebutjarà la substitució. No cal que feu cap acció.",
   "p27.replacementStatus.nextReview":
-    "Reviseu la disponibilitat, els requisits de titulació/àrea i les exclusions, i torneu-ho a provar.",
+    "Reviseu la disponibilitat, els requisits de titulació/àmbit i les exclusions, i torneu-ho a provar.",
   "p27.replacementStatus.nextMovable":
     "Si no es pot mantenir la franja o l'aula actuals, torneu-ho a provar amb «Permetre un moviment».",
   "p27.replacementStatus.nextReject":
@@ -231,16 +231,16 @@ export const p27 = {
   "p27.replacementWhy.degree":
     "El docent no imparteix la titulació del treball.",
   "p27.replacementWhy.roleArea":
-    "El docent no cobreix l'àrea de coneixement requerida per a aquest rol.",
+    "El docent no cobreix l'àmbit de coneixement requerit per a aquest rol.",
   "p27.replacementWhy.mainArea":
-    "El tribunal restant ja no cobriria l'àrea principal del treball.",
+    "El tribunal restant ja no cobriria l'àmbit principal del treball.",
   "p27.replacementWhy.supervisor": "El docent supervisa aquest treball.",
   "p27.replacementWhy.availability":
-    "El docent té una exclusió de disponibilitat per a aquesta convocatòria o terme.",
+    "El docent té una exclusió de disponibilitat per a aquesta convocatòria o període acadèmic.",
   "p27.replacementWhy.unavailable":
-    "El docent no és disponible per a aquesta convocatòria o terme.",
+    "El docent no és disponible per a aquesta convocatòria o període acadèmic.",
   "p27.replacementWhy.committeeConflict":
-    "El docent ja serveix en un altre tribunal al mateix temps.",
+    "El docent ja participa en un altre tribunal al mateix temps.",
   "p27.replacementWhy.supervisorConflict":
     "El docent supervisa una altra defensa al mateix temps.",
   "p27.replacementWhy.consecutiveLimit":
@@ -275,7 +275,7 @@ export const p27 = {
   "p27.replacementWhy.targetNotSchedulable":
     "Actualment no es pot col·locar el treball en una franja i aula vàlides.",
   "p27.replacementWhy.serviceCapacity":
-    "El docent superaria el límit de capacitat de servei.",
+    "El docent superaria el límit de capacitat.",
   "p27.replacementWhy.other":
     "Una regla del tribunal bloqueja la substitució.",
   "p27.replacements.kicker": "Gestió acadèmica",
@@ -330,11 +330,11 @@ export const p27 = {
   "p27.myDefence.kicker": "La meva defensa",
   "p27.myDefence.title": "Calendari i defenses",
   "p27.myDefence.description":
-    "Les vostres defenses confirmades i les dates rellevants del terme.",
+    "Les vostres defenses confirmades i les dates rellevants del període acadèmic.",
   "p27.myDefence.appointmentsTitle": "Defenses confirmades",
   "p27.myDefence.noAppointments": "Encara no hi ha cap defensa confirmada.",
-  "p27.myDefence.noCalendar": "No hi ha cap calendari de terme disponible.",
-  "p27.myDefence.term": "Terme",
+  "p27.myDefence.noCalendar": "No hi ha cap calendari del període acadèmic disponible.",
+  "p27.myDefence.term": "Període acadèmic",
   "p27.myDefence.currentCall": "Convocatòria actual",
   "p27.myDefence.nextAction": "Següent acció",
   "p27.myDefence.inscriptionDeadline": "Data límit d'inscripció",
@@ -344,8 +344,8 @@ export const p27 = {
   "p27.myDefence.committee": "Tribunal",
   "p27.myDefence.student": "Estudiant",
   "p27.myDefence.role": "Rol",
-  "p27.myDefence.openCommittees": "Serveis al tribunal actius",
-  "p27.myDefence.loadFailed": "No s'ha pogut carregar el servei al tribunal.",
+  "p27.myDefence.openCommittees": "Tribunals on participeu",
+  "p27.myDefence.loadFailed": "No s'ha pogut carregar la participació en tribunals.",
   "p27.myDefence.nextAction.ENROL": "Completar la matrícula oficial",
   "p27.myDefence.nextAction.WAIT_FOR_ELIGIBILITY": "Esperar el resultat d'elegibilitat",
   "p27.myDefence.nextAction.WAIT_FOR_WINDOW": "Esperar el període de matrícula",
@@ -353,13 +353,13 @@ export const p27 = {
   "p27.myDefence.nextAction.CONTACT_REGISTRAR": "Contactar amb la Secretaria acadèmica",
   "p27.myDefence.nextAction.TO_BE_CONFIRMED": "Pendent de confirmar",
   "p27.home.title": "La meva defensa",
-  "p27.home.staffTitle": "Servei al tribunal",
-  "p27.home.body": "Consulteu la defensa confirmada, el servei al tribunal i les dates del terme.",
+  "p27.home.staffTitle": "Participació en tribunals",
+  "p27.home.body": "Consulteu la defensa confirmada, la participació en tribunals i les dates del període acadèmic.",
   "p27.home.staffBody":
-    "Reviseu els vostres serveis al tribunal actius, informeu d'una incidència i consulteu les exclusions de disponibilitat aprovades.",
+    "Reviseu els tribunals on participeu, informeu d'una incidència i consulteu les exclusions de disponibilitat aprovades.",
   "p27.home.action": "Obrir la meva defensa",
-  "p27.home.staffAction": "Obrir el servei al tribunal",
-  "p27.home.studentBody": "La defensa confirmada, el tribunal i les dates del terme són al vostre espai de treball TFE.",
+  "p27.home.staffAction": "Obrir la participació en tribunals",
+  "p27.home.studentBody": "La defensa confirmada, el tribunal i les dates del període acadèmic són al vostre espai de treball TFE.",
   "p27.home.studentAction": "Obrir el meu treball",
   "p27.myDefence.availabilityKicker": "Disponibilitat",
   "p27.myDefence.availabilityTitle": "Exclusions de disponibilitat aprovades",
@@ -369,9 +369,9 @@ export const p27 = {
   "p27.myDefence.availabilityScope": "Àmbit",
   "p27.myDefence.availabilityLoadFailed":
     "No s'han pogut carregar les exclusions de disponibilitat.",
-  "p27.myDefence.availabilityTerm": "Terme",
+  "p27.myDefence.availabilityTerm": "Període acadèmic",
   "p27.myDefence.availabilityCall": "Convocatòria",
-  "p27.myDefence.availabilityWholeTerm": "Tot el terme",
+  "p27.myDefence.availabilityWholeTerm": "Període complet",
   "p27.myDefence.availabilityReason": "Motiu",
   "p27.myDefence.availabilityCapacity": "Capacitat",
   "p27.myDefence.availabilityNote": "Nota privada",
@@ -380,5 +380,5 @@ export const p27 = {
   "nav.committees": "Els meus tribunals",
   "nav.committeeReview": "Incidències de tribunals",
   "nav.committeeReplacements": "Substitucions de tribunals",
-  "nav.committeeService": "Servei al tribunal",
+  "nav.committeeService": "Participació en tribunals",
 };

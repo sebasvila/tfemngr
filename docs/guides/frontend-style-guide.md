@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 16 | 2026-11-28 | Updated the teacher committee label to **Committee participation / Participació en tribunals** and the corresponding verb. | — |
 | 15 | 2026-11-28 | Documented the title-counter placement rule, the shared `TitleWithCount` pattern, and the compact icon-rail exception. | — |
 | 14 | 2026-11-28 | Updated the sans, serif, and mono stacks to prioritize free Noto faces on Linux/Samsung while retaining Apple/Windows faces; documented the ela-geminada measurements, the conditional Samsung limitation, and the deferred bundled-font option. | — |
 | 13 | 2026-11-24 | Documented thesis-access icons in the vice issue and clerk replacement queues, and the clerk **Order replacement** picker that opens the exceptional drawer on the selected thesis. | — |
@@ -122,7 +123,7 @@ Rules:
 - Group labels in small uppercase text.
 - Rail groups run **Workspace**, **My TFE**, **Oversight**, then **Administration sections**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. A single **Account / Compte** link sits above the identity block, never under Administration sections. Do not add a separate Password link or an Account group label.
 - A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. Every second-level back action begins with **Back to** / **Tornar a** and names the destination, for example **Back to TFE overview** or **Back to My theses**. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.
-- Teachers see **Committee service / Servei al tribunal** for `/my-defence`, with the count of active committee memberships where they serve. Vice-deans see **Committee issues / Incidències de tribunals** at `/committee-review` with the unresolved-issue count; clerk administrators see **Committee replacements / Substitucions de tribunals** at `/committee-replacements` with the pending count. The two queues are role-separated even for superusers, who see both.
+- Teachers see <mark class="revision">**Committee participation / Participació en tribunals**</mark> for `/my-defence`, with the count of active committee memberships where they <mark class="revision">participate</mark>. Vice-deans see **Committee issues / Incidències de tribunals** at `/committee-review` with the unresolved-issue count; clerk administrators see **Committee replacements / Substitucions de tribunals** at `/committee-replacements` with the pending count. The two queues are role-separated even for superusers, who see both.
 - The teacher **My theses / Els meus TFEs** list uses one visible state per row: Student agreement pending, Awaiting inscription, Enrolment pending, Submission pending, Under review, Approved for defence, or Defended. Closed theses are not listed. Rows group under Agreement and inscription, Enrolment and submission, Under review, Approved for defence, and Defended; Committee and Defence are separate parallel columns.
 - Active item uses a quiet highlight and a 2 px light-blue edge.
 - Page top bar: breadcrumb, current academic context, account avatar.
@@ -252,7 +253,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 - Status is a small badge with text, a subtle tinted background, and a fine border. Do not add decorative status dots.
 - Counts, page ranges and page sizes use the shared neutral `CountChip`. **Assigned** is a neutral state; the pending tone is reserved for work still waiting.
-- <mark class="revision">A title counter belongs beside the title it counts, on the same line: use `TitleWithCount` for panel headings and keep tab and table-group counts inline with their labels. Never let a `space-between` header or a rail row push a count to the right margin. Page ranges and page sizes are controls metadata and stay with the controls. The compact icon rail may overlay the badge on the icon corner; once it expands to a text row, the badge follows the label.</mark>
+- A title counter belongs beside the title it counts, on the same line: use `TitleWithCount` for panel headings and keep tab and table-group counts inline with their labels. Never let a `space-between` header or a rail row push a count to the right margin. Page ranges and page sizes are controls metadata and stay with the controls. The compact icon rail may overlay the badge on the icon corner; once it expands to a text row, the badge follows the label.
 - Committee queues use a context-specific tone override: issue `OPEN` and `REPLACEMENT_PENDING` are pending; `RESOLVED` and replacement `COMPLETED` are ok; replacement `REJECTED` is error; issue `DISMISSED` and `WITHDRAWN` are neutral. Do not change the global topic or confidentiality meanings of `OPEN`, `WITHDRAWN`, or `APPROVED`.
 - Role scopes use short text chips, for example `Coordinadora · GINF · MINF`.
 - Technical identifiers use mono and secondary colour.

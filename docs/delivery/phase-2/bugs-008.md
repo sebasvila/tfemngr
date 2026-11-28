@@ -1178,6 +1178,59 @@ Verified 2026-11-28:
 - If a past appointment is already confirmed, it remains historical; users can
   cancel or move it to a future slot according to its state.
 
+### Observation 13 — Terminology deviations from the central register
+
+- **Status:** Open — six entries recorded; five need a copy or policy decision. No fix ordered.
+- **Reported by:** Project owner
+- **Surface:** Catalan and English UI copy, shared status labels, and documentation; `/`, `/admin/reference`, `/my-defence`, `/committee-review`, `/admin/people`, `/theses/{id}`, and the central terminology register.
+
+#### Original report
+
+> file in bugs-008 to solve deviations in terminilogy as stated in
+> @docs/guides/terminology.md
+
+#### Assessment
+
+**Confirmed.** The central register records six known deviations in
+`docs/guides/terminology.md` §8. Five need a change or an explicit decision; the
+profile filter entry is a deliberate internal identifier and needs no UI change.
+
+| # | Deviation | Current | Required or decision | Surface |
+|---|---|---|---|---|
+| 1 | Vice-dean | `home.scope.VICEDEAN` says **Vicerectorat**. | Confirm whether the role is a vice-dean or a vice-rector. If vice-dean, use **Vicedegà** and align the role labels. | Home role scope |
+| 2 | Committee | `reference.call.consecutiveServiceHelp` and `people.policy.lede` say **comissió**. | Use **tribunal**. | Reference call help, people policy |
+| 3 | Approved for defence | `status.APPROVED_FOR_DEFENCE` says **Aprovat per a la defensa**. | Use **Aprovat per a defensa**, matching the visible-state label. | Shared status label |
+| 4 | Committee participation | English UI says **Committee service** in `nav.committeeService`, `p27.home.staffTitle`, and related back links. | Decide whether to align English to **Committee participation** or retain **Committee service** in English. Catalan is already **Participació en tribunals**. | Teacher navigation, home, back links |
+| 5 | Unrecorded evaluation | No Catalan UI label is adopted; **Sense valor registrat** is proposed. | Confirm the Catalan label in the evaluation-results guide. There is no current UI string to change. | Evaluation guide and future result UI |
+| 6 | Profile filter | API query is `relationship`; UI is **Profile / Perfil**. | No change. Keep `relationship` as the internal API query and do not expose it as a label. | `/admin/people` |
+
+The deviations are copy and decision issues, not schema or API changes. The
+internal identifiers in the register remain unchanged.
+
+#### Fix
+
+Not ordered. Proposed scope:
+
+- Change the Catalan committee strings to **tribunal**.
+- Align the approved-for-defence status label with **Aprovat per a defensa**.
+- Resolve the vice-dean and English committee-participation decisions before
+  editing the affected copy.
+- Confirm the Catalan unrecorded label in the evaluation-results guide.
+- Remove each resolved row from `docs/guides/terminology.md` §8 and update the
+  affected tests.
+
+#### Verification
+
+Pending. Re-run the frontend tests, lint, typecheck, and build after the copy
+changes; rerun the visual check if the English committee-participation label
+changes the navigation or heading lengths.
+
+#### Follow-ups
+
+- Keep the profile API query `relationship`; it is an internal identifier.
+- Do not introduce **Impediment** for **Incidència** while resolving these
+  deviations.
+
 When adding another observation, use this structure:
 
 ### Observation N — Short title

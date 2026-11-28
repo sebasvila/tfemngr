@@ -25,9 +25,9 @@ Triage and any fix require an explicit owner order.
 
 ### Observation 1 — Double-degree thesis shows its base degrees under **Degrees**
 
-- **Status:** Open — assessment and consumer audit recorded; no fix ordered.
+- **Status:** Open — assessment and consumer audit complete; domain rule clarified; no fix ordered.
 - **Reported by:** Project owner
-- **Surface:** `/theses/{id}`, the student thesis workspace **Academic facts**, the student home thesis summary, and the Registrar's Office task detail/list; `ddst-additional` fixture.
+- **Surface:** `/theses/{id}`, the student thesis workspace **Academic facts**, the student home thesis summary and task metadata, `/my-theses`, and the Registrar's Office task detail/list; `ddst-additional` fixture.
 
 #### Original report
 
@@ -36,60 +36,80 @@ Triage and any fix require an explicit owner order.
 > fixture, `/theses/{id}` shows under field 'degrees' the double degree and the
 > base degrees, which is confusing.
 
+#### Owner clarification
+
+> Nobody requires the base degrees but to compute total credits, and to know who
+> teaches in the double degree. Other than that a double degree is a first-class
+> degree with a single name, code, students, etc. A student of a double degree is
+> not a student of a base degree. This must drive the UI details.
+
 #### Assessment
 
-**Confirmed.** The read model and several displays disagree with the stated
-degree rule.
+**Confirmed.** The core rule is:
 
-- `ThesisRead.degrees` includes both the primary degree row and, for a double
-  degree, the base-degree snapshot rows.
-- The rows are ordered by `kind`, then code, so the `BASE` rows appear before
-  the `PRIMARY` row. The double degree is therefore not even the first value
-  shown.
-- The `ddst-additional` fixture creates a DDST thesis with `GINF` and `GTIC` as
-  base-degree snapshots.
-- `ThesisFactsPanel` renders every `thesis.degrees` row joined together under
-  **Degrees**, so the field shows the two base degrees and the double degree.
-  The same panel is used by the staff thesis detail and the student thesis
-  workspace.
-- `HomePage` and `homeView.thesisDegreeCodes()` also join every row for the
-  student thesis summary and the home task metadata.
+- The double degree is the student's degree, with one code and one name.
+- Base degrees are internal inputs only: they determine the double degree's
+  total TFE credits and which teachers can teach in it (and possibly other
+  eligibility rules).
+- Base degrees must not appear in user-facing degree fields.
+
+Current behaviour violates that rule in several places:
+
+- `ThesisRead.degrees` includes the primary row and, for a double degree, the
+  base-degree snapshot rows.
+- The rows are ordered by `kind`, then code, so `BASE` rows appear before
+  `PRIMARY`; the double degree is not even the first value shown.
+- `ThesisFactsPanel` joins every `thesis.degrees` row under **Degrees**. The same
+  panel is used by the staff thesis detail and the student thesis workspace.
+- `HomePage` and `homeView.thesisDegreeCodes()` join every row for the student
+  thesis summary and the student home task metadata.
+- `ThesisOverviewRead.degree_codes` also contains every row. `/my-theses`
+  renders that list under **Degrees**, and `homeView` uses it for teacher task
+  metadata. The separate `primary_degree_code` field exists but is only used for
+  filtering, so it does not protect these displays.
 - The Registrar's Office task read uses `RegistrarTaskRead.degree_codes`, built
   by `thesis_degree_codes()` as primary codes followed by base codes. The task
-  detail and task table render that flat list under **Degrees**.
+  detail and table render that flat list under **Degrees**.
 - `ThesisPanels` only renders the grade level when `degrees.length === 1`; a
   double-degree thesis has three rows, so it also loses the primary-degree level
   line.
-- The `ThesisOverviewRead.primary_degree_code` projection and the teacher
-  topic/overview paths already use only the primary degree and are not affected.
-- Base-degree snapshots are needed internally for committee eligibility and
-  enrolment checks; the problem is their presentation as the student's degrees,
-  not their storage.
+- `TeacherTopics` and the TFE overview use `primary_degree_code` for their
+  display/filter paths and are already correct.
+- `AccountPage` uses the student's primary degree and is not affected.
 
-This is a display/read-contract issue. It does not require a database migration
+Internal uses that are correct and must remain:
+
+- `_degree_credits()` sums the two base-degree TFE credits to set the double
+  degree's credit total.
+- Committee targeting uses the base-degree IDs to match teachers who teach in
+  either base degree.
+- Enrolment eligibility checks the active status of the base degrees.
+- The base snapshots are retained for rule traces and historical consistency.
+
+This is a read/display-contract issue. It does not require a database migration
 or a change to the stored snapshots.
 
 #### Fix
 
 Not ordered. Candidate direction:
 
-- Add an explicit primary-degree projection to the thesis read model, for
-  example `primary_degree` plus `base_degrees`, and keep `degrees` only if a
-  consumer genuinely needs the complete snapshot list.
-- For `RegistrarTaskRead`, expose the primary degree separately from the base
-  degrees. If the Registrar's Office needs the base codes for inscription,
-  show them under a separately labelled **Base degrees** field rather than
-  flattening them into **Degrees**.
-- Update every affected display: thesis facts, student home summary, home task
-  metadata, and Registrar task detail/list.
-- A smaller alternative is filtering `kind === "PRIMARY"` in each frontend
-  consumer, but the consumer audit shows several places to miss; the backend
-  projection is safer.
-- Keep base-degree snapshots available to committee eligibility and rule
-  traces.
-- Add a regression check with `ddst-additional` covering the thesis detail,
-  student workspace, home summary, and Registrar task, and verify that
-  single-degree theses are unchanged.
+- Make the backend read contract expose the primary degree as the user-facing
+  degree and keep base degrees out of UI-oriented lists.
+- For `ThesisRead`, either return only the `PRIMARY` row in `degrees` or add an
+  explicit `primary_degree` projection and reserve base rows for a separate
+  internal/read-only field that no current UI displays.
+- For `ThesisOverviewRead.degree_codes`, return the primary code only; keep
+  `primary_degree_code` as the explicit primary projection if the field is still
+  needed.
+- For Registrar tasks, store/display the primary degree only. If a future
+  registrar workflow genuinely needs the base codes, expose them under a
+  separately labelled internal **Base degrees** field, not **Degrees**.
+- Update all affected displays: thesis facts, student workspace, student home
+  summary/task metadata, `/my-theses`, and Registrar task detail/list.
+- Filtering `kind === "PRIMARY"` in each frontend is a smaller alternative, but
+  the audit found multiple places to miss; the backend projection is safer.
+- Add `ddst-additional` regression coverage for every affected surface and
+  verify that single-degree theses are unchanged.
 
 #### Verification
 
@@ -98,12 +118,12 @@ Pending. No fix has been applied.
 #### Follow-ups
 
 - The consumer audit is complete: the affected displays are `ThesisPanels`,
-  `HomePage`/`homeView`, and the Registrar's Office task detail/list.
-- Decide whether Registrar inscription genuinely needs the base-degree codes.
-  If it does, keep them in a separate field and label rather than in the user's
-  **Degrees** field.
-- Keep the base-degree snapshots available to committee eligibility and rule
-  traces after the display change.
+  `HomePage`/`homeView`, `/my-theses`, and the Registrar's Office task
+  detail/list.
+- Keep base-degree snapshots available for credits, committee/teacher matching,
+  enrolment checks, and rule traces after the display change.
+- Decide whether any future registrar or committee workflow needs a separate
+  labelled base-degree field. The current UI does not.
 
 ### Observation 2 — The cancelled ordinary attempt is not visible on the thesis detail
 

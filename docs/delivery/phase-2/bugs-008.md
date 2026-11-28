@@ -758,6 +758,72 @@ Pending. No UI or API change has been applied.
 - Add tests for bulk day/all-dates creation, confirmed-appointment conflicts,
   duplicate blackouts, and the compact form at desktop and mobile widths.
 
+### Observation 9 — Reference tables omit academic-year and term context
+
+- **Status:** Open — display gap confirmed; no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** `/admin/reference` → **Terms** and **Defence calls** tables.
+
+#### Original report
+
+> (1) /admin/reference > term : table do not shows the corresponding academic
+> year of each term; (2) /admin/reference > defence calls : table do not shows
+> academic year and term. File in bugs-008
+
+#### Assessment
+
+**Confirmed.** Both tables omit the parent context that the forms already ask for.
+
+- **Terms table:** `termConfig.columns` renders the term code/name, term dates,
+  and inscription deadline. It does not render `academic_year_id`. The page
+  already loads academic years and builds a `yearCodes` map for the form and
+  term options, but the table never uses it.
+- **Defence calls table:** `callConfig.columns` renders the call code/name,
+  submission deadline, defence period, and issue cutoff. It does not render
+  `term_id`, and therefore cannot show the term or its academic year. The page
+  already builds `termOptions` with the term code and academic-year code for the
+  form, but the table does not use that context.
+- The read models expose only IDs: `TermRead.academic_year_id` and
+  `DefenceCallRead.term_id`. The parent codes/names are not embedded in those
+  list responses.
+- The existing option queries load up to 100 academic years and 100 terms.
+  That is ample for the current reference volumes, so a frontend mapping is the
+  smallest fix. If reference history grows beyond those limits, parent labels
+  should be projected by the API instead of relying on option lists.
+- The table columns need to remain readable on mobile; a combined
+  **Academic year · Term** cell in the calls table may be better than two very
+  narrow columns. For terms, a single **Academic year** column is enough.
+
+#### Fix
+
+Not ordered. Candidate scope:
+
+- Add an **Academic year** column to the Terms table, showing the year code and
+  name from the existing `years` lookup. Never show a raw UUID.
+- Add **Academic year** and **Term** context to the Defence calls table. Either
+  add two columns or one combined column with the term as the primary value and
+  the academic year as a subtitle.
+- Add localized headers and fallbacks for missing parent records
+  (`reference.unknownYear` already exists; add an equivalent for an unknown
+  term if needed).
+- Add component coverage for both tables and visual checks at desktop and
+  mobile widths.
+- Keep the table column order stable: identify the record first, then its
+  parent context, then dates/actions.
+
+#### Verification
+
+Pending. No UI change has been applied.
+
+#### Follow-ups
+
+- Decide whether the calls table should show two columns or one combined
+  **Term · Academic year** column.
+- If the parent option lists are ever paginated, move the parent labels into the
+  list read models rather than doing client lookups.
+- Align the labels with observation 7 if “term” becomes “període acadèmic” in
+  Catalan.
+
 _No further observations recorded yet._
 
 When adding one, use this structure:

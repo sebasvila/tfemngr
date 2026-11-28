@@ -218,14 +218,17 @@ timestamps, and cancellation reason; the audit event
 `enrolment.attempt.cancelled` remains recorded.
 
 **Owner proposal — 2026-11-28.** The owner proposes four related changes. They
-are assessed here as design direction, not as an ordered fix.
+are assessed here as design direction, not as an ordered fix. The owner also
+clarified that “submission failed” means the ordinary manuscript was **not
+approved for defence** by the ordinary approved-for-defence deadline; it is not
+limited to a missing submission.
 
 | Hint | Assessment | Work required |
 |---|---|---|
 | 1. Registered stamps: keep one enrolment stamp per call and one defence-appointment stamp per call; label the ordinary and additional rows explicitly; keep Academic facts current-only. | Feasible and consistent with the stored attempt and appointment history. It requires a thesis-history read that includes call labels and appointment history; `ThesisRead` currently carries only the current attempt. | Enrich `GET /theses/{id}/attempts` or add an equivalent history read with call code/name/kind and per-attempt appointments. Render one row per call, including the cancelled ordinary call when the additional call exists; collapse superseded reschedules within a call to one row. Decide the late-ordinary label and the tone for a cancelled ordinary appointment. |
 | 2. TFE overview: add a **call** column with `-`, ordinary, or additional. | Feasible. It applies to the **Theses** tab and shows the current attempt's call; a thesis with no attempt shows `-`. The **Topics** tab has no attempt or call, so a call column there would always be `-`. `_overview_context` already loads attempts and calls, so the backend addition is small. | Add `call_kind` (and optionally call code/name) to `ThesisOverviewRead`; render the column in the theses table only; map late ordinary to ordinary. |
 | 3. My theses: add the call as a second line in the **state** column. | Feasible with the same `call_kind` field; the overview and progress lists share `ThesisOverviewRead`. The line shows the current attempt's call. | Add the subline under the state badge; keep the co-advisor note readable; show `-` when there is no attempt. |
-| 4. Student thesis workspace: keep **Committee and defence** current-only; show both calls' known dates; mark failed process steps; show additional-call stages only after the ordinary submission fails. | The Committee and defence panel is already current-only. Known dates can use `StudentTermCalendarRead.calls`, which already contains the visible ordinary and additional calls. The process diagram is the largest gap: it is six fixed stages for the current attempt and has no failed state or second-call branch. | Render known dates per call. Add a failed stage state and an additional-call stage group. Define “submission failed” before implementation; the calendar makes the additional call visible after the ordinary submission deadline, while the domain rule is based on the ordinary manuscript not being approved for defence. Do not show additional stages before the chosen trigger. |
+| 4. Student thesis workspace: keep **Committee and defence** current-only; show both calls' known dates; mark failed process steps; show additional-call stages only after the ordinary manuscript is not approved for defence. | The Committee and defence panel is already current-only. Known dates can use `StudentTermCalendarRead.calls`, which already contains the visible ordinary and additional calls. The process diagram is the largest gap: it is six fixed stages for the current attempt and has no failed state or second-call branch. | Render known dates per call. Add a failed stage state and an additional-call stage group. Trigger the additional branch when the ordinary manuscript is not approved for defence by the ordinary approved-for-defence deadline, not merely when the submission deadline passes. Mark the ordinary submission/approval stage as failed or not approved; do not show an ordinary defence stage as current. |
 
 The proposal does not require changing the current **Academic facts** or
 **Committee and defence** panels. It does require a history read and a
@@ -273,15 +276,19 @@ Not ordered. Proposed implementation scope if the owner accepts the hints:
   only the call-scoped enrolment, submission, and defence windows. Decide
   whether a cancelled ordinary defence appointment is also shown.
 - Add a failed stage state and an additional-call stage group to the process
-  diagram. Show the additional stages only after the ordinary submission has
-  failed or the student is eligible for the additional call. Mark the ordinary
-  enrolment/submission as failed or expired when the ordinary attempt is
-  terminal without submission; do not show an ordinary defence stage as current
-  in that case. Use a symbol and accessible text for the failed state, not
-  colour alone.
-- Define the trigger before implementation: the calendar currently exposes the
-  additional call after the ordinary submission deadline, while the domain rule
-  is based on the ordinary manuscript not being approved for defence.
+  diagram. Show the additional stages only after the ordinary manuscript is not
+  approved for defence by the ordinary approved-for-defence deadline. Mark the
+  ordinary submission/approval stage as failed or not approved; do not show an
+  ordinary defence stage as current. Use a symbol and accessible text for the
+  failed state, not colour alone.
+- Use the ordinary attempt's eligibility/approval signal for this trigger, not
+  the calendar visibility rule alone: the calendar currently exposes the
+  additional call when the submission deadline passes, which is not sufficient
+  to distinguish a submitted manuscript still under review from an approved one.
+- The attempt read exposes `additional_call_eligible_at`, but Phase 2 fixtures
+  may leave it null. Populate it at the ordinary approved-for-defence deadline
+  or provide an equivalent backend eligibility signal; do not infer eligibility
+  from the submission deadline in the UI.
 - Add mobile layout rules for the two-call diagram.
 
 #### Verification
@@ -292,9 +299,11 @@ Pending. No code or copy has changed.
 
 - Decide whether the **Call** column belongs to the Theses tab only or to both
   overview tabs.
-- Define **submission failed** and whether the additional-call process stages
-  key off the submission deadline, the ordinary attempt terminal status, or the
-  not-approved-for-defence rule.
+- Confirm the backend signal for **not approved for defence**:
+  `additional_call_eligible_at` or an equivalent field, populated at the
+  ordinary approved-for-defence deadline. If it remains null, define the
+  derivation from the ordinary attempt status rather than the submission
+  deadline.
 - Decide the late-ordinary label: **Ordinary call enrolment** with a late note,
   or **Late ordinary call enrolment**.
 - Decide whether a cancelled ordinary defence appointment appears in the stamps

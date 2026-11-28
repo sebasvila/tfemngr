@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 2 | 2026-11-28 | Added the accepted call-specific enrolment and defence-appointment labels, the Call column values, and the **Not approved for defence** process label. |
 | 1 | 2026-11-28 | New document. Central bilingual terminology register with meaning, scope, internal identifiers, and known deviations. |
 
 # Terminology
@@ -212,6 +213,24 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Run completed | Completed | Completat | The run has finished. | `COMPLETED` | UI, docs | Accepted. |
 | Run failed | Failed | Fallit | The run failed before producing a result. | `FAILED` | UI, docs | Accepted. |
 | Run infeasible | Infeasible | No factible | The run completed without a feasible plan. | `INFEASIBLE` | UI, docs | Accepted. |
+
+<div class="revision">
+
+### 5.2 Call-specific labels
+
+These are the compact labels used in the registered stamps, the call column, and
+the two-call process diagram. They do not replace the full concepts in §5.
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Ordinary enrolment | Ordinary enrolment | Matrícula ordinària | The enrolment stamp for the ordinary call. | `ORDINARY`; `LATE_ORDINARY` | Thesis detail stamps | Accepted. Late ordinary uses the same label; no separate late label. |
+| Additional enrolment | Additional enrolment | Matrícula addicional | The enrolment stamp for the additional call. | `ADDITIONAL` | Thesis detail stamps | Accepted. |
+| Ordinary defence appointment | Ordinary defence appointment | Cita de defensa ordinària | The defence-appointment stamp for the ordinary call. | Ordinary-call appointment | Thesis detail stamps | Accepted. Show **Cancelled** when the ordinary appointment was cancelled. |
+| Additional defence appointment | Additional defence appointment | Cita de defensa addicional | The defence-appointment stamp for the additional call. | Additional-call appointment | Thesis detail stamps | Accepted. |
+| Call | Call | Convocatòria | The call of the current or latest attempt in the overview and My theses lists. | `call_kind` | `/overview`, `/theses-in-progress` | Accepted. Values: **Ordinary/Additional** or **Ordinària/Addicional**; `-` when there is no attempt. |
+| Not approved for defence | Not approved for defence | No aprovat per a defensa | The ordinary manuscript was not approved for defence by the ordinary approved-for-defence deadline. | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
+
+</div>
 
 ## 6. Evaluation and results
 

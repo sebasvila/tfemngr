@@ -152,7 +152,7 @@ Verified 2026-11-28:
 
 ### Observation 2 — Cancelled ordinary attempt and additional-call lineage are not visible
 
-- **Status:** Open — owner decisions recorded 2026-11-28; short labels proposed; no fix ordered.
+- **Status:** Open — owner decisions recorded 2026-11-28; labels accepted; backend eligibility signal pending; no fix ordered.
 - **Reported by:** Project owner
 - **Surface:** `/theses/{id}` registered stamps and academic facts, `/overview`, `/theses-in-progress`, the student thesis workspace known dates/process diagram, and the shared thesis read models; `ddst-additional` fixture.
 
@@ -252,15 +252,17 @@ terminology addition for the compound stamp labels.
    Show the ordinary call's enrolment, submission, and defence windows. Add the
    additional call's set only once the student becomes eligible because the
    ordinary manuscript was not approved. Keep the ordinary set visible.
-5. **Process diagram.** Add an explicit **Approved for defence** stage. Show the
-   additional-call branch at automatic eligibility, before additional
-   enrolment; additional enrolment is current/future and becomes done when
-   confirmed. Mark the ordinary approval stage as **Not approved for defence**.
-   Show additional steps only after eligibility.
+5. **Process diagram.** Use a common request/agreement/inscription stem, then
+   branch into ordinary and additional call-specific stages. Add an explicit
+   **Approved for defence** stage. Show the additional-call branch at automatic
+   eligibility, before additional enrolment; additional enrolment is
+   current/future and becomes done when confirmed. Mark the ordinary approval
+   stage as **Not approved for defence**. Show additional steps only after
+   eligibility.
 6. **Visibility.** Staff and students see the same stamps and known dates.
    Staff and the Registrar's Office see the full cancellation reason; students
    see a short neutral explanation.
-7. **Short labels.** Proposed wording:
+7. **Short labels.** Accepted wording:
    - **Ordinary call enrolment**: **Ordinary enrolment** / **Matrícula ordinària**
    - **Additional call enrolment**: **Additional enrolment** / **Matrícula addicional**
    - **Ordinary call defence appointment**: **Ordinary defence appointment** / **Cita de defensa ordinària**
@@ -330,6 +332,15 @@ order:
   may leave it null. Populate it at the ordinary approved-for-defence deadline
   or provide an equivalent backend eligibility signal; do not infer eligibility
   from the submission deadline in the UI.
+- The call's `submission_deadline` is the approved-for-defence deadline. The
+  current calendar uses a time-only check (`now >= ordinary.submission_deadline`)
+  and does not verify approval; align it with the eligibility signal so a
+  submitted-but-not-approved case and an approved case are distinguished.
+- Phase 3 owns the worker that sets `additional_call_eligible_at`. If this UI
+  ships in Phase 2, add a minimal Phase 2 hook or a read-time derived backend
+  field; do not duplicate the rule in the frontend.
+- Use the common stem plus the two call-specific branches in the process
+  diagram.
 - Add mobile layout rules for the two-call diagram.
 
 #### Verification
@@ -338,19 +349,14 @@ Pending. No code or copy has changed.
 
 #### Follow-ups
 
-- Confirm the proposed short labels before adding them to the central
-  terminology register: **Ordinary enrolment / Matrícula ordinària**,
-  **Additional enrolment / Matrícula addicional**, **Ordinary defence
-  appointment / Cita de defensa ordinària**, and **Additional defence
-  appointment / Cita de defensa addicional**.
 - Confirm the backend signal for **not approved for defence**:
   `additional_call_eligible_at` or an equivalent field, populated at the
   ordinary approved-for-defence deadline. If it remains null, define the
   derivation from the ordinary attempt status rather than the submission
   deadline.
-- Confirm whether the process diagram shows only the common stem plus the two
-  call-specific branches, or repeats the full stage list for each call. The
-  recommendation is a common request/agreement/inscription stem.
+- Decide the Phase 2/Phase 3 hand-off for `additional_call_eligible_at`: add a
+  minimal Phase 2 hook, or accept that the additional branch appears only after
+  the Phase 3 worker populates the field.
 - Update the OpenAPI contract and client, and add tests for the multi-call
   stamps, call column, state subline, known dates, and failed process state.
 - Run visual checks for the extra overview column and the two-call process

@@ -152,7 +152,7 @@ Verified 2026-11-28:
 
 ### Observation 2 — Cancelled ordinary attempt and additional-call lineage are not visible
 
-- **Status:** Open — owner decisions recorded 2026-11-28; labels accepted; additional-call branch waits for the Phase 3 eligibility signal; no fix ordered.
+- **Status:** Solved — implemented 2026-11-28; the additional branch is data-driven and waits for the Phase 3 eligibility field.
 - **Reported by:** Project owner
 - **Surface:** `/theses/{id}` registered stamps and academic facts, `/overview`, `/theses-in-progress`, the student thesis workspace known dates/process diagram, and the shared thesis read models; `ddst-additional` fixture.
 
@@ -275,92 +275,76 @@ terminology addition for the compound stamp labels.
 
 #### Fix
 
-Not ordered. Agreed implementation scope; implementation awaits the owner's
-order:
+Implemented 2026-11-28.
 
 **History read**
 
-- Enrich `GET /theses/{id}/attempts` with `call_code`, `call_name`,
-  `call_kind`, and per-attempt appointment summaries, or add one equivalent
-  thesis-history read. Do not add a second competing endpoint.
-- Add `call_kind` to `ThesisOverviewRead`; `_overview_context` already loads
-  attempts and calls, so this needs no extra query.
-- Regenerate the OpenAPI contract and client types.
+- `ThesisRead.attempts` now returns every attempt with its call id, code, name,
+  kind, status, enrolment source, eligibility timestamp, cancellation reason,
+  and appointment history.
+- `ThesisOverviewRead.call_kind` now carries the current attempt's call kind.
+- The OpenAPI document and typed SPA client were regenerated.
 
 **Thesis detail — Registered stamps**
 
-- Render one enrolment stamp per attempt/call and one defence-appointment stamp
-  per call. Collapse superseded reschedules within a call to a single row; keep
-  the ordinary row when the additional call starts.
-- Use a failed or cancelled tone and the cancellation reason when useful. Show
-  the full reason to staff and the Registrar's Office, and a short neutral
-  explanation to students.
-- If the ordinary call has no appointment, show **Not scheduled**.
-- Label the rows **Ordinary enrolment**, **Additional enrolment**, **Ordinary
-  defence appointment**, and **Additional defence appointment**; use the Catalan
-  labels in the accepted decisions. Order the call rows chronologically,
-  ordinary before additional.
-- Keep **Academic facts** and the committee stamp current-only.
+- Registered stamps show one enrolment and one defence-appointment row per
+  call, ordinary before additional.
+- Reschedules are collapsed to one row per call. Cancelled and expired attempts
+  use the failed tone; a missing appointment reads **Not scheduled**.
+- Staff and the Registrar's Office see the full cancellation reason; students
+  see a short neutral explanation.
+- The committee stamp, the submission stamp, and **Academic facts** remain
+  current-only.
+- The compact labels are **Ordinary enrolment**, **Additional enrolment**,
+  **Ordinary defence appointment**, and **Additional defence appointment**, with
+  the accepted Catalan forms.
 
 **Overview and My theses**
 
-- Add the **Call** column to the **Theses** tab only; show the current/latest
-  attempt's call. Values are `-`, ordinary, and additional. Use localized labels
-  and map late ordinary to ordinary without a separate late detail.
-- Add the call as a second line in the **My theses** state cell, using the same
-  values and labels.
-- Keep the existing responsive column hiding and state-cell layout readable.
+- The **Theses** tab has a **Call** column with `-`, ordinary, or additional.
+- The **My theses** state cell has the same call as a second line.
+- Late ordinary maps to ordinary; no separate late label is shown.
 
 **Student thesis workspace**
 
-- Keep **Committee and defence** current-only.
-- Render **Known dates** from `StudentTermCalendarRead.calls`, with call labels.
-  Keep academic year, term, and inscription deadline once. Show the ordinary
-  call's enrolment, submission, and defence windows; add the additional call's
-  set only when the student becomes eligible because the ordinary manuscript was
-  not approved. Keep the ordinary set visible. Keep the confirmed defence
-  appointment row current-only; the ordinary set shows its defence window.
-- Add an explicit **Approved for defence** stage. Mark the ordinary stage
-  **Not approved for defence** when the ordinary manuscript misses the ordinary
-  approved-for-defence deadline. Do not show an ordinary defence stage as
-  current.
-- Show the additional-call branch at automatic eligibility, before additional
-  enrolment; additional enrolment is current/future and becomes done when
-  confirmed. Add a failed stage state with a symbol and accessible text, not
-  colour alone.
-- Use the ordinary attempt's eligibility/approval signal for this trigger, not
-  the calendar visibility rule alone: the calendar currently exposes the
-  additional call when the submission deadline passes, which is not sufficient
-  to distinguish a submitted manuscript still under review from an approved one.
-- The attempt read exposes `additional_call_eligible_at`, but Phase 2 fixtures
-  leave it null. Do not add a Phase 2 fallback; consume the field when the
-  Phase 3 worker populates it.
-- The call's `submission_deadline` is the approved-for-defence deadline. The
-  current calendar uses a time-only check (`now >= ordinary.submission_deadline`)
-  and does not verify approval; align it with the eligibility signal so a
-  submitted-but-not-approved case and an approved case are distinguished.
-- Phase 3 owns the worker that sets `additional_call_eligible_at`. Do not add a
-  Phase 2 hook or a read-time derived field.
-- Use the common stem plus the two call-specific branches in the process
-  diagram.
-- Add mobile layout rules for the two-call diagram.
+- The process diagram uses a common request/agreement/inscription stem and then
+  ordinary and additional call branches.
+- An explicit **Approved for defence** stage was added. When the ordinary
+  manuscript misses the approved-for-defence deadline, the ordinary approval
+  step reads **Not approved for defence** and a cancelled ordinary appointment
+  reads **Cancelled**.
+- The additional branch appears only when the ordinary attempt has
+  `additional_call_eligible_at`; additional enrolment is current/future until
+  confirmed, then done.
+- **Known dates** keeps the academic year, term, and inscription deadline once,
+  repeats the call-scoped enrolment/submission/defence windows per call, and
+  adds the additional set only when the eligibility timestamp is present.
+- **Committee and defence** remains current-only.
 
 #### Verification
 
-Pending. No code or copy has changed.
+Verified 2026-11-28:
+
+- `make check` — passed; backend 325 tests passed, 1 skipped, 5 deselected,
+  87.66% coverage; schema/OpenAPI checks, frontend lint/typecheck, 317 tests,
+  and the production build passed.
+- `npm --prefix frontend run visual` — 39 passed, 3 skipped at 390 and 1440 px.
+- New coverage includes the multi-call stamps, overview **Call** column, My
+  theses call subline, per-call known dates, failed approval/cancelled stages,
+  thesis attempt/appointment history, and overview call kind.
+- The Phase 2 fixture does not populate `additional_call_eligible_at`, so the
+  additional branch is exercised with mocked history; Phase 3 supplies the real
+  field. No Phase 2 fallback was added.
 
 #### Follow-ups
 
-- Phase 3 verification: confirm the worker populates
-  `additional_call_eligible_at` at the ordinary approved-for-defence deadline,
-  then exercise the additional branch and additional known dates. Do not add a
-  Phase 2 fallback.
-- Update the OpenAPI contract and client, and add tests for the multi-call
-  stamps, call column, state subline, known dates, and failed process state.
-  Component tests may mock the eligibility timestamp; production code must not
-  derive it.
-- Run visual checks for the extra overview column and the two-call process
-  layout at desktop and mobile widths.
+- Phase 3 must apply the calendar correction in Q-012: use
+  `additional_call_eligible_at` instead of the time-only submission-deadline
+  check.
+- The standalone `GET /theses/{id}/attempts` endpoint remains unchanged; the
+  detail uses `ThesisRead.attempts` as the equivalent history read.
+- Keep the staff/full-reason and student/neutral-reason split if role semantics
+  change.
 
 #### Phase 3 hand-off
 

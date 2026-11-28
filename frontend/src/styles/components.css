@@ -329,11 +329,12 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
 .overview-table-topics .overview-title-cell { width: 36%; }
 .overview-table-topics .overview-owner-cell { width: 18%; }
-.overview-table-theses .overview-title-cell { width: 24%; }
-.overview-table-theses .overview-owner-cell { width: 15%; }
-.overview-table-theses .overview-student-cell { width: 16%; }
-.overview-table-theses .overview-confidentiality-cell { width: 15%; }
-.overview-table-theses .overview-status-cell { width: 16%; }
+.overview-table-theses .overview-title-cell { width: 22%; }
+.overview-table-theses .overview-owner-cell { width: 14%; }
+.overview-table-theses .overview-student-cell { width: 15%; }
+.overview-table-theses .overview-confidentiality-cell { width: 14%; }
+.overview-table-theses .overview-call-cell { width: 9%; }
+.overview-table-theses .overview-status-cell { width: 14%; }
 .overview-table th, .overview-table td { padding: 5px 8px; }
 .overview-table th { background: var(--surface); }
 .overview-table td { vertical-align: middle; }
@@ -358,11 +359,12 @@ a.button, a.button:hover { text-decoration: none; }
   .overview-table .overview-hide-medium { display: none; }
   .overview-table .overview-label-full { display: none; }
   .overview-table .overview-label-short { display: inline; }
-  .overview-table-theses .overview-title-cell { width: 26%; }
-  .overview-table-theses .overview-owner-cell { width: 15%; }
-  .overview-table-theses .overview-confidentiality-cell { width: 19%; }
-  .overview-table-theses .overview-student-cell { width: 17%; }
-  .overview-table-theses .overview-status-cell { width: 17%; }
+  .overview-table-theses .overview-title-cell { width: 24%; }
+  .overview-table-theses .overview-owner-cell { width: 14%; }
+  .overview-table-theses .overview-confidentiality-cell { width: 16%; }
+  .overview-table-theses .overview-student-cell { width: 16%; }
+  .overview-table-theses .overview-call-cell { width: 10%; }
+  .overview-table-theses .overview-status-cell { width: 14%; }
 }
 @media (max-width: 980px) {
   .overview-table { width: 100%; table-layout: fixed; }

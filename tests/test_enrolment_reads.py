@@ -220,6 +220,16 @@ def test_eligibility_attempt_and_term_outcome_reads(
     assert detail.json()["id"] == attempt_id
     assert detail.json()["term_outcome"]["status"] == "PENDING"
 
+    thesis_read = admin.get(f"/api/v1/theses/{thesis_id}")
+    assert thesis_read.status_code == 200, thesis_read.text
+    history = thesis_read.json()["attempts"]
+    assert len(history) == 1, history
+    assert history[0]["call_kind"] == "ORDINARY"
+    assert history[0]["call_code"] == "P23-CALL"
+    assert history[0]["call_name"] == "P2.3 call"
+    assert history[0]["status"] == "ENROLLED"
+    assert history[0]["appointments"] == []
+
     other_email = "other.student@example.com"
     other_password = "Other-Student-2026!Aa"
     create_account(

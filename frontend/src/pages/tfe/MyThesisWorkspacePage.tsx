@@ -31,6 +31,12 @@ import {
   SCHOOL_TIMEZONE,
 } from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
+import {
+  attemptForCall,
+  latestAppointment,
+  type ThesisAttemptHistory,
+  type ThesisCallKind,
+} from "./thesisHistory";
 
 type Thesis = components["schemas"]["ThesisRead"];
 type Calendar = components["schemas"]["StudentTermCalendarRead"];
@@ -63,9 +69,10 @@ type StageKey =
   | "tfe.myThesis.stageInscription"
   | "tfe.myThesis.stageEnrolment"
   | "tfe.myThesis.stageSubmission"
+  | "tfe.myThesis.stageApproval"
   | "tfe.myThesis.stageDefence";
 
-type StageState = "done" | "current" | "scheduled" | "future";
+type StageState = "done" | "current" | "scheduled" | "future" | "failed";
 
 type ProcessStage = {
   key: StageKey;
@@ -73,32 +80,71 @@ type ProcessStage = {
   date: string | null;
 };
 
-function ProcessDiagram({ stages }: { stages: ProcessStage[] }) {
+type ProcessBranch = {
+  key: string;
+  label: string;
+  failed: boolean;
+  stages: ProcessStage[];
+};
+
+function ProcessTrack({ stages }: { stages: ProcessStage[] }) {
   const { t } = useI18n();
   return (
-    <div className="process" role="list" aria-label={t("tfe.myThesis.processTitle")}>
-      <div className="process-track">
-        {stages.map((stage) => (
-          <div
-            className={`stage${stage.state === "done" ? " is-done" : ""}${
-              stage.state === "current" ? " is-current" : ""
-            }${stage.state === "scheduled" ? " is-scheduled" : ""}`}
-            key={stage.key}
-            role="listitem"
-            aria-current={stage.state === "current" ? "step" : undefined}
-          >
-            <span className="stage-dot" aria-hidden="true">
-              {stage.state === "done"
-                ? "✓"
+    <div className="process-track" role="list">
+      {stages.map((stage) => (
+        <div
+          className={`stage${stage.state === "done" ? " is-done" : ""}${
+            stage.state === "current" ? " is-current" : ""
+          }${stage.state === "scheduled" ? " is-scheduled" : ""}${
+            stage.state === "failed" ? " is-failed" : ""
+          }`}
+          key={stage.key}
+          role="listitem"
+          aria-current={stage.state === "current" ? "step" : undefined}
+        >
+          <span className="stage-dot" aria-hidden="true">
+            {stage.state === "done"
+              ? "✓"
+              : stage.state === "failed"
+                ? "!"
                 : stage.state === "current" || stage.state === "scheduled"
                   ? "•"
                   : ""}
-            </span>
-            <span className="stage-title">{t(stage.key)}</span>
-            <span className="stage-date">
-              {stage.date ?? (stage.state === "current" ? t("tfe.myThesis.pending") : "—")}
-            </span>
-          </div>
+          </span>
+          <span className="stage-title">{t(stage.key)}</span>
+          <span className="stage-date">
+            {stage.date ??
+              (stage.state === "current" ? t("tfe.myThesis.pending") : "—")}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProcessDiagram({
+  commonStages,
+  branches,
+}: {
+  commonStages: ProcessStage[];
+  branches: ProcessBranch[];
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="process" aria-label={t("tfe.myThesis.processTitle")}>
+      <div className="process-common">
+        <ProcessTrack stages={commonStages} />
+      </div>
+      <div className="process-branches">
+        {branches.map((branch) => (
+          <section
+            className={`process-branch${branch.failed ? " is-failed" : ""}`}
+            key={branch.key}
+            aria-label={branch.label}
+          >
+            <h4 className="process-branch-title">{branch.label}</h4>
+            <ProcessTrack stages={branch.stages} />
+          </section>
         ))}
       </div>
     </div>
@@ -202,9 +248,6 @@ export function MyThesisWorkspacePage() {
     enrolment?.status === "APPROVED_FOR_DEFENCE" ||
     enrolment?.status === "DEFENDED";
   const defenceCompleted = enrolment?.status === "DEFENDED";
-  const submissionDeadline = currentCall
-    ? formatCalendarDate(currentCall.submission_deadline)
-    : null;
   const callLabel = currentCall
     ? `${currentCall.code} · ${currentCall.name}`
     : "";
@@ -253,7 +296,133 @@ export function MyThesisWorkspacePage() {
     }
   })();
 
-  const stages: ProcessStage[] = [
+  const attempts = thesis.attempts ?? [];
+  const ordinaryAttempt = attemptForCall(attempts, "ORDINARY");
+  const additionalAttempt = attemptForCall(attempts, "ADDITIONAL");
+  const additionalEligible = Boolean(
+    ordinaryAttempt?.additional_call_eligible_at,
+  );
+  const showAdditionalCall = additionalEligible || Boolean(additionalAttempt);
+  const ordinaryCall = calendar?.calls.find(
+    (call) => call.kind === "ORDINARY",
+  );
+  const additionalCall = calendar?.calls.find(
+    (call) => call.kind === "ADDITIONAL",
+  );
+
+  const isSubmitted = (attempt: ThesisAttemptHistory): boolean =>
+    attempt.status === "UNDER_REVIEW" ||
+    attempt.status === "APPROVED_FOR_DEFENCE" ||
+    attempt.status === "DEFENDED";
+
+  const isApproved = (attempt: ThesisAttemptHistory): boolean =>
+    attempt.status === "APPROVED_FOR_DEFENCE" ||
+    attempt.status === "DEFENDED";
+
+  const isTerminal = (attempt: ThesisAttemptHistory): boolean =>
+    attempt.status === "CANCELLED" ||
+    attempt.status === "EXPIRED" ||
+    attempt.status === "CLOSED";
+
+  const callStages = (
+    kind: ThesisCallKind,
+    attempt: ThesisAttemptHistory | undefined,
+    call: CalendarCall | undefined,
+  ): ProcessStage[] => {
+    const submitted = attempt ? isSubmitted(attempt) : false;
+    const approved = attempt ? isApproved(attempt) : false;
+    const approvalFailed = Boolean(
+      attempt &&
+        !approved &&
+        (attempt.additional_call_eligible_at ||
+          (isTerminal(attempt) && kind === "ORDINARY")),
+    );
+    const appointment = attempt ? latestAppointment(attempt) : null;
+    const deadline = formatCalendarDate(call?.submission_deadline);
+    const enrolmentState: StageState = attempt
+      ? "done"
+      : kind === "ADDITIONAL"
+        ? "current"
+        : inscriptionDone
+          ? "current"
+          : "future";
+    const submissionState: StageState = !attempt
+      ? "future"
+      : submitted
+        ? "done"
+        : attempt.status === "ENROLLED" && !approvalFailed
+          ? "current"
+          : "failed";
+    const approvalState: StageState = approved
+      ? "done"
+      : approvalFailed
+        ? "failed"
+        : attempt?.status === "UNDER_REVIEW"
+          ? "current"
+          : "future";
+    const defenceState: StageState = attempt?.status === "DEFENDED"
+      ? "done"
+      : appointment?.state === "CANCELLED"
+        ? "failed"
+        : appointment?.state === "CONFIRMED" ||
+            appointment?.state === "PROVISIONAL"
+          ? "scheduled"
+          : approved
+            ? "current"
+            : "future";
+
+    return [
+      {
+        key: "tfe.myThesis.stageEnrolment",
+        state: enrolmentState,
+        date: formatStageDate(attempt?.enrolment_confirmed_at),
+      },
+      {
+        key: "tfe.myThesis.stageSubmission",
+        state: submissionState,
+        date: submitted
+          ? t("tfe.myThesis.stageSubmitted")
+          : deadline
+            ? t("tfe.myThesis.stageDeadline", { date: deadline })
+            : null,
+      },
+      {
+        key: "tfe.myThesis.stageApproval",
+        state: approvalState,
+        date: approved
+          ? t("tfe.myThesis.stageApproved")
+          : approvalFailed
+            ? t("tfe.myThesis.stageNotApproved")
+            : null,
+      },
+      {
+        key: "tfe.myThesis.stageDefence",
+        state: defenceState,
+        date:
+          appointment?.state === "CANCELLED"
+            ? t("tfe.myThesis.stageCancelled")
+            : appointment
+              ? formatDay(appointment.slot_date)
+              : null,
+      },
+    ];
+  };
+
+  const branchLabel = (
+    kind: ThesisCallKind,
+    attempt: ThesisAttemptHistory | undefined,
+    call: CalendarCall | undefined,
+  ): string => {
+    const label = t(
+      kind === "ADDITIONAL"
+        ? "tfe.myThesis.branchAdditional"
+        : "tfe.myThesis.branchOrdinary",
+    );
+    const code = call?.code ?? attempt?.call_code;
+    return code ? t("tfe.myThesis.callHeading", { call: label, code }) : label;
+  };
+
+  const commonStages: ProcessStage[] = [
     {
       key: "tfe.myThesis.stageRequest",
       state: "done",
@@ -277,32 +446,40 @@ export function MyThesisWorkspacePage() {
         thesis.registrar_confirmed_at ?? thesis.registrar_rejection?.rejected_at,
       ),
     },
+  ];
+
+  const ordinaryStages = callStages("ORDINARY", ordinaryAttempt, ordinaryCall);
+  const branches: ProcessBranch[] = [
     {
-      key: "tfe.myThesis.stageEnrolment",
-      state: enrolment ? "done" : inscriptionDone ? "current" : "future",
-      date: formatStageDate(enrolment?.enrolment_confirmed_at),
-    },
-    {
-      key: "tfe.myThesis.stageSubmission",
-      state: submissionRecorded ? "done" : enrolment ? "current" : "future",
-      date: submissionRecorded
-        ? t("tfe.myThesis.stageSubmitted")
-        : submissionDeadline
-          ? t("tfe.myThesis.stageDeadline", { date: submissionDeadline })
-          : null,
-    },
-    {
-      key: "tfe.myThesis.stageDefence",
-      state: defenceCompleted
-        ? "done"
-        : defence
-          ? "scheduled"
-          : submissionRecorded
-            ? "current"
-            : "future",
-      date: defence ? formatDay(defence.slot_date) : null,
+      key: "ordinary",
+      label: branchLabel("ORDINARY", ordinaryAttempt, ordinaryCall),
+      failed: Boolean(
+        ordinaryAttempt &&
+          !isApproved(ordinaryAttempt) &&
+          (ordinaryAttempt.additional_call_eligible_at ||
+            isTerminal(ordinaryAttempt)),
+      ),
+      stages: ordinaryStages,
     },
   ];
+  if (showAdditionalCall) {
+    branches.push({
+      key: "additional",
+      label: branchLabel("ADDITIONAL", additionalAttempt, additionalCall),
+      failed: Boolean(
+        additionalAttempt &&
+          !isApproved(additionalAttempt) &&
+          isTerminal(additionalAttempt),
+      ),
+      stages: callStages("ADDITIONAL", additionalAttempt, additionalCall),
+    });
+  }
+
+  const knownCalls = (calendar?.calls ?? []).filter(
+    (call) =>
+      call.kind === "ORDINARY" ||
+      (showAdditionalCall && call.kind === "ADDITIONAL"),
+  );
 
   const submissionAction: NextAction = {
     titleKey: "tfe.myThesis.actionSubmissionTitle",
@@ -414,7 +591,7 @@ export function MyThesisWorkspacePage() {
             <p className="panel-kicker" id="my-thesis-process-title">
               {t("tfe.myThesis.processTitle")}
             </p>
-            <ProcessDiagram stages={stages} />
+            <ProcessDiagram commonStages={commonStages} branches={branches} />
             <p className="panel-note-copy">{t("tfe.myThesis.processNote")}</p>
           </section>
 
@@ -605,32 +782,38 @@ export function MyThesisWorkspacePage() {
                       </strong>
                     </div>
                   ) : null}
-                  {currentCall ? (
-                    <div>
-                      <span>{t("tfe.myThesis.knownEnrolment")}</span>
-                      <strong>
-                        {formatCalendarDate(currentCall.enrolment_opens_at)} –{" "}
-                        {formatCalendarDate(currentCall.enrolment_closes_at)}
-                      </strong>
+                  {knownCalls.map((call) => (
+                    <div
+                      className="my-thesis-call-dates"
+                      key={call.call_id}
+                    >
+                      <p className="my-thesis-call-heading">
+                        {branchLabel(call.kind, undefined, call)}
+                      </p>
+                      <div className="my-thesis-known-grid">
+                        <div>
+                          <span>{t("tfe.myThesis.knownEnrolment")}</span>
+                          <strong>
+                            {formatCalendarDate(call.enrolment_opens_at)} –{" "}
+                            {formatCalendarDate(call.enrolment_closes_at)}
+                          </strong>
+                        </div>
+                        <div>
+                          <span>{t("tfe.myThesis.knownSubmission")}</span>
+                          <strong>
+                            {formatCalendarDate(call.submission_deadline)}
+                          </strong>
+                        </div>
+                        <div>
+                          <span>{t("tfe.myThesis.knownDefenceWindow")}</span>
+                          <strong>
+                            {formatDay(call.defence_starts_on)} –{" "}
+                            {formatDay(call.defence_ends_on)}
+                          </strong>
+                        </div>
+                      </div>
                     </div>
-                  ) : null}
-                  {currentCall ? (
-                    <div>
-                      <span>{t("tfe.myThesis.knownSubmission")}</span>
-                      <strong>
-                        {formatCalendarDate(currentCall.submission_deadline)}
-                      </strong>
-                    </div>
-                  ) : null}
-                  {currentCall ? (
-                    <div>
-                      <span>{t("tfe.myThesis.knownDefenceWindow")}</span>
-                      <strong>
-                        {formatDay(currentCall.defence_starts_on)} –{" "}
-                        {formatDay(currentCall.defence_ends_on)}
-                      </strong>
-                    </div>
-                  ) : null}
+                  ))}
                   <div>
                     <span>{t("tfe.myThesis.knownDefence")}</span>
                     <strong>

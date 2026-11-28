@@ -7,6 +7,7 @@ import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
 import {
+  CALL_KIND_KEYS,
   MODALITY_KEYS,
   SUPERVISOR_KEYS,
   VISIBLE_STATE_KEYS,
@@ -173,6 +174,13 @@ export function ThesesInProgressPage() {
                         status={thesis.visible_state}
                         label={t(VISIBLE_STATE_KEYS[thesis.visible_state])}
                       />
+                      <span className="cell-subtitle">
+                        {thesis.call_kind
+                          ? t("tfe.progress.call", {
+                              call: t(CALL_KIND_KEYS[thesis.call_kind]),
+                            })
+                          : "-"}
+                      </span>
                       {thesis.your_role === "CO_ADVISOR" ? (
                         <span className="cell-subtitle">
                           {t("tfe.progress.readOnly")}

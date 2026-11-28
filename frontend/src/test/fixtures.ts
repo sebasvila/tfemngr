@@ -7,6 +7,7 @@ type DirectoryPersonRead = components["schemas"]["DirectoryPersonRead"];
 type TopicRead = components["schemas"]["TopicRead"];
 type TopicRequestRead = components["schemas"]["TopicRequestRead"];
 type ThesisRead = components["schemas"]["ThesisRead"];
+type ThesisAttemptHistoryRead = components["schemas"]["ThesisAttemptHistoryRead"];
 type OutboxEventRead = components["schemas"]["OutboxEventRead"];
 type ConfidentialityRead = components["schemas"]["ConfidentialityRead"];
 type RegistrarTaskRead = components["schemas"]["RegistrarTaskRead"];
@@ -223,8 +224,56 @@ const thesisDefaults: ThesisRead = {
   updated_at: "2026-10-25T19:00:00Z",
 };
 
+function attemptsForThesis(thesis: ThesisRead): ThesisAttemptHistoryRead[] {
+  if (thesis.attempts && thesis.attempts.length > 0) return thesis.attempts;
+  const enrolment = thesis.enrolment;
+  if (!enrolment) return [];
+  const callKind: "ADDITIONAL" | "ORDINARY" =
+    enrolment.source === "ADDITIONAL" ? "ADDITIONAL" : "ORDINARY";
+  const callId = `call-${callKind.toLowerCase()}`;
+  const appointments =
+    thesis.defence && thesis.defence.call_code === enrolment.call_code
+      ? [
+          {
+            id: thesis.defence.id,
+            state: thesis.defence.state,
+            slot_date: thesis.defence.slot_date,
+            start_time: thesis.defence.start_time,
+            end_time: thesis.defence.end_time,
+            room_code: thesis.defence.room_code,
+            room_name: thesis.defence.room_name,
+            call_code: thesis.defence.call_code,
+            call_name: thesis.defence.call_name,
+            confirmed_at: thesis.defence.confirmed_at,
+            cancelled_at: null,
+            cancel_reason: null,
+            superseded_by_id: null,
+          },
+        ]
+      : [];
+  return [
+    {
+      id: enrolment.attempt_id,
+      call_id: callId,
+      call_code: enrolment.call_code,
+      call_name: enrolment.call_name,
+      call_kind: callKind,
+      status: enrolment.status,
+      enrolment_source: enrolment.source,
+      enrolment_confirmed_at: enrolment.enrolment_confirmed_at,
+      additional_call_eligible_at: null,
+      cancellation_reason: null,
+      appointments,
+    },
+  ];
+}
+
 export function makeThesis(overrides: Partial<ThesisRead> = {}): ThesisRead {
-  return { ...thesisDefaults, ...overrides };
+  const merged = { ...thesisDefaults, ...overrides };
+  return {
+    ...merged,
+    attempts: overrides.attempts ?? attemptsForThesis(merged),
+  };
 }
 
 const outboxEventDefaults: OutboxEventRead = {

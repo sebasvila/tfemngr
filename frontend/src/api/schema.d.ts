@@ -6220,6 +6220,43 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ThesisAppointmentHistoryRead */
+        ThesisAppointmentHistoryRead: {
+            /** Call Code */
+            call_code: string;
+            /** Call Name */
+            call_name: string;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * End Time
+             * Format: time
+             */
+            end_time: string;
+            /** Id */
+            id: string;
+            /** Room Code */
+            room_code: string;
+            /** Room Name */
+            room_name: string;
+            /**
+             * Slot Date
+             * Format: date
+             */
+            slot_date: string;
+            /**
+             * Start Time
+             * Format: time
+             */
+            start_time: string;
+            state: components["schemas"]["DefenceAppointmentState"];
+            /** Superseded By Id */
+            superseded_by_id: string | null;
+        };
         /** ThesisAreaRead */
         ThesisAreaRead: {
             /** Code */
@@ -6242,6 +6279,31 @@ export interface components {
          * @enum {string}
          */
         ThesisAttemptEnrolmentSource: "ORDINARY" | "LATE_ORDINARY" | "ADDITIONAL";
+        /** ThesisAttemptHistoryRead */
+        ThesisAttemptHistoryRead: {
+            /** Additional Call Eligible At */
+            additional_call_eligible_at: string | null;
+            /** Appointments */
+            appointments?: components["schemas"]["ThesisAppointmentHistoryRead"][];
+            /** Call Code */
+            call_code: string;
+            /** Call Id */
+            call_id: string;
+            call_kind: components["schemas"]["DefenceCallKind"];
+            /** Call Name */
+            call_name: string;
+            /** Cancellation Reason */
+            cancellation_reason: string | null;
+            /**
+             * Enrolment Confirmed At
+             * Format: date-time
+             */
+            enrolment_confirmed_at: string;
+            enrolment_source: components["schemas"]["ThesisAttemptEnrolmentSource"];
+            /** Id */
+            id: string;
+            status: components["schemas"]["ThesisAttemptStatus"];
+        };
         /** ThesisAttemptList */
         ThesisAttemptList: {
             /** Items */
@@ -6421,6 +6483,7 @@ export interface components {
         ThesisOverviewRead: {
             /** Approver Accepted At */
             approver_accepted_at?: string | null;
+            call_kind?: components["schemas"]["DefenceCallKind"] | null;
             committee: components["schemas"]["ThesisOverviewCommitteeRead"] | null;
             confidentiality_status: components["schemas"]["ConfidentialityStatus"] | null;
             defence: components["schemas"]["ThesisDefenceRead"] | null;
@@ -6483,6 +6546,8 @@ export interface components {
             /** Abstract */
             abstract: string;
             agreement: components["schemas"]["ThesisAgreementRead"] | null;
+            /** Attempts */
+            attempts?: components["schemas"]["ThesisAttemptHistoryRead"][];
             committee?: components["schemas"]["ThesisCommitteeRead"] | null;
             /**
              * Created At

@@ -5,13 +5,14 @@ from __future__ import annotations
 from datetime import date, datetime, time
 from enum import StrEnum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.shared.domain import (
     CommitteeMemberRole,
     CommitteeStatus,
     ConfidentialityStatus,
     DefenceAppointmentState,
+    DefenceCallKind,
     RegistrarRejectionReason,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
@@ -153,6 +154,36 @@ class ThesisEnrolmentRead(BaseModel):
     call_name: str
 
 
+class ThesisAppointmentHistoryRead(BaseModel):
+    id: str
+    state: DefenceAppointmentState
+    slot_date: date
+    start_time: time
+    end_time: time
+    room_code: str
+    room_name: str
+    call_code: str
+    call_name: str
+    confirmed_at: datetime | None
+    cancelled_at: datetime | None
+    cancel_reason: str | None
+    superseded_by_id: str | None
+
+
+class ThesisAttemptHistoryRead(BaseModel):
+    id: str
+    call_id: str
+    call_code: str
+    call_name: str
+    call_kind: DefenceCallKind
+    status: ThesisAttemptStatus
+    enrolment_source: ThesisAttemptEnrolmentSource
+    enrolment_confirmed_at: datetime
+    additional_call_eligible_at: datetime | None
+    cancellation_reason: str | None
+    appointments: list[ThesisAppointmentHistoryRead] = Field(default_factory=list)
+
+
 class ThesisRead(BaseModel):
     id: str
     student_id: str
@@ -181,6 +212,7 @@ class ThesisRead(BaseModel):
     enrolment: ThesisEnrolmentRead | None = None
     committee: ThesisCommitteeRead | None = None
     defence: ThesisDefenceRead | None = None
+    attempts: list[ThesisAttemptHistoryRead] = Field(default_factory=list)
     version: int
     created_at: datetime
     updated_at: datetime
@@ -214,6 +246,7 @@ class ThesisOverviewRead(BaseModel):
     your_role: ThesisSupervisorRole | None = None
     student_accepted_at: datetime | None = None
     approver_accepted_at: datetime | None = None
+    call_kind: DefenceCallKind | None = None
     supervisors: list[ThesisOverviewSupervisorRead]
     committee: ThesisOverviewCommitteeRead | None
     defence: ThesisDefenceRead | None

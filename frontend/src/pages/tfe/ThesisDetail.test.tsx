@@ -146,6 +146,37 @@ describe("thesis agreement screen", () => {
     expect(screen.getAllByText("Not reached").length).toBeGreaterThanOrEqual(4);
   });
 
+  it("shows the full cancellation reason to staff", async () => {
+    const withHistory = {
+      ...thesis,
+      attempts: [
+        {
+          id: "attempt-ord",
+          call_id: "call-1",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          call_kind: "ORDINARY" as const,
+          status: "CANCELLED" as const,
+          enrolment_source: "ORDINARY" as const,
+          enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+          additional_call_eligible_at: "2026-12-06T22:59:00Z",
+          cancellation_reason: "Replaced by the additional-call enrolment.",
+          appointments: [],
+        },
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(withHistory)),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    expect(
+      await screen.findByText(
+        "Cancelled: Replaced by the additional-call enrolment.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("rejects a draft thesis and returns to the published catalogue", async () => {
     let rejected = false;
     installTfe(session, [

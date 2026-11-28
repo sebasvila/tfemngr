@@ -397,7 +397,7 @@ describe("student My thesis workspace", () => {
     expect(await screen.findByText("Academic facts")).toBeInTheDocument();
     expect(screen.getByText("Registered stamps")).toBeInTheDocument();
     expect(screen.getByText("Committee appointed")).toBeInTheDocument();
-    expect(screen.getByText("Defence appointment")).toBeInTheDocument();
+    expect(screen.getByText("Ordinary defence appointment")).toBeInTheDocument();
     expect(screen.getByText(/Enrolled/)).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -438,7 +438,183 @@ describe("student My thesis workspace", () => {
     expect(
       await screen.findByText("The thesis has been submitted."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Defence appointment")).toBeInTheDocument();
+    expect(screen.getByText("Ordinary defence appointment")).toBeInTheDocument();
+  });
+
+  it("shows ordinary and additional call history without replacing the current academic facts", async () => {
+    const base = makeScheduledThesis("ENROLLED");
+    const additionalCalendar = {
+      ...calendar,
+      calls: [
+        { ...calendar.calls[0], is_current: false },
+        {
+          call_id: "call-add",
+          code: "HV-ADD",
+          name: "Human fixture additional call",
+          kind: "ADDITIONAL",
+          enrolment_opens_at: "2026-12-01T00:00:00Z",
+          enrolment_closes_at: "2026-12-15T22:59:00Z",
+          submission_deadline: "2027-01-10T22:59:00Z",
+          defence_starts_on: "2027-01-20",
+          defence_ends_on: "2027-02-05",
+          is_current: true,
+        },
+      ],
+      current_call_id: "call-add",
+    };
+    const additionalThesis = {
+      ...base,
+      enrolment: {
+        ...base.enrolment!,
+        attempt_id: "attempt-add",
+        source: "ADDITIONAL" as const,
+        call_code: "HV-ADD",
+        call_name: "Human fixture additional call",
+        enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+      },
+      defence: {
+        ...base.defence!,
+        id: "appointment-add",
+        slot_date: "2027-01-21",
+        call_code: "HV-ADD",
+        call_name: "Human fixture additional call",
+        confirmed_at: "2026-12-15T10:00:00Z",
+      },
+      attempts: [
+        {
+          id: "attempt-ord",
+          call_id: "call-1",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          call_kind: "ORDINARY" as const,
+          status: "CANCELLED" as const,
+          enrolment_source: "ORDINARY" as const,
+          enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+          additional_call_eligible_at: "2026-12-06T22:59:00Z",
+          cancellation_reason: "Replaced by the additional-call enrolment.",
+          appointments: [
+            {
+              id: "appointment-ord",
+              state: "CANCELLED" as const,
+              slot_date: "2026-12-21",
+              start_time: "09:00:00",
+              end_time: "10:00:00",
+              room_code: "HV-R1",
+              room_name: "Human fixture room 1",
+              call_code: "HV-ORD",
+              call_name: "Human fixture ordinary call",
+              confirmed_at: "2026-11-21T10:00:00Z",
+              cancelled_at: "2026-12-02T10:00:00Z",
+              cancel_reason: "Replaced by the additional-call enrolment.",
+              superseded_by_id: null,
+            },
+          ],
+        },
+        {
+          id: "attempt-add",
+          call_id: "call-add",
+          call_code: "HV-ADD",
+          call_name: "Human fixture additional call",
+          call_kind: "ADDITIONAL" as const,
+          status: "ENROLLED" as const,
+          enrolment_source: "ADDITIONAL" as const,
+          enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+          additional_call_eligible_at: null,
+          cancellation_reason: null,
+          appointments: [
+            {
+              id: "appointment-add",
+              state: "CONFIRMED" as const,
+              slot_date: "2027-01-21",
+              start_time: "09:00:00",
+              end_time: "10:00:00",
+              room_code: "HV-R1",
+              room_name: "Human fixture room 1",
+              call_code: "HV-ADD",
+              call_name: "Human fixture additional call",
+              confirmed_at: "2026-12-15T10:00:00Z",
+              cancelled_at: null,
+              cancel_reason: null,
+              superseded_by_id: null,
+            },
+          ],
+        },
+      ],
+    };
+    installFetchMock(
+      appRoutes(session, [
+        route("GET", "/api/v1/my-thesis", () => jsonResponse(additionalThesis)),
+        route("GET", "/api/v1/me/term-calendar", () =>
+          jsonResponse(additionalCalendar),
+        ),
+        route("GET", "/api/v1/topic-requests", () =>
+          jsonResponse({
+            items: [activeRequest("thesis-1", "request-thesis")],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/theses/thesis-1", () =>
+          jsonResponse(additionalThesis),
+        ),
+      ]),
+    );
+
+    renderRoute("/theses/thesis-1/workspace");
+
+    const ordinaryBranch = await screen.findByRole("region", {
+      name: "Ordinary call · HV-ORD",
+    });
+    const additionalBranch = screen.getByRole("region", {
+      name: "Additional call · HV-ADD",
+    });
+    expect(
+      within(ordinaryBranch).getByText("Not approved for defence"),
+    ).toBeInTheDocument();
+    expect(
+      within(ordinaryBranch).getByText("Approved for defence").closest(".stage"),
+    ).toHaveClass("is-failed");
+    expect(
+      within(additionalBranch).getByText("Submission").closest(".stage"),
+    ).toHaveClass("is-current");
+
+    const dates = screen.getByText("Known dates").closest("section");
+    expect(dates).not.toBeNull();
+    expect(within(dates as HTMLElement).getByText("Ordinary call · HV-ORD")).toBeInTheDocument();
+    expect(within(dates as HTMLElement).getByText("Additional call · HV-ADD")).toBeInTheDocument();
+    expect(within(dates as HTMLElement).getByText("1 Dec 2026 – 15 Dec 2026")).toBeInTheDocument();
+    expect(within(dates as HTMLElement).getByText("10 Jan 2027")).toBeInTheDocument();
+    expect(within(dates as HTMLElement).getByText("20 Jan 2027 – 5 Feb 2027")).toBeInTheDocument();
+
+    const committeeDefence = document.querySelector("#committee-defence");
+    expect(committeeDefence).not.toBeNull();
+    expect(
+      within(committeeDefence as HTMLElement).getByText(/HV-ADD/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
+    expect(await screen.findByText("Registered stamps")).toBeInTheDocument();
+
+    const facts = screen.getByText("Academic facts").closest("section");
+    expect(facts).not.toBeNull();
+    expect(
+      within(facts as HTMLElement).getAllByText(/HV-ADD/).length,
+    ).toBeGreaterThan(0);
+    expect(within(facts as HTMLElement).queryByText(/HV-ORD/)).not.toBeInTheDocument();
+    expect(screen.getByText("Ordinary enrolment")).toBeInTheDocument();
+    expect(screen.getByText("Additional enrolment")).toBeInTheDocument();
+    expect(screen.getByText("Ordinary defence appointment")).toBeInTheDocument();
+    expect(screen.getByText("Additional defence appointment")).toBeInTheDocument();
+    expect(screen.getByText("The attempt was cancelled.")).toBeInTheDocument();
+    expect(
+      screen.getByText("The defence appointment was cancelled."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Confirmed for 21 Jan 2027, 09:00–10:00 in Human fixture room 1.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("waits for the thesis review after submission", async () => {

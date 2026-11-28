@@ -74,6 +74,7 @@ const theses = [
     degree_codes: ["GINF"],
     primary_degree_code: "GINF",
     status: "PENDING_REGISTRAR_INSCRIPTION" as const,
+    call_kind: "ORDINARY" as const,
     modality: "A" as const,
     supervisors: [
       {
@@ -206,6 +207,8 @@ describe("TFE overview", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByText("A. Student (GINF)")).toBeInTheDocument();
     expect(within(table).getByText("T. Teacher")).toBeInTheDocument();
+    expect(within(table).getByText("Call")).toBeInTheDocument();
+    expect(within(table).getByText("Ordinary")).toBeInTheDocument();
     expect(
       within(table).getByText("Awaiting Registrar's Office"),
     ).toBeInTheDocument();

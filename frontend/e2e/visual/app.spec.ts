@@ -184,6 +184,7 @@ const overviewTheses = [
     degree_codes: ["GINF"],
     primary_degree_code: "GINF",
     status: "PENDING_REGISTRAR_INSCRIPTION",
+    call_kind: "ORDINARY",
     modality: "A",
     supervisors: [
       {
@@ -867,6 +868,7 @@ test("theses in progress by visible state", async ({ page }, testInfo) => {
         status: "INSCRIBED",
         visible_state: "SUBMISSION_PENDING",
         progress_visible: true,
+        call_kind: "ORDINARY",
         modality: "A",
         your_role: "ADVISOR",
         student_accepted_at: "2026-11-05T09:00:00Z",
@@ -1036,6 +1038,185 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
     page.getByRole("heading", { name: workspaceThesis.title }),
   ).toBeVisible();
   await capture(page, testInfo, "my-thesis-detail");
+});
+
+test("my thesis additional-call history", async ({ page }, testInfo) => {
+  const ordinaryAttempt = {
+    id: "attempt-ord",
+    call_id: "call-1",
+    call_code: "HV-ORD",
+    call_name: "Human fixture ordinary call",
+    call_kind: "ORDINARY" as const,
+    status: "CANCELLED" as const,
+    enrolment_source: "ORDINARY" as const,
+    enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+    additional_call_eligible_at: "2026-12-06T22:59:00Z",
+    cancellation_reason: "Replaced by the additional-call enrolment.",
+    appointments: [
+      {
+        id: "appointment-ord",
+        state: "CANCELLED" as const,
+        slot_date: "2026-12-21",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+        room_code: "HV-R1",
+        room_name: "Human fixture room 1",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+        confirmed_at: "2026-11-21T10:00:00Z",
+        cancelled_at: "2026-12-02T10:00:00Z",
+        cancel_reason: "Replaced by the additional-call enrolment.",
+        superseded_by_id: null,
+      },
+    ],
+  };
+  const additionalAttempt = {
+    id: "attempt-add",
+    call_id: "call-add",
+    call_code: "HV-ADD",
+    call_name: "Human fixture additional call",
+    call_kind: "ADDITIONAL" as const,
+    status: "ENROLLED" as const,
+    enrolment_source: "ADDITIONAL" as const,
+    enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+    additional_call_eligible_at: null,
+    cancellation_reason: null,
+    appointments: [
+      {
+        id: "appointment-add",
+        state: "CONFIRMED" as const,
+        slot_date: "2027-01-21",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+        room_code: "HV-R1",
+        room_name: "Human fixture room 1",
+        call_code: "HV-ADD",
+        call_name: "Human fixture additional call",
+        confirmed_at: "2026-12-15T10:00:00Z",
+        cancelled_at: null,
+        cancel_reason: null,
+        superseded_by_id: null,
+      },
+    ],
+  };
+  const additionalThesis = makeThesis({
+    status: "INSCRIBED",
+    visible_state: "SUBMISSION_PENDING",
+    registrar_confirmed_at: "2026-11-12T10:00:00Z",
+    registrar_reference: "HV-INSC-001",
+    agreement: {
+      id: "agreement-1",
+      student_accepted_at: "2026-11-05T09:00:00Z",
+      approver_accepted_at: "2026-11-04T09:00:00Z",
+      student_accepted_by_user_id: "user-student",
+      approver_accepted_by_user_id: "user-teacher",
+      student_accepted_thesis_version: 1,
+      approver_accepted_thesis_version: 1,
+      version: 2,
+    },
+    enrolment: {
+      attempt_id: "attempt-add",
+      status: "ENROLLED",
+      source: "ADDITIONAL",
+      enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+      call_code: "HV-ADD",
+      call_name: "Human fixture additional call",
+    },
+    committee: {
+      id: "committee-1",
+      status: "ACTIVE",
+      created_at: "2026-11-21T10:00:00Z",
+      members: [
+        {
+          member_id: "member-president",
+          teacher_id: "teacher-president",
+          display_name: "President Teacher",
+          role: "PRESIDENT",
+        },
+        {
+          member_id: "member-first",
+          teacher_id: "teacher-first",
+          display_name: "Replacement Teacher",
+          role: "FIRST_VOCAL",
+        },
+        {
+          member_id: "member-second",
+          teacher_id: "teacher-second",
+          display_name: "Second Vocal Teacher",
+          role: "SECOND_VOCAL",
+        },
+      ],
+    },
+    defence: {
+      id: "appointment-add",
+      state: "CONFIRMED",
+      slot_date: "2027-01-21",
+      start_time: "09:00:00",
+      end_time: "10:00:00",
+      room_code: "HV-R1",
+      room_name: "Human fixture room 1",
+      call_code: "HV-ADD",
+      call_name: "Human fixture additional call",
+      confirmed_at: "2026-12-15T10:00:00Z",
+    },
+    attempts: [ordinaryAttempt, additionalAttempt],
+  });
+  await installApi(page, sessionFor("STUDENT"), {
+    "/api/v1/topic-requests": list([acceptedRequest]),
+    [`/api/v1/theses/${additionalThesis.id}`]: additionalThesis,
+    "/api/v1/me/term-calendar": {
+      thesis_id: additionalThesis.id,
+      academic_year_id: "year-1",
+      academic_year_code: "HV-2026-2027",
+      term_id: "term-1",
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      inscription_deadline: "2026-11-26T22:59:00Z",
+      timezone: "Europe/Madrid",
+      current_call_id: "call-add",
+      next_action: "ENROLLED",
+      calls: [
+        {
+          call_id: "call-1",
+          code: "HV-ORD",
+          name: "Human fixture ordinary call",
+          kind: "ORDINARY",
+          enrolment_opens_at: "2026-11-07T00:00:00Z",
+          enrolment_closes_at: "2026-11-28T22:59:00Z",
+          submission_deadline: "2026-12-06T22:59:00Z",
+          defence_starts_on: "2026-12-21",
+          defence_ends_on: "2027-01-04",
+          is_current: false,
+        },
+        {
+          call_id: "call-add",
+          code: "HV-ADD",
+          name: "Human fixture additional call",
+          kind: "ADDITIONAL",
+          enrolment_opens_at: "2026-12-01T00:00:00Z",
+          enrolment_closes_at: "2026-12-15T22:59:00Z",
+          submission_deadline: "2027-01-10T22:59:00Z",
+          defence_starts_on: "2027-01-20",
+          defence_ends_on: "2027-02-05",
+          is_current: true,
+        },
+      ],
+    },
+  });
+  await page.goto(`/theses/${additionalThesis.id}/workspace`);
+  await expect(
+    page.getByRole("region", { name: "Ordinary call · HV-ORD" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Additional call · HV-ADD" }),
+  ).toBeVisible();
+  await expect(page.getByText("Not approved for defence")).toBeVisible();
+  await expect(page.getByText("Additional call · HV-ADD")).toHaveCount(2);
+  await capture(page, testInfo, "my-thesis-additional-call-state");
+
+  await page.getByRole("tab", { name: "Detail" }).click();
+  await expect(page.getByText("Additional defence appointment")).toBeVisible();
+  await capture(page, testInfo, "my-thesis-additional-call-detail");
 });
 
 test("confidentiality queue", async ({ page }, testInfo) => {

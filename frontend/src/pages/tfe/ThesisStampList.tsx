@@ -1,10 +1,20 @@
 import type { components } from "../../api/schema";
+import { useAuth } from "../../auth/session";
 import { useI18n } from "../../i18n";
 import { REGISTRAR_REASON_KEYS } from "../../i18n/labels";
-import { formatClock, formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
 import type { TranslationKey } from "../../i18n";
+import {
+  formatClock,
+  formatSchoolDate,
+  formatSchoolDateTime,
+} from "../../i18n/format";
+import {
+  latestAppointment,
+  type ThesisAttemptHistory,
+} from "./thesisHistory";
 
 type Thesis = components["schemas"]["ThesisRead"];
+type Attempt = ThesisAttemptHistory;
 
 type StampTone = "done" | "waiting" | "absent" | "failed";
 
@@ -25,13 +35,28 @@ const STAMP_DOT: Record<StampTone, string> = {
   failed: "!",
 };
 
+function attemptTitleKey(
+  attempt: Attempt,
+  ordinaryKey: TranslationKey,
+  additionalKey: TranslationKey,
+): TranslationKey {
+  return attempt.call_kind === "ADDITIONAL" ? additionalKey : ordinaryKey;
+}
+
+function cleanReason(value: string | null | undefined, fallback: string): string {
+  return (value ?? fallback).replace(/[.!?]+$/, "");
+}
+
 /**
  * The registration stamps in their real order: request, approval, student
- * acceptance, inscription, then the later phases. A step is *not reached*
- * until its prerequisite exists; it is never shown as pending early.
+ * acceptance, inscription, then the per-call enrolment and defence history.
+ * The current committee and submission remain current-state stamps.
  */
 export function ThesisStampList({ thesis }: { thesis: Thesis }) {
   const { t, locale } = useI18n();
+  const { session } = useAuth();
+  const canSeeFullReason =
+    session?.user.roles.some((role) => role !== "STUDENT") ?? false;
   const formatDate = (value: string | null | undefined) =>
     value ? formatSchoolDateTime(value, locale) : null;
   const agreement = thesis.agreement;
@@ -43,6 +68,165 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
     thesis.enrolment?.status === "APPROVED_FOR_DEFENCE" ||
     thesis.enrolment?.status === "DEFENDED";
   const pending = t("tfe.thesis.stampPending");
+  const attempts = thesis.attempts ?? [];
+  const ordinaryAttempt = attempts.find(
+    (attempt) => attempt.call_kind === "ORDINARY",
+  );
+  const additionalAttempt = attempts.find(
+    (attempt) => attempt.call_kind === "ADDITIONAL",
+  );
+  const additionalEligible = Boolean(
+    ordinaryAttempt?.additional_call_eligible_at,
+  );
+  const showAdditional = Boolean(additionalAttempt || additionalEligible);
+
+  const enrolmentStamp = (attempt: Attempt): Stamp => {
+    const titleKey = attemptTitleKey(
+      attempt,
+      "tfe.thesis.stampEnrolmentOrdinary",
+      "tfe.thesis.stampEnrolmentAdditional",
+    );
+    const when = formatDate(attempt.enrolment_confirmed_at);
+    if (attempt.status === "CANCELLED") {
+      return {
+        key: `enrolment-${attempt.id}`,
+        titleKey,
+        noteKey: canSeeFullReason
+          ? "tfe.thesis.stampEnrolmentCancelled"
+          : "tfe.thesis.stampEnrolmentCancelledStudent",
+        noteVars: canSeeFullReason
+          ? {
+              reason: cleanReason(
+                attempt.cancellation_reason,
+                t("status.CANCELLED"),
+              ),
+            }
+          : undefined,
+        when,
+        tone: "failed",
+      };
+    }
+    if (attempt.status === "EXPIRED") {
+      return {
+        key: `enrolment-${attempt.id}`,
+        titleKey,
+        noteKey: "tfe.thesis.stampEnrolmentExpired",
+        when,
+        tone: "failed",
+      };
+    }
+    return {
+      key: `enrolment-${attempt.id}`,
+      titleKey,
+      noteKey: "tfe.thesis.stampEnrolmentNote",
+      noteVars: { date: when ?? "", call: attempt.call_code },
+      when,
+      tone: "done",
+    };
+  };
+
+  const ordinaryEnrolment: Stamp = ordinaryAttempt
+    ? enrolmentStamp(ordinaryAttempt)
+    : {
+        key: "enrolment-ordinary-missing",
+        titleKey: "tfe.thesis.stampEnrolmentOrdinary",
+        noteKey: "tfe.thesis.stampLaterPhase",
+        when: null,
+        tone: "absent",
+      };
+
+  const additionalEnrolment: Stamp | null = additionalAttempt
+    ? enrolmentStamp(additionalAttempt)
+    : additionalEligible
+      ? {
+          key: "enrolment-additional-pending",
+          titleKey: "tfe.thesis.stampEnrolmentAdditional",
+          noteKey: "tfe.thesis.stampEnrolmentAwaitingAdditional",
+          when: pending,
+          tone: "waiting",
+        }
+      : null;
+
+  const defenceStamp = (attempt: Attempt): Stamp => {
+    const titleKey = attemptTitleKey(
+      attempt,
+      "tfe.thesis.stampDefenceOrdinary",
+      "tfe.thesis.stampDefenceAdditional",
+    );
+    const appointment = latestAppointment(attempt);
+    if (!appointment) {
+      return {
+        key: `defence-${attempt.id}`,
+        titleKey,
+        noteKey: "tfe.progress.notScheduled",
+        when: null,
+        tone: "absent",
+      };
+    }
+    if (appointment.state === "CANCELLED") {
+      return {
+        key: `defence-${attempt.id}`,
+        titleKey,
+        noteKey: canSeeFullReason
+          ? "tfe.thesis.stampDefenceCancelled"
+          : "tfe.thesis.stampDefenceCancelledStudent",
+        noteVars: canSeeFullReason
+          ? {
+              reason: cleanReason(
+                appointment.cancel_reason,
+                t("status.CANCELLED"),
+              ),
+            }
+          : undefined,
+        when: formatDate(appointment.cancelled_at ?? appointment.confirmed_at),
+        tone: "failed",
+      };
+    }
+    if (appointment.state === "SUPERSEDED") {
+      return {
+        key: `defence-${attempt.id}`,
+        titleKey,
+        noteKey: "tfe.thesis.stampDefenceSuperseded",
+        when: formatDate(appointment.confirmed_at),
+        tone: "absent",
+      };
+    }
+    return {
+      key: `defence-${attempt.id}`,
+      titleKey,
+      noteKey: "tfe.thesis.stampDefenceNote",
+      noteVars: {
+        date: formatSchoolDate(appointment.slot_date, locale),
+        start: formatClock(appointment.start_time),
+        end: formatClock(appointment.end_time),
+        room: appointment.room_name,
+      },
+      when: formatDate(appointment.confirmed_at),
+      tone: appointment.state === "PROVISIONAL" ? "waiting" : "done",
+    };
+  };
+
+  const ordinaryDefence: Stamp = ordinaryAttempt
+    ? defenceStamp(ordinaryAttempt)
+    : {
+        key: "defence-ordinary-missing",
+        titleKey: "tfe.thesis.stampDefenceOrdinary",
+        noteKey: "tfe.progress.notScheduled",
+        when: null,
+        tone: "absent",
+      };
+
+  const additionalDefence: Stamp | null = showAdditional
+    ? additionalAttempt
+      ? defenceStamp(additionalAttempt)
+      : {
+          key: "defence-additional-missing",
+          titleKey: "tfe.thesis.stampDefenceAdditional",
+          noteKey: "tfe.progress.notScheduled",
+          when: null,
+          tone: "absent",
+        }
+    : null;
 
   const stamps: Stamp[] = [
     {
@@ -127,25 +311,8 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
               when: pending,
               tone: "waiting",
             },
-    thesis.enrolment
-      ? {
-          key: "enrolment",
-          titleKey: "tfe.thesis.stampEnrolment",
-          noteKey: "tfe.thesis.stampEnrolmentNote",
-          noteVars: {
-            date: formatDate(thesis.enrolment.enrolment_confirmed_at) ?? "",
-            call: thesis.enrolment.call_code,
-          },
-          when: formatDate(thesis.enrolment.enrolment_confirmed_at),
-          tone: "done",
-        }
-      : {
-          key: "enrolment",
-          titleKey: "tfe.thesis.stampEnrolment",
-          noteKey: "tfe.thesis.stampLaterPhase",
-          when: null,
-          tone: "absent",
-        },
+    ordinaryEnrolment,
+    ...(additionalEnrolment ? [additionalEnrolment] : []),
     thesis.committee
       ? {
           key: "committee",
@@ -162,27 +329,8 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
           when: null,
           tone: "absent",
         },
-    thesis.defence
-      ? {
-          key: "defence",
-          titleKey: "tfe.thesis.stampDefence",
-          noteKey: "tfe.thesis.stampDefenceNote",
-          noteVars: {
-            date: formatSchoolDate(thesis.defence.slot_date, locale),
-            start: formatClock(thesis.defence.start_time),
-            end: formatClock(thesis.defence.end_time),
-            room: thesis.defence.room_name,
-          },
-          when: formatDate(thesis.defence.confirmed_at),
-          tone: "done",
-        }
-      : {
-          key: "defence",
-          titleKey: "tfe.thesis.stampDefence",
-          noteKey: "tfe.thesis.stampDefenceWaiting",
-          when: null,
-          tone: "absent",
-        },
+    ordinaryDefence,
+    ...(additionalDefence ? [additionalDefence] : []),
     submissionRecorded
       ? {
           key: "submission",

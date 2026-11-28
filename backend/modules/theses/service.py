@@ -56,7 +56,9 @@ from backend.modules.theses.models import (
 from backend.modules.theses.schemas import (
     RequestListWorkspace,
     ThesisAgreementRead,
+    ThesisAppointmentHistoryRead,
     ThesisAreaRead,
+    ThesisAttemptHistoryRead,
     ThesisCommitteeMemberRead,
     ThesisCommitteeRead,
     ThesisDefenceRead,
@@ -94,6 +96,7 @@ from backend.shared.domain import (
     CommitteeStatus,
     ConfidentialityStatus,
     DefenceAppointmentState,
+    DefenceCallKind,
     DegreeKind,
     RecordStatus,
     RegistrarRejectionReason,
@@ -417,6 +420,100 @@ class ThesisService:
             confirmed_at=appointment.confirmed_at,
         )
 
+    @staticmethod
+    def _attempt_history_reads(
+        session: Session,
+        thesis_id: str,
+    ) -> list[ThesisAttemptHistoryRead]:
+        """Return the durable attempt and appointment history for a thesis."""
+
+        attempts = session.scalars(
+            select(ThesisAttempt)
+            .where(ThesisAttempt.thesis_id == thesis_id)
+            .order_by(ThesisAttempt.created_at.asc(), ThesisAttempt.id.asc())
+        ).all()
+        if not attempts:
+            return []
+
+        attempt_ids = [attempt.id for attempt in attempts]
+        appointments = session.scalars(
+            select(DefenceAppointment)
+            .where(DefenceAppointment.attempt_id.in_(attempt_ids))
+            .order_by(
+                DefenceAppointment.created_at.asc(),
+                DefenceAppointment.id.asc(),
+            )
+        ).all()
+
+        call_ids = {attempt.call_id for attempt in attempts}
+        call_ids.update(appointment.call_id for appointment in appointments)
+        slot_ids = {appointment.slot_id for appointment in appointments}
+        room_ids = {appointment.room_id for appointment in appointments}
+
+        calls = {
+            call.id: call
+            for call in session.scalars(
+                select(DefenceCall).where(DefenceCall.id.in_(call_ids))
+            ).all()
+        }
+        slots = {
+            slot.id: slot
+            for slot in session.scalars(
+                select(DefenceSlot).where(DefenceSlot.id.in_(slot_ids))
+            ).all()
+        }
+        rooms = {
+            room.id: room
+            for room in session.scalars(select(Room).where(Room.id.in_(room_ids))).all()
+        }
+
+        appointments_by_attempt: dict[str, list[ThesisAppointmentHistoryRead]] = {}
+        for appointment in appointments:
+            slot = slots.get(appointment.slot_id)
+            room = rooms.get(appointment.room_id)
+            call = calls.get(appointment.call_id)
+            if slot is None or room is None or call is None:
+                continue
+            appointments_by_attempt.setdefault(appointment.attempt_id, []).append(
+                ThesisAppointmentHistoryRead(
+                    id=appointment.id,
+                    state=DefenceAppointmentState(appointment.state),
+                    slot_date=slot.slot_date,
+                    start_time=slot.start_time,
+                    end_time=slot.end_time,
+                    room_code=room.code,
+                    room_name=room.name,
+                    call_code=call.code,
+                    call_name=call.name,
+                    confirmed_at=appointment.confirmed_at,
+                    cancelled_at=appointment.cancelled_at,
+                    cancel_reason=appointment.cancel_reason,
+                    superseded_by_id=appointment.superseded_by_id,
+                )
+            )
+
+        reads: list[ThesisAttemptHistoryRead] = []
+        for attempt in attempts:
+            call = calls.get(attempt.call_id)
+            if call is None:
+                continue
+            reads.append(
+                ThesisAttemptHistoryRead(
+                    id=attempt.id,
+                    call_id=attempt.call_id,
+                    call_code=call.code,
+                    call_name=call.name,
+                    call_kind=DefenceCallKind(call.kind),
+                    status=ThesisAttemptStatus(attempt.status),
+                    enrolment_source=ThesisAttemptEnrolmentSource(attempt.enrolment_source),
+                    enrolment_confirmed_at=attempt.enrolment_confirmed_at,
+                    additional_call_eligible_at=attempt.additional_call_eligible_at,
+                    cancellation_reason=attempt.cancellation_reason,
+                    appointments=appointments_by_attempt.get(attempt.id, []),
+                )
+            )
+        return reads
+
     def _thesis_read(self, session: Session, thesis: Thesis, actor: Actor) -> ThesisRead:
         supervisors: list[ThesisSupervisorRead] = []
         for link in repository.thesis_supervisors(session, thesis.id):
@@ -543,6 +640,7 @@ class ThesisService:
                 attempt,
                 include_provisional=include_provisional,
             ),
+            attempts=self._attempt_history_reads(session, thesis.id),
             version=thesis.version,
             created_at=thesis.created_at,
             updated_at=thesis.updated_at,
@@ -1737,6 +1835,9 @@ class ThesisService:
                         ),
                         approver_accepted_at=(
                             agreement.approver_accepted_at if agreement is not None else None
+                        ),
+                        call_kind=(
+                            DefenceCallKind(defence_call.kind) if defence_call is not None else None
                         ),
                         supervisors=supervisors,
                         committee=committee_read,

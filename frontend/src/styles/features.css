@@ -32,6 +32,12 @@
 .my-thesis-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .process { margin-top: 2px; overflow-x: auto; }
 .process-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px 0 0; min-width: 540px; }
+.process-track-common { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 360px; }
+.process-track-call { grid-template-columns: repeat(4, minmax(0, 1fr)); min-width: 480px; }
+.process-branches { display: grid; gap: 10px; margin-top: 12px; }
+.process-branch { padding-top: 12px; border-top: 1px solid var(--line); }
+.process-branch-title { margin: 0 0 8px; color: var(--ink-3); font-family: var(--sans); font-size: .73rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.process-branch.is-failed .process-branch-title { color: var(--error); }
 .stage { position: relative; min-width: 0; padding: 22px 6px 0; text-align: center; }
 .stage::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 2px; background: var(--line); }
 .stage:first-child::before { left: 50%; }
@@ -47,6 +53,9 @@
 .stage-date { display: block; margin-top: 2px; color: var(--muted); font-family: var(--mono); font-size: var(--type-table-meta); white-space: nowrap; }
 .stage.is-current .stage-date { color: var(--pending); font-family: var(--sans); font-weight: var(--weight-label); }
 .stage.is-scheduled .stage-date { color: var(--ink-3); font-family: var(--sans); font-weight: var(--weight-label); }
+.stage.is-failed::before { background: var(--error); }
+.stage.is-failed .stage-dot { border-color: var(--error); background: var(--error-bg); color: var(--error); }
+.stage.is-failed .stage-title, .stage.is-failed .stage-date { color: var(--error); }
 .my-thesis-next-action { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; border-left: 3px solid var(--clay); }
 .my-thesis-next-action > div:first-child { flex: 1 1 320px; }
 .my-thesis-next-action h3 { margin: 0 0 4px; font-size: 1.1rem; }
@@ -70,6 +79,8 @@
 .my-thesis-defence dd { margin: 0; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-label); text-align: right; }
 .my-thesis-known-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; }
 .my-thesis-known-grid > div { display: grid; align-content: start; gap: 2px; }
+.my-thesis-call-dates { grid-column: 1 / -1; display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.my-thesis-call-heading { margin: 0; color: var(--ink-3); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .07em; text-transform: uppercase; }
 .my-thesis-known-grid span { color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .07em; text-transform: uppercase; }
 .my-thesis-known-grid strong { color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-label); }
 .my-thesis-dates { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }

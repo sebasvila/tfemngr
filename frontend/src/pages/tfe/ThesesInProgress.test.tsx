@@ -35,6 +35,7 @@ describe("teacher theses in progress", () => {
               status: "INSCRIBED",
               visible_state: "ENROLMENT_PENDING",
               progress_visible: true,
+              call_kind: "ORDINARY",
               committee: { status: "ACTIVE", member_count: 3 },
               defence: {
                 id: "appointment-1",
@@ -183,6 +184,7 @@ describe("teacher theses in progress", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Student agreement pending")).toBeInTheDocument();
     expect(screen.getByText("Enrolment pending")).toBeInTheDocument();
+    expect(screen.getByText("Call: Ordinary")).toBeInTheDocument();
     expect(screen.getAllByText("Under review").length).toBeGreaterThan(1);
     expect(screen.getByText("Appointed")).toBeInTheDocument();
     expect(screen.getByText("3 members")).toBeInTheDocument();

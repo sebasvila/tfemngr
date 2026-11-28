@@ -6,6 +6,7 @@ export type HomeScope = "STUDENT" | "TEACHER" | "VICEDEAN" | "REGISTRAR";
 export type ThesisModality = components["schemas"]["ThesisModality"];
 export type ThesisVisibleState =
   components["schemas"]["ThesisVisibleState"];
+export type ThesisCallKind = components["schemas"]["DefenceCallKind"];
 export type ConfidentialityReason =
   components["schemas"]["ConfidentialityReason"];
 export type SupervisorRole =
@@ -20,6 +21,11 @@ export const LANGUAGE_KEYS: Record<Locale, TranslationKey> = {
 export const MODALITY_KEYS: Record<ThesisModality, TranslationKey> = {
   A: "tfe.modality.A",
   B: "tfe.modality.B",
+};
+
+export const CALL_KIND_KEYS: Record<ThesisCallKind, TranslationKey> = {
+  ORDINARY: "reference.call.ordinary",
+  ADDITIONAL: "reference.call.additional",
 };
 
 export const VISIBLE_STATE_KEYS: Record<ThesisVisibleState, TranslationKey> = {

@@ -2493,6 +2493,16 @@ def test_my_committees_and_appointments_reads(
         scheduling_fixture,
         state=DefenceAppointmentState.CONFIRMED,
     )
+    thesis_detail = admin.get(f"/api/v1/theses/{scheduling_fixture.committee.thesis_id}")
+    assert thesis_detail.status_code == 200, thesis_detail.text
+    history = thesis_detail.json()["attempts"]
+    attempt_history = next(
+        entry for entry in history if entry["id"] == scheduling_fixture.committee.attempt_id
+    )
+    assert attempt_history["call_kind"] == "ORDINARY"
+    assert attempt_history["appointments"][0]["id"] == appointment_id
+    assert attempt_history["appointments"][0]["state"] == "CONFIRMED"
+
     with _client(app, MEMBER_EMAIL) as member:
         committees = member.get("/api/v1/me/committees")
         assert committees.status_code == 200, committees.text
@@ -2580,6 +2590,7 @@ def test_tfe_overview_reports_visible_state_and_committee(
         )
         assert item["visible_state"] == "SUBMISSION_PENDING"
         assert item["progress_visible"] is True
+        assert item["call_kind"] == "ORDINARY"
         assert item["committee"] is not None
         assert item["committee"]["status"] == "ACTIVE"
         assert item["committee"]["member_count"] == 3

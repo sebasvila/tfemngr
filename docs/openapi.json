@@ -11271,6 +11271,111 @@
         "title": "ThesisAgreementRead",
         "type": "object"
       },
+      "ThesisAppointmentHistoryRead": {
+        "properties": {
+          "call_code": {
+            "title": "Call Code",
+            "type": "string"
+          },
+          "call_name": {
+            "title": "Call Name",
+            "type": "string"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "end_time": {
+            "format": "time",
+            "title": "End Time",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "room_code": {
+            "title": "Room Code",
+            "type": "string"
+          },
+          "room_name": {
+            "title": "Room Name",
+            "type": "string"
+          },
+          "slot_date": {
+            "format": "date",
+            "title": "Slot Date",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "time",
+            "title": "Start Time",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DefenceAppointmentState"
+          },
+          "superseded_by_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By Id"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "slot_date",
+          "start_time",
+          "end_time",
+          "room_code",
+          "room_name",
+          "call_code",
+          "call_name",
+          "confirmed_at",
+          "cancelled_at",
+          "cancel_reason",
+          "superseded_by_id"
+        ],
+        "title": "ThesisAppointmentHistoryRead",
+        "type": "object"
+      },
       "ThesisAreaRead": {
         "properties": {
           "code": {
@@ -11324,6 +11429,84 @@
         ],
         "title": "ThesisAttemptEnrolmentSource",
         "type": "string"
+      },
+      "ThesisAttemptHistoryRead": {
+        "properties": {
+          "additional_call_eligible_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Call Eligible At"
+          },
+          "appointments": {
+            "items": {
+              "$ref": "#/components/schemas/ThesisAppointmentHistoryRead"
+            },
+            "title": "Appointments",
+            "type": "array"
+          },
+          "call_code": {
+            "title": "Call Code",
+            "type": "string"
+          },
+          "call_id": {
+            "title": "Call Id",
+            "type": "string"
+          },
+          "call_kind": {
+            "$ref": "#/components/schemas/DefenceCallKind"
+          },
+          "call_name": {
+            "title": "Call Name",
+            "type": "string"
+          },
+          "cancellation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancellation Reason"
+          },
+          "enrolment_confirmed_at": {
+            "format": "date-time",
+            "title": "Enrolment Confirmed At",
+            "type": "string"
+          },
+          "enrolment_source": {
+            "$ref": "#/components/schemas/ThesisAttemptEnrolmentSource"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ThesisAttemptStatus"
+          }
+        },
+        "required": [
+          "id",
+          "call_id",
+          "call_code",
+          "call_name",
+          "call_kind",
+          "status",
+          "enrolment_source",
+          "enrolment_confirmed_at",
+          "additional_call_eligible_at",
+          "cancellation_reason"
+        ],
+        "title": "ThesisAttemptHistoryRead",
+        "type": "object"
       },
       "ThesisAttemptList": {
         "properties": {
@@ -11790,6 +11973,16 @@
             ],
             "title": "Approver Accepted At"
           },
+          "call_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DefenceCallKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "committee": {
             "anyOf": [
               {
@@ -12027,6 +12220,13 @@
                 "type": "null"
               }
             ]
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/ThesisAttemptHistoryRead"
+            },
+            "title": "Attempts",
+            "type": "array"
           },
           "committee": {
             "anyOf": [

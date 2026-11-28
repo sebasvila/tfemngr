@@ -10,7 +10,7 @@ import { Tabs } from "../../components/Tabs";
 import { TopicDetailButton } from "../../components/TopicDetailButton";
 import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
-import { MODALITY_KEYS, statusKey } from "../../i18n/labels";
+import { CALL_KIND_KEYS, MODALITY_KEYS, statusKey } from "../../i18n/labels";
 import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
 import { ActionFeedback } from "../../components/ActionFeedback";
 
@@ -403,6 +403,9 @@ export function OverviewPage() {
                         >
                           {t("tfe.overview.modality")}
                         </th>
+                        <th scope="col" className="overview-call-cell overview-hide-mobile">
+                          {t("tfe.overview.call")}
+                        </th>
                         <th scope="col" className="overview-owner-cell">
                           <span className="overview-label-full">
                             {t("tfe.overview.advisor")}
@@ -446,6 +449,11 @@ export function OverviewPage() {
                           </td>
                           <td className="overview-hide-mobile overview-hide-medium">
                             {t(MODALITY_KEYS[thesis.modality])}
+                          </td>
+                          <td className="overview-call-cell overview-hide-mobile">
+                            {thesis.call_kind
+                              ? t(CALL_KIND_KEYS[thesis.call_kind])
+                              : "-"}
                           </td>
                           <td className="overview-owner-cell">
                             <span

@@ -683,6 +683,81 @@ Pending. No copy has been changed.
   for one member's issue.
 - Keep “tongada” limited to committee and scheduling runs.
 
+### Observation 8 — `/admin/slots` needs bulk blocking and a more compact pattern form
+
+- **Status:** Open — UI improvements confirmed; no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** `/admin/slots`; **Slot pattern** and **Block a room** panels.
+
+#### Original report
+
+> /admin/slots, needs a UI improvement. (1) panel 'Block a room' needs a button
+> to block a room for all day, and another to block the room for all the dates.
+> (2) in 'slot patten' panel input fields are too long and waste too much space
+> for the content. (3) The text 'Saving a replacement deletes the current slots
+> and their room blackouts.' should be merged with the panel subtitle.
+
+#### Assessment
+
+**Confirmed.**
+
+1. **Bulk room blocking is missing.** The current **Block a room** form requires
+   selecting one defence date and individual slots for one room. There is no
+   “all slots on this day” or “all active dates” action. “All dates” is assumed
+   to mean all active defence dates of the selected call, not every calendar
+   date.
+   - The backend accepts one `RoomBlackoutCreate` with a `slot_ids` list capped
+     at 200 entries. A call can generate more than 200 slots, so a client-only
+     “block all dates” request cannot be implemented reliably within the current
+     API contract. It needs a server-side scope/date mode or batched requests.
+   - Existing blackouts are skipped visually for the selected day, but the
+     create service rejects the whole request if any selected slot is already
+     blocked or has a confirmed appointment. The bulk actions need a clear
+     policy for partial conflicts.
+2. **Slot-pattern inputs are oversized.** The three fields (`Window starts`,
+   `Window ends`, `Slot length`) use a two-column `form-grid`; the third field
+   occupies a full second row, and the time/number inputs stretch to the full
+   column width. A compact three-field row, or constrained widths for time and
+   number inputs, would remove the empty space without changing the form logic.
+3. **Replacement warning is separated from the subtitle.** `slots.replaceWarning`
+   (“Saving a replacement deletes the current slots and their room blackouts.”)
+   is rendered as a separate field-help at the top right of the panel heading.
+   It belongs in `slots.patternLede`, either as a permanent sentence or as a
+   pattern-present variant. Remove the separate heading element after merging.
+
+#### Fix
+
+Not ordered. Candidate scope:
+
+- Add **Block all day** and **Block all dates** actions to the room panel.
+  Both require the selected room and a reason. “All day” targets every generated
+  slot on the selected date; “all dates” targets every active defence date.
+- Add a server-side blackout scope, for example `scope: SLOTS | DAY | CALL` with
+  an optional date, so the 200-slot request limit is not exposed to the UI. The
+  response should report created, already-blocked, and conflicted counts.
+- Decide the conflict policy: fail the whole bulk action, or block the available
+  slots and report the conflicting ones. Confirmed appointments must never be
+  silently blacked out.
+- Add confirmation dialogs for both bulk actions; “all dates” is destructive
+  across the call.
+- Make the slot-pattern fields compact on desktop using a three-column/compact
+  form treatment, with full-width fields retained on mobile.
+- Merge the replacement warning into the **Slot pattern** subtitle and remove
+  the separate heading text.
+- Update English and Catalan copy and the visual tests.
+
+#### Verification
+
+Pending. No UI or API change has been applied.
+
+#### Follow-ups
+
+- Confirm that “all dates” means all active defence dates for the selected call.
+- Decide whether already-blocked slots are skipped or treated as conflicts.
+- Keep room blackouts room+slot based; do not introduce room-specific slots.
+- Add tests for bulk day/all-dates creation, confirmed-appointment conflicts,
+  duplicate blackouts, and the compact form at desktop and mobile widths.
+
 _No further observations recorded yet._
 
 When adding one, use this structure:

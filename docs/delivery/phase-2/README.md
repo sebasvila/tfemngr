@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 119 | 2026-11-28 | Filed bugs-008 observation 8: `/admin/slots` needs bulk room blocking for a day/all active dates, compact slot-pattern fields, and the replacement warning merged into the panel subtitle; no fix ordered. | — |
 | 118 | 2026-11-27 | Updated bugs-008 observation 7: applied `impediment` to all committee-issue UI, with `Impediments de tribunals` as the vice-dean queue title; no UI copy changed. | — |
 | 117 | 2026-11-27 | Updated bugs-008 observation 7: fixed the committee-member term as `impediment`, scoped only to `/my-defence` committee participation; the vice-dean issue queue remains `incidència`; no UI copy changed. | — |
 | 116 | 2026-11-27 | Filed bugs-008 observation 7: Catalan UI terminology changes — `àmbit/àmbits`, `període acadèmic`, `participació en tribunals`, `període` for time windows, a pending replacement for `incidència`, and `tongada` for committee/scheduling runs; no fix ordered. | — |
@@ -166,7 +167,7 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
 | [bugs-007.md](bugs-007.md) | Bug report | Implemented — 2026-11-25; observation 8 pending details recorded | Observations 1–3 and 5–10 implemented; observation 4 resolved by observation 3 |
-| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–7 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; realistic-volume fixture with realistic-looking synthetic data pending owner order; Catalan UI terminology revision pending, with `Impediments de tribunals` for the vice-dean queue; no fixes ordered |
+| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–8 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; realistic-volume fixture with realistic-looking synthetic data pending owner order; Catalan UI terminology revision pending, with `Impediments de tribunals` for the vice-dean queue; `/admin/slots` bulk blocking and layout pending; no fixes ordered |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |

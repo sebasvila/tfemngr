@@ -152,7 +152,7 @@ Verified 2026-11-28:
 
 ### Observation 2 — The cancelled ordinary attempt is not visible on the thesis detail
 
-- **Status:** Open — behaviour confirmed; product decision pending; no fix ordered.
+- **Status:** Open — reassessed 2026-11-28; current-state-only view recommended; source label proposed; no fix ordered.
 - **Reported by:** Project owner
 - **Surface:** `/theses/{id}` and the student thesis workspace **Academic facts**; `ddst-additional` fixture.
 
@@ -193,30 +193,58 @@ Verified 2026-11-28:
 - Whether thesis detail should remain a current-state view, with history in a
   separate surface, is a product decision.
 
+**Reassessment — 2026-11-28.** The code and fixture are unchanged since the
+original audit. `ThesisService._current_attempt` still returns only the active
+attempt, `ThesisRead` still carries one enrolment, committee, and defence, and
+neither `/theses/{id}` nor the student workspace consumes
+`GET /theses/{id}/attempts`.
+
+The gap is narrower than the original report suggests. `ThesisEnrolmentRead`
+already exposes the current attempt's `source` (`ORDINARY`, `LATE_ORDINARY`,
+`ADDITIONAL`), but the UI ignores it. The additional call is visible through the
+call code and name; what is missing is the provenance of that enrolment and the
+fact that an ordinary attempt preceded it.
+
+Recommendation: keep `/theses/{id}` and the student workspace as current-state
+views. Do not add a full attempt timeline to the thesis detail. Show the current
+enrolment source, and when it is `ADDITIONAL`, add one short neutral note that
+the additional call follows the ordinary attempt. If the exact cancelled
+ordinary attempt and cancellation reason must be visible, add a compact
+prior-attempt fact for staff or Registrar roles, or use the attempts endpoint in
+a separate history view rather than expanding the student detail.
+
+This is not a data-loss or permission gap. `GET /theses/{id}/attempts` remains
+authorized and returns the cancelled ordinary attempt, its source, call,
+timestamps, and cancellation reason; the audit event
+`enrolment.attempt.cancelled` remains recorded.
+
 #### Fix
 
-Not ordered. No implementation direction is selected until the owner decides
-whether current-state-only behaviour is correct. Decisions needed:
+Not ordered. Recommended direction if the owner accepts it:
 
-- whether thesis detail should show the attempt lineage or remain
-  current-state-only;
-- if history is shown, whether it belongs on `/theses/{id}`, the student
-  workspace, or a dedicated attempt-history view;
-- whether the current enrolment should state its source (`ORDINARY`,
-  `LATE_ORDINARY`, `ADDITIONAL`) explicitly even when full history is not
-  shown.
+- Keep the thesis detail current-state-only; do not add a full attempt timeline.
+- Render the current `ThesisEnrolmentRead.source` in the enrolment fact, with
+  labels for **Ordinary**, **Late ordinary**, and **Additional**.
+- When the source is `ADDITIONAL`, show a short note that the additional call
+  follows the ordinary attempt.
+- If the exact cancellation reason is required on the detail, add a compact
+  prior-attempt summary for staff or Registrar roles, or reuse
+  `GET /theses/{id}/attempts` in a separate history view. Do not expose the full
+  history on the student detail without a separate decision.
 
 #### Verification
 
-Pending. No fix has been applied.
+Pending. No code or copy has changed.
 
 #### Follow-ups
 
-- If history is to be shown, decide whether to consume the existing
-  `/theses/{id}/attempts` endpoint or extend `ThesisRead`.
-- Apply the same decision to the staff detail and the student workspace so
-  they do not diverge.
-- Keep the current attempt clearly identified if past attempts are added.
+- If source labels are adopted, add them to the central terminology register.
+- Decide separately whether students see the exact cancellation reason or only
+  the current enrolment source.
+- Apply the same decision to the staff detail and the student workspace so they
+  do not diverge.
+- If history is added later, consume the existing `/theses/{id}/attempts`
+  endpoint or extend `ThesisRead`; do not duplicate the endpoint in the UI.
 
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 

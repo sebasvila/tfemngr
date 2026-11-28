@@ -169,9 +169,9 @@
       .tree-branch h4 { margin: 0 0 4px; color: var(--ink-3); font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
       .tree-branch.is-failed { border-left-color: var(--error); }
       .tree-branch.is-failed h4 { color: var(--error); }
-      .mobile-fork { display: grid; }
+      .mobile-fork { position: relative; display: grid; padding-left: 0; }
+      .mobile-fork::before { content: ""; position: absolute; top: 12px; bottom: 8px; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 42%, var(--error) 42% 100%); }
       .mf-common { position: relative; padding-left: 18px; }
-      .mf-common::before { content: ""; position: absolute; top: 12px; bottom: 0; left: 5px; width: 2px; background: var(--ok); }
       .mf-row { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0; }
       .mf-row::before { content: ""; position: absolute; top: 18px; left: -13px; width: 12px; height: 2px; background: var(--line); }
       .mf-common .mf-row::before { background: var(--ok); }
@@ -181,13 +181,11 @@
       .mf-row.failed strong { font-size: 12px; }
       .mf-row.failed small { font-size: 9.5px; }
       .mf-row.current strong, .mf-row.current small { color: var(--amber); }
-      .mf-fork-label { margin: 11px 0 0 18px; padding: 9px 11px; border-left: 2px dashed var(--clay); background: var(--clay-soft); color: var(--ink-3); font-size: 10.5px; line-height: 1.45; }
-      .mf-branches { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 10px; }
-      .mf-fork-connector { position: absolute; top: 0; left: 5px; right: calc(50% - 12px); height: 2px; background: repeating-linear-gradient(90deg, var(--clay) 0 4px, transparent 4px 8px); }
-      .mf-branch { position: relative; padding-left: 14px; }
-      .mf-branch::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: var(--line); }
-      .mf-branch.is-failed::before { background: linear-gradient(var(--ok) 0 22%, var(--error) 22% 100%); }
-      .mf-branch.is-additional::before { background: linear-gradient(var(--ok) 0 22%, var(--amber) 22% 52%, var(--line) 52% 100%); }
+      .mf-fork-label { position: relative; z-index: 1; margin: 8px 0 8px 18px; padding: 8px 10px; border: 1px solid #e4c8bd; border-radius: 4px; background: var(--clay-soft); color: var(--ink-3); font-size: 10.5px; line-height: 1.45; }
+      .mf-branches { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 8px; }
+      .mf-fork-connector { position: absolute; top: 0; left: 5px; right: calc(50% - 13px); height: 2px; background: repeating-linear-gradient(90deg, var(--clay) 0 4px, transparent 4px 8px); }
+      .mf-branch { position: relative; padding-left: 15px; }
+      .mf-branch.is-additional::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 22%, var(--amber) 22% 52%, var(--line) 52% 100%); }
       .mf-branch .mf-row { padding-left: 0; }
       .mf-branch .mf-row::before { left: -10px; width: 10px; background: var(--line); }
       .mf-branch .mf-row:first-child::before { background: var(--ok); }

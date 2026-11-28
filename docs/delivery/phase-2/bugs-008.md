@@ -661,7 +661,7 @@ Pending. No fixture or test harness has been implemented.
 
 ### Observation 7 — Catalan UI terminology needs revision
 
-- **Status:** Open — terminology requirements confirmed; no fix ordered.
+- **Status:** Open — not implemented; reassessed 2026-11-28. Only a partial `àmbit` adoption exists; no requested committee/period/run terminology has been applied.
 - **Reported by:** Project owner
 - **Surface:** Catalan UI copy across `/topics`, `/theses/{id}`, `/overview`, `/committees`, `/scheduling`, `/my-defence`, reference data, and shared navigation.
 
@@ -721,6 +721,28 @@ Decisions and points to settle:
 The teacher manual added in `docs/manuals/teacher.ca.md` also uses “àrea”,
 “servei al tribunal”, and “execució”; it must be aligned if the terminology is
 accepted.
+
+#### Current audit — 2026-11-28
+
+**No requested terminology change has been applied to the application copy.** Only
+a partial `àmbit` adoption exists in newer scope labels.
+
+| Term | Current Catalan evidence | Finding |
+|---|---|---|
+| **Àmbit / àmbit** | `tfe.committees.scopeLimited`, `committeeScopeNote`, `adminUsers.degreeScope`, `globalRoleScope`, availability scope | Partial. Topic/thesis area labels still use **Àrea**: `tfe.form.mainArea`, `tfe.form.secondaryArea`, `tfe.detail.mainArea`, `tfe.detail.secondaryArea`, `tfe.committees.memberAreas`. Reference data still says **Àrees de coneixement**. |
+| **Període acadèmic** | 0 occurrences; **Terme** still appears in 14 Catalan lines and **Semestre** in 27 | Not applied. `/my-defence` still uses **Terme**; reference data and settings still use **Semestre**. |
+| **Participació en tribunals** | **Servei al tribunal** in 14 lines, **serveis al tribunal** in 2 | Not applied. Navigation, home, committee-service headings, back links, and the teacher manual still use **servei**. |
+| **Període** (time window) | **Finestra** appears in 31 lines | Not applied. Examples: **Finestra de matrícula**, **Finestra de defensa**, **Finestra d'incidències**. Some uses of “finestra” are legitimate time-window references and need natural rewrite, not blind replacement. |
+| **Impediment / Impediments** | **Incidència** in 43 lines, **incidències** in 19; **impediment** appears only in the teacher manual prose | Not applied in the app. Navigation says **Incidències de tribunals**; `/my-defence` still uses **Incidència**, **Informar d'una incidència**, and **Finestra d'incidències**. The manual is inconsistent: one prose sentence uses **impediment**, while its table and glossary still use **Incidència**. |
+| **Tongada** | 0 occurrences; **Execució** still appears in 17 lines | Not applied. Committee/scheduling run titles and filters still use **Execució**; non-run uses such as **Estat d'execució** and the verb **executar** are separate and must not be mechanically replaced. |
+
+The teacher manual still uses **àrea**, **servei al tribunal**, **incidència**,
+**terme**, **finestra**, and **execució** almost throughout. It cannot be treated
+as aligned.
+
+The academic terminology guide has not yet recorded the accepted glossary
+entries for **àmbit**, **període acadèmic**, **participació en tribunals**,
+**impediment**, or **tongada**.
 
 #### Fix
 

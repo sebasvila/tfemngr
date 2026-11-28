@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-28 | Added the Phase 3 calendar correction: additional-call visibility must use `additional_call_eligible_at`, not the time-only submission-deadline check. | — |
 | 1 | 2026-11-18 | New document. Phase 2 end-to-end swimlane atlas, circuit key, and main-object map. | `5d0236a` |
 
 # Phase 2 workflow swimlane
@@ -279,6 +280,7 @@ internal planning records.
 - **Phase 3 owns:** submission and approval, `APPROVED_FOR_DEFENCE`,
   the approved-for-defence deadline, attempt expiry, and the automatic
   additional-call eligibility flip.
+- <mark class="revision">**Phase 3 calendar correction:** `StudentTermCalendarRead` must use `ThesisAttempt.additional_call_eligible_at` for additional-call visibility; an ordinary manuscript approved at the deadline must not expose the additional call. Verify approved (hidden), and under-review, no-submission, or cancelled/expired with eligibility set (visible); guard the no-ordinary-attempt case.</mark>
 - **Phase 4 owns:** `DefenceAct`, attendance, final evaluation values, `NP`
   recording, result consolidation, and the term outcome's final evaluation value.
 - **Academic Administration** records the confirmed double-call `NP` as a

@@ -362,6 +362,25 @@ Pending. No code or copy has changed.
 - Run visual checks for the extra overview column and the two-call process
   layout at desktop and mobile widths.
 
+#### Phase 3 hand-off
+
+Phase 3 must correct the student term calendar when it implements the automatic
+eligibility worker:
+
+- Populate `ThesisAttempt.additional_call_eligible_at` at the ordinary
+  approved-for-defence deadline when the ordinary manuscript is not approved.
+- Change `StudentTermCalendarRead` additional-call visibility from the
+  time-only `now >= ordinary.submission_deadline` check to
+  `additional_call_eligible_at`. An ordinary manuscript approved by the
+  deadline must not expose the additional call.
+- Keep the same signal for the additional branch in the process diagram and
+  the additional dates in **Known dates**. Do not add a Phase 2 fallback.
+- Add tests for: approved at the deadline (additional call hidden); under
+  review at the deadline with eligibility set (visible); no submission with
+  eligibility set (visible); cancelled or expired ordinary attempt with
+  eligibility set (visible); and no ordinary attempt (no additional call).
+- Record the change in the Phase 3 plan and link it back to this observation.
+
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 
 - **Status:** Open — policy proposal; confirmation pending; no fix ordered.

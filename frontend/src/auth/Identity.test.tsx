@@ -763,6 +763,8 @@ describe("Identity screens", () => {
     renderRoute("/admin/people");
 
     expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Profile")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "All profiles" })).toBeInTheDocument();
     expect(screen.queryByLabelText("First name")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add person" }));
     expect(await screen.findByRole("tab", { name: "Identity" })).toBeInTheDocument();
@@ -779,7 +781,7 @@ describe("Identity screens", () => {
     });
     const createDialog = screen.getByRole("dialog", { name: "Add person" });
     fireEvent.click(within(createDialog).getByRole("tab", { name: "Profile" }));
-    expect(await within(createDialog).findByLabelText("Relationship")).toBeInTheDocument();
+    expect(await within(createDialog).findByLabelText("Profile type")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Responsibilities" }));
     expect(await screen.findByText("Optional responsibilities")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create person" }));

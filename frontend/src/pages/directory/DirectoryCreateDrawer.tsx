@@ -293,7 +293,7 @@ export function DirectoryCreateDrawer({
             {t("directory.sectionProfile")}
           </p>
           <label>
-            <span>{t("directory.relationship")}</span>
+            <span>{t("directory.profileKind")}</span>
             <select
               value={relationship}
               onChange={(event) => {

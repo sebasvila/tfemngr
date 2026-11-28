@@ -252,7 +252,7 @@ describe("Foundation administration screens", () => {
       target: { value: "advisor@example.com" },
     });
     fireEvent.click(within(dialog).getByRole("tab", { name: "Profile" }));
-    fireEvent.change(within(dialog).getByLabelText("Relationship"), {
+    fireEvent.change(within(dialog).getByLabelText("Profile type"), {
       target: { value: "EXTERNAL" },
     });
     fireEvent.change(within(dialog).getByLabelText("Organisation"), {

@@ -191,6 +191,15 @@ describe("registrar CSV imports", () => {
     );
     renderRoute("/registrar/imports");
 
+    const batchesHeading = await screen.findByRole("heading", {
+      name: "Import batches",
+    });
+    const batchesLine = batchesHeading.closest(".title-with-count");
+    expect(batchesLine).not.toBeNull();
+    expect(await within(batchesLine as HTMLElement).findByText("0")).toHaveClass(
+      "count-chip",
+    );
+
     const user = userEvent.setup();
     const fileInput = await screen.findByLabelText(/CSV file/);
     await user.upload(

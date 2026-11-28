@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 15 | 2026-11-28 | Documented the title-counter placement rule, the shared `TitleWithCount` pattern, and the compact icon-rail exception. | — |
 | 14 | 2026-11-28 | Updated the sans, serif, and mono stacks to prioritize free Noto faces on Linux/Samsung while retaining Apple/Windows faces; documented the ela-geminada measurements, the conditional Samsung limitation, and the deferred bundled-font option. | — |
 | 13 | 2026-11-24 | Documented thesis-access icons in the vice issue and clerk replacement queues, and the clerk **Order replacement** picker that opens the exceptional drawer on the selected thesis. | — |
 | 12 | 2026-11-24 | Documented the dedicated teacher **Issue** column, the issue-state and cutoff-closed cell contents, and the committee-replacement context on the committee cell. | — |
@@ -88,12 +89,12 @@ Rules:
 ## 5. Typography
 
 - **Display serif:** headings, page titles, key dates, and prominent numbers. System stack:
-  <mark class="revision">`"Iowan Old Style", "Source Serif 4", "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", "Liberation Serif", serif`</mark>.
+  `"Iowan Old Style", "Source Serif 4", "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", "Liberation Serif", serif`.
 - **UI sans:** body, controls, tables, labels:
-  <mark class="revision">`-apple-system, BlinkMacSystemFont, "Noto Sans", "Inter", "Segoe UI", system-ui, "Roboto", "DejaVu Sans", "Liberation Sans", Arial, sans-serif`</mark>.
+  `-apple-system, BlinkMacSystemFont, "Noto Sans", "Inter", "Segoe UI", system-ui, "Roboto", "DejaVu Sans", "Liberation Sans", Arial, sans-serif`.
 - **Mono:** identifiers, schema revisions, tokens, and code:
-  <mark class="revision">`"SFMono-Regular", "Noto Sans Mono", Consolas, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace`</mark>.
-- <mark class="revision">The free Noto faces sit before Palatino, Georgia, and Roboto because Linux fontconfig may resolve those names to Tinos, P052, or Roboto, which render the Catalan middle dot at full width. Apple and Windows keep their native faces because Noto is normally absent there. The measurements and the deferred self-hosted option are in [Font stacks and ela geminada](font-stacks.md). The tight `l·l` form depends on the document `lang="ca"` set by `I18nProvider`; Catalan text rendered under `lang="en"` needs its own language tag.</mark>
+  `"SFMono-Regular", "Noto Sans Mono", Consolas, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace`.
+- The free Noto faces sit before Palatino, Georgia, and Roboto because Linux fontconfig may resolve those names to Tinos, P052, or Roboto, which render the Catalan middle dot at full width. Apple and Windows keep their native faces because Noto is normally absent there. The measurements and the deferred self-hosted option are in [Font stacks and ela geminada](font-stacks.md). The tight `l·l` form depends on the document `lang="ca"` set by `I18nProvider`; Catalan text rendered under `lang="en"` needs its own language tag.
 - Body text: 15 px / 1.55.
 - Shell page title: 17–20 px in the top bar, sans, one line, and the single `h1`. In-page display headings, such as a public landing or an empty state, use 30–46 px on desktop and 26–30 px on mobile in the serif face.
 - Table body: 13 px minimum in production; metadata and labels 11–12 px with adequate contrast. Never set interface text below 11 px; continuous text stays at 12 px or above. Form controls use 16 px on mobile so iOS Safari does not zoom on focus.
@@ -251,6 +252,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 
 - Status is a small badge with text, a subtle tinted background, and a fine border. Do not add decorative status dots.
 - Counts, page ranges and page sizes use the shared neutral `CountChip`. **Assigned** is a neutral state; the pending tone is reserved for work still waiting.
+- <mark class="revision">A title counter belongs beside the title it counts, on the same line: use `TitleWithCount` for panel headings and keep tab and table-group counts inline with their labels. Never let a `space-between` header or a rail row push a count to the right margin. Page ranges and page sizes are controls metadata and stay with the controls. The compact icon rail may overlay the badge on the icon corner; once it expands to a text row, the badge follows the label.</mark>
 - Committee queues use a context-specific tone override: issue `OPEN` and `REPLACEMENT_PENDING` are pending; `RESOLVED` and replacement `COMPLETED` are ok; replacement `REJECTED` is error; issue `DISMISSED` and `WITHDRAWN` are neutral. Do not change the global topic or confidentiality meanings of `OPEN`, `WITHDRAWN`, or `APPROVED`.
 - Role scopes use short text chips, for example `Coordinadora · GINF · MINF`.
 - Technical identifiers use mono and secondary colour.

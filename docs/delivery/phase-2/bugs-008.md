@@ -931,6 +931,95 @@ verified in the temporary font harness, not in the committed visual suite.
 - Catalan content rendered under `lang="en"` needs `lang="ca"` on the run or it
   loses the tight `locl` form.
 
+### Observation 11 — Title counters drift to the right margin
+
+- **Status:** Solved — implemented 2026-11-28.
+- **Reported by:** Project owner
+- **Surface:** Panel headings, rail rows, and Outbox totals across the application, including `/committees` for clerk administrators.
+
+#### Original report
+
+> In several UI surfaces, counter appear in the right margin. General policy must
+> be to put them (when exist) next to the corresponding titles. This is a
+> recurrent bug when new surfaces are implemented. Detect where this bug is
+> present; solve it; do what is needed to avoid repeating the bug in the future.
+
+> Said solved, but /committees for clerkadmin still suffers the bug. Did you scan
+> all the surfaces to catch all places where the bug emerges?
+
+#### Assessment
+
+**Confirmed.** The recurring pattern had two causes:
+
+- `.panel-heading` uses `justify-content: space-between`, so a `CountChip` placed
+  as a direct child of the heading was pushed to the right margin.
+- `.nav-count` used `margin-left: auto`, so rail counters sat at the far right of
+  the navigation row instead of after their labels.
+
+The complete affected inventory was:
+
+| Surface | Counter |
+|---|---|
+| `/committees` → **Committee runs** | `CountChip` |
+| `/committees` → **Committees** | `CountChip` — the second clerk-admin instance |
+| `/registrar/imports` → **Import batches** | `CountChip` |
+| `/my-defence` → **Approved availability exclusions** | `CountChip` |
+| `/outbox` → **Events** | “N total” `status-badge` |
+| Rail → **Request inbox** | `nav-count` |
+| Rail → **Committee service** | `nav-count` |
+| Rail → **Committee issues** | `nav-count` |
+| Rail → **Committee replacements** | `nav-count` |
+
+The following already followed the desired title-adjacent pattern and were used
+as references: Home pending actions, TFE overview and teacher-topic tabs,
+My-theses progress groups, request topic groups, slots blackout groups, and
+counts embedded in Directory/reference-data headings.
+
+Counts in table cells, run/committee detail facts, page-range badges, page-size
+badges, and status badges are not title counters and were left in place. The
+general rule is recorded in the
+[frontend style guide](../../guides/frontend-style-guide.md#status-and-metadata).
+
+#### Fix
+
+- Added the shared `TitleWithCount` component and `.title-with-count` layout.
+  Panel titles now render the count in the same line as the `h2`.
+- Applied it to both `/committees` panels, Import batches, and availability
+  exclusions.
+- Converted the Outbox total from a status badge to a `CountChip` beside
+  **Events**.
+- Removed `margin-left: auto` from `.nav-count`; rail counts now follow their
+  labels. The compact 88px icon rail keeps the corner badge as the documented
+  exception; the mobile text-row override places it after the label.
+- Added the `.panel-heading > .count-chip` safety rule so a future direct use
+  cannot drift horizontally.
+- Added a visual-suite invariant that fails when a panel count is a direct child
+  of `.panel-heading`, or when a full-rail count is more than 24 px from its
+  label.
+
+#### Verification
+
+Verified 2026-11-28:
+
+- `npm run test` — 52 test files, 314 tests passed.
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed.
+- `npm run visual` — 37 passed, 3 skipped at 390 and 1440 px; the new counter
+  invariant passed on every captured page.
+- Component coverage: `TitleWithCount.test.tsx`, `styles.test.ts`, the
+  Committees clerk-admin test, My defence availability, Registrar imports,
+  Outbox, and the rail counter test in `Shell.test.tsx`.
+
+#### Follow-ups
+
+- Review new panel headings and rail items against the style-guide rule before
+  merging. Use `TitleWithCount` rather than a direct `CountChip` sibling.
+- The compact icon rail is the only deliberate corner-badge exception; revisit
+  it only if the stacked label can accommodate an inline count without
+  crowding.
+- Page ranges and page sizes remain controls metadata, not title counters.
+
 When adding another observation, use this structure:
 
 ### Observation N — Short title

@@ -638,6 +638,11 @@ describe("P2.7 scheduling and committee screens", () => {
     const availabilityHeading = await screen.findByRole("heading", {
       name: "Approved availability exclusions",
     });
+    const availabilityLine = availabilityHeading.closest(".title-with-count");
+    expect(availabilityLine).not.toBeNull();
+    expect(within(availabilityLine as HTMLElement).getByText("1")).toHaveClass(
+      "count-chip",
+    );
     expect(
       committeeHeading.compareDocumentPosition(availabilityHeading) &
         Node.DOCUMENT_POSITION_FOLLOWING,

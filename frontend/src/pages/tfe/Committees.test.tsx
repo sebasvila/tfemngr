@@ -189,6 +189,24 @@ describe("committee console", () => {
 
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(screen.getByText(/Tina Teacher/)).toBeInTheDocument();
+    const runsHeading = await screen.findByRole("heading", {
+      level: 2,
+      name: "Committee runs",
+    });
+    const runsLine = runsHeading.closest(".title-with-count");
+    expect(runsLine).not.toBeNull();
+    expect(within(runsLine as HTMLElement).getByText("1")).toHaveClass(
+      "count-chip",
+    );
+    const committeesHeading = screen
+      .getAllByRole("heading", { level: 2, name: "Committees" })
+      .find((heading) => heading.closest(".title-with-count"));
+    expect(committeesHeading).toBeDefined();
+    const committeesLine = committeesHeading?.closest(".title-with-count");
+    expect(committeesLine).not.toBeNull();
+    expect(within(committeesLine as HTMLElement).getByText("1")).toHaveClass(
+      "count-chip",
+    );
     expect(
       screen.getByRole("button", { name: "Run committee assignment" }),
     ).toBeInTheDocument();

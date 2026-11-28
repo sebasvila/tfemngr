@@ -464,6 +464,34 @@ async function capture(page: Page, testInfo: TestInfo, name: string) {
   );
   expect(overflow).toBeLessThanOrEqual(1);
 
+  const misplacedCounts = await page.evaluate(() => {
+    const panelCounts = document.querySelectorAll(
+      ".panel-heading > .count-chip",
+    ).length;
+    const railCounts = [
+      ...document.querySelectorAll(
+        ".app-nav:not(.compact) .nav-link > .nav-count",
+      ),
+    ];
+    const railDrift = railCounts.filter((count) => {
+      const label = count.previousElementSibling;
+      if (!(label instanceof HTMLElement)) return true;
+      const gap =
+        count.getBoundingClientRect().left -
+        label.getBoundingClientRect().right;
+      return gap > 24;
+    }).length;
+    return { panelCounts, railDrift };
+  });
+  expect(
+    misplacedCounts.panelCounts,
+    "panel counters must sit inside the title line, not in the right margin",
+  ).toBe(0);
+  expect(
+    misplacedCounts.railDrift,
+    "rail counters must sit beside their labels, not in the right margin",
+  ).toBe(0);
+
   const directory = join(
     process.cwd(),
     "..",

@@ -186,7 +186,6 @@ export const foundation = {
   "outbox.retried": "L'esdeveniment {{id}} ha tornat a la cua.",
   "outbox.workerKicker": "Cua del treballador",
   "outbox.eventsTitle": "Esdeveniments",
-  "outbox.total": "{{count}} en total",
   "outbox.statusFilter": "Filtre d'estat",
   "outbox.loading": "Carregant esdeveniments de la cua…",
   "outbox.empty": "Cap esdeveniment de la cua no coincideix amb aquest filtre.",

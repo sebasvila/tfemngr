@@ -182,7 +182,6 @@ export const foundation = {
   "outbox.retried": "Event {{id}} returned to the queue.",
   "outbox.workerKicker": "Worker queue",
   "outbox.eventsTitle": "Events",
-  "outbox.total": "{{count}} total",
   "outbox.statusFilter": "Status filter",
   "outbox.loading": "Loading outbox events…",
   "outbox.empty": "No outbox events match this filter.",

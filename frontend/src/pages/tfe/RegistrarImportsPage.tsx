@@ -5,12 +5,12 @@ import { Link } from "react-router-dom";
 import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { CountChip } from "../../components/CountChip";
 import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowActions } from "../../components/RowActions";
 import { StatusBadge } from "../../components/StatusBadge";
 import type { StatusTone } from "../../components/statusTone";
+import { TitleWithCount } from "../../components/TitleWithCount";
 import {
   applyRegistrarImport,
   discardRegistrarImport,
@@ -383,12 +383,11 @@ export function RegistrarImportsPage() {
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.imports.kicker")}</p>
-            <h2>{t("tfe.imports.batchesTitle")}</h2>
+            <TitleWithCount count={batchesQuery.data?.total}>
+              <h2>{t("tfe.imports.batchesTitle")}</h2>
+            </TitleWithCount>
             <p className="panel-note-copy">{t("tfe.imports.batchesLede")}</p>
           </div>
-          {batchesQuery.data ? (
-            <CountChip count={batchesQuery.data.total} />
-          ) : null}
         </div>
         <div className="filter-row">
           <label>

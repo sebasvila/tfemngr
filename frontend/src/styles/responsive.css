@@ -28,6 +28,7 @@
 
   .app-sidebar.compact .app-nav { width: 100%; }
   .app-sidebar.compact .nav-link { flex-direction: row; justify-content: flex-start; gap: 9px; min-height: 38px; padding: 8px 9px; font-size: .76rem; text-align: left; }
+  .app-nav.compact .nav-count { position: static; margin: 0; }
   .app-sidebar.compact .nav-api-link { margin-top: 18px; border-top: 1px solid rgb(255 253 248 / 12%); padding-top: 14px; }
   .app-sidebar.compact .sidebar-bottom { align-items: stretch; }
   .app-sidebar .sidebar-close { display: inline-grid; place-items: center; }

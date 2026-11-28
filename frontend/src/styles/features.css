@@ -258,7 +258,7 @@
 .progress-group-head h3 { margin: 0; font-family: inherit; font-size: .73rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 
 .nav-link > span:not(.nav-count) { min-width: 0; overflow-wrap: normal; }
-.nav-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: auto; padding: 0 5px; border-radius: 999px; background: var(--clay); color: #fff; font-size: .6875rem; font-weight: 800; line-height: 1; }
+.nav-count { display: inline-grid; place-items: center; flex: none; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--clay); color: #fff; font-size: .6875rem; font-weight: 800; line-height: 1; }
 .app-nav.compact .nav-link { position: relative; }
 .app-nav.compact .nav-count { position: absolute; top: 2px; right: 2px; margin: 0; min-width: 18px; height: 18px; padding: 0 4px; font-size: .6875rem; }
 

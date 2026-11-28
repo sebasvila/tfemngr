@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeOutboxEvent, makeSession, makeUserForRole } from "../test/fixtures";
@@ -87,6 +87,12 @@ describe("Outbox administration", () => {
 
     expect(await screen.findByRole("heading", { name: "Outbox" })).toBeInTheDocument();
     expect(await screen.findByText("RuntimeError: forced SMTP failure")).toBeInTheDocument();
+    const eventsHeading = await screen.findByRole("heading", { name: "Events" });
+    const eventsLine = eventsHeading.closest(".title-with-count");
+    expect(eventsLine).not.toBeNull();
+    expect(within(eventsLine as HTMLElement).getByText("1")).toHaveClass(
+      "count-chip",
+    );
     expect(
       screen.getByText(
         "The message is queued now and sent automatically. Check the recipient and language before sending.",

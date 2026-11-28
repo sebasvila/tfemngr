@@ -4,11 +4,11 @@ import { useState } from "react";
 import type { components } from "../api/schema";
 import { isTeacher, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
-import { CountChip } from "../components/CountChip";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
 import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
+import { TitleWithCount } from "../components/TitleWithCount";
 import { committeeIssueTone } from "../components/statusTone";
 import {
   activeCommitteeMemberships,
@@ -281,11 +281,12 @@ export function MyDefencePage() {
               <p className="panel-kicker">
                 {t("p27.myDefence.availabilityKicker")}
               </p>
-              <h2>{t("p27.myDefence.availabilityTitle")}</h2>
+              <TitleWithCount
+                count={availability.length > 0 ? availability.length : undefined}
+              >
+                <h2>{t("p27.myDefence.availabilityTitle")}</h2>
+              </TitleWithCount>
             </div>
-            {availability.length > 0 ? (
-              <CountChip count={availability.length} />
-            ) : null}
           </div>
           <p className="panel-note-copy">
             {t("p27.myDefence.availabilityDescription")}

@@ -76,4 +76,16 @@ describe("stylesheet structure", () => {
     expect(components).not.toContain("ui-monospace");
     expect(components).toContain("font-family: var(--mono);");
   });
+
+  it("keeps title counters beside their titles", () => {
+    const components = readFileSync(`${directory}/components.css`, "utf8");
+    const features = readFileSync(`${directory}/features.css`, "utf8");
+    expect(components).toContain(".title-with-count {");
+    expect(components).toContain(
+      ".panel-heading > .count-chip { margin-right: auto; }",
+    );
+    expect(features).not.toMatch(
+      /\.nav-count \{[^}]*margin-left: auto;/s,
+    );
+  });
 });

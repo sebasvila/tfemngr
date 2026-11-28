@@ -12,6 +12,7 @@ import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowActions } from "../../components/RowActions";
 import { StatusBadge } from "../../components/StatusBadge";
 import { ThesisLinkIcon } from "../../components/ThesisLinkIcon";
+import { TitleWithCount } from "../../components/TitleWithCount";
 import type { StatusTone } from "../../components/statusTone";
 import {
   createCommitteeRun,
@@ -220,10 +221,11 @@ export function CommitteesPage() {
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.committees.kicker")}</p>
-            <h2>{t("tfe.committees.runsTitle")}</h2>
+            <TitleWithCount count={runsQuery.data?.total}>
+              <h2>{t("tfe.committees.runsTitle")}</h2>
+            </TitleWithCount>
             <p className="panel-note-copy">{t("tfe.committees.runsLede")}</p>
           </div>
-          {runsQuery.data ? <CountChip count={runsQuery.data.total} /> : null}
         </div>
         <div className="filter-row filter-row-single">
           <label>
@@ -324,14 +326,13 @@ export function CommitteesPage() {
         <div className="panel-heading">
           <div>
             <p className="panel-kicker">{t("tfe.committees.kicker")}</p>
-            <h2>{t("tfe.committees.committeesTitle")}</h2>
+            <TitleWithCount count={committeesQuery.data?.total}>
+              <h2>{t("tfe.committees.committeesTitle")}</h2>
+            </TitleWithCount>
             <p className="panel-note-copy">
               {t("tfe.committees.committeesLede")}
             </p>
           </div>
-          {committeesQuery.data ? (
-            <CountChip count={committeesQuery.data.total} />
-          ) : null}
         </div>
         <div className="filter-row filter-row-single">
           <label>

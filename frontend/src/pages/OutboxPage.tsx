@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 
 import type { components } from "../api/schema";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { TitleWithCount } from "../components/TitleWithCount";
 import { LocalizedError } from "../errors";
 import {
   listOutboxEvents,
@@ -158,11 +159,10 @@ export function OutboxPage() {
           <div className="panel-heading">
             <div>
               <p className="panel-kicker">{t("outbox.workerKicker")}</p>
-              <h2>{t("outbox.eventsTitle")}</h2>
+              <TitleWithCount count={list.total}>
+                <h2>{t("outbox.eventsTitle")}</h2>
+              </TitleWithCount>
             </div>
-            <span className="status-badge status-badge-neutral">
-              {t("outbox.total", { count: list.total })}
-            </span>
           </div>
           <div className="filter-row">
             <label>

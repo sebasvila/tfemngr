@@ -76,6 +76,7 @@ function installShellFetch(
 ) {
   const emptyList = () => jsonResponse(emptyListPayload());
   return installFetchMock([
+    ...extraRoutes,
     route("GET", "/api/v1/auth/session", () =>
       session ? jsonResponse(session) : jsonResponse({}, 401),
     ),
@@ -259,6 +260,32 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       }
     },
   );
+
+  it("renders rail counters beside their labels", async () => {
+    installShellFetch(sessionFor("SUPERUSER"), [
+      route("GET", "/api/v1/committee-issues", () =>
+        jsonResponse({ items: [], total: 2, limit: 1, offset: 0 }),
+      ),
+      route("GET", "/api/v1/committee-replacements", () =>
+        jsonResponse({ items: [], total: 3, limit: 1, offset: 0 }),
+      ),
+    ]);
+    renderRoute("/");
+
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    const issues = within(nav).getByRole("link", {
+      name: /Committee issues/,
+    });
+    const replacements = within(nav).getByRole("link", {
+      name: /Committee replacements/,
+    });
+    const issueCount = within(issues).getByText("2");
+    const replacementCount = within(replacements).getByText("3");
+    expect(issueCount).toHaveClass("nav-count");
+    expect(replacementCount).toHaveClass("nav-count");
+    expect(issueCount.parentElement).toBe(issues);
+    expect(replacementCount.parentElement).toBe(replacements);
+  });
 
   it.each([
     ["TEACHER", "/requests", "Request inbox"],

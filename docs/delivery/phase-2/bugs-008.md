@@ -25,7 +25,7 @@ Triage and any fix require an explicit owner order.
 
 ### Observation 1 — Double-degree thesis records and shows its base degrees
 
-- **Status:** Open — assessment and consumer audit complete; owner clarified that base-degree snapshots are unnecessary; no fix ordered.
+- **Status:** Solved — implemented 2026-11-28; migration `0035`.
 - **Reported by:** Project owner
 - **Surface:** Thesis degree snapshots and every user-facing **Degrees** field: `/theses/{id}`, the student thesis workspace, the student home summary/task metadata, `/my-theses`, and the Registrar's Office task detail/list; `ddst-additional` fixture.
 
@@ -63,7 +63,7 @@ The domain rule is:
 - The thesis's primary degree snapshot already carries the double degree's code,
   name, level, and **total** TFE credits. The base rows add no durable value.
 
-Current behaviour:
+Before the fix:
 
 - `create_thesis()` writes a `PRIMARY` row and, for a double degree, two `BASE`
   rows.
@@ -101,40 +101,54 @@ needed because the primary snapshot already stores the total credits.
 
 #### Fix
 
-Not ordered. Candidate direction:
+Implemented:
 
-- Stop creating `ThesisDegree` rows with `kind = BASE` in `create_thesis()`.
-- Add a data migration that deletes existing `thesis_degree` rows where
-  `kind = 'BASE'`. Do not delete the primary degree snapshot.
-- Make `thesis_degree_codes()` return the primary code only; keep Registrar task
-  data primary-only.
-- Change `ThesisOverviewRead.degree_codes` to the primary code only.
-- `ThesisRead.degrees` then naturally contains one row; remove the frontend
-  join assumptions if any remain.
-- In committee targeting, resolve base-degree IDs from `DoubleDegreeBase` for
-  teacher matching, using the batched reference helper.
-- In enrolment eligibility, decide and document whether the double degree alone
-  or its reference base degrees must be active. The student's enrolment remains
-  the double degree.
-- Review whether `ThesisDegreeKind.BASE` and its API enum value/check constraint
-  can be retired after the data migration, or retained temporarily for
-  compatibility.
-- Add `ddst-additional` regression coverage for credits, committee teacher
-  matching, enrolment, every affected UI surface, and single-degree theses.
+- Stopped creating `ThesisDegree` rows with `kind = BASE` in
+  `create_thesis()`. The primary row continues to store the double degree's
+  code, name, level, and total TFE credits.
+- Added migration `0035_remove_thesis_base_degrees`:
+  - normalizes existing `registrar_task.degree_codes` for thesis-inscription
+    tasks to the primary code;
+  - deletes existing `thesis_degree` rows where `kind = 'BASE'`.
+- `ThesisRead.degrees` returns the primary row only, even if a legacy base row
+  survives.
+- `ThesisOverviewRead.degree_codes` returns the primary code only.
+- `thesis_degree_codes()` and Registrar task creation return/store the primary
+  code only.
+- Committee targeting resolves base-degree IDs from
+  `DoubleDegreeBase`/`base_degrees_for_double_degrees()` for teacher matching,
+  instead of reading thesis snapshots.
+- Enrolment eligibility evaluates the primary double degree; base-degree active
+  status no longer gates enrolment.
+- Tests cover primary-only thesis reads, primary-only overview and Registrar
+  task data, DDST topic/thesis creation, and DDST committee/teacher matching.
+  `ThesisDegreeKind.BASE` remains in the enum/check constraint temporarily for
+  compatibility, but no new base rows are written.
 
 #### Verification
 
-Pending. No fix has been applied.
+Verified 2026-11-28:
+
+- `make check` — passed. Backend: 325 tests passed, 1 skipped, 5 deselected,
+  87.62% coverage. Ruff, format, mypy, migration chain/schema check, OpenAPI
+  checks, frontend lint/typecheck, 315 frontend tests, and the production build
+  all passed.
+- `tests/test_overview_scope.py` asserts that the double-degree thesis read and
+  overview expose only `SC-DDST`.
+- `tests/test_topics.py` asserts the DDST thesis exposes only `DD-DOUBLE`, keeps
+  the 24-credit total, and creates a Registrar task with only `DD-DOUBLE`.
+- The DDST CLI fixture scenarios pass, covering committee matching from
+  reference base degrees.
 
 #### Follow-ups
 
-- Audit existing `registrar_task.degree_codes` rows for legacy base codes before
-  switching the UI to primary-only.
-- Decide whether base-degree active status still gates double-degree enrolment.
-- The consumer audit is complete: thesis facts, student home summary/task
-  metadata, `/my-theses`, and Registrar task detail/list.
-- Keep the primary degree snapshot for historical code/name/level/total-credit
-  consistency; remove only the base rows.
+- `ThesisDegreeKind.BASE` and the `kind` check constraint can be retired in a
+  later cleanup once no historical tooling depends on the enum value.
+- The primary degree snapshot remains authoritative for historical code, name,
+  level, and total credits.
+- Base degrees remain reference configuration for credits, teacher matching,
+  enrolment policy, and rule traces; they are not displayed as the student's
+  degrees.
 
 ### Observation 2 — The cancelled ordinary attempt is not visible on the thesis detail
 

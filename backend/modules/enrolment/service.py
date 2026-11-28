@@ -49,6 +49,7 @@ from backend.shared.domain import (
     RecordStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
+    ThesisDegreeKind,
     ThesisStatus,
     ThesisTermOutcomeStatus,
 )
@@ -219,13 +220,15 @@ class EnrolmentService:
                     continue
                 if "enrol" not in capabilities_for_student(session, student.id):
                     continue
-                degree_rows = list(
-                    session.scalars(
+                degree_rows = [
+                    row
+                    for row in session.scalars(
                         select(ThesisDegree)
                         .where(ThesisDegree.thesis_id == thesis.id)
                         .order_by(ThesisDegree.kind, ThesisDegree.code)
                     ).all()
-                )
+                    if row.kind == ThesisDegreeKind.PRIMARY.value
+                ]
                 degree_ids = {row.degree_id for row in degree_rows}
                 if not degree_ids:
                     continue

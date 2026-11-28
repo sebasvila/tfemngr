@@ -261,9 +261,7 @@ def thesis_degree_codes(session: Session, thesis_id: str) -> list[str]:
         .where(ThesisDegree.thesis_id == thesis_id)
         .order_by(ThesisDegree.kind, ThesisDegree.code)
     ).all()
-    primary = [row.code for row in rows if row.kind == ThesisDegreeKind.PRIMARY.value]
-    bases = [row.code for row in rows if row.kind == ThesisDegreeKind.BASE.value]
-    return primary + bases
+    return [row.code for row in rows if row.kind == ThesisDegreeKind.PRIMARY.value]
 
 
 def thesis_approver_name(session: Session, thesis: Thesis) -> str:

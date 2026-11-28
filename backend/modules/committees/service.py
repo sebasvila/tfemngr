@@ -99,6 +99,7 @@ from backend.modules.people.models import (
     Teacher,
     TeacherAvailabilityExclusion,
 )
+from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import DefenceCall, DefenceSlot, Degree, Room, Term
 from backend.modules.registrar.models import RegistrarTask, RegistrarTaskItem
 from backend.modules.registrar.service import (
@@ -134,12 +135,14 @@ from backend.shared.domain import (
     DefenceAppointmentSource,
     DefenceAppointmentState,
     DefenceCallKind,
+    DegreeKind,
     RecordStatus,
     RegistrarTaskItemStatus,
     RegistrarTaskItemType,
     RegistrarTaskStatus,
     RegistrarTaskType,
     ThesisAttemptEnrolmentSource,
+    ThesisDegreeKind,
     ThesisModality,
 )
 from backend.shared.time import utc_now
@@ -3744,6 +3747,13 @@ class CommitteeService:
             degree.id: degree
             for degree in session.scalars(select(Degree).where(Degree.id.in_(degree_ids))).all()
         }
+        double_degree_ids = [
+            degree.id for degree in degrees.values() if degree.kind == DegreeKind.DOUBLE.value
+        ]
+        base_degrees = reference_repository.base_degrees_for_double_degrees(
+            session,
+            double_degree_ids,
+        )
 
         targets: dict[str, CommitteeTarget] = {}
         for attempt in attempts:
@@ -3754,8 +3764,13 @@ class CommitteeService:
             degree = degrees.get(thesis.degree_id)
             if degree is None:
                 raise _not_found("The thesis degree does not exist.")
-            level = rows[0].level if rows else degree.level
-            accepted_degrees = {row.degree_id for row in rows}
+            primary = next(
+                (row for row in rows if row.kind == ThesisDegreeKind.PRIMARY.value),
+                None,
+            )
+            level = primary.level if primary is not None else degree.level
+            accepted_degrees = {degree.id}
+            accepted_degrees.update(base.id for base in base_degrees.get(degree.id, []))
             targets[attempt.id] = CommitteeTarget(
                 attempt_id=attempt.id,
                 thesis_id=thesis.id,

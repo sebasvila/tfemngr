@@ -89,7 +89,6 @@ def test_coordinator_overview_uses_exact_degree_scopes(
         )
         session.flush()
         degree_a_id = base_a.id
-        degree_b_id = base_b.id
         double_id = double.id
         area_id = area.id
 
@@ -230,24 +229,6 @@ def test_coordinator_overview_uses_exact_degree_scopes(
                     level=DegreeLevel.UNDERGRADUATE.value,
                     tfe_credits=24,
                 ),
-                ThesisDegree(
-                    thesis_id=thesis_double.id,
-                    degree_id=degree_a_id,
-                    kind=ThesisDegreeKind.BASE.value,
-                    code="SC-A",
-                    name="Scope base A",
-                    level=DegreeLevel.UNDERGRADUATE.value,
-                    tfe_credits=12,
-                ),
-                ThesisDegree(
-                    thesis_id=thesis_double.id,
-                    degree_id=degree_b_id,
-                    kind=ThesisDegreeKind.BASE.value,
-                    code="SC-B",
-                    name="Scope base B",
-                    level=DegreeLevel.UNDERGRADUATE.value,
-                    tfe_credits=12,
-                ),
             ]
         )
         degree_a_id = base_a.id
@@ -301,8 +282,19 @@ def test_coordinator_overview_uses_exact_degree_scopes(
         )
         assert theses.status_code == 200, theses.text
         assert {item["id"] for item in theses.json()["items"]} == {thesis_double_id}
+        assert theses.json()["items"][0]["degree_codes"] == ["SC-DDST"]
         detail = double_client.get(f"/api/v1/theses/{thesis_double_id}")
         assert detail.status_code == 200, detail.text
+        assert detail.json()["degrees"] == [
+            {
+                "degree_id": double_id,
+                "kind": "PRIMARY",
+                "code": "SC-DDST",
+                "name": "Scope double degree",
+                "level": "UNDERGRADUATE",
+                "tfe_credits": 24,
+            }
+        ]
 
     combined_client = TestClient(app)
     with combined_client:

@@ -503,6 +503,7 @@ class ThesisService:
                     tfe_credits=row.tfe_credits,
                 )
                 for row in repository.thesis_degrees(session, thesis.id)
+                if row.kind == ThesisDegreeKind.PRIMARY.value
             ],
             supervisors=supervisors,
             visible_state=_visible_state(thesis, agreement, attempt),
@@ -884,21 +885,6 @@ class ThesisService:
                 tfe_credits=credits,
             )
         )
-        if degree.kind == DegreeKind.DOUBLE.value:
-            for base in reference_repository.base_degrees_for_double_degree(session, degree.id):
-                if base.tfe_credits is None:
-                    raise _validation("degree_id", "A base degree has no TFE credits.")
-                session.add(
-                    ThesisDegree(
-                        thesis_id=thesis.id,
-                        degree_id=base.id,
-                        kind=ThesisDegreeKind.BASE.value,
-                        code=base.code,
-                        name=base.name,
-                        level=base.level,
-                        tfe_credits=base.tfe_credits,
-                    )
-                )
 
         owner = session.get(Teacher, topic.owner_teacher_id)
         if owner is None:
@@ -1737,7 +1723,7 @@ class ThesisService:
                             student.person.short_name if student is not None else thesis.student_id
                         ),
                         student_email=student.person.email if student is not None else "",
-                        degree_codes=[row.code for row in degree_rows],
+                        degree_codes=([primary_degree.code] if primary_degree is not None else []),
                         primary_degree_code=(
                             primary_degree.code if primary_degree is not None else None
                         ),

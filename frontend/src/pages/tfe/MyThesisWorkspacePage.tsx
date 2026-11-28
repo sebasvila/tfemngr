@@ -22,6 +22,7 @@ import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { isStudent, useAuth } from "../../auth/session";
 import { LocalizedError } from "../../errors";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useI18n } from "../../i18n";
 import { SUPERVISOR_KEYS } from "../../i18n/labels";
 import {
@@ -80,17 +81,22 @@ type ProcessStage = {
   date: string | null;
 };
 
-type ProcessBranch = {
-  key: string;
-  label: string;
-  failed: boolean;
+type ProcessTrackProps = {
   stages: ProcessStage[];
+  className?: string;
 };
 
-function ProcessTrack({ stages }: { stages: ProcessStage[] }) {
+function stageGlyph(state: StageState): string {
+  if (state === "done") return "✓";
+  if (state === "failed") return "!";
+  if (state === "current" || state === "scheduled") return "•";
+  return "";
+}
+
+function ProcessTrack({ stages, className = "" }: ProcessTrackProps) {
   const { t } = useI18n();
   return (
-    <div className="process-track" role="list">
+    <div className={`process-track ${className}`.trim()} role="list">
       {stages.map((stage) => (
         <div
           className={`stage${stage.state === "done" ? " is-done" : ""}${
@@ -103,13 +109,7 @@ function ProcessTrack({ stages }: { stages: ProcessStage[] }) {
           aria-current={stage.state === "current" ? "step" : undefined}
         >
           <span className="stage-dot" aria-hidden="true">
-            {stage.state === "done"
-              ? "✓"
-              : stage.state === "failed"
-                ? "!"
-                : stage.state === "current" || stage.state === "scheduled"
-                  ? "•"
-                  : ""}
+            {stageGlyph(stage.state)}
           </span>
           <span className="stage-title">{t(stage.key)}</span>
           <span className="stage-date">
@@ -122,32 +122,131 @@ function ProcessTrack({ stages }: { stages: ProcessStage[] }) {
   );
 }
 
-function ProcessDiagram({
+function ProcessDesktop({
   commonStages,
-  branches,
+  ordinaryStages,
+  additionalStages,
 }: {
   commonStages: ProcessStage[];
-  branches: ProcessBranch[];
+  ordinaryStages: ProcessStage[];
+  additionalStages: ProcessStage[] | null;
 }) {
   const { t } = useI18n();
   return (
-    <div className="process" aria-label={t("tfe.myThesis.processTitle")}>
-      <div className="process-common">
-        <ProcessTrack stages={commonStages} />
-      </div>
-      <div className="process-branches">
-        {branches.map((branch) => (
-          <section
-            className={`process-branch${branch.failed ? " is-failed" : ""}`}
-            key={branch.key}
-            aria-label={branch.label}
-          >
-            <h4 className="process-branch-title">{branch.label}</h4>
-            <ProcessTrack stages={branch.stages} />
-          </section>
-        ))}
+    <div className="process process-desktop" aria-label={t("tfe.myThesis.processTitle")}>
+      <div className="process-canvas">
+        <ProcessTrack
+          stages={[...commonStages, ...ordinaryStages]}
+          className="process-track-main"
+        />
+        {additionalStages ? (
+          <>
+            <div className="process-fork" aria-hidden="true" />
+            <ProcessTrack
+              stages={additionalStages}
+              className="process-track-additional"
+            />
+          </>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+function ProcessMobileStage({ stage }: { stage: ProcessStage }) {
+  const { t } = useI18n();
+  return (
+    <div
+      className={`process-mobile-stage is-${stage.state}`}
+      role="listitem"
+      aria-current={stage.state === "current" ? "step" : undefined}
+    >
+      <span className="process-mobile-dot" aria-hidden="true">
+        {stageGlyph(stage.state)}
+      </span>
+      <span className="process-mobile-copy">
+        <strong>{t(stage.key)}</strong>
+        <small>
+          {stage.date ??
+            (stage.state === "current" ? t("tfe.myThesis.pending") : "—")}
+        </small>
+      </span>
+    </div>
+  );
+}
+
+function ProcessMobile({
+  commonStages,
+  ordinaryStages,
+  additionalStages,
+}: {
+  commonStages: ProcessStage[];
+  ordinaryStages: ProcessStage[];
+  additionalStages: ProcessStage[] | null;
+}) {
+  const { t } = useI18n();
+  if (!additionalStages) {
+    return (
+      <div className="process-mobile" aria-label={t("tfe.myThesis.processTitle")}>
+        <div className="process-mobile-track" role="list">
+          {[...commonStages, ...ordinaryStages].map((stage) => (
+            <ProcessMobileStage stage={stage} key={stage.key} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="process-mobile has-fork"
+      aria-label={t("tfe.myThesis.processTitle")}
+    >
+      <div className="process-mobile-common" role="list">
+        {commonStages.map((stage) => (
+          <ProcessMobileStage stage={stage} key={stage.key} />
+        ))}
+      </div>
+      <div className="process-mobile-fork-label">
+        {t("tfe.myThesis.forkNotApproved")}
+      </div>
+      <div className="process-mobile-branches">
+        <div className="process-mobile-branch is-failed" role="list">
+          {ordinaryStages.map((stage) => (
+            <ProcessMobileStage stage={stage} key={stage.key} />
+          ))}
+        </div>
+        <div className="process-mobile-branch is-additional" role="list">
+          {additionalStages.map((stage) => (
+            <ProcessMobileStage stage={stage} key={stage.key} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProcessDiagram({
+  commonStages,
+  ordinaryStages,
+  additionalStages,
+}: {
+  commonStages: ProcessStage[];
+  ordinaryStages: ProcessStage[];
+  additionalStages: ProcessStage[] | null;
+}) {
+  const mobile = useMediaQuery("(max-width: 760px)");
+  return mobile ? (
+    <ProcessMobile
+      commonStages={commonStages}
+      ordinaryStages={ordinaryStages}
+      additionalStages={additionalStages}
+    />
+  ) : (
+    <ProcessDesktop
+      commonStages={commonStages}
+      ordinaryStages={ordinaryStages}
+      additionalStages={additionalStages}
+    />
   );
 }
 
@@ -338,7 +437,7 @@ export function MyThesisWorkspacePage() {
           (isTerminal(attempt) && kind === "ORDINARY")),
     );
     const appointment = attempt ? latestAppointment(attempt) : null;
-    const deadline = formatCalendarDate(call?.submission_deadline);
+    const deadline = formatStageDate(call?.submission_deadline);
     const enrolmentState: StageState = attempt
       ? "done"
       : kind === "ADDITIONAL"
@@ -402,7 +501,7 @@ export function MyThesisWorkspacePage() {
           appointment?.state === "CANCELLED"
             ? t("tfe.myThesis.stageCancelled")
             : appointment
-              ? formatDay(appointment.slot_date)
+              ? formatStageDate(appointment.slot_date)
               : null,
       },
     ];
@@ -449,31 +548,9 @@ export function MyThesisWorkspacePage() {
   ];
 
   const ordinaryStages = callStages("ORDINARY", ordinaryAttempt, ordinaryCall);
-  const branches: ProcessBranch[] = [
-    {
-      key: "ordinary",
-      label: branchLabel("ORDINARY", ordinaryAttempt, ordinaryCall),
-      failed: Boolean(
-        ordinaryAttempt &&
-          !isApproved(ordinaryAttempt) &&
-          (ordinaryAttempt.additional_call_eligible_at ||
-            isTerminal(ordinaryAttempt)),
-      ),
-      stages: ordinaryStages,
-    },
-  ];
-  if (showAdditionalCall) {
-    branches.push({
-      key: "additional",
-      label: branchLabel("ADDITIONAL", additionalAttempt, additionalCall),
-      failed: Boolean(
-        additionalAttempt &&
-          !isApproved(additionalAttempt) &&
-          isTerminal(additionalAttempt),
-      ),
-      stages: callStages("ADDITIONAL", additionalAttempt, additionalCall),
-    });
-  }
+  const additionalStages = showAdditionalCall
+    ? callStages("ADDITIONAL", additionalAttempt, additionalCall)
+    : null;
 
   const knownCalls = (calendar?.calls ?? []).filter(
     (call) =>
@@ -588,10 +665,21 @@ export function MyThesisWorkspacePage() {
       ) : (
         <div className="page-stack" {...tabPanelProps("my-thesis", "state")}>
           <section className="panel" aria-labelledby="my-thesis-process-title">
-            <p className="panel-kicker" id="my-thesis-process-title">
-              {t("tfe.myThesis.processTitle")}
-            </p>
-            <ProcessDiagram commonStages={commonStages} branches={branches} />
+            <div className="my-thesis-process-head">
+              <p className="panel-kicker" id="my-thesis-process-title">
+                {t("tfe.myThesis.processTitle")}
+              </p>
+              {additionalStages ? (
+                <span className="my-thesis-process-call">
+                  {t("tfe.myThesis.branchAdditional")}
+                </span>
+              ) : null}
+            </div>
+            <ProcessDiagram
+              commonStages={commonStages}
+              ordinaryStages={ordinaryStages}
+              additionalStages={additionalStages}
+            />
             <p className="panel-note-copy">{t("tfe.myThesis.processNote")}</p>
           </section>
 

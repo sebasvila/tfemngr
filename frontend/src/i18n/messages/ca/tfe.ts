@@ -436,6 +436,7 @@ export const tfe = {
   "tfe.myThesis.stageApproval": "Aprovat per a defensa",
   "tfe.myThesis.stageApproved": "Aprovat",
   "tfe.myThesis.stageNotApproved": "No aprovat per a defensa",
+  "tfe.myThesis.forkNotApproved": "Bifurcació · el manuscrit ordinari no es va aprovar per a defensa",
   "tfe.myThesis.stageCancelled": "Cancel·lada",
   "tfe.myThesis.branchOrdinary": "Convocatòria ordinària",
   "tfe.myThesis.branchAdditional": "Convocatòria addicional",

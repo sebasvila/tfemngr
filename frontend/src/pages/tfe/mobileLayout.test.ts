@@ -19,10 +19,12 @@ describe("responsive TFE layout", () => {
     expect(css).not.toMatch(/grid-row: 1 \/ span 4/);
   });
 
-  it("stacks the thesis process vertically on phones", () => {
+  it("uses a two-column fork for the thesis process on phones", () => {
     expect(css).toMatch(
-      /@media \(max-width: 760px\)[\s\S]*\.process-track \{ grid-template-columns: 1fr; min-width: 0;/,
+      /\.process-mobile-branches \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/,
     );
-    expect(css).toMatch(/\.stage-dot \{ top: 0; left: 0; transform: none; \}/);
+    expect(css).toMatch(
+      /\.process-mobile-branches::before \{[^}]*repeating-linear-gradient\(90deg/,
+    );
   });
 });

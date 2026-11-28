@@ -351,7 +351,7 @@ describe("student My thesis workspace", () => {
     const currentStage = screen.getByRole("listitem", { current: "step" });
     expect(within(currentStage).getByText("Submission")).toBeInTheDocument();
     expect(
-      within(currentStage).getByText("Deadline 6 Dec 2026"),
+      within(currentStage).getByText("Deadline 06/12/2026"),
     ).toBeInTheDocument();
     const defenceStage = screen
       .getByText("Defence and result")
@@ -373,7 +373,7 @@ describe("student My thesis workspace", () => {
       screen.getByText("HV-ORD · Human fixture ordinary call"),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("Deadline 6 Dec 2026"),
+      await screen.findByText("Deadline 06/12/2026"),
     ).toBeInTheDocument();
     expect(screen.getByText("HV-2026-2027")).toBeInTheDocument();
     expect(
@@ -563,20 +563,27 @@ describe("student My thesis workspace", () => {
 
     renderRoute("/theses/thesis-1/workspace");
 
-    const ordinaryBranch = await screen.findByRole("region", {
-      name: "Ordinary call · HV-ORD",
-    });
-    const additionalBranch = screen.getByRole("region", {
-      name: "Additional call · HV-ADD",
-    });
+    const processPanel = (await screen.findByText("Thesis process")).closest(
+      "section",
+    );
+    expect(processPanel).not.toBeNull();
+    expect(within(processPanel as HTMLElement).getByText("Additional call")).toBeInTheDocument();
+    const mainTrack = processPanel?.querySelector(".process-track-main");
+    const additionalTrack = processPanel?.querySelector(".process-track-additional");
+    expect(mainTrack).not.toBeNull();
+    expect(additionalTrack).not.toBeNull();
     expect(
-      within(ordinaryBranch).getByText("Not approved for defence"),
+      within(mainTrack as HTMLElement).getByText("Not approved for defence"),
     ).toBeInTheDocument();
     expect(
-      within(ordinaryBranch).getByText("Approved for defence").closest(".stage"),
+      within(mainTrack as HTMLElement)
+        .getByText("Approved for defence")
+        .closest(".stage"),
     ).toHaveClass("is-failed");
     expect(
-      within(additionalBranch).getByText("Submission").closest(".stage"),
+      within(additionalTrack as HTMLElement)
+        .getByText("Submission")
+        .closest(".stage"),
     ).toHaveClass("is-current");
 
     const dates = screen.getByText("Known dates").closest("section");

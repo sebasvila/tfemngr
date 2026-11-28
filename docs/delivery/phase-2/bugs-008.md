@@ -152,7 +152,7 @@ Verified 2026-11-28:
 
 ### Observation 2 — Cancelled ordinary attempt and additional-call lineage are not visible
 
-- **Status:** Solved — implemented 2026-11-28; the process-diagram layout is under review in the fork proposal.
+- **Status:** Solved — implemented and applied 2026-11-28, including the approved continuous-fork process diagram.
 - **Reported by:** Project owner
 - **Surface:** `/theses/{id}` registered stamps and academic facts, `/overview`, `/theses-in-progress`, the student thesis workspace known dates/process diagram, and the shared thesis read models; `ddst-additional` fixture.
 
@@ -307,12 +307,20 @@ Implemented 2026-11-28.
 
 **Student thesis workspace**
 
-- The process diagram uses a common request/agreement/inscription stem and then
-  ordinary and additional call branches.
+- The process diagram is one continuous circuit, not labeled lanes. The common
+  request/agreement/inscription stem continues into the ordinary call stages.
+  When the additional call applies, a dashed fork drops to a second row for its
+  stages; the ordinary path stays on the main line. The call is identified only
+  by the top-right **Additional call** chip, never by labels inside the diagram.
+  Diagram dates use `dd/mm/yyyy`.
+- On phones, the common stages run down a single vertical spine; the fork then
+  opens two columns, with the ordinary path continuing on the left and the
+  additional path branching to the right through explicit connectors.
 - An explicit **Approved for defence** stage was added. When the ordinary
   manuscript misses the approved-for-defence deadline, the ordinary approval
   step reads **Not approved for defence** and a cancelled ordinary appointment
-  reads **Cancelled**.
+  reads **Cancelled**. Failed stage text is slightly larger than the other
+  stage text.
 - The additional branch appears only when the ordinary attempt has
   `additional_call_eligible_at`; additional enrolment is current/future until
   confirmed, then done.
@@ -331,7 +339,9 @@ Verified 2026-11-28:
 - `npm --prefix frontend run visual` — 39 passed, 3 skipped at 390 and 1440 px.
 - New coverage includes the multi-call stamps, overview **Call** column, My
   theses call subline, per-call known dates, failed approval/cancelled stages,
-  thesis attempt/appointment history, and overview call kind.
+  the continuous desktop fork, the two-column phone fork, numeric diagram dates,
+  the panel-level **Additional call** chip, thesis attempt/appointment history,
+  and overview call kind.
 - The Phase 2 fixture does not populate `additional_call_eligible_at`, so the
   additional branch is exercised with mocked history; Phase 3 supplies the real
   field. No Phase 2 fallback was added.
@@ -345,10 +355,10 @@ Verified 2026-11-28:
   detail uses `ThesisRead.attempts` as the equivalent history read.
 - Keep the staff/full-reason and student/neutral-reason split if role semantics
   change.
-- Review the continuous-fork layout in
+- The approved visual reference remains
   [thesis-process-fork-proposal.html](../../design/thesis-process-fork-proposal.html).
-  The production diagram still uses labeled lanes until that proposal is
-  accepted; no production change is part of the review.
+  The production diagram now implements it; keep the artifact as the design
+  record rather than a pending proposal.
 
 #### Phase 3 hand-off
 

@@ -1204,14 +1204,28 @@ test("my thesis additional-call history", async ({ page }, testInfo) => {
     },
   });
   await page.goto(`/theses/${additionalThesis.id}/workspace`);
+  const processPanel = page.locator("section", { hasText: "Thesis process" });
+  if (testInfo.project.name === "mobile") {
+    await expect(processPanel.locator(".process-mobile.has-fork")).toBeVisible();
+    await expect(
+      processPanel.locator(".process-mobile-branches"),
+    ).toBeVisible();
+  } else {
+    await expect(processPanel.locator(".process-track-main")).toBeVisible();
+    await expect(
+      processPanel.locator(".process-track-additional"),
+    ).toBeVisible();
+  }
   await expect(
-    page.getByRole("region", { name: "Ordinary call · HV-ORD" }),
+    processPanel.getByText("Additional call", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Additional call · HV-ADD" }),
+    processPanel.getByText("Not approved for defence", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("Not approved for defence")).toBeVisible();
-  await expect(page.getByText("Additional call · HV-ADD")).toHaveCount(2);
+  await expect(processPanel.getByText("Deadline 06/12/2026")).toBeVisible();
+  await expect(processPanel.getByText("10/01/2027")).toBeVisible();
+  await expect(processPanel.getByText("21/01/2027")).toBeVisible();
+  await expect(page.getByText("Additional call · HV-ADD")).toHaveCount(1);
   await capture(page, testInfo, "my-thesis-additional-call-state");
 
   await page.getByRole("tab", { name: "Detail" }).click();

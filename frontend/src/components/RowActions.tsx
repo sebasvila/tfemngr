@@ -1,5 +1,6 @@
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode } from "react";
 
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { RowMenu } from "./RowMenu";
 
 export type RowAction = {
@@ -13,36 +14,6 @@ export type RowActionNote = {
 };
 
 const PANEL_QUERY = "(max-width: 980px)";
-
-function useMediaQuery(query: string | null): boolean {
-  const [matches, setMatches] = useState(() => {
-    if (
-      !query ||
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return false;
-    }
-    return window.matchMedia(query).matches;
-  });
-
-  useEffect(() => {
-    if (
-      !query ||
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-
-  return query ? matches : false;
-}
 
 /**
  * Viewport width required before a given number of actions renders inline.

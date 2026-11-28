@@ -130,16 +130,6 @@
   .overview-table td:first-child { display: table-cell; padding: 5px 8px; border-bottom: 0; }
   .overview-table td:first-child::before { display: none; }
   .overview-table tr:hover td { background: var(--row-hover); }
-  .process { overflow: visible; }
-  .process-track { grid-template-columns: 1fr; min-width: 0; padding: 0; }
-  .stage { padding: 0 0 18px 30px; text-align: left; }
-  .stage::before { top: 10px; bottom: 0; left: 9px; right: auto; width: 2px; height: auto; }
-  .stage:first-child::before { top: 10px; left: 9px; }
-  .stage:last-child::before { display: none; }
-  .stage.is-current::before { background: linear-gradient(180deg, var(--ok) 0 50%, var(--line) 50% 100%); }
-  .stage-dot { top: 0; left: 0; transform: none; }
-  .stage-title, .stage-date, .stage-note { text-align: left; }
-  .stage-date { white-space: normal; }
   .thesis-facts { grid-template-columns: minmax(0, 1fr); }
   .thesis-facts > div:nth-child(2) { border-top: 1px solid var(--line); }
   .stamp { grid-template-columns: 18px minmax(0, 1fr); }

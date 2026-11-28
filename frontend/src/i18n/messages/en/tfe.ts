@@ -436,6 +436,7 @@ export const tfe = {
   "tfe.myThesis.stageApproval": "Approved for defence",
   "tfe.myThesis.stageApproved": "Approved",
   "tfe.myThesis.stageNotApproved": "Not approved for defence",
+  "tfe.myThesis.forkNotApproved": "Fork · the ordinary manuscript was not approved for defence",
   "tfe.myThesis.stageCancelled": "Cancelled",
   "tfe.myThesis.branchOrdinary": "Ordinary call",
   "tfe.myThesis.branchAdditional": "Additional call",

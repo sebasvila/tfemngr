@@ -30,14 +30,43 @@
 /* Student "My thesis" workspace ------------------------------------------ */
 
 .my-thesis-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.my-thesis-process-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.my-thesis-process-call { display: inline-flex; flex: none; align-items: center; padding: 3px 9px; border: 1px solid #e4c8bd; border-radius: 999px; background: var(--clay-soft); color: var(--clay); font-size: var(--type-table-meta); font-weight: var(--weight-label); white-space: nowrap; }
 .process { margin-top: 2px; overflow-x: auto; }
-.process-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px 0 0; min-width: 540px; }
-.process-track-common { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 360px; }
-.process-track-call { grid-template-columns: repeat(4, minmax(0, 1fr)); min-width: 480px; }
-.process-branches { display: grid; gap: 10px; margin-top: 12px; }
-.process-branch { padding-top: 12px; border-top: 1px solid var(--line); }
-.process-branch-title { margin: 0 0 8px; color: var(--ink-3); font-family: var(--sans); font-size: .73rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.process-branch.is-failed .process-branch-title { color: var(--error); }
+.process-canvas { --process-row-height: 58px; position: relative; min-width: 980px; }
+.process-track { display: grid; gap: 0; padding: 6px 0 0; }
+.process-track-main { grid-template-columns: repeat(7, minmax(0, 1fr)); height: var(--process-row-height); min-width: 0; }
+.process-track-additional { grid-template-columns: repeat(4, minmax(0, 1fr)); width: calc(100% * 4 / 7); height: var(--process-row-height); margin-top: 80px; margin-left: calc(100% * 3 / 7); min-width: 0; }
+.process-track-additional .stage:first-child::before { left: 0; }
+.process-fork { position: absolute; top: 15px; left: calc(100% * 3 / 7); width: 2px; height: calc(var(--process-row-height) + 80px); background: repeating-linear-gradient(180deg, var(--clay) 0 4px, transparent 4px 8px); }
+.process-mobile { position: relative; margin-top: 2px; }
+.process-mobile-track, .process-mobile-common { position: relative; padding-left: 18px; }
+.process-mobile-track::before { content: ""; position: absolute; top: 12px; bottom: 8px; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 60%, var(--line) 60% 100%); }
+.process-mobile.has-fork::before { content: ""; position: absolute; top: 12px; bottom: 8px; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 42%, var(--error) 42% 100%); }
+.process-mobile-stage { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0; }
+.process-mobile-stage::before { content: ""; position: absolute; top: 18px; left: -13px; width: 12px; height: 2px; background: var(--line); }
+.process-mobile-track .process-mobile-stage::before { background: var(--line); }
+.process-mobile-dot { display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: .6rem; font-weight: 800; }
+.process-mobile-stage.is-done .process-mobile-dot { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+.process-mobile-stage.is-current .process-mobile-dot { border-color: var(--pending); background: var(--pending-bg); color: var(--pending); }
+.process-mobile-stage.is-scheduled .process-mobile-dot { border-color: var(--accent); color: var(--accent); }
+.process-mobile-stage.is-failed .process-mobile-dot { border-color: var(--error); background: var(--error-bg); color: var(--error); }
+.process-mobile-copy strong { display: block; color: var(--ink-3); font-size: .72rem; font-weight: var(--weight-strong); line-height: 1.3; }
+.process-mobile-copy small { display: block; margin-top: 1px; color: var(--muted); font-family: var(--mono); font-size: var(--type-table-meta); line-height: 1.35; }
+.process-mobile-stage.is-current .process-mobile-copy strong, .process-mobile-stage.is-current .process-mobile-copy small { color: var(--pending); }
+.process-mobile-stage.is-scheduled .process-mobile-copy strong, .process-mobile-stage.is-scheduled .process-mobile-copy small { color: var(--ink-3); }
+.process-mobile-stage.is-failed .process-mobile-copy strong, .process-mobile-stage.is-failed .process-mobile-copy small { color: var(--error); }
+.process-mobile-stage.is-failed .process-mobile-copy strong { font-size: .82rem; }
+.process-mobile-stage.is-failed .process-mobile-copy small { font-size: .75rem; }
+.process-mobile-fork-label { position: relative; z-index: 1; margin: 8px 0 8px 18px; padding: 8px 10px; border: 1px solid #e4c8bd; border-radius: 4px; background: var(--clay-soft); color: var(--ink-3); font-size: .7rem; line-height: 1.45; }
+.process-mobile-branches { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 8px; }
+.process-mobile-branches::before { content: ""; position: absolute; top: 0; left: 5px; right: calc(50% - 13px); height: 2px; background: repeating-linear-gradient(90deg, var(--clay) 0 4px, transparent 4px 8px); }
+.process-mobile-branch { position: relative; padding-left: 15px; }
+.process-mobile-branch.is-additional::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 22%, var(--amber) 22% 52%, var(--line) 52% 100%); }
+.process-mobile-branch .process-mobile-stage::before { left: -10px; width: 10px; background: var(--line); }
+.process-mobile-branch .process-mobile-stage:first-child::before { background: var(--ok); }
+.process-mobile-branch.is-failed .process-mobile-stage.is-failed::before { background: var(--error); }
+.process-mobile-branch.is-additional .process-mobile-stage.is-current::before { background: var(--amber); }
 .stage { position: relative; min-width: 0; padding: 22px 6px 0; text-align: center; }
 .stage::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 2px; background: var(--line); }
 .stage:first-child::before { left: 50%; }
@@ -56,6 +85,8 @@
 .stage.is-failed::before { background: var(--error); }
 .stage.is-failed .stage-dot { border-color: var(--error); background: var(--error-bg); color: var(--error); }
 .stage.is-failed .stage-title, .stage.is-failed .stage-date { color: var(--error); }
+.stage.is-failed .stage-title { font-size: .78rem; }
+.stage.is-failed .stage-date { font-size: .72rem; line-height: 1.2; }
 .my-thesis-next-action { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; border-left: 3px solid var(--clay); }
 .my-thesis-next-action > div:first-child { flex: 1 1 320px; }
 .my-thesis-next-action h3 { margin: 0 0 4px; font-size: 1.1rem; }

@@ -103,11 +103,11 @@
       .svg-title { font-family: var(--sans); font-size: 12px; font-weight: 700; fill: var(--ink-3); text-anchor: middle; }
       .svg-date { font-family: var(--mono); font-size: 10px; fill: var(--muted); text-anchor: middle; }
       .svg-date.is-current { fill: var(--amber); font-family: var(--sans); font-weight: 700; }
-      .svg-date.is-failed { fill: var(--error); font-family: var(--sans); font-weight: 700; }
+      .svg-date.is-failed { fill: var(--error); font-family: var(--sans); font-size: 12px; font-weight: 700; }
       .svg-date.is-scheduled { fill: var(--ink-3); font-family: var(--sans); font-weight: 700; }
       .branch-label { font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; fill: var(--ink-3); }
-      .fork-label { font-family: var(--mono); font-size: 9px; fill: var(--clay); }
-      .fork-note { font-family: var(--sans); font-size: 10px; fill: var(--clay); }
+      .fork-label { font-family: var(--mono); font-size: 10px; fill: var(--clay); }
+      .fork-note { font-family: var(--sans); font-size: 11px; fill: var(--clay); }
       .legend { display: flex; flex-wrap: wrap; gap: 14px 20px; padding: 0 20px 20px; color: var(--muted); font-size: 11px; }
       .legend span { display: inline-flex; align-items: center; gap: 7px; }
       .legend i { width: 18px; height: 2px; border-radius: 2px; background: var(--line); }
@@ -142,7 +142,12 @@
       .question-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
       .question-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink-3); font-size: 13px; line-height: 1.5; }
       .question-list b { color: var(--clay); font-family: var(--mono); font-size: 11px; }
-      .mobile-wrap { max-width: 420px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .mobile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+      .mobile-preview { padding: 17px 18px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .mobile-preview-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+      .mobile-preview-head h3 { margin: 0 0 3px; font-size: 18px; }
+      .mobile-preview-head p { margin: 0; font-size: 11px; line-height: 1.45; }
+      .mobile-wrap { max-width: 420px; padding: 0; border: 0; border-radius: 0; background: transparent; }
       .mobile-tree { position: relative; display: grid; gap: 0; padding-left: 18px; }
       .mobile-tree::before { content: ""; position: absolute; top: 10px; bottom: 10px; left: 5px; width: 2px; background: var(--line); }
       .tree-item { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 9px; align-items: start; padding: 7px 0; }
@@ -154,7 +159,8 @@
       .tree-dot.scheduled { border-color: var(--accent); color: var(--accent); }
       .tree-item strong { display: block; color: var(--ink-3); font-size: 12px; line-height: 1.3; }
       .tree-item small { display: block; margin-top: 1px; color: var(--muted); font-family: var(--mono); font-size: 9px; line-height: 1.35; }
-      .tree-item.failed strong, .tree-item.failed small { color: var(--error); }
+      .tree-item.failed strong { color: var(--error); font-size: 13px; }
+      .tree-item.failed small { color: var(--error); font-size: 10.5px; }
       .tree-item.current strong, .tree-item.current small { color: var(--amber); }
       .tree-fork { position: relative; margin: 12px 0; padding: 11px 13px; border-left: 2px dashed var(--clay); background: var(--clay-soft); color: var(--ink-3); font-size: 11px; line-height: 1.45; }
       .tree-fork::before { content: "◆"; position: absolute; left: -22px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); color: var(--clay); font-size: 13px; font-weight: 800; }
@@ -168,7 +174,7 @@
       .footer { padding: 28px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
       @media (max-width: 900px) {
         .hero { grid-template-columns: 1fr; gap: 22px; }
-        .compare, .notes, .decision-grid { grid-template-columns: 1fr; }
+        .compare, .notes, .decision-grid, .mobile-grid { grid-template-columns: 1fr; }
         .section-head { display: block; }
         .device-label { display: block; margin-top: 8px; }
         .panel-head { flex-direction: column; }
@@ -296,7 +302,7 @@
                   single continuous line. There is no fork and no additional label.
                 </p>
               </div>
-              <span class="status-chip">Additional call not visible</span>
+              <span class="status-chip">No additional call</span>
             </div>
             <div class="diagram-wrap">
               <svg class="diagram" viewBox="0 0 1440 210" role="img" aria-labelledby="ordinary-title ordinary-desc">
@@ -339,7 +345,7 @@
                   <circle class="svg-dot is-current" cx="850" cy="96" r="11" />
                   <text class="svg-glyph is-current" x="850" y="97">•</text>
                   <text class="svg-title" x="850" y="126">Submission</text>
-                  <text class="svg-date is-current" x="850" y="142">Deadline 6 Dec 2026</text>
+                  <text class="svg-date is-current" x="850" y="142">Deadline 06/12/2026</text>
                 </g>
                 <g>
                   <circle class="svg-dot is-future" cx="1040" cy="96" r="11" />
@@ -351,7 +357,6 @@
                   <text class="svg-title" x="1230" y="126">Defence and result</text>
                   <text class="svg-date" x="1230" y="142">—</text>
                 </g>
-                <text class="branch-label" x="660" y="45">Ordinary call · HV-ORD</text>
               </svg>
             </div>
             <div class="legend">
@@ -365,7 +370,7 @@
           <article class="panel" style="margin-top: 18px;">
             <div class="panel-head">
               <div>
-                <p class="panel-kicker">Additional call</p>
+                <p class="panel-kicker">After the fork</p>
                 <h3 class="panel-title">One fork after the ordinary path fails</h3>
                 <p class="panel-note">
                   The common stages are not repeated. The ordinary path continues
@@ -373,7 +378,7 @@
                   from additional enrolment.
                 </p>
               </div>
-              <span class="status-chip">Eligible · additional call visible</span>
+              <span class="status-chip">Additional call</span>
             </div>
             <div class="diagram-wrap">
               <svg class="diagram" viewBox="0 0 1440 410" role="img" aria-labelledby="fork-title fork-desc">
@@ -396,8 +401,6 @@
                 <path class="svg-line is-current" d="M 760 300 H 920" />
                 <path class="svg-line" d="M 920 300 H 1240" />
 
-                <text class="branch-label" x="760" y="42">Ordinary call · HV-ORD</text>
-                <text class="branch-label" x="760" y="246">Additional call · HV-ADD</text>
                 <circle cx="650" cy="96" r="5" fill="var(--clay)" />
                 <text class="fork-label" x="662" y="198">additional-call</text>
                 <text class="fork-label" x="662" y="211">eligibility</text>
@@ -432,13 +435,14 @@
                   <circle class="svg-dot is-failed" cx="920" cy="96" r="11" />
                   <text class="svg-glyph is-failed" x="920" y="97">!</text>
                   <text class="svg-title" x="920" y="126">Submission</text>
-                  <text class="svg-date is-failed" x="920" y="142">Deadline 6 Dec 2026</text>
+                  <text class="svg-date is-failed" x="920" y="142">Deadline 06/12/2026</text>
                 </g>
                 <g>
                   <circle class="svg-dot is-failed" cx="1080" cy="96" r="11" />
                   <text class="svg-glyph is-failed" x="1080" y="97">!</text>
                   <text class="svg-title" x="1080" y="126">Approved for defence</text>
-                  <text class="svg-date is-failed" x="1080" y="142">Not approved for defence</text>
+                  <text class="svg-date is-failed" x="1080" y="142">Not approved</text>
+                  <text class="svg-date is-failed" x="1080" y="157">for defence</text>
                 </g>
                 <g>
                   <circle class="svg-dot is-failed" cx="1240" cy="96" r="11" />
@@ -457,7 +461,7 @@
                   <circle class="svg-dot is-current" cx="920" cy="300" r="11" />
                   <text class="svg-glyph is-current" x="920" y="301">•</text>
                   <text class="svg-title" x="920" y="330">Submission</text>
-                  <text class="svg-date is-current" x="920" y="346">Deadline 10 Jan 2027</text>
+                  <text class="svg-date is-current" x="920" y="346">Deadline 10/01/2027</text>
                 </g>
                 <g>
                   <circle class="svg-dot is-future" cx="1080" cy="300" r="11" />
@@ -468,7 +472,7 @@
                   <circle class="svg-dot is-scheduled" cx="1240" cy="300" r="11" />
                   <text class="svg-glyph is-scheduled" x="1240" y="301">•</text>
                   <text class="svg-title" x="1240" y="330">Defence and result</text>
-                  <text class="svg-date is-scheduled" x="1240" y="346">21 Jan 2027</text>
+                  <text class="svg-date is-scheduled" x="1240" y="346">21/01/2027</text>
                 </g>
               </svg>
             </div>
@@ -516,7 +520,7 @@
               <h4>Consistent stage names</h4>
               <p>
                 Both paths use the same stages: enrolment, submission, approved for
-                defence, and defence and result. The branch label carries the call.
+                defence, and defence and result. Neither path carries a call label; the top-right panel label identifies the additional call.
               </p>
             </article>
             <article class="note">
@@ -595,15 +599,15 @@
         <section class="section">
           <div class="section-head">
             <div>
-              <p class="section-number">05 · Open questions</p>
-              <h2>What to settle before implementation.</h2>
+              <p class="section-number">05 · Decisions and open questions</p>
+              <h2>What is settled, and what still needs a decision.</h2>
             </div>
           </div>
           <ol class="question-list">
-            <li><b>01</b><span>Should the fork label say <strong>Additional call</strong>, <strong>Not approved for defence</strong>, or both? The recommendation is a fork label that names the cause and a branch label that names the call.</span></li>
+            <li><b>01</b><span><strong>Panel label: settled.</strong> No call labels inside the diagram; the additional-call panel shows <strong>Additional call</strong> in the top-right.</span></li>
             <li><b>02</b><span>Should the ordinary defence stage show <strong>Cancelled</strong> when the appointment existed and was cancelled, or disappear when no appointment existed? The recommendation is to show <strong>Cancelled</strong> when there was an appointment and <strong>Not reached</strong> when there was none.</span></li>
             <li><b>03</b><span>Should the fork be drawn at eligibility before additional enrolment, or only after the additional attempt exists? The recommendation is at eligibility, with the additional enrolment stage current.</span></li>
-            <li><b>04</b><span>Should the ordinary and additional paths share the same width, or should the additional path be narrower to show that it is secondary? The recommendation is equal stage widths with a quieter branch label.</span></li>
+            <li><b>04</b><span><strong>Stage widths: settled.</strong> Equal stage widths; the top-right panel label distinguishes the additional call.</span></li>
             <li><b>05</b><span>On mobile, should the fork become a vertical branch to the right, or should the whole process become a linear list with a fork marker? The recommendation is a vertical spine with an indented additional branch.</span></li>
             <li><b>06</b><span>Should a user be able to collapse the additional branch after it is complete? The recommendation is no by default; keep the history visible, with a future optional “show history” control if the process grows.</span></li>
           </ol>
@@ -630,64 +634,117 @@
             </div>
             <span class="device-label">390 px sketch</span>
           </div>
-          <div class="mobile-wrap">
-            <div class="mobile-tree" aria-label="Mobile thesis process fork">
-              <div class="tree-item">
-                <span class="tree-dot done">✓</span>
-                <span><strong>Request accepted</strong><small>25/10/2026</small></span>
+          <div class="mobile-grid">
+            <article class="mobile-preview">
+              <div class="mobile-preview-head">
+                <div>
+                  <p class="panel-kicker">Ordinary only</p>
+                  <h3>One vertical spine</h3>
+                  <p>No fork. The ordinary stages continue down the same line.</p>
+                </div>
+                <span class="status-chip">No additional call</span>
               </div>
-              <div class="tree-item">
-                <span class="tree-dot done">✓</span>
-                <span><strong>Agreement</strong><small>05/11/2026</small></span>
-              </div>
-              <div class="tree-item">
-                <span class="tree-dot done">✓</span>
-                <span><strong>Inscription</strong><small>12/11/2026</small></span>
-              </div>
-              <div class="tree-fork">
-                Fork · the ordinary manuscript was not approved for defence
-              </div>
-              <div class="tree-branches">
-                <section class="tree-branch is-failed" aria-label="Ordinary call">
-                  <h4>Ordinary call · HV-ORD</h4>
+              <div class="mobile-wrap">
+                <div class="mobile-tree" aria-label="Mobile ordinary-only thesis process">
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Request accepted</strong><small>25/10/2026</small></span>
+                  </div>
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Agreement</strong><small>05/11/2026</small></span>
+                  </div>
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Inscription</strong><small>12/11/2026</small></span>
+                  </div>
                   <div class="tree-item">
                     <span class="tree-dot done">✓</span>
                     <span><strong>Enrolment</strong><small>21/11/2026</small></span>
                   </div>
-                  <div class="tree-item failed">
-                    <span class="tree-dot failed">!</span>
-                    <span><strong>Submission</strong><small>Deadline 6 Dec 2026</small></span>
-                  </div>
-                  <div class="tree-item failed">
-                    <span class="tree-dot failed">!</span>
-                    <span><strong>Approved for defence</strong><small>Not approved for defence</small></span>
-                  </div>
-                  <div class="tree-item failed">
-                    <span class="tree-dot failed">!</span>
-                    <span><strong>Defence and result</strong><small>Cancelled</small></span>
-                  </div>
-                </section>
-                <section class="tree-branch" aria-label="Additional call">
-                  <h4>Additional call · HV-ADD</h4>
-                  <div class="tree-item">
-                    <span class="tree-dot done">✓</span>
-                    <span><strong>Enrolment</strong><small>02/12/2026</small></span>
-                  </div>
                   <div class="tree-item current">
                     <span class="tree-dot current">•</span>
-                    <span><strong>Submission</strong><small>Deadline 10 Jan 2027</small></span>
+                    <span><strong>Submission</strong><small>Deadline 06/12/2026</small></span>
                   </div>
                   <div class="tree-item">
                     <span class="tree-dot">—</span>
                     <span><strong>Approved for defence</strong><small>—</small></span>
                   </div>
                   <div class="tree-item">
-                    <span class="tree-dot scheduled">•</span>
-                    <span><strong>Defence and result</strong><small>21 Jan 2027</small></span>
+                    <span class="tree-dot">—</span>
+                    <span><strong>Defence and result</strong><small>—</small></span>
                   </div>
-                </section>
+                </div>
               </div>
-            </div>
+            </article>
+
+            <article class="mobile-preview">
+              <div class="mobile-preview-head">
+                <div>
+                  <p class="panel-kicker">After the fork</p>
+                  <h3>One vertical fork</h3>
+                  <p>The fork opens the additional branch. The top-right label identifies the additional call.</p>
+                </div>
+                <span class="status-chip">Additional call</span>
+              </div>
+              <div class="mobile-wrap">
+                <div class="mobile-tree" aria-label="Mobile thesis process with additional-call fork">
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Request accepted</strong><small>25/10/2026</small></span>
+                  </div>
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Agreement</strong><small>05/11/2026</small></span>
+                  </div>
+                  <div class="tree-item">
+                    <span class="tree-dot done">✓</span>
+                    <span><strong>Inscription</strong><small>12/11/2026</small></span>
+                  </div>
+                  <div class="tree-fork">
+                    Fork · the ordinary manuscript was not approved for defence
+                  </div>
+                  <div class="tree-branches">
+                    <section class="tree-branch is-failed" aria-label="Ordinary stages">
+                      <div class="tree-item">
+                        <span class="tree-dot done">✓</span>
+                        <span><strong>Enrolment</strong><small>21/11/2026</small></span>
+                      </div>
+                      <div class="tree-item failed">
+                        <span class="tree-dot failed">!</span>
+                        <span><strong>Submission</strong><small>Deadline 06/12/2026</small></span>
+                      </div>
+                      <div class="tree-item failed">
+                        <span class="tree-dot failed">!</span>
+                        <span><strong>Approved for defence</strong><small>Not approved for defence</small></span>
+                      </div>
+                      <div class="tree-item failed">
+                        <span class="tree-dot failed">!</span>
+                        <span><strong>Defence and result</strong><small>Cancelled</small></span>
+                      </div>
+                    </section>
+                    <section class="tree-branch" aria-label="Additional stages">
+                      <div class="tree-item">
+                        <span class="tree-dot done">✓</span>
+                        <span><strong>Enrolment</strong><small>02/12/2026</small></span>
+                      </div>
+                      <div class="tree-item current">
+                        <span class="tree-dot current">•</span>
+                        <span><strong>Submission</strong><small>Deadline 10/01/2027</small></span>
+                      </div>
+                      <div class="tree-item">
+                        <span class="tree-dot">—</span>
+                        <span><strong>Approved for defence</strong><small>—</small></span>
+                      </div>
+                      <div class="tree-item">
+                        <span class="tree-dot scheduled">•</span>
+                        <span><strong>Defence and result</strong><small>21/01/2027</small></span>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+            </article>
           </div>
         </section>
 

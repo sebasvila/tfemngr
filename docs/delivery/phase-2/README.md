@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 121 | 2026-11-28 | Implemented bugs-008 observation 10: CSS-only free-font stacks with Noto/Source Serif fallbacks, `var(--mono)` consolidation, and the font-stack/ela-geminada record; no bundled fonts. | — |
 | 120 | 2026-11-28 | Filed bugs-008 observation 9: `/admin/reference` Terms and Defence calls tables omit their academic-year/term context; no fix ordered. | — |
 | 119 | 2026-11-28 | Filed bugs-008 observation 8: `/admin/slots` needs bulk room blocking for a day/all active dates, compact slot-pattern fields, and the replacement warning merged into the panel subtitle; no fix ordered. | — |
 | 118 | 2026-11-27 | Updated bugs-008 observation 7: applied `impediment` to all committee-issue UI, with `Impediments de tribunals` as the vice-dean queue title; no UI copy changed. | — |
@@ -129,7 +130,7 @@
 
 # Phase 2 — Enrolment, committees, and scheduling
 
-**Status:** P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. P2.9 is complete: L0–L2 and all 19 catalogue scenarios and probes are implemented; owner acceptance is pending. <mark class="revision">plan-amend-006 is implemented and verified; it supersedes the replacement-approval clauses in plan-amend-002, planning-brief D8, and the P2.5a/P2.5b contracts. plan-amend-002 remains implemented, and Q-008 and Q-010 remain resolved.</mark> The fairness measure is interim pending Phase 4 (Q-009).<br />
+**Status:** P2.7 complete — approved 2026-11-21. P2.8 remains ready and unstarted. P2.9 is complete: L0–L2 and all 19 catalogue scenarios and probes are implemented; owner acceptance is pending. plan-amend-006 is implemented and verified; it supersedes the replacement-approval clauses in plan-amend-002, planning-brief D8, and the P2.5a/P2.5b contracts. plan-amend-002 remains implemented, and Q-008 and Q-010 remain resolved. The fairness measure is interim pending Phase 4 (Q-009).<br />
 **Baseline:** Phase 1 technically complete at schema head `0020_topic_request_closed_reason`<br />
 **Outcome:** An inscribed thesis can be declared eligible, enrolled in a term and defence call, assigned a valid committee, and appointed a defence date, time, and room through an auditable scheduling run.<br />
 **Source:** [Architecture §16 delivery roadmap](../../architecture.md#16-delivery-roadmap), §§7.4–7.5, §8.2, §9, and §10.1
@@ -159,16 +160,16 @@ The Phase 2 plan must be approved before implementation starts. The brief is not
 |---|---|---|---|
 | [bugs-001.md](bugs-001.md) | Bug report | Implemented | Slots admin form improvements |
 | [plan-amend-001-blackout-release.md](plan-amend-001-blackout-release.md) | Plan amendment | Implemented | Single room-blackout release action |
-| <mark class="revision">[plan-amend-002-committee-issue-scope-and-cutoff.md](plan-amend-002-committee-issue-scope-and-cutoff.md)</mark> | <mark class="revision">Plan amendment</mark> | <mark class="revision">Implemented — replacement-approval clauses superseded by plan-amend-006</mark> | <mark class="revision">Self-scoped committee issue filing and call-scoped cutoff</mark> |
+| [plan-amend-002-committee-issue-scope-and-cutoff.md](plan-amend-002-committee-issue-scope-and-cutoff.md) | Plan amendment | Implemented — replacement-approval clauses superseded by plan-amend-006 | Self-scoped committee issue filing and call-scoped cutoff |
 | [plan-amend-003-human-fixture-tool.md](plan-amend-003-human-fixture-tool.md) | Plan amendment | Implemented — all scenarios and probes complete 2026-11-21 | CLI-only, service-first human fixture levels and scenarios, with a [human-facing data catalogue](../../operations/human-verification-fixtures.md) and issue-window probes |
-| <mark class="revision">[plan-amend-006-committee-issue-replacement-execution.md](plan-amend-006-committee-issue-replacement-execution.md)</mark> | <mark class="revision">Plan amendment</mark> | <mark class="revision">Implemented — verified 2026-11-24</mark> | <mark class="revision">Committee issue decisions, automatic issue-linked replacement execution, durable `REPLACEMENT_PENDING`, clerk-administrator retry and rejection, exceptional replacements, split vice issue and clerk replacement surfaces, counters, status renames, and notifications</mark> |
+| [plan-amend-006-committee-issue-replacement-execution.md](plan-amend-006-committee-issue-replacement-execution.md) | Plan amendment | Implemented — verified 2026-11-24 | Committee issue decisions, automatic issue-linked replacement execution, durable `REPLACEMENT_PENDING`, clerk-administrator retry and rejection, exceptional replacements, split vice issue and clerk replacement surfaces, counters, status renames, and notifications |
 | [bugs-002.md](bugs-002.md) | Bug report | Implemented | People policy tabs, availability table and drawer, and overlap validation |
 | [bugs-003.md](bugs-003.md) | Bug report | Implemented | Minor P2.1 UI and copy fixes |
 | [bugs-004.md](bugs-004.md) | Bug report | Superseded — merged into bugs-003 | Cancel-exclusion action uses the destructive treatment |
 | [bugs-005.md](bugs-005.md) | Bug report | Implemented | Registrar's Office task console missing from navigation |
 | [bugs-006.md](bugs-006.md) | Bug report | Implemented — reopened and re-verified 2026-11-21 | Scheduling rail entries, `/scheduling` default call, and teacher `/my-defence` dates |
 | [bugs-007.md](bugs-007.md) | Bug report | Implemented — 2026-11-25; observation 8 pending details recorded | Observations 1–3 and 5–10 implemented; observation 4 resolved by observation 3 |
-| [bugs-008.md](bugs-008.md) | Bug report | Open — collecting observations | Observations 1–9 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; realistic-volume fixture with realistic-looking synthetic data pending owner order; Catalan UI terminology revision pending, with `Impediments de tribunals` for the vice-dean queue; `/admin/slots` bulk blocking and layout pending; reference tables missing academic-year/term context; no fixes ordered |
+| [bugs-008.md](bugs-008.md) | Bug report | <mark class="revision">Open — collecting observations; observation 10 solved</mark> | Observations 1–10 filed — double-degree base degrees under **Degrees**; cancelled ordinary attempt not shown on the thesis detail; vice-dean management-page access pending policy confirmation; registrar bulk/singular symmetry gap confirmed; academic-state policy pending; realistic-volume fixture with realistic-looking synthetic data pending owner order; Catalan UI terminology revision pending, with `Impediments de tribunals` for the vice-dean queue; `/admin/slots` bulk blocking and layout pending; reference tables missing academic-year/term context; <mark class="revision">observation 10 font-stack/ela-geminada fix implemented with CSS-only option B.</mark> Observations 1–9 await owner order. |
 | [spec-001-csv-exchange.md](spec-001-csv-exchange.md) | Spec | Active — public CSV contract; non-key columns revisable | Templates, columns, validation, dry-run/apply, and row outcomes |
 | [spec-002-registrar-import-bus.md](spec-002-registrar-import-bus.md) | Spec | Active | Internal import bus, onboarding apply, storage, API, and handler boundary |
 | [spec-003-committee-engine.md](spec-003-committee-engine.md) | Spec | Active — frozen at P2.4 kickoff | Committee policy, hard constraints, fairness, service projection, planner, run lifecycle, API, and diagnostics |
@@ -190,10 +191,10 @@ complete under the frozen [scheduling contract](spec-004-scheduling-cp-sat.md);
 P2.5b is complete with its package-local contract.
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md)
 implements Q-010's self-scoped issue filing and call-scoped cutoff.
-<mark class="revision">[plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md) is
+[plan-amend-006](plan-amend-006-committee-issue-replacement-execution.md) is
 implemented and verified. It supersedes the replacement-approval clauses in
 plan-amend-002, planning-brief D8, and the P2.5a/P2.5b contracts; the issue and
-replacement routes are split by role.</mark>
+replacement routes are split by role.
 P2.7 is complete with its package-local
 contract.
 

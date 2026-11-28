@@ -824,9 +824,114 @@ Pending. No UI change has been applied.
 - Align the labels with observation 7 if “term” becomes “període acadèmic” in
   Catalan.
 
-_No further observations recorded yet._
+### Observation 10 — Font stacks prioritise free faces and ela geminada
 
-When adding one, use this structure:
+- **Status:** Solved — CSS-only option B implemented 2026-11-28.
+- **Reported by:** Project owner
+- **Surface:** Global frontend typography: `frontend/src/styles/tokens.css`, inline monospace rules, the style guide, and the visual reference.
+
+#### Original report
+
+> Css cascade list of fonts define mostly privative fonts usual in Apple. I would
+> add in a priority place some equivalent free fonts that addionally work on
+> Linux machines and Samsung phones. Assess
+
+> And a last consideration: how render fonts of these stacks 'ela geminada'? It
+> is a delicate Catalan trigraph that not all fonts render as expected. Remember
+> that aspect of el-middle dot-el must be close to el-el with a 0-width middle
+> dot inserted between els.
+
+#### Assessment
+
+**Confirmed.** The old stacks were platform-biased and did not deliver the
+advertised `Inter` face:
+
+- `--sans` named `Inter` first but shipped no font file. Linux normally fell
+  through to `system-ui`, Cantarell, or DejaVu Sans.
+- `--serif` named Iowan Old Style and Palatino Linotype first. Linux Chromium
+  resolved the remainder to Tinos, which renders `l·l` with a full-width dot.
+  Firefox may resolve Palatino Linotype to P052, which is also full-width.
+- `--mono` had no Android/Samsung-specific fallback. Three component rules used
+  a separate `ui-monospace, SFMono-Regular, Menlo, monospace` stack.
+- The SamsungOne 600/800 webfont published by Samsung Internet has a Catalan
+  language system but still renders `0.88–0.89` of a dot at semibold/bold.
+
+Measured `l·l` extra advance as a fraction of the normal dot advance, at
+100 px. `0.00` is the requested zero-width dot:
+
+| Face | 400 | 600 | 700 | 800 |
+|---|---:|---:|---:|---:|
+| Public Sans | 0.00 | 0.00 | 0.00 | 0.00 |
+| Noto Sans | 0.04 | 0.18 | 0.25 | 0.31 |
+| Inter | 0.41 | 0.50 | 0.55 | 0.60 |
+| Source Serif 4 | −0.08 | 0.00 | 0.08 | 0.08 |
+| Noto Serif | 0.24 | 0.32 | 0.41 | 0.45 |
+| Noto Sans Mono | 0.00 | 0.00 | 0.00 | 0.00 |
+| Georgia / P052 / Tinos | 1.00 | — | 1.00 | — |
+| Roboto / DejaVu Sans / Liberation Sans | 1.00 | — | — | — |
+| SamsungOne 600/800 webfont | — | 0.88 | — | 0.89 |
+
+Public Sans is the best measured sans and Source Serif 4 the best serif, but
+neither is normally installed on Linux or Samsung. The applied CSS-only stacks
+therefore use the widely available Noto faces first and keep the stronger faces
+as optional installed fallbacks. The full method, per-weight tables, proxy
+caveats, and the deferred bundled option are in
+[Font stacks and ela geminada](../../guides/font-stacks.md).
+
+#### Fix
+
+Implemented option B:
+
+- `--sans`: `-apple-system`, `BlinkMacSystemFont`, **Noto Sans**, `Inter`,
+  `Segoe UI`, `system-ui`, `Roboto`, `DejaVu Sans`, `Liberation Sans`, `Arial`,
+  `sans-serif`.
+- `--serif`: `Iowan Old Style`, **Source Serif 4**, **Noto Serif**,
+  `Palatino Linotype`, `Palatino`, `Book Antiqua`, `Georgia`, `DejaVu Serif`,
+  `Liberation Serif`, `serif`.
+- `--mono`: `SFMono-Regular`, **Noto Sans Mono**, `Consolas`,
+  `Cascadia Mono`, `Roboto Mono`, `DejaVu Sans Mono`, `Liberation Mono`,
+  `Menlo`, `monospace`.
+- Replaced the three inline `ui-monospace, SFMono-Regular, Menlo, monospace`
+  declarations in `components.css` with `var(--mono)`.
+- Updated the style guide, the visual reference, and the new font-stack record.
+
+Apple and Windows keep their native faces because Noto is normally absent.
+Linux gets Noto instead of Tinos, P052, or DejaVu. The result is not guaranteed
+on a Samsung device without Noto; the bundled option in the font-stack record
+is the deferred path to that guarantee.
+
+#### Verification
+
+Verified 2026-11-28:
+
+- `npm run test` — 51 test files, 310 tests passed.
+- `npm run lint` — passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed.
+- `npm run visual` — 37 passed, 3 skipped at 390 and 1440 px, with no
+  horizontal overflow.
+- `frontend/src/styles.test.ts` now guards the Noto-before-platform order and
+  the `var(--mono)` consolidation.
+
+The visual suite still forces the English locale; the Catalan `locl` path was
+verified in the temporary font harness, not in the committed visual suite.
+
+#### Follow-ups
+
+- Test the applied stacks on a real Samsung device. If it falls back to
+  SamsungOne or Roboto with a wide dot, decide whether to implement the bundled
+  option A.
+- Test actual Segoe UI, Palatino Linotype, Iowan Old Style, SFMono, and Consolas
+  on native Windows/macOS devices.
+- Add a Catalan-specific visual check; the existing visual suite forces the
+  English locale.
+- Review the existing `-0.035em` heading tracking with the new zero-width-dot
+  faces. If the dot becomes too tight at 800, retune the tracking rather than
+  adding per-word CSS.
+- Catalan content rendered under `lang="en"` needs `lang="ca"` on the run or it
+  loses the tight `locl` form.
+
+When adding another observation, use this structure:
 
 ### Observation N — Short title
 

@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 11 | 2026-11-28 | Added the font-stacks and ela-geminada record to the start-here index; linked it from the frontend style guide and bugs-008. |
 | 10 | 2026-11-26 | Added the Catalan teacher manual draft with four compact figures, the Catalan print template, and the PDF build path. |
 | 9 | 2026-11-23 | Accepted the `/theses-in-progress` state and access design (bugs-007 observation 9) and updated the artifact status; implementation is recorded in Phase 2. |
 | 8 | 2026-11-23 | Accepted the `/my-defence` committee-service design (bugs-007 observation 3) and updated the artifact status; implementation is recorded in Phase 2. |
@@ -20,7 +21,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-11-26</mark>
+**Last organized:** <mark class="revision">2026-11-28</mark>
 
 ## 1. Start here
 
@@ -32,12 +33,13 @@
 | Security requirements and controls | [Security baseline](guides/security-baseline.md) |
 | Authorization, roles, and data access | [Authorization model](guides/authorization-model.md) |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
+| <mark class="revision">Font stacks and Catalan ela geminada</mark> | <mark class="revision">[Font stacks guide](guides/font-stacks.md)</mark> |
 | Academic names and workflow terminology | [Academic terminology](guides/academic-terminology.md) |
 | Final evaluation values and Catalan labels | [Evaluation results](guides/evaluation-results.md) |
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |
-| Teacher user manual (Catalan, draft) | <mark class="revision">[Source](manuals/teacher.ca.md). Build with `PDF_FROM=markdown PDF_TEMPLATE=tools/docs/pdf-template-ca.html make pdf DOC=docs/manuals/teacher.ca.md OUT=build/pdf/manual-professorat.pdf`.</mark> |
+| Teacher user manual (Catalan, draft) | [Source](manuals/teacher.ca.md). Build with `PDF_FROM=markdown PDF_TEMPLATE=tools/docs/pdf-template-ca.html make pdf DOC=docs/manuals/teacher.ca.md OUT=build/pdf/manual-professorat.pdf`. |
 | Delivery record conventions | [Delivery documents](delivery/README.md) |
 | Release versioning and git tags | [Release versioning](guides/release-versioning.md) · [Release record](delivery/releases.md) |
 
@@ -78,7 +80,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [Security page proposal](design/security-page-proposal.html)
 - [Forced MFA setup flow design record](design/mfa-setup-flow-proposal.html)
 - [My Thesis committee and defence proposal (approved)](design/my-thesis-committee-defence-proposal.html)
-- <mark class="revision">[Theses in progress state proposal (accepted 2026-11-23)](design/theses-in-progress-proposal.html)</mark>
+- [Theses in progress state proposal (accepted 2026-11-23)](design/theses-in-progress-proposal.html)
 - [Committee service proposal for /my-defence (accepted 2026-11-23)](design/my-defence-committee-service-proposal.html)
 - [UPC logo asset](design/assets/upc-logo.svg)
 

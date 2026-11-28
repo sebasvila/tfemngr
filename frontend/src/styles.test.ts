@@ -41,4 +41,39 @@ describe("stylesheet structure", () => {
     expect(all).not.toContain("/* Identity and administration */");
     expect(all).not.toContain("/* -------------------------------------------------------------------------\n   OficinaTFE visual system");
   });
+
+  it("keeps the free Noto faces ahead of platform-only fallbacks", () => {
+    const tokens = readFileSync(`${directory}/tokens.css`, "utf8");
+    const value = (name: string) => {
+      const match = tokens.match(new RegExp(`--${name}: ([^;]+);`));
+      expect(match).not.toBeNull();
+      return match?.[1] ?? "";
+    };
+    const sans = value("sans");
+    const serif = value("serif");
+    const mono = value("mono");
+
+    expect(sans.indexOf('"Noto Sans"')).toBeGreaterThan(-1);
+    expect(sans.indexOf('"Noto Sans"')).toBeLessThan(
+      sans.indexOf('"Segoe UI"'),
+    );
+    expect(serif.indexOf('"Source Serif 4"')).toBeGreaterThan(-1);
+    expect(serif.indexOf('"Noto Serif"')).toBeGreaterThan(-1);
+    expect(serif.indexOf('"Source Serif 4"')).toBeLessThan(
+      serif.indexOf('"Noto Serif"'),
+    );
+    expect(serif.indexOf('"Noto Serif"')).toBeLessThan(
+      serif.indexOf('"Palatino Linotype"'),
+    );
+    expect(mono.indexOf('"Noto Sans Mono"')).toBeGreaterThan(-1);
+    expect(mono.indexOf('"Noto Sans Mono"')).toBeLessThan(
+      mono.indexOf("Consolas"),
+    );
+  });
+
+  it("routes component monospace through the mono token", () => {
+    const components = readFileSync(`${directory}/components.css`, "utf8");
+    expect(components).not.toContain("ui-monospace");
+    expect(components).toContain("font-family: var(--mono);");
+  });
 });

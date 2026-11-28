@@ -150,11 +150,11 @@ Verified 2026-11-28:
   enrolment policy, and rule traces; they are not displayed as the student's
   degrees.
 
-### Observation 2 — The cancelled ordinary attempt is not visible on the thesis detail
+### Observation 2 — Cancelled ordinary attempt and additional-call lineage are not visible
 
-- **Status:** Open — reassessed 2026-11-28; current-state-only view recommended; source label proposed; no fix ordered.
+- **Status:** Open — reassessed 2026-11-28; owner proposal assessed; history-aware stamps, dates, and process proposed; no fix ordered.
 - **Reported by:** Project owner
-- **Surface:** `/theses/{id}` and the student thesis workspace **Academic facts**; `ddst-additional` fixture.
+- **Surface:** `/theses/{id}` registered stamps and academic facts, `/overview`, `/theses-in-progress`, the student thesis workspace known dates/process diagram, and the shared thesis read models; `ddst-additional` fixture.
 
 #### Original report
 
@@ -182,11 +182,12 @@ Verified 2026-11-28:
   or the ordinary committee history. The additional call is only inferable
   from the displayed `HV-ADD` call code and name.
 - The history is not lost. `GET /theses/{thesis_id}/attempts` returns every
-  attempt with its status, enrolment source, call, timestamps, and
+  attempt with its status, enrolment source, `call_id`, timestamps, and
   `cancellation_reason`; the cancellation is also recorded in the audit log as
   `enrolment.attempt.cancelled`. Students and staff both hold
-  `ENROLMENT_READ`, so this is a UI surfacing question rather than a data or
-  permission gap.
+  `ENROLMENT_READ`. The endpoint does not currently include the call code, call
+  name, call kind, or appointment history, so a history-aware UI needs an
+  enriched read.
 - The fixture documentation states that the cancelled ordinary attempt remains
   in history. That is true in storage and through the attempts endpoint, but
   not on `/theses/{id}`.
@@ -205,32 +206,83 @@ already exposes the current attempt's `source` (`ORDINARY`, `LATE_ORDINARY`,
 call code and name; what is missing is the provenance of that enrolment and the
 fact that an ordinary attempt preceded it.
 
-Recommendation: keep `/theses/{id}` and the student workspace as current-state
-views. Do not add a full attempt timeline to the thesis detail. Show the current
-enrolment source, and when it is `ADDITIONAL`, add one short neutral note that
-the additional call follows the ordinary attempt. If the exact cancelled
-ordinary attempt and cancellation reason must be visible, add a compact
-prior-attempt fact for staff or Registrar roles, or use the attempts endpoint in
-a separate history view rather than expanding the student detail.
+Initial recommendation: keep the **Academic facts** fact list and the student
+**Committee and defence** panel current-only. The owner proposal below
+supersedes the earlier idea of limiting the whole detail to current-state-only:
+it keeps history in the registered stamps, known dates, and process diagram,
+while the two current-state panels remain unchanged.
 
 This is not a data-loss or permission gap. `GET /theses/{id}/attempts` remains
-authorized and returns the cancelled ordinary attempt, its source, call,
+authorized and returns the cancelled ordinary attempt, its source, `call_id`,
 timestamps, and cancellation reason; the audit event
 `enrolment.attempt.cancelled` remains recorded.
 
+**Owner proposal — 2026-11-28.** The owner proposes four related changes. They
+are assessed here as design direction, not as an ordered fix.
+
+| Hint | Assessment | Work required |
+|---|---|---|
+| 1. Registered stamps: keep one enrolment stamp per call and one defence-appointment stamp per call; label the ordinary and additional rows explicitly; keep Academic facts current-only. | Feasible and consistent with the stored attempt and appointment history. It requires a thesis-history read that includes call labels and appointment history; `ThesisRead` currently carries only the current attempt. | Enrich `GET /theses/{id}/attempts` or add an equivalent history read with call code/name/kind and per-attempt appointments. Render one row per call, including the cancelled ordinary call when the additional call exists; collapse superseded reschedules within a call to one row. Decide the late-ordinary label and the tone for a cancelled ordinary appointment. |
+| 2. TFE overview: add a **call** column with `-`, ordinary, or additional. | Feasible. It applies to the **Theses** tab and shows the current attempt's call; a thesis with no attempt shows `-`. The **Topics** tab has no attempt or call, so a call column there would always be `-`. `_overview_context` already loads attempts and calls, so the backend addition is small. | Add `call_kind` (and optionally call code/name) to `ThesisOverviewRead`; render the column in the theses table only; map late ordinary to ordinary. |
+| 3. My theses: add the call as a second line in the **state** column. | Feasible with the same `call_kind` field; the overview and progress lists share `ThesisOverviewRead`. The line shows the current attempt's call. | Add the subline under the state badge; keep the co-advisor note readable; show `-` when there is no attempt. |
+| 4. Student thesis workspace: keep **Committee and defence** current-only; show both calls' known dates; mark failed process steps; show additional-call stages only after the ordinary submission fails. | The Committee and defence panel is already current-only. Known dates can use `StudentTermCalendarRead.calls`, which already contains the visible ordinary and additional calls. The process diagram is the largest gap: it is six fixed stages for the current attempt and has no failed state or second-call branch. | Render known dates per call. Add a failed stage state and an additional-call stage group. Define “submission failed” before implementation; the calendar makes the additional call visible after the ordinary submission deadline, while the domain rule is based on the ordinary manuscript not being approved for defence. Do not show additional stages before the chosen trigger. |
+
+The proposal does not require changing the current **Academic facts** or
+**Committee and defence** panels. It does require a history read and a
+terminology addition for the compound stamp labels.
+
 #### Fix
 
-Not ordered. Recommended direction if the owner accepts it:
+Not ordered. Proposed implementation scope if the owner accepts the hints:
 
-- Keep the thesis detail current-state-only; do not add a full attempt timeline.
-- Render the current `ThesisEnrolmentRead.source` in the enrolment fact, with
-  labels for **Ordinary**, **Late ordinary**, and **Additional**.
-- When the source is `ADDITIONAL`, show a short note that the additional call
-  follows the ordinary attempt.
-- If the exact cancellation reason is required on the detail, add a compact
-  prior-attempt summary for staff or Registrar roles, or reuse
-  `GET /theses/{id}/attempts` in a separate history view. Do not expose the full
-  history on the student detail without a separate decision.
+**History read**
+
+- Enrich `GET /theses/{id}/attempts` with `call_code`, `call_name`,
+  `call_kind`, and per-attempt appointment summaries, or add one equivalent
+  thesis-history read. Do not add a second competing endpoint.
+- Add `call_kind` to `ThesisOverviewRead`; `_overview_context` already loads
+  attempts and calls, so this needs no extra query.
+- Regenerate the OpenAPI contract and client types.
+
+**Thesis detail — Registered stamps**
+
+- Render one enrolment stamp per attempt/call and one defence-appointment stamp
+  per call. Collapse superseded reschedules within a call to a single row; keep
+  the ordinary row when the additional call starts.
+- Use a failed or cancelled tone and the cancellation reason when useful.
+- Label the rows **Ordinary call enrolment** and **Additional call enrolment**;
+  apply the same pattern to the defence appointment. Order the call rows
+  chronologically, ordinary before additional.
+- Keep **Academic facts** current-only.
+- Decide whether the committee stamp remains current-only or also shows replaced
+  committees; the proposal names only enrolment and defence.
+
+**Overview and My theses**
+
+- Add the **Call** column to the **Theses** tab only; values are `-`, ordinary,
+  and additional. Use localized labels and map late ordinary to ordinary.
+- Add the call as a second line in the **My theses** state cell, using the same
+  values and labels.
+- Keep the existing responsive column hiding and state-cell layout readable.
+
+**Student thesis workspace**
+
+- Keep **Committee and defence** current-only.
+- Render **Known dates** per call from `StudentTermCalendarRead.calls`, with call
+  labels; keep academic year, term, and inscription deadline once, and repeat
+  only the call-scoped enrolment, submission, and defence windows. Decide
+  whether a cancelled ordinary defence appointment is also shown.
+- Add a failed stage state and an additional-call stage group to the process
+  diagram. Show the additional stages only after the ordinary submission has
+  failed or the student is eligible for the additional call. Mark the ordinary
+  enrolment/submission as failed or expired when the ordinary attempt is
+  terminal without submission; do not show an ordinary defence stage as current
+  in that case. Use a symbol and accessible text for the failed state, not
+  colour alone.
+- Define the trigger before implementation: the calendar currently exposes the
+  additional call after the ordinary submission deadline, while the domain rule
+  is based on the ordinary manuscript not being approved for defence.
+- Add mobile layout rules for the two-call diagram.
 
 #### Verification
 
@@ -238,13 +290,22 @@ Pending. No code or copy has changed.
 
 #### Follow-ups
 
-- If source labels are adopted, add them to the central terminology register.
-- Decide separately whether students see the exact cancellation reason or only
-  the current enrolment source.
-- Apply the same decision to the staff detail and the student workspace so they
-  do not diverge.
-- If history is added later, consume the existing `/theses/{id}/attempts`
-  endpoint or extend `ThesisRead`; do not duplicate the endpoint in the UI.
+- Decide whether the **Call** column belongs to the Theses tab only or to both
+  overview tabs.
+- Define **submission failed** and whether the additional-call process stages
+  key off the submission deadline, the ordinary attempt terminal status, or the
+  not-approved-for-defence rule.
+- Decide the late-ordinary label: **Ordinary call enrolment** with a late note,
+  or **Late ordinary call enrolment**.
+- Decide whether a cancelled ordinary defence appointment appears in the stamps
+  and known dates, and with what tone.
+- Decide whether the committee stamp remains current-only.
+- Add the compound labels and their Catalan equivalents to the central
+  terminology register, update the OpenAPI contract and client, and add tests
+  for the multi-call stamps, call column, state subline, known dates, and failed
+  process state.
+- Run visual checks for the extra overview column and the two-call process
+  layout at desktop and mobile widths.
 
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 

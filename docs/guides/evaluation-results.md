@@ -7,6 +7,7 @@ body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-11-28 | Linked the central Terminology register. | — |
 | 3 | 2026-11-18 | Aligned the guide with the accepted Academic Administration *sua sponte* authority, reconciled the `NP` rules with that exception, and cleaned up terminology and revision marks. | `56e6598` |
 | 2 | 2026-11-17 | Added the English/Catalan label mapping, clarified source traceability, and set the guide to Current. | `Pending` |
 | 1 | 2026-11-17 | New document. Authoritative evaluation-results terminology. | `33edc6d` |
@@ -16,7 +17,7 @@ body; the table below is the complete record.
 - **Status:** Current
 - **Owner:** Project owner
 - **Applies to:** Domain model, API copy, UI, notifications, documentation, and tests
-- **Related:** [Application requirements](../product/source/application.orig.md), [Architecture](../architecture.md), [Academic terminology](academic-terminology.md)
+- **Related:** [Application requirements](../product/source/application.orig.md), [Architecture](../architecture.md), <mark class="revision">[Terminology](terminology.md)</mark>
 
 ## 1. Purpose
 
@@ -35,8 +36,8 @@ this guide and the implementation must be reconciled with it.
 In scope:
 
 - final evaluation values, pass/fail boundaries, and precision;
-- <mark class="revision">`NP` as a final evaluation value, including the responsible evaluator's role
-  and the exceptional Academic Administration *sua sponte* decision;</mark>
+- `NP` as a final evaluation value, including the responsible evaluator's role
+  and the exceptional Academic Administration *sua sponte* decision;
 - the difference between `NP` and an unrecorded evaluation;
 - MH as a qualifier of a passing final value;
 - vocabulary used for final evaluation values across the project.
@@ -61,10 +62,10 @@ the thesis defence.
 - Numeric values `X` with `0.00 <= X < 5.00` are a fail (**Suspès**).
 - Numeric values `X` with `5.00 <= X <= 10.00` are a pass (**Aprovat**).
 - `NP` is a final evaluation value. It is a fail.
-- <mark class="revision">`NP` is an explicit decision by the responsible evaluator (teacher or
+- `NP` is an explicit decision by the responsible evaluator (teacher or
   committee) or, in exceptional cases, by the Academic Administration as a
   *sua sponte* decision, not an attendance flag. Non-attendance is one possible
-  basis, not the only one.</mark>
+  basis, not the only one.
 - An unrecorded evaluation has no final evaluation value. It is not `NP` and does
   not imply that an evaluation will occur later.
 - Only a passing final evaluation value can carry MH.
@@ -81,8 +82,8 @@ The official English and Catalan labels are:
 Internal identifiers remain stable in code and API. The Catalan labels are the
 user-facing terms.
 
-<mark class="revision">The label “Not presented” / “No presentat” names the final non-evaluation
-value; it does not make non-attendance the only allowed basis.</mark>
+The label “Not presented” / “No presentat” names the final non-evaluation
+value; it does not make non-attendance the only allowed basis.
 
 ## 4. Honors
 
@@ -97,10 +98,10 @@ value; it does not make non-attendance the only allowed basis.</mark>
 ## 5. `NP` and unrecorded values
 
 - `NP` is a final evaluation value, not an unrecorded value.
-- <mark class="revision">Its Catalan label is **No presentat**.</mark>
-- <mark class="revision">`NP` is recorded when the responsible evaluator, or the Academic
+- Its Catalan label is **No presentat**.
+- `NP` is recorded when the responsible evaluator, or the Academic
   Administration in an exceptional *sua sponte* case, decides that the academic
-  act cannot be evaluated under the applicable rules.</mark>
+  act cannot be evaluated under the applicable rules.
 - Non-attendance is one possible basis, not the only one. Insufficient evidence
   may also be a basis when the applicable rules allow it.
 - `NP` is a fail and cannot carry MH.
@@ -115,10 +116,10 @@ value; it does not make non-attendance the only allowed basis.</mark>
 - An **academic act** is an assessed academic activity. The rules in this guide
   apply to any academic act; the current project domain implements only the
   thesis defence.
-- <mark class="revision">The **responsible evaluator** is the teacher or committee responsible for
+- The **responsible evaluator** is the teacher or committee responsible for
   deciding the final evaluation value. In exceptional cases, the **Academic
   Administration** may decide the final evaluation value as a *sua sponte*
-  decision.</mark>
+  decision.
 - A **final evaluation value** is the value recorded for an academic act. It is
   either a numeric value or `NP`.
 - A **result** is the recorded academic result: the final evaluation value plus

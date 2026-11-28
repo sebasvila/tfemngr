@@ -1,0 +1,285 @@
+<div class="revision-legend">
+
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
+
+</div>
+
+| # | Date | Change set |
+|---|---|---|
+| 1 | 2026-11-28 | New document. Central bilingual terminology register with meaning, scope, internal identifiers, and known deviations. |
+
+# Terminology
+
+**Status:** Active — normative for user-facing English and Catalan terminology.
+**Owner:** Project owner
+**Applies to:** UI copy, notification copy, documentation, tests, and internal naming decisions.
+**Complements:** [Architecture](../architecture.md) Appendix B for domain definitions and [Evaluation results](evaluation-results.md) for final evaluation values.
+
+## 1. Purpose and use
+
+This is the single place to look up the accepted English and Catalan term for an application concept. It records the meaning, the stable internal identifier, the surface where the term applies, and any known exception.
+
+The i18n catalogs under `frontend/src/i18n/messages/{en,ca}/` remain the implementation of the strings. This register is the decision record: a new user-facing concept must be added here before a new competing label is introduced.
+
+Rules:
+
+1. Use the **English UI** and **Catalan UI** labels exactly as written for that surface.
+2. Keep the **internal identifier** stable in code, API paths, permissions, database entities, and migrations. Internal identifiers are not translated.
+3. Do not use raw data-model wording as user copy when a user-facing label exists.
+4. When a term is context-dependent, the **Notes / status** column controls. Do not apply a single translation mechanically across contexts.
+5. `Evaluation results` remains authoritative for final evaluation values and `NP`/MH. This register does not override that guide.
+6. `Architecture` Appendix B remains authoritative for architectural definitions. This register controls the bilingual labels.
+
+Unless a row says otherwise, the term is accepted for UI and documentation.
+
+## 2. Identity, access, and roles
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Person | Person | Persona | A real individual represented once in the directory, independent of login access. | `Person` | UI, docs | Accepted. |
+| Account | Account | Compte | The sign-in identity attached to a person. One account may expose several profiles. | `Account` | UI, docs | Accepted. |
+| Profile | Profile | Perfil | A specialization of a person: Staff, Teacher, Student, or External collaborator. A person may have several profiles. | `Profile`; legacy `PersonRelationship` | UI, docs | Accepted. Do not expose **Relationship** as a user-facing label. The API query remains `relationship`. |
+| Profile type | Profile type | Tipus de perfil | The profile kind selected when adding a profile to a person. | `PersonRelationship` | Directory create and edit | Accepted. Do not use **Relationship** for this control. |
+| Role | Role | Rol | A permission-bearing assignment on a profile. | `Role` | UI, docs | Accepted. |
+| Responsibility | Responsibility | Responsabilitat | The user-facing name for an optional role or duty assigned to a profile. | `RoleAssignment` | UI, docs | Accepted. |
+| Staff profile | Staff | PAS | The profile for university administrative and service staff. | `STAFF` | UI, docs | Accepted. |
+| Teacher profile | Teacher | Professorat | The profile kind for teaching staff, used in filters and profile lists. | `TEACHER` | UI, docs | Accepted. The singular role or person label is **Professor**. |
+| Teacher role | Teacher | Professor | The role label for one member of teaching staff. | `TEACHER` | UI, docs | Accepted. Distinct from the collective profile label. |
+| Student profile | Student | Estudiantat | The profile kind for students, used in filters and profile lists. | `STUDENT` | UI, docs | Accepted. |
+| Student role | Student | Estudiant | The role or person label for one student. | `STUDENT` | UI, docs | Accepted. Distinct from the collective profile label. |
+| External collaborator | External collaborator | Col·laborador extern | An external person who may advise a thesis but does not have an account. | `EXTERNAL` | UI, docs | Accepted. |
+| Superuser | Superuser | Superusuari | The bootstrap system account with full application administration. | `SUPERUSER` | UI, docs | Accepted. |
+| Clerk administrator | Clerk administrator | Administrador de gestió acadèmica | The staff role that manages accounts and academic workflows. | `CLERK_ADMIN` | UI, docs | Accepted. |
+| Clerk | Clerk | Administratiu | The staff role for day-to-day academic administration. | `CLERK_PLAIN` | UI, docs | Accepted. |
+| Vice-dean | Vice-dean | Vicedegà | The school-wide teacher role that reviews confidentiality and committee issues. | `VICEDEAN` | UI, docs | Accepted. One home label still says **Vicerectorat**; see §8. |
+| Degree coordinator | Degree coordinator | Coordinador de titulació | The teacher role scoped to one or more degrees. | `DEGREE_COORDINATOR` | UI, docs | Accepted. |
+| Sign-in access | Sign-in access | Accés d'inici de sessió | The ability to authenticate and use the application. | `AccountAccessState` | UI, docs | Accepted. The compact table label **Access / Accés** is allowed. |
+| Corporate user ID | Corporate user ID | Identificador corporatiu | The unique login identifier stored on the account. | `login_id`; `UserId` | UI, docs | Accepted. Do not use the email as the login label. |
+| Academic record ID | Academic record ID | Identificador de l'expedient acadèmic | The Registrar-assigned student identifier used for reconciliation. | `registrar_user_id` | UI, docs | Accepted. Do not use **Registrar user ID** in user copy. |
+| Academic record reference | Academic record reference | Referència de l'expedient acadèmic | The Registrar's external reference for an inscription. | `registrar_reference` | UI, docs | Accepted. Do not use **Registrar reference** in user copy. |
+| Multi-factor authentication | Multi-factor authentication (MFA) | Autenticació de doble factor (MFA) | A second sign-in factor using a time-based code. | `MFA` | UI, docs | Accepted. **MFA** is retained as the abbreviation. |
+| First login | First login | Primer accés | The initial sign-in step that sets the password and completes security setup. | `FIRST_LOGIN_PENDING` | UI, docs | Accepted. |
+| Profile status | Active / Disabled | Actiu / Desactivat | Whether a profile can be used. | `ACTIVE`; `DISABLED` | UI, docs | Accepted. |
+| Account status | Active / Disabled / First login pending / Password change required / No account | Actiu / Desactivat / Primer accés pendent / Cal canviar la contrasenya / Sense compte | The sign-in state of an account. | `AccountAccessState` | UI, docs | Accepted. |
+
+## 3. Academic administration, structure, and reference data
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Registrar's Office | Registrar's Office | Secretaria acadèmica | The office that performs inscriptions and formal academic acts. | `registrar` | UI, docs | Accepted. Do not use **registrar** alone as the office name in user copy. |
+| Academic Administration | Academic Administration | Gestió acadèmica | The wider administrative function that includes enrolment, records, titles, and formal processes. | — | UI, docs | Accepted. Not a synonym for the Registrar's Office. |
+| Academic Record | Academic Record | Expedient acadèmic | The authoritative record of a student's academic life. | — | UI, docs | Accepted. Do not use **registre** as the office. |
+| Academic Information System | Academic Information System | Sistema d'Informació Acadèmica | The applications and systems used to manage academic administration. | — | Docs | Accepted. |
+| Academic year | Academic year | Curs acadèmic | The container for academic periods, defence calls, and policy versions. | `AcademicYear` | UI, docs | Accepted. |
+| Academic period | Term | Període acadèmic | The academic period that contains calls and deadlines. | `Term` | UI, docs | Accepted. The English UI currently uses **Term**; the Catalan UI uses **Període acadèmic**. Do not use **Semestre** in Catalan copy. |
+| Degree | Degree | Titulació | An undergraduate or master study programme. | `Degree` | UI, docs | Accepted. |
+| Single degree | Single degree | Titulació simple | A degree that is not a double-degree combination. | `SINGLE` | UI, docs | Accepted. |
+| Double degree | Double degree | Doble grau | A degree formed from exactly two single degrees of the same level. | `DOUBLE` | UI, docs | Accepted. |
+| Base degree | Base degree | Titulació base | One of the two single degrees that compose a double degree. | `DoubleDegreeBase` | UI, docs | Accepted. |
+| Knowledge area | Knowledge area | Àrea de coneixement | The reference-data entity used for teacher profiles and topic classification. | `KnowledgeArea` | Reference data, teacher profile | Accepted exception. Do not rename to **Àmbit** without a separate decision. |
+| Area / scope | Area / scope | Àmbit | The subject area of a topic or thesis, or the scope of an assignment or availability exclusion. | `main_area`; `secondary_area`; degree scope | UI, docs | Accepted. Use **Àmbit** for topic/thesis labels; do not use **àrea** there. |
+| Defence call | Defence call | Convocatòria de defensa | The ordinary or additional defence period within an academic period. | `DefenceCall` | UI, docs | Accepted. |
+| Ordinary call | Ordinary | Ordinària | The main defence call of an academic period. | `ORDINARY` | UI, docs | Accepted. |
+| Additional call | Additional | Addicional | An extra defence call outside the ordinary call. | `ADDITIONAL` | UI, docs | Accepted. |
+| Room | Room | Aula | A venue that can host one or more simultaneous defences. | `Room` | UI, docs | Accepted. |
+| Defence slot | Defence slot | Franja de defensa | A dated and timed interval in which a defence can be scheduled. | `Slot` | UI, docs | Accepted. |
+| Slot pattern | Slot pattern | Patró de franges | The daily period and slot length used to generate defence slots for a call. | `SlotPattern` | UI, docs | Accepted. |
+| Daily window | Daily window | Període diari | The start and end time used to generate one day of slots. | `start_time`; `end_time` | UI, docs | Accepted. The English UI retains **Daily window**; Catalan uses **Període diari**, not **Finestra diària**. |
+| Room blackout | Room blackout | Bloqueig d'aula | A room unavailability for selected slots and dates. | `RoomBlackout` | UI, docs | Accepted. |
+| Issue cutoff | Issue cutoff | Termini d'incidències | The date by which a committee issue must be filed for a call. | `issue_cutoff_weeks`; `issue_cutoff_date` | UI, docs | Accepted. Do not use **Finestra d'incidències**. |
+| Defence period | Defence period | Període de defensa | The date range in which defences of a call may take place. | `defence_starts_on`; `defence_ends_on` | UI, docs | Accepted. |
+| Inscription deadline | Inscription deadline | Data límit d'inscripció | The last date for the Registrar's Office inscription step. | `inscription_deadline` | UI, docs | Accepted. |
+| Enrolment window | Enrolment window | Període de matrícula | The period in which a student can enrol in a defence call. | `enrolment_opens_at`; `enrolment_closes_at` | UI, docs | Accepted. |
+| Submission deadline | Submission deadline | Data límit de lliurament | The last date for submitting the thesis manuscript. | `submission_deadline` | UI, docs | Accepted. |
+
+## 4. Topics, theses, and supervision
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Topic | Topic | Oferta | A durable thesis offering owned by a teacher, independent of an academic period. | `Topic`; `ThesisTopic` | UI, docs | Accepted. Use **Oferta** or **Oferta de projecte** in Catalan; do not use **Tema**. |
+| Thesis | Thesis | Treball | The durable academic project created when a topic request is accepted. | `Thesis` | UI, docs | Accepted. **TFE** names the programme and workflow; **Treball** names the record. |
+| Attempt | Attempt | Intent | One enrolment and defence cycle for a thesis in a call. | `Attempt` | UI, docs | Accepted. |
+| Modality A | Modality A | Modalitat A | A thesis done at the university with an internal advisor and optional co-advisor. | `A` | UI, docs | Accepted. |
+| Modality B | Modality B | Modalitat B | A thesis done during an external internship with an external advisor and a university tutor. | `B` | UI, docs | Accepted. |
+| Abstract | Abstract | Resum | The public summary of a topic or thesis. | `abstract` | UI, docs | Accepted. |
+| Topic area | Main knowledge area / Secondary area | Àmbit principal / Àmbit secundari | The primary or optional secondary subject area of a topic or thesis. | `main_area`; `secondary_area` | UI, docs | Accepted. Use **Àmbit**; **Àrea de coneixement** is reserved for the reference entity. |
+| Advisor | Advisor | Director | The teacher who directs the thesis in modality A. | `ADVISOR` | UI, docs | Accepted. |
+| Co-advisor | Co-advisor | Codirector | An additional internal or external director of the thesis. | `CO_ADVISOR` | UI, docs | Accepted. |
+| Tutor | Tutor | Tutor | The university teacher who acts as academic proxy in modality B. | `TUTOR` | UI, docs | Accepted. |
+| External advisor | External advisor | Director extern | The external person who directs a modality B thesis and has no account. | `EXTERNAL_ADVISOR` | UI, docs | Accepted. |
+| Supervision | Supervision | Supervisió | The set of advisor, co-advisor, and tutor roles on a thesis. | `supervisors` | UI, docs | Accepted. |
+| Confidentiality | Confidentiality | Confidencialitat | A time-bounded restriction on public release of a thesis. | `ConfidentialityRequest` | UI, docs | Accepted. |
+| Embargo | Embargo | Embargament | The period before a confidential thesis can be released publicly. | `embargo_months` | UI, docs | Accepted. |
+| Topic request | Topic request | Sol·licitud d'oferta | A student's request to be assigned a topic. | `TopicRequest` | UI, docs | Accepted. |
+| Agreement | Agreement | Acord | The mutual acceptance of the topic conditions by the student and the advisor or tutor. | `Agreement` | UI, docs | Accepted. |
+| Acceptance | Acceptance | Acceptació | The act of accepting an agreement or a role. | `Acceptance` | UI, docs | Accepted. Some UI strings use **Acceptance** for the agreement step; use **Acord** when the agreement itself is meant. |
+| Inscription | Inscription | Inscripció | The Registrar's Office confirmation that the thesis is recorded on the academic record. | `Inscription` | UI, docs | Accepted. Distinct from enrolment. |
+| Enrolment | Enrolment | Matrícula | The student's registration in a defence call. | `Enrolment` | UI, docs | Accepted. Distinct from inscription. |
+| Submission | Submission | Lliurament | The delivery of the thesis manuscript for review. | `Submission` | UI, docs | Accepted. |
+| Defence | Defence | Defensa | The academic act in which the committee evaluates the thesis. | `Defence` | UI, docs | Accepted. |
+
+### 4.1 Topic states
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Draft | Draft | Esborrany | The topic is being prepared and is private to its owner. | `DRAFT` | UI, docs | Accepted. |
+| Confidentiality review | Confidentiality review | Revisió de confidencialitat | The topic waits for a vice-dean confidentiality decision before publication. | `CONFIDENTIALITY_APPROVAL` | UI, docs | Accepted. |
+| Published | Published | Publicat | The topic is visible and requestable. | `OPEN` | UI, docs | Accepted. Do not use **Open** as the user-facing topic state; **OPEN** remains the internal identifier. |
+| Assigned | Assigned | Assignada | The topic has been assigned to a thesis. | `ASSIGNED` | UI, docs | Accepted. |
+| Withdrawn | Withdrawn | Retirada | The owner withdrew the topic before assignment. | `WITHDRAWN` | UI, docs | Accepted. |
+| Closed | Closed | Tancada | The topic is no longer active. | `CLOSED` | UI, docs | Accepted. |
+
+### 4.2 Thesis visible states
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Student agreement pending | Student agreement pending | Acord de l'estudiant pendent | The advisor or tutor has accepted; the student's acceptance is still missing. | `STUDENT_AGREEMENT_PENDING` | UI, docs | Accepted. |
+| Awaiting inscription | Awaiting inscription | Pendent d'inscripció | The agreement is complete and the Registrar's Office must confirm the inscription. | `AWAITING_INSCRIPTION` | UI, docs | Accepted. |
+| Enrolment pending | Enrolment pending | Pendent de matrícula | The thesis is inscribed and the student must enrol in the call. | `ENROLMENT_PENDING` | UI, docs | Accepted. |
+| Submission pending | Submission pending | Pendent de lliurament | Enrolment is confirmed and the manuscript is still due. | `SUBMISSION_PENDING` | UI, docs | Accepted. |
+| Under review | Under review | En revisió | The manuscript has been submitted and is being reviewed. | `UNDER_REVIEW` | UI, docs | Accepted. |
+| Approved for defence | Approved for defence | Aprovat per a defensa | The thesis may proceed to committee assignment and scheduling. | `APPROVED_FOR_DEFENCE` | UI, docs | Accepted. One shared status label says **Aprovat per a la defensa**; see §8. |
+| Defended | Defended | Defensat | The defence act has taken place. | `DEFENDED` | UI, docs | Accepted. |
+| Closed | Closed | Tancat | The thesis has completed its workflow. | `CLOSED` | UI, docs | Accepted. |
+
+### 4.3 Thesis record statuses
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Awaiting Registrar's Office | Awaiting Registrar's Office | Pendent de la Secretaria acadèmica | The thesis is waiting for the Registrar's Office to confirm inscription. | `PENDING_REGISTRAR_INSCRIPTION` | UI, docs | Accepted. |
+| Inscribed | Inscribed | Inscrit | The Registrar's Office confirmed the inscription. | `INSCRIBED` | UI, docs | Accepted. |
+| Registrar inscription rejected | Rejected by the Registrar's Office | Rebutjat per la Secretaria acadèmica | The Registrar's Office rejected the inscription and the topic was published again. | `REGISTRAR_INSCRIPTION_REJECTED` | UI, docs | Accepted. |
+| Cancelled | Cancelled | Cancel·lat | The thesis workflow was cancelled. | `CANCELLED` | UI, docs | Accepted. |
+| Rejected | Rejected | Rebutjat | The thesis draft was rejected and the request was closed. | `REJECTED` | UI, docs | Accepted. |
+
+### 4.4 Student academic state
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Enrolled | Enrolled | Matriculat | The student is academically enrolled. | `ENROLLED` | UI, docs | Accepted. |
+| Graduated | Graduated | Graduat | The student has graduated. | `GRADUATED` | UI, docs | Accepted. |
+| Not eligible | Not eligible | No elegible | The student is not eligible for TFE enrolment. | `NOT_ELIGIBLE` | UI, docs | Accepted. |
+| On leave | On leave | De baixa | The student is on academic leave. | `ON_LEAVE` | UI, docs | Accepted. |
+| TFE enrolment pending | TFE enrolment pending | Matrícula del TFE pendent | The student still needs to enrol in the TFE. | `TFE_PENDING_ENROLMENT` | UI, docs | Accepted. |
+| Suspended | Suspended | Suspès | The student's academic state is suspended. | `SUSPENDED` | UI, docs | Accepted. |
+
+## 5. Committees, scheduling, and defence
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Committee | Committee | Tribunal | The three teachers who evaluate a defence: one president and two vocals. | `Committee` | UI, docs | Accepted. Do not use **comissió** in Catalan UI; see §8. |
+| Committee participation | Committee service | Participació en tribunals | The teacher-facing view of committees in which the teacher is a member. | `CommitteeMember`; `nav.committeeService` | Teacher navigation and `/my-defence` | Catalan is accepted. **Pending:** the English UI still says **Committee service** while the style guide says **Committee participation**. Decide whether to align English or retain service. |
+| Committee issue | Committee issue | Incidència | A member's report that they cannot take part in a committee or defence. | `CommitteeIssue` | UI, docs | Accepted. Do not introduce **Impediment**. |
+| Issue window | Issue window | Període d'incidències | The period in which a committee issue can be filed. | `issue_cutoff` | UI, docs | Accepted. |
+| Committee replacement | Committee replacement | Substitució de tribunal | The replacement of a committee member after an issue or an administrative decision. | `CommitteeReplacement` | UI, docs | Accepted. |
+| President | President | President | The committee member who chairs the defence. | `PRESIDENT` | UI, docs | Accepted. |
+| First vocal | First vocal | Primer vocal | The first evaluating member of the committee. | `FIRST_VOCAL` | UI, docs | Accepted. |
+| Second vocal | Second vocal | Segon vocal | The second evaluating member of the committee. | `SECOND_VOCAL` | UI, docs | Accepted. |
+| Defence appointment | Defence appointment | Cita de defensa | A scheduled defence with a date, time, and room. | `Appointment` | UI, docs | Accepted. Some compact labels use **Defence / Defensa**. |
+| Provisional | Provisional | Provisional | An appointment that is not yet firm and may change. | `PROVISIONAL` | UI, docs | Accepted. |
+| Confirmed | Confirmed | Confirmada | An appointment that is firm for later planning. | `CONFIRMED` | UI, docs | Accepted. |
+| Scheduling | Scheduling | Planificació | The process of assigning defence slots and rooms. | `Scheduling` | UI, docs | Accepted. |
+| Scheduling run | Scheduling run | Tongada de planificació | One execution of the scheduling planner for a call. | `SchedulingRun` | UI, docs | Accepted. |
+| Committee assignment run | Committee run | Tongada de tribunal | One execution of committee assignment for a call or attempt. | `CommitteeRun` | UI, docs | Accepted. |
+| Run | Run | Tongada | One committee-assignment or scheduling run. | `run` | Committee and scheduling UI | Accepted only for committee or scheduling runs. Do not use **tongada** for system execution. |
+| Execution | Execution | Execució | The runtime execution of a process or job. | `execution` | System status, runtime | Accepted. Keep **Execució** for runtime state and the verb **executar**. |
+| Diagnostics | Diagnostics | Diagnòstics | The reasons that blocked or changed a planning or assignment result. | `diagnostics` | UI, docs | Accepted. |
+| Policy | Policy | Política | The versioned rules used by committee assignment or scheduling. | `Policy` | UI, docs | Accepted. |
+| Scope | Scope | Abast | The set of records a run, role, or view covers. | `scope` | UI, docs | Accepted. |
+| Trigger | Trigger | Disparador | The event that starts a run. | `trigger` | UI, docs | Accepted. |
+| Target | Target | Objectiu | A thesis or appointment that a run must assign. | `target` | UI, docs | Accepted. |
+| Availability exclusion | Availability exclusion | Exclusió de disponibilitat | An approved period in which a teacher cannot be assigned. | `TeacherAvailabilityExclusion` | UI, docs | Accepted. |
+| Whole period | Whole term | Període complet | The whole academic period, not a single call. | `whole_term` | UI, docs | Accepted. **Període complet** is the approved Catalan compact label. |
+| Service capacity | Service capacity | Capacitat | The maximum committee load a teacher may carry. | `capacity_factor` | UI, docs | Accepted. |
+| Service count | Service count | Participacions | The number of committee participations counted for a teacher. | `memberServiceCount` | UI, docs | Accepted. |
+| Full-time | Full-time | Temps complet | A teacher contracted full-time. | `full_time` | UI, docs | Accepted. |
+| Part-time | Part-time | Temps parcial | A teacher contracted part-time. | `full_time` false | UI, docs | Accepted. |
+
+### 5.1 Issue, replacement, and run states
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Issue open | Open | Oberta | The issue is filed and awaits a vice-dean decision. | `OPEN` | UI, docs | Accepted. |
+| Issue replacement pending | Replacement pending | Substitució pendent | The issue was accepted and a replacement is still being completed. | `REPLACEMENT_PENDING` | UI, docs | Accepted. |
+| Issue resolved | Resolved | Resolta | The issue and its replacement are complete. | `RESOLVED` | UI, docs | Accepted. |
+| Issue dismissed | Dismissed | Descartada | The issue was rejected or closed without a replacement. | `DISMISSED` | UI, docs | Accepted. |
+| Issue withdrawn | Withdrawn | Retirada | The reporting teacher withdrew the issue. | `WITHDRAWN` | UI, docs | Accepted. |
+| Replacement pending | Pending | Pendent | The replacement is waiting to be completed. | `PENDING` | UI, docs | Accepted. |
+| Replacement completed | Completed | Completada | The replacement was completed. | `COMPLETED` | UI, docs | Accepted. |
+| Replacement rejected | Rejected | Rebutjada | The replacement could not be completed and was rejected. | `REJECTED` | UI, docs | Accepted. |
+| Run pending | Pending | Pendent | The run has not started. | `PENDING` | UI, docs | Accepted. |
+| Run running | Running | En curs | The run is in progress. | `RUNNING` | UI, docs | Accepted. |
+| Run completed | Completed | Completat | The run has finished. | `COMPLETED` | UI, docs | Accepted. |
+| Run failed | Failed | Fallit | The run failed before producing a result. | `FAILED` | UI, docs | Accepted. |
+| Run infeasible | Infeasible | No factible | The run completed without a feasible plan. | `INFEASIBLE` | UI, docs | Accepted. |
+
+## 6. Evaluation and results
+
+The [Evaluation results](evaluation-results.md) guide remains authoritative for the full rules. These are the shared labels:
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Evaluation | Evaluation | Avaluació | The assessment of a thesis by the advisor or committee. | `Evaluation` | Docs, API | Accepted. |
+| Final evaluation value | Final evaluation value | Valor final d'avaluació | The value recorded for an academic act: a numeric value or `NP`. | `final evaluation value` | Docs, API | Accepted. The Catalan label is used in documentation; no standalone UI label is fixed yet. The detailed rules are in the evaluation-results guide. |
+| Pass | Pass | Aprovat | A numeric final evaluation value from 5.00 to 10.00. | `PASSED` | UI, docs | Accepted. |
+| Fail | Fail | Suspès | A numeric final evaluation value below 5.00. | `FAILED` | UI, docs | Accepted. |
+| Not presented | Not presented | No presentat | A final non-evaluation value; it is a fail and is not an unrecorded evaluation. | `NP` | UI, docs | Accepted. |
+| Honors distinction | Honors distinction | Matrícula d'Honor | A distinction that qualifies a passing final evaluation value; it is not itself a value. | `MH` | UI, docs | Accepted. |
+| Unrecorded | Unrecorded | Sense valor registrat | No final evaluation value has been recorded. It is not `NP`. | `UNRECORDED` | UI, docs | **Pending:** the English concept is fixed, but the Catalan UI label is not yet officially adopted. |
+| Result | Result | Resultat | The recorded final evaluation value plus any MH qualifier. | `Result` | UI, docs | Accepted. |
+| Rubric | Rubric | Rúbrica | A weighted set of evaluation dimensions. | `Rubric` | Docs, API | Accepted. |
+| Evaluation scheme | Evaluation scheme | Esquema d'avaluació | The versioned definition of rubrics, weights, thresholds, and rounding. | `EvaluationScheme` | Docs, API | Accepted. |
+
+## 7. Shared navigation and interface labels
+
+| Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
+|---|---|---|---|---|---|---|
+| Home | Home | Inici | The role-aware landing page. | `nav.home` | UI | Accepted. |
+| Workspace | Workspace | Espai de treball | The current role workspace. | `nav.workspace` | UI | Accepted. |
+| My TFE | My TFE | El meu TFE | The student or teacher TFE workspace group. | `nav.tfeGroup` | UI | Accepted. |
+| My thesis | My thesis | El meu TFE | The student's thesis workspace. | `nav.myThesis` | UI | Accepted. |
+| My topics | My topics | Les meves ofertes | The teacher's topic workspace. | `nav.topics` | UI | Accepted. |
+| Topics catalogue | Topics catalogue | Catàleg d'ofertes | The student catalogue of published topics. | `nav.studentCatalogue` | UI | Accepted. |
+| Request inbox | Request inbox | Safata de sol·licituds | The teacher's pending topic requests. | `nav.requests` | UI | Accepted. |
+| My requests | My requests | Les meves sol·licituds | The student's own topic requests. | `tfe.student.requestsTitle` | UI | Accepted. |
+| My theses | My theses | Els meus TFEs | The teacher's theses in progress. | `nav.myTheses` | UI | Accepted. |
+| My defence | My defence | La meva defensa | The teacher's defence calendar and committee participation. | `p27.myDefence.kicker` | UI | Accepted. |
+| TFE overview | TFE overview | Visió general del TFE | The management view of topics and theses. | `nav.tfeOverview` | UI | Accepted. |
+| Oversight | Oversight | Supervisió | The management and review navigation group. | `nav.oversightGroup` | UI | Accepted. |
+| Scheduling | Scheduling | Planificació | The defence scheduling workspace. | `nav.scheduling` | UI | Accepted. |
+| Committees | Committees | Tribunals | The committee management workspace. | `nav.committeeManagement` | UI | Accepted. |
+| Committee issues | Committee issues | Incidències de tribunals | The vice-dean issue queue. | `nav.committeeReview` | UI | Accepted. |
+| Committee replacements | Committee replacements | Substitucions de tribunals | The clerk replacement queue. | `nav.committeeReplacements` | UI | Accepted. |
+| Directory | Directory | Directori | The person and access directory. | `nav.directory` | UI | Accepted. |
+| Profile filter | Profile | Perfil | The directory filter that selects people by profile kind: Teacher, Student, Staff, or External collaborator. | `relationship` | `/admin/people` | Accepted. The empty option is **All profiles / Tots els perfils**. The API parameter remains `relationship`; do not expose it as a UI label. |
+| Reference data | Reference data | Dades de referència | Academic years, periods, degrees, knowledge areas, rooms, and calls. | `nav.reference` | UI | Accepted. |
+| Outbox | Outbox | Cua de sortida | Transactional side effects waiting to be delivered. | `nav.outbox` | UI, docs | Accepted. |
+| People policy | People policy | Política de persones | Account, profile, and availability policy. | `nav.peoplePolicy` | UI | Accepted. |
+| Defence slots | Defence slots | Franges de defensa | Slot patterns, generated slots, and room blackouts. | `nav.slots` | UI | Accepted. |
+| Account | Account | Compte | The current user's account page. | `nav.account` | UI | Accepted. |
+| Sign out | Sign out | Tanca la sessió | End the current session. | `auth.signOut` | UI | Accepted. |
+| Administration sections | Administration sections | Seccions d'administració | The group label for administrative navigation. | `nav.adminSections` | UI | Accepted. |
+
+## 8. Known deviations
+
+These are places where the current implementation or a specialized document does not yet match the register. They are recorded here so the next change does not accidentally choose the wrong variant.
+
+| Area | Accepted term | Current deviation | Recommended action |
+|---|---|---|---|
+| Vice-dean | **Vicedegà** | `home.scope.VICEDEAN` says **Vicerectorat**. | Confirm whether the role is a vice-dean or a vice-rector; if vice-dean, align the label. |
+| Committee | **Tribunal** | `reference.call.consecutiveServiceHelp` and `people.policy.lede` say **comissió**. | Align both strings to **tribunal**. |
+| Approved for defence | **Aprovat per a defensa** | `status.APPROVED_FOR_DEFENCE` says **Aprovat per a la defensa**. | Align the shared status label to the visible-state form. |
+| Committee participation | **Committee participation / Participació en tribunals** | English UI still says **Committee service** in `nav.committeeService`, `p27.home.staffTitle`, and related back links. | Decide whether to align the English UI or formally retain **Committee service** in English. |
+| Unrecorded evaluation | **Unrecorded** | Catalan UI has no adopted label; **Sense valor registrat** is a proposal. | Confirm the Catalan label in the evaluation-results guide. |
+| Profile filter | **Profile / Perfil** | The API query remains `relationship`; this is intentional. | Do not expose **Relationship** in the UI. |
+
+## 9. Change rule
+
+Add a new row here before introducing a new user-facing term or changing an existing one. When a term changes, update the i18n catalogs, the affected documentation, and the tests in the same change. If a specialized guide owns the concept, link to it from this register instead of duplicating its rules.
+
+## 10. See also
+
+- [Evaluation results](evaluation-results.md) — authoritative for final evaluation values, `NP`, MH, and the unrecorded distinction.
+- [Architecture](../architecture.md) — Appendix B contains the English domain glossary and the wider system design.
+- [Frontend style guide](frontend-style-guide.md) — visual and interaction rules, including the terminology rules that apply to specific pages.
+- [Teacher manual](../manuals/teacher.ca.md) — teacher-facing Catalan glossary and workflow states.

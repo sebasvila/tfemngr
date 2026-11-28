@@ -147,7 +147,7 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Security baseline](docs/guides/security-baseline.md): threat review, authorization matrix, control tests, scan results, accepted findings, and SQLite baseline.
 - [CI policy](docs/guides/ci-policy.md): fast-lane and integration-lane rules, image reuse, caching, documentation-only skips, and local verification expectations.
 - [Notification policy](docs/guides/notification-policy.md): actor-silent workflow email, recipient rules, consolidation, and the event matrix.
-- [Academic terminology](docs/guides/academic-terminology.md): Registrar's Office, Academic Administration, Academic Record, and Academic Information System terminology.
+- [Terminology](docs/guides/terminology.md): central English/Catalan register for identity, academic structure, topics and theses, committees, scheduling, evaluation, and UI labels.
 - [Phase 0 acceptance](docs/delivery/phase-0/acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
 - [Reviewer demo script](docs/operations/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/delivery/phase-1/handoff.md): stable contracts, deferred scope, and recommended next steps.

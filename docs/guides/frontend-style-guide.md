@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 17 | 2026-11-28 | Linked the central Terminology register as the normative source for UI labels. | — |
 | 16 | 2026-11-28 | Updated the teacher committee label to **Committee participation / Participació en tribunals** and the corresponding verb. | — |
 | 15 | 2026-11-28 | Documented the title-counter placement rule, the shared `TitleWithCount` pattern, and the compact icon-rail exception. | — |
 | 14 | 2026-11-28 | Updated the sans, serif, and mono stacks to prioritize free Noto faces on Linux/Samsung while retaining Apple/Windows faces; documented the ela-geminada measurements, the conditional Samsung limitation, and the deferred bundled-font option. | — |
@@ -30,6 +31,7 @@
 **Brand assets:** [UPC logo](../design/assets/upc-logo.svg)
 **Applies to:** all future frontend screens, shared components, and visual tokens.
 **Does not define:** page-by-page information architecture, domain copy, or API behavior. Those are reviewed per page.
+**Terminology:** <mark class="revision">[Terminology register](terminology.md) defines the accepted English and Catalan labels.</mark>
 
 ## 1. Direction in one sentence
 
@@ -123,7 +125,7 @@ Rules:
 - Group labels in small uppercase text.
 - Rail groups run **Workspace**, **My TFE**, **Oversight**, then **Administration sections**. **TFE overview** lives under **Oversight / Supervisió** for every role allowed to read it; it is not repeated inside My TFE. A single **Account / Compte** link sits above the identity block, never under Administration sections. Do not add a separate Password link or an Account group label.
 - A panel heading does not repeat a rail destination. Keep a back link only when the user arrived from a filtered or nested view, and name the destination. Every second-level back action begins with **Back to** / **Tornar a** and names the destination, for example **Back to TFE overview** or **Back to My theses**. A dual-role teacher/student sees one neutral **Topics / Ofertes** entry; the **My topics** and **Catalogue** tabs choose the mode.
-- Teachers see <mark class="revision">**Committee participation / Participació en tribunals**</mark> for `/my-defence`, with the count of active committee memberships where they <mark class="revision">participate</mark>. Vice-deans see **Committee issues / Incidències de tribunals** at `/committee-review` with the unresolved-issue count; clerk administrators see **Committee replacements / Substitucions de tribunals** at `/committee-replacements` with the pending count. The two queues are role-separated even for superusers, who see both.
+- Teachers see **Committee participation / Participació en tribunals** for `/my-defence`, with the count of active committee memberships where they participate. Vice-deans see **Committee issues / Incidències de tribunals** at `/committee-review` with the unresolved-issue count; clerk administrators see **Committee replacements / Substitucions de tribunals** at `/committee-replacements` with the pending count. The two queues are role-separated even for superusers, who see both.
 - The teacher **My theses / Els meus TFEs** list uses one visible state per row: Student agreement pending, Awaiting inscription, Enrolment pending, Submission pending, Under review, Approved for defence, or Defended. Closed theses are not listed. Rows group under Agreement and inscription, Enrolment and submission, Under review, Approved for defence, and Defended; Committee and Defence are separate parallel columns.
 - Active item uses a quiet highlight and a 2 px light-blue edge.
 - Page top bar: breadcrumb, current academic context, account avatar.

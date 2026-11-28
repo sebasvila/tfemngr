@@ -96,7 +96,7 @@ full changelist are visible in the same document.
 
 ## Academic terminology
 
-- Follow `docs/guides/academic-terminology.md`.
+- Follow `docs/guides/terminology.md`.
 - Use **Registrar's Office / Secretaria acadèmica** for the office and **Academic Administration / Gestió acadèmica** for the wider administrative domain.
 - Use **Academic Record / Expedient acadèmic** for records and **Academic Information System / Sistema d'Informació Acadèmica** for the supporting applications.
 - Do not use “registrar” or “registry” alone as the user-facing name of the office.

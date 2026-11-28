@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 12 | 2026-11-28 | Replaced the partial academic terminology guide with the central Terminology register, covering identity, academic structure, topics and theses, committees, scheduling, evaluation, and shared UI labels. |
 | 11 | 2026-11-28 | Added the font-stacks and ela-geminada record to the start-here index; linked it from the frontend style guide and bugs-008. |
 | 10 | 2026-11-26 | Added the Catalan teacher manual draft with four compact figures, the Catalan print template, and the PDF build path. |
 | 9 | 2026-11-23 | Accepted the `/theses-in-progress` state and access design (bugs-007 observation 9) and updated the artifact status; implementation is recorded in Phase 2. |
@@ -33,8 +34,8 @@
 | Security requirements and controls | [Security baseline](guides/security-baseline.md) |
 | Authorization, roles, and data access | [Authorization model](guides/authorization-model.md) |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
-| <mark class="revision">Font stacks and Catalan ela geminada</mark> | <mark class="revision">[Font stacks guide](guides/font-stacks.md)</mark> |
-| Academic names and workflow terminology | [Academic terminology](guides/academic-terminology.md) |
+| Font stacks and Catalan ela geminada | [Font stacks guide](guides/font-stacks.md) |
+| <mark class="revision">Terminology and UI labels</mark> | <mark class="revision">[Terminology register](guides/terminology.md)</mark> |
 | Final evaluation values and Catalan labels | [Evaluation results](guides/evaluation-results.md) |
 | Deployment, backup, restore, and rollback | [Operations runbook](operations/runbook.md) |
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |

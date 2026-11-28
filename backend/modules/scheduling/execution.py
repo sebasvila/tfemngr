@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -116,6 +117,8 @@ class SchedulingSnapshot:
     run_id: str
     call_id: str
     term_id: str
+    snapshot_at: datetime
+    timezone: str
     call_version: int
     call_status: str
     pattern_id: str
@@ -399,14 +402,26 @@ def _overlaps_slot(
     return slot.slot_date == slot_date and slot.start_time < end_time and start_time < slot.end_time
 
 
-def _load_snapshot(session: Session, run: SchedulingRun) -> SchedulingSnapshot:
+def _load_snapshot(
+    session: Session,
+    run: SchedulingRun,
+    *,
+    now: datetime | None = None,
+    timezone: str = "Europe/Andorra",
+) -> SchedulingSnapshot:
     call = session.get(DefenceCall, run.call_id)
     if call is None:
         raise SchedulingPlannerError("MODEL_INVALID", "The defence call does not exist.")
     pattern = session.scalar(
         select(DefenceSlotPattern).where(DefenceSlotPattern.call_id == call.id)
     )
-    slots_raw = repository.list_slots_for_call(session, call.id)
+    tz = ZoneInfo(timezone)
+    current = (now or utc_now()).astimezone(tz)
+    slots_raw = [
+        slot
+        for slot in repository.list_slots_for_call(session, call.id)
+        if datetime.combine(slot.slot_date, slot.start_time, tzinfo=tz) > current
+    ]
     rooms_raw = repository.list_active_rooms(session)
     slots = tuple(
         SchedulingPlanSlot(
@@ -653,6 +668,8 @@ def _load_snapshot(session: Session, run: SchedulingRun) -> SchedulingSnapshot:
         run_id=run.id,
         call_id=call.id,
         term_id=run.term_id,
+        snapshot_at=current,
+        timezone=timezone,
         call_version=call.version,
         call_status=call.status,
         pattern_id=pattern.id if pattern is not None else "",
@@ -954,9 +971,11 @@ class SchedulingExecutor:
         database: Database,
         *,
         planner: SchedulingPlanner | None = None,
+        timezone: str = "Europe/Andorra",
     ) -> None:
         self.database = database
         self.planner = planner or CpSatSchedulingPlanner()
+        self.timezone = timezone
 
     def execute(
         self,
@@ -970,7 +989,12 @@ class SchedulingExecutor:
             run = repository.get_run(session, run_id)
             if run is None:
                 raise SchedulingPlannerError("MODEL_INVALID", "The scheduling run does not exist.")
-            snapshot = _load_snapshot(session, run)
+            snapshot = _load_snapshot(
+                session,
+                run,
+                now=current,
+                timezone=self.timezone,
+            )
 
         if snapshot.has_diagnostics:
             return self._persist_terminal(
@@ -1296,7 +1320,12 @@ class SchedulingExecutor:
         run: SchedulingRun,
         snapshot: SchedulingSnapshot,
     ) -> None:
-        current = _load_snapshot(session, run)
+        current = _load_snapshot(
+            session,
+            run,
+            now=snapshot.snapshot_at,
+            timezone=snapshot.timezone,
+        )
         if current.fingerprint != snapshot.fingerprint:
             raise StaleSnapshotError("The scheduling inputs changed before commit.")
 

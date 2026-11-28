@@ -1020,6 +1020,74 @@ Verified 2026-11-28:
   crowding.
 - Page ranges and page sizes remain controls metadata, not title counters.
 
+### Observation 12 — Past defence slots remain selectable and accepted
+
+- **Status:** Solved — implemented 2026-11-28.
+- **Reported by:** Project owner
+- **Surface:** `/scheduling` appointment move/reschedule target picker and API; scheduling-run snapshots; appointment and run confirmation.
+
+#### Original report
+
+> Is it sure that when changing an appointment it cannot be reprogrammed to a past
+> data? Are past dates filtered from picker?
+
+#### Assessment
+
+**Confirmed.** A past slot could be selected and accepted:
+
+- `list_target_slots()` skipped the current appointment’s slot but did not
+  compare the slot date with today.
+- `move_appointment()` and `reschedule_appointment()` only checked that the
+  target slot existed and belonged to the same call.
+- The frontend rendered every slot returned by the API in its `<select>`.
+- Slot patterns generated slots for the whole call period and did not remove
+  dates after they passed.
+- Scheduling runs loaded all call slots, and individual/run confirmation did not
+  reject a past appointment.
+- The existing `is_past` flag in the committee-service read was display-only.
+
+A direct API call could therefore bypass the picker and move or reschedule into a
+past slot. Same-day slots whose start time had already passed were also
+accepted.
+
+#### Fix
+
+- Added the configured school timezone to `SchedulingService` and a single
+  `_is_past_slot()` check based on the slot start in that timezone.
+- The candidate target-slot response now omits past slots.
+- Move and reschedule reject a direct past-slot request with
+  `APPOINTMENT_CONSTRAINT_VIOLATED` and field rule `SLOT_PAST`.
+- Individual and bulk confirmation reject an appointment whose slot has passed
+  with `APPOINTMENT_STALE` and field rule `SLOT_PAST`.
+- Scheduling snapshots exclude past slots; the executor preserves the snapshot
+  time so the frozen fingerprint remains stable.
+- The worker, API bootstrap, and CLI fixture context pass the configured
+  timezone.
+- The picker help text now says that only future slots are shown, and the SPA
+  renders a specific “that slot has already started” message for `SLOT_PAST`.
+
+#### Verification
+
+Verified 2026-11-28:
+
+- `make check` — passed; backend 325 tests passed, 1 skipped, 5 deselected,
+  87.61% coverage; schema/OpenAPI checks, frontend lint/typecheck, 315 tests,
+  and the production build passed.
+- `npm --prefix frontend run visual` — 37 passed, 3 skipped at 390 and 1440 px.
+- Backend coverage includes target-slot exclusion, direct move/reschedule
+  rejection, individual and bulk confirmation rejection, and scheduling-run slot
+  exclusion. The scheduling tests use a fixed evaluation instant so the
+  fixed-date fixture remains stable.
+
+#### Follow-ups
+
+- The same rule should be used by any future scheduling surface that selects a
+  slot.
+- Keep the school timezone configured once; do not compare against the browser
+  clock or a UTC date.
+- If a past appointment is already confirmed, it remains historical; users can
+  cancel or move it to a future slot according to its state.
+
 When adding another observation, use this structure:
 
 ### Observation N — Short title

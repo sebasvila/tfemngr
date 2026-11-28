@@ -285,9 +285,16 @@ export function SchedulingPage() {
       : action?.kind === "reschedule"
         ? t("p27.scheduling.rescheduleTitle")
         : t("p27.scheduling.cancelTitle");
-  const actionErrorMessage =
-    actionError instanceof ApiRequestError &&
-    actionError.problem?.code === "APPOINTMENT_CONSTRAINT_VIOLATED"
+  const actionRule =
+    actionError instanceof ApiRequestError
+      ? actionError.problem?.errors?.find(
+          (error) => error.message === "SLOT_PAST",
+        )
+      : undefined;
+  const actionErrorMessage = actionRule
+    ? t("p27.scheduling.slotPast")
+    : actionError instanceof ApiRequestError &&
+        actionError.problem?.code === "APPOINTMENT_CONSTRAINT_VIOLATED"
       ? t("p27.scheduling.targetSlotUnavailable")
       : t("p27.scheduling.actionFailed");
 
@@ -365,7 +372,7 @@ export function SchedulingPage() {
         ) : null}
         <ActionFeedback
           error={actionError}
-          errorMessage={t("p27.scheduling.actionFailed")}
+          errorMessage={actionErrorMessage}
           notice={notice}
           busy={runMutation.isPending || actionMutation.isPending}
         />

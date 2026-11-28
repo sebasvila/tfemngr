@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -207,11 +208,37 @@ def _plan_appointment_ids(run: SchedulingRun) -> list[str]:
     return ids
 
 
+def _past_slot_error(
+    code: ErrorCode = ErrorCode.APPOINTMENT_CONSTRAINT_VIOLATED,
+) -> Exception:
+    return _appointment_rules_error(
+        code,
+        ("SLOT_PAST",),
+        "The defence slot has already started.",
+    )
+
+
 class SchedulingService:
     """Application boundary for scheduling runs and appointment reads."""
 
-    def __init__(self, database: Database) -> None:
+    def __init__(
+        self,
+        database: Database,
+        timezone: str = "Europe/Andorra",
+    ) -> None:
         self.database = database
+        self.timezone = timezone
+
+    def _now(self) -> datetime:
+        return datetime.now(ZoneInfo(self.timezone))
+
+    @staticmethod
+    def _is_past_slot(
+        slot_date: date,
+        start_time: time,
+        now: datetime,
+    ) -> bool:
+        return datetime.combine(slot_date, start_time, tzinfo=now.tzinfo) <= now
 
     @staticmethod
     def _require(actor: Actor, permission: Permission) -> None:
@@ -780,6 +807,12 @@ class SchedulingService:
                 raise _not_found("The defence call does not exist.")
             self._guard_no_active_run(session, call.id)
             candidate = _booking_for(session, appointment)
+            if self._is_past_slot(
+                candidate.slot_date,
+                candidate.start_time,
+                self._now(),
+            ):
+                raise _past_slot_error(ErrorCode.APPOINTMENT_STALE)
             existing = _load_bookings(
                 session,
                 states=(DefenceAppointmentState.CONFIRMED.value,),
@@ -869,6 +902,16 @@ class SchedulingService:
                     "The run has no provisional appointment left to confirm.",
                 )
             candidates = [_booking_for(session, appointment) for appointment in candidates_rows]
+            current = self._now()
+            if any(
+                self._is_past_slot(
+                    candidate.slot_date,
+                    candidate.start_time,
+                    current,
+                )
+                for candidate in candidates
+            ):
+                raise _past_slot_error(ErrorCode.APPOINTMENT_STALE)
             existing = _load_bookings(
                 session,
                 states=(DefenceAppointmentState.CONFIRMED.value,),
@@ -986,6 +1029,7 @@ class SchedulingService:
             old = _booking_for(session, appointment)
             supervisor_ids = set(old.supervisor_teacher_ids)
             slots = repository.list_slots_for_call(session, call.id)
+            current = self._now()
             rooms = repository.list_active_rooms(session)
             blackouts = {
                 (blackout.room_id, blackout.slot_id)
@@ -1016,6 +1060,8 @@ class SchedulingService:
             candidates: list[AppointmentTargetSlotRead] = []
             for slot in slots:
                 if slot.id == appointment.slot_id:
+                    continue
+                if self._is_past_slot(slot.slot_date, slot.start_time, current):
                     continue
                 if (
                     call.max_simultaneous_defences is not None
@@ -1075,6 +1121,12 @@ class SchedulingService:
                     ErrorCode.VALIDATION_ERROR,
                     "The target slot does not belong to the defence call.",
                 )
+            if self._is_past_slot(
+                target_slot.slot_date,
+                target_slot.start_time,
+                self._now(),
+            ):
+                raise _past_slot_error()
             old = _booking_for(session, appointment)
             existing = _load_bookings(
                 session,
@@ -1194,6 +1246,12 @@ class SchedulingService:
                     ErrorCode.VALIDATION_ERROR,
                     "The target slot does not belong to the defence call.",
                 )
+            if self._is_past_slot(
+                target_slot.slot_date,
+                target_slot.start_time,
+                self._now(),
+            ):
+                raise _past_slot_error()
             old = _booking_for(session, appointment)
             existing = _load_bookings(
                 session,

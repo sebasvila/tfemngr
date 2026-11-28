@@ -127,7 +127,7 @@ def build_context(
         registrar=RegistrarService(database),
         imports=RegistrarImportService(database, settings),
         committees=CommitteeService(database, timezone=settings.timezone),
-        scheduling=SchedulingService(database),
+        scheduling=SchedulingService(database, timezone=settings.timezone),
     )
 
 

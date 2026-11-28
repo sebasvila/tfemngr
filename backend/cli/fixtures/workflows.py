@@ -777,7 +777,11 @@ def create_scheduling_run(
         SchedulingRunCreate(scope=scope, trigger=trigger, attempt_id=attempt_id),
         context.request,
     )
-    worker = SchedulingWorker(context.database, worker_id=f"fixture-{call.code.lower()}")
+    worker = SchedulingWorker(
+        context.database,
+        worker_id=f"fixture-{call.code.lower()}",
+        timezone=context.settings.timezone,
+    )
     for _ in range(4):
         if worker.process_next() is None:
             break

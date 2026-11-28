@@ -125,11 +125,12 @@ class SchedulingWorker:
         worker_id: str | None = None,
         clock: Callable[[], datetime] = utc_now,
         executor: SchedulingExecutor | None = None,
+        timezone: str = "Europe/Andorra",
     ) -> None:
         self.database = database
         self.worker_id = worker_id or f"scheduler-{new_uuid7_str()}"
         self.clock = clock
-        self.executor = executor or SchedulingExecutor(database)
+        self.executor = executor or SchedulingExecutor(database, timezone=timezone)
 
     def _run_with_heartbeat(
         self,

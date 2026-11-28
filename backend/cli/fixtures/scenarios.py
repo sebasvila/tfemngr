@@ -398,7 +398,11 @@ def apply_infeasible(context: FixtureContext, data: ScenarioData) -> None:
         ),
         context.request,
     )
-    worker = SchedulingWorker(context.database, worker_id="fixture-infeasible")
+    worker = SchedulingWorker(
+        context.database,
+        worker_id="fixture-infeasible",
+        timezone=context.settings.timezone,
+    )
     for _ in range(4):
         if worker.process_next() is None:
             break
@@ -941,7 +945,11 @@ def apply_room_concurrency(context: FixtureContext, data: ScenarioData) -> None:
         ),
         context.request,
     )
-    worker = SchedulingWorker(context.database, worker_id="fixture-room-concurrency")
+    worker = SchedulingWorker(
+        context.database,
+        worker_id="fixture-room-concurrency",
+        timezone=context.settings.timezone,
+    )
     for _ in range(4):
         if worker.process_next() is None:
             break

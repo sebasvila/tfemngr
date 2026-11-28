@@ -104,7 +104,10 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         timezone=active_settings.timezone,
     )
     application.state.reference_service = ReferenceDataService(database)
-    application.state.scheduling_service = SchedulingService(database)
+    application.state.scheduling_service = SchedulingService(
+        database,
+        timezone=active_settings.timezone,
+    )
     application.state.admin_settings_service = AdminSettingsService(database)
     application.state.people_service = PeopleService(database, active_settings)
     application.state.topic_service = TopicService(database)

@@ -244,4 +244,45 @@ describe("appointment candidate target slots", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("explains a past target slot after saving", async () => {
+    installFetchMock(
+      baseRoutes(clerkSession(), [
+        route(
+          "POST",
+          "/api/v1/defence-appointments/appt-1/reschedule",
+          () =>
+            jsonResponse(
+              {
+                type: "urn:tfemngr:problem:appointment-constraint-violated",
+                title: "Conflict",
+                status: 409,
+                detail: "The defence slot has already started.",
+                instance: "/api/v1/defence-appointments/appt-1/reschedule",
+                code: "APPOINTMENT_CONSTRAINT_VIOLATED",
+                trace_id: "trace-1",
+                errors: [{ field: "appointment", message: "SLOT_PAST" }],
+              },
+              409,
+            ),
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    const dialog = await screen.findByRole("dialog");
+    const slotSelect = await within(dialog).findByRole("combobox");
+    fireEvent.change(slotSelect, { target: { value: "slot-2" } });
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Try the candidate slot." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply change" }));
+    expect(
+      await within(dialog).findByText(
+        "That slot has already started. Choose a future slot.",
+      ),
+    ).toBeInTheDocument();
+  });
 });

@@ -62,7 +62,11 @@ class Worker:
         )
         self._scheduler = SchedulingWorker(
             database,
-            executor=SchedulingExecutor(database),
+            timezone=self._settings.timezone,
+            executor=SchedulingExecutor(
+                database,
+                timezone=self._settings.timezone,
+            ),
         )
         self._clock = clock
         self._last_maintenance: float | None = None

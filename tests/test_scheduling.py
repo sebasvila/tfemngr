@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import FastAPI
@@ -43,6 +44,7 @@ from backend.modules.scheduling.planner import (
     SchedulingPlanResult,
 )
 from backend.modules.scheduling.policy import SCHEDULING_POLICY_VERSION
+from backend.modules.scheduling.service import SchedulingService
 from backend.modules.scheduling.worker import SchedulingWorker
 from backend.modules.theses.models import Thesis, ThesisSupervisor
 from backend.platform.db import Database
@@ -79,6 +81,31 @@ class SchedulingFixture:
     room_ids: tuple[str, str]
     slot_ids: tuple[str, ...]
     pattern_id: str
+
+
+SCHEDULING_TEST_NOW = datetime(
+    2026,
+    11,
+    16,
+    8,
+    0,
+    tzinfo=ZoneInfo("Europe/Andorra"),
+)
+
+
+@pytest.fixture(autouse=True)
+def fixed_scheduling_now(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the fixed-date scheduling fixture ahead of the evaluation clock."""
+
+    monkeypatch.setattr(
+        SchedulingService,
+        "_now",
+        lambda _self: SCHEDULING_TEST_NOW,
+    )
+    monkeypatch.setattr(
+        "backend.modules.scheduling.execution.utc_now",
+        lambda: SCHEDULING_TEST_NOW.astimezone(UTC),
+    )
 
 
 def _add_scheduling_resources(
@@ -172,6 +199,37 @@ def _appointment_version(database: Database, appointment_id: str) -> int:
         appointment = session.get(DefenceAppointment, appointment_id)
         assert appointment is not None
         return appointment.version
+
+
+def _add_slot(
+    database: Database,
+    fixture: SchedulingFixture,
+    *,
+    slot_date: date,
+    start_time: time = time(9),
+) -> str:
+    with database.write_session() as session:
+        slot = DefenceSlot(
+            call_id=fixture.committee.current_call_id,
+            pattern_id=fixture.pattern_id,
+            slot_date=slot_date,
+            start_time=start_time,
+            end_time=time(start_time.hour + 1),
+        )
+        session.add(slot)
+        session.flush()
+        return slot.id
+
+
+def _past_slot(
+    database: Database,
+    fixture: SchedulingFixture,
+) -> str:
+    return _add_slot(
+        database,
+        fixture,
+        slot_date=SCHEDULING_TEST_NOW.date() - timedelta(days=1),
+    )
 
 
 def _create_run(
@@ -1029,6 +1087,220 @@ def test_candidate_target_slots_filter_current_and_blackout_slots(
     assert scheduling_fixture.slot_ids[0] not in ids
     assert scheduling_fixture.slot_ids[1] not in ids
     assert scheduling_fixture.slot_ids[2] in ids
+
+
+def test_candidate_target_slots_exclude_past_slots(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+        slot_index=0,
+    )
+    past_slot_id = _past_slot(database, scheduling_fixture)
+
+    response = admin.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+    assert response.status_code == 200, response.text
+    ids = {item["id"] for item in response.json()["items"]}
+    assert past_slot_id not in ids
+    assert scheduling_fixture.slot_ids[1] in ids
+
+
+def test_candidate_target_slots_allow_later_future_slot_today(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+        slot_index=0,
+    )
+    future_slot_id = _add_slot(
+        database,
+        scheduling_fixture,
+        slot_date=SCHEDULING_TEST_NOW.date(),
+        start_time=time(10, 30),
+    )
+
+    response = admin.get(f"/api/v1/defence-appointments/{appointment_id}/target-slots")
+    assert response.status_code == 200, response.text
+    ids = {item["id"] for item in response.json()["items"]}
+    assert future_slot_id in ids
+
+
+def test_move_rejects_a_past_slot(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    past_slot_id = _past_slot(database, scheduling_fixture)
+
+    response = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/move",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, appointment_id),
+            "slot_id": past_slot_id,
+            "reason": "Attempted move into the past.",
+        },
+    )
+    assert response.status_code == 409, response.text
+    body = response.json()
+    assert body["code"] == "APPOINTMENT_CONSTRAINT_VIOLATED"
+    assert {error["message"] for error in body["errors"]} == {"SLOT_PAST"}
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        assert appointment.state == "PROVISIONAL"
+
+
+def test_reschedule_rejects_a_past_slot(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    past_slot_id = _past_slot(database, scheduling_fixture)
+
+    response = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/reschedule",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, appointment_id),
+            "slot_id": past_slot_id,
+            "reason": "Attempted reschedule into the past.",
+        },
+    )
+    assert response.status_code == 409, response.text
+    body = response.json()
+    assert body["code"] == "APPOINTMENT_CONSTRAINT_VIOLATED"
+    assert {error["message"] for error in body["errors"]} == {"SLOT_PAST"}
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        assert appointment.state == "CONFIRMED"
+
+
+def test_confirm_rejects_an_appointment_whose_slot_is_past(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.PROVISIONAL,
+    )
+    with database.write_session() as session:
+        slot = session.get(DefenceSlot, scheduling_fixture.slot_ids[0])
+        assert slot is not None
+        slot.slot_date = SCHEDULING_TEST_NOW.date() - timedelta(days=1)
+
+    response = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/confirm",
+        headers=headers,
+        json={"version": _appointment_version(database, appointment_id)},
+    )
+    assert response.status_code == 409, response.text
+    body = response.json()
+    assert body["code"] == "APPOINTMENT_STALE"
+    assert {error["message"] for error in body["errors"]} == {"SLOT_PAST"}
+    with database.read_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        assert appointment.state == "PROVISIONAL"
+
+
+def test_bulk_confirm_rejects_a_past_slot_atomically(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    assert SchedulingWorker(database, worker_id="past-bulk").process_next() is not None
+    with database.write_session() as session:
+        appointment = session.scalar(
+            select(DefenceAppointment).where(
+                DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+            )
+        )
+        assert appointment is not None
+        slot = session.get(DefenceSlot, appointment.slot_id)
+        assert slot is not None
+        slot.slot_date = SCHEDULING_TEST_NOW.date() - timedelta(days=1)
+    run = admin.get(f"/api/v1/scheduling-runs/{run_body['id']}").json()
+    response = admin.post(
+        f"/api/v1/scheduling-runs/{run_body['id']}/confirm",
+        headers=headers,
+        json={"version": run["version"]},
+    )
+    assert response.status_code == 409, response.text
+    body = response.json()
+    assert body["code"] == "APPOINTMENT_STALE"
+    assert {error["message"] for error in body["errors"]} == {"SLOT_PAST"}
+    with database.read_session() as session:
+        appointment = session.scalar(
+            select(DefenceAppointment).where(
+                DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+            )
+        )
+        assert appointment is not None
+        assert appointment.state == "PROVISIONAL"
+
+
+def test_worker_excludes_past_slots_from_a_new_run(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    with database.write_session() as session:
+        slot = session.get(DefenceSlot, scheduling_fixture.slot_ids[0])
+        assert slot is not None
+        slot.slot_date = SCHEDULING_TEST_NOW.date() - timedelta(days=1)
+    run_body = _create_run(
+        admin,
+        headers,
+        scheduling_fixture.committee.current_call_id,
+    )
+    worker = SchedulingWorker(database, worker_id="past-run")
+    result = worker.process_next()
+    assert result is not None and result.status == "COMPLETED"
+    with database.read_session() as session:
+        appointment = session.scalar(
+            select(DefenceAppointment).where(
+                DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+            )
+        )
+        assert appointment is not None
+        assert appointment.slot_id != scheduling_fixture.slot_ids[0]
+        assert appointment.slot_id in scheduling_fixture.slot_ids
+    detail = admin.get(f"/api/v1/scheduling-runs/{run_body['id']}")
+    assert detail.status_code == 200, detail.text
 
 
 def test_candidate_target_slots_respect_confirmed_permissions(

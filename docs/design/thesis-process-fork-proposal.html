@@ -169,6 +169,30 @@
       .tree-branch h4 { margin: 0 0 4px; color: var(--ink-3); font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
       .tree-branch.is-failed { border-left-color: var(--error); }
       .tree-branch.is-failed h4 { color: var(--error); }
+      .mobile-fork { display: grid; }
+      .mf-common { position: relative; padding-left: 18px; }
+      .mf-common::before { content: ""; position: absolute; top: 12px; bottom: 0; left: 5px; width: 2px; background: var(--ok); }
+      .mf-row { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0; }
+      .mf-row::before { content: ""; position: absolute; top: 18px; left: -13px; width: 12px; height: 2px; background: var(--line); }
+      .mf-common .mf-row::before { background: var(--ok); }
+      .mf-row strong { display: block; color: var(--ink-3); font-size: 11.5px; line-height: 1.3; }
+      .mf-row small { display: block; margin-top: 1px; color: var(--muted); font-family: var(--mono); font-size: 9px; line-height: 1.35; }
+      .mf-row.failed strong, .mf-row.failed small { color: var(--error); }
+      .mf-row.failed strong { font-size: 12px; }
+      .mf-row.failed small { font-size: 9.5px; }
+      .mf-row.current strong, .mf-row.current small { color: var(--amber); }
+      .mf-fork-label { margin: 11px 0 0 18px; padding: 9px 11px; border-left: 2px dashed var(--clay); background: var(--clay-soft); color: var(--ink-3); font-size: 10.5px; line-height: 1.45; }
+      .mf-branches { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 10px; }
+      .mf-fork-connector { position: absolute; top: 0; left: 5px; right: calc(50% - 12px); height: 2px; background: repeating-linear-gradient(90deg, var(--clay) 0 4px, transparent 4px 8px); }
+      .mf-branch { position: relative; padding-left: 14px; }
+      .mf-branch::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: var(--line); }
+      .mf-branch.is-failed::before { background: linear-gradient(var(--ok) 0 22%, var(--error) 22% 100%); }
+      .mf-branch.is-additional::before { background: linear-gradient(var(--ok) 0 22%, var(--amber) 22% 52%, var(--line) 52% 100%); }
+      .mf-branch .mf-row { padding-left: 0; }
+      .mf-branch .mf-row::before { left: -10px; width: 10px; background: var(--line); }
+      .mf-branch .mf-row:first-child::before { background: var(--ok); }
+      .mf-branch.is-failed .mf-row.failed::before { background: var(--error); }
+      .mf-branch.is-additional .mf-row.current::before { background: var(--amber); }
       .callout { margin-top: 18px; padding: 16px 18px; border-left: 2px solid var(--accent); background: rgb(220 238 252 / 40%); }
       .callout p { margin: 0; font-size: 13px; line-height: 1.6; }
       .footer { padding: 28px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
@@ -608,7 +632,7 @@
             <li><b>02</b><span>Should the ordinary defence stage show <strong>Cancelled</strong> when the appointment existed and was cancelled, or disappear when no appointment existed? The recommendation is to show <strong>Cancelled</strong> when there was an appointment and <strong>Not reached</strong> when there was none.</span></li>
             <li><b>03</b><span>Should the fork be drawn at eligibility before additional enrolment, or only after the additional attempt exists? The recommendation is at eligibility, with the additional enrolment stage current.</span></li>
             <li><b>04</b><span><strong>Stage widths: settled.</strong> Equal stage widths; the top-right panel label distinguishes the additional call.</span></li>
-            <li><b>05</b><span>On mobile, should the fork become a vertical branch to the right, or should the whole process become a linear list with a fork marker? The recommendation is a vertical spine with an indented additional branch.</span></li>
+            <li><b>05</b><span><strong>Mobile fork: proposed.</strong> A vertical common spine with an ordinary left branch and an additional right branch. Confirm whether the two-column fork is clear enough or whether the additional column should be narrower.</span></li>
             <li><b>06</b><span>Should a user be able to collapse the additional branch after it is complete? The recommendation is no by default; keep the history visible, with a future optional “show history” control if the process grows.</span></li>
           </ol>
           <div class="callout">
@@ -624,12 +648,12 @@
           <div class="section-head">
             <div>
               <p class="section-number">06 · Mobile</p>
-              <h2>The same fork on a vertical spine.</h2>
+              <h2>The same fork, adapted to a phone.</h2>
               <p>
-                On phones the common stages run vertically. The fork opens a branch
-                section, and the ordinary and additional call stages stay grouped
-                under it. The tree avoids horizontal scrolling and keeps the fork
-                explicit.
+                On phones the common stages run vertically. At the fork, the
+                ordinary path continues on the left and the additional path branches
+                to the right. The top-right label identifies the additional call;
+                the branches themselves carry no call labels.
               </p>
             </div>
             <span class="device-label">390 px sketch</span>
@@ -682,61 +706,64 @@
               <div class="mobile-preview-head">
                 <div>
                   <p class="panel-kicker">After the fork</p>
-                  <h3>One vertical fork</h3>
+                  <h3>One fork, two columns</h3>
                   <p>The fork opens the additional branch. The top-right label identifies the additional call.</p>
                 </div>
                 <span class="status-chip">Additional call</span>
               </div>
               <div class="mobile-wrap">
-                <div class="mobile-tree" aria-label="Mobile thesis process with additional-call fork">
-                  <div class="tree-item">
-                    <span class="tree-dot done">✓</span>
-                    <span><strong>Request accepted</strong><small>25/10/2026</small></span>
+                <div class="mobile-fork" aria-label="Mobile thesis process with additional-call fork">
+                  <div class="mf-common">
+                    <div class="mf-row">
+                      <span class="tree-dot done">✓</span>
+                      <span><strong>Request accepted</strong><small>25/10/2026</small></span>
+                    </div>
+                    <div class="mf-row">
+                      <span class="tree-dot done">✓</span>
+                      <span><strong>Agreement</strong><small>05/11/2026</small></span>
+                    </div>
+                    <div class="mf-row">
+                      <span class="tree-dot done">✓</span>
+                      <span><strong>Inscription</strong><small>12/11/2026</small></span>
+                    </div>
                   </div>
-                  <div class="tree-item">
-                    <span class="tree-dot done">✓</span>
-                    <span><strong>Agreement</strong><small>05/11/2026</small></span>
-                  </div>
-                  <div class="tree-item">
-                    <span class="tree-dot done">✓</span>
-                    <span><strong>Inscription</strong><small>12/11/2026</small></span>
-                  </div>
-                  <div class="tree-fork">
+                  <div class="mf-fork-label">
                     Fork · the ordinary manuscript was not approved for defence
                   </div>
-                  <div class="tree-branches">
-                    <section class="tree-branch is-failed" aria-label="Ordinary stages">
-                      <div class="tree-item">
+                  <div class="mf-branches">
+                    <div class="mf-fork-connector" aria-hidden="true"></div>
+                    <section class="mf-branch is-failed" aria-label="Ordinary stages">
+                      <div class="mf-row">
                         <span class="tree-dot done">✓</span>
                         <span><strong>Enrolment</strong><small>21/11/2026</small></span>
                       </div>
-                      <div class="tree-item failed">
+                      <div class="mf-row failed">
                         <span class="tree-dot failed">!</span>
                         <span><strong>Submission</strong><small>Deadline 06/12/2026</small></span>
                       </div>
-                      <div class="tree-item failed">
+                      <div class="mf-row failed">
                         <span class="tree-dot failed">!</span>
                         <span><strong>Approved for defence</strong><small>Not approved for defence</small></span>
                       </div>
-                      <div class="tree-item failed">
+                      <div class="mf-row failed">
                         <span class="tree-dot failed">!</span>
                         <span><strong>Defence and result</strong><small>Cancelled</small></span>
                       </div>
                     </section>
-                    <section class="tree-branch" aria-label="Additional stages">
-                      <div class="tree-item">
+                    <section class="mf-branch is-additional" aria-label="Additional stages">
+                      <div class="mf-row">
                         <span class="tree-dot done">✓</span>
                         <span><strong>Enrolment</strong><small>02/12/2026</small></span>
                       </div>
-                      <div class="tree-item current">
+                      <div class="mf-row current">
                         <span class="tree-dot current">•</span>
                         <span><strong>Submission</strong><small>Deadline 10/01/2027</small></span>
                       </div>
-                      <div class="tree-item">
+                      <div class="mf-row">
                         <span class="tree-dot">—</span>
                         <span><strong>Approved for defence</strong><small>—</small></span>
                       </div>
-                      <div class="tree-item">
+                      <div class="mf-row">
                         <span class="tree-dot scheduled">•</span>
                         <span><strong>Defence and result</strong><small>21/01/2027</small></span>
                       </div>

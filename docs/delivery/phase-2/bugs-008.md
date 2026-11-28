@@ -152,7 +152,7 @@ Verified 2026-11-28:
 
 ### Observation 2 — Cancelled ordinary attempt and additional-call lineage are not visible
 
-- **Status:** Open — owner decisions recorded 2026-11-28; labels accepted; backend eligibility signal pending; no fix ordered.
+- **Status:** Open — owner decisions recorded 2026-11-28; labels accepted; additional-call branch waits for the Phase 3 eligibility signal; no fix ordered.
 - **Reported by:** Project owner
 - **Surface:** `/theses/{id}` registered stamps and academic facts, `/overview`, `/theses-in-progress`, the student thesis workspace known dates/process diagram, and the shared thesis read models; `ddst-additional` fixture.
 
@@ -268,6 +268,10 @@ terminology addition for the compound stamp labels.
    - **Ordinary call defence appointment**: **Ordinary defence appointment** / **Cita de defensa ordinària**
    - **Additional call defence appointment**: **Additional defence appointment** / **Cita de defensa addicional**
    - **Call** column: **Call / Convocatòria**; values **Ordinary/Additional** or **Ordinària/Addicional**.
+8. **Phase 2/Phase 3 boundary.** Do not add a temporary Phase 2 hook or a
+   read-time derived eligibility field. Use `additional_call_eligible_at`
+   populated by the Phase 3 worker; the additional branch and additional known
+   dates will be verified in Phase 3.
 
 #### Fix
 
@@ -329,16 +333,14 @@ order:
   additional call when the submission deadline passes, which is not sufficient
   to distinguish a submitted manuscript still under review from an approved one.
 - The attempt read exposes `additional_call_eligible_at`, but Phase 2 fixtures
-  may leave it null. Populate it at the ordinary approved-for-defence deadline
-  or provide an equivalent backend eligibility signal; do not infer eligibility
-  from the submission deadline in the UI.
+  leave it null. Do not add a Phase 2 fallback; consume the field when the
+  Phase 3 worker populates it.
 - The call's `submission_deadline` is the approved-for-defence deadline. The
   current calendar uses a time-only check (`now >= ordinary.submission_deadline`)
   and does not verify approval; align it with the eligibility signal so a
   submitted-but-not-approved case and an approved case are distinguished.
-- Phase 3 owns the worker that sets `additional_call_eligible_at`. If this UI
-  ships in Phase 2, add a minimal Phase 2 hook or a read-time derived backend
-  field; do not duplicate the rule in the frontend.
+- Phase 3 owns the worker that sets `additional_call_eligible_at`. Do not add a
+  Phase 2 hook or a read-time derived field.
 - Use the common stem plus the two call-specific branches in the process
   diagram.
 - Add mobile layout rules for the two-call diagram.
@@ -349,16 +351,14 @@ Pending. No code or copy has changed.
 
 #### Follow-ups
 
-- Confirm the backend signal for **not approved for defence**:
-  `additional_call_eligible_at` or an equivalent field, populated at the
-  ordinary approved-for-defence deadline. If it remains null, define the
-  derivation from the ordinary attempt status rather than the submission
-  deadline.
-- Decide the Phase 2/Phase 3 hand-off for `additional_call_eligible_at`: add a
-  minimal Phase 2 hook, or accept that the additional branch appears only after
-  the Phase 3 worker populates the field.
+- Phase 3 verification: confirm the worker populates
+  `additional_call_eligible_at` at the ordinary approved-for-defence deadline,
+  then exercise the additional branch and additional known dates. Do not add a
+  Phase 2 fallback.
 - Update the OpenAPI contract and client, and add tests for the multi-call
   stamps, call column, state subline, known dates, and failed process state.
+  Component tests may mock the eligibility timestamp; production code must not
+  derive it.
 - Run visual checks for the extra overview column and the two-call process
   layout at desktop and mobile widths.
 

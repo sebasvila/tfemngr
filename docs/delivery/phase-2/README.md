@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 154 | 2026-11-29 | Implemented bugs-008 observation 4: migration `0036`, shared eligibility/enrolment commands, one Registrar actions UI resource, singular corrections, optional candidate CSV prefills, bulk inscription over existing tasks, transport-only academic imports, permissions, and tests. | `Pending` |
+| 154 | 2026-11-29 | Implemented bugs-008 observation 4: migration `0036`, shared eligibility/enrolment commands, one Registrar actions UI resource, singular corrections, optional candidate CSV prefills, bulk inscription over existing tasks, transport-only academic imports, permissions, and tests. | `b68f918` |
 | 153 | 2026-11-29 | Clarified bugs-008 observation 4: an action point is one UI resource for reporting an individual C or correcting a previous one; corrections append and preserve history while using distinct domain commands; updated the circuit artifact. | — |
 | 152 | 2026-11-29 | Refined bugs-008 observation 4: corrections use the same individual action point as first consignation, with distinct domain commands, and candidate CSV downloads are optional rather than import prerequisites; updated the circuit artifact. | — |
 | 151 | 2026-11-29 | Added the registrar action circuits design artifact for bugs-008 observation 4: individual and bulk lanes for inscription, eligibility, enrolment, corrections, and onboarding; no production change. | — |

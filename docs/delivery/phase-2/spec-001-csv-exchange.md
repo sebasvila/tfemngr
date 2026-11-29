@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 4 | 2026-11-29 | Added `inscription-v1`, recorded task-keyed bulk inscription, made candidate prefills optional, removed synthetic academic import task headers, and restricted corrections to the individual action point. | `Pending` |
+| 4 | 2026-11-29 | Added `inscription-v1`, recorded task-keyed bulk inscription, made candidate prefills optional, removed synthetic academic import task headers, and restricted corrections to the individual action point. | `b68f918` |
 | 3 | 2026-11-19 | Split the P2.2 documentation: kept the public CSV exchange contract here and moved the internal bus, storage, API, onboarding apply, and package planning to spec-002 and `plan.md`. | — |
 | 2 | 2026-11-19 | Clarified that template names and column sets are reversible package-local details. Non-key columns may be revised on clerk feedback; versioning, external-reference idempotency, checksums, row outcomes, and the no-silent-drop rule remain fixed. | — |
 | 1 | 2026-11-19 | New document. P2.2 kickoff: freezes the registrar task/item bus, the four CSV templates, dry-run and apply semantics, row outcomes, idempotency, retention, and authorization. | `4d28b3e` |

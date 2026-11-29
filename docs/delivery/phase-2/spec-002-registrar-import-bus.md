@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 2 | 2026-11-29 | Aligned the internal bus with Observation 4: academic batches are transport-only, bulk inscription completes existing tasks, singular events may have no task link, and corrections are singular. | `Pending` |
+| 2 | 2026-11-29 | Aligned the internal bus with Observation 4: academic batches are transport-only, bulk inscription completes existing tasks, singular events may have no task link, and corrections are singular. | `b68f918` |
 | 1 | 2026-11-19 | New document. Defines the internal registrar import bus, task/item/event contract, onboarding apply, storage, API, authorization, retention, and handler boundary. The public CSV contract remains in spec-001. | — |
 
 # Spec 002 — Registrar import bus and application

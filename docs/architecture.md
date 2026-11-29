@@ -9,7 +9,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 15 | 2026-11-29 | Aligned the registrar bridge with the candidate → external action → consignation model: one Registrar actions UI resource for initial facts and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, and singular-only corrections. | `Pending` |
+| 15 | 2026-11-29 | Aligned the registrar bridge with the candidate → external action → consignation model: one Registrar actions UI resource for initial facts and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, and singular-only corrections. | `b68f918` |
 | 14 | 2026-11-18 | Reconciled `NP` authority with the evaluation-results guide: the responsible evaluator or the Academic Administration in an exceptional *sua sponte* case may record `NP`; non-attendance is one possible basis. | `56e6598` |
 | 13 | 2026-11-17 | Attempts are created only by confirmed enrolment; removed `PLANNED` and the no-enrolment cancellation path; clarified late ordinary creation and same-call re-enrolment correction. | `Pending` |
 | 12 | 2026-11-17 | Reconciled evaluation-result terminology: final evaluation values, the `NP`/`unrecorded` distinction, MH as a qualifier, split attempt/result states, the result-outcome projection, approved-for-defence wording, term as a logical grouping, and no thesis reuse after failure. | `Pending` |

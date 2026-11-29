@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 38 | 2026-11-29 | Aligned the registrar workflow with Observation 4: one Registrar actions resource for individual consignations and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, transport-only academic batches, and singular-only corrections. | `Pending` |
+| 38 | 2026-11-29 | Aligned the registrar workflow with Observation 4: one Registrar actions resource for individual consignations and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, transport-only academic batches, and singular-only corrections. | `b68f918` |
 | 37 | 2026-11-24 | Recorded plan-amend-006 in D8: replacement approval is removed; the vice-dean decides issues, acceptance executes a single-member replacement, and clerk administrators own retry/reject and exceptional replacements. | — |
 | 36 | 2026-11-21 | Recorded plan-amend-002: self-scoped committee issues and the call-scoped `K`-week filing cutoff. | — |
 | 35 | 2026-11-19 | Recorded the documentation-placement rule: package planning stays in `plan.md`, specs are contract-only, and public exchange contracts are split from internal implementation contracts. Refreshed the stale plan pointers. | — |

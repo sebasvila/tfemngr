@@ -576,11 +576,11 @@ application is performing the official act.
 | Thesis inscription confirmed | Agreement fully accepted; thesis `PENDING_REGISTRAR_INSCRIPTION`; inscription task exists | Clerk registers the thesis in the academic information system | Complete the task as confirmed; record a registrar event; thesis becomes `INSCRIBED`; audit and notifications | Singular yes; bulk missing |
 | Thesis inscription rejected | Same pending task | Registrar's Office rejects the inscription | Complete the task as rejected; cancel the thesis, reopen the topic and other pending requests; audit and notifications | Singular yes; bulk missing; high consequence |
 | Official eligibility result | Inscribed thesis, active student and degree, term/call context, no current official decision; `run_candidates` computes a candidate list but does not create a durable queue | Registrar's Office determines official eligibility | Store the `EligibilityDecision` and registrar event; do not create an attempt | Bulk yes — `eligibility-v1`; singular missing |
-| Eligibility correction or supersede | A current official decision needs correction | Registrar's Office corrects or reissues the external decision | Import the replacement with `supersedes_external_reference`; preserve the previous decision and audit chain | Bulk yes; singular missing |
+| Eligibility correction or supersede | A current official decision needs correction | Registrar's Office corrects or reissues the external decision | Record the replacement with `supersedes_external_reference`; preserve the previous decision and audit chain | Correction currently possible in bulk; target is singular only |
 | Ordinary enrolment confirmed | Official eligible decision, open call, inside the ordinary enrolment window, no attempt for that call | Student enrols in the academic information system | Record the confirmation; create an `ENROLLED` attempt, registrar event, audit, and notification | Bulk yes — `enrolment-v1`; singular missing |
 | Late ordinary enrolment confirmed | Same candidate, inside the late-enrolment window defined by policy | Student or Registrar's Office completes the late enrolment externally | Record the confirmation with late reason and reference; create the ordinary attempt | Bulk yes; singular missing |
 | Additional-call enrolment confirmed | Ordinary attempt not approved or not eligible for the additional call; additional call open; no additional attempt yet | Student enrols for the additional call externally | Record the confirmation; create the additional attempt and registrar event | Bulk yes; singular missing |
-| Enrolment cancellation or same-call re-enrolment | Active attempt, or a cancelled attempt eligible for privileged correction | Registrar's Office cancels or corrects the external enrolment | Cancellation is an administrative correction; re-enrolment returns the same attempt to `ENROLLED` with event and audit | Cancellation singular admin yes; re-enrolment through CSV; no singular parity |
+| Enrolment cancellation or same-call re-enrolment | Active attempt, or a cancelled attempt eligible for privileged correction | Registrar's Office cancels or corrects the external enrolment | Cancellation is an administrative correction; re-enrolment returns the same attempt to `ENROLLED`, with event and audit | Cancellation singular admin yes; same-call re-enrolment currently through CSV; target is singular correction only |
 
 **Onboarding is not part of this academic pattern.** Student and teacher
 onboarding already have bulk and singular transports, but the operation is
@@ -716,22 +716,90 @@ enrolments**. Do not force every candidate set into `RegistrarTask`; that would
 make reports look like pending external work and would generate hundreds of
 tasks that no clerk will complete individually.
 
+#### Candidate exports
+
+Eligibility and enrolment do not need a candidate task to support bulk C, but a
+prefilled candidate CSV is useful. It is a convenience view of A, not a new
+registrar action and not C.
+
+- The eligibility and expected-enrolment worklists offer **Download for C** for
+  the current filter.
+- The file uses the same columns as `eligibility-v1` or `enrolment-v1`, not a
+  separate format.
+- It prefills what the application knows: template version, academic year, term,
+  call, student registrar id, thesis registrar reference, and the context fields
+  the template already carries. Outcome fields such as `result`,
+  `external_reference`, `decided_on`, `enrolled_on`, and `late_reason` stay
+  blank. Deterministic fields such as `enrolment_source` may be defaulted where
+  the call type makes them unambiguous.
+- The clerk can edit, add, or remove rows. The upload is validated as a
+  standalone C batch; it is not required to match the exported snapshot, and
+  editing the file changes no application state.
+- An Academic Information System file is mapped to, or already uses, the same
+  import template. The candidate export is for the manually prepared case;
+  both end at the same validation and apply path.
+- The export is a snapshot. Re-downloading shows the current candidates; an
+  older file is not invalidated by later candidate changes, but stale or
+  conflicting rows fail at apply.
+- Only outstanding work should be prefilled: eligibility candidates have no
+  current decision for the term; enrolment candidates have a current eligible
+  decision and no active attempt for the call. Already-consigned cases are not
+  offered as C work.
+
+This keeps the candidate export from becoming a second source of truth. The
+uploaded file remains transport; the registrar event and local decision or
+attempt remain the consignation.
+
+#### Corrections are singular
+
+Bulk transport is for the **first consignation** of an official result or
+confirmation. It is not a correction channel for a fact that has already been
+consigned.
+
+- Eligibility supersede/correction, enrolment cancellation, and same-call
+  re-enrolment after cancellation are corrections. They use singular endpoints
+  with reason, external reference, evidence, and audit.
+- High-consequence corrections remain administrator-gated where policy already
+  requires it. Every correction must be individually visible, not hidden inside
+  a large file.
+- Bulk validation rejects a row that would supersede a current decision or
+  reactivate a cancelled attempt, and points the clerk to the singular
+  correction action.
+- The existing `supersedes_external_reference` column and the bulk re-enrolment
+  branch are transitional. The column may remain for template compatibility,
+  but a non-empty value must fail in bulk; the same applies to reactivation.
+- Inscription rejection is not a correction. It is the initial external outcome
+  for a pending inscription task and may remain available in bulk, with the
+  high-consequence permission or second-confirmation control.
+- Do not add a bulk correction template. If a future correction volume becomes
+  operationally significant, revisit this rule explicitly rather than
+  overloading the import bus.
+
 #### Fix
 
 Not ordered. The confirmed requirement is that every academic registrar action
 supports both a bulk transport and a singular clerk path for C. Candidate scope:
 
 - Extract one shared domain command per action: `complete_inscription`,
-  `record_eligibility`, and `confirm_enrolment`. Both the CSV handlers and the
-  singular endpoints call the same command.
+  `record_eligibility`, `confirm_enrolment`, and the singular correction
+  commands for eligibility supersede and enrolment reactivation. Both the CSV
+  handlers and the singular endpoints call the same command.
 - Add singular enrolment and eligibility endpoints and a **Registrar actions**
   panel on `/theses/{id}` for clerk roles. The selected thesis supplies the
   student and degree; the clerk supplies term, call, registrar reference, dates,
-  and any late reason, supersede reference, or notes.
+  and any late reason or notes. The same panel carries the singular correction
+  actions: eligibility supersede and same-call re-enrolment after cancellation.
+- Add candidate CSV export from the eligibility and expected-enrolment
+  worklists. The download is the matching import template prefilled with
+  candidate identity and context; outcome fields remain blank.
 - Add a bulk inscription exchange: export pending inscription tasks with a
   stable task reference and student/thesis context, then import outcomes keyed
   by that reference. The batch is a transport record; the existing inscription
   tasks and events remain the durable work records.
+- Keep corrections out of every bulk template. The bulk eligibility and
+  enrolment handlers must reject `supersedes_external_reference` and
+  same-call reactivation rows, with an error that points to the singular
+  correction action.
 - Do not implement singular actions by generating a one-row CSV; that creates
   import artifacts and duplicates transport concerns.
 - Keep `ELIGIBILITY_IMPORT` and `ENROLMENT_IMPORT` for bulk. Decide whether
@@ -756,8 +824,12 @@ Pending. No fix has been applied.
 - Add parity tests proving that the CSV and singular paths produce the same
   attempt/decision, registrar event, audit, and notifications.
 - Cover duplicate/replay idempotency, active-attempt conflicts, additional-call
-  ordering, late ordinary enrolment, same-call re-enrolment, admin-only
-  cancellation, and eligibility supersede/correction.
+  ordering, late ordinary enrolment, admin-only cancellation, and singular
+  eligibility supersede/correction.
+- Test that candidate exports use exactly the import-template columns, create
+  no task or event, and can be edited, extended, or reduced before upload.
+- Test that bulk eligibility and enrolment reject supersede and same-call
+  reactivation rows and direct the clerk to the singular correction path.
 - Update the architecture endpoint table to key eligibility and enrolment
   consignation on the thesis/term/call and external reference, not on an
   attempt that C creates.

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OficinaTFE · Committee and defence oversight proposal</title>
+    <title>OficinaTFE · Committee and defence overview proposal</title>
     <style>
       :root {
         color-scheme: light;
@@ -134,11 +134,11 @@
       .oversight-table tr:last-child td { border-bottom: 0; }
       .oversight-table tbody tr:hover td { background: var(--row-hover, #f8f4ea); }
       .col-thesis { width: 23%; }
-      .col-student { width: 14%; }
-      .col-call { width: 11%; }
-      .col-committee { width: 28%; }
+      .col-student { width: 13%; }
+      .col-call { width: 10%; }
+      .col-committee { width: 27%; }
       .col-defence { width: 20%; }
-      .col-action { width: 4%; text-align: right !important; }
+      .col-action { width: 7%; text-align: right !important; }
       .thesis-title { display: block; overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 750; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
       .thesis-state { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.35; }
       .cell-main { display: block; color: var(--ink-3); font-size: 10px; font-weight: 650; line-height: 1.35; }
@@ -160,6 +160,9 @@
       .detail-link { display: inline-grid; place-items: center; width: 25px; height: 25px; border: 1px solid var(--line); border-radius: 3px; color: var(--accent); text-decoration: none; }
       .detail-link:hover { border-color: var(--accent); background: var(--surface-2); }
       .detail-link svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .detail-link.history { color: var(--ink-3); }
+      .row-actions { display: flex; justify-content: flex-end; gap: 3px; }
+      .metrics-note { margin: -3px 0 11px; color: var(--muted); font-size: 8.5px; }
       .table-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding-top: 9px; color: var(--muted); font-size: 9px; }
       .role-key { display: flex; flex-wrap: wrap; gap: 10px; }
       .role-key span { display: inline-flex; align-items: center; gap: 4px; }
@@ -209,6 +212,42 @@
       .mobile-card .appointment .when { font-size: 10px; }
       .mobile-card .appointment .where { font-size: 9px; }
       .mobile-card .detail-link { margin-top: 10px; }
+      .mobile-actions { display: flex; gap: 4px; margin-top: 10px; }
+      .mobile-actions .detail-link { margin-top: 0; }
+      .drawer-preview { display: grid; grid-template-columns: minmax(0, 1fr) 460px; overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); }
+      .drawer-context { display: grid; align-content: start; gap: 11px; padding: 22px; background: var(--paper); }
+      .drawer-context-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .drawer-context h3 { margin: 0; font-size: 22px; }
+      .drawer-context p { margin: 4px 0 0; font-size: 12px; }
+      .drawer-context-table { overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+      .drawer-context-row { display: grid; grid-template-columns: 1.2fr 1fr .9fr 1.4fr 1fr; gap: 9px; padding: 9px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+      .drawer-context-row:last-child { border-bottom: 0; }
+      .drawer-context-row.is-head { background: var(--surface-2); color: var(--ink-3); font-size: 8px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+      .drawer-context-row strong { color: var(--ink-3); font-weight: 700; }
+      .drawer { min-width: 0; border-left: 1px solid var(--line-strong); background: var(--surface); box-shadow: -14px 0 34px rgb(27 42 47 / 8%); }
+      .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+      .drawer-kicker { margin: 0 0 4px; color: var(--accent); font-size: 8px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .drawer-head h3 { margin: 0; font-family: var(--sans); font-size: 14px; font-weight: 800; line-height: 1.3; }
+      .drawer-head p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+      .drawer-close { display: grid; place-items: center; width: 23px; height: 23px; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--muted); font-size: 14px; line-height: 1; }
+      .drawer-body { display: grid; gap: 16px; padding: 16px 18px 18px; }
+      .drawer-section h4 { margin: 0 0 7px; color: var(--ink-3); font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .drawer-current { padding: 10px 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
+      .drawer-current .committee { gap: 2px; }
+      .drawer-current .member { font-size: 10px; }
+      .drawer-current .appointment .when { font-size: 10px; }
+      .drawer-current .appointment .where { font-size: 9px; }
+      .timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .timeline li { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 9px; padding: 0 0 11px 13px; border-left: 1px solid var(--line); }
+      .timeline li:last-child { padding-bottom: 0; }
+      .timeline li::before { content: ""; position: absolute; top: 3px; left: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }
+      .timeline li.is-current::before { background: var(--ok); }
+      .timeline .when { color: var(--muted); font-family: var(--mono); font-size: 8px; line-height: 1.5; }
+      .timeline strong { display: block; color: var(--ink-3); font-size: 10px; font-weight: 750; line-height: 1.35; }
+      .timeline p { margin: 2px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+      .timeline .tagline { display: inline-flex; margin-top: 3px; padding: 1px 5px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 7.5px; font-weight: 800; }
+      .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+      .drawer-foot a { color: var(--accent); font-weight: 700; text-decoration: none; }
       .mobile-note { padding: 18px 20px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
       .mobile-note h3 { font-size: 20px; }
       .mobile-note p { margin-bottom: 10px; font-size: 12px; line-height: 1.6; }
@@ -222,6 +261,8 @@
         .compare, .notes { grid-template-columns: 1fr; }
         .decision-grid { grid-template-columns: 1fr 1fr; }
         .app-frame { min-width: 0; grid-template-columns: 1fr; }
+        .drawer-preview { grid-template-columns: 1fr; }
+        .drawer-context { display: none; }
         .mini-rail { display: none; }
       }
       @media (max-width: 700px) {
@@ -236,6 +277,9 @@
         .filter-search { grid-column: 1 / -1; }
         .table-wrap { overflow-x: auto; }
         .oversight-table { min-width: 850px; }
+        .drawer-head { padding: 15px 14px 12px; }
+        .drawer-body { padding: 14px; }
+        .drawer-foot { padding: 10px 14px; }
         .decision-table { font-size: 11px; }
         .decision-table th, .decision-table td { padding: 9px 10px; }
         .decision-table tbody th, .decision-table tbody td:nth-child(2) { width: auto; }
@@ -275,6 +319,7 @@
           <strong>Kernel</strong>
           <p>One row per enrolled thesis, with the active committee, its members, and the current defence appointment.</p>
           <p>Student and degree are always shown. The call, term, and academic year follow when space allows.</p>
+          <p>Committee and appointment changes open in a right drawer from each row, without leaving the overview.</p>
         </aside>
       </section>
 
@@ -338,7 +383,7 @@
             <div class="mini-group">Oversight</div>
             <nav class="mini-nav" aria-label="Proposed oversight navigation">
               <span>TFE overview</span>
-              <span class="active">Committee and defence</span>
+              <span class="active">Committee and defence overview</span>
               <span>Committee issues</span>
               <span>Confidentiality</span>
             </nav>
@@ -346,15 +391,15 @@
           </aside>
           <div class="mini-main">
             <div class="mini-topbar">
-              <span><strong>OficinaTFE</strong> / Committee and defence</span>
+              <span><strong>OficinaTFE</strong> / Committee and defence overview</span>
               <span>Vice-dean · school-wide</span>
             </div>
             <div class="mini-page">
               <div class="page-head">
                 <div>
                   <p class="page-kicker">Oversight</p>
-                  <h2>Committee and defence</h2>
-                  <p>Enrolled theses, their active committee, and their current defence appointment.</p>
+                  <h2>Committee and defence overview</h2>
+                  <p>Enrolled theses with their active committee and current defence appointment. History opens in a right drawer.</p>
                 </div>
                 <span class="read-only">Read-only</span>
               </div>
@@ -374,6 +419,7 @@
                     <div class="metric"><span>Defence scheduled</span><strong>96</strong></div>
                     <div class="metric"><span>Needs attention</span><strong>24</strong></div>
                   </div>
+                  <p class="metrics-note">Counts reflect the current filter set. The summary recalculates with search, degree, call/term, committee, and appointment filters.</p>
 
                   <div class="filters" aria-label="Proposed filters">
                     <label class="filter filter-search">Search
@@ -421,7 +467,7 @@
                           <th class="col-call" scope="col">Call · term</th>
                           <th class="col-committee" scope="col">Committee</th>
                           <th class="col-defence" scope="col">Defence appointment</th>
-                          <th class="col-action" scope="col"><span class="visually-hidden">Open</span></th>
+                          <th class="col-action" scope="col"><span class="visually-hidden">Actions</span></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -453,9 +499,10 @@
                             </div>
                           </td>
                           <td class="col-action">
-                            <a class="detail-link" href="#" aria-label="Open thesis: Reliable systems in industrial environments" title="Open thesis">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
-                            </a>
+                            <div class="row-actions">
+                              <a class="detail-link history" href="#history-drawer" aria-label="Open committee and appointment history for Reliable systems in industrial environments" title="Committee and appointment history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /><path d="M5 5v4h4" /></svg></a>
+                              <a class="detail-link" href="#" aria-label="Open thesis: Reliable systems in industrial environments" title="Open thesis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg></a>
+                            </div>
                           </td>
                         </tr>
                         <tr>
@@ -486,9 +533,10 @@
                             </div>
                           </td>
                           <td class="col-action">
-                            <a class="detail-link" href="#" aria-label="Open thesis: Secure telemetry for critical infrastructure" title="Open thesis">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
-                            </a>
+                            <div class="row-actions">
+                              <a class="detail-link history" href="#history-drawer" aria-label="Open committee and appointment history for Secure telemetry for critical infrastructure" title="Committee and appointment history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /><path d="M5 5v4h4" /></svg></a>
+                              <a class="detail-link" href="#" aria-label="Open thesis: Secure telemetry for critical infrastructure" title="Open thesis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg></a>
+                            </div>
                           </td>
                         </tr>
                         <tr>
@@ -513,9 +561,10 @@
                           </td>
                           <td><span class="empty">Not scheduled</span></td>
                           <td class="col-action">
-                            <a class="detail-link" href="#" aria-label="Open thesis: Low-power edge vision for campus spaces" title="Open thesis">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
-                            </a>
+                            <div class="row-actions">
+                              <a class="detail-link history" href="#history-drawer" aria-label="Open committee and appointment history for Low-power edge vision for campus spaces" title="Committee and appointment history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /><path d="M5 5v4h4" /></svg></a>
+                              <a class="detail-link" href="#" aria-label="Open thesis: Low-power edge vision for campus spaces" title="Open thesis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg></a>
+                            </div>
                           </td>
                         </tr>
                         <tr>
@@ -534,9 +583,10 @@
                           <td><span class="empty">No committee yet</span></td>
                           <td><span class="empty">Not scheduled</span></td>
                           <td class="col-action">
-                            <a class="detail-link" href="#" aria-label="Open thesis: Formal verification of academic workflows" title="Open thesis">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
-                            </a>
+                            <div class="row-actions">
+                              <a class="detail-link history" href="#history-drawer" aria-label="Open committee and appointment history for Formal verification of academic workflows" title="Committee and appointment history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /><path d="M5 5v4h4" /></svg></a>
+                              <a class="detail-link" href="#" aria-label="Open thesis: Formal verification of academic workflows" title="Open thesis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg></a>
+                            </div>
                           </td>
                         </tr>
                         <tr>
@@ -567,9 +617,10 @@
                             </div>
                           </td>
                           <td class="col-action">
-                            <a class="detail-link" href="#" aria-label="Open thesis: Data governance in collaborative research" title="Open thesis">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
-                            </a>
+                            <div class="row-actions">
+                              <a class="detail-link history" href="#history-drawer" aria-label="Open committee and appointment history for Data governance in collaborative research" title="Committee and appointment history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /><path d="M5 5v4h4" /></svg></a>
+                              <a class="detail-link" href="#" aria-label="Open thesis: Data governance in collaborative research" title="Open thesis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg></a>
+                            </div>
                           </td>
                         </tr>
                         <tr>
@@ -600,9 +651,10 @@
                             </div>
                           </td>
                           <td class="col-action">
-                            <a class="detail-link" href="#" aria-label="Open thesis: Adaptive scheduling for defence committees" title="Open thesis">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
-                            </a>
+                            <div class="row-actions">
+                              <a class="detail-link history" href="#history-drawer" aria-label="Open committee and appointment history for Adaptive scheduling for defence committees" title="Committee and appointment history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /><path d="M5 5v4h4" /></svg></a>
+                              <a class="detail-link" href="#" aria-label="Open thesis: Adaptive scheduling for defence committees" title="Open thesis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg></a>
+                            </div>
                           </td>
                         </tr>
                       </tbody>
@@ -623,10 +675,81 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="history-drawer">
         <div class="section-head">
           <div>
             <span class="section-number">03</span>
+            <h2>The history drawer.</h2>
+          </div>
+          <p>Every row carries a history icon. It opens a right drawer with the committee record and the appointment record, so oversight does not need to leave the table.</p>
+        </div>
+        <div class="drawer-preview">
+          <div class="drawer-context">
+            <div class="drawer-context-head">
+              <div>
+                <p class="page-kicker">Oversight table</p>
+                <h3>History stays anchored to the row.</h3>
+                <p>The drawer opens over the current table state. Closing it returns focus to the history icon.</p>
+              </div>
+              <span class="read-only">Read-only</span>
+            </div>
+            <div class="drawer-context-table" aria-hidden="true">
+              <div class="drawer-context-row is-head"><span>Thesis</span><span>Student</span><span>Call</span><span>Committee</span><span>Defence</span></div>
+              <div class="drawer-context-row"><strong>Reliable systems…</strong><span>A. Student</span><span>Ord. · T1</span><span>A. Ferrer, M. Puig, J. Serra</span><span>21/01/2027</span></div>
+              <div class="drawer-context-row"><strong>Secure telemetry…</strong><span>B. Student</span><span>Ord. · T1</span><span>L. Vidal, N. Costa, P. Mas</span><span>21/01/2027</span></div>
+              <div class="drawer-context-row"><strong>Low-power edge…</strong><span>C. Student</span><span>Add. · T1</span><span>R. Soler, E. Riera, T. Font</span><span>Not scheduled</span></div>
+            </div>
+          </div>
+          <aside class="drawer" aria-label="Committee and appointment history drawer preview">
+            <div class="drawer-head">
+              <div>
+                <p class="drawer-kicker">History</p>
+                <h3>Reliable systems in industrial environments</h3>
+                <p>A. Student · GINF · Ord. · T1 · 2026-27</p>
+              </div>
+              <button class="drawer-close" type="button" aria-label="Close history drawer">×</button>
+            </div>
+            <div class="drawer-body">
+              <section class="drawer-section">
+                <h4>Committee history</h4>
+                <div class="drawer-current">
+                  <div class="committee">
+                    <div class="member"><span class="role">P</span><span class="name">A. Ferrer</span></div>
+                    <div class="member"><span class="role">1V</span><span class="name">N. Costa</span></div>
+                    <div class="member"><span class="role">2V</span><span class="name">J. Serra</span></div>
+                  </div>
+                </div>
+                <ol class="timeline">
+                  <li class="is-current"><span class="when">12/12/2026</span><div><strong>First vocal replaced</strong><p>M. Puig was replaced by N. Costa after a documented committee issue.</p><span class="tagline">Member replacement</span></div></li>
+                  <li><span class="when">05/12/2026</span><div><strong>Committee regenerated</strong><p>A new committee replaced the previous assignment after a committee issue.</p><span class="tagline">New committee</span></div></li>
+                  <li><span class="when">01/12/2026</span><div><strong>Initial committee created</strong><p>First assignment from the committee run for the ordinary call.</p><span class="tagline">New committee</span></div></li>
+                </ol>
+              </section>
+              <section class="drawer-section">
+                <h4>Defence appointment history</h4>
+                <div class="drawer-current">
+                  <div class="appointment">
+                    <span class="when">21/01/2027 · 09:00</span>
+                    <span class="where">HV-R1</span>
+                    <span class="status ok">Confirmed</span>
+                  </div>
+                </div>
+                <ol class="timeline">
+                  <li class="is-current"><span class="when">15/01/2027</span><div><strong>Appointment confirmed</strong><p>The provisional appointment was confirmed by the clerk.</p><span class="tagline">Confirmed</span></div></li>
+                  <li><span class="when">10/01/2027</span><div><strong>Appointment moved</strong><p>Moved from 20/01/2027, 12:00 in HV-R2 to 21/01/2027, 09:00 in HV-R1.</p><span class="tagline">Schedule change</span></div></li>
+                  <li><span class="when">08/01/2027</span><div><strong>Provisional appointment created</strong><p>Created by the committee scheduling run.</p><span class="tagline">Provisional</span></div></li>
+                </ol>
+              </section>
+            </div>
+            <div class="drawer-foot">Read-only history · changes are recorded by the operative workflow <a href="#">Open thesis</a></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
             <h2>What each row answers.</h2>
           </div>
           <p>The row is deliberately narrower than the thesis detail, but complete enough for a review decision.</p>
@@ -644,16 +767,20 @@
             <h4>When and where is the defence?</h4>
             <p>The current appointment date, time, room, and state. Confirmed, provisional, cancelled, and not scheduled are visually distinct.</p>
           </article>
+          <article class="note">
+            <h4>What changed?</h4>
+            <p>The history icon opens a right drawer with committee changes — replacements, new committees — and appointment changes, all read-only.</p>
+          </article>
         </div>
       </section>
 
       <section class="section">
         <div class="section-head">
           <div>
-            <span class="section-number">04</span>
+            <span class="section-number">05</span>
             <h2>Filters and access.</h2>
           </div>
-          <p>The view should be server-filtered because it is an oversight table, not a 500-row client-side list.</p>
+          <p>The view should be server-filtered because it is an oversight table, not a 500-row client-side list. Summary counts reflect the current filter set.</p>
         </div>
         <div class="decision-grid">
           <article class="decision-card recommended">
@@ -669,7 +796,7 @@
           <article class="decision-card recommended">
             <span class="tag">Read-only</span>
             <h4>No run, confirm, move, or replace actions</h4>
-            <p>The only row action is the thesis-access icon. Operational actions stay in `/committees` and `/scheduling` for clerks; the oversight view never becomes a second operations console.</p>
+            <p>Row actions are the history icon and the thesis-access icon. Operational actions stay in `/committees` and `/scheduling` for clerks; the oversight view never becomes a second operations console.</p>
           </article>
         </div>
       </section>
@@ -677,7 +804,7 @@
       <section class="section">
         <div class="section-head">
           <div>
-            <span class="section-number">05</span>
+            <span class="section-number">06</span>
             <h2>On a phone, the same facts become a card.</h2>
           </div>
           <p>At narrow widths the table becomes one record per thesis. Committee members and appointment state remain visible; nothing moves into a hover-only interaction.</p>
@@ -685,12 +812,12 @@
         <div class="mobile-grid">
           <div class="phone" aria-label="Mobile committee and defence card">
             <div class="phone-sheen"></div>
-            <div class="phone-top"><strong>Committee and defence</strong><span>Read-only</span></div>
+            <div class="phone-top"><strong>Committee and defence overview</strong><span>Read-only</span></div>
             <div class="phone-body">
               <div class="phone-head">
                 <div>
                   <p class="phone-kicker">Oversight</p>
-                  <h2 class="phone-title">Committee and defence</h2>
+                  <h2 class="phone-title">Committee and defence overview</h2>
                 </div>
               </div>
               <article class="mobile-card">
@@ -712,19 +839,21 @@
                   <span class="where">HV-R1</span>
                   <span class="status ok">Confirmed</span>
                 </div>
-                <a class="detail-link" href="#" aria-label="Open thesis: Reliable systems in industrial environments" title="Open thesis">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
-                </a>
+                <div class="mobile-actions">
+                  <a class="detail-link history" href="#history-drawer" aria-label="Open committee and appointment history for Reliable systems in industrial environments" title="Committee and appointment history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /><path d="M5 5v4h4" /></svg></a>
+                  <a class="detail-link" href="#" aria-label="Open thesis: Reliable systems in industrial environments" title="Open thesis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg></a>
+                </div>
               </article>
             </div>
           </div>
           <aside class="mobile-note">
             <h3>What changes on a phone</h3>
-            <p>The committee and appointment become two stacked blocks. The call/term line and the thesis-access icon stay visible.</p>
+            <p>The committee and appointment become two stacked blocks. The history and thesis-access icons stay visible.</p>
             <ul>
               <li>No horizontal table scroll.</li>
               <li>No truncation of committee names; names wrap or use their short form.</li>
               <li>The appointment state is a text label, not colour alone.</li>
+              <li>The history icon opens the same drawer as a full-width right panel.</li>
               <li>The empty committee and empty appointment states are explicit.</li>
             </ul>
           </aside>
@@ -734,10 +863,10 @@
       <section class="section">
         <div class="section-head">
           <div>
-            <span class="section-number">06</span>
+            <span class="section-number">07</span>
             <h2>What the read model needs.</h2>
           </div>
-          <p>The existing overview read already has the thesis, student, call, term, and a committee summary. This view needs the member names and the current appointment states.</p>
+          <p>The existing overview read already has the thesis, student, call, term, and a committee summary. This view needs member names, the current appointment states, and a compact read model for both histories.</p>
         </div>
         <table class="decision-table">
           <thead>
@@ -747,17 +876,27 @@
             <tr>
               <th scope="row">Row scope</th>
               <td>Current enrolled theses: one current/latest attempt per thesis.</td>
-              <td>Exclude cancelled theses and attempts with no enrolment. The thesis detail keeps history.</td>
+              <td><strong>Confirmed:</strong> enrolled only. Exclude cancelled theses and attempts with no enrolment.</td>
             </tr>
             <tr>
               <th scope="row">Committee</th>
               <td>Active committee with role and member display name; no committee as an explicit empty state.</td>
-              <td>Member names are short names in the cell; full names remain in the title/tooltip and detail.</td>
+              <td>Active committee only in the cell. Member names are short names; full names remain in the title/tooltip.</td>
             </tr>
             <tr>
               <th scope="row">Appointment</th>
               <td>Current confirmed, provisional, or cancelled appointment for the current attempt; none as not scheduled.</td>
-              <td>Show state and room. Appointment history stays in the thesis detail.</td>
+              <td><strong>Confirmed:</strong> provisional included with a state label. Show date, time, and room.</td>
+            </tr>
+            <tr>
+              <th scope="row">History drawer</th>
+              <td>Committee history: active/superseded committees, replacements, new committees, and run context. Appointment history: provisional, confirmed, moved, rescheduled, and cancelled changes.</td>
+              <td><strong>Confirmed:</strong> opened from a row history icon; read-only; same row identity; closing returns focus to the icon.</td>
+            </tr>
+            <tr>
+              <th scope="row">Summary counts</th>
+              <td>Enrolled, committee assigned, defence scheduled, and needs attention.</td>
+              <td><strong>Confirmed:</strong> counts respect the current filtered set, not the full scope.</td>
             </tr>
             <tr>
               <th scope="row">Student and call</th>
@@ -766,7 +905,7 @@
             </tr>
             <tr>
               <th scope="row">Transport</th>
-              <td>A dedicated read endpoint or an expanded projection; filters and pagination server-side.</td>
+              <td>A dedicated read endpoint or an expanded projection; filters and pagination server-side; history in the same response or a lazy read on drawer open.</td>
               <td>No new tables or migrations are implied by the view itself.</td>
             </tr>
           </tbody>
@@ -776,19 +915,53 @@
       <section class="section">
         <div class="section-head">
           <div>
-            <span class="section-number">07</span>
-            <h2>Decisions to confirm.</h2>
+            <span class="section-number">08</span>
+            <h2>Decisions recorded.</h2>
           </div>
-          <p>These are the points the artifact is meant to settle before implementation.</p>
+          <p>The owner confirmed the table scope, provisional appointments, the history drawer, and filtered summary counts. Operational console access remains open.</p>
         </div>
-        <ul class="open-list">
-          <li><strong>Route and label.</strong> Proposed `/committee-defence`, nav label <strong>Committee and defence / Tribunals i defenses</strong>.</li>
-          <li><strong>Enrolment boundary.</strong> Include only theses with an active enrolment attempt, or also inscribed theses awaiting enrolment? The proposal uses enrolled only.</li>
-          <li><strong>Appointment visibility.</strong> Show provisional appointments with a state label, or only confirmed appointments for this role? The proposal shows provisional.</li>
-          <li><strong>Committee history.</strong> Show only the active committee, or also superseded committees? The proposal uses active only; the thesis detail has history.</li>
-          <li><strong>Operational console access.</strong> If this view is accepted, remove `/committees` and `/scheduling` from the vice-dean and coordinator rail/routes. Keep the API permissions for `/my-defence` and other shared surfaces.</li>
-          <li><strong>Server-side filters.</strong> Confirm the filter set and whether the summary counts respect the active filters or the full scope.</li>
-        </ul>
+        <table class="decision-table">
+          <thead>
+            <tr><th scope="col">Decision</th><th scope="col">Answer</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Route and label</th>
+              <td>`/committee-defence`; page and nav label **Committee and defence overview / Visió general de tribunals i defenses**, matching the **TFE overview** pattern.</td>
+              <td><span class="status ok">Confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Enrolment boundary</th>
+              <td>Enrolled theses only. One current/latest enrolled attempt per thesis.</td>
+              <td><span class="status ok">Confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Appointment visibility</th>
+              <td>Provisional appointments are included and labelled as provisional.</td>
+              <td><span class="status ok">Confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row">History</th>
+              <td>A row history icon opens a right drawer with committee history (member replacements, new committees) and appointment history (moves, reschedules, cancellations).</td>
+              <td><span class="status ok">Confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Summary counts</th>
+              <td>Counts reflect the current filtered set, not the full scope.</td>
+              <td><span class="status ok">Confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Operational consoles</th>
+              <td>Remove `/committees` and `/scheduling` from the vice-dean and coordinator rail/routes? Keep the API permissions for `/my-defence` and shared surfaces.</td>
+              <td><span class="status pending">Open</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Filters</th>
+              <td>Search, degree, call/term/year, committee, and appointment. Server-side filtering is recommended for the oversight scale.</td>
+              <td><span class="status pending">Refine</span></td>
+            </tr>
+          </tbody>
+        </table>
       </section>
     </main>
 

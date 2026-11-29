@@ -278,46 +278,15 @@ describe("committee console", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows coordinators a read-only, degree-scoped view", async () => {
-    const scopedRun = {
-      ...runDetail,
-      scope_limited: true,
-      committees: [],
-    };
-    installFetchMock(
-      baseRoutes(coordinatorSession(), [
-        route("GET", "/api/v1/committee-runs/run-1", () =>
-          jsonResponse(scopedRun),
-        ),
-      ]),
-    );
+  it("denies the committee console to a coordinator", async () => {
+    installFetchMock(baseRoutes(coordinatorSession()));
     renderRoute("/committees");
-
-    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Run committee assignment" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Your role can review committees but cannot trigger assignment runs.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Showing committees in your degree scope."),
-    ).toBeInTheDocument();
-
-    const runRow = screen.getByText("Call").closest("tr");
-    fireEvent.click(
-      within(runRow as HTMLElement).getByRole("button", { name: "Review" }),
-    );
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByText(
-        "Showing committees in your degree scope. Run counts cover the whole call.",
-      ),
+      await screen.findByRole("heading", {
+        name: "Not available for this account",
+      }),
     ).toBeInTheDocument();
   });
-
   it("does not expose the console to teachers", async () => {
     const session = makeSession(
       makeUserForRole("TEACHER", {

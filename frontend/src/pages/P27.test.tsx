@@ -502,7 +502,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the scheduling page read-only for a coordinator", async () => {
+  it("denies the scheduling page to a coordinator", async () => {
     const session = makeSession(
       makeUserForRole("DEGREE_COORDINATOR", {
         id: "user-coordinator",
@@ -512,22 +512,13 @@ describe("P2.7 scheduling and committee screens", () => {
         mfa_required: true,
       }),
     );
-    installFetchMock(
-      baseRoutes(session, [
-        route("GET", "/api/v1/defence-calls", () =>
-          jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
-        ),
-        route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
-          jsonResponse({ items: [appointment], total: 1, limit: 100, offset: 0 }),
-        ),
-      ]),
-    );
+    installFetchMock(baseRoutes(session));
     renderRoute("/scheduling");
     expect(
-      await screen.findByText(/Scheduling actions are limited/),
+      await screen.findByRole("heading", {
+        name: "Not available for this account",
+      }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Scheduling runs")).not.toBeInTheDocument();
-    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
   });
 
   it("lets a teacher file a self-scoped committee issue", async () => {

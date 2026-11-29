@@ -381,7 +381,7 @@ eligibility worker:
 
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 
-- **Status:** Partially implemented — committee and defence overview implemented 2026-11-29; operational-console access and API enforcement pending.
+- **Status:** Solved for UI access — committee and defence overview implemented 2026-11-29; operative console routes/navigation removed for vice-deans and coordinators. API-level enforcement remains open.
 - **Reported by:** Project owner
 - **Surface:** `/committees`, `/scheduling`, `/overview`, and the proposed `/committee-defence`; vice-dean and degree-coordinator roles and navigation.
 
@@ -472,30 +472,33 @@ Implemented 2026-11-29:
   to `/committee-defence`.
 - The mobile layout uses stacked record cards; the history and thesis-access
   icons remain visible.
-- `/committees` and `/scheduling` remain unchanged for clerks. Whether to
-  remove them from the vice-dean and coordinator rail/routes is still open.
+- `/committees` and `/scheduling` are removed from the vice-dean and degree
+  coordinator routes and navigation. Clerks and the superuser retain both
+  operative consoles.
+- Backend permissions are unchanged: `COMMITTEE_READ` and `SCHEDULING_READ`
+  still support `/my-defence` and other shared surfaces. Whether to deny the
+  all-records management API reads is a separate least-privilege decision.
 
 #### Fix
 
-Remaining decisions:
+Remaining decision:
 
-- whether "not needed" removes the rail entries and page routes for the
-  vice-dean and coordinator, or also denies the all-records management reads
-  at API level;
-- confirmation that the vice-dean keeps `/overview`, `/theses/{id}`,
-  `/committee-review`, and `/my-defence`;
-- whether the new view fully replaces the vice-dean and coordinator use of the
-  management pages, or only complements them until the replacement is proven;
-- the implementation boundary for coordinator scoping: the new read model and
-  filters must apply the exact degree IDs from `overview_access`, including
-  double-degree scopes.
+- whether to deny the all-records management API reads at API level. The
+  current `COMMITTEE_READ` and `SCHEDULING_READ` permissions remain shared with
+  `/my-defence` and other legitimate surfaces; a management-specific read
+  permission or endpoint policy would be needed.
+
+The vice-dean keeps `/overview`, `/theses/{id}`, `/committee-defence`,
+`/committee-review`, and `/my-defence`. The degree coordinator keeps
+`/overview`, `/theses/{id}`, and `/committee-defence`; coordinator scoping uses
+the exact degree IDs from `overview_access`, including double-degree scopes.
 
 #### Verification
 
 Verified 2026-11-29:
 
 - `make check` — passed; backend 326 tests passed, 1 skipped, 5 deselected,
-  87.81% coverage; schema/OpenAPI checks, frontend lint/typecheck, 330 tests,
+  87.80% coverage; schema/OpenAPI checks, frontend lint/typecheck, 330 tests,
   and the production build passed.
 - `npm --prefix frontend run visual` — 41 passed, 3 skipped at 390 and 1440 px.
 - Backend coverage asserts the list and history reads, the filters and summary,
@@ -504,17 +507,18 @@ Verified 2026-11-29:
 - Frontend coverage asserts the table, filters, history drawer, coordinator
   access, teacher denial, and the return from thesis detail to the committee
   and defence overview.
-- The artifact is implemented as the read-only view; the operative console
-  access decision remains open.
+- Route and shell tests assert that vice-deans and coordinators cannot reach
+  `/committees` or `/scheduling`, while clerks and the superuser retain both.
+- The artifact is implemented as the read-only view. Only API-level
+  enforcement of the management reads remains open.
 
 #### Follow-ups
 
-- If the operative-console access is removed, update route metadata, the
-  navigation model, and the shell role matrix together; keep a regression check
-  that the vice-dean still reaches overview, thesis detail, committee issues,
-  and their own defence.
 - Decide API-level enforcement separately from the page removal, because the
   current service checks are shared with legitimate vice-dean surfaces.
+- Keep the regression checks that the vice-dean still reaches overview, thesis
+  detail, committee and defence overview, committee issues, and their own
+  defence.
 - Check whether `/overview` needs an explicit definitive-only presentation or
   filter before it can replace the management pages for this role.
 - Add regression coverage for the double-degree coordinator scope in the new

@@ -918,7 +918,7 @@
             <span class="section-number">08</span>
             <h2>Decisions recorded.</h2>
           </div>
-          <p>The owner confirmed the table scope, provisional appointments, the history drawer, and filtered summary counts. Operational console access remains open.</p>
+          <p>The owner confirmed the table scope, provisional appointments, the history drawer, filtered summary counts, and removal of the operative consoles from the vice-dean and coordinator UI. API-level enforcement remains open.</p>
         </div>
         <table class="decision-table">
           <thead>
@@ -957,8 +957,8 @@
             </tr>
             <tr>
               <th scope="row">Operational consoles</th>
-              <td>Remove `/committees` and `/scheduling` from the vice-dean and coordinator rail/routes? Keep the API permissions for `/my-defence` and shared surfaces.</td>
-              <td><span class="status pending">Open</span></td>
+              <td>`/committees` and `/scheduling` are removed from the vice-dean and coordinator routes/navigation. Clerks and the superuser retain both. The API permissions remain available for shared surfaces.</td>
+              <td><span class="status ok">Confirmed · UI</span></td>
             </tr>
             <tr>
               <th scope="row">Filters</th>
@@ -971,7 +971,7 @@
     </main>
 
     <footer class="footer shell">
-      <strong>Implemented 2026-11-29.</strong> The read-only view is available to vice-deans, degree coordinators, and superusers. The operative consoles remain authoritative for clerks; whether to remove them from the vice-dean and coordinator rail/routes is still open.
+      <strong>Implemented 2026-11-29.</strong> The read-only view is available to vice-deans, degree coordinators, and superusers. The operative consoles remain authoritative for clerks. API-level enforcement of the management reads remains open.
     </footer>
   </body>
 </html>

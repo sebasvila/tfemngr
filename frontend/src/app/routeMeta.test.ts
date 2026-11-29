@@ -95,22 +95,33 @@ describe("route access metadata", () => {
     }
   });
 
-  it("shows the committee console to staff and oversight roles", () => {
-    for (const role of [
-      "CLERK_ADMIN",
-      "CLERK_PLAIN",
-      "VICEDEAN",
-      "DEGREE_COORDINATOR",
-      "SUPERUSER",
-    ] as const) {
+  it("keeps the operative consoles for clerks and superusers", () => {
+    for (const role of ["CLERK_ADMIN", "CLERK_PLAIN", "SUPERUSER"] as const) {
       expect(canSeeNav(sessionFor([role]), ROUTE_META["/committees"])).toBe(
         true,
       );
+      expect(canSeeNav(sessionFor([role]), ROUTE_META["/scheduling"])).toBe(
+        true,
+      );
     }
-    for (const role of ["TEACHER", "STUDENT"] as const) {
+    for (const role of [
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "TEACHER",
+      "STUDENT",
+    ] as const) {
       expect(canSeeNav(sessionFor([role]), ROUTE_META["/committees"])).toBe(
         false,
       );
+      expect(canSeeNav(sessionFor([role]), ROUTE_META["/scheduling"])).toBe(
+        false,
+      );
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/committees"].access),
+      ).toBe(false);
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/scheduling"].access),
+      ).toBe(false);
     }
   });
 

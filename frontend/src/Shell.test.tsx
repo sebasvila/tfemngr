@@ -235,8 +235,8 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   it.each([
     ["CLERK_PLAIN", true, true, false, false],
     ["CLERK_ADMIN", true, true, false, true],
-    ["VICEDEAN", true, true, true, false],
-    ["DEGREE_COORDINATOR", true, true, false, false],
+    ["VICEDEAN", false, false, true, false],
+    ["DEGREE_COORDINATOR", false, false, false, false],
     ["SUPERUSER", true, true, true, true],
     ["TEACHER", false, false, false, false],
     ["STUDENT", false, false, false, false],

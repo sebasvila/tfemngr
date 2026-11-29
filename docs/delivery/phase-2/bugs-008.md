@@ -381,7 +381,7 @@ eligibility worker:
 
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 
-- **Status:** Open — policy proposal; confirmation pending; no fix ordered.
+- **Status:** Open — policy proposal; design artifact drafted 2026-11-29; confirmation pending; no fix ordered.
 - **Reported by:** Project owner
 - **Surface:** `/committees`, `/scheduling`, `/overview`; vice-dean role and navigation.
 
@@ -455,6 +455,10 @@ Pending. No fix has been applied.
   current service checks are shared with legitimate vice-dean surfaces.
 - Check whether `/overview` needs an explicit definitive-only presentation or
   filter before it can replace the management pages for this role.
+- The proposed consolidated read-only view is
+  [committee-defence-oversight-proposal.html](../../design/committee-defence-oversight-proposal.html).
+  It is a discussion artifact only; no production route, query, or schema has
+  changed.
 
 ### Observation 4 — Registrar actions need matching bulk and singular clerk paths
 

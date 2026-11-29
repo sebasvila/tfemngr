@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Committee and defence oversight proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-dark: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --error: #8b2f3d;
+        --error-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 14%);
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 8%);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 980px; margin-bottom: 18px; font-size: clamp(38px, 5.8vw, 70px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 6px; font-size: 20px; line-height: 1.12; }
+      h4 { margin-bottom: 4px; font-size: 15px; line-height: 1.2; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .9em; }
+      .shell { width: min(1260px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0 19px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 58px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr); gap: 44px; align-items: end; padding-bottom: 42px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 820px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .hero-note p + p { margin-top: 9px; }
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px 30px; margin-bottom: 22px; }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 680px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .compare-card { padding: 20px 21px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .compare-card h3 { margin-bottom: 5px; font-size: 21px; }
+      .compare-card p { margin-bottom: 13px; font-size: 12px; line-height: 1.6; }
+      .compare-card ul { margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 12px; }
+      .compare-card li { position: relative; padding-left: 16px; }
+      .compare-card li + li { margin-top: 6px; }
+      .compare-card li::before { content: ""; position: absolute; top: .65em; left: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }
+      .compare-card.recommended { border-top: 3px solid var(--ok); }
+      .compare-card.operative { border-top: 3px solid var(--clay); }
+
+      .app-frame { display: grid; grid-template-columns: 170px minmax(0, 1fr); min-width: 1080px; overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 8px; background: var(--paper); box-shadow: var(--shadow); }
+      .mini-rail { display: flex; min-height: 790px; flex-direction: column; padding: 17px 11px 13px; background: var(--ink); color: var(--surface); }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 25px; color: var(--surface); font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 26px; height: 26px; object-fit: contain; }
+      .mini-brand small { display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .mini-group { margin: 8px 6px 5px; color: #91a8ae; font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav span { min-height: 30px; padding: 7px 8px; border-radius: 4px; color: #c7d3d2; font-size: 10px; font-weight: 600; }
+      .mini-nav span.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .mini-bottom { margin-top: auto; padding: 12px 6px 0; border-top: 1px solid rgb(255 253 248 / 12%); color: #9fb3b8; font-size: 9px; line-height: 1.45; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 49px; padding: 0 20px; border-top: 2px solid var(--corporate); border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%); color: var(--muted); font-size: 10px; }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-page { padding: 20px 22px 25px; }
+      .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      .page-head h2 { margin: 0; font-size: 31px; }
+      .page-head p { margin: 4px 0 0; font-size: 12px; }
+      .page-kicker { margin: 0 0 4px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .read-only { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-3); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+      .read-only::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+      .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 17px 18px 0; }
+      .panel-kicker { margin: 0 0 4px; color: var(--accent); font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .panel-title { margin: 0 0 3px; font-size: 21px; }
+      .panel-note { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .panel-body { padding: 14px 18px 18px; }
+      .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin-bottom: 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--line); }
+      .metric { padding: 9px 11px; background: var(--surface-2); }
+      .metric span { display: block; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .metric strong { display: block; margin-top: 2px; font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: -.04em; }
+      .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
+      .filter { display: grid; gap: 3px; color: var(--ink-3); font-size: 9px; font-weight: 800; }
+      .filter-search { flex: 1 1 13rem; }
+      .filter-degree { flex: 0 1 7.5rem; }
+      .filter-call { flex: 0 1 11rem; }
+      .filter-committee { flex: 0 1 8.5rem; }
+      .filter-appointment { flex: 0 1 9.5rem; }
+      .filter input, .filter select { min-height: 31px; width: 100%; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface); color: var(--ink); font: inherit; font-size: 10px; font-weight: 500; }
+      .filter input::placeholder { color: var(--muted); }
+      .table-wrap { overflow: hidden; border: 1px solid var(--line); border-radius: 4px; }
+      .oversight-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 11px; }
+      .oversight-table th { padding: 7px 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-align: left; text-transform: uppercase; }
+      .oversight-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .oversight-table tr:last-child td { border-bottom: 0; }
+      .oversight-table tbody tr:hover td { background: var(--row-hover, #f8f4ea); }
+      .col-thesis { width: 23%; }
+      .col-student { width: 14%; }
+      .col-call { width: 11%; }
+      .col-committee { width: 28%; }
+      .col-defence { width: 20%; }
+      .col-action { width: 4%; text-align: right !important; }
+      .thesis-title { display: block; overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 750; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+      .thesis-state { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.35; }
+      .cell-main { display: block; color: var(--ink-3); font-size: 10px; font-weight: 650; line-height: 1.35; }
+      .cell-sub { display: block; margin-top: 1px; color: var(--muted); font-size: 9px; line-height: 1.35; }
+      .cell-mono { font-family: var(--mono); font-size: 9px; }
+      .committee { display: grid; gap: 2px; }
+      .member { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 4px; align-items: baseline; min-width: 0; color: var(--ink-3); font-size: 9.5px; line-height: 1.35; }
+      .member .role { display: inline-grid; place-items: center; width: 17px; height: 16px; border-radius: 3px; background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 7px; font-weight: 800; }
+      .member .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .empty { color: var(--muted); font-size: 9px; font-style: italic; line-height: 1.4; }
+      .appointment { display: grid; gap: 2px; }
+      .appointment .when { color: var(--ink-3); font-family: var(--mono); font-size: 9px; font-weight: 650; }
+      .appointment .where { color: var(--muted); font-size: 9px; }
+      .status { display: inline-flex; width: fit-content; margin-top: 1px; padding: 1px 5px; border-radius: 999px; font-size: 8px; font-weight: 800; letter-spacing: .03em; }
+      .status.ok { background: var(--ok-soft); color: var(--ok); }
+      .status.pending { background: var(--amber-soft); color: var(--amber); }
+      .status.error { background: var(--error-soft); color: var(--error); }
+      .status.neutral { background: var(--surface-2); color: var(--muted); }
+      .detail-link { display: inline-grid; place-items: center; width: 25px; height: 25px; border: 1px solid var(--line); border-radius: 3px; color: var(--accent); text-decoration: none; }
+      .detail-link:hover { border-color: var(--accent); background: var(--surface-2); }
+      .detail-link svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      .table-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding-top: 9px; color: var(--muted); font-size: 9px; }
+      .role-key { display: flex; flex-wrap: wrap; gap: 10px; }
+      .role-key span { display: inline-flex; align-items: center; gap: 4px; }
+      .role-key b { display: inline-grid; place-items: center; width: 17px; height: 16px; border-radius: 3px; background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 7px; }
+      .table-note { color: var(--muted); font-size: 9px; }
+
+      .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .note { padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .note h4 { color: var(--ink); }
+      .note p { margin-bottom: 0; font-size: 12px; line-height: 1.55; }
+      .decision-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .decision-card { padding: 18px 19px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .decision-card.recommended { border-top: 3px solid var(--ok); }
+      .decision-card .tag { display: inline-flex; margin-bottom: 8px; padding: 3px 7px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      .decision-card h4 { font-size: 16px; }
+      .decision-card p { margin-bottom: 0; font-size: 12px; line-height: 1.55; }
+      .decision-table { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 12px; line-height: 1.55; }
+      .decision-table th, .decision-table td { padding: 11px 13px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .decision-table thead th { background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .decision-table tbody th { width: 20%; color: var(--ink); font-weight: 700; }
+      .decision-table tbody td:nth-child(2) { width: 43%; color: var(--ink-3); }
+      .decision-table tbody td:last-child { color: var(--muted); }
+      .decision-table tr:last-child th, .decision-table tr:last-child td { border-bottom: 0; }
+      .open-list { margin: 0; padding-left: 18px; color: var(--ink-3); font-size: 13px; line-height: 1.65; }
+      .open-list li + li { margin-top: 8px; }
+      .open-list strong { color: var(--ink); }
+
+      .mobile-grid { display: grid; grid-template-columns: minmax(260px, 390px) minmax(0, 1fr); gap: 34px; align-items: start; }
+      .phone { overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 20px; background: var(--paper); box-shadow: var(--shadow); }
+      .phone-sheen { height: 4px; background: linear-gradient(90deg, var(--corporate), #49a9df 55%, #8ed6f5); }
+      .phone-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 0 15px; border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 55%); }
+      .phone-top strong { font-size: 12px; }
+      .phone-top span { color: var(--muted); font-size: 9px; }
+      .phone-body { display: grid; gap: 10px; padding: 14px; }
+      .phone-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .phone-kicker { margin: 0 0 2px; color: var(--accent); font-size: 8px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .phone-title { margin: 0; font-size: 20px; }
+      .mobile-card { padding: 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
+      .mobile-card h3 { margin: 0 0 2px; font-family: var(--sans); font-size: 12px; font-weight: 800; line-height: 1.3; }
+      .mobile-state { color: var(--muted); font-size: 9px; }
+      .mobile-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      .mobile-meta span { display: block; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .mobile-meta strong { display: block; margin-top: 2px; color: var(--ink-3); font-size: 10px; font-weight: 650; }
+      .mobile-label { display: block; margin: 8px 0 4px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .mobile-card .committee { gap: 3px; }
+      .mobile-card .member { font-size: 10px; }
+      .mobile-card .appointment .when { font-size: 10px; }
+      .mobile-card .appointment .where { font-size: 9px; }
+      .mobile-card .detail-link { margin-top: 10px; }
+      .mobile-note { padding: 18px 20px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .mobile-note h3 { font-size: 20px; }
+      .mobile-note p { margin-bottom: 10px; font-size: 12px; line-height: 1.6; }
+      .mobile-note ul { margin: 0; padding-left: 17px; color: var(--ink-3); font-size: 12px; line-height: 1.55; }
+      .mobile-note li + li { margin-top: 5px; }
+      .footer { padding: 24px 0 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+      .footer strong { color: var(--ink-3); }
+
+      @media (max-width: 1000px) {
+        .hero, .mobile-grid { grid-template-columns: 1fr; }
+        .compare, .notes { grid-template-columns: 1fr; }
+        .decision-grid { grid-template-columns: 1fr 1fr; }
+        .app-frame { min-width: 0; grid-template-columns: 1fr; }
+        .mini-rail { display: none; }
+      }
+      @media (max-width: 700px) {
+        .shell { width: min(100% - 26px, 1260px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .section-head { align-items: flex-start; flex-direction: column; }
+        .decision-grid { grid-template-columns: 1fr; }
+        .mini-page { padding: 14px; }
+        .page-head h2 { font-size: 26px; }
+        .metrics { grid-template-columns: 1fr 1fr; }
+        .filters { display: grid; grid-template-columns: 1fr 1fr; }
+        .filter-search { grid-column: 1 / -1; }
+        .table-wrap { overflow-x: auto; }
+        .oversight-table { min-width: 850px; }
+        .decision-table { font-size: 11px; }
+        .decision-table th, .decision-table td { padding: 9px 10px; }
+        .decision-table tbody th, .decision-table tbody td:nth-child(2) { width: auto; }
+        .decision-table thead { display: none; }
+        .decision-table tbody tr { display: block; padding: 9px 0; border-bottom: 1px solid var(--line); }
+        .decision-table tbody tr:last-child { border-bottom: 0; }
+        .decision-table tbody th, .decision-table tbody td { display: block; padding: 2px 10px; border: 0; }
+        .decision-table tbody td::before { display: block; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; content: attr(data-label); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { scroll-behavior: auto !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="proposal-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+        <span>OficinaTFE<small>Design proposal</small></span>
+      </div>
+      <span class="proposal-pill"><i></i>Oversight view · not implemented</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Oversight · committees and defences</p>
+          <h1>One table for the committee and the appointment behind each enrolled thesis.</h1>
+          <p class="lede">
+            A read-only complement to <strong>TFE overview</strong> for the vice-dean
+            and degree coordinators. It replaces the need to browse the operative
+            <strong>/committees</strong> and <strong>/scheduling</strong> consoles
+            for oversight, without changing the clerk-facing operational surfaces.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>Kernel</strong>
+          <p>One row per enrolled thesis, with the active committee, its members, and the current defence appointment.</p>
+          <p>Student and degree are always shown. The call, term, and academic year follow when space allows.</p>
+        </aside>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>Operative consoles and oversight are different jobs.</h2>
+          </div>
+          <p>
+            Clerks need run creation, diagnostics, confirmation, moves, and
+            replacement execution. The vice-dean and the degree coordinator need
+            a quick answer to three questions: who has a committee, who sits on
+            it, and when and where the defence is.
+          </p>
+        </div>
+        <div class="compare">
+          <article class="compare-card operative">
+            <h3>Clerk consoles · keep as they are</h3>
+            <p><strong>/committees</strong> and <strong>/scheduling</strong> remain the operational tools.</p>
+            <ul>
+              <li>Run creation, diagnostics, and history.</li>
+              <li>Committee inspection, replacements, and rule traces.</li>
+              <li>Appointment confirmation, moves, reschedules, and cancellation.</li>
+              <li>All call-scoped records, including provisional states.</li>
+            </ul>
+          </article>
+          <article class="compare-card recommended">
+            <h3>Oversight view · proposed</h3>
+            <p>A single read-only table for the vice-dean and degree coordinators.</p>
+            <ul>
+              <li>One row per currently enrolled thesis.</li>
+              <li>Active committee and its three members.</li>
+              <li>Current defence appointment and its state.</li>
+              <li>Student, degree, call, term, and academic year for context.</li>
+              <li>Icon link to <code>/theses/{id}</code> for the full record.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>The proposed view.</h2>
+          </div>
+          <p>
+            Desktop keeps a compact table with a fixed action column. The
+            committee cell stacks the three roles; the defence cell carries the
+            date, time, room, and appointment state.
+          </p>
+        </div>
+
+        <div class="app-frame">
+          <aside class="mini-rail">
+            <div class="mini-brand">
+              <img src="assets/upc-logo.svg" alt="" />
+              <span>OficinaTFE<small>UPC Manresa</small></span>
+            </div>
+            <div class="mini-group">Oversight</div>
+            <nav class="mini-nav" aria-label="Proposed oversight navigation">
+              <span>TFE overview</span>
+              <span class="active">Committee and defence</span>
+              <span>Committee issues</span>
+              <span>Confidentiality</span>
+            </nav>
+            <div class="mini-bottom">Read-only<br />Vice-dean · all degrees<br />Coordinator · degree scope</div>
+          </aside>
+          <div class="mini-main">
+            <div class="mini-topbar">
+              <span><strong>OficinaTFE</strong> / Committee and defence</span>
+              <span>Vice-dean · school-wide</span>
+            </div>
+            <div class="mini-page">
+              <div class="page-head">
+                <div>
+                  <p class="page-kicker">Oversight</p>
+                  <h2>Committee and defence</h2>
+                  <p>Enrolled theses, their active committee, and their current defence appointment.</p>
+                </div>
+                <span class="read-only">Read-only</span>
+              </div>
+
+              <section class="panel" aria-label="Committee and defence proposal table">
+                <div class="panel-head">
+                  <div>
+                    <p class="panel-kicker">Current enrolment</p>
+                    <h3 class="panel-title">Committee and defence</h3>
+                    <p class="panel-note">One row per thesis with an active enrolment attempt. Cancelled theses are excluded.</p>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <div class="metrics" aria-label="Scope summary">
+                    <div class="metric"><span>Enrolled</span><strong>128</strong></div>
+                    <div class="metric"><span>Committee assigned</span><strong>104</strong></div>
+                    <div class="metric"><span>Defence scheduled</span><strong>96</strong></div>
+                    <div class="metric"><span>Needs attention</span><strong>24</strong></div>
+                  </div>
+
+                  <div class="filters" aria-label="Proposed filters">
+                    <label class="filter filter-search">Search
+                      <input type="search" value="" placeholder="Thesis, student, advisor, or committee member" />
+                    </label>
+                    <label class="filter filter-degree">Degree
+                      <select aria-label="Degree">
+                        <option>All degrees</option>
+                        <option>GINF</option>
+                        <option>GTIC</option>
+                      </select>
+                    </label>
+                    <label class="filter filter-call">Call and term
+                      <select aria-label="Call and term">
+                        <option>All calls and terms</option>
+                        <option>Ord. · T1 · 2026-27</option>
+                        <option>Add. · T1 · 2026-27</option>
+                        <option>Ord. · T2 · 2026-27</option>
+                      </select>
+                    </label>
+                    <label class="filter filter-committee">Committee
+                      <select aria-label="Committee">
+                        <option>All committees</option>
+                        <option>Assigned</option>
+                        <option>Not assigned</option>
+                      </select>
+                    </label>
+                    <label class="filter filter-appointment">Appointment
+                      <select aria-label="Appointment">
+                        <option>All appointments</option>
+                        <option>Confirmed</option>
+                        <option>Provisional</option>
+                        <option>Not scheduled</option>
+                        <option>Cancelled</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <div class="table-wrap">
+                    <table class="oversight-table">
+                      <thead>
+                        <tr>
+                          <th class="col-thesis" scope="col">Thesis</th>
+                          <th class="col-student" scope="col">Student</th>
+                          <th class="col-call" scope="col">Call · term</th>
+                          <th class="col-committee" scope="col">Committee</th>
+                          <th class="col-defence" scope="col">Defence appointment</th>
+                          <th class="col-action" scope="col"><span class="visually-hidden">Open</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <span class="thesis-title" title="Reliable systems in industrial environments">Reliable systems in industrial environments</span>
+                            <span class="thesis-state">Approved for defence</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">A. Student</span>
+                            <span class="cell-sub">GINF</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">Ord. · T1</span>
+                            <span class="cell-sub cell-mono">2026-27</span>
+                          </td>
+                          <td>
+                            <div class="committee">
+                              <div class="member"><span class="role">P</span><span class="name" title="President · A. Ferrer">A. Ferrer</span></div>
+                              <div class="member"><span class="role">1V</span><span class="name" title="First vocal · M. Puig">M. Puig</span></div>
+                              <div class="member"><span class="role">2V</span><span class="name" title="Second vocal · J. Serra">J. Serra</span></div>
+                            </div>
+                          </td>
+                          <td>
+                            <div class="appointment">
+                              <span class="when">21/01/2027 · 09:00</span>
+                              <span class="where">HV-R1</span>
+                              <span class="status ok">Confirmed</span>
+                            </div>
+                          </td>
+                          <td class="col-action">
+                            <a class="detail-link" href="#" aria-label="Open thesis: Reliable systems in industrial environments" title="Open thesis">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
+                            </a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="thesis-title" title="Secure telemetry for critical infrastructure">Secure telemetry for critical infrastructure</span>
+                            <span class="thesis-state">Approved for defence</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">B. Student</span>
+                            <span class="cell-sub">GTIC</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">Ord. · T1</span>
+                            <span class="cell-sub cell-mono">2026-27</span>
+                          </td>
+                          <td>
+                            <div class="committee">
+                              <div class="member"><span class="role">P</span><span class="name" title="President · L. Vidal">L. Vidal</span></div>
+                              <div class="member"><span class="role">1V</span><span class="name" title="First vocal · N. Costa">N. Costa</span></div>
+                              <div class="member"><span class="role">2V</span><span class="name" title="Second vocal · P. Mas">P. Mas</span></div>
+                            </div>
+                          </td>
+                          <td>
+                            <div class="appointment">
+                              <span class="when">21/01/2027 · 10:30</span>
+                              <span class="where">HV-R1</span>
+                              <span class="status pending">Provisional</span>
+                            </div>
+                          </td>
+                          <td class="col-action">
+                            <a class="detail-link" href="#" aria-label="Open thesis: Secure telemetry for critical infrastructure" title="Open thesis">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
+                            </a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="thesis-title" title="Low-power edge vision for campus spaces">Low-power edge vision for campus spaces</span>
+                            <span class="thesis-state">Submission pending</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">C. Student</span>
+                            <span class="cell-sub">GINF</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">Add. · T1</span>
+                            <span class="cell-sub cell-mono">2026-27</span>
+                          </td>
+                          <td>
+                            <div class="committee">
+                              <div class="member"><span class="role">P</span><span class="name" title="President · R. Soler">R. Soler</span></div>
+                              <div class="member"><span class="role">1V</span><span class="name" title="First vocal · E. Riera">E. Riera</span></div>
+                              <div class="member"><span class="role">2V</span><span class="name" title="Second vocal · T. Font">T. Font</span></div>
+                            </div>
+                          </td>
+                          <td><span class="empty">Not scheduled</span></td>
+                          <td class="col-action">
+                            <a class="detail-link" href="#" aria-label="Open thesis: Low-power edge vision for campus spaces" title="Open thesis">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
+                            </a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="thesis-title" title="Formal verification of academic workflows">Formal verification of academic workflows</span>
+                            <span class="thesis-state">Submission pending</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">D. Student</span>
+                            <span class="cell-sub">GINF</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">Ord. · T2</span>
+                            <span class="cell-sub cell-mono">2026-27</span>
+                          </td>
+                          <td><span class="empty">No committee yet</span></td>
+                          <td><span class="empty">Not scheduled</span></td>
+                          <td class="col-action">
+                            <a class="detail-link" href="#" aria-label="Open thesis: Formal verification of academic workflows" title="Open thesis">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
+                            </a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="thesis-title" title="Data governance in collaborative research">Data governance in collaborative research</span>
+                            <span class="thesis-state">Approved for defence</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">E. Student</span>
+                            <span class="cell-sub">GTIC</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">Add. · T2</span>
+                            <span class="cell-sub cell-mono">2026-27</span>
+                          </td>
+                          <td>
+                            <div class="committee">
+                              <div class="member"><span class="role">P</span><span class="name" title="President · M. Roca">M. Roca</span></div>
+                              <div class="member"><span class="role">1V</span><span class="name" title="First vocal · I. Serra">I. Serra</span></div>
+                              <div class="member"><span class="role">2V</span><span class="name" title="Second vocal · J. Camps">J. Camps</span></div>
+                            </div>
+                          </td>
+                          <td>
+                            <div class="appointment">
+                              <span class="when">04/02/2027 · 12:00</span>
+                              <span class="where">HV-R2</span>
+                              <span class="status ok">Confirmed</span>
+                            </div>
+                          </td>
+                          <td class="col-action">
+                            <a class="detail-link" href="#" aria-label="Open thesis: Data governance in collaborative research" title="Open thesis">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
+                            </a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="thesis-title" title="Adaptive scheduling for defence committees">Adaptive scheduling for defence committees</span>
+                            <span class="thesis-state">Under review</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">F. Student</span>
+                            <span class="cell-sub">GINF</span>
+                          </td>
+                          <td>
+                            <span class="cell-main">Ord. · T2</span>
+                            <span class="cell-sub cell-mono">2026-27</span>
+                          </td>
+                          <td>
+                            <div class="committee">
+                              <div class="member"><span class="role">P</span><span class="name" title="President · A. Bosch">A. Bosch</span></div>
+                              <div class="member"><span class="role">1V</span><span class="name" title="First vocal · C. Pons">C. Pons</span></div>
+                              <div class="member"><span class="role">2V</span><span class="name" title="Second vocal · V. Mas">V. Mas</span></div>
+                            </div>
+                          </td>
+                          <td>
+                            <div class="appointment">
+                              <span class="when">28/01/2027 · 09:30</span>
+                              <span class="where">HV-R1</span>
+                              <span class="status error">Cancelled</span>
+                            </div>
+                          </td>
+                          <td class="col-action">
+                            <a class="detail-link" href="#" aria-label="Open thesis: Adaptive scheduling for defence committees" title="Open thesis">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
+                            </a>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="table-foot">
+                    <div class="role-key">
+                      <span><b>P</b> President</span>
+                      <span><b>1V</b> First vocal</span>
+                      <span><b>2V</b> Second vocal</span>
+                    </div>
+                    <span class="table-note">Active committee only · current appointment history in the thesis detail</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>What each row answers.</h2>
+          </div>
+          <p>The row is deliberately narrower than the thesis detail, but complete enough for a review decision.</p>
+        </div>
+        <div class="notes">
+          <article class="note">
+            <h4>Who is enrolled?</h4>
+            <p>Thesis title, visible state, student short name, primary degree, and the current call, term, and academic year.</p>
+          </article>
+          <article class="note">
+            <h4>Who sits on the committee?</h4>
+            <p>The active committee and its president, first vocal, and second vocal. No committee is shown as an empty state, not an error.</p>
+          </article>
+          <article class="note">
+            <h4>When and where is the defence?</h4>
+            <p>The current appointment date, time, room, and state. Confirmed, provisional, cancelled, and not scheduled are visually distinct.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Filters and access.</h2>
+          </div>
+          <p>The view should be server-filtered because it is an oversight table, not a 500-row client-side list.</p>
+        </div>
+        <div class="decision-grid">
+          <article class="decision-card recommended">
+            <span class="tag">Recommended filters</span>
+            <h4>Search, degree, call/term/year, committee, appointment</h4>
+            <p>Search thesis, student, advisor, or committee member. Degree is the coordinator boundary; call and term cross academic periods; committee finds missing assignments; appointment finds confirmed, provisional, cancelled, or unscheduled defences.</p>
+          </article>
+          <article class="decision-card recommended">
+            <span class="tag">Scope</span>
+            <h4>Vice-dean all · coordinator by degree</h4>
+            <p>The vice-dean sees every enrolled thesis. The degree coordinator sees the exact degree scope already used by `/overview`. The superuser sees all. Clerks keep the operative consoles.</p>
+          </article>
+          <article class="decision-card recommended">
+            <span class="tag">Read-only</span>
+            <h4>No run, confirm, move, or replace actions</h4>
+            <p>The only row action is the thesis-access icon. Operational actions stay in `/committees` and `/scheduling` for clerks; the oversight view never becomes a second operations console.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">05</span>
+            <h2>On a phone, the same facts become a card.</h2>
+          </div>
+          <p>At narrow widths the table becomes one record per thesis. Committee members and appointment state remain visible; nothing moves into a hover-only interaction.</p>
+        </div>
+        <div class="mobile-grid">
+          <div class="phone" aria-label="Mobile committee and defence card">
+            <div class="phone-sheen"></div>
+            <div class="phone-top"><strong>Committee and defence</strong><span>Read-only</span></div>
+            <div class="phone-body">
+              <div class="phone-head">
+                <div>
+                  <p class="phone-kicker">Oversight</p>
+                  <h2 class="phone-title">Committee and defence</h2>
+                </div>
+              </div>
+              <article class="mobile-card">
+                <h3>Reliable systems in industrial environments</h3>
+                <span class="mobile-state">Approved for defence</span>
+                <div class="mobile-meta">
+                  <div><span>Student</span><strong>A. Student · GINF</strong></div>
+                  <div><span>Call</span><strong>Ord. · T1 · 2026-27</strong></div>
+                </div>
+                <span class="mobile-label">Committee</span>
+                <div class="committee">
+                  <div class="member"><span class="role">P</span><span class="name">A. Ferrer</span></div>
+                  <div class="member"><span class="role">1V</span><span class="name">M. Puig</span></div>
+                  <div class="member"><span class="role">2V</span><span class="name">J. Serra</span></div>
+                </div>
+                <span class="mobile-label">Defence appointment</span>
+                <div class="appointment">
+                  <span class="when">21/01/2027 · 09:00</span>
+                  <span class="where">HV-R1</span>
+                  <span class="status ok">Confirmed</span>
+                </div>
+                <a class="detail-link" href="#" aria-label="Open thesis: Reliable systems in industrial environments" title="Open thesis">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M9 12h6M9 16h6" /></svg>
+                </a>
+              </article>
+            </div>
+          </div>
+          <aside class="mobile-note">
+            <h3>What changes on a phone</h3>
+            <p>The committee and appointment become two stacked blocks. The call/term line and the thesis-access icon stay visible.</p>
+            <ul>
+              <li>No horizontal table scroll.</li>
+              <li>No truncation of committee names; names wrap or use their short form.</li>
+              <li>The appointment state is a text label, not colour alone.</li>
+              <li>The empty committee and empty appointment states are explicit.</li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">06</span>
+            <h2>What the read model needs.</h2>
+          </div>
+          <p>The existing overview read already has the thesis, student, call, term, and a committee summary. This view needs the member names and the current appointment states.</p>
+        </div>
+        <table class="decision-table">
+          <thead>
+            <tr><th scope="col">Concern</th><th scope="col">Proposed data</th><th scope="col">Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Row scope</th>
+              <td>Current enrolled theses: one current/latest attempt per thesis.</td>
+              <td>Exclude cancelled theses and attempts with no enrolment. The thesis detail keeps history.</td>
+            </tr>
+            <tr>
+              <th scope="row">Committee</th>
+              <td>Active committee with role and member display name; no committee as an explicit empty state.</td>
+              <td>Member names are short names in the cell; full names remain in the title/tooltip and detail.</td>
+            </tr>
+            <tr>
+              <th scope="row">Appointment</th>
+              <td>Current confirmed, provisional, or cancelled appointment for the current attempt; none as not scheduled.</td>
+              <td>Show state and room. Appointment history stays in the thesis detail.</td>
+            </tr>
+            <tr>
+              <th scope="row">Student and call</th>
+              <td>Student short name, primary degree code, call kind, term code, academic year code.</td>
+              <td>Reuse the compact `Ord.`/`Add.` values and the academic-year tooltip from `/overview`.</td>
+            </tr>
+            <tr>
+              <th scope="row">Transport</th>
+              <td>A dedicated read endpoint or an expanded projection; filters and pagination server-side.</td>
+              <td>No new tables or migrations are implied by the view itself.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">07</span>
+            <h2>Decisions to confirm.</h2>
+          </div>
+          <p>These are the points the artifact is meant to settle before implementation.</p>
+        </div>
+        <ul class="open-list">
+          <li><strong>Route and label.</strong> Proposed `/committee-defence`, nav label <strong>Committee and defence / Tribunals i defenses</strong>.</li>
+          <li><strong>Enrolment boundary.</strong> Include only theses with an active enrolment attempt, or also inscribed theses awaiting enrolment? The proposal uses enrolled only.</li>
+          <li><strong>Appointment visibility.</strong> Show provisional appointments with a state label, or only confirmed appointments for this role? The proposal shows provisional.</li>
+          <li><strong>Committee history.</strong> Show only the active committee, or also superseded committees? The proposal uses active only; the thesis detail has history.</li>
+          <li><strong>Operational console access.</strong> If this view is accepted, remove `/committees` and `/scheduling` from the vice-dean and coordinator rail/routes. Keep the API permissions for `/my-defence` and other shared surfaces.</li>
+          <li><strong>Server-side filters.</strong> Confirm the filter set and whether the summary counts respect the active filters or the full scope.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <strong>Proposal only.</strong> No production route, query, or schema has been changed. The existing operative consoles remain authoritative for clerks.
+    </footer>
+  </body>
+</html>

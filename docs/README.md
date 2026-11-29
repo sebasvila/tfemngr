@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 14 | 2026-11-29 | Added the committee and defence oversight proposal for bugs-008 observation 3; discussion artifact, no production change. |
 | 13 | 2026-11-28 | Added the thesis process fork proposal artifact for discussion; no production change. |
 | 12 | 2026-11-28 | Replaced the partial academic terminology guide with the central Terminology register, covering identity, academic structure, topics and theses, committees, scheduling, evaluation, and shared UI labels. |
 | 11 | 2026-11-28 | Added the font-stacks and ela-geminada record to the start-here index; linked it from the frontend style guide and bugs-008. |
@@ -84,7 +85,8 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [My Thesis committee and defence proposal (approved)](design/my-thesis-committee-defence-proposal.html)
 - [Theses in progress state proposal (accepted 2026-11-23)](design/theses-in-progress-proposal.html)
 - [Committee service proposal for /my-defence (accepted 2026-11-23)](design/my-defence-committee-service-proposal.html)
-- <mark class="revision">[Thesis process fork proposal](design/thesis-process-fork-proposal.html) — discussion artifact; no production change.</mark>
+- [Thesis process fork proposal](design/thesis-process-fork-proposal.html) — accepted design reference.
+- <mark class="revision">[Committee and defence oversight proposal](design/committee-defence-oversight-proposal.html) — discussion artifact; no production change.</mark>
 - [UPC logo asset](design/assets/upc-logo.svg)
 
 Design files are prototypes and visual references, not production page specifications unless explicitly stated.

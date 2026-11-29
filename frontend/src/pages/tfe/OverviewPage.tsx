@@ -31,7 +31,9 @@ const EMPTY_FILTERS: Filters = {
   confidentiality: "",
   state: "",
 };
+const NOT_CONFIDENTIAL = "NOT_CONFIDENTIAL";
 const CONFIDENTIALITY_VALUES = [
+  NOT_CONFIDENTIAL,
   "APPROVED",
   "PENDING",
   "REJECTED",
@@ -45,12 +47,23 @@ function matchesSearch(value: string | null | undefined, query: string) {
   return (value ?? "").toLocaleLowerCase().includes(query);
 }
 
+function matchesConfidentiality(
+  status: string | null | undefined,
+  selected: string,
+) {
+  if (!selected) return true;
+  if (selected === NOT_CONFIDENTIAL) return !status;
+  return status === selected;
+}
+
 function confidentialityLabel(
   status: string | null,
   t: ReturnType<typeof useI18n>["t"],
 ) {
+  if (status === NOT_CONFIDENTIAL || !status) {
+    return t("tfe.overview.notConfidential");
+  }
   if (status === "APPROVED") return t("tfe.confidentiality.confidential");
-  if (!status) return t("tfe.overview.notConfidential");
   return t(statusKey(status));
 }
 
@@ -219,8 +232,10 @@ export function OverviewPage() {
         return false;
       }
       if (
-        topicFilters.confidentiality &&
-        (topic.confidentiality_status ?? "") !== topicFilters.confidentiality
+        !matchesConfidentiality(
+          topic.confidentiality_status,
+          topicFilters.confidentiality,
+        )
       ) {
         return false;
       }
@@ -246,8 +261,10 @@ export function OverviewPage() {
         return false;
       }
       if (
-        thesisFilters.confidentiality &&
-        (thesis.confidentiality_status ?? "") !== thesisFilters.confidentiality
+        !matchesConfidentiality(
+          thesis.confidentiality_status,
+          thesisFilters.confidentiality,
+        )
       ) {
         return false;
       }

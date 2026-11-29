@@ -1394,7 +1394,7 @@ changes the navigation or heading lengths.
 
 ### Observation 14 — TFE overview shows raw status and lacks a visible-state filter
 
-- **Status:** Solved — implemented 2026-11-29.
+- **Status:** Solved — implemented 2026-11-29; filter coverage and Catalan labels corrected 2026-11-29.
 - **Reported by:** Project owner
 - **Surface:** `/overview`, Theses tab state column and filter row.
 
@@ -1426,6 +1426,11 @@ no way to narrow the theses by visible state.
 - Added a **Status** filter to the Theses tab with the eight visible states and
   an **All statuses** option. It filters client-side together with the existing
   degree and confidentiality filters.
+- The confidentiality filter now includes **Not confidential**, so every value
+  shown in the column can be selected: not confidential, confidential, pending,
+  rejected, and withdrawn.
+- The Catalan all-options are shortened to **Totes** for degree and **Tots els
+  estats** for confidentiality so they fit the compact selects.
 - The Topics tab keeps degree and confidentiality only; topics have no visible
   state.
 - The degree and confidentiality selects now use compact fixed bases, and the
@@ -1442,8 +1447,11 @@ Verified 2026-11-29:
   87.65% coverage; schema/OpenAPI checks, frontend lint/typecheck, 318 tests,
   and the production build passed.
 - `npm --prefix frontend run visual` — 39 passed, 3 skipped at 390 and 1440 px.
+- The Catalan filter row was checked at 1440 px: **Totes** and **Tots els
+  estats** fit the compact selects without clipping.
 - New coverage asserts that the Theses tab renders the localized visible-state
-  value and that the Status filter narrows the table by visible state.
+  value, that the Status filter narrows the table by visible state, and that the
+  confidentiality filter can select **Not confidential**.
 - The backend fixture suite now freezes the `eligibility-review` calendar to its
   fixture anchor, so the later-term guidance check no longer depends on the
   wall-clock date.

@@ -192,6 +192,12 @@ describe("TFE overview", () => {
     });
     expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
     expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Confidentiality"), {
+      target: { value: "NOT_CONFIDENTIAL" },
+    });
+    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.queryByText("Secure telemetry")).not.toBeInTheDocument();
   });
 
   it("filters theses by visible state", async () => {

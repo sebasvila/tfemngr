@@ -533,6 +533,7 @@ Verified 2026-11-29:
 - **Reported by:** Project owner
 - **Surface:** `/registrar`, `/registrar/imports`, `/theses/{id}`, registrar task/event bus, CSV templates, eligibility and enrolment services.
 - **Related:** [planning brief](planning-brief.md); [architecture endpoint table](../../architecture.md#111-api-design).
+- **Artifact:** [Registrar action circuits](../../design/registrar-action-circuits.html).
 
 #### Original report
 

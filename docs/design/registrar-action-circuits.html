@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Registrar action circuits</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --accent: #005a9c;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-soft: #e1efe7;
+        --amber: #84621d;
+        --amber-soft: #f8eed8;
+        --error: #8b2f3d;
+        --error-soft: #f8e3e6;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+        --sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --shadow: 0 24px 70px rgb(27 42 47 / 12%);
+        --soft-shadow: 0 10px 28px rgb(27 42 47 / 7%);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 92%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 1000px; margin-bottom: 18px; font-size: clamp(38px, 5.7vw, 68px); line-height: .98; }
+      h2 { margin-bottom: 12px; font-size: clamp(27px, 3vw, 40px); line-height: 1.04; }
+      h3 { margin-bottom: 4px; font-size: 24px; line-height: 1.08; }
+      h4 { margin-bottom: 4px; font-size: 16px; line-height: 1.2; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .92em; }
+      .shell { width: min(1320px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 0 19px; border-bottom: 1px solid var(--line); }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .proposal-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 4px; background: rgb(255 253 248 / 58%); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 54px 0 90px; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .48fr); gap: 44px; align-items: end; padding-bottom: 42px; }
+      .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 860px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .hero-note p + p { margin-top: 9px; }
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px 30px; margin-bottom: 22px; }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 680px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+      .legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .legend-card { padding: 20px 21px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .legend-card.a { border-top: 4px solid var(--accent); }
+      .legend-card.b { border-top: 4px solid var(--clay); }
+      .legend-card.c { border-top: 4px solid var(--ok); }
+      .legend-letter { display: inline-grid; width: 32px; height: 32px; place-items: center; margin-bottom: 10px; border-radius: 5px; font-family: var(--mono); font-size: 13px; font-weight: 900; }
+      .legend-card.a .legend-letter { background: var(--accent-soft); color: var(--accent); }
+      .legend-card.b .legend-letter { background: var(--clay-soft); color: var(--clay); }
+      .legend-card.c .legend-letter { background: var(--ok-soft); color: var(--ok); }
+      .legend-card p { margin-bottom: 0; font-size: 13px; line-height: 1.55; }
+      .legend-card strong { color: var(--ink); }
+      .transport-note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 16px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); }
+      .transport-note .mark { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+      .transport-note p { margin-bottom: 0; font-size: 12.5px; line-height: 1.6; }
+      .transport-note strong { color: var(--ink); }
+      .matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .matrix { width: 100%; min-width: 960px; border-collapse: collapse; font-size: 12px; line-height: 1.45; }
+      .matrix th, .matrix td { padding: 12px 13px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .matrix thead th { background: var(--surface-2); color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .matrix tbody th { width: 19%; color: var(--ink); font-weight: 750; }
+      .matrix tbody td { color: var(--ink-3); }
+      .matrix tr:last-child th, .matrix tr:last-child td { border-bottom: 0; }
+      .matrix .sub { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+      .badge { display: inline-flex; align-items: center; width: fit-content; padding: 2px 6px; border-radius: 999px; font-size: 9px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; }
+      .badge.ok { background: var(--ok-soft); color: var(--ok); }
+      .badge.target { background: var(--amber-soft); color: var(--amber); }
+      .badge.gap { background: var(--error-soft); color: var(--error); }
+      .badge.neutral { background: var(--surface-2); color: var(--muted); }
+      .badge.a { background: var(--accent-soft); color: var(--accent); }
+      .badge.b { background: var(--clay-soft); color: var(--clay); }
+      .badge.c { background: var(--ok-soft); color: var(--ok); }
+      .badge.csv { background: var(--amber-soft); color: var(--amber); }
+      .circuit { overflow: hidden; margin-top: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .circuit-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; padding: 21px 23px 0; }
+      .circuit-head h3 { margin-bottom: 2px; }
+      .circuit-kicker { margin: 0; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .circuit-badges { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+      .circuit-intro { max-width: 980px; margin: 9px 0 0; padding: 0 23px; font-size: 13px; line-height: 1.6; }
+      .circuit-body { padding: 15px 23px 22px; }
+      .circuit-scroll { overflow-x: auto; }
+      .lane { display: grid; grid-template-columns: 106px repeat(4, minmax(150px, 1fr)); gap: 19px; align-items: stretch; min-width: 930px; margin-top: 13px; }
+      .lane.bulk { grid-template-columns: 106px repeat(5, minmax(138px, 1fr)); min-width: 1080px; }
+      .lane-label { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding-right: 4px; }
+      .lane-label small { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .lane-chip { display: inline-flex; width: fit-content; align-items: center; padding: 4px 8px; border-radius: 999px; font-size: 9px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+      .lane-chip.individual { background: var(--accent-soft); color: var(--accent); }
+      .lane-chip.bulk { background: var(--amber-soft); color: var(--amber); }
+      .step { position: relative; min-height: 124px; padding: 14px 14px 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); }
+      .step::after { content: ""; position: absolute; top: 50%; right: -18px; width: 15px; height: 1px; background: var(--line-strong); }
+      .step::before { content: ""; position: absolute; top: 50%; right: -18px; z-index: 1; width: 6px; height: 6px; border-top: 1px solid var(--line-strong); border-right: 1px solid var(--line-strong); transform: translateY(-50%) rotate(45deg); }
+      .step:last-child::after, .step:last-child::before { display: none; }
+      .step .tag { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 4px; font-family: var(--mono); font-size: 9px; font-weight: 900; letter-spacing: .04em; }
+      .step.a { border-top: 3px solid var(--accent); }
+      .step.a .tag { background: var(--accent-soft); color: var(--accent); }
+      .step.b { border-top: 3px solid var(--clay); }
+      .step.b .tag { background: var(--clay-soft); color: var(--clay); }
+      .step.c { border-top: 3px solid var(--ok); }
+      .step.c .tag { background: var(--ok-soft); color: var(--ok); }
+      .step.csv { border-top: 3px solid var(--amber); }
+      .step.csv .tag { background: var(--amber-soft); color: var(--amber); }
+      .step.app { border-top: 3px solid var(--ink); background: var(--ink); color: var(--surface); }
+      .step.app .tag { background: rgb(255 253 248 / 14%); color: var(--surface); }
+      .step.app small { color: #c7d3d2; }
+      .step strong { display: block; margin-top: 9px; color: var(--ink); font-size: 12.5px; line-height: 1.35; }
+      .step.app strong { color: var(--surface); }
+      .step small { display: block; margin-top: 4px; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+      .step .cmd { display: inline-block; margin-top: 7px; padding: 2px 5px; border-radius: 3px; background: var(--ok-soft); color: var(--ok); font-family: var(--mono); font-size: 9px; }
+      .step.app .cmd { background: rgb(255 253 248 / 14%); color: #e5efed; }
+      .circuit-note { margin: 16px 0 0; padding: 12px 14px; border-left: 3px solid var(--line-strong); background: var(--surface-2); color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+      .circuit-note strong { color: var(--ink); }
+      .circuit-note.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+      .circuit-note.correction { border-left-color: var(--error); background: var(--error-soft); }
+      .correction-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+      .correction-card { padding: 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); }
+      .correction-card h4 { margin-bottom: 8px; font-size: 14px; }
+      .mini-flow { display: grid; gap: 7px; }
+      .mini-step { padding: 8px 9px; border-left: 3px solid var(--line-strong); border-radius: 3px; background: var(--surface); font-size: 10.5px; line-height: 1.45; }
+      .mini-step strong { display: block; color: var(--ink); font-size: 11px; }
+      .mini-step span { color: var(--muted); }
+      .mini-step.a { border-left-color: var(--accent); }
+      .mini-step.b { border-left-color: var(--clay); }
+      .mini-step.c { border-left-color: var(--ok); }
+      .mini-step.app { border-left-color: var(--ink); background: var(--ink); color: var(--surface); }
+      .mini-step.app strong { color: var(--surface); }
+      .mini-step.app span { color: #c7d3d2; }
+      .mini-arrow { color: var(--ink-3); font-family: var(--sans); font-size: 14px; line-height: 1; text-align: center; opacity: .55; }
+      .no-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding: 11px 13px; border: 1px dashed var(--error); border-radius: 5px; background: var(--error-soft); color: var(--error); font-size: 11.5px; font-weight: 700; }
+      .no-bulk .badge { background: var(--surface); color: var(--error); }
+      .onboarding { border-top-color: var(--line-strong); }
+      .onboarding .circuit-head h3 { color: var(--ink-3); }
+      .onboarding-lane { display: grid; grid-template-columns: 106px repeat(3, minmax(170px, 1fr)); gap: 19px; min-width: 760px; margin-top: 13px; }
+      .onboarding-lane .step { min-height: 108px; }
+      .rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .rule { padding: 17px 18px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); }
+      .rule .num { color: var(--clay); font-family: var(--mono); font-size: 10px; letter-spacing: .08em; }
+      .rule h4 { margin-top: 6px; }
+      .rule p { margin-bottom: 0; font-size: 12px; line-height: 1.55; }
+      .footer { padding: 24px 0 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+      .footer strong { color: var(--ink-3); }
+      .footer a { color: var(--accent); }
+      @media (max-width: 1050px) {
+        .hero { grid-template-columns: 1fr; }
+        .legend, .rules { grid-template-columns: 1fr 1fr; }
+        .correction-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 760px) {
+        .shell { width: min(100% - 26px, 1320px); }
+        .proposal-header { align-items: flex-start; flex-direction: column; }
+        .section-head { align-items: flex-start; flex-direction: column; }
+        .legend, .rules { grid-template-columns: 1fr; }
+        .circuit-head, .circuit-body { padding-right: 16px; padding-left: 16px; }
+        .circuit-badges { justify-content: flex-start; }
+        .circuit-intro { padding: 0 16px; }
+        .lane, .lane.bulk, .onboarding-lane { display: flex; flex-direction: column; min-width: 0; gap: 9px; }
+        .lane-label { flex-direction: row; align-items: center; gap: 8px; }
+        .step { min-height: 0; }
+        .step::after, .step::before { display: none; }
+      }
+      @media print {
+        body { background: #fff; }
+        .shell { width: 100%; }
+        .circuit, .legend-card, .rule, .matrix-wrap { box-shadow: none; break-inside: avoid; }
+        .proposal-pill { border-color: var(--line); }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="proposal-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+        <span>OficinaTFE<small>Design record</small></span>
+      </div>
+      <span class="proposal-pill"><i></i>Proposed model · not implemented</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Registrar · academic actions</p>
+          <h1>A candidate, an external act, a consignation.</h1>
+          <p class="lede">
+            Every academic registrar action follows the same circuit. The
+            application prepares <strong>A</strong>, the official act happens
+            outside the application as <strong>B</strong>, and the application
+            records the fact as <strong>C</strong>. Individual and bulk are two
+            transports for C, never two different registrar actions.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>How to use this artifact</strong>
+          <p>
+            Each action has an individual circuit and, where applicable, a bulk
+            circuit. The badges separate what exists today from what is proposed.
+          </p>
+          <p>
+            The source record is <code>bugs-008</code> Observation 4. This
+            artifact does not order or imply implementation.
+          </p>
+        </aside>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>Read the three states first.</h2>
+          </div>
+          <p>
+            A is provisional and local. B is authoritative and external. C is
+            the application's evidence that B happened.
+          </p>
+        </div>
+        <div class="legend">
+          <article class="legend-card a">
+            <span class="legend-letter">A</span>
+            <h4>Candidate</h4>
+            <p>
+              The application derives who or what is ready for the action. It
+              may be an automatic task, an explicit term run, or a read-model
+              query. It is not an official result.
+            </p>
+          </article>
+          <article class="legend-card b">
+            <span class="legend-letter">B</span>
+            <h4>External action</h4>
+            <p>
+              The clerk, the Registrar's Office, or the student performs the
+              official act in the academic information system or the registrar
+              process. The application does not perform B.
+            </p>
+          </article>
+          <article class="legend-card c">
+            <span class="legend-letter">C</span>
+            <h4>Consignation</h4>
+            <p>
+              The application records the external fact with reference, date,
+              evidence, actor, and outcome. The same domain command serves the
+              individual and bulk transports.
+            </p>
+          </article>
+        </div>
+        <div class="transport-note">
+          <span class="mark">Transport rule</span>
+          <p>
+            <strong>Individual</strong> means a clerk completes one case in the
+            UI. <strong>Bulk</strong> means a CSV carries many cases. A bulk
+            batch is not a task: it references existing work items, applies each
+            row through the same C command, and records per-row outcomes.
+          </p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>Action map.</h2>
+          </div>
+          <p>
+            The transport column is deliberately separate from the domain
+            action. A missing transport is a gap; a missing external step is not.
+          </p>
+        </div>
+        <div class="matrix-wrap">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th scope="col">Action</th>
+                <th scope="col">A — candidate</th>
+                <th scope="col">B — external actor</th>
+                <th scope="col">Individual C</th>
+                <th scope="col">Bulk C</th>
+                <th scope="col">Corrections</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Thesis inscription<span class="sub">Confirm or reject</span></th>
+                <td>Automatic task on completed agreement</td>
+                <td>Clerk / Registrar's Office</td>
+                <td><span class="badge ok">Implemented</span></td>
+                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge neutral">Initial outcome</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Official eligibility<span class="sub">Term result</span></th>
+                <td>Explicit term candidate run</td>
+                <td>Registrar's Office</td>
+                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge ok">Implemented</span></td>
+                <td><span class="badge gap">Singular only</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Ordinary enrolment<span class="sub">Call confirmation</span></th>
+                <td>Derived from eligibility + open call</td>
+                <td>Student</td>
+                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge ok">Implemented</span></td>
+                <td><span class="badge gap">Singular only</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Late ordinary enrolment<span class="sub">Late window</span></th>
+                <td>Derived + late-window rule</td>
+                <td>Student / Registrar's Office</td>
+                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge ok">Implemented</span></td>
+                <td><span class="badge gap">Singular only</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Additional-call enrolment<span class="sub">Additional attempt</span></th>
+                <td>Derived + prior ordinary attempt</td>
+                <td>Student</td>
+                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge ok">Implemented</span></td>
+                <td><span class="badge gap">Singular only</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Eligibility correction<span class="sub">Supersede</span></th>
+                <td>Existing official decision</td>
+                <td>Registrar's Office</td>
+                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge gap">No bulk</span></td>
+                <td><span class="badge gap">Singular only</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Enrolment cancellation<span class="sub">Active attempt</span></th>
+                <td>Existing active attempt</td>
+                <td>Registrar's Office</td>
+                <td><span class="badge ok">Admin</span></td>
+                <td><span class="badge gap">No bulk</span></td>
+                <td><span class="badge gap">Singular only</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Same-call re-enrolment<span class="sub">After cancellation</span></th>
+                <td>Existing cancelled attempt</td>
+                <td>Registrar's Office</td>
+                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge gap">No bulk</span></td>
+                <td><span class="badge gap">Singular only</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Onboarding<span class="sub">Outside the academic pattern</span></th>
+                <td>Local person/profile need</td>
+                <td>Local provisioning / roster</td>
+                <td><span class="badge ok">Implemented</span></td>
+                <td><span class="badge ok">Implemented</span></td>
+                <td><span class="badge neutral">Not A/B/C</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Circuits by action.</h2>
+          </div>
+          <p>
+            The individual and bulk lanes repeat A and B on purpose: the
+            external act is identical. Only the transport into C changes.
+          </p>
+        </div>
+
+        <article class="circuit">
+          <div class="circuit-head">
+            <div>
+              <p class="circuit-kicker">Action 01</p>
+              <h3>Thesis inscription</h3>
+            </div>
+            <div class="circuit-badges">
+              <span class="badge ok">Individual implemented</span>
+              <span class="badge target">Bulk proposed</span>
+              <span class="badge target">Bulk rejection proposed</span>
+            </div>
+          </div>
+          <p class="circuit-intro">
+            A is automatic: a completed agreement creates one durable inscription
+            task for one thesis. Bulk is an operation over those existing tasks,
+            not a new task.
+          </p>
+          <div class="circuit-body">
+            <div class="circuit-scroll">
+              <div class="lane">
+                <div class="lane-label"><span class="lane-chip individual">Individual</span><small>UI</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Agreement complete</strong><small>Owner and student accepted; thesis is <code>PENDING_REGISTRAR_INSCRIPTION</code>; one task exists.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Clerk registers</strong><small>Academic information system. The official registrar reference is created here.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Complete task</strong><small>Confirm or reject; record external reference and evidence.</small><span class="cmd">complete_inscription</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>INSCRIBED / rejected</strong><small>Confirmation sets <code>INSCRIBED</code>. Rejection cancels the thesis and reopens the topic and requests.</small></div>
+              </div>
+            </div>
+            <div class="circuit-scroll">
+              <div class="lane bulk">
+                <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Same pending tasks</strong><small>Hundreds of tasks are normal; each thesis keeps one durable task.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>Export pending tasks</strong><small><code>inscription-v1</code>: one row per task with <code>task_id</code> and version.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Register each thesis</strong><small>The clerk performs B in the academic information system, then completes the rows.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Upload outcomes</strong><small>Each row completes its own task; one registrar event per row; partial results.</small><span class="cmd">complete_inscription</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Per-row outcome</strong><small>The batch is transport and provenance. It is not a task and does not create one.</small></div>
+              </div>
+            </div>
+            <p class="circuit-note warn">
+              <strong>Bulk rejection is high-consequence.</strong> It cancels the
+              thesis and reopens other pending requests. Keep it behind an
+              administrator permission or an explicit second confirmation.
+            </p>
+          </div>
+        </article>
+
+        <article class="circuit">
+          <div class="circuit-head">
+            <div>
+              <p class="circuit-kicker">Action 02</p>
+              <h3>Official eligibility</h3>
+            </div>
+            <div class="circuit-badges">
+              <span class="badge ok">Bulk implemented</span>
+              <span class="badge target">Individual proposed</span>
+              <span class="badge target">Candidate export proposed</span>
+            </div>
+          </div>
+          <p class="circuit-intro">
+            A is a term candidate run. B belongs to the Registrar's Office. C
+            records the official decision; it never creates an attempt.
+          </p>
+          <div class="circuit-body">
+            <div class="circuit-scroll">
+              <div class="lane">
+                <div class="lane-label"><span class="lane-chip individual">Individual</span><small>UI</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Candidate run</strong><small>Inscribed thesis, active student and degree, term context, no current official decision.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Registrar decides</strong><small>The Registrar's Office determines official eligibility outside the application.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Record decision</strong><small>Eligible or not eligible; external reference, decision date, reason.</small><span class="cmd">record_eligibility</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Eligibility decision</strong><small>Current decision and registrar event. No attempt is created. Student notice follows.</small></div>
+              </div>
+            </div>
+            <div class="circuit-scroll">
+              <div class="lane bulk">
+                <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Candidate run</strong><small>The run is a term snapshot; candidates change as inscriptions and corrections arrive.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>eligibility-v1</code>: identity and term context filled; result fields blank.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Registrar result</strong><small>The Registrar's Office returns the official result set, or the clerk completes the file manually.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Upload file</strong><small>One decision per row; same command as the individual path; per-row outcomes.</small><span class="cmd">record_eligibility</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Decisions + events</strong><small>The file is transport. The decision and event are the consignation.</small></div>
+              </div>
+            </div>
+            <p class="circuit-note">
+              <strong>The candidate CSV is inert.</strong> Clerks may edit, add,
+              or remove rows. An Academic Information System file can use the
+              same template. The upload is validated from scratch and does not
+              need to match the export snapshot.
+            </p>
+          </div>
+        </article>
+
+        <article class="circuit">
+          <div class="circuit-head">
+            <div>
+              <p class="circuit-kicker">Action 03</p>
+              <h3>Ordinary enrolment</h3>
+            </div>
+            <div class="circuit-badges">
+              <span class="badge ok">Bulk implemented</span>
+              <span class="badge target">Individual proposed</span>
+              <span class="badge target">Candidate export proposed</span>
+            </div>
+          </div>
+          <p class="circuit-intro">
+            A is derived from a current eligible decision and an open call. B is
+            the student enrolling externally. C creates the enrolled attempt.
+          </p>
+          <div class="circuit-body">
+            <div class="circuit-scroll">
+              <div class="lane">
+                <div class="lane-label"><span class="lane-chip individual">Individual</span><small>UI</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Expected candidate</strong><small>Official eligible decision, open call, enrolment window, no active attempt for the call.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Student enrols</strong><small>The student performs the official enrolment in the academic information system.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Confirm enrolment</strong><small>Record the external reference and enrolment date.</small><span class="cmd">confirm_enrolment</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>ENROLLED attempt</strong><small>The attempt is created here, not by eligibility and not by the candidate list.</small></div>
+              </div>
+            </div>
+            <div class="circuit-scroll">
+              <div class="lane bulk">
+                <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Expected candidates</strong><small>Current eligible decision, open call, no active attempt. This is a derived list, not a task queue.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>enrolment-v1</code>: student, thesis, year, term, and call; outcome fields blank.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Student / AIS</strong><small>The student enrols externally. The clerk may receive an AIS file or complete the downloaded file.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Upload file</strong><small>One confirmation per row; same command as the individual path.</small><span class="cmd">confirm_enrolment</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Attempts per row</strong><small>Each row creates its attempt and registrar event. Duplicate or stale rows fail.</small></div>
+              </div>
+            </div>
+            <p class="circuit-note">
+              <strong>The application does not enrol the student.</strong> The
+              screen and the CSV record the clerk's verification of the external
+              act. The candidate export is a convenience, not a reservation.
+            </p>
+          </div>
+        </article>
+
+        <article class="circuit">
+          <div class="circuit-head">
+            <div>
+              <p class="circuit-kicker">Action 04</p>
+              <h3>Late ordinary enrolment</h3>
+            </div>
+            <div class="circuit-badges">
+              <span class="badge ok">Bulk implemented</span>
+              <span class="badge target">Individual proposed</span>
+            </div>
+          </div>
+          <p class="circuit-intro">
+            Same circuit as ordinary enrolment, with the late window, late
+            reason, and late confirmation reference made explicit at C.
+          </p>
+          <div class="circuit-body">
+            <div class="circuit-scroll">
+              <div class="lane">
+                <div class="lane-label"><span class="lane-chip individual">Individual</span><small>UI</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Late candidate</strong><small>Eligible, open call, inside the late-enrolment window, no active attempt.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Late enrolment</strong><small>The student or the Registrar's Office completes the late enrolment externally.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Confirm late</strong><small>Record <code>LATE_ORDINARY</code>, late reason, and confirmation reference.</small><span class="cmd">confirm_enrolment</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Ordinary attempt</strong><small>Late ordinary enrolment creates the ordinary attempt when none exists.</small></div>
+              </div>
+            </div>
+            <div class="circuit-scroll">
+              <div class="lane bulk">
+                <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Late candidates</strong><small>The late-window rule filters the expected list; the list remains derived.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>enrolment-v1</code>; <code>enrolment_source</code> defaults to the late ordinary value.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Late enrolment</strong><small>External action by the student or the Registrar's Office.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Upload late rows</strong><small>Rows require <code>late_reason</code> and a confirmation reference.</small><span class="cmd">confirm_enrolment</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Per-row attempt</strong><small>Same attempt rules as the individual path; failures remain row-level.</small></div>
+              </div>
+            </div>
+            <p class="circuit-note">
+              <strong>Late is not a correction.</strong> It is a first
+              consignation inside a privileged window, so it remains valid in
+              bulk.
+            </p>
+          </div>
+        </article>
+
+        <article class="circuit">
+          <div class="circuit-head">
+            <div>
+              <p class="circuit-kicker">Action 05</p>
+              <h3>Additional-call enrolment</h3>
+            </div>
+            <div class="circuit-badges">
+              <span class="badge ok">Bulk implemented</span>
+              <span class="badge target">Individual proposed</span>
+            </div>
+          </div>
+          <p class="circuit-intro">
+            A requires the ordinary attempt to be terminal and not approved for
+            defence. B is a new external enrolment for the additional call. C
+            creates the additional attempt.
+          </p>
+          <div class="circuit-body">
+            <div class="circuit-scroll">
+              <div class="lane">
+                <div class="lane-label"><span class="lane-chip individual">Individual</span><small>UI</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Additional candidate</strong><small>Ordinary attempt is terminal and not approved; additional call is open; no additional attempt yet.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Student enrols</strong><small>The student performs the additional-call enrolment externally.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Confirm additional</strong><small>Record <code>ADDITIONAL</code>, external reference, and date.</small><span class="cmd">confirm_enrolment</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Additional attempt</strong><small>The same thesis continues in a new attempt for the additional call.</small></div>
+              </div>
+            </div>
+            <div class="circuit-scroll">
+              <div class="lane bulk">
+                <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
+                <div class="step a"><span class="tag">A</span><strong>Additional candidates</strong><small>Derived from the ordinary attempt outcome and the additional call.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>enrolment-v1</code>; source defaults to additional where unambiguous.</small></div>
+                <div class="step b"><span class="tag">B</span><strong>Student / AIS</strong><small>External additional-call enrolment.</small></div>
+                <div class="step c"><span class="tag">C</span><strong>Upload file</strong><small>Rows validate the prior ordinary attempt and the additional call.</small><span class="cmd">confirm_enrolment</span></div>
+                <div class="step app"><span class="tag">APP</span><strong>Additional attempts</strong><small>One attempt per thesis and call; duplicate rows fail.</small></div>
+              </div>
+            </div>
+            <p class="circuit-note">
+              <strong>Additional is not a correction.</strong> It is a new
+              attempt with its own external enrolment, so bulk remains valid.
+            </p>
+          </div>
+        </article>
+
+        <article class="circuit">
+          <div class="circuit-head">
+            <div>
+              <p class="circuit-kicker">Action 06</p>
+              <h3>Corrections: singular only</h3>
+            </div>
+            <div class="circuit-badges">
+              <span class="badge gap">No bulk correction</span>
+              <span class="badge ok">Cancellation admin implemented</span>
+              <span class="badge target">Other corrections proposed</span>
+            </div>
+          </div>
+          <p class="circuit-intro">
+            Bulk is the first consignation of an official fact. Once a fact is
+            consigned, a change is a correction: individually visible, reasoned,
+            referenced, and audited.
+          </p>
+          <div class="circuit-body">
+            <div class="correction-grid">
+              <article class="correction-card">
+                <h4>Eligibility supersede</h4>
+                <div class="mini-flow">
+                  <div class="mini-step a"><strong>A · Current decision</strong><span>The existing official decision is the correction target.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step b"><strong>B · Registrar corrects</strong><span>The Registrar's Office issues the corrected external decision.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step c"><strong>C · Record supersede</strong><span>Reason, new reference, and superseded reference.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step app"><strong>APP · New current decision</strong><span>The previous decision remains visible as superseded.</span></div>
+                </div>
+              </article>
+              <article class="correction-card">
+                <h4>Enrolment cancellation</h4>
+                <div class="mini-flow">
+                  <div class="mini-step a"><strong>A · Active attempt</strong><span>The attempt to cancel must still be active.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step b"><strong>B · Registrar cancels</strong><span>The external enrolment is cancelled.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step c"><strong>C · Cancel attempt</strong><span>Reason and external reference; administrator permission.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step app"><strong>APP · CANCELLED</strong><span>The attempt is retained with its cancellation reason.</span></div>
+                </div>
+              </article>
+              <article class="correction-card">
+                <h4>Same-call re-enrolment</h4>
+                <div class="mini-flow">
+                  <div class="mini-step a"><strong>A · Cancelled attempt</strong><span>The cancelled attempt is the correction target.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step b"><strong>B · Registrar corrects</strong><span>The student is enrolled again for the same call.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step c"><strong>C · Reactivate attempt</strong><span>Reason, reference, and privileged correction permission.</span></div>
+                  <div class="mini-arrow">↓</div>
+                  <div class="mini-step app"><strong>APP · ENROLLED</strong><span>The same attempt returns to <code>ENROLLED</code>; no new attempt is created.</span></div>
+                </div>
+              </article>
+            </div>
+            <div class="no-bulk">
+              <span class="badge gap">Bulk</span>
+              <span>Not available for corrections. A CSV row that supersedes a current decision or reactivates a cancelled attempt must fail and point to the singular action.</span>
+            </div>
+            <p class="circuit-note correction">
+              <strong>Inscription rejection is not a correction.</strong> It is
+              the initial outcome of a pending inscription task, so it can stay
+              in the bulk inscription transport with a high-consequence control.
+            </p>
+          </div>
+        </article>
+
+        <article class="circuit onboarding">
+          <div class="circuit-head">
+            <div>
+              <p class="circuit-kicker">Adjacent action</p>
+              <h3>Onboarding: outside the academic pattern</h3>
+            </div>
+            <div class="circuit-badges">
+              <span class="badge ok">Individual implemented</span>
+              <span class="badge ok">Bulk implemented</span>
+              <span class="badge neutral">Not A/B/C</span>
+            </div>
+          </div>
+          <p class="circuit-intro">
+            Student and teacher onboarding is local provisioning or reconciliation
+            of person/profile data. It may reflect an external roster, but it does
+            not need a candidate → official academic act → consignation circuit.
+          </p>
+          <div class="circuit-body">
+            <div class="circuit-scroll">
+              <div class="onboarding-lane">
+                <div class="lane-label"><span class="lane-chip individual">Individual</span><small>Local</small></div>
+                <div class="step a"><span class="tag">1</span><strong>Person or profile need</strong><small>A new or changed student/teacher profile requires local provisioning.</small></div>
+                <div class="step c"><span class="tag">2</span><strong><code>/admin/people</code></strong><small>The clerk creates or updates the local person, student/teacher profile, and account.</small></div>
+                <div class="step app"><span class="tag">APP</span><strong>Local profile</strong><small>Directory state changes; no academic registrar event is implied.</small></div>
+              </div>
+            </div>
+            <div class="circuit-scroll">
+              <div class="onboarding-lane">
+                <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
+                <div class="step a"><span class="tag">1</span><strong>Roster or profile file</strong><small>Student or teacher onboarding data, from a roster or manual preparation.</small></div>
+                <div class="step c"><span class="tag">2</span><strong>Onboarding import</strong><small><code>student-onboarding-v1</code> or <code>teacher-onboarding-v1</code> applies per row.</small></div>
+                <div class="step app"><span class="tag">APP</span><strong>Local profiles</strong><small>Same local provisioning outcome as the individual path.</small></div>
+              </div>
+            </div>
+            <p class="circuit-note">
+              <strong>Do not force onboarding into the registrar event bus.</strong>
+              It is a simpler administrative flow. Both transports exist because
+              clerks need both, not because every action needs an A/B/C model.
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Rules that hold across every circuit.</h2>
+          </div>
+          <p>
+            These are the invariants the implementation and tests should share.
+          </p>
+        </div>
+        <div class="rules">
+          <article class="rule"><span class="num">01</span><h4>One task, one external work item</h4><p>A task is per thesis or per term-level external request, never per CSV row and never per batch.</p></article>
+          <article class="rule"><span class="num">02</span><h4>A batch is transport</h4><p>It records file provenance and row outcomes. It does not create a work item, a registrar task, or a fake task header.</p></article>
+          <article class="rule"><span class="num">03</span><h4>Same C command</h4><p>Individual and bulk must call the same domain command and produce the same decision or attempt, event, audit, and notification.</p></article>
+          <article class="rule"><span class="num">04</span><h4>Candidate export is inert</h4><p>It is a prefilled import template. It creates no task or event, reserves nothing, and may be edited, extended, or reduced.</p></article>
+          <article class="rule"><span class="num">05</span><h4>Corrections are singular</h4><p>Supersede, cancellation, and same-call re-enrolment are individually visible. Bulk validation rejects correction rows.</p></article>
+          <article class="rule"><span class="num">06</span><h4>B stays authoritative</h4><p>If an external fact conflicts with local state, record C and flag reconciliation. Do not silently discard the clerk's evidence.</p></article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <strong>Design record prepared 2026-11-29.</strong>
+      For bugs-008 Observation 4. Individual/bulk are transports for C;
+      onboarding is outside the academic pattern. This artifact does not order or
+      imply implementation.
+      <a href="../delivery/phase-2/bugs-008.md">Open the source assessment</a>.
+    </footer>
+  </body>
+</html>

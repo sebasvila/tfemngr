@@ -77,6 +77,9 @@ const theses = [
     visible_state: "AWAITING_INSCRIPTION" as const,
     progress_visible: true,
     call_kind: "ORDINARY" as const,
+    term_code: "T1",
+    term_name: "First term",
+    academic_year_code: "2026-2027",
     modality: "A" as const,
     supervisors: [
       {
@@ -239,6 +242,52 @@ describe("TFE overview", () => {
     expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
   });
 
+  it("filters theses by call and term", async () => {
+    const thesisRows = [
+      theses[0],
+      {
+        ...theses[0],
+        id: "thesis-2",
+        title: "Secure telemetry",
+        call_kind: "ADDITIONAL" as const,
+        term_code: "T2",
+        term_name: "Second term",
+      },
+    ];
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        listRoute("/api/v1/tfe-overview/topics", topics),
+        listRoute("/api/v1/tfe-overview/theses", thesisRows),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(
+      within(table).getByText("Ord. (T1)", {
+        selector: "td.overview-call-cell",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByText("Add. (T2)", {
+        selector: "td.overview-call-cell",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", {
+        name: "Ord. · T1 · 2026-2027",
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Call and term"), {
+      target: { value: "ADDITIONAL|2026-2027|T2" },
+    });
+    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
+    expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+  });
+
   it("shows the thesis tab with owner, student degree, and detail link", async () => {
     installFetchMock(
       appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
@@ -255,7 +304,11 @@ describe("TFE overview", () => {
     expect(within(table).getByText("A. Student (GINF)")).toBeInTheDocument();
     expect(within(table).getByText("T. Teacher")).toBeInTheDocument();
     expect(within(table).getByText("Call")).toBeInTheDocument();
-    expect(within(table).getByText("Ordinary")).toBeInTheDocument();
+    expect(
+      within(table).getByText("Ord. (T1)", {
+        selector: "td.overview-call-cell",
+      }),
+    ).toBeInTheDocument();
     expect(
       within(table).getByText("Awaiting inscription"),
     ).toBeInTheDocument();

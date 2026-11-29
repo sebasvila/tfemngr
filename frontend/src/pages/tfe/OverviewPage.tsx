@@ -11,17 +11,26 @@ import { TopicDetailButton } from "../../components/TopicDetailButton";
 import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
 import { CALL_KIND_KEYS, MODALITY_KEYS, VISIBLE_STATE_KEYS, statusKey } from "../../i18n/labels";
-import type { ThesisVisibleState } from "../../i18n/labels";
+import type { ThesisCallKind, ThesisVisibleState } from "../../i18n/labels";
 import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
 import { ActionFeedback } from "../../components/ActionFeedback";
 
 type TopicOverview = components["schemas"]["TopicOverviewRead"];
+type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
 
 type Filters = {
   search: string;
   degree: string;
   confidentiality: string;
   state: string;
+  callTerm: string;
+};
+
+type CallTermOption = {
+  value: string;
+  callKind: ThesisCallKind;
+  termCode: string | null;
+  academicYearCode: string | null;
 };
 
 const OVERVIEW_LIMIT = 500;
@@ -30,8 +39,10 @@ const EMPTY_FILTERS: Filters = {
   degree: "",
   confidentiality: "",
   state: "",
+  callTerm: "",
 };
 const NOT_CONFIDENTIAL = "NOT_CONFIDENTIAL";
+const NO_CALL = "NO_CALL";
 const CONFIDENTIALITY_VALUES = [
   NOT_CONFIDENTIAL,
   "APPROVED",
@@ -54,6 +65,69 @@ function matchesConfidentiality(
   if (!selected) return true;
   if (selected === NOT_CONFIDENTIAL) return !status;
   return status === selected;
+}
+
+function callTermValue(thesis: ThesisOverview): string {
+  if (!thesis.call_kind) return "";
+  return [
+    thesis.call_kind,
+    thesis.academic_year_code ?? "",
+    thesis.term_code ?? "",
+  ].join("|");
+}
+
+function shortCallLabel(
+  kind: ThesisCallKind,
+  t: ReturnType<typeof useI18n>["t"],
+) {
+  return t(
+    kind === "ADDITIONAL"
+      ? "tfe.overview.callShortAdditional"
+      : "tfe.overview.callShortOrdinary",
+  );
+}
+
+function callTermOptionLabel(
+  option: CallTermOption,
+  t: ReturnType<typeof useI18n>["t"],
+) {
+  return [
+    shortCallLabel(option.callKind, t),
+    option.termCode,
+    option.academicYearCode,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function matchesCallTerm(thesis: ThesisOverview, selected: string) {
+  if (!selected) return true;
+  if (selected === NO_CALL) return !thesis.call_kind;
+  return Boolean(thesis.call_kind) && callTermValue(thesis) === selected;
+}
+
+function thesisCallTermLabel(
+  thesis: ThesisOverview,
+  t: ReturnType<typeof useI18n>["t"],
+) {
+  if (!thesis.call_kind) return "-";
+  const call = shortCallLabel(thesis.call_kind, t);
+  return thesis.term_code ? `${call} (${thesis.term_code})` : call;
+}
+
+function thesisCallTermTitle(
+  thesis: ThesisOverview,
+  t: ReturnType<typeof useI18n>["t"],
+) {
+  if (!thesis.call_kind) return undefined;
+  return [
+    t(CALL_KIND_KEYS[thesis.call_kind]),
+    thesis.academic_year_code,
+    thesis.term_code,
+    thesis.term_name,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function confidentialityLabel(
@@ -100,12 +174,16 @@ function OverviewFilters({
   value,
   degrees,
   states,
+  callTerms,
+  hasNoCall,
   onChange,
   searchPlaceholder,
 }: {
   value: Filters;
   degrees: string[];
   states?: ThesisVisibleState[];
+  callTerms?: CallTermOption[];
+  hasNoCall?: boolean;
   onChange: (next: Filters) => void;
   searchPlaceholder: string;
 }) {
@@ -138,6 +216,27 @@ function OverviewFilters({
                 {degree}
               </option>
             ))}
+          </select>
+        </label>
+      ) : null}
+      {callTerms ? (
+        <label className="overview-filter-call-term">
+          <span>{t("tfe.overview.callTerm")}</span>
+          <select
+            value={value.callTerm}
+            onChange={(event) =>
+              onChange({ ...value, callTerm: event.target.value })
+            }
+          >
+            <option value="">{t("tfe.overview.allCallTerms")}</option>
+            {callTerms.map((option) => (
+              <option key={option.value} value={option.value}>
+                {callTermOptionLabel(option, t)}
+              </option>
+            ))}
+            {hasNoCall ? (
+              <option value={NO_CALL}>{t("tfe.overview.noCall")}</option>
+            ) : null}
           </select>
         </label>
       ) : null}
@@ -214,6 +313,39 @@ export function OverviewPage() {
     () => uniqueDegrees(theses.map((thesis) => thesis.primary_degree_code)),
     [theses],
   );
+  const thesisCallTermOptions = useMemo(() => {
+    const options = new Map<string, CallTermOption>();
+    for (const thesis of theses) {
+      if (!thesis.call_kind) continue;
+      const value = callTermValue(thesis);
+      if (options.has(value)) continue;
+      options.set(value, {
+        value,
+        callKind: thesis.call_kind,
+        termCode: thesis.term_code ?? null,
+        academicYearCode: thesis.academic_year_code ?? null,
+      });
+    }
+    return Array.from(options.values()).sort((left, right) => {
+      const year = (right.academicYearCode ?? "").localeCompare(
+        left.academicYearCode ?? "",
+      );
+      if (year !== 0) return year;
+      const term = (left.termCode ?? "").localeCompare(
+        right.termCode ?? "",
+      );
+      if (term !== 0) return term;
+      return left.callKind === right.callKind
+        ? 0
+        : left.callKind === "ORDINARY"
+          ? -1
+          : 1;
+    });
+  }, [theses]);
+  const hasThesesWithoutCall = useMemo(
+    () => theses.some((thesis) => !thesis.call_kind),
+    [theses],
+  );
 
   const visibleTopics = useMemo(() => {
     const query = topicFilters.search.trim().toLocaleLowerCase();
@@ -266,6 +398,9 @@ export function OverviewPage() {
           thesisFilters.confidentiality,
         )
       ) {
+        return false;
+      }
+      if (!matchesCallTerm(thesis, thesisFilters.callTerm)) {
         return false;
       }
       if (
@@ -428,6 +563,8 @@ export function OverviewPage() {
                 value={thesisFilters}
                 degrees={thesisDegreeOptions}
                 states={VISIBLE_STATES}
+                callTerms={thesisCallTermOptions}
+                hasNoCall={hasThesesWithoutCall}
                 onChange={setThesisFilters}
                 searchPlaceholder={t("tfe.overview.searchTheses")}
               />
@@ -496,14 +633,23 @@ export function OverviewPage() {
                             >
                               {thesis.title}
                             </span>
+                            {thesis.call_kind ? (
+                              <span
+                                className="overview-title-meta"
+                                title={thesisCallTermTitle(thesis, t)}
+                              >
+                                {thesisCallTermLabel(thesis, t)}
+                              </span>
+                            ) : null}
                           </td>
                           <td className="overview-hide-mobile overview-hide-medium">
                             {t(MODALITY_KEYS[thesis.modality])}
                           </td>
-                          <td className="overview-call-cell overview-hide-mobile">
-                            {thesis.call_kind
-                              ? t(CALL_KIND_KEYS[thesis.call_kind])
-                              : "-"}
+                          <td
+                            className="overview-call-cell overview-hide-mobile"
+                            title={thesisCallTermTitle(thesis, t)}
+                          >
+                            {thesisCallTermLabel(thesis, t)}
                           </td>
                           <td className="overview-owner-cell">
                             <span

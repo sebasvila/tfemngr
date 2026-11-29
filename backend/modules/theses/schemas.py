@@ -247,6 +247,9 @@ class ThesisOverviewRead(BaseModel):
     student_accepted_at: datetime | None = None
     approver_accepted_at: datetime | None = None
     call_kind: DefenceCallKind | None = None
+    term_code: str | None = None
+    term_name: str | None = None
+    academic_year_code: str | None = None
     supervisors: list[ThesisOverviewSupervisorRead]
     committee: ThesisOverviewCommitteeRead | None
     defence: ThesisDefenceRead | None

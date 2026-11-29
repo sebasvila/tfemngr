@@ -6481,6 +6481,8 @@ export interface components {
         };
         /** ThesisOverviewRead */
         ThesisOverviewRead: {
+            /** Academic Year Code */
+            academic_year_code?: string | null;
             /** Approver Accepted At */
             approver_accepted_at?: string | null;
             call_kind?: components["schemas"]["DefenceCallKind"] | null;
@@ -6517,6 +6519,10 @@ export interface components {
             student_short_name: string;
             /** Supervisors */
             supervisors: components["schemas"]["ThesisOverviewSupervisorRead"][];
+            /** Term Code */
+            term_code?: string | null;
+            /** Term Name */
+            term_name?: string | null;
             /** Title */
             title: string;
             /**

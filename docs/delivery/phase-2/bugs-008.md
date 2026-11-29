@@ -1462,6 +1462,80 @@ Verified 2026-11-29:
   realistic-volume work introduces pagination or a larger limit, revisit
   server-side state filtering together with the other overview filters.
 
+### Observation 15 — Overview theses need term context and a call/term filter
+
+- **Status:** Solved — implemented 2026-11-29.
+- **Reported by:** Project owner
+- **Surface:** `/overview`, Theses tab call column and filter row.
+
+#### Original report
+
+> In /overview > thesis table, there can coexist distinct theses enroled in
+> distinct terms. Thus it is important to add the term to each row. Given the
+> small space, I suggest to put it between parenthesis followin the call. Call
+> values can be abbreviated to make them shorter. Additionally some headings
+> maybe can be also abbreviated if longer than longest value.
+
+> Agree with recommendations. Additionally, shorten the filter boxes 'degree',
+> 'confidentiality' and 'status' and add a new box to filter by call+term+year.
+
+#### Assessment
+
+**Confirmed.** The overview call column showed only `call_kind`, and the read
+model did not expose the attempt's term or academic year. A term code is unique
+only within an academic year, so the academic year is needed as context for
+cross-year records.
+
+The existing call column is 9% wide at desktop and 10% at the 1200 px
+breakpoint. `Additional (T1)` would truncate there, while `Add. (T1)` fits. A
+fixed table layout means abbreviating headings does not create width; only the
+column percentages do. The headings shorter than their longest value do not
+need abbreviation.
+
+#### Fix
+
+- `ThesisOverviewRead` now exposes `term_code`, `term_name`, and
+  `academic_year_code`.
+- `_overview_context` loads the displayed call's term and academic year in
+  batched queries, so the term follows the same call used for `call_kind`.
+- The overview call cell shows **Ord. (T1)** or **Add. (T1)**; the tooltip
+  carries the full call, academic year, term code, and term name.
+- Below 980 px, the compact call/term line appears under the thesis title
+  because the call column is hidden.
+- Added a **Call and term** filter whose options combine call, term, and
+  academic year. It includes **No call** when any loaded thesis has no attempt
+  and remains client-side with the other overview filters.
+- Shortened the degree, confidentiality, and status filter widths. Search takes
+  the remaining space. The English confidentiality all-option is now **All
+  states**; Catalan keeps **Tots els estats**.
+- No heading was abbreviated: with the fixed table layout, heading text does
+  not determine column width, and only **Advisor/Tutor** was longer than its
+  displayed short names.
+
+#### Verification
+
+Verified 2026-11-29:
+
+- `make check` — passed; backend 325 tests passed, 1 skipped, 5 deselected,
+  87.66% coverage; schema/OpenAPI checks, frontend lint/typecheck, 319 tests,
+  and the production build passed.
+- `npm --prefix frontend run visual` — 39 passed, 3 skipped at 390 and 1440 px.
+- Backend coverage asserts `term_code`, `term_name`, and `academic_year_code` on
+  the overview read.
+- Frontend coverage asserts the `Ord. (T1)`/`Add. (T2)` cells and filtering by
+  the combined call, term, and academic-year option.
+- The Catalan filter row was checked at 1440 px: **Totes**, **Tots els estats**,
+  and **Convocatòria i període** fit the compact controls without clipping.
+
+#### Follow-ups
+
+- The overview filters remain client-side over the first 500 records. If
+  pagination or a larger limit arrives, revisit server-side call/term filtering
+  together with the other overview filters.
+- If term codes are reused across academic years in a way that makes the
+  visible `T1` ambiguous, consider surfacing the academic year in the cell
+  rather than only the tooltip.
+
 When adding another observation, use this structure:
 
 ### Observation N — Short title

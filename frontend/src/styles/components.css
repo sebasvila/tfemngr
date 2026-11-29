@@ -325,9 +325,10 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-filter-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; margin-bottom: 12px; }
 .overview-filter-row label { display: grid; flex: 0 1 11rem; gap: 4px; }
 .overview-filter-row label.overview-filter-search { flex: 1 1 18rem; }
-.overview-filter-row label.overview-filter-degree { flex-basis: 9rem; }
-.overview-filter-row label.overview-filter-confidentiality { flex-basis: 12.5rem; }
-.overview-filter-row label.overview-filter-state { flex-basis: 12rem; }
+.overview-filter-row label.overview-filter-degree { flex-basis: 8.5rem; }
+.overview-filter-row label.overview-filter-call-term { flex-basis: 14rem; }
+.overview-filter-row label.overview-filter-confidentiality { flex-basis: 11.5rem; }
+.overview-filter-row label.overview-filter-state { flex-basis: 10rem; }
 .overview-table-wrap { width: 100%; }
 .overview-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
 .overview-table-topics .overview-title-cell { width: 36%; }
@@ -344,6 +345,7 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-table td:not(.overview-detail-cell) { overflow: hidden; text-overflow: ellipsis; }
 .overview-table tr:hover td { background: var(--row-hover); }
 .overview-title { display: inline-block; max-width: 100%; overflow: hidden; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-strong); line-height: 1.3; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
+.overview-title-meta { display: none; margin-top: 2px; overflow: hidden; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .overview-owner { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
 .overview-cell-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .overview-label-short { display: none; }
@@ -379,6 +381,7 @@ a.button, a.button:hover { text-decoration: none; }
   .overview-table-theses .overview-title-cell { width: 27%; }
   .overview-table-theses .overview-owner-cell { width: 20%; }
   .overview-table-theses .overview-student-cell { width: 42%; }
+  .overview-table-theses .overview-title-meta { display: block; }
 }
 .profiles-access { display: grid; gap: 4px; }
 .profiles-access .status-cell { margin-top: 2px; }

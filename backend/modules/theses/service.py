@@ -40,7 +40,14 @@ from backend.modules.people import repository as people_repository
 from backend.modules.people.academic import require_student_capability
 from backend.modules.people.models import ExternalPerson, Student, Teacher
 from backend.modules.reference import repository as reference_repository
-from backend.modules.reference.models import DefenceCall, DefenceSlot, Degree, Room
+from backend.modules.reference.models import (
+    AcademicYear,
+    DefenceCall,
+    DefenceSlot,
+    Degree,
+    Room,
+    Term,
+)
 from backend.modules.registrar import repository as registrar_repository
 from backend.modules.registrar.models import RegistrarEvent
 from backend.modules.registrar.service import create_inscription_task_in_transaction
@@ -183,6 +190,8 @@ class ThesisOverviewContext:
     slots: dict[str, DefenceSlot]
     rooms: dict[str, Room]
     calls: dict[str, DefenceCall]
+    terms: dict[str, Term]
+    academic_years: dict[str, AcademicYear]
     defended_retention_days: int
 
 
@@ -1631,6 +1640,18 @@ class ThesisService:
                 select(DefenceCall).where(DefenceCall.id.in_(call_ids))
             ).all()
         }
+        term_ids = {call.term_id for call in calls.values()}
+        terms = {
+            term.id: term
+            for term in session.scalars(select(Term).where(Term.id.in_(term_ids))).all()
+        }
+        year_ids = {term.academic_year_id for term in terms.values()}
+        academic_years = {
+            year.id: year
+            for year in session.scalars(
+                select(AcademicYear).where(AcademicYear.id.in_(year_ids))
+            ).all()
+        }
         return ThesisOverviewContext(
             supervisors=supervisors,
             teachers=people_repository.teachers_by_ids(session, teacher_ids),
@@ -1661,6 +1682,8 @@ class ThesisService:
             slots=slots,
             rooms=rooms,
             calls=calls,
+            terms=terms,
+            academic_years=academic_years,
             defended_retention_days=admin_repository.defended_retention_days(session),
         )
 
@@ -1744,6 +1767,10 @@ class ThesisService:
                     context.calls.get(appointment.call_id)
                     if appointment is not None
                     else (context.calls.get(attempt.call_id) if attempt is not None else None)
+                )
+                term = context.terms.get(defence_call.term_id) if defence_call is not None else None
+                academic_year = (
+                    context.academic_years.get(term.academic_year_id) if term is not None else None
                 )
                 defence_read = (
                     ThesisDefenceRead(
@@ -1838,6 +1865,11 @@ class ThesisService:
                         ),
                         call_kind=(
                             DefenceCallKind(defence_call.kind) if defence_call is not None else None
+                        ),
+                        term_code=term.code if term is not None else None,
+                        term_name=term.name if term is not None else None,
+                        academic_year_code=(
+                            academic_year.code if academic_year is not None else None
                         ),
                         supervisors=supervisors,
                         committee=committee_read,

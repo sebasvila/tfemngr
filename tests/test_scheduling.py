@@ -2591,6 +2591,9 @@ def test_tfe_overview_reports_visible_state_and_committee(
         assert item["visible_state"] == "SUBMISSION_PENDING"
         assert item["progress_visible"] is True
         assert item["call_kind"] == "ORDINARY"
+        assert item["term_code"] == "COM-T1"
+        assert item["term_name"] == "Committee term COM-T1"
+        assert item["academic_year_code"] == "COM-2026"
         assert item["committee"] is not None
         assert item["committee"]["status"] == "ACTIVE"
         assert item["committee"]["member_count"] == 3

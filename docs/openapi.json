@@ -11961,6 +11961,17 @@
       },
       "ThesisOverviewRead": {
         "properties": {
+          "academic_year_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Code"
+          },
           "approver_accepted_at": {
             "anyOf": [
               {
@@ -12117,6 +12128,28 @@
             },
             "title": "Supervisors",
             "type": "array"
+          },
+          "term_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Code"
+          },
+          "term_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Name"
           },
           "title": {
             "title": "Title",

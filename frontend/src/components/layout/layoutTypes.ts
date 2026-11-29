@@ -11,6 +11,7 @@ export type LayoutNavModel = {
   studentHasActiveThesis: boolean;
   showTopicsNav: boolean;
   overviewReader: boolean;
+  committeeDefenceReader: boolean;
   confidentialityReader: boolean;
   schedulingReader: boolean;
   committeeConsoleReader: boolean;

@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 4 | 2026-11-29 | Recorded the committee and defence overview page label and degree-scoped coordinator access. |
 | 3 | 2026-11-29 | Recorded the compact overview call values **Ord./Add.** with the term and the academic-year tooltip. |
 | 2 | 2026-11-28 | Added the accepted call-specific enrolment and defence-appointment labels, the Call column values, and the **Not approved for defence** process label. |
 | 1 | 2026-11-28 | New document. Central bilingual terminology register with meaning, scope, internal identifiers, and known deviations. |
@@ -226,7 +227,7 @@ the two-call process diagram. They do not replace the full concepts in §5.
 | Additional enrolment | Additional enrolment | Matrícula addicional | The enrolment stamp for the additional call. | `ADDITIONAL` | Thesis detail stamps | Accepted. |
 | Ordinary defence appointment | Ordinary defence appointment | Cita de defensa ordinària | The defence-appointment stamp for the ordinary call. | Ordinary-call appointment | Thesis detail stamps | Accepted. Show **Cancelled** when the ordinary appointment was cancelled. |
 | Additional defence appointment | Additional defence appointment | Cita de defensa addicional | The defence-appointment stamp for the additional call. | Additional-call appointment | Thesis detail stamps | Accepted. |
-| Call | Call | Convocatòria | The call of the current or latest attempt in the overview and My theses lists. | `call_kind`; `term_code`; `academic_year_code` | `/overview`, `/theses-in-progress` | <mark class="revision">Accepted. Full values are **Ordinary/Additional** or **Ordinària/Addicional**. The overview call cell uses **Ord./Add. (term)** and shows the academic year in the tooltip; `-` when there is no attempt.</mark> |
+| Call | Call | Convocatòria | The call of the current or latest attempt in the overview and My theses lists. | `call_kind`; `term_code`; `academic_year_code` | `/overview`, `/theses-in-progress` | Accepted. Full values are **Ordinary/Additional** or **Ordinària/Addicional**. The overview call cell uses **Ord./Add. (term)** and shows the academic year in the tooltip; `-` when there is no attempt. |
 | Not approved for defence | Not approved for defence | No aprovat per a defensa | The ordinary manuscript was not approved for defence by the ordinary approved-for-defence deadline. | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
 
 ## 6. Evaluation and results
@@ -262,6 +263,7 @@ The [Evaluation results](evaluation-results.md) guide remains authoritative for 
 | My defence | My defence | La meva defensa | The teacher's defence calendar and committee participation. | `p27.myDefence.kicker` | UI | Accepted. |
 | TFE overview | TFE overview | Visió general del TFE | The management view of topics and theses. | `nav.tfeOverview` | UI | Accepted. |
 | Oversight | Oversight | Supervisió | The management and review navigation group. | `nav.oversightGroup` | UI | Accepted. |
+| Committee and defence overview | Committee and defence overview | Visió general de tribunals i defenses | The read-only oversight view of enrolled theses, their active committee, and current defence appointment. | `nav.committeeDefenceOverview` | `/committee-defence`; UI | <mark class="revision">Accepted. Vice-dean sees all degrees; degree coordinator is restricted to the exact degree scopes already used by `/overview`; superuser sees all.</mark> |
 | Scheduling | Scheduling | Planificació | The defence scheduling workspace. | `nav.scheduling` | UI | Accepted. |
 | Committees | Committees | Tribunals | The committee management workspace. | `nav.committeeManagement` | UI | Accepted. |
 | Committee issues | Committee issues | Incidències de tribunals | The vice-dean issue queue. | `nav.committeeReview` | UI | Accepted. |

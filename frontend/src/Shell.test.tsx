@@ -208,6 +208,31 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
   );
 
   it.each([
+    ["VICEDEAN", true],
+    ["DEGREE_COORDINATOR", true],
+    ["SUPERUSER", true],
+    ["CLERK_PLAIN", false],
+    ["TEACHER", false],
+    ["STUDENT", false],
+  ] as const)(
+    "shows the committee and defence overview rail link for %s",
+    async (role, seesCommitteeDefence) => {
+      installShellFetch(sessionFor(role));
+      renderRoute("/");
+
+      const nav = await screen.findByRole("navigation", { name: "Primary" });
+      const link = within(nav).queryByRole("link", {
+        name: "Committee and defence overview",
+      });
+      if (seesCommitteeDefence) {
+        expect(link).toHaveAttribute("href", "/committee-defence");
+      } else {
+        expect(link).not.toBeInTheDocument();
+      }
+    },
+  );
+
+  it.each([
     ["CLERK_PLAIN", true, true, false, false],
     ["CLERK_ADMIN", true, true, false, true],
     ["VICEDEAN", true, true, true, false],

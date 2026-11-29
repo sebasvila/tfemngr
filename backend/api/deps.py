@@ -17,6 +17,7 @@ from backend.modules.identity.service import AuthService, IssuedSession
 from backend.modules.identity.tokens import tokens_equal
 from backend.modules.identity.user_admin import UserAdminService
 from backend.modules.notifications.service import OutboxService
+from backend.modules.oversight.service import CommitteeDefenceService
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
 from backend.modules.registrar.import_service import RegistrarImportService
@@ -91,6 +92,10 @@ def get_topic_service(request: Request) -> TopicService:
 def get_thesis_service(request: Request) -> ThesisService:
     service: ThesisService = request.app.state.thesis_service
     return service
+
+
+def get_committee_defence_service(request: Request) -> CommitteeDefenceService:
+    return CommitteeDefenceService(request.app.state.database)
 
 
 def get_registrar_service(request: Request) -> RegistrarService:

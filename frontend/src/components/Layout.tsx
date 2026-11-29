@@ -80,6 +80,10 @@ export function Layout() {
   const studentWorkspace = Boolean(session?.user.roles.includes("STUDENT"));
   const dualWorkspace = teacherWorkspace && studentWorkspace;
   const overviewReader = canSeeNav(session, ROUTE_META["/overview"]);
+  const committeeDefenceReader = canSeeNav(
+    session,
+    ROUTE_META["/committee-defence"],
+  );
   const confidentialityReader = canSeeNav(
     session,
     ROUTE_META["/confidentiality"],
@@ -208,6 +212,7 @@ export function Layout() {
     studentHasActiveThesis,
     showTopicsNav,
     overviewReader,
+    committeeDefenceReader,
     confidentialityReader,
     schedulingReader,
     committeeConsoleReader,

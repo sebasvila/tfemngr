@@ -28,6 +28,7 @@ import {
   RegistrarPage,
   RegistrarImportsPage,
   CommitteesPage,
+  CommitteeDefenceOverviewPage,
   RequestsPage,
   SettingsPage,
   SlotsPage,
@@ -92,6 +93,13 @@ export const routes: RouteObject[] = [
         element: protectedPage("/theses-in-progress", <ThesesInProgressPage />),
       },
       { path: "overview", element: protectedPage("/overview", <OverviewPage />) },
+      {
+        path: "committee-defence",
+        element: protectedPage(
+          "/committee-defence",
+          <CommitteeDefenceOverviewPage />,
+        ),
+      },
       {
         path: "theses/:thesisId/workspace",
         element: protectedPage(

@@ -1,4 +1,6 @@
 import type {
+  CommitteeDefenceAppointmentFilter,
+  CommitteeDefenceFilter,
   ConfidentialityStatus,
   RegistrarTaskStatus,
   ThesisProgressScope,
@@ -69,4 +71,27 @@ export const tfeKeys = {
     [...tfeRoot, "registrar", "imports", batchId] as const,
   academicYears: (limit = 100, offset = 0) =>
     [...tfeRoot, "academic-years", limit, offset] as const,
+  committeeDefenceAll: [...tfeRoot, "committee-defence"] as const,
+  committeeDefence: (
+    search: string,
+    degreeId: string,
+    callId: string,
+    committee: CommitteeDefenceFilter,
+    appointment: CommitteeDefenceAppointmentFilter,
+    limit = 500,
+    offset = 0,
+  ) =>
+    [
+      ...tfeRoot,
+      "committee-defence",
+      search,
+      degreeId,
+      callId,
+      committee,
+      appointment,
+      limit,
+      offset,
+    ] as const,
+  committeeDefenceHistory: (thesisId: string) =>
+    [...tfeRoot, "committee-defence", "history", thesisId] as const,
 };

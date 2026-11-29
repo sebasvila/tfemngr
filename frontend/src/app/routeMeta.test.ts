@@ -114,6 +114,25 @@ describe("route access metadata", () => {
     }
   });
 
+  it("gates the committee and defence overview to oversight roles", () => {
+    for (const role of ["VICEDEAN", "DEGREE_COORDINATOR", "SUPERUSER"] as const) {
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/committee-defence"].access),
+      ).toBe(true);
+      expect(
+        canSeeNav(sessionFor([role]), ROUTE_META["/committee-defence"]),
+      ).toBe(true);
+    }
+    for (const role of ["TEACHER", "CLERK_PLAIN", "STUDENT"] as const) {
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/committee-defence"].access),
+      ).toBe(false);
+      expect(
+        canSeeNav(sessionFor([role]), ROUTE_META["/committee-defence"]),
+      ).toBe(false);
+    }
+  });
+
   it("gates the overview to oversight readers only", () => {
     expect(canSeeNav(sessionFor(["VICEDEAN"]), ROUTE_META["/overview"])).toBe(true);
     expect(canSeeNav(sessionFor(["DEGREE_COORDINATOR"]), ROUTE_META["/overview"])).toBe(true);

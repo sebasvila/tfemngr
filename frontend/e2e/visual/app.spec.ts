@@ -206,6 +206,150 @@ const overviewTheses = [
   },
 ];
 
+const committeeDefenceOverview = {
+  items: [
+    {
+      thesis_id: "overview-thesis-1",
+      title: "Reliable systems",
+      visible_state: "APPROVED_FOR_DEFENCE",
+      student_name: "Ada Student",
+      student_short_name: "A. Student",
+      degree_id: "degree-ginf",
+      primary_degree_code: "GINF",
+      call_id: "call-1",
+      call_kind: "ORDINARY",
+      term_code: "T1",
+      term_name: "First term",
+      academic_year_code: "2026-2027",
+      committee: {
+        id: "committee-1",
+        status: "ACTIVE",
+        created_at: "2026-12-05T10:00:00Z",
+        reused_from_committee_id: null,
+        superseded_by_id: null,
+        members: [
+          {
+            role: "PRESIDENT",
+            teacher_id: "teacher-1",
+            display_name: "Terry Teacher",
+            short_name: "T. Teacher",
+          },
+          {
+            role: "FIRST_VOCAL",
+            teacher_id: "teacher-2",
+            display_name: "Marta Puig",
+            short_name: "M. Puig",
+          },
+          {
+            role: "SECOND_VOCAL",
+            teacher_id: "teacher-3",
+            display_name: "Jordi Serra",
+            short_name: "J. Serra",
+          },
+        ],
+      },
+      appointment: {
+        id: "appointment-1",
+        state: "CONFIRMED",
+        source: "SCHEDULING_RUN",
+        slot_date: "2027-01-21",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+        room_code: "HV-R1",
+        room_name: "Room 1",
+        call_code: "HV-ORD",
+        call_name: "Ordinary call",
+        confirmed_at: "2027-01-15T10:00:00Z",
+        cancelled_at: null,
+        cancel_reason: null,
+        superseded_by_id: null,
+        created_at: "2027-01-08T10:00:00Z",
+      },
+    },
+  ],
+  total: 1,
+  limit: 500,
+  offset: 0,
+  summary: {
+    enrolled: 1,
+    committee_assigned: 1,
+    defence_scheduled: 1,
+    needs_attention: 0,
+  },
+  degrees: [{ degree_id: "degree-ginf", code: "GINF" }],
+  calls: [
+    {
+      call_id: "call-1",
+      call_kind: "ORDINARY",
+      term_code: "T1",
+      term_name: "First term",
+      academic_year_code: "2026-2027",
+    },
+  ],
+};
+
+const committeeDefenceHistory = {
+  thesis_id: "overview-thesis-1",
+  title: "Reliable systems",
+  student_name: "Ada Student",
+  student_short_name: "A. Student",
+  degree_id: "degree-ginf",
+  primary_degree_code: "GINF",
+  call_id: "call-1",
+  call_kind: "ORDINARY",
+  term_code: "T1",
+  term_name: "First term",
+  academic_year_code: "2026-2027",
+  committees: [
+    committeeDefenceOverview.items[0].committee,
+    {
+      ...committeeDefenceOverview.items[0].committee,
+      id: "committee-0",
+      status: "SUPERSEDED",
+      members: [
+        committeeDefenceOverview.items[0].committee.members[0],
+        {
+          role: "FIRST_VOCAL",
+          teacher_id: "teacher-4",
+          display_name: "Núria Costa",
+          short_name: "N. Costa",
+        },
+        committeeDefenceOverview.items[0].committee.members[2],
+      ],
+    },
+  ],
+  replacements: [
+    {
+      id: "replacement-1",
+      created_at: "2026-12-12T10:00:00Z",
+      status: "COMPLETED",
+      mode: "PRE_SCHEDULING",
+      scope: "SINGLE_MEMBER",
+      old_committee_id: "committee-0",
+      new_committee_id: "committee-1",
+      replaced_member_role: "FIRST_VOCAL",
+      replaced_member_name: "Marta Puig",
+      requested_teacher_name: "Núria Costa",
+      reason: "Documented committee issue.",
+    },
+  ],
+  appointments: [
+    committeeDefenceOverview.items[0].appointment,
+    {
+      ...committeeDefenceOverview.items[0].appointment,
+      id: "appointment-0",
+      state: "PROVISIONAL",
+      slot_date: "2027-01-20",
+      start_time: "12:00:00",
+      end_time: "13:00:00",
+      room_code: "HV-R2",
+      superseded_by_id: "appointment-1",
+      confirmed_at: null,
+      created_at: "2027-01-02T10:00:00Z",
+    },
+  ],
+};
+
 const thesis = makeThesis();
 const acceptedRequest = makeTopicRequest({
   status: "ACCEPTED",
@@ -646,6 +790,41 @@ test("overview dense tables and mobile column reduction", async ({
     }),
   ).toBeVisible();
   await capture(page, testInfo, "overview-theses");
+});
+
+test("committee and defence overview", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/tfe-overview/committee-defence": committeeDefenceOverview,
+    "/api/v1/tfe-overview/committee-defence/overview-thesis-1/history":
+      committeeDefenceHistory,
+  });
+  await page.goto("/committee-defence");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Committee and defence overview" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Committee" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Appointment" })).toBeVisible();
+  if (testInfo.project.name === "mobile") {
+    await expect(page.locator(".committee-defence-cards")).toBeVisible();
+  } else {
+    await expect(page.locator(".committee-defence-table")).toBeVisible();
+    await expect(
+      page.locator(".committee-defence-table").getByText("Confirmed"),
+    ).toBeVisible();
+  }
+  await capture(page, testInfo, "committee-defence-overview");
+
+  await page
+    .getByRole("button", {
+      name: "Open the committee and appointment history for Reliable systems",
+    })
+    .click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByText("Committee history")).toBeVisible();
+  await expect(drawer.getByText("Defence appointment history")).toBeVisible();
+  await expect(drawer.getByText("Marta Puig → Núria Costa")).toBeVisible();
+  await capture(page, testInfo, "committee-defence-history");
 });
 
 test("overview keeps long titles inside the table", async ({

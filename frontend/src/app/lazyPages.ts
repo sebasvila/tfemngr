@@ -30,6 +30,11 @@ export const OutboxPage = lazy(() =>
 export const TokenPasswordPage = lazy(() =>
   import("../pages/TokenPasswordPage").then((module) => ({ default: module.TokenPasswordPage })),
 );
+export const CommitteeDefenceOverviewPage = lazy(() =>
+  import("../pages/tfe/CommitteeDefenceOverviewPage").then((module) => ({
+    default: module.CommitteeDefenceOverviewPage,
+  })),
+);
 export const ConfidentialityPage = lazy(() =>
   import("../pages/tfe/ConfidentialityPage").then((module) => ({ default: module.ConfidentialityPage })),
 );

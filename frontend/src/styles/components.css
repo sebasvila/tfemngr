@@ -329,6 +329,8 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-filter-row label.overview-filter-call-term { flex-basis: 14rem; }
 .overview-filter-row label.overview-filter-confidentiality { flex-basis: 11.5rem; }
 .overview-filter-row label.overview-filter-state { flex-basis: 10rem; }
+.overview-filter-row label.overview-filter-committee { flex-basis: 9rem; }
+.overview-filter-row label.overview-filter-appointment { flex-basis: 10.5rem; }
 .overview-table-wrap { width: 100%; }
 .overview-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
 .overview-table-topics .overview-title-cell { width: 36%; }

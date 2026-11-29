@@ -381,7 +381,7 @@ eligibility worker:
 
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 
-- **Status:** Open — design decisions recorded 2026-11-29; operational-console access and API enforcement pending; no fix ordered.
+- **Status:** Partially implemented — committee and defence overview implemented 2026-11-29; operational-console access and API enforcement pending.
 - **Reported by:** Project owner
 - **Surface:** `/committees`, `/scheduling`, `/overview`, and the proposed `/committee-defence`; vice-dean and degree-coordinator roles and navigation.
 
@@ -452,9 +452,30 @@ defence overview** at `/committee-defence`, documented in
 - **Read-only:** the only row actions are the history icon and the thesis-access
   icon to `/theses/{id}`.
 
+#### Implementation
+
+Implemented 2026-11-29:
+
+- Added `GET /api/v1/tfe-overview/committee-defence` with server-side search,
+  degree, call, committee, and appointment filters, filtered summary counts,
+  and filter options derived from the accessible scope.
+- Added `GET /api/v1/tfe-overview/committee-defence/{thesis_id}/history` for
+  committee versions, member replacements, and appointment changes.
+- Added `/committee-defence` and the **Committee and defence overview /
+  Visió general de tribunals i defenses** Oversight rail entry for the
+  vice-dean, degree coordinators, and the superuser. Coordinator access uses
+  the exact degree IDs from `overview_access`, including double-degree scopes.
+- The table is one row per enrolled thesis with student and degree, call and
+  term, active committee members, and the current confirmed, provisional, or
+  cancelled appointment. History opens in a right drawer from each row.
+- The mobile layout uses stacked record cards; the history and thesis-access
+  icons remain visible.
+- `/committees` and `/scheduling` remain unchanged for clerks. Whether to
+  remove them from the vice-dean and coordinator rail/routes is still open.
+
 #### Fix
 
-Not ordered. Remaining decisions:
+Remaining decisions:
 
 - whether "not needed" removes the rail entries and page routes for the
   vice-dean and coordinator, or also denies the all-records management reads
@@ -469,25 +490,35 @@ Not ordered. Remaining decisions:
 
 #### Verification
 
-Pending. No production fix has been applied; the artifact is a design proposal
-only.
+Verified 2026-11-29:
+
+- `make check` — passed; backend 326 tests passed, 1 skipped, 5 deselected,
+  87.81% coverage; schema/OpenAPI checks, frontend lint/typecheck, 329 tests,
+  and the production build passed.
+- `npm --prefix frontend run visual` — 41 passed, 3 skipped at 390 and 1440 px.
+- Backend coverage asserts the list and history reads, the filters and summary,
+  provisional appointment inclusion, the vice-dean view, exact coordinator
+  scope, an empty coordinator scope, and denial for unrelated teachers.
+- Frontend coverage asserts the table, filters, history drawer, coordinator
+  access, and teacher denial.
+- The artifact is implemented as the read-only view; the operative console
+  access decision remains open.
 
 #### Follow-ups
 
-- If confirmed, update route metadata, the navigation model, and the shell role
-  matrix together; add a regression check that the vice-dean still reaches
-  overview, thesis detail, committee issues, and their own defence.
+- If the operative-console access is removed, update route metadata, the
+  navigation model, and the shell role matrix together; keep a regression check
+  that the vice-dean still reaches overview, thesis detail, committee issues,
+  and their own defence.
 - Decide API-level enforcement separately from the page removal, because the
   current service checks are shared with legitimate vice-dean surfaces.
 - Check whether `/overview` needs an explicit definitive-only presentation or
   filter before it can replace the management pages for this role.
-- Add regression coverage that a degree coordinator sees only the exact degree
-  scopes in the new view, including the double-degree case, and that a
-  vice-dean sees all scopes.
-- The proposed consolidated read-only view is
+- Add regression coverage for the double-degree coordinator scope in the new
+  view; the current tests cover exact single-degree scope and an empty scope.
+- The consolidated read-only view is
   [committee-defence-oversight-proposal.html](../../design/committee-defence-oversight-proposal.html).
-  It is a discussion artifact only; no production route, query, or schema has
-  changed.
+  It is implemented and remains the design reference.
 
 ### Observation 4 — Registrar actions need matching bulk and singular clerk paths
 

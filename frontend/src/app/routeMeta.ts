@@ -114,6 +114,16 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       ],
     },
   },
+  "/committee-defence": {
+    path: "/committee-defence",
+    labelKey: "nav.committeeDefenceOverview",
+    access: ["VICEDEAN", "DEGREE_COORDINATOR", "SUPERUSER"],
+    nav: {
+      group: "oversight",
+      labelKey: "nav.committeeDefenceOverview",
+      roles: ["VICEDEAN", "DEGREE_COORDINATOR", "SUPERUSER"],
+    },
+  },
   "/theses/:thesisId/workspace": {
     path: "/theses/:thesisId/workspace",
     labelKey: "nav.myThesis",

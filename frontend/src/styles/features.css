@@ -306,3 +306,82 @@
 
 .signature-preview { margin: 6px 0 0; white-space: pre-wrap; font-family: var(--mono); font-size: var(--type-table-meta); color: var(--ink-3); }
 }
+
+/* Committee and defence oversight --------------------------------------- */
+
+.committee-defence-head { align-items: flex-start; }
+.committee-defence-read-only { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--ink-3); font-size: var(--type-table-meta); font-weight: var(--weight-label); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.committee-defence-read-only::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.committee-defence-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 2px 0 0; border: 1px solid var(--line); border-radius: 5px; background: var(--line); }
+.committee-defence-summary > div { padding: 10px 12px; background: var(--surface-2); }
+.committee-defence-summary span { display: block; color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-label); letter-spacing: .07em; text-transform: uppercase; }
+.committee-defence-summary strong { display: block; margin-top: 2px; font-family: var(--serif); font-size: 1.35rem; font-weight: 600; letter-spacing: -.04em; }
+.committee-defence-summary-note { margin: 7px 0 12px; color: var(--muted); font-size: var(--type-table-meta); }
+.committee-defence-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
+.committee-defence-table th { padding: 7px 8px; font-size: var(--type-table-header); }
+.committee-defence-table td { padding: 8px; vertical-align: top; }
+.committee-defence-table td:not(.committee-defence-actions-cell) { overflow: hidden; text-overflow: ellipsis; }
+.committee-defence-thesis-cell { width: 23%; }
+.committee-defence-student-cell { width: 13%; }
+.committee-defence-call-cell { width: 10%; }
+.committee-defence-committee-cell { width: 27%; }
+.committee-defence-defence-cell { width: 20%; }
+.committee-defence-actions-cell { width: 7%; text-align: right; }
+.committee-defence-thesis-title { display: block; overflow: hidden; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-strong); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.committee-defence-thesis-state { display: block; margin-top: 2px; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.35; }
+.committee-defence-cell-main { display: block; color: var(--ink-3); font-weight: 600; line-height: 1.35; }
+.committee-defence-cell-sub { display: block; margin-top: 1px; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.35; }
+.committee-defence-members { display: grid; gap: 2px; }
+.committee-defence-member { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px; align-items: baseline; min-width: 0; color: var(--ink-3); font-size: var(--type-table-meta); line-height: 1.35; }
+.committee-defence-role { display: inline-grid; place-items: center; width: 18px; height: 16px; border-radius: 3px; background: var(--surface-2); color: var(--muted); font-family: var(--mono); font-size: 7px; font-weight: 800; }
+.committee-defence-member-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.committee-defence-empty { color: var(--muted); font-size: var(--type-table-meta); font-style: italic; line-height: 1.4; }
+.committee-defence-appointment { display: grid; gap: 2px; }
+.committee-defence-when { color: var(--ink-3); font-family: var(--mono); font-size: var(--type-table-meta); font-weight: 600; }
+.committee-defence-room { color: var(--muted); font-size: var(--type-table-meta); }
+.committee-defence-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.committee-defence-actions .overview-detail-link { width: 27px; height: 27px; }
+.committee-defence-cards { display: grid; gap: 10px; }
+.committee-defence-card { padding: 13px; border: 1px solid var(--line); border-left: 3px solid var(--ok); border-radius: 5px; background: var(--surface); }
+.committee-defence-card.is-attention { border-left-color: var(--clay); }
+.committee-defence-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.committee-defence-card-title { display: block; color: var(--ink); font-size: .82rem; line-height: 1.3; }
+.committee-defence-card-degree { flex: none; color: var(--muted); font-family: var(--mono); font-size: var(--type-table-meta); }
+.committee-defence-card-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.committee-defence-card-meta span, .committee-defence-card-label { display: block; color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-label); letter-spacing: .07em; text-transform: uppercase; }
+.committee-defence-card-meta strong { display: block; margin-top: 2px; color: var(--ink-3); font-size: var(--type-table-meta); font-weight: 600; }
+.committee-defence-card-label { margin: 8px 0 4px; }
+.committee-defence-card .committee-defence-member { font-size: .72rem; }
+.committee-defence-card .committee-defence-when { font-size: .72rem; }
+.committee-defence-card .committee-defence-empty { font-size: .72rem; }
+.committee-defence-card .committee-defence-actions { justify-content: flex-start; margin-top: 9px; }
+.committee-defence-history-body { display: grid; align-content: start; gap: 16px; }
+.committee-defence-history { display: grid; gap: 22px; }
+.committee-defence-history h3 { margin: 0 0 8px; color: var(--ink); font-family: var(--sans); font-size: var(--type-table-body); font-weight: var(--weight-label); letter-spacing: .08em; text-transform: uppercase; }
+.committee-defence-history h4 { margin: 14px 0 6px; color: var(--ink-3); font-size: var(--type-table-meta); font-weight: var(--weight-label); letter-spacing: .06em; text-transform: uppercase; }
+.committee-defence-history-list { display: grid; gap: 8px; }
+.committee-defence-history-version { padding: 10px 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
+.committee-defence-history-version-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; color: var(--muted); font-size: var(--type-table-meta); }
+.committee-defence-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.committee-defence-timeline li { position: relative; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; padding: 0 0 12px 13px; border-left: 1px solid var(--line); }
+.committee-defence-timeline li:last-child { padding-bottom: 0; }
+.committee-defence-timeline li::before { content: ""; position: absolute; top: 3px; left: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }
+.committee-defence-timeline-date { color: var(--muted); font-family: var(--mono); font-size: 9px; line-height: 1.5; }
+.committee-defence-timeline strong { display: block; color: var(--ink-3); font-size: var(--type-table-meta); line-height: 1.4; }
+.committee-defence-timeline p { margin: 2px 0 0; color: var(--ink-3); font-size: var(--type-table-meta); line-height: 1.4; }
+.committee-defence-timeline small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+.committee-defence-timeline-status { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: 9px; }
+.committee-defence-history-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: 100%; color: var(--muted); font-size: var(--type-table-meta); }
+.committee-defence-history-footer .button { flex: none; }
+@media (max-width: 980px) {
+  .committee-defence-head { align-items: flex-start; }
+  .committee-defence-summary { grid-template-columns: 1fr 1fr; }
+  .committee-defence-filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .committee-defence-filters .overview-filter-search { grid-column: 1 / -1; }
+  .committee-defence-page .overview-filter-row label { width: auto; }
+}
+@media (max-width: 560px) {
+  .committee-defence-filters { grid-template-columns: 1fr; }
+  .committee-defence-summary { grid-template-columns: 1fr 1fr; }
+  .committee-defence-history-footer { align-items: flex-start; flex-direction: column; }
+}

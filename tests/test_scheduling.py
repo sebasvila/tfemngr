@@ -62,10 +62,12 @@ from tests.support import create_account
 from tests.test_committees import (
     CLERK_ADMIN_EMAIL,
     COORDINATOR_EMAIL,
+    EMPTY_COORDINATOR_EMAIL,
     MEMBER_EMAIL,
     PASSWORD,
     STUDENT_EMAIL,
     UNRELATED_TEACHER_EMAIL,
+    VICE_EMAIL,
     CommitteeFixture,
     _attempt,
     _client,
@@ -2563,6 +2565,105 @@ def test_my_committees_and_appointments_reads(
     with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
         assert unrelated.get("/api/v1/me/committees").json()["total"] == 0
         assert unrelated.get("/api/v1/me/defence-appointments").json()["total"] == 0
+
+
+def test_committee_defence_overview_and_history(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    create_account(
+        database,
+        email=EMPTY_COORDINATOR_EMAIL,
+        password=PASSWORD,
+        roles=(Role.DEGREE_COORDINATOR,),
+    )
+    thesis_id = scheduling_fixture.committee.thesis_id
+    with _client(app, VICE_EMAIL) as vice:
+        response = vice.get("/api/v1/tfe-overview/committee-defence")
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["total"] == 1
+        row = payload["items"][0]
+        assert row["thesis_id"] == thesis_id
+        assert row["term_code"] == "COM-T1"
+        assert row["academic_year_code"] == "COM-2026"
+        assert row["call_kind"] == "ORDINARY"
+        assert len(row["committee"]["members"]) == 3
+        assert row["appointment"]["id"] == appointment_id
+        assert row["appointment"]["state"] == "CONFIRMED"
+        assert payload["summary"]["committee_assigned"] == 1
+        assert payload["summary"]["defence_scheduled"] == 1
+        assert payload["summary"]["needs_attention"] == 0
+        assert payload["degrees"]
+        assert payload["calls"][0]["call_id"] == row["call_id"]
+
+        filtered = vice.get(
+            "/api/v1/tfe-overview/committee-defence",
+            params={
+                "committee": "ASSIGNED",
+                "appointment": "CONFIRMED",
+                "degree_id": row["degree_id"],
+                "call_id": row["call_id"],
+                "search": row["title"].split()[0],
+            },
+        )
+        assert filtered.status_code == 200, filtered.text
+        assert filtered.json()["total"] >= 1
+
+        empty = vice.get(
+            "/api/v1/tfe-overview/committee-defence",
+            params={"committee": "NONE", "appointment": "NONE"},
+        )
+        assert empty.status_code == 200, empty.text
+        assert empty.json()["total"] == 0
+        assert empty.json()["summary"]["enrolled"] == 0
+
+        history = vice.get(f"/api/v1/tfe-overview/committee-defence/{thesis_id}/history")
+        assert history.status_code == 200, history.text
+        history_payload = history.json()
+        assert history_payload["thesis_id"] == thesis_id
+        assert history_payload["committees"]
+        assert history_payload["appointments"]
+        assert any(item["id"] == appointment_id for item in history_payload["appointments"])
+
+    with database.write_session() as session:
+        appointment = session.get(DefenceAppointment, appointment_id)
+        assert appointment is not None
+        appointment.state = DefenceAppointmentState.PROVISIONAL.value
+
+    with _client(app, VICE_EMAIL) as vice:
+        provisional = vice.get(
+            "/api/v1/tfe-overview/committee-defence",
+            params={"appointment": "PROVISIONAL"},
+        )
+        assert provisional.status_code == 200, provisional.text
+        assert provisional.json()["total"] == 1
+        assert provisional.json()["items"][0]["appointment"]["state"] == "PROVISIONAL"
+
+    with _client(app, COORDINATOR_EMAIL) as coordinator:
+        response = coordinator.get("/api/v1/tfe-overview/committee-defence")
+        assert response.status_code == 200, response.text
+        assert response.json()["total"] == 1
+
+    with _client(app, EMPTY_COORDINATOR_EMAIL) as empty_scope:
+        response = empty_scope.get("/api/v1/tfe-overview/committee-defence")
+        assert response.status_code == 200, response.text
+        assert response.json()["total"] == 0
+        assert response.json()["summary"]["enrolled"] == 0
+
+    with _client(app, UNRELATED_TEACHER_EMAIL) as unrelated:
+        response = unrelated.get("/api/v1/tfe-overview/committee-defence")
+        assert response.status_code == 403, response.text
+        history = unrelated.get(f"/api/v1/tfe-overview/committee-defence/{thesis_id}/history")
+        assert history.status_code == 403, history.text
 
 
 def test_tfe_overview_reports_visible_state_and_committee(

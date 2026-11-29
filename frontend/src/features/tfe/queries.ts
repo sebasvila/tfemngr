@@ -1,17 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 
 import {
+  getCommitteeDefenceHistory,
   getMyThesis,
   getThesis,
   getTopic,
   getTopicFormOptions,
   listAcademicYears,
+  listCommitteeDefenceOverview,
   listConfidentialityRequests,
   listOverviewTopics,
   listRegistrarTasks,
   listTheses,
   listTopicRequests,
   listTopics,
+  type CommitteeDefenceAppointmentFilter,
+  type CommitteeDefenceFilter,
+  type CommitteeDefenceQuery,
   type ConfidentialityStatus,
   type RegistrarTaskStatus,
   type ThesisProgressScope,
@@ -76,6 +81,54 @@ export function useTheses(
     queryKey: tfeKeys.theses(scope, limit, offset),
     enabled,
     queryFn: () => listTheses(scope, { limit, offset }),
+  });
+}
+
+export function useCommitteeDefenceOverview(
+  {
+    search = "",
+    degreeId = "",
+    callId = "",
+    committee = "ANY",
+    appointment = "ANY",
+    limit = 500,
+    offset = 0,
+  }: CommitteeDefenceQuery = {},
+  { enabled = true }: Pick<QueryOptions, "enabled"> = {},
+) {
+  return useQuery({
+    queryKey: tfeKeys.committeeDefence(
+      search,
+      degreeId,
+      callId,
+      committee as CommitteeDefenceFilter,
+      appointment as CommitteeDefenceAppointmentFilter,
+      limit,
+      offset,
+    ),
+    enabled,
+    placeholderData: (previousData) => previousData,
+    queryFn: () =>
+      listCommitteeDefenceOverview({
+        search,
+        degreeId,
+        callId,
+        committee: committee as CommitteeDefenceFilter,
+        appointment: appointment as CommitteeDefenceAppointmentFilter,
+        limit,
+        offset,
+      }),
+  });
+}
+
+export function useCommitteeDefenceHistory(
+  thesisId: string,
+  { enabled = true }: Pick<QueryOptions, "enabled"> = {},
+) {
+  return useQuery({
+    queryKey: tfeKeys.committeeDefenceHistory(thesisId),
+    enabled: enabled && Boolean(thesisId),
+    queryFn: () => getCommitteeDefenceHistory(thesisId),
   });
 }
 

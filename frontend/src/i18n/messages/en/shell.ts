@@ -94,6 +94,7 @@ export const shell = {
   "nav.thesis": "Thesis",
   "nav.tfeGroup": "My TFE",
   "nav.tfeOverview": "TFE overview",
+  "nav.committeeDefenceOverview": "Committee and defence overview",
   "nav.oversightGroup": "Oversight",
   "nav.topicsNeutral": "Topics",
   "nav.myThesis": "My thesis",

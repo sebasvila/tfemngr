@@ -94,6 +94,7 @@ export const shell = {
   "nav.thesis": "Treball",
   "nav.tfeGroup": "El meu TFE",
   "nav.tfeOverview": "Visió general del TFE",
+  "nav.committeeDefenceOverview": "Visió general de tribunals i defenses",
   "nav.oversightGroup": "Supervisió",
   "nav.topicsNeutral": "Ofertes",
   "nav.myThesis": "El meu TFE",

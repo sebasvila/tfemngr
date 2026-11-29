@@ -6,6 +6,23 @@ type ThesisRead = components["schemas"]["ThesisRead"];
 export type ConfidentialityStatus = components["schemas"]["ConfidentialityStatus"];
 export type RegistrarTaskStatus = components["schemas"]["RegistrarTaskStatus"];
 export type ThesisProgressScope = components["schemas"]["ThesisProgressScope"];
+export type CommitteeDefenceFilter = components["schemas"]["CommitteeDefenceFilter"];
+export type CommitteeDefenceAppointmentFilter =
+  components["schemas"]["CommitteeDefenceAppointmentFilter"];
+export type CommitteeDefenceList =
+  components["schemas"]["CommitteeDefenceListRead"];
+export type CommitteeDefenceHistory =
+  components["schemas"]["CommitteeDefenceHistoryRead"];
+
+export type CommitteeDefenceQuery = {
+  search?: string;
+  degreeId?: string;
+  callId?: string;
+  committee?: CommitteeDefenceFilter;
+  appointment?: CommitteeDefenceAppointmentFilter;
+  limit?: number;
+  offset?: number;
+};
 
 export type TopicRequestWorkspace = "STUDENT" | "TEACHER";
 
@@ -66,6 +83,42 @@ export async function listTopics({ limit = 100, offset = 0 }: PageOptions = {}) 
 
 export async function getTopicFormOptions() {
   return unwrap(await api.GET("/api/v1/topics/form-options"));
+}
+
+export async function listCommitteeDefenceOverview({
+  search,
+  degreeId,
+  callId,
+  committee,
+  appointment,
+  limit = 500,
+  offset = 0,
+}: CommitteeDefenceQuery = {}): Promise<CommitteeDefenceList> {
+  return unwrap(
+    await api.GET("/api/v1/tfe-overview/committee-defence", {
+      params: {
+        query: {
+          search: search || undefined,
+          degree_id: degreeId || undefined,
+          call_id: callId || undefined,
+          committee,
+          appointment,
+          limit,
+          offset,
+        },
+      },
+    }),
+  );
+}
+
+export async function getCommitteeDefenceHistory(
+  thesisId: string,
+): Promise<CommitteeDefenceHistory> {
+  return unwrap(
+    await api.GET("/api/v1/tfe-overview/committee-defence/{thesis_id}/history", {
+      params: { path: { thesis_id: thesisId } },
+    }),
+  );
 }
 
 export async function listOverviewTopics({

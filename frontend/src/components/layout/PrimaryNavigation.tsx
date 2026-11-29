@@ -22,6 +22,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     studentHasActiveThesis,
     showTopicsNav,
     overviewReader,
+    committeeDefenceReader,
     confidentialityReader,
     schedulingReader,
     committeeConsoleReader,
@@ -120,6 +121,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
 
       {fullSession &&
       (overviewReader ||
+        committeeDefenceReader ||
         confidentialityReader ||
         schedulingReader ||
         committeeConsoleReader ||
@@ -137,6 +139,16 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.tfeOverview")}</span>
+            </NavLink>
+          ) : null}
+          {committeeDefenceReader ? (
+            <NavLink
+              to="/committee-defence"
+              className={navLink}
+              title={compact ? t("nav.committeeDefenceOverview") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.committeeDefenceOverview")}</span>
             </NavLink>
           ) : null}
           {confidentialityReader ? (

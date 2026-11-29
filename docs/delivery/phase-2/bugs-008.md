@@ -381,9 +381,9 @@ eligibility worker:
 
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 
-- **Status:** Open — policy proposal; design artifact drafted 2026-11-29; confirmation pending; no fix ordered.
+- **Status:** Open — design decisions recorded 2026-11-29; operational-console access and API enforcement pending; no fix ordered.
 - **Reported by:** Project owner
-- **Surface:** `/committees`, `/scheduling`, `/overview`; vice-dean role and navigation.
+- **Surface:** `/committees`, `/scheduling`, `/overview`, and the proposed `/committee-defence`; vice-dean and degree-coordinator roles and navigation.
 
 #### Original report
 
@@ -393,7 +393,7 @@ eligibility worker:
 
 #### Assessment
 
-**The current access is confirmed; the policy is not yet confirmed.**
+**The current access is confirmed; the replacement design decisions are now recorded, but operational-console access remains open.**
 
 - `routeMeta.ts` grants `VICEDEAN` access to both `/scheduling` and
   `/committees`, and includes both in the Oversight rail. `/overview` is also
@@ -409,13 +409,14 @@ eligibility worker:
     appointments.
 - A vice-dean is also a global overview reader. `/overview` lists all current
   (non-cancelled) theses, and each row links to `/theses/{id}`. The overview
-  table itself shows thesis status only; committee and defence facts appear in
-  the linked thesis detail. For staff, that detail includes provisional
-  defence data.
+  table now shows call, term, and visible state, but not committee or defence
+  columns; committee and defence facts are reached through the linked thesis
+  detail. For staff, that detail includes provisional defence data.
 - The premise is therefore partly true: `/overview` is a path to per-thesis
-  committee and schedule facts. It is not currently a definitive-only
-  consolidated view, and it does not render committee or schedule columns in
-  the table even though the overview read model carries them.
+  committee and schedule facts. It is not a definitive-only consolidated view,
+  and it does not render committee or schedule columns in the table even though
+  the overview read model carries a committee summary and confirmed defence
+  data.
 - If the policy removes the pages, the shared permissions must not be removed
   blindly. A vice-dean needs `COMMITTEE_READ` for `/my-defence`; the committee
   issue queue uses the separate `COMMITTEE_ISSUE_DECIDE` permission.
@@ -427,24 +428,49 @@ eligibility worker:
   vice-dean row in `Shell.test.tsx` and any coverage that expects the
   management pages to be reachable.
 
+#### Recorded design decisions
+
+On 2026-11-29 the owner confirmed the design of a read-only **Committee and
+defence overview** at `/committee-defence`, documented in
+[committee-defence-oversight-proposal.html](../../design/committee-defence-oversight-proposal.html):
+
+- **Access:** the vice-dean sees all enrolled theses school-wide. The degree
+  coordinator sees only the theses in the corresponding degree scope(s), using
+  the same exact degree-scope rule already applied by `/overview`. A double
+  degree is its own scope; its base degrees do not grant access. The superuser
+  sees all. Clerks keep the operative `/committees` and `/scheduling` consoles.
+- **Rows:** enrolled theses only, with one current/latest enrolled attempt per
+  thesis.
+- **Committee and appointment:** show the active committee and its members,
+  and the current defence appointment. Provisional appointments are included
+  and labelled.
+- **History:** a history icon on each row opens a right drawer with committee
+  history (new committees, member replacements, superseded assignments) and
+  appointment history (provisional creation, confirmation, moves, reschedules,
+  cancellations).
+- **Counts:** the summary counts respect the current filtered set.
+- **Read-only:** the only row actions are the history icon and the thesis-access
+  icon to `/theses/{id}`.
+
 #### Fix
 
-Not ordered. The policy must be confirmed before any change. Decisions needed:
+Not ordered. Remaining decisions:
 
-- whether "not needed" removes the rail entries and page routes only, or also
-  denies the all-records management reads at API level;
-- what "definitive" means: only confirmed appointments and final committees,
-  or current official records including provisional states;
-- whether `/overview` should expose committee/schedule columns or whether the
-  link to thesis detail is the intended path;
+- whether "not needed" removes the rail entries and page routes for the
+  vice-dean and coordinator, or also denies the all-records management reads
+  at API level;
 - confirmation that the vice-dean keeps `/overview`, `/theses/{id}`,
   `/committee-review`, and `/my-defence`;
-- whether the degree-coordinator role is in scope; the report names only the
-  vice-dean, and coordinator access is degree-scoped.
+- whether the new view fully replaces the vice-dean and coordinator use of the
+  management pages, or only complements them until the replacement is proven;
+- the implementation boundary for coordinator scoping: the new read model and
+  filters must apply the exact degree IDs from `overview_access`, including
+  double-degree scopes.
 
 #### Verification
 
-Pending. No fix has been applied.
+Pending. No production fix has been applied; the artifact is a design proposal
+only.
 
 #### Follow-ups
 
@@ -455,6 +481,9 @@ Pending. No fix has been applied.
   current service checks are shared with legitimate vice-dean surfaces.
 - Check whether `/overview` needs an explicit definitive-only presentation or
   filter before it can replace the management pages for this role.
+- Add regression coverage that a degree coordinator sees only the exact degree
+  scopes in the new view, including the double-degree case, and that a
+  vice-dean sees all scopes.
 - The proposed consolidated read-only view is
   [committee-defence-oversight-proposal.html](../../design/committee-defence-oversight-proposal.html).
   It is a discussion artifact only; no production route, query, or schema has

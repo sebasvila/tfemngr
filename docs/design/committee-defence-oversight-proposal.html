@@ -791,7 +791,7 @@
           <article class="decision-card recommended">
             <span class="tag">Scope</span>
             <h4>Vice-dean all · coordinator by degree</h4>
-            <p>The vice-dean sees every enrolled thesis. The degree coordinator sees the exact degree scope already used by `/overview`. The superuser sees all. Clerks keep the operative consoles.</p>
+            <p>The vice-dean sees every enrolled thesis. The degree coordinator sees only the corresponding degree scope(s), using the exact scope IDs already applied by `/overview`; a double degree is its own scope, not its base degrees. The superuser sees all. Clerks keep the operative consoles.</p>
           </article>
           <article class="decision-card recommended">
             <span class="tag">Read-only</span>
@@ -928,6 +928,11 @@
             <tr>
               <th scope="row">Route and label</th>
               <td>`/committee-defence`; page and nav label **Committee and defence overview / Visió general de tribunals i defenses**, matching the **TFE overview** pattern.</td>
+              <td><span class="status ok">Confirmed</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Coordinator access</th>
+              <td>Degree coordinators see only the corresponding degree scope(s), using the exact degree IDs already applied by `/overview`. A double degree is its own scope; base degrees do not grant access.</td>
               <td><span class="status ok">Confirmed</span></td>
             </tr>
             <tr>

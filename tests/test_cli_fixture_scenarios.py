@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
@@ -23,9 +23,18 @@ def test_scenario_applies_and_reapplies(
     database: Database,
     app_settings: Settings,
     superuser_client: tuple[object, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     del superuser_client
     anchor = date.today() if name.startswith("issue-window") else date(2026, 11, 21)
+    if name == "eligibility-review":
+        from backend.modules.enrolment import service as enrolment_service
+
+        monkeypatch.setattr(
+            enrolment_service,
+            "utc_now",
+            lambda: datetime.combine(anchor, time(12, 0), tzinfo=UTC),
+        )
     context = build_context(
         database,
         app_settings,

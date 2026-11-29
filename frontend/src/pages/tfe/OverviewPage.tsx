@@ -10,7 +10,8 @@ import { Tabs } from "../../components/Tabs";
 import { TopicDetailButton } from "../../components/TopicDetailButton";
 import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
-import { CALL_KIND_KEYS, MODALITY_KEYS, statusKey } from "../../i18n/labels";
+import { CALL_KIND_KEYS, MODALITY_KEYS, VISIBLE_STATE_KEYS, statusKey } from "../../i18n/labels";
+import type { ThesisVisibleState } from "../../i18n/labels";
 import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
 import { ActionFeedback } from "../../components/ActionFeedback";
 
@@ -20,6 +21,7 @@ type Filters = {
   search: string;
   degree: string;
   confidentiality: string;
+  state: string;
 };
 
 const OVERVIEW_LIMIT = 500;
@@ -27,6 +29,7 @@ const EMPTY_FILTERS: Filters = {
   search: "",
   degree: "",
   confidentiality: "",
+  state: "",
 };
 const CONFIDENTIALITY_VALUES = [
   "APPROVED",
@@ -34,6 +37,9 @@ const CONFIDENTIALITY_VALUES = [
   "REJECTED",
   "WITHDRAWN",
 ] as const;
+const VISIBLE_STATES = Object.keys(
+  VISIBLE_STATE_KEYS,
+) as ThesisVisibleState[];
 
 function matchesSearch(value: string | null | undefined, query: string) {
   return (value ?? "").toLocaleLowerCase().includes(query);
@@ -80,18 +86,20 @@ function OverviewConfidentiality({
 function OverviewFilters({
   value,
   degrees,
+  states,
   onChange,
   searchPlaceholder,
 }: {
   value: Filters;
   degrees: string[];
+  states?: ThesisVisibleState[];
   onChange: (next: Filters) => void;
   searchPlaceholder: string;
 }) {
   const { t } = useI18n();
   return (
     <div className="filter-row overview-filter-row">
-      <label>
+      <label className="overview-filter-search">
         <span>{t("tfe.overview.search")}</span>
         <input
           type="search"
@@ -103,7 +111,7 @@ function OverviewFilters({
         />
       </label>
       {degrees.length > 1 ? (
-        <label>
+        <label className="overview-filter-degree">
           <span>{t("tfe.overview.degree")}</span>
           <select
             value={value.degree}
@@ -120,7 +128,7 @@ function OverviewFilters({
           </select>
         </label>
       ) : null}
-      <label>
+      <label className="overview-filter-confidentiality">
         <span>{t("tfe.overview.confidentiality")}</span>
         <select
           value={value.confidentiality}
@@ -136,6 +144,24 @@ function OverviewFilters({
           ))}
         </select>
       </label>
+      {states ? (
+        <label className="overview-filter-state">
+          <span>{t("common.status")}</span>
+          <select
+            value={value.state}
+            onChange={(event) =>
+              onChange({ ...value, state: event.target.value })
+            }
+          >
+            <option value="">{t("common.allStatuses")}</option>
+            {states.map((state) => (
+              <option key={state} value={state}>
+                {t(VISIBLE_STATE_KEYS[state])}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
     </div>
   );
 }
@@ -222,6 +248,12 @@ export function OverviewPage() {
       if (
         thesisFilters.confidentiality &&
         (thesis.confidentiality_status ?? "") !== thesisFilters.confidentiality
+      ) {
+        return false;
+      }
+      if (
+        thesisFilters.state &&
+        thesis.visible_state !== thesisFilters.state
       ) {
         return false;
       }
@@ -378,6 +410,7 @@ export function OverviewPage() {
               <OverviewFilters
                 value={thesisFilters}
                 degrees={thesisDegreeOptions}
+                states={VISIBLE_STATES}
                 onChange={setThesisFilters}
                 searchPlaceholder={t("tfe.overview.searchTheses")}
               />
@@ -485,7 +518,12 @@ export function OverviewPage() {
                             </span>
                           </td>
                           <td className="overview-hide-mobile overview-status-cell">
-                            <StatusText status={thesis.status} />
+                            <StatusText
+                              status={thesis.visible_state}
+                              label={t(
+                                VISIBLE_STATE_KEYS[thesis.visible_state],
+                              )}
+                            />
                           </td>
                           <td className="overview-detail-cell">
                             <Link

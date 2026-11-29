@@ -323,8 +323,11 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-tabs { margin-bottom: 10px; }
 .overview-tabs .tab-row { border-bottom: 0; padding-bottom: 0; }
 .overview-filter-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; margin-bottom: 12px; }
-.overview-filter-row label { display: grid; flex: 1 1 11rem; gap: 4px; }
-.overview-filter-row label:first-child { flex: 2 1 18rem; }
+.overview-filter-row label { display: grid; flex: 0 1 11rem; gap: 4px; }
+.overview-filter-row label.overview-filter-search { flex: 1 1 18rem; }
+.overview-filter-row label.overview-filter-degree { flex-basis: 9rem; }
+.overview-filter-row label.overview-filter-confidentiality { flex-basis: 12.5rem; }
+.overview-filter-row label.overview-filter-state { flex-basis: 12rem; }
 .overview-table-wrap { width: 100%; }
 .overview-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
 .overview-table-topics .overview-title-cell { width: 36%; }

@@ -184,6 +184,8 @@ const overviewTheses = [
     degree_codes: ["GINF"],
     primary_degree_code: "GINF",
     status: "PENDING_REGISTRAR_INSCRIPTION",
+    visible_state: "AWAITING_INSCRIPTION",
+    progress_visible: true,
     call_kind: "ORDINARY",
     modality: "A",
     supervisors: [
@@ -614,11 +616,15 @@ test("overview dense tables and mobile column reduction", async ({
 
   await page.getByRole("tab", { name: /Theses/ }).click();
   await expect(page.getByText("A. Student (GINF)")).toBeVisible();
+  await expect(page.getByLabel("Status")).toBeVisible();
   const statusHeader = page.getByRole("columnheader", { name: "Status" });
   if (testInfo.project.name === "mobile") {
     await expect(statusHeader).toBeHidden();
   } else {
     await expect(statusHeader).toBeVisible();
+    await expect(
+      page.locator(".overview-table-theses").getByText("Awaiting inscription"),
+    ).toBeVisible();
   }
   await expect(
     page.getByRole("link", {

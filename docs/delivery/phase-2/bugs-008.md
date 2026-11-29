@@ -1392,6 +1392,68 @@ changes the navigation or heading lengths.
 - Do not introduce **Impediment** for **Incidència** while resolving these
   deviations.
 
+### Observation 14 — TFE overview shows raw status and lacks a visible-state filter
+
+- **Status:** Solved — implemented 2026-11-29.
+- **Reported by:** Project owner
+- **Surface:** `/overview`, Theses tab state column and filter row.
+
+#### Original report
+
+> in /overview table, state column value should be visible state (heading
+> 'state' is fine, only values must be changed). Additionally, filter fields
+> 'degree' and 'confidentiality' should be reduced in width, a new filter on
+> state added.
+
+#### Assessment
+
+**Confirmed.** The Theses tab rendered `ThesisOverviewRead.status`, the
+persisted workflow status, instead of the shared teacher-facing
+`visible_state`. The overview read already returns `visible_state`, and My
+theses uses the same field and labels. A row could therefore read **Awaiting
+Registrar's Office** in the overview while the same thesis read **Awaiting
+inscription** elsewhere.
+
+The filter row offered degree and confidentiality only. Both selects used
+flexible widths that let them grow as much as the search field, and there was
+no way to narrow the theses by visible state.
+
+#### Fix
+
+- The Theses tab **Status** column now renders `visible_state` through
+  `StatusText` and the shared `VISIBLE_STATE_KEYS` labels. The heading is
+  unchanged.
+- Added a **Status** filter to the Theses tab with the eight visible states and
+  an **All statuses** option. It filters client-side together with the existing
+  degree and confidentiality filters.
+- The Topics tab keeps degree and confidentiality only; topics have no visible
+  state.
+- The degree and confidentiality selects now use compact fixed bases, and the
+  search field takes the remaining width. Below 760 px the filter row remains
+  one column.
+- No API, schema, or backend change: `ThesisOverviewRead.visible_state` already
+  carries the value.
+
+#### Verification
+
+Verified 2026-11-29:
+
+- `make check` — passed; backend 325 tests passed, 1 skipped, 5 deselected,
+  87.65% coverage; schema/OpenAPI checks, frontend lint/typecheck, 318 tests,
+  and the production build passed.
+- `npm --prefix frontend run visual` — 39 passed, 3 skipped at 390 and 1440 px.
+- New coverage asserts that the Theses tab renders the localized visible-state
+  value and that the Status filter narrows the table by visible state.
+- The backend fixture suite now freezes the `eligibility-review` calendar to its
+  fixture anchor, so the later-term guidance check no longer depends on the
+  wall-clock date.
+
+#### Follow-ups
+
+- The overview filters remain client-side over the first 500 records. If the
+  realistic-volume work introduces pagination or a larger limit, revisit
+  server-side state filtering together with the other overview filters.
+
 When adding another observation, use this structure:
 
 ### Observation N — Short title

@@ -13,14 +13,33 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.modules.enrolment.models import EligibilityDecision, ThesisAttempt
 from backend.modules.identity import repository as identity_repository
 from backend.modules.people import repository as people_repository
 from backend.modules.people.models import Person, Student, Teacher
 from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, KnowledgeArea, Term
-from backend.modules.registrar.models import CsvImportBatch, CsvImportRow
-from backend.modules.registrar.templates import TEMPLATES_BY_ID, CsvTemplate
+from backend.modules.registrar.models import (
+    CsvImportBatch,
+    CsvImportRow,
+    RegistrarTask,
+)
+from backend.modules.registrar.templates import (
+    ELIGIBILITY_TEMPLATE,
+    ENROLMENT_TEMPLATE,
+    INSCRIPTION_TEMPLATE,
+    TEMPLATES_BY_ID,
+    CsvTemplate,
+)
 from backend.modules.theses.models import Thesis, ThesisDegree
-from backend.shared.domain import DefenceCallKind, RecordStatus, ThesisStatus
+from backend.shared.domain import (
+    DefenceCallKind,
+    RecordStatus,
+    RegistrarRejectionReason,
+    RegistrarTaskStatus,
+    RegistrarTaskType,
+    ThesisAttemptStatus,
+    ThesisStatus,
+)
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 10_000
@@ -48,6 +67,7 @@ class RowError(Exception):
 
 @dataclass(frozen=True)
 class SubjectLinks:
+    task_id: str | None = None
     thesis_id: str | None = None
     student_id: str | None = None
     teacher_id: str | None = None
@@ -224,6 +244,16 @@ def _date(value: str, field: str) -> date:
         raise RowError("ROW_INVALID", field, f"{field} is not an ISO date.") from exc
 
 
+def _int(value: str, field: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise RowError("ROW_INVALID", field, f"{field} is not an integer.") from exc
+    if parsed < 1:
+        raise RowError("ROW_INVALID", field, f"{field} must be positive.")
+    return parsed
+
+
 def _email(value: str, field: str = "email") -> str:
     normalized = value.strip().lower()
     if not _EMAIL_RE.match(normalized):
@@ -244,7 +274,15 @@ class ImportValidator:
         seen: set[str] = set()
         for row_number, payload in rows:
             external_reference = payload.get("external_reference")
-            if external_reference and external_reference in seen:
+            dedupe_value = (
+                payload.get("task_id")
+                if self.template.id == INSCRIPTION_TEMPLATE.id
+                else external_reference
+            )
+            dedupe_field = (
+                "task_id" if self.template.id == INSCRIPTION_TEMPLATE.id else "external_reference"
+            )
+            if dedupe_value and dedupe_value in seen:
                 outcomes.append(
                     RowOutcome(
                         row_number=row_number,
@@ -252,13 +290,13 @@ class ImportValidator:
                         status="INVALID",
                         external_reference=external_reference,
                         error_code="ROW_DUPLICATE_IN_FILE",
-                        error_field="external_reference",
-                        error_message="This external_reference appears earlier in the file.",
+                        error_field=dedupe_field,
+                        error_message=f"This {dedupe_field} appears earlier in the file.",
                     )
                 )
                 continue
-            if external_reference:
-                seen.add(external_reference)
+            if dedupe_value:
+                seen.add(dedupe_value)
             try:
                 outcome = self._validate_row(row_number, payload)
             except RowError as exc:
@@ -281,7 +319,11 @@ class ImportValidator:
     ) -> RowOutcome:
         external_reference = _required(payload, "external_reference", 80)
         _optional(payload, "notes", 2000)
-        prior = self._prior_applied(external_reference)
+        prior = (
+            self._prior_applied_by_task(payload.get("task_id"))
+            if self.template.id == INSCRIPTION_TEMPLATE.id
+            else self._prior_applied(external_reference)
+        )
         if prior is not None:
             if json.loads(prior.payload_json) == payload:
                 return RowOutcome(
@@ -292,13 +334,16 @@ class ImportValidator:
                     error_code="ROW_ALREADY_APPLIED",
                     error_message="The identical row was already applied.",
                 )
+            conflict_field = (
+                "task_id" if self.template.id == INSCRIPTION_TEMPLATE.id else "external_reference"
+            )
             raise RowError(
                 "ROW_REFERENCE_CONFLICT",
-                "external_reference",
+                conflict_field,
                 "This reference was already applied with different content.",
             )
-        links = self._validate_template(payload)
         self._check_supersedes(payload)
+        links = self._validate_template(payload)
         return RowOutcome(
             row_number=row_number,
             payload=payload,
@@ -308,6 +353,8 @@ class ImportValidator:
         )
 
     def _validate_template(self, payload: dict[str, str | None]) -> SubjectLinks:
+        if self.template.id == "inscription-v1":
+            return self._inscription(payload)
         if self.template.id == "eligibility-v1":
             return self._eligibility(payload)
         if self.template.id == "enrolment-v1":
@@ -320,6 +367,12 @@ class ImportValidator:
         reference = payload.get("supersedes_external_reference")
         if not reference:
             return
+        if self.template.id in {ELIGIBILITY_TEMPLATE.id, ENROLMENT_TEMPLATE.id}:
+            raise RowError(
+                "ROW_CORRECTION_REQUIRES_SINGULAR",
+                "supersedes_external_reference",
+                "Corrections are singular; use the Registrar actions panel.",
+            )
         if self._prior_applied(reference) is None:
             raise RowError(
                 "ROW_UNKNOWN_REFERENCE",
@@ -335,6 +388,21 @@ class ImportValidator:
                 CsvImportBatch.template_id == self.template.id,
                 CsvImportBatch.status == "APPLIED",
                 CsvImportRow.external_reference == external_reference,
+            )
+            .order_by(CsvImportRow.created_at.desc(), CsvImportRow.id.desc())
+            .limit(1)
+        )
+
+    def _prior_applied_by_task(self, task_id: str | None) -> CsvImportRow | None:
+        if not task_id:
+            return None
+        return self.session.scalar(
+            select(CsvImportRow)
+            .join(CsvImportBatch, CsvImportBatch.id == CsvImportRow.batch_id)
+            .where(
+                CsvImportBatch.template_id == self.template.id,
+                CsvImportBatch.status == "APPLIED",
+                CsvImportRow.task_id == task_id,
             )
             .order_by(CsvImportRow.created_at.desc(), CsvImportRow.id.desc())
             .limit(1)
@@ -534,6 +602,21 @@ class ImportValidator:
                 "A positive result cannot carry a rejection reason.",
             )
         _date(_required(payload, "decided_on"), "decided_on")
+        current = self.session.scalar(
+            select(EligibilityDecision.id)
+            .where(
+                EligibilityDecision.thesis_id == thesis.id,
+                EligibilityDecision.term_id == term.id,
+                EligibilityDecision.superseded_by_id.is_(None),
+            )
+            .limit(1)
+        )
+        if current is not None:
+            raise RowError(
+                "ROW_CURRENT_DECISION_EXISTS",
+                "external_reference",
+                "A current decision exists; use the Registrar actions panel to correct it.",
+            )
         return SubjectLinks(
             thesis_id=thesis.id,
             student_id=student.id,
@@ -587,12 +670,100 @@ class ImportValidator:
                 "enrolled_on",
                 "The confirmation is outside the call's enrolment window.",
             )
+        attempt = self.session.scalar(
+            select(ThesisAttempt)
+            .where(
+                ThesisAttempt.thesis_id == thesis.id,
+                ThesisAttempt.term_id == term.id,
+                ThesisAttempt.call_id == call.id,
+            )
+            .limit(1)
+        )
+        if attempt is not None and attempt.status == ThesisAttemptStatus.CANCELLED.value:
+            raise RowError(
+                "ROW_CORRECTION_REQUIRES_SINGULAR",
+                "external_reference",
+                "A cancelled attempt must be reactivated from the Registrar actions panel.",
+            )
         return SubjectLinks(
             thesis_id=thesis.id,
             student_id=student.id,
             person_id=student.person_id,
             term_id=term.id,
             call_id=call.id,
+        )
+
+    def _inscription(self, payload: dict[str, str | None]) -> SubjectLinks:
+        task_id = _required(payload, "task_id", 36)
+        task_version = _int(_required(payload, "task_version"), "task_version")
+        outcome = _enum(
+            _required(payload, "outcome"),
+            "outcome",
+            {"CONFIRMED", "REJECTED"},
+        )
+        year = self._year(payload.get("academic_year_code"))
+        task = self.session.get(RegistrarTask, task_id)
+        if task is None:
+            raise RowError("ROW_UNKNOWN_REFERENCE", "task_id", "The registrar task does not exist.")
+        if task.task_type != RegistrarTaskType.THESIS_INSCRIPTION.value:
+            raise RowError("ROW_MISMATCH", "task_id", "The task is not an inscription task.")
+        if task.status != RegistrarTaskStatus.PENDING.value:
+            raise RowError("ROW_MISMATCH", "task_id", "The inscription task is no longer pending.")
+        if task.version != task_version:
+            raise RowError("ROW_STALE", "task_version", "The task changed; download it again.")
+        if task.academic_year_id is not None and task.academic_year_id != year.id:
+            raise RowError(
+                "ROW_MISMATCH",
+                "academic_year_code",
+                "The task belongs to another academic year.",
+            )
+        if task.thesis_id is None:
+            raise RowError("ROW_MISMATCH", "task_id", "The task has no thesis.")
+        thesis = self.session.get(Thesis, task.thesis_id)
+        if thesis is None:
+            raise RowError("ROW_UNKNOWN_REFERENCE", "task_id", "The task thesis does not exist.")
+        student_registrar_id = payload.get("student_registrar_user_id")
+        if student_registrar_id:
+            student = self._student(student_registrar_id)
+            if student.id != thesis.student_id:
+                raise RowError(
+                    "ROW_MISMATCH",
+                    "student_registrar_user_id",
+                    "The student does not match the task thesis.",
+                )
+        thesis_id = payload.get("thesis_id")
+        if thesis_id and thesis_id != thesis.id:
+            raise RowError("ROW_MISMATCH", "thesis_id", "The thesis does not match the task.")
+        rejection_reason = _optional(payload, "rejection_reason", 40)
+        notes = _optional(payload, "notes", 4000)
+        if outcome == "REJECTED":
+            if rejection_reason is None:
+                raise RowError(
+                    "ROW_REASON_REQUIRED",
+                    "rejection_reason",
+                    "A rejection reason is required.",
+                )
+            _enum(
+                rejection_reason,
+                "rejection_reason",
+                {reason.value for reason in RegistrarRejectionReason},
+            )
+            if notes is None:
+                raise RowError(
+                    "ROW_REASON_REQUIRED",
+                    "notes",
+                    "Notes are required when rejecting.",
+                )
+        elif rejection_reason is not None:
+            raise RowError(
+                "ROW_INVALID",
+                "rejection_reason",
+                "A rejection reason is only valid when rejecting.",
+            )
+        return SubjectLinks(
+            task_id=task.id,
+            thesis_id=thesis.id,
+            student_id=thesis.student_id,
         )
 
     def _student_onboarding(self, payload: dict[str, str | None]) -> SubjectLinks:

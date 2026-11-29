@@ -113,6 +113,7 @@ class ThesisAttemptList(BaseModel):
 class ThesisAttemptCancel(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
     version: int = Field(ge=1)
+    external_reference: str | None = Field(default=None, max_length=80)
 
 
 class TermCalendarAction(StrEnum):

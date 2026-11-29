@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 38 | 2026-11-29 | Aligned the registrar workflow with Observation 4: one Registrar actions resource for individual consignations and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, transport-only academic batches, and singular-only corrections. | `Pending` |
 | 37 | 2026-11-24 | Recorded plan-amend-006 in D8: replacement approval is removed; the vice-dean decides issues, acceptance executes a single-member replacement, and clerk administrators own retry/reject and exceptional replacements. | — |
 | 36 | 2026-11-21 | Recorded plan-amend-002: self-scoped committee issues and the call-scoped `K`-week filing cutoff. | — |
 | 35 | 2026-11-19 | Recorded the documentation-placement rule: package planning stays in `plan.md`, specs are contract-only, and public exchange contracts are split from internal implementation contracts. Refreshed the stale plan pointers. | — |
@@ -425,13 +426,13 @@ Approval is by the vice-dean or an explicitly designated chair, with a
 mandatory reason, online revalidation, and a supersession record. A teacher may
 file an issue but cannot approve its replacement.
 
-<mark class="revision">Amended 2026-11-24 by
+Amended 2026-11-24 by
 [plan-amend-006](../../delivery/phase-2/plan-amend-006-committee-issue-replacement-execution.md):
 the separate replacement-approval step is removed. The vice-dean accepts or
 dismisses issues; acceptance creates and executes a single-member replacement.
 Clerk administrators own retry/reject and exceptional replacements. The
 remaining replacement modes, revalidation, and supersession rules in this
-decision still apply.</mark>
+decision still apply.
 
 ### D9. Scheduling resources, appointment states, and moves
 
@@ -1074,25 +1075,28 @@ incompatibilities, and replacements; no president or vocal counters.
    or authorized administrator starts a candidate-eligibility run for a term.
 2. The application selects inscribed theses that satisfy the candidate
    predicate in §1.1.
-3. A bulk `RegistrarTask` is created with one item per candidate; the
-   clerk exports the template CSV and performs the check in the Registrar's
-   Office.
-4. The clerk uploads the result. A dry run validates columns, IDs, duplicates,
-   term/degree membership, and values.
+3. <mark class="revision">The application exposes the term candidate run and may
+   offer an optional prefilled eligibility CSV. It does not create one task per
+   candidate. The clerk performs the check in the Registrar's Office.</mark>
+4. <mark class="revision">The clerk records the result individually or uploads a bulk
+   result file. A dry run validates columns, IDs, duplicates, term/degree
+   membership, and values. The batch is transport, not a task.</mark>
 5. Apply records official eligibility results per row. Invalid rows stay visible with
    reasons; the batch does not silently drop them.
    - On an eligible result, the same transaction updates the student's thesis
      flowchart and events list with an `Eligibility confirmed` milestone and queues one
      localized email to the student. Duplicate or replayed results do not
      duplicate the milestone or email.
-6. The Registrar's Office confirms enrolments. The clerk
-   applies the enrolment CSV or records confirmations individually. Late
-   ordinary confirmations follow D17.
-7. Each confirmed enrolment creates a `ThesisAttempt` and records
+6. <mark class="revision">The Registrar's Office confirms enrolments. The clerk records
+   confirmations through the same individual Registrar actions resource or
+   through a bulk enrolment file. Candidate downloads are optional. Late
+   ordinary confirmations follow D17.</mark>
+7. <mark class="revision">Each confirmed enrolment creates a `ThesisAttempt` and records
    the linked `RegistrarEvent`, idempotently. A never-enrolled candidate has no
    attempt row; a late ordinary confirmation creates the ordinary attempt when
    none exists. The attempt becomes active and eligible for committee
-   assignment.
+   assignment. Corrections are singular and append a new event without
+   overwriting the previous fact.</mark>
 
 ### 9.1.1 Student-facing eligibility milestone and notification
 
@@ -1703,9 +1707,9 @@ Phase 2 is complete when:
   confirmed; confirmed appointments are pinned against later runs; reschedules
   preserve history and notify;
 - appointment states are explicit and extensible; unknown states fail closed;
-  <mark class="revision">committee issues are self-scoped, and new filings close
+  committee issues are self-scoped, and new filings close
   at 00:00 school time `K` weeks before the defence period starts, with `K`
-  call-scoped, default `2`, and range `0–52`;</mark>
+  call-scoped, default `2`, and range `0–52`;
 - rooms and their simultaneous-defence limits, call-scoped slot patterns,
   generated slots, slot-based blackouts, per-call `K`, and concurrency caps are
   administrable;

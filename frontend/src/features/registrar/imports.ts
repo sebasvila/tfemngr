@@ -75,7 +75,7 @@ export async function discardRegistrarImport(
   );
 }
 
-async function downloadCsv(path: string): Promise<void> {
+export async function downloadCsv(path: string): Promise<void> {
   const response = await fetch(path, {
     credentials: "same-origin",
     headers: { Accept: "text/csv" },

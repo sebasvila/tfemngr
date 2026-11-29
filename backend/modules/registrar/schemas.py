@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field, model_validator
 
+from backend.modules.enrolment.schemas import EligibilityDecisionRead, ThesisAttemptRead
 from backend.shared.domain import (
     ConfidentialityStatus,
+    DefenceCallKind,
+    EligibilityResult,
     RegistrarEventStatus,
     RegistrarEventType,
     RegistrarOutcome,
@@ -16,6 +19,7 @@ from backend.shared.domain import (
     RegistrarTaskItemType,
     RegistrarTaskStatus,
     RegistrarTaskType,
+    ThesisAttemptEnrolmentSource,
     ThesisModality,
     ThesisStatus,
 )
@@ -23,7 +27,7 @@ from backend.shared.domain import (
 
 class RegistrarEventRead(BaseModel):
     id: str
-    task_id: str
+    task_id: str | None
     item_id: str | None
     thesis_id: str | None
     student_id: str | None
@@ -120,6 +124,89 @@ class RegistrarTaskComplete(BaseModel):
         return self
 
 
+class RegistrarEligibilityRecord(BaseModel):
+    term_id: str = Field(min_length=1, max_length=36)
+    result: EligibilityResult
+    reason_code: str | None = Field(default=None, max_length=40)
+    reason_text: str | None = Field(default=None, max_length=1000)
+    external_reference: str = Field(min_length=1, max_length=80)
+    decided_on: date
+    supersedes_decision_id: str | None = Field(default=None, max_length=36)
+    correction_reason: str | None = Field(default=None, max_length=2000)
+    notes: str | None = Field(default=None, max_length=4000)
+
+    @model_validator(mode="after")
+    def _validate_result(self) -> RegistrarEligibilityRecord:
+        if self.result is EligibilityResult.NOT_ELIGIBLE:
+            if not (self.reason_code or "").strip():
+                raise ValueError("reason_code is required for a negative result")
+            if (self.reason_code or "").strip().upper() == "OTHER" and not (
+                self.reason_text or ""
+            ).strip():
+                raise ValueError("reason_text is required when reason_code is OTHER")
+        elif self.reason_code is not None or self.reason_text is not None:
+            raise ValueError("a positive result cannot carry a rejection reason")
+        if self.supersedes_decision_id and not (self.correction_reason or "").strip():
+            raise ValueError("correction_reason is required when superseding a decision")
+        return self
+
+
+class RegistrarEnrolmentConfirm(BaseModel):
+    term_id: str = Field(min_length=1, max_length=36)
+    call_id: str = Field(min_length=1, max_length=36)
+    enrolment_source: ThesisAttemptEnrolmentSource
+    enrolled_on: date
+    external_reference: str = Field(min_length=1, max_length=80)
+    late_reason: str | None = Field(default=None, max_length=1000)
+    correction_reason: str | None = Field(default=None, max_length=2000)
+    expected_attempt_id: str | None = Field(default=None, max_length=36)
+    notes: str | None = Field(default=None, max_length=4000)
+
+    @model_validator(mode="after")
+    def _validate_late(self) -> RegistrarEnrolmentConfirm:
+        if (
+            self.enrolment_source is ThesisAttemptEnrolmentSource.LATE_ORDINARY
+            and not (self.late_reason or "").strip()
+        ):
+            raise ValueError("late_reason is required for a late ordinary enrolment")
+        return self
+
+
+class RegistrarActionTermRead(BaseModel):
+    id: str
+    code: str
+    name: str
+    academic_year_id: str
+    academic_year_code: str
+
+
+class RegistrarActionCallRead(BaseModel):
+    id: str
+    term_id: str
+    code: str
+    name: str
+    kind: DefenceCallKind
+    enrolment_opens_at: datetime
+    enrolment_closes_at: datetime
+
+
+class RegistrarActionsRead(BaseModel):
+    thesis_id: str
+    thesis_status: ThesisStatus
+    student_id: str
+    student_registrar_user_id: str | None
+    degree_codes: list[str]
+    terms: list[RegistrarActionTermRead]
+    calls: list[RegistrarActionCallRead]
+    eligibility: list[EligibilityDecisionRead]
+    attempts: list[ThesisAttemptRead]
+    inscription_task: RegistrarTaskRead | None
+    can_record_eligibility: bool
+    can_confirm_enrolment: bool
+    can_cancel_enrolment: bool
+    can_complete_inscription: bool
+
+
 class CsvTemplateRead(BaseModel):
     id: str
     filename: str
@@ -136,6 +223,7 @@ class CsvImportRowRead(BaseModel):
     batch_id: str
     row_number: int
     external_reference: str | None
+    task_id: str | None
     status: str
     error_code: str | None
     error_field: str | None

@@ -245,7 +245,12 @@ def test_ordinary_enrolment_cancel_and_privileged_reactivation(
     database: Database,
 ) -> None:
     admin, headers, _ = superuser_client
-    _, ordinary_code, thesis_id = _setup(admin, headers, database)
+    term_id, ordinary_code, thesis_id = _setup(admin, headers, database)
+    call_id = next(
+        call["id"]
+        for call in admin.get(f"/api/v1/terms/{term_id}/calls").json()["items"]
+        if call["code"] == ordinary_code
+    )
 
     applied = _upload_apply(
         admin,
@@ -255,6 +260,7 @@ def test_ordinary_enrolment_cancel_and_privileged_reactivation(
     )
     assert applied["status"] == "APPLIED"
     assert applied["applied_count"] == 1
+    assert applied["task_id"] is None
 
     with database.read_session() as session:
         attempt = session.scalar(select(ThesisAttempt).where(ThesisAttempt.thesis_id == thesis_id))
@@ -295,13 +301,21 @@ def test_ordinary_enrolment_cancel_and_privileged_reactivation(
     before = admin.get(f"/api/v1/attempts/{attempt_id}").json()
     assert before["status"] == "CANCELLED"
 
-    reactivated = _upload_apply(
-        admin,
-        headers,
-        _csv(ordinary_code, external_reference="ENR-2"),
-        "enrolment-2.csv",
+    reactivated = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/enrolment-confirmations",
+        headers=headers,
+        json={
+            "term_id": term_id,
+            "call_id": call_id,
+            "enrolment_source": "ORDINARY",
+            "enrolled_on": "2026-09-16",
+            "external_reference": "ENR-2",
+            "correction_reason": "The cancellation was recorded in error.",
+            "expected_attempt_id": attempt_id,
+        },
     )
-    assert reactivated["status"] == "APPLIED"
+    assert reactivated.status_code == 200, reactivated.text
+    assert reactivated.json()["status"] == "ENROLLED"
     with database.read_session() as session:
         attempt = session.get(ThesisAttempt, attempt_id)
         assert attempt is not None
@@ -309,13 +323,38 @@ def test_ordinary_enrolment_cancel_and_privileged_reactivation(
         assert attempt.cancellation_reason is None
         events = list(
             session.scalars(
-                select(RegistrarEvent).where(
+                select(RegistrarEvent)
+                .where(
                     RegistrarEvent.thesis_id == thesis_id,
-                    RegistrarEvent.event_type == RegistrarEventType.ENROLMENT_CONFIRMED.value,
+                    RegistrarEvent.event_type.in_(
+                        {
+                            RegistrarEventType.ENROLMENT_CONFIRMED.value,
+                            RegistrarEventType.ENROLMENT_REACTIVATED.value,
+                        }
+                    ),
                 )
+                .order_by(RegistrarEvent.created_at, RegistrarEvent.id)
             ).all()
         )
-        assert len(events) == 2
+        assert [event.event_type for event in events] == [
+            RegistrarEventType.ENROLMENT_CONFIRMED.value,
+            RegistrarEventType.ENROLMENT_REACTIVATED.value,
+        ]
+        cancellation = session.scalar(
+            select(RegistrarEvent).where(
+                RegistrarEvent.thesis_id == thesis_id,
+                RegistrarEvent.event_type == RegistrarEventType.ENROLMENT_CANCELLED.value,
+            )
+        )
+        assert cancellation is not None
+        reactivation = session.scalar(
+            select(RegistrarEvent).where(
+                RegistrarEvent.thesis_id == thesis_id,
+                RegistrarEvent.event_type == RegistrarEventType.ENROLMENT_REACTIVATED.value,
+            )
+        )
+        assert reactivation is not None
+        assert reactivation.task_id is None
         assert cancelled_version >= 2
 
 
@@ -408,3 +447,131 @@ def test_additional_attempt_after_ordinary_attempt_is_terminal(
         assert attempts[1].status == ThesisAttemptStatus.ENROLLED.value
         assert attempts[1].enrolment_source == "ADDITIONAL"
         assert attempts[1].additional_call_eligible_at is None
+
+
+def test_bulk_enrolment_rejects_cancelled_reactivation(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    _term_id, ordinary_code, thesis_id = _setup(admin, headers, database)
+    applied = _upload_apply(
+        admin,
+        headers,
+        _csv(ordinary_code, external_reference="ENR-BULK-1"),
+        "enrolment-bulk-1.csv",
+    )
+    assert applied["status"] == "APPLIED"
+    with database.read_session() as session:
+        attempt = session.scalar(select(ThesisAttempt).where(ThesisAttempt.thesis_id == thesis_id))
+        assert attempt is not None
+        attempt_id = attempt.id
+        version = attempt.version
+
+    cancelled = admin.post(
+        f"/api/v1/attempts/{attempt_id}/cancel",
+        headers=headers,
+        json={"reason": "Recorded in error.", "version": version},
+    )
+    assert cancelled.status_code == 200, cancelled.text
+
+    uploaded = admin.post(
+        "/api/v1/registrar/imports",
+        headers=headers,
+        files={
+            "file": (
+                "enrolment-bulk-2.csv",
+                _csv(ordinary_code, external_reference="ENR-BULK-2"),
+                "text/csv",
+            )
+        },
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    rows = uploaded.json()["rows"]
+    assert rows[0]["status"] == "INVALID"
+    assert rows[0]["error_code"] == "ROW_CORRECTION_REQUIRES_SINGULAR"
+
+
+def test_candidate_exports_are_prefilled_and_optional(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    term_id, ordinary_code, thesis_id = _setup(admin, headers, database)
+    calls = admin.get(f"/api/v1/terms/{term_id}/calls").json()["items"]
+    call_id = next(call["id"] for call in calls if call["code"] == ordinary_code)
+
+    eligibility_export = admin.get(f"/api/v1/registrar/terms/{term_id}/eligibility-candidates.csv")
+    assert eligibility_export.status_code == 200, eligibility_export.text
+    eligibility_lines = eligibility_export.text.strip().splitlines()
+    assert eligibility_lines[0].startswith("template_version,external_reference")
+    assert len(eligibility_lines) == 2
+    assert "ENR-REG-1" in eligibility_lines[1]
+    assert "ENR-THESIS-1" in eligibility_lines[1]
+
+    eligibility = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/eligibility",
+        headers=headers,
+        json={
+            "term_id": term_id,
+            "result": "ELIGIBLE",
+            "external_reference": "ENR-ELIG-1",
+            "decided_on": "2026-09-10",
+        },
+    )
+    assert eligibility.status_code == 200, eligibility.text
+
+    after_eligibility = admin.get(f"/api/v1/registrar/terms/{term_id}/eligibility-candidates.csv")
+    assert after_eligibility.status_code == 200, after_eligibility.text
+    assert len(after_eligibility.text.strip().splitlines()) == 1
+
+    enrolment_export = admin.get(
+        f"/api/v1/registrar/terms/{term_id}/enrolment-candidates.csv",
+        params={"call_id": call_id},
+    )
+    assert enrolment_export.status_code == 200, enrolment_export.text
+    enrolment_lines = enrolment_export.text.strip().splitlines()
+    assert enrolment_lines[0].startswith("template_version,external_reference")
+    assert len(enrolment_lines) == 2
+    assert "ENR-REG-1" in enrolment_lines[1]
+    assert "ORDINARY" in enrolment_lines[1]
+
+
+def test_singular_enrolment_initial_and_idempotent(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    term_id, ordinary_code, thesis_id = _setup(admin, headers, database)
+    call_id = next(
+        call["id"]
+        for call in admin.get(f"/api/v1/terms/{term_id}/calls").json()["items"]
+        if call["code"] == ordinary_code
+    )
+    body = {
+        "term_id": term_id,
+        "call_id": call_id,
+        "enrolment_source": "ORDINARY",
+        "enrolled_on": "2026-09-15",
+        "external_reference": "ENR-SINGULAR-1",
+    }
+    first = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/enrolment-confirmations",
+        headers=headers,
+        json=body,
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "ENROLLED"
+    again = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/enrolment-confirmations",
+        headers=headers,
+        json=body,
+    )
+    assert again.status_code == 200, again.text
+    assert again.json()["id"] == first.json()["id"]
+    duplicate = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/enrolment-confirmations",
+        headers=headers,
+        json={**body, "external_reference": "ENR-SINGULAR-2"},
+    )
+    assert duplicate.status_code == 409, duplicate.text

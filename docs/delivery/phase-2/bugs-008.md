@@ -529,7 +529,7 @@ Verified 2026-11-29:
 
 ### Observation 4 — Registrar actions need matching bulk and singular clerk paths
 
-- **Status:** Open — reassessed against the candidate → external action → consignation pattern; onboarding excluded from that pattern; scope and priority pending; no fix ordered.
+- **Status:** Solved — implemented 2026-11-29; migration `0036`; singular actions, bulk inscription, optional candidate prefills, and singular-only corrections.
 - **Reported by:** Project owner
 - **Surface:** `/registrar`, `/registrar/imports`, `/theses/{id}`, registrar task/event bus, CSV templates, eligibility and enrolment services.
 - **Related:** [planning brief](planning-brief.md); [architecture endpoint table](../../architecture.md#111-api-design).
@@ -797,80 +797,70 @@ requirements.
 
 #### Fix
 
-Not ordered. The confirmed requirement is that every academic registrar action
-supports both a bulk transport and a singular clerk path for C. Candidate scope:
+**Implemented 2026-11-29.** The academic registrar actions now support the
+candidate → external action → consignation model through one individual UI
+resource and versioned bulk transports.
 
-- Extract one shared domain command per action: `complete_inscription`,
-  `record_eligibility`, `confirm_enrolment`, and the singular correction
-  commands for eligibility supersede and enrolment reactivation. Both the CSV
-  handlers and the singular endpoints call the same command.
-- Use one **Registrar actions** UI resource on `/theses/{id}` for clerk roles.
-  It shows the current C fact and history and selects the valid mode from
-  current state: first consignation or correction. The selected thesis supplies
-  the student and degree; the clerk supplies term, call, registrar reference,
-  dates, and any late reason or notes. The correction mode carries eligibility
-  supersede and same-call re-enrolment after cancellation, and appends a new C
-  fact without overwriting the previous one.
-- Keep distinct domain commands behind the panel. Do not implement a generic
-  upsert that turns a duplicate first consignation into a correction.
-- Add optional candidate CSV export from the eligibility and expected-enrolment
-  worklists. The download is the matching import template prefilled with
-  candidate identity and context; outcome fields remain blank. It is a
-  convenience, never an import prerequisite.
-- Add a bulk inscription exchange: export pending inscription tasks with a
-  stable task reference and student/thesis context, then import outcomes keyed
-  by that reference. The batch is a transport record; the existing inscription
-  tasks and events remain the durable work records.
-- Keep corrections out of every bulk template. The bulk eligibility and
-  enrolment handlers must reject `supersedes_external_reference` and
-  same-call reactivation rows, with an error that points to the singular
-  correction action.
-- Do not implement singular actions by generating a one-row CSV; that creates
-  import artifacts and duplicates transport concerns.
-- Keep `ELIGIBILITY_IMPORT` and `ENROLMENT_IMPORT` for bulk. Decide whether
-  singular actions reuse those permissions or add
-  `ELIGIBILITY_RECORD`/`ENROLMENT_CONFIRM`.
-- Decide how C is represented in the task/event bus: a direct event with a
-  nullable task link, or a completed one-item task. The direct event is the
-  cleaner model, but `RegistrarEvent.task_id` is currently mandatory and would
-  need a migration. Do not create a fake task header merely to avoid the
-  migration.
-- Because bulk inscription adds a CSV exchange type and a batch-without-task
-  mode, treat it as a plan-level follow-up or plan amendment, not only a UI fix.
-- Keep onboarding out of the academic parity model. It remains a simpler
-  provisioning flow with its existing bulk and singular paths.
+- **Shared commands.** `backend/modules/enrolment/commands.py` owns
+  `record_eligibility_decision` and `confirm_enrolment_attempt`. The singular
+  endpoints and the CSV apply handlers call the same commands.
+- **Direct singular events.** Migration `0036` makes `RegistrarEvent.task_id`
+  nullable and adds `CsvImportRow.task_id` for bulk inscription. A direct
+  singular event has no task link; a bulk inscription event links to its
+  existing task.
+- **One Registrar actions resource.** `/theses/{id}` shows the current facts,
+  history, and the valid mode: first consignation or correction. The panel
+  dispatches to distinct commands and appends corrections without overwriting
+  the previous fact.
+- **New API.**
+  - `GET /registrar/theses/{id}/actions`
+  - `POST /registrar/theses/{id}/eligibility`
+  - `POST /registrar/theses/{id}/enrolment-confirmations`
+  - `GET /registrar/inscription-candidates.csv`
+  - `GET /registrar/terms/{id}/eligibility-candidates.csv`
+  - `GET /registrar/terms/{id}/enrolment-candidates.csv`
+- **Bulk inscription.** `inscription-v1` completes existing pending tasks keyed
+  by `task_id` and `task_version`. The batch has no task header; each row
+  completes its own task and records its own event.
+- **Transport-only academic batches.** Eligibility and enrolment imports no
+  longer create synthetic task headers or task items. Each row records its
+  event directly. Onboarding keeps its simpler existing provisioning flow.
+- **Candidate prefills.** Eligibility and expected-enrolment worklists can
+  download the matching import template prefilled with identity and context.
+  The download is optional, editable, and inert; AIS or manually prepared files
+  import without a prior download.
+- **Singular corrections.** Eligibility supersede, cancellation, and same-call
+  re-enrolment use the individual resource. Bulk rows that would supersede or
+  reactivate fail with `ROW_CORRECTION_REQUIRES_SINGULAR`.
+- **Permissions.** `ELIGIBILITY_RECORD` and `ENROLMENT_CONFIRM` are granted to
+  both clerk roles. Cancellation remains `ENROLMENT_CANCEL`, administrator-only.
+- **UI.** The Registrar actions panel is available to clerks and superusers on
+  `/theses/{id}`. `/registrar` exposes optional candidate and inscription
+  downloads. `/registrar/imports` lists `inscription-v1`.
 
 #### Verification
 
-Pending. No fix has been applied.
+Verified 2026-11-29:
+
+- `make check`: 332 backend tests passed, 1 skipped, 5 deselected; 331 frontend
+  tests passed; 87.63% coverage; schema, OpenAPI, client drift, and production
+  build green.
+- `npm run visual`: 41 passed, 3 skipped.
+- New coverage includes singular eligibility and correction, singular enrolment
+  and idempotency, cancellation/reactivation events, candidate exports, bulk
+  inscription export/apply, bulk correction rejection, transport-only academic
+  batches, and the single Registrar actions UI resource.
 
 #### Follow-ups
 
-- Add parity tests proving that the CSV and singular paths produce the same
-  attempt/decision, registrar event, audit, and notifications.
-- Cover duplicate/replay idempotency, active-attempt conflicts, additional-call
-  ordering, late ordinary enrolment, admin-only cancellation, and singular
-  eligibility supersede/correction.
-- Test that candidate exports use exactly the import-template columns, create
-  no task or event, and can be edited, extended, or reduced before upload.
-- Test that a valid AIS-generated or manually prepared file imports without a
-  prior candidate download or export token.
-- Test that the **Registrar actions** UI resource exposes initial and correction
-  modes from the same entry point, shows the current fact and history, and
-  dispatches to distinct commands. Test that a correction appends and preserves
-  the previous C.
-- Test that bulk eligibility and enrolment reject supersede and same-call
-  reactivation rows and direct the clerk to the singular correction path.
-- Update the architecture endpoint table to key eligibility and enrolment
-  consignation on the thesis/term/call and external reference, not on an
-  attempt that C creates.
-- Decide whether attempt cancellation joins the same singular clerk panel.
-- Prioritise the slices: singular enrolment, singular eligibility, and bulk
-  inscription. Bulk inscription is the largest because it changes the import
-  bus contract.
-- Revisit `run_candidates` only if a durable eligibility queue is required;
-  otherwise expose it as an explicit candidate read model without calling it a
-  registrar task.
+- No open implementation item remains for Observation 4.
+- Deferred: persist term eligibility candidate runs as reproducible snapshots.
+  The current candidate export is computed on demand and does not create a
+  durable queue.
+- Onboarding remains outside the academic A/B/C model as a simpler provisioning
+  flow.
+- If correction volume becomes operationally significant, revisit the
+  singular-only rule explicitly rather than overloading the import bus.
 
 ### Observation 5 — Academic state needs an explicit policy and consequence model
 

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-11-29 | Added `inscription-v1`, recorded task-keyed bulk inscription, made candidate prefills optional, removed synthetic academic import task headers, and restricted corrections to the individual action point. | `Pending` |
 | 3 | 2026-11-19 | Split the P2.2 documentation: kept the public CSV exchange contract here and moved the internal bus, storage, API, onboarding apply, and package planning to spec-002 and `plan.md`. | — |
 | 2 | 2026-11-19 | Clarified that template names and column sets are reversible package-local details. Non-key columns may be revised on clerk feedback; versioning, external-reference idempotency, checksums, row outcomes, and the no-silent-drop rule remain fixed. | — |
 | 1 | 2026-11-19 | New document. P2.2 kickoff: freezes the registrar task/item bus, the four CSV templates, dry-run and apply semantics, row outcomes, idempotency, retention, and authorization. | `4d28b3e` |
@@ -14,13 +15,13 @@
 
 - **Phase:** 2
 - **Type:** Spec
-- **Status:** <mark class="revision">Active — public CSV contract; non-key columns revisable on clerk feedback</mark>
+- **Status:** <mark class="revision">Active — public CSV contract; five templates; corrections singular</mark>
 - **Opened:** 2026-11-19
 - **Package:** [P2.2 Registrar bus and CSV](plan.md#p22--registrar-bus-and-csv)
 - **Owner:** Project owner
 - **Related:** [Plan §2.1 CSV exchange](plan.md#21-csv-exchange-d4), [spec-002 — registrar import bus](spec-002-registrar-import-bus.md), [detail register Q-001](detail-register.md#1-open-items), [architecture §10.1](../../architecture.md#101-registrar-bridge)
 
-<div class="revision">
+
 
 ## 1. Scope and audience
 
@@ -33,7 +34,7 @@ apply, and retention implementation are in
 [spec-002](spec-002-registrar-import-bus.md). Eligibility and enrolment domain
 application belongs to P2.3. Clerk-console screens belong to P2.7.
 
-</div>
+
 
 ## 2. Reversibility and clerk feedback
 
@@ -59,15 +60,16 @@ full-time flag. Free-text notes and optional identity or profile fields are the
 first candidates for adjustment. A clerk request that changes only those
 non-key fields is a spec revision, not a plan change.
 
-<div class="revision">
+
 
 ## 3. Template registry
 
 Templates are code-defined and versioned. There is no runtime template editor.
-The current registry is closed: only the four entries below are accepted.
+<mark class="revision">The current registry is closed: only the five entries below are accepted.</mark>
 
 | Template ID | File name | Purpose | Permission |
 |---|---|---|---|
+| `inscription-v1` | `tfemngr-inscription-v1.csv` | Complete existing inscription tasks | `REGISTRAR_TASK_COMPLETE` |
 | `eligibility-v1` | `tfemngr-eligibility-v1.csv` | Registrar eligibility result | `ELIGIBILITY_IMPORT` |
 | `enrolment-v1` | `tfemngr-enrolment-v1.csv` | Registrar enrolment confirmation | `ENROLMENT_IMPORT` |
 | `student-onboarding-v1` | `tfemngr-student-onboarding-v1.csv` | Student onboarding | `PEOPLE_IMPORT` |
@@ -80,7 +82,7 @@ column set; historical batches keep the version that produced them.
 A template download returns the exact header row only. It contains no example
 rows that could be applied by accident. Downloads are UTF-8 with LF endings.
 
-</div>
+
 
 ## 4. File format
 
@@ -99,10 +101,8 @@ rows that could be applied by accident. Downloads are UTF-8 with LF endings.
 - Enumerations and codes are matched case-insensitively and normalized to their
   canonical upper-case or registered code form. Emails are normalized to
   lower-case. Dates are ISO `YYYY-MM-DD`.
-- `external_reference` is required on every row, is at most 80 characters, and
-  is the row idempotency key within its template.
-- `supersedes_external_reference`, when present, must name an earlier applied
-  row in the same template for the same subject scope.
+- <mark class="revision">`external_reference` is required on every row, is at most 80 characters, and is the row idempotency key within its template. `inscription-v1` additionally requires `task_id` and `task_version`; its row key is `task_id`.</mark>
+- <mark class="revision">`supersedes_external_reference` is not accepted by bulk eligibility or enrolment. Those rows fail with `ROW_CORRECTION_REQUIRES_SINGULAR` and point to the individual Registrar actions resource.</mark>
 
 A file checksum is the SHA-256 of the raw uploaded bytes. The checksum is
 compared before parsing for re-upload idempotency.
@@ -192,6 +192,26 @@ reference data and rejects a row it cannot validate safely.
 A teacher with no areas remains onboarded but is not eligible for committee
 assignment until an administrator adds areas.
 
+### 5.5 Inscription — `inscription-v1`
+
+| # | Column | Required | Rules |
+|---|---|---|---|
+| 1 | `template_version` | Yes | Literal `inscription-v1`. |
+| 2 | `task_id` | Yes | Existing pending `THESIS_INSCRIPTION` task. Row key. |
+| 3 | `task_version` | Yes | Positive integer matching the task version at export. |
+| 4 | `outcome` | Yes | `CONFIRMED` or `REJECTED`. |
+| 5 | `academic_year_code` | Yes | Existing active `AcademicYear.code`. |
+| 6 | `external_reference` | Yes | Registrar reference, at most 80 characters. |
+| 7 | `rejection_reason` | Rejected only | Closed reason set used by the individual path. |
+| 8 | `notes` | Rejected only | Required when rejecting; at most 4,000 characters. |
+| 9 | `student_registrar_user_id` | No | If present, must match the task thesis student. |
+| 10 | `thesis_id` | No | If present, must match the task thesis. |
+
+A successful row calls the same inscription command as the individual task
+form. It completes exactly one existing task and emits one event. The batch has
+no task header. A stale, non-pending, or missing task fails the row. Bulk
+rejection is restricted to clerk administrators.
+
 ## 6. Validation and row outcomes
 
 ### 6.1 File-level outcomes
@@ -224,6 +244,10 @@ Rows are evaluated independently. An invalid row never blocks a valid row.
 | `ROW_REFERENCE_CONFLICT` | An earlier applied row reuses the same reference with different content. |
 | `ROW_ALREADY_APPLIED` | The identical row was already applied. This is a successful no-op. |
 | `ROW_SUPERSEDES_REQUIRED` | A prior decision or confirmation exists for the same scope and no superseding reference was supplied. |
+| `ROW_CURRENT_DECISION_EXISTS` | A current decision exists; use the individual correction mode. |
+| `ROW_CORRECTION_REQUIRES_SINGULAR` | The row attempts a correction in bulk. |
+| `ROW_REJECTION_REQUIRES_ADMIN` | The bulk inscription row rejects without a clerk administrator. |
+| `ROW_STALE` | The inscription task version changed after export. |
 | `ROW_WINDOW_CLOSED` | The confirmation is outside the call's enrolment window or after the late ordinary cutoff. |
 | `ROW_REASON_REQUIRED` | A negative eligibility result, `OTHER` reason, or late ordinary enrolment lacks its required reason. |
 | `ROW_PROFILE_CONFLICT` | An external-only person cannot receive the profile, or an identifier belongs to a different person. |
@@ -255,8 +279,7 @@ Apply revalidates the same rules in one transaction against current data.
 
 - Valid rows are written. Invalid rows are recorded with reasons and do not
   block valid rows.
-- Each applied row writes its item, event, domain change, and audit in the same
-  transaction.
+- <mark class="revision">Each applied academic row writes its event, domain change, and audit in the same transaction. Bulk inscription also completes its existing task. Academic eligibility and enrolment batches create no task header or task item.</mark>
 - An unexpected failure rolls back the whole apply; the batch becomes `FAILED`
   and no row is partially applied.
 - A row that was valid at dry-run but became invalid is recorded `INVALID`; it
@@ -268,9 +291,9 @@ unexpected rollback, `DISCARDED` after an explicit discard, or `REJECTED` after
 a file-level failure. Row counts and per-row outcomes remain visible in every
 terminal state.
 
-<mark class="revision">A missing apply handler is a batch-level apply error, not
+A missing apply handler is a batch-level apply error, not
 a file error: the request returns `409 IMPORT_HANDLER_NOT_READY` and the
-validated batch stays unchanged.</mark>
+validated batch stays unchanged.
 
 ### 7.3 Re-upload and row idempotency
 
@@ -283,25 +306,24 @@ validated batch stays unchanged.</mark>
   `ROW_REFERENCE_CONFLICT` and creates a reconciliation item; it never
   overwrites the earlier event.
 
-<div class="revision">
+
 
 ## 8. Contract verification
 
 The CSV contract is verified by contract tests for:
 
-1. all four template downloads matching the registered headers;
+1. <mark class="revision">all five template downloads matching the registered headers;</mark>
 2. clean dry runs for each template without domain writes;
 3. rejection of mixed or unknown template versions at file level;
 4. duplicate rows marked `ROW_DUPLICATE_IN_FILE`;
-5. unknown year, term, call, student, thesis, degree, area, and account
-   references producing `ROW_UNKNOWN_REFERENCE` with the correct field;
+5. <mark class="revision">unknown year, term, call, student, thesis, degree, area, account, and inscription task references producing `ROW_UNKNOWN_REFERENCE` with the correct field;</mark>
 6. mismatched records producing `ROW_MISMATCH`,
    `ROW_SUPERSEDES_REQUIRED`, or `ROW_WINDOW_CLOSED` as applicable;
 7. a valid row applying while an invalid row is recorded in the same batch;
 8. re-upload of identical bytes returning the same batch and creating no
    second event;
-9. raw files being deleted after apply, discard, and rejection while metadata
-   and row outcomes remain.
+9. <mark class="revision">raw files being deleted after apply, discard, and rejection while metadata and row outcomes remain;</mark>
+10. <mark class="revision">academic batches creating no task header, and bulk inscription completing existing tasks without creating new ones.</mark>
 
 ## 9. Out of contract
 
@@ -310,5 +332,3 @@ API, onboarding apply, or retention implementation; those are in
 [spec-002](spec-002-registrar-import-bus.md). It also does not define
 eligibility and enrolment domain application (P2.3) or clerk-console screens
 (P2.7).
-
-</div>

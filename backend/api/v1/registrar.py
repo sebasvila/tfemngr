@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile
 from fastapi.responses import Response
 
 from backend.api.deps import (
+    get_enrolment_service,
     get_registrar_import_service,
     get_registrar_service,
     get_request_context,
@@ -17,6 +18,11 @@ from backend.api.deps import (
     require_permission,
     require_permission_mutation,
 )
+from backend.modules.enrolment.schemas import (
+    EligibilityDecisionRead,
+    ThesisAttemptRead,
+)
+from backend.modules.enrolment.service import EnrolmentService
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
 from backend.modules.registrar.import_service import RegistrarImportService
@@ -24,6 +30,9 @@ from backend.modules.registrar.schemas import (
     CsvImportBatchDetail,
     CsvImportBatchList,
     CsvTemplateList,
+    RegistrarActionsRead,
+    RegistrarEligibilityRecord,
+    RegistrarEnrolmentConfirm,
     RegistrarTaskComplete,
     RegistrarTaskDetail,
     RegistrarTaskList,
@@ -121,6 +130,132 @@ def complete_registrar_task(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> RegistrarTaskDetail:
     return service.complete_task(actor, task_id, payload, context)
+
+
+@router.get(
+    "/theses/{thesis_id}/actions",
+    response_model=RegistrarActionsRead,
+    summary="Read the current registrar facts and options for a thesis",
+)
+def get_registrar_actions(
+    thesis_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.REGISTRAR_TASK_READ)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+) -> RegistrarActionsRead:
+    return service.get_registrar_actions(actor, thesis_id=thesis_id)
+
+
+@router.post(
+    "/theses/{thesis_id}/eligibility",
+    response_model=EligibilityDecisionRead,
+    summary="Record an official eligibility decision or correction",
+)
+def record_eligibility(
+    thesis_id: str,
+    payload: RegistrarEligibilityRecord,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.ELIGIBILITY_RECORD)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> EligibilityDecisionRead:
+    return service.record_eligibility(
+        actor,
+        thesis_id=thesis_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.post(
+    "/theses/{thesis_id}/enrolment-confirmations",
+    response_model=ThesisAttemptRead,
+    summary="Record an enrolment confirmation or same-call correction",
+)
+def confirm_enrolment(
+    thesis_id: str,
+    payload: RegistrarEnrolmentConfirm,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.ENROLMENT_CONFIRM)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> ThesisAttemptRead:
+    return service.confirm_enrolment(
+        actor,
+        thesis_id=thesis_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.get(
+    "/terms/{term_id}/eligibility-candidates.csv",
+    summary="Download a prefilled eligibility CSV for the term's candidates",
+)
+def download_eligibility_candidates(
+    term_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.ELIGIBILITY_RECORD)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+) -> Response:
+    filename, content = service.export_eligibility_candidates(actor, term_id=term_id)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get(
+    "/terms/{term_id}/enrolment-candidates.csv",
+    summary="Download a prefilled enrolment CSV for the call's expected candidates",
+)
+def download_enrolment_candidates(
+    term_id: str,
+    call_id: Annotated[str, Query(max_length=36)],
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.ENROLMENT_CONFIRM)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+) -> Response:
+    filename, content = service.export_enrolment_candidates(
+        actor,
+        term_id=term_id,
+        call_id=call_id,
+    )
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get(
+    "/inscription-candidates.csv",
+    summary="Download pending inscription tasks as an inscription CSV",
+)
+def download_inscription_candidates(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.REGISTRAR_TASK_READ)),
+    ],
+    service: Annotated[RegistrarService, Depends(get_registrar_service)],
+) -> Response:
+    filename, content = service.export_pending_inscriptions(actor)
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get(

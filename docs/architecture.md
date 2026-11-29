@@ -3,12 +3,13 @@
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
 **Date:** 2026-11-18<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** <mark class="revision">The latest content revision reconciles `NP` authority with the evaluation-results guide: the responsible evaluator may record `NP`, and in exceptional cases the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision.</mark>
+**Revision notes:** <mark class="revision">The latest content revision aligns the registrar bridge with the candidate → external action → consignation model: one Registrar actions UI resource for initial facts and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, and singular-only corrections.</mark>
 
 **Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 15 | 2026-11-29 | Aligned the registrar bridge with the candidate → external action → consignation model: one Registrar actions UI resource for initial facts and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, and singular-only corrections. | `Pending` |
 | 14 | 2026-11-18 | Reconciled `NP` authority with the evaluation-results guide: the responsible evaluator or the Academic Administration in an exceptional *sua sponte* case may record `NP`; non-attendance is one possible basis. | `56e6598` |
 | 13 | 2026-11-17 | Attempts are created only by confirmed enrolment; removed `PLANNED` and the no-enrolment cancellation path; clarified late ordinary creation and same-call re-enrolment correction. | `Pending` |
 | 12 | 2026-11-17 | Reconciled evaluation-result terminology: final evaluation values, the `NP`/`unrecorded` distinction, MH as a qualifier, split attempt/result states, the result-outcome projection, approved-for-defence wording, term as a logical grouping, and no thesis reuse after failure. | `Pending` |
@@ -36,7 +37,7 @@ Build the system as a **modular monolith**:
 
 The central domain concepts are **ThesisTopic**, **Thesis**, **ThesisAttempt**, **DefenceCall**, **Committee**, **DefenceAct**, **EvaluationScheme**, and **Result**. Thesis, attempt, topic, confidentiality, and committee lifecycles are modelled as explicit state machines with enforceable invariants. Academic policies—deadlines, committee rules, rubrics, grade weights, honors quotas, topic inactivity, and retention—are versioned and snapshotted so historical results remain reproducible.
 
-All side effects use a **transactional outbox**. Email is never sent inside a database transaction, and registrar work is never implied by a database write. The registrar integration is a durable, human-operated **task/event bus**: the application emits tasks to a clerk console, and clerks reflect registrar events back into the application. A future direct integration can replace the console transport without changing the domain model.
+All side effects use a **transactional outbox**. Email is never sent inside a database transaction, and registrar work is never implied by a database write. <mark class="revision">The registrar integration is a durable, human-operated **task/event bus**. The application prepares candidates, clerks prepare the external act, and consignations arrive through the Registrar actions resource or a versioned CSV transport. A future direct integration can replace those transports without changing the domain model.</mark>
 
 SQLite is a reasonable initial database for a single-school workload if the system keeps transactions short, uses WAL mode, runs one API process and one worker, and keeps the schema and repositories portable. The requirement explicitly allows PostgreSQL to replace SQLite when that improves development or operations, so the architecture treats SQLite as the initial deployment baseline and keeps the replacement path low-friction rather than treating a database move as a rewrite. The expected ceiling is **320 theses per academic year**, with roughly **224 concentrated in the second term's first call**; that is comfortably within SQLite's capacity. The demanding moment is last-minute submission traffic, so manuscript uploads are treated as critical, durable writes rather than ordinary form submissions. The public thesis directory and the teacher service statistics are read models, not a reason to expose transactional tables directly.
 
@@ -72,7 +73,7 @@ SQLite is a reasonable initial database for a single-school workload if the syst
 - One school, one deployment, and a small operations team.
 - The school has one official timezone; academic deadlines are expressed in that timezone but stored as exact UTC instants.
 - Thesis topics are durable offerings independent of academic year or term. They are offered to one or more degrees, usually produce one thesis, and are disabled rather than deleted.
-- The registrar interface is operated by clerks. Bulk exchanges such as eligibility, enrolment, and people onboarding use a versioned CSV file; individual actions use the clerk console. No direct API is required initially.
+- <mark class="revision">The registrar interface is operated by clerks through one **Registrar actions** UI resource per thesis and a separate bulk CSV transport. Eligibility, enrolment, inscription outcomes, and people onboarding use versioned CSV files; eligibility and enrolment candidate downloads are optional prefills, not import prerequisites. Corrections are singular operations. No direct API is required initially.</mark>
 - Email is an official communication channel, not a marketing channel, and is relayed through the university's Google Education mail service. Users cannot opt out of notifications; external advisors may receive a configured subset.
 - Authentication starts with local identities. Students and teachers are pre-provisioned from registrar data and activate through their corporate email; the corporate `UserId` is their login identifier. Staff accounts are managed in the application. A corporate identity provider is expected later.
 - The user interface is available in Catalan and English; code and internal identifiers are English.
@@ -126,7 +127,7 @@ Peak concurrency is not specified. The design assumes the 224 peak-term submissi
 | A9 | Local file storage behind a port | Simple initial deployment; object storage can replace it later. | Files are streamed through authorized API endpoints, not served from a public directory. |
 | A10 | UTC storage, injectable clock, explicit term calendar | Deadline and timezone bugs are costly and hard to test. | Domain logic never calls the system clock directly. |
 | A11 | University Google Education SMTP adapter behind an email port | Gmail is the stated relay; provider details and limits should not leak into domain code. | Monitor quotas and deliverability; a university email API can replace the adapter later. |
-| A12 | Versioned CSV for bulk registrar exchange | Clerks need a practical way to move hundreds of records between applications. | CSV import and export require headers, stable external IDs, validation, idempotent apply, and row-level error reports. |
+| A12 | <mark class="revision">Versioned CSV for bulk registrar exchange</mark> | Clerks need a practical way to move hundreds of records between applications. | <mark class="revision">CSV import and export require headers, stable external IDs, validation, idempotent apply, and row-level error reports. A batch is transport, not a task; candidate downloads are optional prefills.</mark> |
 | A13 | Topics are durable, term-independent, multi-degree offerings | The requirement defines topics as specific thesis offers with their own lifecycle, not per-term catalogue rows. | Topic–degree join table, owner-teaching validation, inactivity disablement, and snapshotting into the thesis. |
 | A14 | Separate evaluation schemes for undergraduate and master degrees | Each level has two distinct rubrics and may have different weights; historical results must remain explainable. | Versioned `EvaluationScheme` with advisor rubric, committee rubric, dimensions, and global weights. |
 | A15 | Confidentiality is a vice-dean-approved, time-bounded topic state | Students must know the status before requesting; approval is required before the topic opens, and the window later affects public release. | Closed reason set, written justification, pre-open approval gate, stored window, and a deferred expiry/public-release worker. |
@@ -258,7 +259,7 @@ Dependencies point inward:
 | Committees and defence | Committee runs, appointment, replacement, scheduling runs, appointments, acts, attendance, evaluations, incidences. | Committee, CommitteeMember, CommitteeRun, CommitteeReplacement, CommitteeIssue, SchedulingRun, DefenceAppointment, DefenceAct, Evaluation |
 | Submission | Manuscript versions, mandatory PDF and optional auxiliary file, checks, approver review, private notices, distribution. | Submission, SubmissionVersion, CheckResult, FileObject |
 | Results and honors | Evaluation schemes, rubrics, grade computation, final evaluation values including `NP`, result confirmation, honors proposals and decisions. | EvaluationScheme, Rubric, RubricDimension, Result, GradeComponent, HonorsProposal, HonorsDecision |
-| Registrar bridge | Durable inscription tasks, inbound events, clerk console, correction/reconciliation, later CSV import/export and people onboarding. | RegistrarTask, RegistrarEvent |
+| Registrar bridge | <mark class="revision">Durable inscription tasks, candidate runs/reads, inbound events, one Registrar actions resource, versioned CSV transports, singular corrections, reconciliation, and people onboarding.</mark> | RegistrarTask, RegistrarEvent |
 | Notifications | Templates, locales, outbox, delivery attempts, reminders, external-advisor recipients. | Notification, EmailDelivery, ReminderSchedule |
 | Reporting | Internal dashboards, public thesis directory, public KPI projections, teacher service statistics. | KpiSnapshot, PublicThesisProjection, TeacherServiceProjection |
 | Administration and audit | Privileged corrections, audit trail, settings, retention runs and archive exports, operational views. | AuditEvent, CorrectionRequest, RetentionRun, RetentionExport |
@@ -411,8 +412,8 @@ Draft thesis creation, snapshots, supervisor roles, agreement, and registrar ins
 | ThesisDegree | Snapshot of a thesis primary degree and DDST base degrees. | Preserves kind, code, name, level, and credits at creation; never silently rewritten. |
 | ThesisSupervisor | Role link between a thesis and a teacher or external person. | Roles are advisor, co-advisor, and tutor; exactly one person reference is set. The approver is the advisor in modality A and the tutor in modality B. |
 | ThesisAgreement | Explicit acceptance by student and approver. | The approver acceptance is recorded automatically at thesis creation, using the thesis creation timestamp and storing the owner actor and thesis version. The student acceptance is the only remaining action; it completes the agreement and queues registrar inscription. Rejecting the draft deletes the thesis and marks the accepted request rejected. |
-| RegistrarTask | Outbound work for a clerk. | Phase 1 type `THESIS_INSCRIPTION`, created atomically with the completed agreement. Snapshots student registrar ID/name, degree codes, title, modality, credits, approver, confidentiality status, academic year, and dedupe key. Statuses `PENDING/CLAIMED/COMPLETED/FAILED/CANCELLED`. |
-| RegistrarEvent | Inbound registrar fact reflected by a clerk. | Phase 1 types `THESIS_INSCRIPTION_CONFIRMED` and `THESIS_INSCRIPTION_REJECTED`, with academic year, external reference, structured rejection reason, notes, clerk, and dedupe key. Statuses `RECEIVED/APPLIED/REJECTED/RECONCILIATION`; duplicate confirmations are ignored. |
+| RegistrarTask | <mark class="revision">Durable external work item.</mark> | <mark class="revision">The thesis inscription task is created atomically with the completed agreement and snapshots student registrar ID/name, degree codes, title, modality, credits, approver, confidentiality status, academic year, and dedupe key. Academic eligibility and enrolment CSV batches are transport records and do not create task headers. Statuses `PENDING/CLAIMED/COMPLETED/FAILED/CANCELLED`.</mark> |
+| RegistrarEvent | <mark class="revision">Inbound registrar fact reflected by a clerk.</mark> | <mark class="revision">Academic types cover inscription, eligibility, and enrolment outcomes, including corrections. A direct singular event may have `task_id` null; a bulk inscription event links to its existing task; academic import events link to no task. Academic year, external reference, structured rejection reason where relevant, notes, clerk, and dedupe key are stored. Statuses `RECEIVED/APPLIED/REJECTED/RECONCILIATION`; duplicate events are ignored.</mark> |
 
 ```mermaid
 erDiagram
@@ -667,7 +668,7 @@ Rules of thumb:
 - An attempt is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`. Candidate and official eligibility never create one, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; re-enrolment after cancellation in the same call is a privileged correction that returns the same attempt to `ENROLLED`.
 - The attempt keeps process states only. `PASSED`, `FAILED`, and `NP` are result outcomes projected read-only onto the attempt for display; they are not attempt states.
 - `NP` is a final evaluation value, not a synonym for “not evaluated”. A student who has not yet been evaluated is `UNRECORDED`, not `NP`.
-- <mark class="revision">The responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, may record `NP` when the academic act cannot be evaluated; non-attendance is one possible basis, not the only one.</mark>
+- The responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, may record `NP` when the academic act cannot be evaluated; non-attendance is one possible basis, not the only one.
 - Honors are not an attempt state; MH qualifies a passing final evaluation value.
 - Incidence review is a gate on result confirmation, not a separate lifecycle.
 
@@ -703,7 +704,7 @@ Rules of thumb:
 | I26 | A thesis can enrol in a term only if it was inscribed before that term's end-of-inscription-period. Inscription in a later term is allowed. | Eligibility service checks `thesis.inscribed_at` against the term deadline; attempts reference the term. |
 | I27 | An attempt is eligible for defence in a call only if the active submission was approved before that call's end-of-submission-period. | Call deadline check in the approver transition and defence gate; expired attempts cannot be appointed. |
 | I28 | Confidentiality is allowed only for the closed reason set and fixed windows, requires a written justification and vice-dean approval before the topic can open. Phase 1 stores no supporting documents; automatic expiry waits for the public-release phase. An approved request exposes its configured embargo window; the end date is known only once the defence has ended. | `ConfidentialityRequest` state machine; `_open_topic` validation; audit and outbox events. |
-| I29 | <mark class="revision">`NP` is a final evaluation value. The responsible evaluator may record `NP` when the act cannot be evaluated; in exceptional cases, the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision. Non-attendance is one possible basis, not the only one. `NP` is a fail and no MH can qualify it.</mark> | <mark class="revision">Result value validation; evaluator or Academic Administration decision; honors gate.</mark> |
+| I29 | `NP` is a final evaluation value. The responsible evaluator may record `NP` when the act cannot be evaluated; in exceptional cases, the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision. Non-attendance is one possible basis, not the only one. `NP` is a fail and no MH can qualify it. | Result value validation; evaluator or Academic Administration decision; honors gate. |
 | I30 | A committee replacement requires a mandatory reason, an entire hard-constraint revalidation, a new committee with an online solver, preserved history, and notification after it becomes solid. | `CommitteeReplacement` use case; same eligibility policy; audit and outbox events. |
 | I31 | Defence appointments never double-book a room, slot, committee member, or any thesis supervisor; appointments fit the call period; no member exceeds the configured consecutive-service limit. | `SchedulingRun` constraint validator; database overlap constraints where possible; manual override audited. |
 | I32 | Retention expunge happens only after a complete year extract is produced, checksummed, and verified; otherwise the year remains. Passed students are expunged with their thesis data, while teacher committee attendance may be retained longer. | Retention service, export manifest, two-step approval, audit; no generic deletion endpoint. |
@@ -712,6 +713,7 @@ Rules of thumb:
 | I35 | Registrar inscription tasks and events are idempotent: one AGREED thesis creates one inscription task, duplicate confirmations have no additional effect, a rejection leaves a visible rejected task/event, and the failed inscription is restarted from the topic rather than corrected in place. | Unique task/event dedupe keys, transactional event application, `PENDING_REGISTRAR_INSCRIPTION` status gate, and no correction endpoint for a removed thesis. |
 | I36 | A failed or `NP` result closes the thesis record and it is never reused in a new procedure. The student must begin a fully new procedure from the start. | Thesis state gate; failed result closes the thesis as `CLOSED`; a new procedure creates a new thesis. |
 | I37 | A `ThesisAttempt` is created only when the Registrar's Office confirms enrolment for its call; it starts as `ENROLLED`, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when absent; re-enrolment after cancellation in the same call is the only reactivation, through a privileged correction. | Enrolment application creates the attempt transactionally; no pre-enrolment state; unique active-attempt index; correction use case. |
+| I38 | <mark class="revision">Every academic registrar action has a candidate, an external act, and a consignation. Individual and bulk consignations call the same domain command; a batch is transport, not a task. Corrections are singular. A direct singular event may have no task link; a bulk inscription event links to its existing task.</mark> | <mark class="revision">Shared enrolment commands; nullable `RegistrarEvent.task_id`; row-level inscription task link; bulk correction rejection; parity tests.</mark> |
 
 Enforcement is intentionally layered:
 
@@ -761,7 +763,7 @@ For one rubric application, the note is the weighted sum of its dimension scores
 final = advisor_weight × advisor_note + committee_weight × committee_note
 ```
 
-with the weights summing to 100%. Numeric scores are two-decimal values; final notes are quantized to two decimals using the snapshotted rounding rule. `NP` is a final evaluation value and is not a dimension score. <mark class="revision">The responsible evaluator may record `NP` when the act cannot be evaluated; in exceptional cases, the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision. Non-attendance is one possible basis, not the only one.</mark> A two-member defence uses the policy's adjustment for the missing member, and the result records the actual weights used. `NP` is always a fail. Results store the scheme version, rubric versions, scores, computed notes, and weights so historical results remain reproducible.
+with the weights summing to 100%. Numeric scores are two-decimal values; final notes are quantized to two decimals using the snapshotted rounding rule. `NP` is a final evaluation value and is not a dimension score. The responsible evaluator may record `NP` when the act cannot be evaluated; in exceptional cases, the Academic Administration may decide the final evaluation value, including `NP`, as a *sua sponte* decision. Non-attendance is one possible basis, not the only one. A two-member defence uses the policy's adjustment for the missing member, and the result records the actual weights used. `NP` is always a fail. Results store the scheme version, rubric versions, scores, computed notes, and weights so historical results remain reproducible.
 
 ## 8. Core workflows
 
@@ -779,7 +781,7 @@ with the weights summing to 100%. Numeric scores are two-decimal values; final n
    - creates the **ThesisAgreement** with the owner acceptance recorded at thesis creation time, because accepting the request is the owner's agreement decision, and the registrar notification/workflow state.
    Rejection preserves the request for history and leaves the topic published.
 7. The student performs the only remaining authenticated **acceptance**. When the student accepts, the same transaction creates one **RegistrarTask** for the thesis and moves the thesis through `AGREED` to `PENDING_REGISTRAR_INSCRIPTION`. If the student rejects the draft instead, the thesis is deleted, the accepted request is marked `REJECTED` so the same topic cannot be requested again, the topic is published again, and other pending requests remain available for the owner to accept.
-8. A clerk lists the inscription task, selects the academic year, records the external registrar reference, and records one outcome. The clerk never edits the thesis directly:
+8. <mark class="revision">A clerk uses the **Registrar actions** resource on the thesis to record one outcome, or completes many existing inscription tasks through the `inscription-v1` bulk transport. The clerk never edits the thesis directly:</mark>
    - confirmation applies a `THESIS_INSCRIPTION_CONFIRMED` event and sets `INSCRIBED`;
    - rejection records a structured reason plus notes, preserves the failed task/event, marks the thesis row `CANCELLED` as an audit tombstone, publishes the topic again, returns the accepted request to `PENDING`, keeps every request, and notifies the student and all supervisors with the reason and clerk details;
    - a duplicate confirmation is ignored; no in-place correction is offered after rejection, so the process restarts from the topic while the failed task/event remain as history;
@@ -790,8 +792,8 @@ with the weights summing to 100%. Numeric scores are two-decimal values; final n
 ### 8.2 Enrolment and committee appointment
 
 1. An inscribed thesis may be enrolled in the first term after inscription or in a later term. The application computes **candidate eligibility** from its own data: inscribed thesis, active degree, and inscription before that term's end-of-inscription-period. Official eligibility and enrolment remain registrar decisions.
-2. It emits a registrar task to mark eligibility in the registrar application. The clerk performs the action and records an external reference.
-3. The registrar confirms enrolments. A clerk reflects them into the application through the clerk console or a CSV import; each confirmation is a **registrar event** with a dedupe key.
+2. <mark class="revision">It exposes an explicit term candidate run and may offer an optional prefilled `eligibility-v1` file. It does not create one task per student. The Registrar's Office performs B, and the clerk records C either from the individual Registrar actions resource or from the bulk CSV transport.</mark>
+3. <mark class="revision">The registrar confirms enrolments. A clerk records C from the expected-enrolment list or through `enrolment-v1`; each confirmation is a **registrar event** with a dedupe key. Candidate downloads are optional, and corrections remain singular.</mark>
 4. Each confirmed enrolment creates a **ThesisAttempt** for the term and the ordinary or additional `DefenceCall`; it starts as `ENROLLED`. Candidate and official eligibility never create an attempt, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; the additional call creates a new row when its own enrolment is confirmed.
 5. After the enrolment period ends, a **committee run** proposes committees for all confirmed attempts in the term:
    - hard eligibility rules are applied;
@@ -842,14 +844,14 @@ Details:
 2. If a member cannot attend, the act can proceed with two members. If the president is absent, one of the remaining members is recorded as acting president. The act stores the actual composition and adjusted weights; the committee record remains untouched.
 3. Each participating member submits a private evaluation using the **committee rubric** (two-decimal 0.00–10.00 scores per dimension). Members cannot see each other’s drafts before the act is closed; after it is closed, the submitted committee evaluations and the advisor evaluation become visible to that defence's committee.
 4. Optional **incidence minutes** are recorded per member. If any exist, the result becomes `PROVISIONAL` and requires vice-dean review before it is considered solid.
-5. <mark class="revision">If the act cannot be evaluated, the responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, records `NP`; non-attendance is one possible basis, not the only one. `NP` is a final evaluation value, is a fail, and cannot receive MH.</mark>
+5. If the act cannot be evaluated, the responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, records `NP`; non-attendance is one possible basis, not the only one. `NP` is a final evaluation value, is a fail, and cannot receive MH.
 6. Otherwise, the grade calculator applies the snapshotted **evaluation scheme**: the advisor note comes from the advisor rubric, the committee note is the mean of the participating members' notes, and the final note is the weighted mean using the scheme's global weights, quantized to two decimals. The pass mark is always 5.00. A two-member act uses the policy's adjustment and records the actual weights.
 7. If the result passes and meets the honors threshold, the committee may file a **honors proposal**.
 8. At the end of the term, the degree coordinator decides honors among proposals, respecting the maximum quota for the degree and term. The decision is audited and notified.
 9. Once consolidated, the result is visible to the student, including the honors proposal and any MH distinction if one is granted. A **grade transfer task** is emitted for the registrar. A passing consolidated result moves the thesis to `COMPLETED`; a failed or `NP` result closes the thesis record as `CLOSED` and it is never reused; the student must begin a fully new procedure from the start.
 10. A finished thesis becomes public by default after consolidation, unless an approved confidentiality window is active. Public release uses the allow-listed public projection and never exposes private notices, evaluations, or confidential files.
 
-The result lifecycle is explicit: `UNRECORDED -> COMPUTED -> CONSOLIDATED` when no incidence exists, or `COMPUTED -> PROVISIONAL -> CONSOLIDATED` after vice-dean review. <mark class="revision">An `NP` result (with non-attendance as one possible basis) follows the same consolidation gate and is a fail.</mark> `UNRECORDED` means no final evaluation value has been recorded and is not `NP`. Only `CONSOLIDATED` results are student-visible or transferable to the registrar.
+The result lifecycle is explicit: `UNRECORDED -> COMPUTED -> CONSOLIDATED` when no incidence exists, or `COMPUTED -> PROVISIONAL -> CONSOLIDATED` after vice-dean review. An `NP` result (with non-attendance as one possible basis) follows the same consolidation gate and is a fail. `UNRECORDED` means no final evaluation value has been recorded and is not `NP`. Only `CONSOLIDATED` results are student-visible or transferable to the registrar.
 
 ### 8.5 Additional call and failure
 
@@ -998,54 +1000,66 @@ Committee replacement is an exception procedure for incidences, not a batch re-r
 
 ### 10.1 Registrar bridge
 
-The registrar bridge is a **durable, bidirectional, human-operated bus**. It has the same shape as a future API integration, but the transport is a clerk console.
+<div class="revision">
+
+The registrar bridge is a **durable, bidirectional, human-operated bus**. Academic actions follow the same sequence: the application prepares a candidate (**A**), the official act happens outside the application (**B**), and the application records the external fact as a consignation (**C**). The individual transport for C is the **Registrar actions** UI resource on the thesis; the bulk transport is versioned CSV.
 
 ```mermaid
 flowchart LR
-    App[Application transaction] --> Task[(registrar_task)]
-    App --> Outbox[(outbox_event)]
-    Outbox --> Dispatcher[Worker dispatcher]
-    Dispatcher -.->|future materialization| Task
-    Task --> Console[Clerk console]
-    Console -->|manual operation| Registrar[Registrar applications]
-    Registrar -->|results and events| Console
-    Console --> Inbox[(registrar_event)]
-    Inbox --> Apply[Inbound event handler]
-    Apply --> App
+    App[Application state] -->|A: task, run, or derived read| Work[Candidate]
+    Work --> Actions[Registrar actions UI]
+    Work --> Prefill[Candidate CSV prefill optional]
+    Actions -->|B: manual operation| Registrar[Registrar applications]
+    Prefill -->|B: manual or AIS completion| Registrar
+    Registrar -->|results and events| Actions
+    Registrar -->|results and events| Import[CSV import]
+    Actions --> Inbox[(registrar_event)]
+    Import --> Inbox
+    Inbox --> Command[Shared C command]
+    Command --> App
 ```
 
 Design principles:
 
 - **No direct connection now.** The application never calls registrar systems, and clerks never edit the application database directly.
-- **Outbound work is a task.** In the implemented Phase 1 inscription flow, the durable `RegistrarTask` is created directly inside the agreement transaction; the task row itself is the durable bus record and the clerk transport is manual. Email intents still use the outbox. A future dispatcher can materialize tasks from an outbox event without changing the task/event contracts.
-- **Inbound facts are events.** A clerk records what the registrar communicated; the event is stored, deduplicated, validated, and applied.
+- **A is not an event.** Inscription A is an automatic task created inside the agreement transaction. Eligibility A is an explicit term candidate run. Enrolment A is a derived read model over official eligibility, the open call, and the absence of an attempt. Only actions that need durable external work create tasks.
+- **Outbound work is a task.** The durable `RegistrarTask` is created directly inside the agreement transaction; the task row is the durable bus record and the clerk transport is manual. Eligibility and enrolment candidate lists are not task queues.
+- **Inbound facts are events.** A clerk records what the registrar communicated; the event is stored, deduplicated, validated, and applied. A singular direct event may have no task link; a bulk inscription event links to its existing inscription task. An import batch is transport, not a task.
+- **One C command.** The individual and bulk transports call the same domain command. The transport decides how rows arrive, never the resulting decision, attempt, event, audit, or notification.
+- **Candidate downloads are optional.** Eligibility and expected-enrolment worklists may offer a prefilled version of the import template. An Academic Information System file or a manually prepared file is accepted without a prior download, snapshot id, or export token.
+- **Corrections are singular.** Eligibility supersede, enrolment cancellation, and same-call re-enrolment are recorded through the individual resource with reason, reference, and audit. Bulk templates reject correction rows.
 - **Stable contracts.** Payloads use schema versions, internal IDs, and clearly marked external references. The future API adapter consumes the same task/event types.
-- **Idempotency.** Tasks and events have dedupe keys and external references; applying the same event twice has no additional effect.
-- **Reconciliation.** Items that cannot be applied automatically become reconciliation tasks with a visible reason.
+- **Idempotency.** Tasks and events have dedupe keys and external references; applying the same event or row twice has no additional effect.
+- **Reconciliation.** Items that cannot be applied automatically become reconciliation records with a visible reason.
 - **Audit.** Every task completion and every inbound event records the clerk, time, external reference, and notes.
 
 | Direction | Task/event type | Payload highlights |
 |---|---|---|
 | Outbound | Thesis inscription (`THESIS_INSCRIPTION`) | Student registrar ID/name, degree codes, thesis title, approver, modality, credits, confidentiality status, selected academic year, external reference, dedupe key. |
-| Outbound | Export eligibility list | Term, degree, eligible students, criteria evaluated. |
+| Candidate prefill | Eligibility list | Term, student and thesis context, blank result fields; optional download of `eligibility-v1`. |
+| Candidate prefill | Expected enrolments | Term, call, student and thesis context, blank outcome fields; optional download of `enrolment-v1`. |
 | Outbound | Export grade transfer | Student, thesis, final grade, call, result reference. |
-| Inbound | Thesis inscription confirmed/rejected (`THESIS_INSCRIPTION_CONFIRMED`/`THESIS_INSCRIPTION_REJECTED`) | Task, thesis, academic year, external reference, structured rejection reason, notes, clerk, dedupe key. |
-| Inbound | Enrolment confirmed | Student, thesis, term, call, registrar reference. |
-| Inbound | Eligibility status | Student, term, eligible/not eligible, reason. |
+| Inbound | Thesis inscription confirmed/rejected (`THESIS_INSCRIPTION_CONFIRMED`/`THESIS_INSCRIPTION_REJECTED`) | Task, thesis, academic year, external reference, structured rejection reason, notes, clerk, dedupe key. Bulk rows complete existing tasks. |
+| Inbound | Eligibility recorded/corrected (`ELIGIBILITY_RECORDED`/`ELIGIBILITY_CORRECTED`) | Student, thesis, term, result, reason, external reference, decision date; corrections supersede the current decision. |
+| Inbound | Enrolment confirmed/reactivated/cancelled (`ENROLMENT_CONFIRMED`/`ENROLMENT_REACTIVATED`/`ENROLMENT_CANCELLED`) | Student, thesis, term, call, source, dates, external reference, late reason or cancellation reason. |
 | Inbound | Student/teacher onboarding | Name and surname, corporate `UserId`, ID-card number, registrar user ID for students, degree, corporate email. |
 | Inbound | Academic record update | Student, degree, relevant record snapshot. |
 
-Bulk tasks use a task header plus per-student items, so a 320-student eligibility list is not 320 separate console entries. The clerk can complete items individually or in batch, and partial failures remain visible. A task moves `PENDING -> CLAIMED -> COMPLETED / FAILED / CANCELLED`; an inbound event moves `RECEIVED -> APPLIED / REJECTED / RECONCILIATION`. Phase 1 uses the same status contract for a single thesis task: completion records the academic year, external reference, outcome, event, and audit in one transaction; rejection requires a structured reason and notes; correction is restricted to `CLERK_ADMIN`.
+The bridge separates work items from transport. A thesis inscription task is one durable external work item per thesis. A bulk inscription file references existing task ids and completes many tasks, but the batch has no task header and creates no tasks. Eligibility and enrolment import batches are also transport records with per-row outcomes. A singular Registrar action and a bulk row share the same C command and event contract.
 
 Student and teacher onboarding is also an inbound batch: the registrar data supplies name and surname, corporate `UserId`, ID-card number (optional), unique registrar user ID for students, degree, and corporate email. A `Person` record is created or matched by email; the student/teacher profile and, later, the account link to the same person. A student is added when clerks consider them eligible to begin the thesis procedure. There is no self-registration and no user-created account; the person activates access by proving control of the corporate email. Teachers follow the same pattern. Staff accounts are created and managed through the administration interface.
 
-**Bulk CSV contract.** Clerks prefer a suitable CSV file for bulk interaction, so CSV is the supported bulk transport for eligibility, enrolment, people onboarding, and grade-transfer batches, not an afterthought:
+**Bulk CSV contract.** CSV is the supported bulk transport for inscription, eligibility, enrolment, people onboarding, and grade-transfer batches, not an afterthought:
 
 - UTF-8, comma-separated, one header row, and a versioned column set. A template is downloadable from the clerk console.
-- Every row carries the internal reference and the registrar’s external reference; the latter is the idempotency key for inbound events.
-- Uploads are validated in a dry run before apply. Validation checks required columns, degree/term membership, duplicates, unknown IDs, and value ranges.
+- Every row carries the internal reference and the registrar's external reference; the latter is the idempotency key for inbound events. Inscription rows use `task_id` and `task_version` to complete an existing task.
+- Eligibility and expected-enrolment worklists may download a prefilled import template. The download is optional, editable, and inert; any valid AIS or manually prepared file is accepted.
+- Corrections are not bulk rows. A row that would supersede a current decision or reactivate a cancelled attempt is rejected and points to the individual resource.
+- Uploads are validated in a dry run before apply. Validation checks required columns, degree/term membership, duplicates, unknown IDs, task status, and value ranges.
 - Applying a file reports per-row outcomes rather than failing the whole batch, unless the task is explicitly configured as all-or-nothing. Re-uploading the same file or row is idempotent.
 - The file checksum, uploader, row count, and outcome summary are audited. Files contain personal data and follow the same retention and access rules as the rest of the application.
+
+</div>
 
 ### 10.2 Email notifications
 
@@ -1110,14 +1124,14 @@ The following are deliberately behind ports so they can be added without domain 
 | Topic requests | `GET /topic-requests`, `POST /topics/{id}/requests`, `POST /topic-requests/{id}/withdraw`, `POST /topic-requests/{id}/accept`, `POST /topic-requests/{id}/reject` |
 | Theses | `GET /theses/{id}`, `POST /theses/{id}/agreement/accept`, `POST /theses/{id}/agreement/withdraw`, `POST /theses/{id}/reject` |
 | Confidentiality | `GET /confidentiality-requests`, `POST /confidentiality-requests/{id}/decide` |
-| Attempts and enrolment | `POST /attempts/{id}/enrolment-confirmations`, `GET /attempts/{id}` |
+| Attempts and enrolment | <mark class="revision">`GET /attempts/{id}`, `POST /attempts/{id}/cancel`</mark> |
 | Committee | `POST /terms/{id}/committee-runs`, `GET /committee-runs/{id}`, `POST /committees/{id}/issues`, `POST /committees/{id}/replacement-requests`, `POST /replacement-requests/{id}/approve` |
 | Scheduling | `POST /defence-calls/{id}/scheduling-runs`, `GET /scheduling-runs/{id}`, `POST /defence-appointments/{id}/confirm` |
 | Submission | `POST /attempts/{id}/submissions`, `POST /submissions/{id}/approver-review`, `POST /submissions/{id}/approve` |
 | Defence | `POST /defence-appointments/{id}/act`, `POST /defence-acts/{id}/evaluations`, `POST /defence-acts/{id}/incidence-minutes` |
 | Schemes and rubrics | `GET /evaluation-schemes`, `GET /evaluation-schemes/{id}`, `POST /admin/evaluation-schemes` |
 | Results and honors | `POST /results/{id}/confirm`, `POST /honors/proposals`, `POST /honors/decisions` |
-| Registrar console | `GET /registrar/tasks`, `GET /registrar/tasks/{id}`, `POST /registrar/tasks/{id}/complete`. CSV export/imports remain later work. |
+| Registrar console | <mark class="revision">`GET /registrar/tasks`, `GET /registrar/tasks/{id}`, `POST /registrar/tasks/{id}/complete`; `GET /registrar/theses/{id}/actions`, `POST /registrar/theses/{id}/eligibility`, `POST /registrar/theses/{id}/enrolment-confirmations`; `GET /registrar/inscription-candidates.csv`, `GET /registrar/terms/{id}/eligibility-candidates.csv`, `GET /registrar/terms/{id}/enrolment-candidates.csv`; CSV templates and imports.</mark> |
 | TFE overview | `GET /tfe-overview/topics` and `GET /tfe-overview/theses?scope=ALL` for vice-deans, degree coordinators with exact degree scopes, and staff. Topics lists only requestable open topics without a current thesis; theses lists current theses excluding cancelled records. Read-only. |
 | Student thesis | `GET /my-thesis` returns the signed-in student's current thesis, including a rejected tombstone, or `null` when none exists. |
 | Public information | `GET /public/theses`, `GET /public/theses/{id}`, `GET /public/kpis` |
@@ -1171,8 +1185,8 @@ The role model is deliberately small:
 | Role | Applies to | Main capabilities |
 |---|---|---|
 | `SUPERUSER` | System account | Full application powers through audited commands; bootstrap, user management, settings, retention, audit. Still bound by domain invariants. |
-| `CLERK_ADMIN` | Clerk | Registrar console and corrections, people onboarding, user management, operational-settings read; later bulk import/export. |
-| `CLERK_PLAIN` | Clerk | Registrar task console and data entry; no user administration, corrections, or settings write. |
+| `CLERK_ADMIN` | Clerk | <mark class="revision">Registrar actions and corrections, bulk import/export, people onboarding, user management, operational-settings read.</mark> |
+| `CLERK_PLAIN` | Clerk | <mark class="revision">Registrar actions and bulk import/export; no cancellation correction, user administration, or settings write.</mark> |
 | `VICEDEAN` | Teacher, school-wide assignment | Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school. |
 | `TEACHER` | Teacher | Own topics and co-advised read-only topics, request decisions, automatic agreement signing when accepting a request, advisees/tutees, committee work, evaluations, service statistics. |
 | `DEGREE_COORDINATOR` | Teacher, degree-scoped assignment | Honors decisions and degree-level oversight for the assigned degree(s). |
@@ -1409,7 +1423,7 @@ The default operational retention window is moderate—about five academic years
 - A simulated crash during upload leaves no partial active version, and retrying the same checksum is idempotent.
 - A submission version rejects a missing manuscript PDF and accepts at most one optional auxiliary file inside the storage budgets.
 - Two-member defence adjusts weights and records the substitution.
-- <mark class="revision">The responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, may record `NP` when the act cannot be evaluated; non-attendance is one possible basis, not the only one. `NP` is a fail and cannot receive MH.</mark>
+- The responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, may record `NP` when the act cannot be evaluated; non-attendance is one possible basis, not the only one. `NP` is a fail and cannot receive MH.
 - `NP` is a final evaluation value, not an unrecorded value. Rubric and component scores are numeric and are never `NP`.
 - A failed or `NP` result closes the thesis record; a later procedure creates a new thesis and cannot reuse the failed record.
 - Numeric rubric scores are two-decimal values in 0.00–10.00, rubric weights sum to 100%, the pass mark is 5.00, the committee note is the mean of members, and the final note uses the snapshotted advisor/committee weights and rounding rule.
@@ -1473,15 +1487,14 @@ The default operational retention window is moderate—about five academic years
 
 ## 18. Open questions
 
-1. What exact CSV columns, mandatory fields, and apply semantics should the eligibility, enrolment, and people-onboarding exchanges use? The architecture proposes versioned, validated files; the registrar-side contract still needs confirmation.
-2. What are the actual rubric dimension titles, descriptions, and weights for the undergraduate and master schemes, the global advisor/committee weights, the honors threshold, the two-member adjustment, and the final-note rounding rule? The architecture defines the calculation and versioning.
-3. What are the exact retention years, which records must live longer than the default window (for example committee attendance), and how are legal holds represented?
-4. What are the per-file maximum sizes inside the overall 40 GB/60 GB budgets, and what concurrent upload volume should be planned for near the deadline?
-5. Should the confidentiality window start at approval, inscription, or publication/result consolidation? The proposal anchors it to publication by default and stores the anchor. Should public title/abstract metadata be redacted for approved confidential theses?
-6. Which specific notifications should external advisors receive, if any, and should they include the defence appointment and result?
-7. Should a topic marked confidential appear in the open-topic catalogue before vice-dean approval, and with which fields?
-8. Is a finished thesis manuscript public immediately after consolidation, or only at term close? The architecture assumes immediate publication unless confidentiality applies.
-9. Who approves assignments and removals of `VICEDEAN` and degree-scoped coordinator roles, beyond the superuser's technical ability to make the change?
+1. What are the actual rubric dimension titles, descriptions, and weights for the undergraduate and master schemes, the global advisor/committee weights, the honors threshold, the two-member adjustment, and the final-note rounding rule? The architecture defines the calculation and versioning.
+2. What are the exact retention years, which records must live longer than the default window (for example committee attendance), and how are legal holds represented?
+3. What are the per-file maximum sizes inside the overall 40 GB/60 GB budgets, and what concurrent upload volume should be planned for near the deadline?
+4. Should the confidentiality window start at approval, inscription, or publication/result consolidation? The proposal anchors it to publication by default and stores the anchor. Should public title/abstract metadata be redacted for approved confidential theses?
+5. Which specific notifications should external advisors receive, if any, and should they include the defence appointment and result?
+6. Should a topic marked confidential appear in the open-topic catalogue before vice-dean approval, and with which fields?
+7. Is a finished thesis manuscript public immediately after consolidation, or only at term close? The architecture assumes immediate publication unless confidentiality applies.
+8. Who approves assignments and removals of `VICEDEAN` and degree-scoped coordinator roles, beyond the superuser's technical ability to make the change?
 
 ## Appendix A: Domain events
 
@@ -1520,8 +1533,8 @@ Domain events are persisted in the outbox with the state change. They are not a 
 - **Rubric:** a weighted set of two-decimal 0.00–10.00 dimensions used by the advisor or by a committee member.
 - **Final evaluation value:** the value recorded for an academic act: a numeric two-decimal value or `NP`.
 - **Unrecorded:** no final evaluation value has been recorded. It is not `NP` and may remain unrecorded indefinitely.
-- <mark class="revision">**NP:** a final non-numeric evaluation value recorded by the responsible evaluator or, in exceptional cases, by the Academic Administration as a *sua sponte* decision, when the act cannot be evaluated. Non-attendance is one possible basis, not the only one. It is always a fail and cannot receive MH.</mark>
-- <mark class="revision">**Academic Administration:** the wider administrative function; in exceptional cases, it may decide the final evaluation value, including `NP`, as a *sua sponte* decision.</mark>
+- **NP:** a final non-numeric evaluation value recorded by the responsible evaluator or, in exceptional cases, by the Academic Administration as a *sua sponte* decision, when the act cannot be evaluated. Non-attendance is one possible basis, not the only one. It is always a fail and cannot receive MH.
+- **Academic Administration:** the wider administrative function; in exceptional cases, it may decide the final evaluation value, including `NP`, as a *sua sponte* decision.
 - **MH:** **Matrícula d'Honor**, a distinction that qualifies a passing final evaluation value; it is not itself a value.
 - **Result:** the recorded academic result: the final evaluation value plus any MH qualifier, subject to the result lifecycle.
 - **Confidentiality window:** the time-bounded, vice-dean-approved restriction that delays public release of a thesis.

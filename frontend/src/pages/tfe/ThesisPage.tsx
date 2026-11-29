@@ -25,6 +25,7 @@ import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
 import { VISIBLE_STATE_KEYS } from "../../i18n/labels";
+import { RegistrarActionsPanel } from "./RegistrarActionsPanel";
 import {
   ThesisFactsPanel,
   ThesisStampsPanel,
@@ -408,6 +409,10 @@ export function ThesisPage() {
           />
         ) : null}
       </section>
+
+      {isStaff ? (
+        <RegistrarActionsPanel thesisId={thesis.id} enabled={isStaff} />
+      ) : null}
 
       <ThesisWorkPanel thesis={thesis} titleId="thesis-work-title" />
       <ThesisFactsPanel

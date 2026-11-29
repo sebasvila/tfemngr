@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-11-29 | Aligned the internal bus with Observation 4: academic batches are transport-only, bulk inscription completes existing tasks, singular events may have no task link, and corrections are singular. | `Pending` |
 | 1 | 2026-11-19 | New document. Defines the internal registrar import bus, task/item/event contract, onboarding apply, storage, API, authorization, retention, and handler boundary. The public CSV contract remains in spec-001. | — |
 
 # Spec 002 — Registrar import bus and application
@@ -27,7 +28,7 @@ CSV exchange:
 - the `CsvImportBatch` and `CsvImportRow` records;
 - the import API and its authorization;
 - student and teacher onboarding apply;
-- the task, item, and event envelope;
+- <mark class="revision">the action, event, and transport envelope;</mark>
 - raw-file retention and audit.
 
 The public file contract — template names, columns, validation codes, and
@@ -47,65 +48,22 @@ The API and storage implement the lifecycle defined in
 - apply is transactional; expected row failures do not roll back valid rows,
   and an unexpected failure rolls back the whole batch.
 
-`CsvImportBatch` stores the template ID, original file name, SHA-256 checksum,
-raw size, row counts, status, uploader, optional task link, timestamps, and
-raw-file state. `CsvImportRow` stores the batch, row number, external
-reference, normalized payload, status, error code, field, message, subject
-links, and event link; `(batch_id, row_number)` is unique.
+<mark class="revision">`CsvImportBatch` stores the template ID, original file name, SHA-256 checksum, raw size, row counts, status, uploader, timestamps, and raw-file state. Its task link is used by the simpler onboarding flow and historical batches; academic eligibility and enrolment batches leave it null. `CsvImportRow` stores the batch, row number, external reference, optional inscription task link, normalized payload, status, error code, field, message, subject links, and event link; `(batch_id, row_number)` is unique.</mark>
 
 ## 3. Task, item, and event contract
 
-`RegistrarTask` remains the durable console header. The Phase 1 thesis-specific
-columns become nullable for non-inscription task types, with a check that they
-remain present for `THESIS_INSCRIPTION`. Phase 1 rows are preserved.
+<mark class="revision">`RegistrarTask` is a durable work item for an external action. The thesis inscription task is created in the agreement transaction. Academic eligibility and enrolment batches do not create task headers; their candidate lists are runs or derived reads. `RegistrarTaskItem` remains available for the simpler onboarding and historical bulk-work flows.
 
-New task types:
+A bulk inscription batch completes existing inscription tasks. Each row carries `task_id` and `task_version`, and a successful row calls the same completion command as the individual Registrar actions resource. The batch creates no task header.
 
-- `ELIGIBILITY_IMPORT`
-- `ENROLMENT_IMPORT`
-- `PEOPLE_IMPORT`
-- `RECONCILIATION`
+`RegistrarEvent` is the consignation record. `task_id` is nullable: a direct singular event has no task link, a bulk inscription event links to its existing task, and an academic import event links to no task. Event types cover:
 
-`ELIGIBILITY_EXPORT` and the Phase 3 grade-transfer type remain future
-consumers of the same header.
+- `THESIS_INSCRIPTION_CONFIRMED` and `THESIS_INSCRIPTION_REJECTED`
+- `ELIGIBILITY_RECORDED` and `ELIGIBILITY_CORRECTED`
+- `ENROLMENT_CONFIRMED`, `ENROLMENT_REACTIVATED`, and `ENROLMENT_CANCELLED`
+- `STUDENT_ONBOARDED` and `TEACHER_ONBOARDED`
 
-`RegistrarTaskItem` is one row of bulk work:
-
-| Field | Rule |
-|---|---|
-| `id` | UUIDv7. |
-| `task_id` | Parent `RegistrarTask`. |
-| `item_type` | `ELIGIBILITY_RESULT`, `ENROLMENT_CONFIRMATION`, `LATE_ENROLMENT`, `STUDENT_ONBOARDING`, `TEACHER_ONBOARDING`, or `RECONCILIATION`. |
-| `status` | `PENDING`, `APPLIED`, `NO_OP`, `FAILED`, `SKIPPED`, or `CANCELLED`. |
-| `external_reference` | Row idempotency key. |
-| `csv_row_id` | Optional link to `CsvImportRow`. |
-| `event_id` | Optional link to the resulting `RegistrarEvent`. |
-| `thesis_id`, `student_id`, `teacher_id`, `person_id`, `term_id`, `call_id` | Nullable subject links; only the links that apply are set. |
-| `error_code`, `error_message` | Present for failed or reconciliation items. |
-| `version`, `created_at`, `updated_at` | Standard optimistic concurrency and timestamps. |
-
-An apply creates one task per batch with type `ELIGIBILITY_IMPORT`,
-`ENROLMENT_IMPORT`, or `PEOPLE_IMPORT`, and one item per row. The task dedupe key
-is `csv-import:{batch_id}`. The task is `COMPLETED` when at least one item is
-applied or a no-op and all items are terminal; `FAILED` when no item applied and
-at least one failed; `CANCELLED` when the batch is discarded. Failed items remain
-visible in a completed task.
-
-`RegistrarEvent` keeps the Phase 1 inscription contract. It gains a nullable
-`item_id`, nullable student, teacher, and person links, and allows null
-`thesis_id` and `academic_year_id` for non-thesis event types. Phase 1 events
-remain valid with their existing task, thesis, and academic-year links.
-
-Event types:
-
-- `STUDENT_ONBOARDED`
-- `TEACHER_ONBOARDED`
-- `ELIGIBILITY_RECORDED` (created by the P2.3 handler)
-- `ENROLMENT_CONFIRMED` (created by the P2.3 handler)
-
-The event dedupe key is `csv:{template_id}:{external_reference}`. Event status is
-`APPLIED` for an applied row or `RECONCILIATION` for an ambiguous row. Invalid
-rows do not create events. A no-op row does not create a second event.
+The event dedupe key is stable across the individual and bulk transports. Event status is `APPLIED` for an applied fact or `RECONCILIATION` for an ambiguous row. Invalid rows do not create events. A no-op row does not create a second event.</mark>
 
 ## 4. Onboarding apply
 
@@ -165,26 +123,21 @@ origin, no-store, optimistic-version, audit, and problem-detail conventions.
 | `GET /imports/{batch_id}/errors` | Template import permission | Download an error-report CSV. |
 | `DELETE /imports/{batch_id}` | Template import permission | Discard a validated batch and delete the raw file. |
 
-The template permission is selected from the batch template:
-`ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, or `PEOPLE_IMPORT`. Import listings
-are filtered to the templates the actor may import. The task endpoints extend
-`GET /registrar/tasks` and `GET /registrar/tasks/{task_id}` with item summaries
-and item detail. A template handler that is not registered produces `409` with
-code `IMPORT_HANDLER_NOT_READY`.
+<mark class="revision">The individual Registrar actions endpoints are `GET /theses/{id}/actions`, `POST /theses/{id}/eligibility`, and `POST /theses/{id}/enrolment-confirmations`. Candidate prefills are `GET /inscription-candidates.csv`, `GET /terms/{id}/eligibility-candidates.csv`, and `GET /terms/{id}/enrolment-candidates.csv`.</mark>
+
+<mark class="revision">The template permission is selected from the batch template: `REGISTRAR_TASK_COMPLETE` for inscription, `ELIGIBILITY_IMPORT`, `ENROLMENT_IMPORT`, or `PEOPLE_IMPORT`. Import listings are filtered to the templates the actor may import. A template handler that is not registered produces `409` with code `IMPORT_HANDLER_NOT_READY`.</mark>
 
 ## 7. Authorization
 
 The import permissions are granted to `CLERK_PLAIN`, `CLERK_ADMIN`, and
 `SUPERUSER`:
 
+- `REGISTRAR_TASK_COMPLETE` for inscription batches and templates;
 - `ELIGIBILITY_IMPORT` for eligibility batches and templates;
 - `ENROLMENT_IMPORT` for enrolment batches and templates;
 - `PEOPLE_IMPORT` for student and teacher onboarding batches and templates.
 
-`REGISTRAR_TASK_READ` continues to govern task and item reads.
-`REGISTRAR_TASK_COMPLETE` and `REGISTRAR_EVENT_APPLY` continue to govern
-individual task completion and inbound event application. Import mutations also
-require the existing CSRF and origin checks.
+<mark class="revision">`ELIGIBILITY_RECORD` and `ENROLMENT_CONFIRM` govern the individual academic actions. `ENROLMENT_CANCEL` remains the privileged correction permission. `REGISTRAR_TASK_READ` governs task and action-context reads. Import mutations also require the existing CSRF and origin checks.</mark>
 
 ## 8. Handler boundary
 
@@ -194,9 +147,7 @@ contract. Until a template's handler is registered, applying that template
 returns `409 IMPORT_HANDLER_NOT_READY`; the validated batch remains unchanged
 and no domain state is written.
 
-A handler receives the validated batch and its rows, revalidates the current
-domain state, and writes its domain change, event, item outcome, and audit in
-the apply transaction. The handler does not change the file contract.
+<mark class="revision">A handler receives the validated batch and its rows, revalidates the current domain state, and writes its domain change, event, row outcome, and audit in the apply transaction. Academic eligibility and enrolment handlers create no task or item. The inscription handler completes existing tasks. Onboarding keeps its simpler task/item flow. The handler does not change the file contract.</mark>
 
 ## 9. Contract verification
 
@@ -218,7 +169,8 @@ The internal contract is verified by tests for:
    and schemas;
 8. task, item, and event idempotency by batch, external reference, and event
    dedupe key;
-9. raw-file deletion and metadata retention after terminal batch states.
+9. raw-file deletion and metadata retention after terminal batch states;
+10. <mark class="revision">academic batches creating no task header, bulk inscription completing existing tasks, and correction rows rejected with the singular-action code.</mark>
 
 ## 10. Out of scope
 

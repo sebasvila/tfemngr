@@ -549,4 +549,30 @@ describe("thesis agreement screen", () => {
       screen.queryByRole("button", { name: "Exceptional replacement" }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows the single registrar actions resource to clerks", async () => {
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Official facts for this thesis",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Inscription task" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No pending inscription task."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Record eligibility" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Confirm enrolment" }),
+    ).toBeInTheDocument();
+  });
+
 });

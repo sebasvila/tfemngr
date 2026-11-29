@@ -1,0 +1,502 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, useEffect, useState } from "react";
+
+import type { components } from "../../api/schema";
+import { ActionFeedback } from "../../components/ActionFeedback";
+import { ProblemAlert } from "../../components/ProblemAlert";
+import { useAcademicYears } from "../../features/tfe/queries";
+import {
+  cancelRegistrarAttempt,
+  confirmRegistrarEnrolment,
+  recordRegistrarEligibility,
+} from "../../features/registrar/actions";
+import { useRegistrarActions } from "../../features/registrar/queries";
+import { useI18n } from "../../i18n";
+import { formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
+import { RegistrarCompleteDrawer } from "./RegistrarCompleteDrawer";
+
+type RegistrarTask = components["schemas"]["RegistrarTaskRead"];
+type EligibilityResult = components["schemas"]["EligibilityResult"];
+type EnrolmentSource = components["schemas"]["ThesisAttemptEnrolmentSource"];
+
+const REASON_CODES = [
+  "NOT_ENROLLED",
+  "ACADEMIC_STATE",
+  "MISSING_REQUIREMENTS",
+  "OTHER",
+] as const;
+
+const ACTIVE_ATTEMPT_STATUSES = new Set([
+  "ENROLLED",
+  "UNDER_REVIEW",
+  "APPROVED_FOR_DEFENCE",
+  "DEFENDED",
+]);
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function sourceForCall(kind: string | undefined): EnrolmentSource {
+  return kind === "ADDITIONAL" ? "ADDITIONAL" : "ORDINARY";
+}
+
+export function RegistrarActionsPanel({
+  thesisId,
+  enabled,
+}: {
+  thesisId: string;
+  enabled: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const queryClient = useQueryClient();
+  const actionsQuery = useRegistrarActions(thesisId, enabled);
+  const yearsQuery = useAcademicYears({ enabled });
+  const context = actionsQuery.data;
+  const [termId, setTermId] = useState("");
+  const [callId, setCallId] = useState("");
+  const [source, setSource] = useState<EnrolmentSource>("ORDINARY");
+  const [result, setResult] = useState<EligibilityResult>("ELIGIBLE");
+  const [reasonCode, setReasonCode] = useState<string>("NOT_ENROLLED");
+  const [reasonText, setReasonText] = useState("");
+  const [eligibilityReference, setEligibilityReference] = useState("");
+  const [decidedOn, setDecidedOn] = useState(today());
+  const [eligibilityCorrectionReason, setEligibilityCorrectionReason] = useState("");
+  const [enrolmentReference, setEnrolmentReference] = useState("");
+  const [enrolledOn, setEnrolledOn] = useState(today());
+  const [lateReason, setLateReason] = useState("");
+  const [enrolmentCorrectionReason, setEnrolmentCorrectionReason] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const [completingTask, setCompletingTask] = useState<RegistrarTask | null>(null);
+
+  const effectiveTermId = termId || context?.terms[0]?.id || "";
+  const termCalls = context?.calls.filter((call) => call.term_id === effectiveTermId) ?? [];
+  const effectiveCallId = callId || termCalls[0]?.id || "";
+  const selectedCall = termCalls.find((call) => call.id === effectiveCallId);
+  const currentEligibility = context?.eligibility.find(
+    (decision) =>
+      decision.term_id === effectiveTermId && decision.superseded_by_id === null,
+  );
+  const currentAttempt = context?.attempts.find(
+    (attempt) => attempt.term_id === effectiveTermId && attempt.call_id === effectiveCallId,
+  );
+  const activeAttempt = Boolean(
+    currentAttempt && ACTIVE_ATTEMPT_STATUSES.has(currentAttempt.status),
+  );
+
+  useEffect(() => {
+    setSource(sourceForCall(selectedCall?.kind));
+  }, [selectedCall?.id, selectedCall?.kind]);
+
+  async function refresh() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["tfe"] }),
+      queryClient.invalidateQueries({ queryKey: ["registrar"] }),
+    ]);
+  }
+
+  const eligibilityMutation = useMutation({
+    mutationFn: () =>
+      recordRegistrarEligibility(thesisId, {
+        term_id: effectiveTermId,
+        result,
+        reason_code: result === "NOT_ELIGIBLE" ? reasonCode : null,
+        reason_text: result === "NOT_ELIGIBLE" ? reasonText.trim() || null : null,
+        external_reference: eligibilityReference.trim(),
+        decided_on: decidedOn,
+        supersedes_decision_id: currentEligibility?.id ?? null,
+        correction_reason: currentEligibility
+          ? eligibilityCorrectionReason.trim()
+          : null,
+        notes: null,
+      }),
+    onSuccess: async () => {
+      setNotice(t("tfe.registrar.actions.saved"));
+      setEligibilityReference("");
+      setEligibilityCorrectionReason("");
+      setError(null);
+      await refresh();
+    },
+    onError: (caught: Error) => setError(caught),
+  });
+
+  const enrolmentMutation = useMutation({
+    mutationFn: () =>
+      confirmRegistrarEnrolment(thesisId, {
+        term_id: effectiveTermId,
+        call_id: effectiveCallId,
+        enrolment_source: source,
+        enrolled_on: enrolledOn,
+        external_reference: enrolmentReference.trim(),
+        late_reason: source === "LATE_ORDINARY" ? lateReason.trim() || null : null,
+        correction_reason:
+          currentAttempt?.status === "CANCELLED"
+            ? enrolmentCorrectionReason.trim()
+            : null,
+        expected_attempt_id:
+          currentAttempt?.status === "CANCELLED" ? currentAttempt.id : null,
+        notes: null,
+      }),
+    onSuccess: async () => {
+      setNotice(t("tfe.registrar.actions.saved"));
+      setEnrolmentReference("");
+      setLateReason("");
+      setEnrolmentCorrectionReason("");
+      setError(null);
+      await refresh();
+    },
+    onError: (caught: Error) => setError(caught),
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: () => {
+      if (!currentAttempt) throw new Error(t("tfe.registrar.actions.failed"));
+      return cancelRegistrarAttempt(currentAttempt.id, {
+        reason: cancelReason.trim(),
+        version: currentAttempt.version,
+      });
+    },
+    onSuccess: async () => {
+      setNotice(t("tfe.registrar.actions.saved"));
+      setCancelReason("");
+      setError(null);
+      await refresh();
+    },
+    onError: (caught: Error) => setError(caught),
+  });
+
+  async function submitEligibility(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+    setError(null);
+    try {
+      await eligibilityMutation.mutateAsync();
+    } catch {
+      // The mutation state carries the localized problem presentation.
+    }
+  }
+
+  async function submitEnrolment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+    setError(null);
+    try {
+      await enrolmentMutation.mutateAsync();
+    } catch {
+      // The mutation state carries the localized problem presentation.
+    }
+  }
+
+  async function submitCancel(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+    setError(null);
+    try {
+      await cancelMutation.mutateAsync();
+    } catch {
+      // The mutation state carries the localized problem presentation.
+    }
+  }
+
+  if (!enabled) return null;
+  if (actionsQuery.isPending) {
+    return <p className="loading-line">{t("common.loading")}</p>;
+  }
+  if (actionsQuery.isError) {
+    return <ProblemAlert error={actionsQuery.error} />;
+  }
+  if (!context) return null;
+
+  const busy =
+    eligibilityMutation.isPending ||
+    enrolmentMutation.isPending ||
+    cancelMutation.isPending || !effectiveTermId;
+
+  return (
+    <section className="panel registrar-actions-panel" aria-labelledby="registrar-actions-title">
+      <p className="panel-kicker">{t("tfe.registrar.actions.kicker")}</p>
+      <h2 id="registrar-actions-title">{t("tfe.registrar.actions.title")}</h2>
+      <p className="panel-note-copy">{t("tfe.registrar.actions.lede")}</p>
+      {error ? (
+        <ProblemAlert error={error} message={t("tfe.registrar.actions.failed")} />
+      ) : null}
+      {notice ? <ActionFeedback notice={notice} /> : null}
+
+      <div className="registrar-action-grid">
+        <article className="registrar-action-card">
+          <h3>{t("tfe.registrar.actions.inscription")}</h3>
+          {context.inscription_task ? (
+            <>
+              <p className="registrar-action-copy">
+                {context.inscription_task.title ?? context.inscription_task.task_type}
+              </p>
+              <button
+                className="button button-small"
+                type="button"
+                onClick={() => setCompletingTask(context.inscription_task)}
+              >
+                {t("tfe.registrar.actions.completeInscription")}
+              </button>
+            </>
+          ) : (
+            <p className="empty-state">{t("tfe.registrar.actions.noInscription")}</p>
+          )}
+        </article>
+
+        <article className="registrar-action-card">
+          <h3>{t("tfe.registrar.actions.eligibility")}</h3>
+          <p className="registrar-action-copy">
+            {currentEligibility
+              ? `${t("tfe.registrar.actions.current")}: ${currentEligibility.result}`
+              : t("tfe.registrar.actions.noEligibility")}
+          </p>
+          <form className="registrar-action-form" onSubmit={(event) => void submitEligibility(event)}>
+            <label>
+              <span>{t("tfe.registrar.actions.term")}</span>
+              <select value={effectiveTermId} onChange={(event) => setTermId(event.target.value)}>
+                {context.terms.map((term) => (
+                  <option key={term.id} value={term.id}>
+                    {term.academic_year_code} · {term.code} — {term.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t("tfe.registrar.actions.result")}</span>
+              <select
+                value={result}
+                onChange={(event) => setResult(event.target.value as EligibilityResult)}
+              >
+                <option value="ELIGIBLE">{t("tfe.registrar.actions.eligible")}</option>
+                <option value="NOT_ELIGIBLE">{t("tfe.registrar.actions.notEligible")}</option>
+              </select>
+            </label>
+            {result === "NOT_ELIGIBLE" ? (
+              <>
+                <label>
+                  <span>{t("tfe.registrar.actions.reasonCode")}</span>
+                  <select
+                    value={reasonCode}
+                    onChange={(event) => setReasonCode(event.target.value)}
+                  >
+                    {REASON_CODES.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>{t("tfe.registrar.actions.reasonText")}</span>
+                  <input
+                    value={reasonText}
+                    onChange={(event) => setReasonText(event.target.value)}
+                    required={reasonCode === "OTHER"}
+                  />
+                </label>
+              </>
+            ) : null}
+            <label>
+              <span>{t("tfe.registrar.externalReference")}</span>
+              <input
+                value={eligibilityReference}
+                onChange={(event) => setEligibilityReference(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              <span>{t("tfe.registrar.actions.decidedOn")}</span>
+              <input
+                type="date"
+                value={decidedOn}
+                onChange={(event) => setDecidedOn(event.target.value)}
+                required
+              />
+            </label>
+            {currentEligibility ? (
+              <label>
+                <span>{t("tfe.registrar.actions.correctionReason")}</span>
+                <input
+                  value={eligibilityCorrectionReason}
+                  onChange={(event) => setEligibilityCorrectionReason(event.target.value)}
+                  required
+                />
+              </label>
+            ) : null}
+            <button className="button button-small" type="submit" disabled={busy}>
+              {currentEligibility
+                ? t("tfe.registrar.actions.saveCorrection")
+                : t("tfe.registrar.actions.saveEligibility")}
+            </button>
+          </form>
+        </article>
+
+        <article className="registrar-action-card">
+          <h3>{t("tfe.registrar.actions.enrolment")}</h3>
+          <p className="registrar-action-copy">
+            {currentAttempt
+              ? `${currentAttempt.status} · ${currentAttempt.enrolment_source}`
+              : t("tfe.registrar.actions.noAttempts")}
+          </p>
+          {currentAttempt?.status === "CANCELLED" ? (
+            <p className="registrar-action-note">{t("tfe.registrar.actions.expectedAttempt")}</p>
+          ) : null}
+          <form className="registrar-action-form" onSubmit={(event) => void submitEnrolment(event)}>
+            <label>
+              <span>{t("tfe.registrar.actions.term")}</span>
+              <select
+                value={effectiveTermId}
+                onChange={(event) => {
+                  setTermId(event.target.value);
+                  setCallId("");
+                }}
+              >
+                {context.terms.map((term) => (
+                  <option key={term.id} value={term.id}>
+                    {term.academic_year_code} · {term.code} — {term.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t("tfe.registrar.actions.call")}</span>
+              <select value={effectiveCallId} onChange={(event) => setCallId(event.target.value)}>
+                {termCalls.map((call) => (
+                  <option key={call.id} value={call.id}>
+                    {call.code} — {call.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t("tfe.registrar.actions.enrolmentSource")}</span>
+              <select
+                value={source}
+                onChange={(event) => setSource(event.target.value as EnrolmentSource)}
+              >
+                {selectedCall?.kind === "ADDITIONAL" ? (
+                  <option value="ADDITIONAL">{t("tfe.registrar.actions.additional")}</option>
+                ) : (
+                  <>
+                    <option value="ORDINARY">{t("tfe.registrar.actions.ordinary")}</option>
+                    <option value="LATE_ORDINARY">{t("tfe.registrar.actions.lateOrdinary")}</option>
+                  </>
+                )}
+              </select>
+            </label>
+            <label>
+              <span>{t("tfe.registrar.actions.enrolledOn")}</span>
+              <input
+                type="date"
+                value={enrolledOn}
+                onChange={(event) => setEnrolledOn(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              <span>{t("tfe.registrar.externalReference")}</span>
+              <input
+                value={enrolmentReference}
+                onChange={(event) => setEnrolmentReference(event.target.value)}
+                required
+              />
+            </label>
+            {source === "LATE_ORDINARY" ? (
+              <label>
+                <span>{t("tfe.registrar.actions.lateReason")}</span>
+                <input
+                  value={lateReason}
+                  onChange={(event) => setLateReason(event.target.value)}
+                  required
+                />
+              </label>
+            ) : null}
+            {currentAttempt?.status === "CANCELLED" ? (
+              <label>
+                <span>{t("tfe.registrar.actions.correctionReason")}</span>
+                <input
+                  value={enrolmentCorrectionReason}
+                  onChange={(event) => setEnrolmentCorrectionReason(event.target.value)}
+                  required
+                />
+              </label>
+            ) : null}
+            <button
+              className="button button-small"
+              type="submit"
+              disabled={busy || activeAttempt}
+            >
+              {currentAttempt?.status === "CANCELLED"
+                ? t("tfe.registrar.actions.saveCorrection")
+                : t("tfe.registrar.actions.saveEnrolment")}
+            </button>
+          </form>
+          {activeAttempt ? (
+            <form className="registrar-action-form" onSubmit={(event) => void submitCancel(event)}>
+              <label>
+                <span>{t("tfe.registrar.actions.cancelReason")}</span>
+                <input
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  required
+                />
+              </label>
+              <button className="button button-small button-secondary" type="submit" disabled={cancelMutation.isPending}>
+                {t("tfe.registrar.actions.cancelAttempt")}
+              </button>
+            </form>
+          ) : null}
+        </article>
+      </div>
+
+      <div className="registrar-action-history">
+        <h3>{t("tfe.registrar.actions.history")}</h3>
+        {context.eligibility.length === 0 && context.attempts.length === 0 ? (
+          <p className="empty-state">{t("tfe.registrar.actions.noHistory")}</p>
+        ) : (
+          <ul>
+            {context.eligibility.map((decision) => {
+              const term = context.terms.find((item) => item.id === decision.term_id);
+              return (
+                <li key={decision.id}>
+                  <strong>{t("tfe.registrar.actions.eligibility")}</strong>
+                  <span>
+                    {decision.result} · {term?.code ?? decision.term_id} ·{" "}
+                    {formatSchoolDate(decision.decided_at, locale)} · {decision.external_reference}
+                    {decision.superseded_by_id ? ` · ${t("tfe.registrar.actions.superseded")}` : ""}
+                  </span>
+                </li>
+              );
+            })}
+            {context.attempts.map((attempt) => {
+              const call = context.calls.find((item) => item.id === attempt.call_id);
+              return (
+                <li key={attempt.id}>
+                  <strong>{t("tfe.registrar.actions.enrolment")}</strong>
+                  <span>
+                    {attempt.status} · {call?.code ?? attempt.call_id} ·{" "}
+                    {formatSchoolDateTime(attempt.enrolment_confirmed_at, locale)}
+                  </span>
+                  {attempt.cancellation_reason ? (
+                    <span> · {attempt.cancellation_reason}</span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      {completingTask ? (
+        <RegistrarCompleteDrawer
+          task={completingTask}
+          years={yearsQuery.data?.items ?? []}
+          onClose={() => setCompletingTask(null)}
+          onSaved={refresh}
+        />
+      ) : null}
+    </section>
+  );
+}

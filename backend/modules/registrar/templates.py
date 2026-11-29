@@ -61,6 +61,24 @@ ENROLMENT_TEMPLATE = CsvTemplate(
     ),
 )
 
+INSCRIPTION_TEMPLATE = CsvTemplate(
+    id="inscription-v1",
+    filename="tfemngr-inscription-v1.csv",
+    permission=Permission.REGISTRAR_TASK_COMPLETE,
+    columns=(
+        "template_version",
+        "task_id",
+        "task_version",
+        "outcome",
+        "academic_year_code",
+        "external_reference",
+        "rejection_reason",
+        "notes",
+        "student_registrar_user_id",
+        "thesis_id",
+    ),
+)
+
 STUDENT_ONBOARDING_TEMPLATE = CsvTemplate(
     id="student-onboarding-v1",
     filename="tfemngr-student-onboarding-v1.csv",
@@ -101,6 +119,7 @@ TEACHER_ONBOARDING_TEMPLATE = CsvTemplate(
 )
 
 TEMPLATES: tuple[CsvTemplate, ...] = (
+    INSCRIPTION_TEMPLATE,
     ELIGIBILITY_TEMPLATE,
     ENROLMENT_TEMPLATE,
     STUDENT_ONBOARDING_TEMPLATE,
@@ -111,6 +130,7 @@ TEMPLATES_BY_ID: dict[str, CsvTemplate] = {template.id: template for template in
 
 IMPORT_PERMISSIONS = frozenset(
     {
+        Permission.REGISTRAR_TASK_COMPLETE,
         Permission.ELIGIBILITY_IMPORT,
         Permission.ENROLMENT_IMPORT,
         Permission.PEOPLE_IMPORT,

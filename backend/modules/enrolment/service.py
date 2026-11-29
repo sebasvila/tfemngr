@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+import csv
+import io
+from datetime import UTC, datetime, time
 
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.enrolment import repository
+from backend.modules.enrolment.commands import (
+    EligibilityCommandError,
+    EnrolmentCommandError,
+    confirm_enrolment_attempt,
+    record_eligibility_decision,
+)
 from backend.modules.enrolment.models import (
     ACTIVE_ATTEMPT_STATUSES,
     EligibilityDecision,
@@ -33,8 +42,18 @@ from backend.modules.identity.roles import Permission
 from backend.modules.people import repository as people_repository
 from backend.modules.people.academic import capabilities_for_student
 from backend.modules.people.models import Student
-from backend.modules.reference.models import DefenceCall, Degree, Term
+from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, Term
 from backend.modules.registrar import repository as registrar_repository
+from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
+from backend.modules.registrar.schemas import (
+    RegistrarActionCallRead,
+    RegistrarActionsRead,
+    RegistrarActionTermRead,
+    RegistrarEligibilityRecord,
+    RegistrarEnrolmentConfirm,
+)
+from backend.modules.registrar.service import _task_read
+from backend.modules.registrar.templates import ELIGIBILITY_TEMPLATE, ENROLMENT_TEMPLATE
 from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.modules.theses.service import ThesisService
 from backend.platform.db import Database
@@ -42,11 +61,16 @@ from backend.platform.problems import conflict as _conflict
 from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
 from backend.platform.problems import stale as _stale
+from backend.platform.problems import validation as _validation
 from backend.shared.domain import (
     DefenceCallKind,
     EligibilityResult,
     EligibilitySource,
     RecordStatus,
+    RegistrarEventStatus,
+    RegistrarEventType,
+    RegistrarTaskStatus,
+    RegistrarTaskType,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisDegreeKind,
@@ -178,6 +202,94 @@ def _calendar_action(
     return TermCalendarAction.CONTACT_REGISTRAR
 
 
+def _eligibility_candidates(
+    session: Session,
+    term: Term,
+) -> list[EligibilityCandidateRead]:
+    """Return inscribed theses that still need an official eligibility result."""
+
+    theses = list(
+        session.scalars(select(Thesis).where(Thesis.status == ThesisStatus.INSCRIBED.value)).all()
+    )
+    confirmations = registrar_repository.latest_confirmations_for_theses(
+        session,
+        [thesis.id for thesis in theses],
+    )
+    candidates: list[EligibilityCandidateRead] = []
+    for thesis in theses:
+        student = session.get(Student, thesis.student_id)
+        if student is None or student.status != RecordStatus.ACTIVE.value:
+            continue
+        if "enrol" not in capabilities_for_student(session, student.id):
+            continue
+        degree_rows = [
+            row
+            for row in session.scalars(
+                select(ThesisDegree)
+                .where(ThesisDegree.thesis_id == thesis.id)
+                .order_by(ThesisDegree.kind, ThesisDegree.code)
+            ).all()
+            if row.kind == ThesisDegreeKind.PRIMARY.value
+        ]
+        degree_ids = {row.degree_id for row in degree_rows}
+        if not degree_ids:
+            continue
+        active_degrees = set(
+            session.scalars(
+                select(Degree.id).where(
+                    Degree.id.in_(degree_ids),
+                    Degree.status == RecordStatus.ACTIVE.value,
+                )
+            ).all()
+        )
+        if active_degrees != degree_ids:
+            continue
+        confirmation = confirmations.get(thesis.id)
+        effective_at = (
+            confirmation.applied_at or confirmation.created_at
+            if confirmation is not None
+            else thesis.updated_at
+        )
+        if effective_at > term.inscription_deadline:
+            continue
+        active_attempt = session.scalar(
+            select(ThesisAttempt.id)
+            .where(
+                ThesisAttempt.thesis_id == thesis.id,
+                ThesisAttempt.term_id == term.id,
+                ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
+            )
+            .limit(1)
+        )
+        if active_attempt is not None:
+            continue
+        current_decision = session.scalar(
+            select(EligibilityDecision.id)
+            .where(
+                EligibilityDecision.thesis_id == thesis.id,
+                EligibilityDecision.term_id == term.id,
+                EligibilityDecision.superseded_by_id.is_(None),
+            )
+            .limit(1)
+        )
+        if current_decision is not None:
+            continue
+        candidates.append(
+            EligibilityCandidateRead(
+                thesis_id=thesis.id,
+                student_id=student.id,
+                student_registrar_user_id=student.registrar_user_id,
+                student_name=student.person.display_name,
+                student_short_name=student.person.short_name,
+                degree_codes=[row.code for row in degree_rows],
+                title=thesis.title,
+                effective_inscription_at=effective_at,
+            )
+        )
+    candidates.sort(key=lambda candidate: (candidate.student_name, candidate.title))
+    return candidates
+
+
 class EnrolmentService:
     """Read eligibility, attempts, and term outcomes with object-level access."""
 
@@ -204,88 +316,7 @@ class EnrolmentService:
                 raise _not_found("The term does not exist.")
             if term.status != RecordStatus.ACTIVE.value:
                 raise _not_found("The term is not active.")
-            theses = list(
-                session.scalars(
-                    select(Thesis).where(Thesis.status == ThesisStatus.INSCRIBED.value)
-                ).all()
-            )
-            confirmations = registrar_repository.latest_confirmations_for_theses(
-                session,
-                [thesis.id for thesis in theses],
-            )
-            candidates: list[EligibilityCandidateRead] = []
-            for thesis in theses:
-                student = session.get(Student, thesis.student_id)
-                if student is None or student.status != RecordStatus.ACTIVE.value:
-                    continue
-                if "enrol" not in capabilities_for_student(session, student.id):
-                    continue
-                degree_rows = [
-                    row
-                    for row in session.scalars(
-                        select(ThesisDegree)
-                        .where(ThesisDegree.thesis_id == thesis.id)
-                        .order_by(ThesisDegree.kind, ThesisDegree.code)
-                    ).all()
-                    if row.kind == ThesisDegreeKind.PRIMARY.value
-                ]
-                degree_ids = {row.degree_id for row in degree_rows}
-                if not degree_ids:
-                    continue
-                active_degrees = set(
-                    session.scalars(
-                        select(Degree.id).where(
-                            Degree.id.in_(degree_ids),
-                            Degree.status == RecordStatus.ACTIVE.value,
-                        )
-                    ).all()
-                )
-                if active_degrees != degree_ids:
-                    continue
-                confirmation = confirmations.get(thesis.id)
-                effective_at = (
-                    confirmation.applied_at or confirmation.created_at
-                    if confirmation is not None
-                    else thesis.updated_at
-                )
-                if effective_at > term.inscription_deadline:
-                    continue
-                active_attempt = session.scalar(
-                    select(ThesisAttempt.id)
-                    .where(
-                        ThesisAttempt.thesis_id == thesis.id,
-                        ThesisAttempt.term_id == term.id,
-                        ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
-                    )
-                    .limit(1)
-                )
-                if active_attempt is not None:
-                    continue
-                negative = session.scalar(
-                    select(EligibilityDecision.id)
-                    .where(
-                        EligibilityDecision.thesis_id == thesis.id,
-                        EligibilityDecision.term_id == term.id,
-                        EligibilityDecision.superseded_by_id.is_(None),
-                        EligibilityDecision.result == EligibilityResult.NOT_ELIGIBLE.value,
-                    )
-                    .limit(1)
-                )
-                if negative is not None:
-                    continue
-                candidates.append(
-                    EligibilityCandidateRead(
-                        thesis_id=thesis.id,
-                        student_id=student.id,
-                        student_registrar_user_id=student.registrar_user_id,
-                        student_name=student.person.display_name,
-                        student_short_name=student.person.short_name,
-                        degree_codes=[row.code for row in degree_rows],
-                        title=thesis.title,
-                        effective_inscription_at=effective_at,
-                    )
-                )
-            candidates.sort(key=lambda candidate: (candidate.student_name, candidate.title))
+            candidates = _eligibility_candidates(session, term)
             record_audit(
                 session,
                 action="eligibility.run.computed",
@@ -376,6 +407,411 @@ class EnrolmentService:
                 term_id=attempt.term_id,
             )
             return _attempt_read(attempt, outcome)
+
+    def get_registrar_actions(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+    ) -> RegistrarActionsRead:
+        self._require(actor, Permission.REGISTRAR_TASK_READ)
+        self.theses.get_thesis(actor, thesis_id)
+        with self.database.read_session() as session:
+            thesis = session.get(Thesis, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            student = session.get(Student, thesis.student_id)
+            if student is None:
+                raise _not_found("The student does not exist.")
+            degree_rows = list(
+                session.scalars(
+                    select(ThesisDegree)
+                    .where(
+                        ThesisDegree.thesis_id == thesis.id,
+                        ThesisDegree.kind == ThesisDegreeKind.PRIMARY.value,
+                    )
+                    .order_by(ThesisDegree.code)
+                ).all()
+            )
+            terms = list(
+                session.scalars(
+                    select(Term)
+                    .join(AcademicYear, AcademicYear.id == Term.academic_year_id)
+                    .where(
+                        Term.status == RecordStatus.ACTIVE.value,
+                        AcademicYear.status == RecordStatus.ACTIVE.value,
+                    )
+                    .order_by(Term.starts_on.desc(), Term.id)
+                    .limit(20)
+                ).all()
+            )
+            term_ids = [term.id for term in terms]
+            calls = (
+                list(
+                    session.scalars(
+                        select(DefenceCall)
+                        .where(
+                            DefenceCall.term_id.in_(term_ids),
+                            DefenceCall.status == RecordStatus.ACTIVE.value,
+                        )
+                        .order_by(DefenceCall.enrolment_opens_at, DefenceCall.id)
+                    ).all()
+                )
+                if term_ids
+                else []
+            )
+            years = (
+                {
+                    year.id: year
+                    for year in session.scalars(
+                        select(AcademicYear).where(
+                            AcademicYear.id.in_({term.academic_year_id for term in terms})
+                        )
+                    ).all()
+                }
+                if terms
+                else {}
+            )
+            decisions = list(
+                session.scalars(
+                    select(EligibilityDecision)
+                    .where(EligibilityDecision.thesis_id == thesis.id)
+                    .order_by(
+                        EligibilityDecision.decided_at.desc(),
+                        EligibilityDecision.created_at.desc(),
+                        EligibilityDecision.id.desc(),
+                    )
+                ).all()
+            )
+            attempt_rows = list(
+                session.scalars(
+                    select(ThesisAttempt)
+                    .where(ThesisAttempt.thesis_id == thesis.id)
+                    .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id)
+                ).all()
+            )
+            attempts = [
+                _attempt_read(
+                    attempt,
+                    repository.get_term_outcome(
+                        session,
+                        thesis_id=attempt.thesis_id,
+                        term_id=attempt.term_id,
+                    ),
+                )
+                for attempt in attempt_rows
+            ]
+            inscription_task = session.scalar(
+                select(RegistrarTask)
+                .where(
+                    RegistrarTask.thesis_id == thesis.id,
+                    RegistrarTask.task_type == RegistrarTaskType.THESIS_INSCRIPTION.value,
+                    RegistrarTask.status == RegistrarTaskStatus.PENDING.value,
+                )
+                .order_by(RegistrarTask.created_at.desc(), RegistrarTask.id.desc())
+                .limit(1)
+            )
+            return RegistrarActionsRead(
+                thesis_id=thesis.id,
+                thesis_status=ThesisStatus(thesis.status),
+                student_id=student.id,
+                student_registrar_user_id=student.registrar_user_id,
+                degree_codes=[row.code for row in degree_rows],
+                terms=[
+                    RegistrarActionTermRead(
+                        id=term.id,
+                        code=term.code,
+                        name=term.name,
+                        academic_year_id=term.academic_year_id,
+                        academic_year_code=(
+                            years[term.academic_year_id].code
+                            if term.academic_year_id in years
+                            else ""
+                        ),
+                    )
+                    for term in terms
+                ],
+                calls=[
+                    RegistrarActionCallRead(
+                        id=call.id,
+                        term_id=call.term_id,
+                        code=call.code,
+                        name=call.name,
+                        kind=DefenceCallKind(call.kind),
+                        enrolment_opens_at=call.enrolment_opens_at,
+                        enrolment_closes_at=call.enrolment_closes_at,
+                    )
+                    for call in calls
+                ],
+                eligibility=[_eligibility_read(decision) for decision in decisions],
+                attempts=attempts,
+                inscription_task=(
+                    _task_read(session, inscription_task) if inscription_task is not None else None
+                ),
+                can_record_eligibility=Permission.ELIGIBILITY_RECORD in actor.permissions,
+                can_confirm_enrolment=Permission.ENROLMENT_CONFIRM in actor.permissions,
+                can_cancel_enrolment=Permission.ENROLMENT_CANCEL in actor.permissions,
+                can_complete_inscription=(Permission.REGISTRAR_TASK_COMPLETE in actor.permissions),
+            )
+
+    def record_eligibility(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+        payload: RegistrarEligibilityRecord,
+        context: RequestContext,
+    ) -> EligibilityDecisionRead:
+        self._require(actor, Permission.ELIGIBILITY_RECORD)
+        self.theses.get_thesis(actor, thesis_id)
+        with self.database.write_session() as session:
+            thesis = session.get(Thesis, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            if thesis.status != ThesisStatus.INSCRIBED.value:
+                raise _conflict("The thesis is not inscribed.")
+            student = session.get(Student, thesis.student_id)
+            if student is None:
+                raise _not_found("The student does not exist.")
+            term = session.get(Term, payload.term_id)
+            if term is None:
+                raise _not_found("The term does not exist.")
+            if term.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The term is not active.")
+            year = session.get(AcademicYear, term.academic_year_id)
+            if year is None or year.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The academic year is not active.")
+            try:
+                _event, decision = record_eligibility_decision(
+                    session,
+                    self.settings,
+                    actor,
+                    context,
+                    thesis=thesis,
+                    student=student,
+                    year=year,
+                    term=term,
+                    result=payload.result,
+                    reason_code=payload.reason_code,
+                    reason_text=payload.reason_text,
+                    external_reference=payload.external_reference,
+                    decided_at=datetime.combine(
+                        payload.decided_on,
+                        time.min,
+                        tzinfo=UTC,
+                    ),
+                    supersedes_decision_id=payload.supersedes_decision_id,
+                    correction_reason=payload.correction_reason,
+                    notes=payload.notes,
+                )
+            except EligibilityCommandError as exc:
+                self._raise_command_error(exc)
+            return _eligibility_read(decision)
+
+    def confirm_enrolment(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+        payload: RegistrarEnrolmentConfirm,
+        context: RequestContext,
+    ) -> ThesisAttemptRead:
+        self._require(actor, Permission.ENROLMENT_CONFIRM)
+        self.theses.get_thesis(actor, thesis_id)
+        with self.database.write_session() as session:
+            thesis = session.get(Thesis, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            if thesis.status != ThesisStatus.INSCRIBED.value:
+                raise _conflict("The thesis is not inscribed.")
+            student = session.get(Student, thesis.student_id)
+            if student is None:
+                raise _not_found("The student does not exist.")
+            term = session.get(Term, payload.term_id)
+            if term is None:
+                raise _not_found("The term does not exist.")
+            if term.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The term is not active.")
+            year = session.get(AcademicYear, term.academic_year_id)
+            if year is None or year.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The academic year is not active.")
+            call = session.get(DefenceCall, payload.call_id)
+            if call is None or call.term_id != term.id:
+                raise _not_found("The call does not exist for this term.")
+            if call.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The call is not active.")
+            try:
+                _event, attempt, _reactivating = confirm_enrolment_attempt(
+                    session,
+                    actor,
+                    context,
+                    thesis=thesis,
+                    student=student,
+                    year=year,
+                    term=term,
+                    call=call,
+                    source=payload.enrolment_source,
+                    external_reference=payload.external_reference,
+                    enrolled_at=datetime.combine(
+                        payload.enrolled_on,
+                        time.min,
+                        tzinfo=UTC,
+                    ),
+                    late_reason=payload.late_reason,
+                    correction_reason=payload.correction_reason,
+                    expected_attempt_id=payload.expected_attempt_id,
+                    notes=payload.notes,
+                )
+            except EnrolmentCommandError as exc:
+                self._raise_command_error(exc)
+            outcome = repository.get_term_outcome(
+                session,
+                thesis_id=attempt.thesis_id,
+                term_id=attempt.term_id,
+            )
+            return _attempt_read(attempt, outcome)
+
+    def export_eligibility_candidates(
+        self,
+        actor: Actor,
+        *,
+        term_id: str,
+    ) -> tuple[str, bytes]:
+        self._require(actor, Permission.ELIGIBILITY_RECORD)
+        with self.database.read_session() as session:
+            term = repository.get_term(session, term_id)
+            if term is None:
+                raise _not_found("The term does not exist.")
+            if term.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The term is not active.")
+            year = session.get(AcademicYear, term.academic_year_id)
+            if year is None:
+                raise _not_found("The academic year does not exist.")
+            candidates = _eligibility_candidates(session, term)
+            buffer = io.StringIO()
+            writer = csv.writer(buffer, lineterminator="\n")
+            writer.writerow(ELIGIBILITY_TEMPLATE.columns)
+            for candidate in candidates:
+                thesis = session.get(Thesis, candidate.thesis_id)
+                writer.writerow(
+                    [
+                        ELIGIBILITY_TEMPLATE.id,
+                        "",
+                        year.code,
+                        term.code,
+                        candidate.student_registrar_user_id or "",
+                        thesis.registrar_reference if thesis is not None else "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                        "",
+                    ]
+                )
+        return f"tfemngr-eligibility-candidates-{term.code}.csv", buffer.getvalue().encode("utf-8")
+
+    def export_enrolment_candidates(
+        self,
+        actor: Actor,
+        *,
+        term_id: str,
+        call_id: str,
+    ) -> tuple[str, bytes]:
+        self._require(actor, Permission.ENROLMENT_CONFIRM)
+        with self.database.read_session() as session:
+            term = repository.get_term(session, term_id)
+            if term is None:
+                raise _not_found("The term does not exist.")
+            if term.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The term is not active.")
+            year = session.get(AcademicYear, term.academic_year_id)
+            if year is None:
+                raise _not_found("The academic year does not exist.")
+            call = session.get(DefenceCall, call_id)
+            if call is None or call.term_id != term.id:
+                raise _not_found("The call does not exist for this term.")
+            if call.status != RecordStatus.ACTIVE.value:
+                raise _conflict("The call is not active.")
+            source = (
+                ThesisAttemptEnrolmentSource.ADDITIONAL.value
+                if call.kind == DefenceCallKind.ADDITIONAL.value
+                else ThesisAttemptEnrolmentSource.ORDINARY.value
+            )
+            decisions = list(
+                session.scalars(
+                    select(EligibilityDecision)
+                    .join(Thesis, Thesis.id == EligibilityDecision.thesis_id)
+                    .where(
+                        EligibilityDecision.term_id == term.id,
+                        EligibilityDecision.superseded_by_id.is_(None),
+                        EligibilityDecision.result == EligibilityResult.ELIGIBLE.value,
+                        Thesis.status == ThesisStatus.INSCRIBED.value,
+                    )
+                    .order_by(EligibilityDecision.student_id)
+                ).all()
+            )
+            buffer = io.StringIO()
+            writer = csv.writer(buffer, lineterminator="\n")
+            writer.writerow(ENROLMENT_TEMPLATE.columns)
+            for decision in decisions:
+                existing = session.scalar(
+                    select(ThesisAttempt.id)
+                    .where(
+                        ThesisAttempt.thesis_id == decision.thesis_id,
+                        ThesisAttempt.term_id == term.id,
+                        ThesisAttempt.call_id == call.id,
+                    )
+                    .limit(1)
+                )
+                if existing is not None:
+                    continue
+                active = session.scalar(
+                    select(ThesisAttempt.id)
+                    .where(
+                        ThesisAttempt.thesis_id == decision.thesis_id,
+                        ThesisAttempt.term_id == term.id,
+                        ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
+                    )
+                    .limit(1)
+                )
+                if active is not None:
+                    continue
+                thesis = session.get(Thesis, decision.thesis_id)
+                student = session.get(Student, decision.student_id)
+                if thesis is None or student is None:
+                    continue
+                writer.writerow(
+                    [
+                        ENROLMENT_TEMPLATE.id,
+                        "",
+                        year.code,
+                        term.code,
+                        call.code,
+                        student.registrar_user_id or "",
+                        thesis.registrar_reference or "",
+                        source,
+                        "",
+                        "",
+                        "",
+                        "",
+                    ]
+                )
+        return (
+            f"tfemngr-enrolment-candidates-{term.code}-{call.code}.csv",
+            buffer.getvalue().encode("utf-8"),
+        )
+
+    @staticmethod
+    def _raise_command_error(exc: EligibilityCommandError | EnrolmentCommandError) -> None:
+        if exc.code in {
+            "CURRENT_DECISION_EXISTS",
+            "ACTIVE_ATTEMPT_EXISTS",
+            "ATTEMPT_CLOSED",
+            "STALE_ATTEMPT",
+        }:
+            raise _conflict(exc.message)
+        raise _validation(exc.field, exc.message)
 
     def get_term_calendar(self, actor: Actor) -> StudentTermCalendarRead:
         self._require(actor, Permission.TERM_CALENDAR_READ)
@@ -516,6 +952,27 @@ class EnrolmentService:
                 raise _conflict("Only an active attempt can be cancelled.")
             attempt.status = ThesisAttemptStatus.CANCELLED.value
             attempt.cancellation_reason = payload.reason.strip()
+            term = session.get(Term, attempt.term_id)
+            year = session.get(AcademicYear, term.academic_year_id) if term is not None else None
+            external_reference = (
+                payload.external_reference or ""
+            ).strip() or f"cancel:{attempt.id}:{attempt.version}"
+            event = RegistrarEvent(
+                task_id=None,
+                thesis_id=attempt.thesis_id,
+                student_id=attempt.student_id,
+                event_type=RegistrarEventType.ENROLMENT_CANCELLED.value,
+                status=RegistrarEventStatus.APPLIED.value,
+                external_reference=external_reference,
+                academic_year_id=year.id if year is not None else None,
+                notes=attempt.cancellation_reason,
+                dedupe_key=f"enrolment-cancel:{attempt.id}:{attempt.version}",
+                created_by_user_id=actor.user_id,
+                applied_at=utc_now(),
+            )
+            session.add(event)
+            session.flush()
+            attempt.registrar_event_id = event.id
             record_audit(
                 session,
                 action="enrolment.attempt.cancelled",
@@ -527,6 +984,7 @@ class EnrolmentService:
                 after={
                     "status": attempt.status,
                     "cancellation_reason": attempt.cancellation_reason,
+                    "event_id": event.id,
                 },
             )
             outcome = repository.get_term_outcome(

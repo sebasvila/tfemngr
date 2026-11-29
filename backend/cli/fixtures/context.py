@@ -21,6 +21,7 @@ from backend.modules.identity.roles import Role, permissions_for_roles
 from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
 from backend.modules.registrar.import_service import RegistrarImportService
+from backend.modules.registrar.inscription_apply import register_inscription_handler
 from backend.modules.registrar.onboarding_apply import register_onboarding_handlers
 from backend.modules.registrar.service import RegistrarService
 from backend.modules.scheduling.service import SchedulingService
@@ -37,6 +38,7 @@ SESSION_CSRF = "fixture-csrf"
 register_onboarding_handlers()
 register_eligibility_handler()
 register_enrolment_handler()
+register_inscription_handler()
 
 
 class FixtureError(RuntimeError):

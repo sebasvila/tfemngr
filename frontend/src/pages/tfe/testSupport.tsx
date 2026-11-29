@@ -109,6 +109,31 @@ export function installTfe(
       route("GET", "/api/v1/topics/form-options", () =>
         jsonResponse(topicFormOptions),
       ),
+      route(
+        "GET",
+        /^\/api\/v1\/registrar\/theses\/[^/]+\/actions$/,
+        (request) => {
+          const match = new URL(request.url).pathname.match(
+            /theses\/([^/]+)\/actions$/,
+          );
+          return jsonResponse({
+            thesis_id: match?.[1] ?? "thesis-1",
+            thesis_status: thesis.status,
+            student_id: "student-1",
+            student_registrar_user_id: "REG-1",
+            degree_codes: ["GINF"],
+            terms: [],
+            calls: [],
+            eligibility: [],
+            attempts: [],
+            inscription_task: null,
+            can_record_eligibility: true,
+            can_confirm_enrolment: true,
+            can_cancel_enrolment: true,
+            can_complete_inscription: true,
+          });
+        },
+      ),
       route("GET", "/api/v1/admin/roles", () =>
         jsonResponse({ roles: [] }),
       ),

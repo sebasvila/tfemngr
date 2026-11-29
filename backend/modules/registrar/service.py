@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import csv
+import io
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.modules.audit.service import record_audit
@@ -32,6 +36,7 @@ from backend.modules.registrar.schemas import (
     RegistrarTaskList,
     RegistrarTaskRead,
 )
+from backend.modules.registrar.templates import INSCRIPTION_TEMPLATE
 from backend.modules.theses import repository as theses_repository
 from backend.modules.theses.models import Thesis
 from backend.modules.topics.models import ThesisTopic
@@ -392,6 +397,12 @@ class RegistrarService:
     def __init__(self, database: Database) -> None:
         self.database = database
 
+    @classmethod
+    def transaction_only(cls) -> RegistrarService:
+        """Return an instance for the in-session command, without an engine."""
+
+        return cls.__new__(cls)
+
     def _require(self, actor: Actor, permission: Permission) -> None:
         if permission not in actor.permissions:
             raise _forbidden()
@@ -429,6 +440,43 @@ class RegistrarService:
                 raise _not_found("The registrar task does not exist.")
             return _task_detail(session, task)
 
+    def export_pending_inscriptions(self, actor: Actor) -> tuple[str, bytes]:
+        self._require(actor, Permission.REGISTRAR_TASK_READ)
+        with self.database.read_session() as session:
+            tasks = list(
+                session.scalars(
+                    select(RegistrarTask)
+                    .where(
+                        RegistrarTask.task_type == RegistrarTaskType.THESIS_INSCRIPTION.value,
+                        RegistrarTask.status == RegistrarTaskStatus.PENDING.value,
+                    )
+                    .order_by(RegistrarTask.created_at, RegistrarTask.id)
+                ).all()
+            )
+            buffer = io.StringIO()
+            writer = csv.writer(buffer, lineterminator="\n")
+            writer.writerow(INSCRIPTION_TEMPLATE.columns)
+            for task in tasks:
+                year_code = ""
+                if task.academic_year_id:
+                    year = repository.get_academic_year(session, task.academic_year_id)
+                    year_code = year.code if year is not None else ""
+                writer.writerow(
+                    [
+                        INSCRIPTION_TEMPLATE.id,
+                        task.id,
+                        task.version,
+                        "",
+                        year_code,
+                        "",
+                        "",
+                        "",
+                        task.student_registrar_user_id or "",
+                        task.thesis_id or "",
+                    ]
+                )
+        return "tfemngr-inscription-candidates.csv", buffer.getvalue().encode("utf-8")
+
     def complete_task(
         self,
         actor: Actor,
@@ -436,53 +484,40 @@ class RegistrarService:
         payload: RegistrarTaskComplete,
         context: RequestContext,
     ) -> RegistrarTaskDetail:
-        self._require(actor, Permission.REGISTRAR_TASK_COMPLETE)
         with self.database.write_session() as session:
             task = repository.get_task(session, task_id)
             if task is None:
                 raise _not_found("The registrar task does not exist.")
-            if task.task_type != RegistrarTaskType.THESIS_INSCRIPTION.value:
-                raise _conflict(
-                    "This registrar task is completed through its import or reconciliation flow."
-                )
+            return self.complete_task_in_transaction(session, actor, task, payload, context)
 
-            if task.status != RegistrarTaskStatus.PENDING.value:
-                if (
-                    task.status == RegistrarTaskStatus.COMPLETED.value
-                    and payload.outcome is RegistrarOutcome.CONFIRMED
-                    and task.external_reference == payload.external_reference
-                ):
-                    return _task_detail(session, task)
-                if (
-                    task.status == RegistrarTaskStatus.FAILED.value
-                    and payload.outcome is RegistrarOutcome.REJECTED
-                    and task.external_reference == payload.external_reference
-                ):
-                    return _task_detail(session, task)
-                if task.status == RegistrarTaskStatus.CANCELLED.value:
-                    return self._record_reconciliation(
-                        session,
-                        actor,
-                        task,
-                        payload,
-                        context,
-                    )
-                if task.status == RegistrarTaskStatus.FAILED.value:
-                    raise _conflict(
-                        "This registrar task was rejected and the thesis was removed. "
-                        "Restart the process from the topic."
-                    )
-                raise _conflict("This registrar task is no longer pending.")
+    def complete_task_in_transaction(
+        self,
+        session: Session,
+        actor: Actor,
+        task: RegistrarTask,
+        payload: RegistrarTaskComplete,
+        context: RequestContext,
+    ) -> RegistrarTaskDetail:
+        self._require(actor, Permission.REGISTRAR_TASK_COMPLETE)
+        if task.task_type != RegistrarTaskType.THESIS_INSCRIPTION.value:
+            raise _conflict(
+                "This registrar task is completed through its import or reconciliation flow."
+            )
 
-            if task.version != payload.version:
-                raise _stale()
-
-            if task.thesis_id is None:
-                raise _conflict("This registrar task has no thesis.")
-            thesis = repository.get_thesis(session, task.thesis_id)
-            if thesis is None:
-                raise _not_found("The thesis does not exist.")
-            if thesis.status == ThesisStatus.CANCELLED.value:
+        if task.status != RegistrarTaskStatus.PENDING.value:
+            if (
+                task.status == RegistrarTaskStatus.COMPLETED.value
+                and payload.outcome is RegistrarOutcome.CONFIRMED
+                and task.external_reference == payload.external_reference
+            ):
+                return _task_detail(session, task)
+            if (
+                task.status == RegistrarTaskStatus.FAILED.value
+                and payload.outcome is RegistrarOutcome.REJECTED
+                and task.external_reference == payload.external_reference
+            ):
+                return _task_detail(session, task)
+            if task.status == RegistrarTaskStatus.CANCELLED.value:
                 return self._record_reconciliation(
                     session,
                     actor,
@@ -490,172 +525,195 @@ class RegistrarService:
                     payload,
                     context,
                 )
-            if thesis.status != ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value:
-                raise _conflict("The thesis is not pending registrar inscription.")
-
-            year = repository.get_academic_year(session, payload.academic_year_id)
-            if year is None:
-                raise _not_found("The academic year does not exist.")
-            if year.status != RecordStatus.ACTIVE.value:
-                raise _validation(
-                    "academic_year_id",
-                    "The selected academic year is not active.",
+            if task.status == RegistrarTaskStatus.FAILED.value:
+                raise _conflict(
+                    "This registrar task was rejected and the thesis was removed. "
+                    "Restart the process from the topic."
                 )
-            external_reference = payload.external_reference.strip()
-            if not external_reference:
-                raise _validation(
-                    "external_reference",
-                    "The registrar reference is required.",
-                )
-            notes = (payload.notes or "").strip() or None
-            rejection_reason = payload.rejection_reason
-            if payload.outcome is RegistrarOutcome.REJECTED and rejection_reason is None:
-                raise _validation("rejection_reason", "The rejection reason is required.")
-            now = utc_now()
+            raise _conflict("This registrar task is no longer pending.")
 
-            thesis.registrar_reference = (
-                external_reference
-                if payload.outcome is RegistrarOutcome.CONFIRMED
-                else thesis.registrar_reference
-            )
-            if payload.outcome is RegistrarOutcome.CONFIRMED:
-                require_student_capability(
-                    session,
-                    student_id=thesis.student_id,
-                    capability="be_inscribed",
-                )
-                task.status = RegistrarTaskStatus.COMPLETED.value
-                task.rejection_reason = None
-                thesis.status = ThesisStatus.INSCRIBED.value
-                event_type = RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED
-                event_status = RegistrarEventStatus.APPLIED
-            else:
-                task.status = RegistrarTaskStatus.FAILED.value
-                assert rejection_reason is not None
-                task.rejection_reason = rejection_reason.value
-                thesis.status = ThesisStatus.CANCELLED.value
-                event_type = RegistrarEventType.THESIS_INSCRIPTION_REJECTED
-                event_status = RegistrarEventStatus.REJECTED
+        if task.version != payload.version:
+            raise _stale()
 
-            task.academic_year_id = year.id
-            task.external_reference = external_reference
-            task.notes = notes
-            task.completed_by_user_id = actor.user_id
-            task.completed_at = now
-
-            event = RegistrarEvent(
-                task_id=task.id,
-                thesis_id=thesis.id,
-                event_type=event_type.value,
-                status=event_status.value,
-                external_reference=external_reference,
-                academic_year_id=year.id,
-                rejection_reason=task.rejection_reason,
-                notes=notes,
-                dedupe_key=f"thesis-inscription-event:{task.id}:{external_reference}",
-                created_by_user_id=actor.user_id,
-                applied_at=now,
-            )
-            session.add(event)
-            session.flush()
-            topic = session.get(ThesisTopic, thesis.source_topic_id)
-            request = None
-            if payload.outcome is RegistrarOutcome.REJECTED:
-                if topic is not None:
-                    topic.status = ThesisTopicStatus.OPEN.value
-                    topic.last_interest_at = now
-                    topic.updated_at = now
-                request = theses_repository.accepted_request_for_topic(
-                    session,
-                    thesis.source_topic_id,
-                    thesis.student_id,
-                )
-                if request is not None:
-                    request.status = TopicRequestStatus.PENDING.value
-                session.flush()
-                for interested in theses_repository.assigned_other_closed_requests_for_topic(
-                    session,
-                    thesis.source_topic_id,
-                ):
-                    notify_student(
-                        session,
-                        student_id=interested.student_id,
-                        template=TOPIC_REQUEST_REOPENED_TEMPLATE,
-                        variables={"title": thesis.title},
-                        dedupe_key=(
-                            f"topic-request-reopened:{interested.id}:registrar-rejected:{task.id}"
-                        ),
-                        aggregate_type="topic_request",
-                        aggregate_id=interested.id,
-                        request_id=context.request_id,
-                        exclude_person_id=actor.user.person_id,
-                    )
-            record_audit(
+        if task.thesis_id is None:
+            raise _conflict("This registrar task has no thesis.")
+        thesis = repository.get_thesis(session, task.thesis_id)
+        if thesis is None:
+            raise _not_found("The thesis does not exist.")
+        if thesis.status == ThesisStatus.CANCELLED.value:
+            return self._record_reconciliation(
                 session,
-                action="registrar.task.completed",
-                entity_type="registrar_task",
-                entity_id=task.id,
-                actor_user_id=actor.user_id,
-                request_id=context.request_id,
-                ip_address=context.ip_address,
-                after={
-                    "thesis_id": thesis.id,
-                    "thesis_status": thesis.status,
-                    "event_id": event.id,
-                    "event_status": event.status,
-                    "external_reference": external_reference,
-                    "academic_year_id": year.id,
-                    "rejection_reason": task.rejection_reason,
-                    "topic_status": topic.status if topic is not None else None,
-                    "request_status": request.status if request is not None else None,
-                },
+                actor,
+                task,
+                payload,
+                context,
             )
-            if payload.outcome is RegistrarOutcome.CONFIRMED:
+        if thesis.status != ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value:
+            raise _conflict("The thesis is not pending registrar inscription.")
+
+        year = repository.get_academic_year(session, payload.academic_year_id)
+        if year is None:
+            raise _not_found("The academic year does not exist.")
+        if year.status != RecordStatus.ACTIVE.value:
+            raise _validation(
+                "academic_year_id",
+                "The selected academic year is not active.",
+            )
+        external_reference = payload.external_reference.strip()
+        if not external_reference:
+            raise _validation(
+                "external_reference",
+                "The registrar reference is required.",
+            )
+        notes = (payload.notes or "").strip() or None
+        rejection_reason = payload.rejection_reason
+        if payload.outcome is RegistrarOutcome.REJECTED and rejection_reason is None:
+            raise _validation("rejection_reason", "The rejection reason is required.")
+        now = utc_now()
+
+        thesis.registrar_reference = (
+            external_reference
+            if payload.outcome is RegistrarOutcome.CONFIRMED
+            else thesis.registrar_reference
+        )
+        if payload.outcome is RegistrarOutcome.CONFIRMED:
+            require_student_capability(
+                session,
+                student_id=thesis.student_id,
+                capability="be_inscribed",
+            )
+            task.status = RegistrarTaskStatus.COMPLETED.value
+            task.rejection_reason = None
+            thesis.status = ThesisStatus.INSCRIBED.value
+            event_type = RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED
+            event_status = RegistrarEventStatus.APPLIED
+        else:
+            task.status = RegistrarTaskStatus.FAILED.value
+            assert rejection_reason is not None
+            task.rejection_reason = rejection_reason.value
+            thesis.status = ThesisStatus.CANCELLED.value
+            event_type = RegistrarEventType.THESIS_INSCRIPTION_REJECTED
+            event_status = RegistrarEventStatus.REJECTED
+
+        task.academic_year_id = year.id
+        task.external_reference = external_reference
+        task.notes = notes
+        task.completed_by_user_id = actor.user_id
+        task.completed_at = now
+
+        event = RegistrarEvent(
+            task_id=task.id,
+            thesis_id=thesis.id,
+            event_type=event_type.value,
+            status=event_status.value,
+            external_reference=external_reference,
+            academic_year_id=year.id,
+            rejection_reason=task.rejection_reason,
+            notes=notes,
+            dedupe_key=f"thesis-inscription-event:{task.id}:{external_reference}",
+            created_by_user_id=actor.user_id,
+            applied_at=now,
+        )
+        session.add(event)
+        session.flush()
+        topic = session.get(ThesisTopic, thesis.source_topic_id)
+        request = None
+        if payload.outcome is RegistrarOutcome.REJECTED:
+            if topic is not None:
+                topic.status = ThesisTopicStatus.OPEN.value
+                topic.last_interest_at = now
+                topic.updated_at = now
+            request = theses_repository.accepted_request_for_topic(
+                session,
+                thesis.source_topic_id,
+                thesis.student_id,
+            )
+            if request is not None:
+                request.status = TopicRequestStatus.PENDING.value
+            session.flush()
+            for interested in theses_repository.assigned_other_closed_requests_for_topic(
+                session,
+                thesis.source_topic_id,
+            ):
                 notify_student(
                     session,
-                    student_id=thesis.student_id,
+                    student_id=interested.student_id,
+                    template=TOPIC_REQUEST_REOPENED_TEMPLATE,
+                    variables={"title": thesis.title},
+                    dedupe_key=(
+                        f"topic-request-reopened:{interested.id}:registrar-rejected:{task.id}"
+                    ),
+                    aggregate_type="topic_request",
+                    aggregate_id=interested.id,
+                    request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
+                )
+        record_audit(
+            session,
+            action="registrar.task.completed",
+            entity_type="registrar_task",
+            entity_id=task.id,
+            actor_user_id=actor.user_id,
+            request_id=context.request_id,
+            ip_address=context.ip_address,
+            after={
+                "thesis_id": thesis.id,
+                "thesis_status": thesis.status,
+                "event_id": event.id,
+                "event_status": event.status,
+                "external_reference": external_reference,
+                "academic_year_id": year.id,
+                "rejection_reason": task.rejection_reason,
+                "topic_status": topic.status if topic is not None else None,
+                "request_status": request.status if request is not None else None,
+            },
+        )
+        if payload.outcome is RegistrarOutcome.CONFIRMED:
+            notify_student(
+                session,
+                student_id=thesis.student_id,
+                template=REGISTRAR_CONFIRMED_TEMPLATE,
+                variables={"title": thesis.title},
+                dedupe_key=f"registrar-confirmed:{task.id}:student",
+                aggregate_type="thesis",
+                aggregate_id=thesis.id,
+                request_id=context.request_id,
+                exclude_person_id=actor.user.person_id,
+            )
+            if topic is not None:
+                notify_teacher(
+                    session,
+                    teacher_id=topic.owner_teacher_id,
                     template=REGISTRAR_CONFIRMED_TEMPLATE,
                     variables={"title": thesis.title},
-                    dedupe_key=f"registrar-confirmed:{task.id}:student",
+                    dedupe_key=f"registrar-confirmed:{task.id}:approver",
                     aggregate_type="thesis",
                     aggregate_id=thesis.id,
                     request_id=context.request_id,
                     exclude_person_id=actor.user.person_id,
                 )
-                if topic is not None:
-                    notify_teacher(
-                        session,
-                        teacher_id=topic.owner_teacher_id,
-                        template=REGISTRAR_CONFIRMED_TEMPLATE,
-                        variables={"title": thesis.title},
-                        dedupe_key=f"registrar-confirmed:{task.id}:approver",
-                        aggregate_type="thesis",
-                        aggregate_id=thesis.id,
-                        request_id=context.request_id,
-                        exclude_person_id=actor.user.person_id,
-                    )
-            else:
-                assert rejection_reason is not None
-                for recipient in _thesis_recipients(session, thesis):
-                    notify(
-                        session,
-                        recipient=recipient,
-                        template=REGISTRAR_REJECTED_TEMPLATE,
-                        variables={
-                            "title": thesis.title,
-                            "reason": _rejection_reason_text(
-                                rejection_reason,
-                                recipient.locale.value,
-                            ),
-                            "notes": notes or "",
-                        },
-                        dedupe_key=(f"registrar-rejected:{task.id}:{recipient.person_id}"),
-                        aggregate_type="thesis",
-                        aggregate_id=thesis.id,
-                        request_id=context.request_id,
-                        exclude_person_id=actor.user.person_id,
-                    )
-            return _task_detail(session, task)
+        else:
+            assert rejection_reason is not None
+            for recipient in _thesis_recipients(session, thesis):
+                notify(
+                    session,
+                    recipient=recipient,
+                    template=REGISTRAR_REJECTED_TEMPLATE,
+                    variables={
+                        "title": thesis.title,
+                        "reason": _rejection_reason_text(
+                            rejection_reason,
+                            recipient.locale.value,
+                        ),
+                        "notes": notes or "",
+                    },
+                    dedupe_key=(f"registrar-rejected:{task.id}:{recipient.person_id}"),
+                    aggregate_type="thesis",
+                    aggregate_id=thesis.id,
+                    request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
+                )
+        return _task_detail(session, task)
 
     def _record_reconciliation(
         self,

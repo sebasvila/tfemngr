@@ -78,6 +78,7 @@ def _row_read(row: CsvImportRow) -> CsvImportRowRead:
         batch_id=row.batch_id,
         row_number=row.row_number,
         external_reference=row.external_reference,
+        task_id=row.task_id,
         status=row.status,
         error_code=row.error_code,
         error_field=row.error_field,
@@ -214,6 +215,7 @@ class RegistrarImportService:
                         batch_id=batch.id,
                         row_number=outcome.row_number,
                         external_reference=outcome.external_reference,
+                        task_id=outcome.links.task_id,
                         payload_json=json.dumps(
                             outcome.payload,
                             sort_keys=True,

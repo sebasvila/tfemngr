@@ -261,10 +261,10 @@ class RegistrarEvent(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    task_id: Mapped[str] = mapped_column(
+    task_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("registrar_task.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
     )
     item_id: Mapped[str | None] = mapped_column(
         String(36),
@@ -397,6 +397,7 @@ class CsvImportRow(Base):
         Index("ix_csv_import_row_person_id", "person_id"),
         Index("ix_csv_import_row_term_id", "term_id"),
         Index("ix_csv_import_row_call_id", "call_id"),
+        Index("ix_csv_import_row_task_id", "task_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
@@ -407,6 +408,11 @@ class CsvImportRow(Base):
     )
     row_number: Mapped[int] = mapped_column(Integer, nullable=False)
     external_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    task_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("registrar_task.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     payload_json: Mapped[str] = mapped_column(Text(), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="VALID")
     error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)

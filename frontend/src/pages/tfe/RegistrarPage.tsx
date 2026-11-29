@@ -1,36 +1,32 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { Drawer } from "../../components/Drawer";
 import { StatusBadge } from "../../components/StatusBadge";
-import { LocalizedError } from "../../errors";
-import { completeRegistrarTask } from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import {
   MODALITY_KEYS,
   REGISTRAR_REASON_KEYS,
   statusKey,
 } from "../../i18n/labels";
+import {
+  downloadEligibilityCandidates,
+  downloadEnrolmentCandidates,
+  downloadInscriptionCandidates,
+} from "../../features/registrar/actions";
+import {
+  useRegistrarCalls,
+  useRegistrarTerms,
+} from "../../features/registrar/queries";
 import { useAcademicYears, useRegistrarTasks } from "../../features/tfe/queries";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { ResourceTable } from "../foundation/shared";
+import { RegistrarCompleteDrawer } from "./RegistrarCompleteDrawer";
 
 type RegistrarTask = components["schemas"]["RegistrarTaskRead"];
 type RegistrarTaskStatus = components["schemas"]["RegistrarTaskStatus"];
-type RegistrarOutcome = components["schemas"]["RegistrarOutcome"];
-type RegistrarRejectionReason = components["schemas"]["RegistrarRejectionReason"];
-type AcademicYear = components["schemas"]["AcademicYearRead"];
-
-const REJECTION_REASONS: RegistrarRejectionReason[] = [
-  "STUDENT_NOT_ELIGIBLE",
-  "THESIS_DATA_MISMATCH",
-  "ACADEMIC_YEAR_INVALID",
-  "OTHER",
-];
-
 const STATUS_FILTERS: Array<RegistrarTaskStatus | ""> = [
   "",
   "PENDING",
@@ -38,146 +34,6 @@ const STATUS_FILTERS: Array<RegistrarTaskStatus | ""> = [
   "FAILED",
   "CANCELLED",
 ];
-
-function RegistrarCompleteDrawer({
-  task,
-  years,
-  onClose,
-  onSaved,
-}: {
-  task: RegistrarTask;
-  years: AcademicYear[];
-  onClose: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const { t } = useI18n();
-  const [outcome, setOutcome] = useState<RegistrarOutcome>("CONFIRMED");
-  const [academicYearId, setAcademicYearId] = useState(
-    task.academic_year_id ?? years[0]?.id ?? "",
-  );
-  const [externalReference, setExternalReference] = useState("");
-  const [rejectionReason, setRejectionReason] =
-    useState<RegistrarRejectionReason>("THESIS_DATA_MISMATCH");
-  const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await completeRegistrarTask(task.id, {
-        outcome,
-        academic_year_id: academicYearId,
-        external_reference: externalReference.trim(),
-        rejection_reason: outcome === "REJECTED" ? rejectionReason : null,
-        notes: notes.trim() || null,
-        version: task.version,
-      });
-      await onSaved();
-      onClose();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught : new LocalizedError(t("tfe.registrar.completeFailed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Drawer
-      titleId="registrar-complete-title"
-      title={t("tfe.registrar.completeTitle")}
-      description={task.title ?? task.task_type}
-      onClose={onClose}
-      onSubmit={(event) => void submit(event)}
-      footer={
-        <>
-          <button className="button button-secondary" type="button" onClick={onClose}>
-            {t("common.cancel")}
-          </button>
-          <button className="button" type="submit" disabled={busy || !academicYearId}>
-            {busy ? t("common.working") : t("tfe.registrar.complete")}
-          </button>
-        </>
-      }
-    >
-      {error ? (
-        <ProblemAlert error={error} message={t("tfe.registrar.completeFailed")} />
-      ) : null}
-      <dl className="facts">
-        <div>
-          <dt>{t("tfe.registrar.student")}</dt>
-          <dd>
-            {task.student_name ?? task.task_type}
-            {task.student_registrar_user_id ? ` · ${task.student_registrar_user_id}` : ""}
-          </dd>
-        </div>
-        <div>
-          <dt>{t("tfe.registrar.degrees")}</dt>
-          <dd>{task.degree_codes.join(" · ")}</dd>
-        </div>
-        <div>
-          <dt>{t("tfe.registrar.approver")}</dt>
-          <dd>{task.approver_name ?? "—"}</dd>
-        </div>
-      </dl>
-      <label>
-        <span>{t("tfe.registrar.outcome")}</span>
-        <select value={outcome} onChange={(event) => setOutcome(event.target.value as RegistrarOutcome)}>
-          <option value="CONFIRMED">{t("tfe.registrar.confirmed")}</option>
-          <option value="REJECTED">{t("tfe.registrar.rejected")}</option>
-        </select>
-      </label>
-      <label>
-        <span>{t("tfe.registrar.academicYear")}</span>
-        <select
-          value={academicYearId}
-          onChange={(event) => setAcademicYearId(event.target.value)}
-          required
-        >
-          <option value="">{t("common.select")}</option>
-          {years.map((year) => (
-            <option key={year.id} value={year.id}>
-              {year.code} — {year.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <span>{t("tfe.registrar.externalReference")}</span>
-        <input
-          value={externalReference}
-          onChange={(event) => setExternalReference(event.target.value)}
-          required
-        />
-      </label>
-      {outcome === "REJECTED" ? (
-        <label>
-          <span>{t("tfe.registrar.rejectionReason")}</span>
-          <select
-            value={rejectionReason}
-            onChange={(event) => setRejectionReason(event.target.value as RegistrarRejectionReason)}
-          >
-            {REJECTION_REASONS.map((reason) => (
-              <option key={reason} value={reason}>
-                {t(REGISTRAR_REASON_KEYS[reason])}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      <label>
-        <span>{t("tfe.registrar.notes")}</span>
-        <textarea
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          required={outcome === "REJECTED"}
-        />
-      </label>
-    </Drawer>
-  );
-}
 
 export function RegistrarPage() {
   const { t, locale } = useI18n();
@@ -188,11 +44,41 @@ export function RegistrarPage() {
     requestedStatus === "FAILED" ? "FAILED" : "PENDING";
   const [statusFilter, setStatusFilter] = useState<RegistrarTaskStatus | "">(initialStatus);
   const [selected, setSelected] = useState<RegistrarTask | null>(null);
+  const [downloadTermId, setDownloadTermId] = useState("");
+  const [downloadCallId, setDownloadCallId] = useState("");
+  const [downloadError, setDownloadError] = useState<Error | null>(null);
 
   const tasksQuery = useRegistrarTasks(statusFilter);
   const yearsQuery = useAcademicYears();
+  const termsQuery = useRegistrarTerms();
   const tasks = tasksQuery.data?.items ?? [];
   const years = yearsQuery.data?.items ?? [];
+  const terms = termsQuery.data?.items ?? [];
+  const effectiveDownloadTermId = downloadTermId || terms[0]?.id || "";
+  const callsQuery = useRegistrarCalls(effectiveDownloadTermId, Boolean(effectiveDownloadTermId));
+  const calls = callsQuery.data?.items ?? [];
+  const effectiveDownloadCallId = downloadCallId || calls[0]?.id || "";
+
+  async function download(kind: "inscription" | "eligibility" | "enrolment") {
+    setDownloadError(null);
+    try {
+      if (kind === "inscription") {
+        await downloadInscriptionCandidates();
+      } else if (!effectiveDownloadTermId) {
+        return;
+      } else if (kind === "eligibility") {
+        await downloadEligibilityCandidates(effectiveDownloadTermId);
+      } else if (effectiveDownloadCallId) {
+        await downloadEnrolmentCandidates(effectiveDownloadTermId, effectiveDownloadCallId);
+      }
+    } catch (caught) {
+      setDownloadError(
+        caught instanceof Error
+          ? caught
+          : new Error(t("tfe.registrar.downloads.failed")),
+      );
+    }
+  }
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["tfe"] });
@@ -200,6 +86,73 @@ export function RegistrarPage() {
 
   return (
     <div className="page-stack">
+      <section className="panel">
+        <p className="panel-kicker">{t("tfe.registrar.downloads.kicker")}</p>
+        <h2>{t("tfe.registrar.downloads.title")}</h2>
+        <p className="panel-note-copy">{t("tfe.registrar.downloads.lede")}</p>
+        {downloadError ? <ProblemAlert error={downloadError} /> : null}
+        <div className="filter-row registrar-download-row">
+          <label>
+            <span>{t("tfe.registrar.actions.term")}</span>
+            <select
+              value={effectiveDownloadTermId}
+              onChange={(event) => {
+                setDownloadTermId(event.target.value);
+                setDownloadCallId("");
+              }}
+              disabled={terms.length === 0}
+            >
+              {terms.length === 0 ? (
+                <option value="">{t("tfe.registrar.downloads.noTerms")}</option>
+              ) : (
+                terms.map((term) => (
+                  <option key={term.id} value={term.id}>
+                    {term.code} — {term.name}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          <label>
+            <span>{t("tfe.registrar.actions.call")}</span>
+            <select
+              value={effectiveDownloadCallId}
+              onChange={(event) => setDownloadCallId(event.target.value)}
+              disabled={calls.length === 0}
+            >
+              {calls.length === 0 ? (
+                <option value="">{t("tfe.registrar.downloads.noCalls")}</option>
+              ) : (
+                calls.map((call) => (
+                  <option key={call.id} value={call.id}>
+                    {call.code} — {call.name}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          <button className="button button-secondary" type="button" onClick={() => void download("inscription")}>
+            {t("tfe.registrar.downloads.inscription")}
+          </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={!effectiveDownloadTermId}
+            onClick={() => void download("eligibility")}
+          >
+            {t("tfe.registrar.downloads.eligibility")}
+          </button>
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={!effectiveDownloadTermId || !effectiveDownloadCallId}
+            onClick={() => void download("enrolment")}
+          >
+            {t("tfe.registrar.downloads.enrolment")}
+          </button>
+        </div>
+      </section>
+
       <section className="panel">
         <div className="panel-heading">
           <div>

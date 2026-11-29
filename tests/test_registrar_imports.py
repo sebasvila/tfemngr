@@ -107,6 +107,7 @@ def test_templates_upload_dry_run_idempotency_and_discard(
     assert templates.status_code == 200, templates.text
     ids = {item["id"] for item in templates.json()["items"]}
     assert ids == {
+        "inscription-v1",
         "eligibility-v1",
         "enrolment-v1",
         "student-onboarding-v1",

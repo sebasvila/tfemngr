@@ -235,6 +235,7 @@ def test_candidate_run_and_official_eligibility_correction(
     )
     assert first["status"] == "APPLIED"
     assert first["applied_count"] == 1
+    assert first["task_id"] is None
     with database.read_session() as session:
         first_decision = session.scalar(
             select(EligibilityDecision).where(EligibilityDecision.external_reference == "ELIG-1")
@@ -243,24 +244,39 @@ def test_candidate_run_and_official_eligibility_correction(
         assert first_decision.result == EligibilityResult.ELIGIBLE.value
         assert first_decision.event_id is not None
         assert first_decision.notified_at is not None
+        first_decision_id = first_decision.id
         outbox = list(session.scalars(select(OutboxEvent)).all())
         assert len(outbox) == 1
         payload = json.loads(outbox[0].payload_json)
         assert payload["template_key"] == "eligibility-confirmed"
 
-    correction = _upload_and_apply(
-        admin,
-        headers,
-        content=_csv(
-            external_reference="ELIG-2",
-            result="NOT_ELIGIBLE",
-            reason_code="NOT_ENROLLED",
-            reason_text="The student is not enrolled in the term.",
-            supersedes="ELIG-1",
-        ),
-        name="eligibility-2.csv",
+    correction = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/eligibility",
+        headers=headers,
+        json={
+            "term_id": term_id,
+            "result": "NOT_ELIGIBLE",
+            "reason_code": "NOT_ENROLLED",
+            "reason_text": "The student is not enrolled in the term.",
+            "external_reference": "ELIG-2",
+            "decided_on": "2026-11-20",
+            "supersedes_decision_id": first_decision_id,
+            "correction_reason": "The Registrar's Office corrected the result.",
+        },
     )
-    assert correction["status"] == "APPLIED"
+    assert correction.status_code == 200, correction.text
+    assert correction.json()["result"] == "NOT_ELIGIBLE"
+    duplicate_initial = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/eligibility",
+        headers=headers,
+        json={
+            "term_id": term_id,
+            "result": "ELIGIBLE",
+            "external_reference": "ELIG-3",
+            "decided_on": "2026-11-21",
+        },
+    )
+    assert duplicate_initial.status_code == 409, duplicate_initial.text
     with database.read_session() as session:
         decisions = list(
             session.scalars(
@@ -269,8 +285,15 @@ def test_candidate_run_and_official_eligibility_correction(
         )
         assert len(decisions) == 2
         assert decisions[0].superseded_by_id == decisions[1].id
+        assert decisions[0].correction_reason == "The Registrar's Office corrected the result."
         assert decisions[1].result == EligibilityResult.NOT_ELIGIBLE.value
         assert decisions[1].notified_at is not None
+        correction_event = session.scalar(
+            select(RegistrarEvent).where(RegistrarEvent.external_reference == "ELIG-2")
+        )
+        assert correction_event is not None
+        assert correction_event.task_id is None
+        assert correction_event.event_type == RegistrarEventType.ELIGIBILITY_CORRECTED.value
         outbox = list(session.scalars(select(OutboxEvent)).all())
         assert len(outbox) == 2
         payload = json.loads(outbox[1].payload_json)
@@ -282,3 +305,40 @@ def test_candidate_run_and_official_eligibility_correction(
     )
     assert after.status_code == 200, after.text
     assert after.json()["candidate_count"] == 0
+
+
+def test_bulk_eligibility_rejects_supersede(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    term_id, _thesis_id = _setup(admin, headers, database)
+
+    first = _upload_and_apply(
+        admin,
+        headers,
+        content=_csv(external_reference="ELIG-BULK-1", result="ELIGIBLE"),
+        name="eligibility-bulk-1.csv",
+    )
+    assert first["status"] == "APPLIED"
+
+    uploaded = admin.post(
+        "/api/v1/registrar/imports",
+        headers=headers,
+        files={
+            "file": (
+                "eligibility-bulk-2.csv",
+                _csv(
+                    external_reference="ELIG-BULK-2",
+                    result="NOT_ELIGIBLE",
+                    reason_code="NOT_ENROLLED",
+                    supersedes="ELIG-BULK-1",
+                ),
+                "text/csv",
+            )
+        },
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    rows = uploaded.json()["rows"]
+    assert rows[0]["status"] == "INVALID"
+    assert rows[0]["error_code"] == "ROW_CORRECTION_REQUIRES_SINGULAR"

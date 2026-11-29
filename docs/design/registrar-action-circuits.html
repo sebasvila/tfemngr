@@ -90,6 +90,19 @@
       .transport-note .mark { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
       .transport-note p { margin-bottom: 0; font-size: 12.5px; line-height: 1.6; }
       .transport-note strong { color: var(--ink); }
+      .action-point { overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); box-shadow: var(--soft-shadow); }
+      .action-point-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 15px 18px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .action-point-head strong { color: var(--ink); font-size: 13px; }
+      .action-point-head code { color: var(--accent); }
+      .action-point-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+      .action-mode { padding: 18px 19px; background: var(--surface); }
+      .action-mode.initial { border-top: 3px solid var(--ok); }
+      .action-mode.correction { border-top: 3px solid var(--error); }
+      .action-mode h4 { margin: 8px 0 4px; }
+      .action-mode p { margin-bottom: 0; font-size: 12px; line-height: 1.55; }
+      .command-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 11px; }
+      .command-list code { padding: 3px 6px; border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: 9.5px; }
+      .action-point-foot { padding: 12px 18px; border-top: 1px solid var(--line); background: var(--amber-soft); color: var(--amber); font-size: 11.5px; line-height: 1.55; }
       .matrix-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--soft-shadow); }
       .matrix { width: 100%; min-width: 960px; border-collapse: collapse; font-size: 12px; line-height: 1.45; }
       .matrix th, .matrix td { padding: 12px 13px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -184,7 +197,7 @@
         .shell { width: min(100% - 26px, 1320px); }
         .proposal-header { align-items: flex-start; flex-direction: column; }
         .section-head { align-items: flex-start; flex-direction: column; }
-        .legend, .rules { grid-template-columns: 1fr; }
+        .legend, .rules, .action-point-grid { grid-template-columns: 1fr; }
         .circuit-head, .circuit-body { padding-right: 16px; padding-left: 16px; }
         .circuit-badges { justify-content: flex-start; }
         .circuit-intro { padding: 0 16px; }
@@ -355,7 +368,7 @@
                 <th scope="row">Eligibility correction<span class="sub">Supersede</span></th>
                 <td>Existing official decision</td>
                 <td>Registrar's Office</td>
-                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge target">Proposed</span><span class="sub">same individual panel</span></td>
                 <td><span class="badge gap">No bulk</span></td>
                 <td><span class="badge gap">Singular only</span></td>
               </tr>
@@ -363,7 +376,7 @@
                 <th scope="row">Enrolment cancellation<span class="sub">Active attempt</span></th>
                 <td>Existing active attempt</td>
                 <td>Registrar's Office</td>
-                <td><span class="badge ok">Admin</span></td>
+                <td><span class="badge ok">Admin</span><span class="sub">same individual panel</span></td>
                 <td><span class="badge gap">No bulk</span></td>
                 <td><span class="badge gap">Singular only</span></td>
               </tr>
@@ -371,7 +384,7 @@
                 <th scope="row">Same-call re-enrolment<span class="sub">After cancellation</span></th>
                 <td>Existing cancelled attempt</td>
                 <td>Registrar's Office</td>
-                <td><span class="badge target">Proposed</span></td>
+                <td><span class="badge target">Proposed</span><span class="sub">same individual panel</span></td>
                 <td><span class="badge gap">No bulk</span></td>
                 <td><span class="badge gap">Singular only</span></td>
               </tr>
@@ -392,6 +405,65 @@
         <div class="section-head">
           <div>
             <span class="section-number">03</span>
+            <h2>One individual action point, one UI resource.</h2>
+          </div>
+          <p>
+            Here, action point means one UI resource, not one domain command.
+            The panel shows the current C fact and history; the current state
+            decides whether the clerk reports a first fact or corrects one.
+          </p>
+        </div>
+        <div class="action-point">
+          <div class="action-point-head">
+            <strong>Registrar actions · <code>/theses/{id}</code></strong>
+            <div class="circuit-badges">
+              <span class="badge c">Individual C</span>
+              <span class="badge neutral">Current fact + history</span>
+            </div>
+          </div>
+          <div class="action-point-grid">
+            <article class="action-mode initial">
+              <span class="badge ok">No current fact</span>
+              <h4>First consignation</h4>
+              <p>
+                The thesis has no current official decision or attempt for the
+                action. The panel asks for the external reference, date, and
+                outcome and records the first C fact.
+              </p>
+              <div class="command-list">
+                <code>complete_inscription</code>
+                <code>record_eligibility</code>
+                <code>confirm_enrolment</code>
+              </div>
+            </article>
+            <article class="action-mode correction">
+              <span class="badge gap">Current fact exists</span>
+              <h4>Correction mode</h4>
+              <p>
+                The panel shows the current fact and switches to a reasoned
+                correction. It requires the correction reference, appends a new
+                C fact, and preserves the previous value in the audit chain.
+              </p>
+              <div class="command-list">
+                <code>correct_eligibility</code>
+                <code>cancel_attempt</code>
+                <code>reactivate_enrolment</code>
+              </div>
+            </article>
+          </div>
+          <div class="action-point-foot">
+            <strong>One entry point, distinct commands.</strong> Do not use a
+            generic upsert: a duplicate first consignation must not silently
+            become a correction. The correction path has different permissions,
+            reason, evidence, and supersede rules.
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
             <h2>Circuits by action.</h2>
           </div>
           <p>
@@ -431,7 +503,7 @@
               <div class="lane bulk">
                 <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
                 <div class="step a"><span class="tag">A</span><strong>Same pending tasks</strong><small>Hundreds of tasks are normal; each thesis keeps one durable task.</small></div>
-                <div class="step csv"><span class="tag">CSV</span><strong>Export pending tasks</strong><small><code>inscription-v1</code>: one row per task with <code>task_id</code> and version.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>Task file source</strong><small>Export pending tasks with <code>task_id</code> and version, or use an existing file with valid task ids.</small></div>
                 <div class="step b"><span class="tag">B</span><strong>Register each thesis</strong><small>The clerk performs B in the academic information system, then completes the rows.</small></div>
                 <div class="step c"><span class="tag">C</span><strong>Upload outcomes</strong><small>Each row completes its own task; one registrar event per row; partial results.</small><span class="cmd">complete_inscription</span></div>
                 <div class="step app"><span class="tag">APP</span><strong>Per-row outcome</strong><small>The batch is transport and provenance. It is not a task and does not create one.</small></div>
@@ -475,7 +547,7 @@
               <div class="lane bulk">
                 <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
                 <div class="step a"><span class="tag">A</span><strong>Candidate run</strong><small>The run is a term snapshot; candidates change as inscriptions and corrections arrive.</small></div>
-                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>eligibility-v1</code>: identity and term context filled; result fields blank.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>CSV source</strong><small>Optional prefilled download, AIS file, or manual file. No prior download is required.</small></div>
                 <div class="step b"><span class="tag">B</span><strong>Registrar result</strong><small>The Registrar's Office returns the official result set, or the clerk completes the file manually.</small></div>
                 <div class="step c"><span class="tag">C</span><strong>Upload file</strong><small>One decision per row; same command as the individual path; per-row outcomes.</small><span class="cmd">record_eligibility</span></div>
                 <div class="step app"><span class="tag">APP</span><strong>Decisions + events</strong><small>The file is transport. The decision and event are the consignation.</small></div>
@@ -520,7 +592,7 @@
               <div class="lane bulk">
                 <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
                 <div class="step a"><span class="tag">A</span><strong>Expected candidates</strong><small>Current eligible decision, open call, no active attempt. This is a derived list, not a task queue.</small></div>
-                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>enrolment-v1</code>: student, thesis, year, term, and call; outcome fields blank.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>CSV source</strong><small>Optional prefilled download, AIS file, or manual file. No prior download is required.</small></div>
                 <div class="step b"><span class="tag">B</span><strong>Student / AIS</strong><small>The student enrols externally. The clerk may receive an AIS file or complete the downloaded file.</small></div>
                 <div class="step c"><span class="tag">C</span><strong>Upload file</strong><small>One confirmation per row; same command as the individual path.</small><span class="cmd">confirm_enrolment</span></div>
                 <div class="step app"><span class="tag">APP</span><strong>Attempts per row</strong><small>Each row creates its attempt and registrar event. Duplicate or stale rows fail.</small></div>
@@ -563,7 +635,7 @@
               <div class="lane bulk">
                 <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
                 <div class="step a"><span class="tag">A</span><strong>Late candidates</strong><small>The late-window rule filters the expected list; the list remains derived.</small></div>
-                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>enrolment-v1</code>; <code>enrolment_source</code> defaults to the late ordinary value.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>CSV source</strong><small>Optional prefilled download, AIS file, or manual file. No prior download is required.</small></div>
                 <div class="step b"><span class="tag">B</span><strong>Late enrolment</strong><small>External action by the student or the Registrar's Office.</small></div>
                 <div class="step c"><span class="tag">C</span><strong>Upload late rows</strong><small>Rows require <code>late_reason</code> and a confirmation reference.</small><span class="cmd">confirm_enrolment</span></div>
                 <div class="step app"><span class="tag">APP</span><strong>Per-row attempt</strong><small>Same attempt rules as the individual path; failures remain row-level.</small></div>
@@ -607,7 +679,7 @@
               <div class="lane bulk">
                 <div class="lane-label"><span class="lane-chip bulk">Bulk</span><small>CSV</small></div>
                 <div class="step a"><span class="tag">A</span><strong>Additional candidates</strong><small>Derived from the ordinary attempt outcome and the additional call.</small></div>
-                <div class="step csv"><span class="tag">CSV</span><strong>Download for C</strong><small>Prefilled <code>enrolment-v1</code>; source defaults to additional where unambiguous.</small></div>
+                <div class="step csv"><span class="tag">CSV</span><strong>CSV source</strong><small>Optional prefilled download, AIS file, or manual file. No prior download is required.</small></div>
                 <div class="step b"><span class="tag">B</span><strong>Student / AIS</strong><small>External additional-call enrolment.</small></div>
                 <div class="step c"><span class="tag">C</span><strong>Upload file</strong><small>Rows validate the prior ordinary attempt and the additional call.</small><span class="cmd">confirm_enrolment</span></div>
                 <div class="step app"><span class="tag">APP</span><strong>Additional attempts</strong><small>One attempt per thesis and call; duplicate rows fail.</small></div>
@@ -624,7 +696,7 @@
           <div class="circuit-head">
             <div>
               <p class="circuit-kicker">Action 06</p>
-              <h3>Corrections: singular only</h3>
+              <h3>Corrections: the individual C correction mode</h3>
             </div>
             <div class="circuit-badges">
               <span class="badge gap">No bulk correction</span>
@@ -633,9 +705,10 @@
             </div>
           </div>
           <p class="circuit-intro">
-            Bulk is the first consignation of an official fact. Once a fact is
-            consigned, a change is a correction: individually visible, reasoned,
-            referenced, and audited.
+            The same <strong>Registrar actions</strong> panel handles first
+            consignation and correction. Once a fact is consigned, the panel
+            switches to correction mode: individually visible, reasoned,
+            referenced, and audited. The domain commands remain distinct.
           </p>
           <div class="circuit-body">
             <div class="correction-grid">
@@ -734,7 +807,7 @@
       <section class="section">
         <div class="section-head">
           <div>
-            <span class="section-number">04</span>
+            <span class="section-number">05</span>
             <h2>Rules that hold across every circuit.</h2>
           </div>
           <p>
@@ -745,8 +818,8 @@
           <article class="rule"><span class="num">01</span><h4>One task, one external work item</h4><p>A task is per thesis or per term-level external request, never per CSV row and never per batch.</p></article>
           <article class="rule"><span class="num">02</span><h4>A batch is transport</h4><p>It records file provenance and row outcomes. It does not create a work item, a registrar task, or a fake task header.</p></article>
           <article class="rule"><span class="num">03</span><h4>Same C command</h4><p>Individual and bulk must call the same domain command and produce the same decision or attempt, event, audit, and notification.</p></article>
-          <article class="rule"><span class="num">04</span><h4>Candidate export is inert</h4><p>It is a prefilled import template. It creates no task or event, reserves nothing, and may be edited, extended, or reduced.</p></article>
-          <article class="rule"><span class="num">05</span><h4>Corrections are singular</h4><p>Supersede, cancellation, and same-call re-enrolment are individually visible. Bulk validation rejects correction rows.</p></article>
+          <article class="rule"><span class="num">04</span><h4>Candidate export is optional</h4><p>It is a prefilled import template, never a prerequisite. It creates no task or event, reserves nothing, and may be edited, extended, or reduced.</p></article>
+          <article class="rule"><span class="num">05</span><h4>Corrections are singular</h4><p>The same individual UI resource switches to correction mode. Supersede, cancellation, and same-call re-enrolment append a new fact and preserve history; bulk rejects correction rows.</p></article>
           <article class="rule"><span class="num">06</span><h4>B stays authoritative</h4><p>If an external fact conflicts with local state, record C and flag reconciliation. Do not silently discard the clerk's evidence.</p></article>
         </div>
       </section>

@@ -723,8 +723,11 @@ Eligibility and enrolment do not need a candidate task to support bulk C, but a
 prefilled candidate CSV is useful. It is a convenience view of A, not a new
 registrar action and not C.
 
-- The eligibility and expected-enrolment worklists offer **Download for C** for
-  the current filter.
+- The eligibility and expected-enrolment worklists may offer **Download for C**
+  for the current filter.
+- The download is optional. Import accepts any valid file, including an
+  Academic Information System file or a manually prepared file. It must not
+  require a prior export, snapshot id, or export token.
 - The file uses the same columns as `eligibility-v1` or `enrolment-v1`, not a
   separate format.
 - It prefills what the application knows: template version, academic year, term,
@@ -749,13 +752,29 @@ registrar action and not C.
 
 This keeps the candidate export from becoming a second source of truth. The
 uploaded file remains transport; the registrar event and local decision or
-attempt remain the consignation.
+attempt remain the consignation. No bulk path may require a candidate download
+as a precondition.
+
+Bulk inscription still requires each row to carry a valid `task_id`. The export
+is the normal way to obtain it, but an existing file that already carries valid
+task ids is accepted; there is no export token or prior-download gate.
 
 #### Corrections are singular
 
 Bulk transport is for the **first consignation** of an official result or
 confirmation. It is not a correction channel for a fact that has already been
 consigned.
+
+Corrections are a **mode of the same individual C action point**, not a separate
+screen. Here, **action point** means one UI resource, not one domain command.
+The **Registrar actions** panel shows the current C fact and its history, and
+offers the valid mode: first consignation when no current fact exists,
+correction when one does. A correction appends a new event or decision with a
+supersede link; it does not overwrite the previous C. At the domain level the
+commands remain distinct; the panel dispatches to the correct one. A generic
+upsert must not turn a duplicate first consignation into a silent correction,
+because correction has different permissions, reason, evidence, and supersede
+requirements.
 
 - Eligibility supersede/correction, enrolment cancellation, and same-call
   re-enrolment after cancellation are corrections. They use singular endpoints
@@ -785,14 +804,19 @@ supports both a bulk transport and a singular clerk path for C. Candidate scope:
   `record_eligibility`, `confirm_enrolment`, and the singular correction
   commands for eligibility supersede and enrolment reactivation. Both the CSV
   handlers and the singular endpoints call the same command.
-- Add singular enrolment and eligibility endpoints and a **Registrar actions**
-  panel on `/theses/{id}` for clerk roles. The selected thesis supplies the
-  student and degree; the clerk supplies term, call, registrar reference, dates,
-  and any late reason or notes. The same panel carries the singular correction
-  actions: eligibility supersede and same-call re-enrolment after cancellation.
-- Add candidate CSV export from the eligibility and expected-enrolment
+- Use one **Registrar actions** UI resource on `/theses/{id}` for clerk roles.
+  It shows the current C fact and history and selects the valid mode from
+  current state: first consignation or correction. The selected thesis supplies
+  the student and degree; the clerk supplies term, call, registrar reference,
+  dates, and any late reason or notes. The correction mode carries eligibility
+  supersede and same-call re-enrolment after cancellation, and appends a new C
+  fact without overwriting the previous one.
+- Keep distinct domain commands behind the panel. Do not implement a generic
+  upsert that turns a duplicate first consignation into a correction.
+- Add optional candidate CSV export from the eligibility and expected-enrolment
   worklists. The download is the matching import template prefilled with
-  candidate identity and context; outcome fields remain blank.
+  candidate identity and context; outcome fields remain blank. It is a
+  convenience, never an import prerequisite.
 - Add a bulk inscription exchange: export pending inscription tasks with a
   stable task reference and student/thesis context, then import outcomes keyed
   by that reference. The batch is a transport record; the existing inscription
@@ -829,6 +853,12 @@ Pending. No fix has been applied.
   eligibility supersede/correction.
 - Test that candidate exports use exactly the import-template columns, create
   no task or event, and can be edited, extended, or reduced before upload.
+- Test that a valid AIS-generated or manually prepared file imports without a
+  prior candidate download or export token.
+- Test that the **Registrar actions** UI resource exposes initial and correction
+  modes from the same entry point, shows the current fact and history, and
+  dispatches to distinct commands. Test that a correction appends and preserves
+  the previous C.
 - Test that bulk eligibility and enrolment reject supersede and same-call
   reactivation rows and direct the clerk to the singular correction path.
 - Update the architecture endpoint table to key eligibility and enrolment

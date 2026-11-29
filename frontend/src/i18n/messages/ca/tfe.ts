@@ -602,6 +602,7 @@ export const tfe = {
   "tfe.thesis.backCommittees": "Tornar als tribunals",
   "tfe.thesis.backMyTheses": "Tornar als meus TFEs",
   "tfe.thesis.backOverview": "Tornar a la visió general del TFE",
+  "tfe.thesis.backCommitteeDefence": "Tornar a la visió general de tribunals i defenses",
   "tfe.thesis.studentPending": "Pendent de l'acceptació de l'estudiant",
   "tfe.thesis.advisorPending": "Pendent de l'acceptació del director",
   "tfe.thesis.tutorPending": "Pendent de l'acceptació del tutor",

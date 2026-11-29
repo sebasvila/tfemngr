@@ -6,7 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 146 | 2026-11-29 | Implemented bugs-008 observation 3: committee and defence overview API and page, filtered counts, history drawer, mobile cards, and degree-scoped coordinator access; operative console access remains open. | — |
+| 146 | 2026-11-29 | Implemented bugs-008 observation 3: committee and defence overview API and page, filtered counts, history drawer, mobile cards, degree-scoped coordinator access, and the thesis back link; operative console access remains open. | — |
 | 145 | 2026-11-29 | Recorded the owner design decisions for bugs-008 observation 3, including degree-scoped coordinator access to the proposed committee and defence overview; no production change. | — |
 | 144 | 2026-11-29 | Drafted the committee and defence oversight proposal for bugs-008 observation 3; discussion artifact, no production change. | — |
 | 143 | 2026-11-29 | Implemented bugs-008 observation 15: overview theses show call and term, the call/term/year filter is available, narrow screens show the call/term under the title, and the overview filter widths are compact. | — |

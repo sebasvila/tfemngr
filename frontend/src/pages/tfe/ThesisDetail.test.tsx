@@ -24,6 +24,19 @@ describe("thesis agreement screen", () => {
     ).toHaveAttribute("href", "/overview");
   });
 
+  it("returns to the committee and defence overview when opened there", async () => {
+    installTfe(vicedeanSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1?from=committee-defence");
+
+    expect(
+      await screen.findByRole("link", {
+        name: "Back to committee and defence overview",
+      }),
+    ).toHaveAttribute("href", "/committee-defence");
+  });
+
   it("returns to Committee service when opened from a committee", async () => {
     installTfe(teacherSession, [
       route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),

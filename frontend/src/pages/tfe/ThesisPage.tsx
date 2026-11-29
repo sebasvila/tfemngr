@@ -73,6 +73,8 @@ export function ThesisPage() {
   const cameFromAssigned = searchParams.get("from") === "assigned";
   const cameFromRegistrar = searchParams.get("from") === "registrar";
   const cameFromOverview = searchParams.get("from") === "overview";
+  const cameFromCommitteeDefence =
+    searchParams.get("from") === "committee-defence";
   const cameFromCommittee = searchParams.get("from") === "committee";
   const cameFromCommitteeReview =
     searchParams.get("from") === "committee-review";
@@ -313,7 +315,12 @@ export function ThesisPage() {
       }
     : cameFromOverview
       ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
-      : cameFromAssigned
+      : cameFromCommitteeDefence
+        ? {
+            href: "/committee-defence",
+            labelKey: "tfe.thesis.backCommitteeDefence" as const,
+          }
+        : cameFromAssigned
         ? { href: "/topics?tab=assigned", labelKey: "tfe.thesis.backAssigned" as const }
         : cameFromRegistrar
           ? { href: "/registrar", labelKey: "tfe.thesis.backRegistrar" as const }

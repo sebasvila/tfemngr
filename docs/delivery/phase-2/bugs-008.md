@@ -468,6 +468,8 @@ Implemented 2026-11-29:
 - The table is one row per enrolled thesis with student and degree, call and
   term, active committee members, and the current confirmed, provisional, or
   cancelled appointment. History opens in a right drawer from each row.
+- The thesis-detail back link recognizes `from=committee-defence` and returns
+  to `/committee-defence`.
 - The mobile layout uses stacked record cards; the history and thesis-access
   icons remain visible.
 - `/committees` and `/scheduling` remain unchanged for clerks. Whether to
@@ -493,14 +495,15 @@ Remaining decisions:
 Verified 2026-11-29:
 
 - `make check` — passed; backend 326 tests passed, 1 skipped, 5 deselected,
-  87.81% coverage; schema/OpenAPI checks, frontend lint/typecheck, 329 tests,
+  87.81% coverage; schema/OpenAPI checks, frontend lint/typecheck, 330 tests,
   and the production build passed.
 - `npm --prefix frontend run visual` — 41 passed, 3 skipped at 390 and 1440 px.
 - Backend coverage asserts the list and history reads, the filters and summary,
   provisional appointment inclusion, the vice-dean view, exact coordinator
   scope, an empty coordinator scope, and denial for unrelated teachers.
 - Frontend coverage asserts the table, filters, history drawer, coordinator
-  access, and teacher denial.
+  access, teacher denial, and the return from thesis detail to the committee
+  and defence overview.
 - The artifact is implemented as the read-only view; the operative console
   access decision remains open.
 

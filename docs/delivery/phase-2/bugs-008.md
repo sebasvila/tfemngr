@@ -637,6 +637,85 @@ domain model for inscription, eligibility, or enrolment.
    /attempts/{id}/enrolment-confirmations`, which does not exist and cannot exist
    as written because the attempt is created by C.
 
+#### Task generation and bulk transport
+
+**A task is one external work item, not one CSV row or one batch.** Inscription
+already behaves correctly: when the student accepts the agreement and the owner
+acceptance exists, the same transaction moves the thesis to
+`PENDING_REGISTRAR_INSCRIPTION` and creates one `THESIS_INSCRIPTION` task.
+Hundreds of agreements produce hundreds of independently addressable tasks. That
+is the intended scale; it is not a reason to replace them with one batch task.
+
+**A bulk inscription is an operation over existing tasks.**
+
+1. The clerk filters the pending inscription worklist by term, call, degree, or
+   date.
+2. The clerk exports `inscription-v1`, with one row per existing task and a
+   stable `task_id` plus the task version.
+3. The clerk performs B for each thesis in the academic information system.
+4. The clerk uploads the completed file. Dry-run validates each row; apply calls
+   the same completion command used by the singular path.
+
+One batch may cover hundreds of tasks, but each row references exactly one
+existing task. A successful row completes that task and emits its own registrar
+event. The batch records transport provenance and per-row outcomes; it is not a
+work item and it does not create tasks. Do not create a synthetic task header
+for the batch or one task per CSV row.
+
+**Model consequences.**
+
+- `CsvImportBatch.task_id` is a single foreign key and cannot represent a batch
+  of inscription tasks. For `inscription-v1`, leave it null and add
+  `CsvImportRow.task_id` so each row points to its existing task. The rows are
+  the batch-to-task association; a separate join table is unnecessary.
+- Export `task_id` and `version`, and reject a row whose task is missing, not
+  pending, or stale. Transport must not create or reopen a task.
+- Reject duplicate `task_id` rows in one batch. Each task completes once; replay
+  is idempotent and returns the original outcome.
+- For inscription, a `RegistrarTaskItem` is unnecessary: the task itself is the
+  unit of external work. A term-level eligibility task with candidate items is a
+  different case and may still use items.
+- Hundreds of tasks and rows are normal. Paginate the worklist, stream or page
+  the export, cap one batch at a documented size, and apply rows with partial
+  results rather than one all-or-nothing transaction.
+
+#### How A starts
+
+A is a candidate state, not a registrar event. The registrar event bus records
+C. Different academic actions need different candidate activation:
+
+| Action | Activation | Durable work item | Recommendation |
+|---|---|---|---|
+| Thesis inscription | Automatic, in the agreement-acceptance transaction | One task per thesis | Keep; already implemented |
+| Official eligibility | Explicit candidate run for a term, by a clerk or the Registrar's Office; a scheduler may trigger the same run later | A persisted candidate run and candidate rows; at most one term-level task if an external request needs tracking | Persist the run; do not create one task per student by default |
+| Ordinary, late, and additional enrolment | No activation event; derive candidates from official eligibility, open call, deadlines, and absence of an attempt | None | Show an expected-enrolment worklist/report; C creates the attempt |
+| Eligibility correction and enrolment cancellation | Discovered externally; no candidate queue | None | Record the correction directly as C, with reason and reference |
+
+- **Inscription is automatic.** The clerk does not query the model to create
+  tasks; the task appears as a side effect of the completed agreement. This is
+  the existing `create_inscription_task_in_transaction` behaviour and it should
+  remain the only task-creation path for inscription.
+- **Eligibility is a run, not a per-student task.** `run_candidates` currently
+  returns a computed list and writes an audit record, but the run is not
+  durable. A term-level snapshot is the right unit because the Registrar's
+  Office returns a term-level result set, candidates change as inscriptions and
+  corrections arrive, and hundreds of student tasks would not correspond to
+  hundreds of external clerk actions. Persist the run, its generation time, and
+  its candidate rows so the export and later comparison are reproducible.
+- **Enrolment is derived.** The application is not asking the student to act
+  inside the application; the student enrols externally. A clerk can query
+  expected enrolments versus confirmed attempts, but there is no task to file.
+  The confirmation is C.
+- **Corrections do not need A.** When an official fact is corrected, the
+  candidate is the existing decision or attempt. The clerk records the external
+  correction as C with a reason, reference, and supersede semantics.
+
+If `/registrar` needs one operational surface, show separate sections or tabs
+for **Inscription tasks**, **Eligibility candidates**, and **Expected
+enrolments**. Do not force every candidate set into `RegistrarTask`; that would
+make reports look like pending external work and would generate hundreds of
+tasks that no clerk will complete individually.
+
 #### Fix
 
 Not ordered. The confirmed requirement is that every academic registrar action

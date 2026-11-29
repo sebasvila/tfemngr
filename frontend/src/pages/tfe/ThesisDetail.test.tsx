@@ -575,4 +575,68 @@ describe("thesis agreement screen", () => {
     ).toBeInTheDocument();
   });
 
+
+  it("renders registrar eligibility history without an invalid date", async () => {
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+      route("GET", /^\/api\/v1\/registrar\/theses\/[^/]+\/actions$/, () =>
+        jsonResponse({
+          thesis_id: "thesis-1",
+          thesis_status: thesis.status,
+          student_id: "student-1",
+          student_registrar_user_id: "REG-1",
+          degree_codes: ["GINF"],
+          terms: [
+            {
+              id: "term-1",
+              code: "T1",
+              name: "First term",
+              academic_year_id: "year-1",
+              academic_year_code: "2026-2027",
+            },
+          ],
+          calls: [],
+          eligibility: [
+            {
+              id: "decision-1",
+              thesis_id: "thesis-1",
+              student_id: "student-1",
+              term_id: "term-1",
+              result: "ELIGIBLE",
+              source: "REGISTRAR_RESULT",
+              reason_code: null,
+              reason_text: null,
+              external_reference: "REG-ELIG-1",
+              decided_at: "2026-11-29T00:00:00Z",
+              notified_at: null,
+              event_id: "event-1",
+              reconciliation_event_id: null,
+              superseded_by_id: null,
+              correction_reason: null,
+              student_visible: true,
+              version: 1,
+              created_at: "2026-11-29T00:00:00Z",
+              updated_at: "2026-11-29T00:00:00Z",
+            },
+          ],
+          attempts: [],
+          inscription_task: null,
+          can_record_eligibility: true,
+          can_confirm_enrolment: true,
+          can_cancel_enrolment: true,
+          can_complete_inscription: true,
+        }),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Official facts for this thesis",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/29 Nov 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/REG-ELIG-1/)).toBeInTheDocument();
+  });
+
 });

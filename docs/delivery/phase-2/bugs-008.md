@@ -842,14 +842,17 @@ resource and versioned bulk transports.
 
 Verified 2026-11-29:
 
-- `make check`: 332 backend tests passed, 1 skipped, 5 deselected; 331 frontend
-  tests passed; 87.63% coverage; schema, OpenAPI, client drift, and production
-  build green.
+- `make check`: 332 backend tests passed, 1 skipped, 5 deselected; frontend
+  tests passed; schema, OpenAPI, client drift, and production build green.
+  After the date-formatting fix, the frontend suite has 332 passing tests.
 - `npm run visual`: 41 passed, 3 skipped.
 - New coverage includes singular eligibility and correction, singular enrolment
   and idempotency, cancellation/reactivation events, candidate exports, bulk
   inscription export/apply, bulk correction rejection, transport-only academic
   batches, and the single Registrar actions UI resource.
+- Post-implementation fix: the Registrar actions history uses the datetime
+  formatter for `decided_at`; `/theses/{id}` now loads when an eligibility
+  decision exists. A regression test renders the decision history.
 
 #### Follow-ups
 

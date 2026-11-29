@@ -22,6 +22,7 @@ from backend.shared.domain import (
     ThesisStatus,
     ThesisTopicStatus,
 )
+from tests.api import csrf_headers, login
 from tests.support import create_account
 
 
@@ -168,6 +169,23 @@ def test_context_exposes_one_action_resource_and_pending_task(
     assert body["can_record_eligibility"] is True
     assert body["can_confirm_enrolment"] is True
     assert body["terms"] == []
+
+    create_account(
+        database,
+        email="act.clerk@example.com",
+        password="Act-Clerk-2026!Aa",
+        roles=(Role.CLERK_PLAIN,),
+    )
+    clerk = TestClient(admin.app)
+    with clerk:
+        login(clerk, "act.clerk@example.com", "Act-Clerk-2026!Aa")
+        clerk_actions = clerk.get(
+            f"/api/v1/registrar/theses/{thesis_id}/actions",
+            headers=csrf_headers(clerk),
+        )
+        assert clerk_actions.status_code == 200, clerk_actions.text
+        assert clerk_actions.json()["can_record_eligibility"] is True
+        assert clerk_actions.json()["can_cancel_enrolment"] is False
 
 
 def test_bulk_inscription_export_and_apply(

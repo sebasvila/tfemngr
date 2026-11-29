@@ -12,7 +12,7 @@ import {
 } from "../../features/registrar/actions";
 import { useRegistrarActions } from "../../features/registrar/queries";
 import { useI18n } from "../../i18n";
-import { formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
+import { formatSchoolDateTime } from "../../i18n/format";
 import { RegistrarCompleteDrawer } from "./RegistrarCompleteDrawer";
 
 type RegistrarTask = components["schemas"]["RegistrarTaskRead"];
@@ -464,7 +464,7 @@ export function RegistrarActionsPanel({
                   <strong>{t("tfe.registrar.actions.eligibility")}</strong>
                   <span>
                     {decision.result} · {term?.code ?? decision.term_id} ·{" "}
-                    {formatSchoolDate(decision.decided_at, locale)} · {decision.external_reference}
+                    {formatSchoolDateTime(decision.decided_at, locale)} · {decision.external_reference}
                     {decision.superseded_by_id ? ` · ${t("tfe.registrar.actions.superseded")}` : ""}
                   </span>
                 </li>

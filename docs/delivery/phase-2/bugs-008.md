@@ -529,9 +529,10 @@ Verified 2026-11-29:
 
 ### Observation 4 — Registrar actions need matching bulk and singular clerk paths
 
-- **Status:** Open — gap confirmed; scope and priority pending; no fix ordered.
+- **Status:** Open — reassessed against the candidate → external action → consignation pattern; onboarding excluded from that pattern; scope and priority pending; no fix ordered.
 - **Reported by:** Project owner
 - **Surface:** `/registrar`, `/registrar/imports`, `/theses/{id}`, registrar task/event bus, CSV templates, eligibility and enrolment services.
+- **Related:** [planning brief](planning-brief.md); [architecture endpoint table](../../architecture.md#111-api-design).
 
 #### Original report
 
@@ -548,49 +549,98 @@ Verified 2026-11-29:
 
 #### Assessment
 
-**Confirmed.** The registrar flows are asymmetric in both directions:
+**Confirmed, with a sharper scope.** The registrar flows are asymmetric, but the
+gap is not a missing set of official registrar actions. It is missing symmetric
+**consignation transport** for actions that happen outside the application.
 
-| Registrar action | Bulk import | Singular action |
-|---|---|---|
-| Thesis inscription | Missing | Yes — `/registrar` task completion |
-| Official eligibility result | Yes — `eligibility-v1` | Missing |
-| Enrolment confirmation | Yes — `enrolment-v1` | Missing |
-| Student/teacher onboarding | Yes | Yes — `/admin/people` |
+The academic flows follow one pattern:
 
-- Inscription is a Phase 1 task/event flow. A `RegistrarTask` is created per
-  thesis when the agreement is completed
-  (`create_inscription_task_in_transaction`), and `RegistrarService.complete_task`
-  records confirmation or rejection with thesis status, topic/request reopening,
-  notifications, reconciliation, and audit. There is no inscription CSV
-  template and no export of pending inscription tasks.
-- Eligibility and enrolment were added later on the Phase 2 CSV bus. Both have
-  versioned templates and apply handlers, but neither has a singular clerk API
-  or screen. `EnrolmentService` exposes eligibility runs and reads, attempt reads
-  and cancellation, and term calendars; it has no confirmation command.
-  `RegistrarService.complete_task` explicitly rejects non-inscription tasks with
-  “completed through its import or reconciliation flow.”
-- The documented intent is inconsistent with the implementation. The planning
-  brief says the clerk “applies the enrolment CSV or records confirmations
-  individually”; the architecture says individual actions use the clerk console;
-  the architecture endpoint table still lists `POST
-  /attempts/{id}/enrolment-confirmations`, which does not exist and cannot exist
-  as written because the attempt is created by the confirmation.
-- Onboarding is the only pair that already has both paths: CSV onboarding and
-  the singular `/admin/people` create flow.
-- Inscription is not just the same template in reverse. It completes existing
-  tasks instead of creating batch tasks, so the file must carry a stable task
-  reference; before inscription the thesis has no registrar reference to key
-  on. `CsvImportBatch.task_id` is nullable, so a transport-only batch that
-  completes existing inscription tasks is technically possible.
-- Bulk inscription rejection is high-consequence: it cancels the thesis,
-  reopens the topic, and reopens other pending requests. It needs the usual dry
-  run, per-row failures, idempotency, and probably a stricter permission or
-  second confirmation for rejections.
+- **A — Candidate.** The application derives, from its own state and rules, who
+  or what is a candidate for a registrar action. A is provisional: it is not an
+  official result and may be a durable task/queue or an explicit read model.
+- **B — External action.** The official act happens in the academic information
+  system or the Registrar's Office process. The actor varies: a clerk for thesis
+  inscription, the Registrar's Office for eligibility, the student for
+  enrolment. The application does not perform B.
+- **C — Consignation.** The application records that B happened, with the
+  external reference, effective date, evidence, actor, and outcome. C is
+  idempotent and drives the local transition, audit, and notifications.
+
+Bulk import and singular clerk form are two **transports for C**. They are not
+different registrar actions, and neither changes B. A singular screen must
+capture the clerk's verification of an external act, not pretend that the
+application is performing the official act.
+
+| Academic action | A — candidate | B — external action | C — consignation | Current transport |
+|---|---|---|---|---|
+| Thesis inscription confirmed | Agreement fully accepted; thesis `PENDING_REGISTRAR_INSCRIPTION`; inscription task exists | Clerk registers the thesis in the academic information system | Complete the task as confirmed; record a registrar event; thesis becomes `INSCRIBED`; audit and notifications | Singular yes; bulk missing |
+| Thesis inscription rejected | Same pending task | Registrar's Office rejects the inscription | Complete the task as rejected; cancel the thesis, reopen the topic and other pending requests; audit and notifications | Singular yes; bulk missing; high consequence |
+| Official eligibility result | Inscribed thesis, active student and degree, term/call context, no current official decision; `run_candidates` computes a candidate list but does not create a durable queue | Registrar's Office determines official eligibility | Store the `EligibilityDecision` and registrar event; do not create an attempt | Bulk yes — `eligibility-v1`; singular missing |
+| Eligibility correction or supersede | A current official decision needs correction | Registrar's Office corrects or reissues the external decision | Import the replacement with `supersedes_external_reference`; preserve the previous decision and audit chain | Bulk yes; singular missing |
+| Ordinary enrolment confirmed | Official eligible decision, open call, inside the ordinary enrolment window, no attempt for that call | Student enrols in the academic information system | Record the confirmation; create an `ENROLLED` attempt, registrar event, audit, and notification | Bulk yes — `enrolment-v1`; singular missing |
+| Late ordinary enrolment confirmed | Same candidate, inside the late-enrolment window defined by policy | Student or Registrar's Office completes the late enrolment externally | Record the confirmation with late reason and reference; create the ordinary attempt | Bulk yes; singular missing |
+| Additional-call enrolment confirmed | Ordinary attempt not approved or not eligible for the additional call; additional call open; no additional attempt yet | Student enrols for the additional call externally | Record the confirmation; create the additional attempt and registrar event | Bulk yes; singular missing |
+| Enrolment cancellation or same-call re-enrolment | Active attempt, or a cancelled attempt eligible for privileged correction | Registrar's Office cancels or corrects the external enrolment | Cancellation is an administrative correction; re-enrolment returns the same attempt to `ENROLLED` with event and audit | Cancellation singular admin yes; re-enrolment through CSV; no singular parity |
+
+**Onboarding is not part of this academic pattern.** Student and teacher
+onboarding already have bulk and singular transports, but the operation is
+simpler local provisioning or reconciliation of person/profile data. It may
+reflect an external roster, but it does not need the candidate → official
+academic act → consignation sequence. The symmetry requirement still applies as
+a usability expectation because both transports exist; it should not drive the
+domain model for inscription, eligibility, or enrolment.
+
+#### What the pattern reveals
+
+1. **The missing capability is mostly C-side parity.** Inscription has a
+   singular C transport but no bulk one. Eligibility and enrolment have bulk C
+   transports but no singular one. Onboarding is the only complete pair, and it
+   is outside this pattern.
+
+2. **Candidate logic is not consistently durable.** Inscription creates a
+   durable task at A. Eligibility `run_candidates` returns a candidate list and
+   an audit record but does not create a durable task or queue. Enrolment has no
+   candidate queue before confirmation because the attempt does not exist until
+   C. This is not necessarily wrong, but A must be distinguishable from B and
+   from the C record.
+
+3. **Tasks and events currently blur A and C.** Import batches create
+   `RegistrarTask` headers after the fact to hold items and events. Operationally
+   useful, but semantically these are consignations, not outbound work. The
+   cleaner model is a task for A when the application needs a clerk to act, and
+   an event for C with an optional task link. A task header created only to hold
+   an import batch makes a consignation look like pending external work.
+
+4. **B remains external and authoritative.** A singular “confirm enrolment”
+   screen records the clerk's verification of an external enrolment; it does not
+   enrol the student. The same applies to eligibility and inscription. The
+   external reference and effective date belong to the consignation record, not
+   to a local pretence that the application performed B.
+
+5. **Local gates and external facts can disagree.** If the Registrar's Office
+   confirms an action that local state considered blocked, C should record the
+   external fact and flag the conflict for reconciliation rather than silently
+   discard the clerk's evidence. The current inscription path hard-blocks on
+   `be_inscribed`; that is defensible as a policy gate, but the product needs an
+   explicit exception path if external facts can precede local eligibility.
+
+6. **Bulk and singular must share the same domain command.** The transport
+   decides how rows or fields arrive; it must not decide the resulting attempt,
+   decision, event, audit, or notification. A one-row CSV import is not a
+   substitute for a singular action because it confuses transport with the
+   domain event.
+
+7. **The documented intent is stale.** The planning brief says the clerk
+   “applies the enrolment CSV or records confirmations individually”; the
+   architecture says individual actions use the clerk console. The architecture
+   endpoint table also still lists `POST
+   /attempts/{id}/enrolment-confirmations`, which does not exist and cannot exist
+   as written because the attempt is created by C.
 
 #### Fix
 
-Not ordered. The confirmed requirement is that every registrar action supports
-both a bulk transport and a singular clerk path. Candidate scope:
+Not ordered. The confirmed requirement is that every academic registrar action
+supports both a bulk transport and a singular clerk path for C. Candidate scope:
 
 - Extract one shared domain command per action: `complete_inscription`,
   `record_eligibility`, and `confirm_enrolment`. Both the CSV handlers and the
@@ -598,7 +648,7 @@ both a bulk transport and a singular clerk path. Candidate scope:
 - Add singular enrolment and eligibility endpoints and a **Registrar actions**
   panel on `/theses/{id}` for clerk roles. The selected thesis supplies the
   student and degree; the clerk supplies term, call, registrar reference, dates,
-  and any late reason or notes.
+  and any late reason, supersede reference, or notes.
 - Add a bulk inscription exchange: export pending inscription tasks with a
   stable task reference and student/thesis context, then import outcomes keyed
   by that reference. The batch is a transport record; the existing inscription
@@ -608,10 +658,15 @@ both a bulk transport and a singular clerk path. Candidate scope:
 - Keep `ELIGIBILITY_IMPORT` and `ENROLMENT_IMPORT` for bulk. Decide whether
   singular actions reuse those permissions or add
   `ELIGIBILITY_RECORD`/`ENROLMENT_CONFIRM`.
-- Decide how a singular action is represented in the task/event bus: a
-  completed one-item task, or a direct event with a nullable task link.
+- Decide how C is represented in the task/event bus: a direct event with a
+  nullable task link, or a completed one-item task. The direct event is the
+  cleaner model, but `RegistrarEvent.task_id` is currently mandatory and would
+  need a migration. Do not create a fake task header merely to avoid the
+  migration.
 - Because bulk inscription adds a CSV exchange type and a batch-without-task
   mode, treat it as a plan-level follow-up or plan amendment, not only a UI fix.
+- Keep onboarding out of the academic parity model. It remains a simpler
+  provisioning flow with its existing bulk and singular paths.
 
 #### Verification
 
@@ -622,14 +677,18 @@ Pending. No fix has been applied.
 - Add parity tests proving that the CSV and singular paths produce the same
   attempt/decision, registrar event, audit, and notifications.
 - Cover duplicate/replay idempotency, active-attempt conflicts, additional-call
-  ordering, late ordinary enrolment, admin-only reactivation, and eligibility
-  supersede/correction.
-- Update the architecture endpoint table and the phase records when the
-  transport and permission decisions are made.
+  ordering, late ordinary enrolment, same-call re-enrolment, admin-only
+  cancellation, and eligibility supersede/correction.
+- Update the architecture endpoint table to key eligibility and enrolment
+  consignation on the thesis/term/call and external reference, not on an
+  attempt that C creates.
 - Decide whether attempt cancellation joins the same singular clerk panel.
 - Prioritise the slices: singular enrolment, singular eligibility, and bulk
   inscription. Bulk inscription is the largest because it changes the import
   bus contract.
+- Revisit `run_candidates` only if a durable eligibility queue is required;
+  otherwise expose it as an explicit candidate read model without calling it a
+  registrar task.
 
 ### Observation 5 — Academic state needs an explicit policy and consequence model
 

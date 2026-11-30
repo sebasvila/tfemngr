@@ -184,7 +184,7 @@ def test_fixture_context_registers_csv_handlers() -> None:
     from backend.modules.registrar.import_service import _APPLY_HANDLERS
 
     assert {
-        "eligibility-v1",
+        "eligibility-v2",
         "enrolment-v1",
         "student-onboarding-v1",
         "teacher-onboarding-v1",

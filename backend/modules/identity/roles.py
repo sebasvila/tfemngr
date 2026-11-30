@@ -91,6 +91,7 @@ class Permission(StrEnum):
     PEOPLE_IMPORT = "PEOPLE_IMPORT"
     ELIGIBILITY_RECORD = "ELIGIBILITY_RECORD"
     ENROLMENT_CONFIRM = "ENROLMENT_CONFIRM"
+    ENROLMENT_CORRECTION = "ENROLMENT_CORRECTION"
     ELIGIBILITY_RUN = "ELIGIBILITY_RUN"
     ELIGIBILITY_READ = "ELIGIBILITY_READ"
     ENROLMENT_READ = "ENROLMENT_READ"
@@ -170,6 +171,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_RECORD,
             Permission.ENROLMENT_READ,
             Permission.ENROLMENT_CONFIRM,
+            Permission.ENROLMENT_CORRECTION,
             Permission.ENROLMENT_CANCEL,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_RUN,

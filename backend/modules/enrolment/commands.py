@@ -12,7 +12,6 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.config import Settings
 from backend.modules.audit.service import record_audit
 from backend.modules.enrolment.models import (
     ACTIVE_ATTEMPT_STATUSES,
@@ -79,13 +78,11 @@ def _reason_text(reason_code: str | None, reason_text: str | None) -> str:
 
 def _notify_eligibility(
     session: Session,
-    settings: Settings,
     actor: Actor,
     context: RequestContext,
     *,
     decision: EligibilityDecision,
     thesis: Thesis,
-    term: Term,
     previous: EligibilityDecision | None,
 ) -> None:
     previously_notified = (
@@ -106,10 +103,6 @@ def _notify_eligibility(
 
     variables = {
         "title": thesis.title,
-        "term": f"{term.code} — {term.name}",
-        "inscription_deadline": _format_school(term.inscription_deadline, settings.timezone),
-        "enrolment_opens_at": _format_school(term.enrolment_opens_at, settings.timezone),
-        "enrolment_closes_at": _format_school(term.enrolment_closes_at, settings.timezone),
         "reason": _reason_text(decision.reason_code, decision.reason_text),
     }
     event = notify_student(
@@ -129,14 +122,12 @@ def _notify_eligibility(
 
 def record_eligibility_decision(
     session: Session,
-    settings: Settings,
     actor: Actor,
     context: RequestContext,
     *,
     thesis: Thesis,
     student: Student,
-    year: AcademicYear,
-    term: Term,
+    year: AcademicYear | None,
     result: EligibilityResult,
     reason_code: str | None,
     reason_text: str | None,
@@ -167,11 +158,7 @@ def record_eligibility_decision(
         )
     )
     if existing is not None:
-        if (
-            existing.thesis_id != thesis.id
-            or existing.term_id != term.id
-            or existing.result != result.value
-        ):
+        if existing.thesis_id != thesis.id or existing.result != result.value:
             raise EligibilityCommandError(
                 "ROW_REFERENCE_CONFLICT",
                 "external_reference",
@@ -213,11 +200,11 @@ def record_eligibility_decision(
     previous: EligibilityDecision | None = None
     if supersedes_decision_id:
         previous = session.get(EligibilityDecision, supersedes_decision_id)
-        if previous is None or previous.thesis_id != thesis.id or previous.term_id != term.id:
+        if previous is None or previous.thesis_id != thesis.id:
             raise EligibilityCommandError(
                 "ROW_UNKNOWN_REFERENCE",
                 "supersedes_decision_id",
-                "The superseded decision does not exist for this thesis and term.",
+                "The superseded decision does not exist for this thesis.",
             )
         if previous.superseded_by_id is not None:
             raise EligibilityCommandError(
@@ -236,7 +223,6 @@ def record_eligibility_decision(
             select(EligibilityDecision.id)
             .where(
                 EligibilityDecision.thesis_id == thesis.id,
-                EligibilityDecision.term_id == term.id,
                 EligibilityDecision.superseded_by_id.is_(None),
             )
             .limit(1)
@@ -260,7 +246,7 @@ def record_eligibility_decision(
         ),
         status=RegistrarEventStatus.APPLIED.value,
         external_reference=external_reference,
-        academic_year_id=year.id,
+        academic_year_id=year.id if year is not None else None,
         notes=(notes or "").strip() or reason_text,
         dedupe_key=f"eligibility:{external_reference}",
         created_by_user_id=actor.user_id,
@@ -272,7 +258,6 @@ def record_eligibility_decision(
     decision = EligibilityDecision(
         thesis_id=thesis.id,
         student_id=student.id,
-        term_id=term.id,
         result=result.value,
         source=EligibilitySource.REGISTRAR_RESULT.value,
         reason_code=reason_code,
@@ -289,12 +274,10 @@ def record_eligibility_decision(
         previous.correction_reason = correction_reason
     _notify_eligibility(
         session,
-        settings,
         actor,
         context,
         decision=decision,
         thesis=thesis,
-        term=term,
         previous=previous,
     )
     record_audit(
@@ -311,7 +294,7 @@ def record_eligibility_decision(
         ip_address=context.ip_address,
         after={
             "thesis_id": thesis.id,
-            "term_id": term.id,
+            "academic_year_id": year.id if year is not None else None,
             "result": decision.result,
             "event_id": event.id,
             "supersedes_decision_id": previous.id if previous is not None else None,
@@ -385,40 +368,81 @@ def _ensure_outcome(
     return outcome
 
 
-def _reconcile_missing_eligibility(
+def _current_decision_for_thesis(
     session: Session,
-    *,
-    thesis: Thesis,
-    term: Term,
-    student: Student,
-    event: RegistrarEvent,
-) -> None:
-    current = session.scalar(
-        select(EligibilityDecision.id)
+    thesis_id: str,
+) -> EligibilityDecision | None:
+    return session.scalar(
+        select(EligibilityDecision)
         .where(
-            EligibilityDecision.thesis_id == thesis.id,
-            EligibilityDecision.term_id == term.id,
+            EligibilityDecision.thesis_id == thesis_id,
             EligibilityDecision.superseded_by_id.is_(None),
         )
         .limit(1)
     )
-    if current is not None:
-        return
-    session.add(
-        EligibilityDecision(
-            thesis_id=thesis.id,
-            student_id=student.id,
-            term_id=term.id,
-            result=EligibilityResult.ELIGIBLE.value,
-            source=EligibilitySource.REGISTRAR_ENROLMENT_RECONCILIATION.value,
-            reason_code="ENROLMENT_CONFIRMED",
-            external_reference=event.external_reference,
-            decided_at=event.applied_at or utc_now(),
-            reconciliation_event_id=event.id,
-            student_visible=False,
-        )
+
+
+def _is_eligible_for_call(
+    decision: EligibilityDecision | None,
+    call: DefenceCall,
+) -> bool:
+    return (
+        decision is not None
+        and decision.result == EligibilityResult.ELIGIBLE.value
+        and decision.decided_at <= call.enrolment_closes_at
     )
+
+
+def _grant_standing_eligibility(
+    session: Session,
+    actor: Actor,
+    context: RequestContext,
+    *,
+    thesis: Thesis,
+    student: Student,
+    event: RegistrarEvent,
+    correction_reason: str,
+) -> EligibilityDecision:
+    """Record the positive standing eligibility implied by a manual enrolment."""
+
+    current = _current_decision_for_thesis(session, thesis.id)
+    if current is not None and current.result == EligibilityResult.ELIGIBLE.value:
+        return current
+    decision = EligibilityDecision(
+        thesis_id=thesis.id,
+        student_id=student.id,
+        result=EligibilityResult.ELIGIBLE.value,
+        source=EligibilitySource.REGISTRAR_ENROLMENT_RECONCILIATION.value,
+        reason_code="ENROLMENT_CONFIRMED",
+        reason_text=correction_reason,
+        external_reference=f"recon:{event.id}",
+        decided_at=utc_now(),
+        reconciliation_event_id=event.id,
+        student_visible=True,
+    )
+    session.add(decision)
     session.flush()
+    if current is not None:
+        current.superseded_by_id = decision.id
+        current.correction_reason = correction_reason
+    record_audit(
+        session,
+        action="eligibility.decision.reconciled",
+        entity_type="eligibility_decision",
+        entity_id=decision.id,
+        actor_user_id=actor.user_id,
+        request_id=context.request_id,
+        ip_address=context.ip_address,
+        after={
+            "thesis_id": thesis.id,
+            "student_id": student.id,
+            "result": decision.result,
+            "reconciliation_event_id": event.id,
+            "supersedes_decision_id": current.id if current is not None else None,
+            "correction_reason": correction_reason,
+        },
+    )
+    return decision
 
 
 def _notify_late(
@@ -502,6 +526,7 @@ def confirm_enrolment_attempt(
     enrolled_at: datetime,
     late_reason: str | None = None,
     correction_reason: str | None = None,
+    grant_eligibility: bool = False,
     expected_attempt_id: str | None = None,
     notes: str | None = None,
     task_id: str | None = None,
@@ -559,6 +584,48 @@ def confirm_enrolment_attempt(
             "call_id",
             "The additional call accepts only additional enrolments.",
         )
+    if grant_eligibility and is_additional:
+        raise EnrolmentCommandError(
+            "ROW_INVALID",
+            "grant_eligibility",
+            "An additional enrolment does not grant eligibility.",
+        )
+
+    needs_grant = False
+    if not is_additional:
+        current_decision = _current_decision_for_thesis(session, thesis.id)
+        if not _is_eligible_for_call(current_decision, call):
+            needs_grant = True
+            if not grant_eligibility:
+                if current_decision is None:
+                    message = (
+                        "A positive standing eligibility decision is required "
+                        "before the ordinary call closes."
+                    )
+                elif current_decision.result != EligibilityResult.ELIGIBLE.value:
+                    message = "The current standing eligibility decision is negative."
+                else:
+                    message = (
+                        "The standing eligibility decision is not effective before the call closes."
+                    )
+                raise EnrolmentCommandError(
+                    "ELIGIBILITY_REQUIRED",
+                    "eligibility",
+                    message,
+                )
+            if Permission.ENROLMENT_CORRECTION not in actor.permissions:
+                raise EnrolmentCommandError(
+                    "ELIGIBILITY_GRANT_FORBIDDEN",
+                    "grant_eligibility",
+                    "This account cannot grant eligibility through a manual enrolment.",
+                )
+            if correction_reason is None:
+                raise EnrolmentCommandError(
+                    "ROW_CORRECTION_REASON_REQUIRED",
+                    "correction_reason",
+                    "A correction reason is required to grant eligibility.",
+                )
+
     if is_additional:
         ordinary = _ordinary_attempt(
             session,
@@ -655,13 +722,16 @@ def confirm_enrolment_attempt(
     )
     session.add(event)
     session.flush()
-    _reconcile_missing_eligibility(
-        session,
-        thesis=thesis,
-        term=term,
-        student=student,
-        event=event,
-    )
+    if needs_grant:
+        _grant_standing_eligibility(
+            session,
+            actor,
+            context,
+            thesis=thesis,
+            student=student,
+            event=event,
+            correction_reason=correction_reason or "",
+        )
 
     if attempt is None:
         attempt = ThesisAttempt(

@@ -356,21 +356,19 @@ ELIGIBILITY_CONFIRMED_TEMPLATE = _workflow_template(
     ca_body=(
         "Hola,\n\n"
         "La Secretaria acadèmica ha confirmat que sou elegible per matricular "
-        "el treball «{title}» al terme {term}.\n\n"
-        "Data límit d'inscripció: {inscription_deadline}\n"
-        "Període de matrícula: {enrolment_opens_at} – {enrolment_closes_at}\n\n"
+        "el treball «{title}» en qualsevol convocatòria ordinària futura.\n\n"
         "El següent pas és completar la matrícula oficial a la Secretaria "
-        "acadèmica. OficinaTFE no fa la matrícula.\n\n"
+        "acadèmica quan s'obri la convocatòria que trieu. OficinaTFE no fa la "
+        "matrícula.\n\n"
         "Contacte: la Secretaria acadèmica."
     ),
     en_body=(
         "Hello,\n\n"
         "The Registrar's Office confirmed that you are eligible to enrol the "
-        "thesis “{title}” in term {term}.\n\n"
-        "Inscription deadline: {inscription_deadline}\n"
-        "Enrolment window: {enrolment_opens_at} – {enrolment_closes_at}\n\n"
+        "thesis “{title}” in any future ordinary call.\n\n"
         "The next step is to complete the official enrolment at the Registrar's "
-        "Office. OficinaTFE does not perform the enrolment.\n\n"
+        "Office when the call you choose opens. OficinaTFE does not perform the "
+        "enrolment.\n\n"
         "Contact: the Registrar's Office."
     ),
 )
@@ -381,7 +379,7 @@ ELIGIBILITY_CORRECTION_TEMPLATE = _workflow_template(
     ca_body=(
         "Hola,\n\n"
         "La Secretaria acadèmica ha revisat la vostra elegibilitat per al "
-        "treball «{title}» al terme {term}.\n\n"
+        "treball «{title}».\n\n"
         "Motiu: {reason}\n\n"
         "Consulteu l'estat actual i el següent pas al portal. Si ja havíeu "
         "rebut un avís d'elegibilitat, aquesta revisió el substitueix.\n\n"
@@ -390,7 +388,7 @@ ELIGIBILITY_CORRECTION_TEMPLATE = _workflow_template(
     en_body=(
         "Hello,\n\n"
         "The Registrar's Office revised your eligibility for the thesis "
-        "“{title}” in term {term}.\n\n"
+        "“{title}”.\n\n"
         "Reason: {reason}\n\n"
         "Check the current status and next step in the portal. If you had "
         "already received an eligibility notice, this revision supersedes it.\n\n"

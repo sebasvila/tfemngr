@@ -38,12 +38,12 @@ def _csv(
     reason_text: str = "",
 ) -> bytes:
     header = (
-        "template_version,external_reference,academic_year_code,term_code,"
+        "template_version,external_reference,academic_year_code,"
         "student_registrar_user_id,thesis_registrar_reference,result,reason_code,"
         "reason_text,decided_on,supersedes_external_reference,notes\n"
     )
     row = (
-        f"eligibility-v1,{external_reference},ELIG-YEAR,ELIG-T1,ELIG-REG-1,"
+        f"eligibility-v2,{external_reference},ELIG-YEAR,ELIG-REG-1,"
         f"ELIG-THESIS-1,{result},{reason_code},{reason_text},2026-11-19,{supersedes},\n"
     )
     return (header + row).encode()
@@ -254,7 +254,6 @@ def test_candidate_run_and_official_eligibility_correction(
         f"/api/v1/registrar/theses/{thesis_id}/eligibility",
         headers=headers,
         json={
-            "term_id": term_id,
             "result": "NOT_ELIGIBLE",
             "reason_code": "NOT_ENROLLED",
             "reason_text": "The student is not enrolled in the term.",
@@ -270,7 +269,6 @@ def test_candidate_run_and_official_eligibility_correction(
         f"/api/v1/registrar/theses/{thesis_id}/eligibility",
         headers=headers,
         json={
-            "term_id": term_id,
             "result": "ELIGIBLE",
             "external_reference": "ELIG-3",
             "decided_on": "2026-11-21",

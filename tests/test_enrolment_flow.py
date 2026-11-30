@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -200,6 +201,23 @@ def _setup(
     return term.json()["id"], "ENR-ORD", thesis_id
 
 
+def _record_standing_eligibility(database: Database, thesis_id: str) -> None:
+    with database.write_session() as session:
+        thesis = session.get(Thesis, thesis_id)
+        assert thesis is not None
+        session.add(
+            EligibilityDecision(
+                thesis_id=thesis.id,
+                student_id=thesis.student_id,
+                result="ELIGIBLE",
+                source=EligibilitySource.REGISTRAR_RESULT.value,
+                external_reference="ENR-ELIG-SETUP",
+                decided_at=datetime(2026, 9, 10, tzinfo=UTC),
+                student_visible=True,
+            )
+        )
+
+
 def _csv(
     call_code: str,
     *,
@@ -252,6 +270,7 @@ def test_ordinary_enrolment_cancel_and_privileged_reactivation(
         if call["code"] == ordinary_code
     )
 
+    _record_standing_eligibility(database, thesis_id)
     applied = _upload_apply(
         admin,
         headers,
@@ -279,9 +298,8 @@ def test_ordinary_enrolment_cancel_and_privileged_reactivation(
             select(EligibilityDecision).where(EligibilityDecision.thesis_id == thesis_id)
         )
         assert decision is not None
-        assert decision.source == EligibilitySource.REGISTRAR_ENROLMENT_RECONCILIATION.value
-        assert decision.reconciliation_event_id == attempt.registrar_event_id
-        assert decision.student_visible is False
+        assert decision.source == EligibilitySource.REGISTRAR_RESULT.value
+        assert decision.student_visible is True
         assert session.scalar(select(OutboxEvent)) is None
 
     detail = admin.get(f"/api/v1/attempts/{attempt_id}")
@@ -364,6 +382,7 @@ def test_late_ordinary_enrolment_notifies_student(
 ) -> None:
     admin, headers, _ = superuser_client
     _, ordinary_code, thesis_id = _setup(admin, headers, database)
+    _record_standing_eligibility(database, thesis_id)
 
     applied = _upload_apply(
         admin,
@@ -387,7 +406,7 @@ def test_late_ordinary_enrolment_notifies_student(
             select(EligibilityDecision).where(EligibilityDecision.thesis_id == thesis_id)
         )
         assert decision is not None
-        assert decision.source == EligibilitySource.REGISTRAR_ENROLMENT_RECONCILIATION.value
+        assert decision.source == EligibilitySource.REGISTRAR_RESULT.value
         outbox = list(session.scalars(select(OutboxEvent)).all())
         assert len(outbox) == 1
         payload = json.loads(outbox[0].payload_json)
@@ -400,6 +419,7 @@ def test_additional_attempt_after_ordinary_attempt_is_terminal(
 ) -> None:
     admin, headers, _ = superuser_client
     _, ordinary_code, thesis_id = _setup(admin, headers, database)
+    _record_standing_eligibility(database, thesis_id)
 
     _upload_apply(
         admin,
@@ -455,6 +475,7 @@ def test_bulk_enrolment_rejects_cancelled_reactivation(
 ) -> None:
     admin, headers, _ = superuser_client
     _term_id, ordinary_code, thesis_id = _setup(admin, headers, database)
+    _record_standing_eligibility(database, thesis_id)
     applied = _upload_apply(
         admin,
         headers,
@@ -490,6 +511,53 @@ def test_bulk_enrolment_rejects_cancelled_reactivation(
     rows = uploaded.json()["rows"]
     assert rows[0]["status"] == "INVALID"
     assert rows[0]["error_code"] == "ROW_CORRECTION_REQUIRES_SINGULAR"
+
+
+def test_missing_eligibility_blocks_normal_enrolment_and_privileged_grant_succeeds(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    term_id, ordinary_code, thesis_id = _setup(admin, headers, database)
+    call_id = next(
+        call["id"]
+        for call in admin.get(f"/api/v1/terms/{term_id}/calls").json()["items"]
+        if call["code"] == ordinary_code
+    )
+    body = {
+        "term_id": term_id,
+        "call_id": call_id,
+        "enrolment_source": "ORDINARY",
+        "enrolled_on": "2026-09-15",
+        "external_reference": "ENR-NO-ELIG",
+    }
+    rejected = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/enrolment-confirmations",
+        headers=headers,
+        json=body,
+    )
+    assert rejected.status_code == 409, rejected.text
+
+    granted = admin.post(
+        f"/api/v1/registrar/theses/{thesis_id}/enrolment-confirmations",
+        headers=headers,
+        json={
+            **body,
+            "external_reference": "ENR-GRANTED",
+            "grant_eligibility": True,
+            "correction_reason": "The Registrar's Office confirmed the enrolment and eligibility.",
+        },
+    )
+    assert granted.status_code == 200, granted.text
+    with database.read_session() as session:
+        decision = session.scalar(
+            select(EligibilityDecision).where(EligibilityDecision.thesis_id == thesis_id)
+        )
+        assert decision is not None
+        assert decision.result == "ELIGIBLE"
+        assert decision.source == EligibilitySource.REGISTRAR_ENROLMENT_RECONCILIATION.value
+        assert decision.student_visible is True
+        assert session.scalar(select(OutboxEvent)) is None
 
 
 def test_candidate_exports_are_prefilled_and_optional(
@@ -548,6 +616,7 @@ def test_singular_enrolment_initial_and_idempotent(
         for call in admin.get(f"/api/v1/terms/{term_id}/calls").json()["items"]
         if call["code"] == ordinary_code
     )
+    _record_standing_eligibility(database, thesis_id)
     body = {
         "term_id": term_id,
         "call_id": call_id,

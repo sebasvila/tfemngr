@@ -66,6 +66,7 @@ export function RegistrarActionsPanel({
   const [enrolledOn, setEnrolledOn] = useState(today());
   const [lateReason, setLateReason] = useState("");
   const [enrolmentCorrectionReason, setEnrolmentCorrectionReason] = useState("");
+  const [grantEligibility, setGrantEligibility] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -76,9 +77,17 @@ export function RegistrarActionsPanel({
   const effectiveCallId = callId || termCalls[0]?.id || "";
   const selectedCall = termCalls.find((call) => call.id === effectiveCallId);
   const currentEligibility = context?.eligibility.find(
-    (decision) =>
-      decision.term_id === effectiveTermId && decision.superseded_by_id === null,
+    (decision) => decision.superseded_by_id === null,
   );
+  const eligibilityEffective = Boolean(
+    currentEligibility &&
+      currentEligibility.result === "ELIGIBLE" &&
+      selectedCall &&
+      new Date(currentEligibility.decided_at) <=
+        new Date(selectedCall.enrolment_closes_at),
+  );
+  const needsEligibilityGrant =
+    Boolean(selectedCall) && source !== "ADDITIONAL" && !eligibilityEffective;
   const currentAttempt = context?.attempts.find(
     (attempt) => attempt.term_id === effectiveTermId && attempt.call_id === effectiveCallId,
   );
@@ -88,6 +97,7 @@ export function RegistrarActionsPanel({
 
   useEffect(() => {
     setSource(sourceForCall(selectedCall?.kind));
+    setGrantEligibility(false);
   }, [selectedCall?.id, selectedCall?.kind]);
 
   async function refresh() {
@@ -100,7 +110,6 @@ export function RegistrarActionsPanel({
   const eligibilityMutation = useMutation({
     mutationFn: () =>
       recordRegistrarEligibility(thesisId, {
-        term_id: effectiveTermId,
         result,
         reason_code: result === "NOT_ELIGIBLE" ? reasonCode : null,
         reason_text: result === "NOT_ELIGIBLE" ? reasonText.trim() || null : null,
@@ -132,9 +141,10 @@ export function RegistrarActionsPanel({
         external_reference: enrolmentReference.trim(),
         late_reason: source === "LATE_ORDINARY" ? lateReason.trim() || null : null,
         correction_reason:
-          currentAttempt?.status === "CANCELLED"
+          currentAttempt?.status === "CANCELLED" || grantEligibility
             ? enrolmentCorrectionReason.trim()
             : null,
+        grant_eligibility: needsEligibilityGrant && grantEligibility,
         expected_attempt_id:
           currentAttempt?.status === "CANCELLED" ? currentAttempt.id : null,
         notes: null,
@@ -212,7 +222,7 @@ export function RegistrarActionsPanel({
   const busy =
     eligibilityMutation.isPending ||
     enrolmentMutation.isPending ||
-    cancelMutation.isPending || !effectiveTermId;
+    cancelMutation.isPending;
 
   return (
     <section className="panel registrar-actions-panel" aria-labelledby="registrar-actions-title">
@@ -249,20 +259,13 @@ export function RegistrarActionsPanel({
           <h3>{t("tfe.registrar.actions.eligibility")}</h3>
           <p className="registrar-action-copy">
             {currentEligibility
-              ? `${t("tfe.registrar.actions.current")}: ${currentEligibility.result}`
+              ? `${t("tfe.registrar.actions.current")}: ${currentEligibility.result} · ${formatSchoolDateTime(
+                  currentEligibility.decided_at,
+                  locale,
+                )}`
               : t("tfe.registrar.actions.noEligibility")}
           </p>
           <form className="registrar-action-form" onSubmit={(event) => void submitEligibility(event)}>
-            <label>
-              <span>{t("tfe.registrar.actions.term")}</span>
-              <select value={effectiveTermId} onChange={(event) => setTermId(event.target.value)}>
-                {context.terms.map((term) => (
-                  <option key={term.id} value={term.id}>
-                    {term.academic_year_code} · {term.code} — {term.name}
-                  </option>
-                ))}
-              </select>
-            </label>
             <label>
               <span>{t("tfe.registrar.actions.result")}</span>
               <select
@@ -413,7 +416,25 @@ export function RegistrarActionsPanel({
                 />
               </label>
             ) : null}
-            {currentAttempt?.status === "CANCELLED" ? (
+            {needsEligibilityGrant ? (
+              <div className="registrar-action-note">
+                <span>{t("tfe.registrar.actions.eligibilityRequired")}</span>
+                {context.can_grant_eligibility ? (
+                  <label className="checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={grantEligibility}
+                      onChange={(event) => setGrantEligibility(event.target.checked)}
+                    />
+                    <span>
+                      {t("tfe.registrar.actions.grantEligibility")}
+                      <small>{t("tfe.registrar.actions.grantEligibilityHelp")}</small>
+                    </span>
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
+            {currentAttempt?.status === "CANCELLED" || grantEligibility ? (
               <label>
                 <span>{t("tfe.registrar.actions.correctionReason")}</span>
                 <input
@@ -426,7 +447,7 @@ export function RegistrarActionsPanel({
             <button
               className="button button-small"
               type="submit"
-              disabled={busy || activeAttempt}
+              disabled={busy || activeAttempt || (needsEligibilityGrant && !grantEligibility)}
             >
               {currentAttempt?.status === "CANCELLED"
                 ? t("tfe.registrar.actions.saveCorrection")
@@ -457,19 +478,16 @@ export function RegistrarActionsPanel({
           <p className="empty-state">{t("tfe.registrar.actions.noHistory")}</p>
         ) : (
           <ul>
-            {context.eligibility.map((decision) => {
-              const term = context.terms.find((item) => item.id === decision.term_id);
-              return (
-                <li key={decision.id}>
-                  <strong>{t("tfe.registrar.actions.eligibility")}</strong>
-                  <span>
-                    {decision.result} · {term?.code ?? decision.term_id} ·{" "}
-                    {formatSchoolDateTime(decision.decided_at, locale)} · {decision.external_reference}
-                    {decision.superseded_by_id ? ` · ${t("tfe.registrar.actions.superseded")}` : ""}
-                  </span>
-                </li>
-              );
-            })}
+            {context.eligibility.map((decision) => (
+              <li key={decision.id}>
+                <strong>{t("tfe.registrar.actions.eligibility")}</strong>
+                <span>
+                  {decision.result} · {formatSchoolDateTime(decision.decided_at, locale)} ·{" "}
+                  {decision.external_reference}
+                  {decision.superseded_by_id ? ` · ${t("tfe.registrar.actions.superseded")}` : ""}
+                </span>
+              </li>
+            ))}
             {context.attempts.map((attempt) => {
               const call = context.calls.find((item) => item.id === attempt.call_id);
               return (

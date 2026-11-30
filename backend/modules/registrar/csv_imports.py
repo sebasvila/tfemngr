@@ -355,7 +355,7 @@ class ImportValidator:
     def _validate_template(self, payload: dict[str, str | None]) -> SubjectLinks:
         if self.template.id == "inscription-v1":
             return self._inscription(payload)
-        if self.template.id == "eligibility-v1":
+        if self.template.id == "eligibility-v2":
             return self._eligibility(payload)
         if self.template.id == "enrolment-v1":
             return self._enrolment(payload)
@@ -573,7 +573,7 @@ class ImportValidator:
         return area
 
     def _eligibility(self, payload: dict[str, str | None]) -> SubjectLinks:
-        _, term, student, thesis = self._scope(payload)
+        _year, student, thesis = self._eligibility_scope(payload)
         result = _enum(_required(payload, "result"), "result", {"ELIGIBLE", "NOT_ELIGIBLE"})
         reason_code = _optional(payload, "reason_code", 40)
         reason_text = _optional(payload, "reason_text", 1000)
@@ -606,7 +606,6 @@ class ImportValidator:
             select(EligibilityDecision.id)
             .where(
                 EligibilityDecision.thesis_id == thesis.id,
-                EligibilityDecision.term_id == term.id,
                 EligibilityDecision.superseded_by_id.is_(None),
             )
             .limit(1)
@@ -621,8 +620,34 @@ class ImportValidator:
             thesis_id=thesis.id,
             student_id=student.id,
             person_id=student.person_id,
-            term_id=term.id,
+            term_id=None,
         )
+
+    def _eligibility_scope(
+        self,
+        payload: dict[str, str | None],
+    ) -> tuple[AcademicYear, Student, Thesis]:
+        year = self._year(payload.get("academic_year_code"))
+        student = self._student(payload.get("student_registrar_user_id"))
+        thesis = self._thesis(payload.get("thesis_registrar_reference"))
+        if thesis.student_id != student.id:
+            raise RowError(
+                "ROW_MISMATCH",
+                "student_registrar_user_id",
+                "The thesis and student do not match.",
+            )
+        degree_ids = set(
+            self.session.scalars(
+                select(ThesisDegree.degree_id).where(ThesisDegree.thesis_id == thesis.id)
+            ).all()
+        )
+        if student.degree_id not in degree_ids:
+            raise RowError(
+                "ROW_MISMATCH",
+                "student_registrar_user_id",
+                "The student's degree does not match the thesis.",
+            )
+        return year, student, thesis
 
     def _enrolment(self, payload: dict[str, str | None]) -> SubjectLinks:
         _, term, student, thesis = self._scope(payload)

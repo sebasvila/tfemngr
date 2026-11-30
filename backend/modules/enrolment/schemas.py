@@ -21,7 +21,6 @@ class EligibilityDecisionRead(BaseModel):
     id: str
     thesis_id: str
     student_id: str
-    term_id: str
     result: EligibilityResult
     source: EligibilitySource
     reason_code: str | None

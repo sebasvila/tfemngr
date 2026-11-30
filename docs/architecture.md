@@ -3,12 +3,13 @@
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
 **Date:** 2026-11-18<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** <mark class="revision">The latest content revision aligns the registrar bridge with the candidate → external action → consignation model: one Registrar actions UI resource for initial facts and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, and singular-only corrections.</mark>
+**Revision notes:** <mark class="revision">The latest content revision makes official eligibility a standing thesis decision, removes eligibility term scope, tightens ordinary enrolment against the call-close boundary, and adds a privileged manual enrolment path that grants or supersedes eligibility.</mark>
 
 **Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 16 | 2026-11-30 | Made official eligibility a standing thesis decision with no term scope; added `eligibility-v2`, the call-close gate for ordinary enrolment, and privileged manual enrolment with implied eligibility. | — |
 | 15 | 2026-11-29 | Aligned the registrar bridge with the candidate → external action → consignation model: one Registrar actions UI resource for initial facts and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, and singular-only corrections. | `b68f918` |
 | 14 | 2026-11-18 | Reconciled `NP` authority with the evaluation-results guide: the responsible evaluator or the Academic Administration in an exceptional *sua sponte* case may record `NP`; non-attendance is one possible basis. | `56e6598` |
 | 13 | 2026-11-17 | Attempts are created only by confirmed enrolment; removed `PLANNED` and the no-enrolment cancellation path; clarified late ordinary creation and same-call re-enrolment correction. | `Pending` |
@@ -791,10 +792,11 @@ with the weights summing to 100%. Numeric scores are two-decimal values; final n
 
 ### 8.2 Enrolment and committee appointment
 
-1. An inscribed thesis may be enrolled in the first term after inscription or in a later term. The application computes **candidate eligibility** from its own data: inscribed thesis, active degree, and inscription before that term's end-of-inscription-period. Official eligibility and enrolment remain registrar decisions.
-2. <mark class="revision">It exposes an explicit term candidate run and may offer an optional prefilled `eligibility-v1` file. It does not create one task per student. The Registrar's Office performs B, and the clerk records C either from the individual Registrar actions resource or from the bulk CSV transport.</mark>
+1. An inscribed thesis may be enrolled in the first term after inscription or in a later term. The application computes **candidate eligibility** for a term from its own data: inscribed thesis, active degree, and inscription before that term's end-of-inscription-period. Candidate eligibility is a per-term projection, not an official decision.
+2. <mark class="revision">Official eligibility is a **standing right** attached to the inscribed thesis/student. It is not scoped to a term. The student may use any future ordinary call whose close is at or after the eligibility decision time, including a call already open when the decision is recorded. The `eligibility-v2` CSV and the Registrar actions resource record this standing decision.</mark>
 3. <mark class="revision">The registrar confirms enrolments. A clerk records C from the expected-enrolment list or through `enrolment-v1`; each confirmation is a **registrar event** with a dedupe key. Candidate downloads are optional, and corrections remain singular.</mark>
 4. Each confirmed enrolment creates a **ThesisAttempt** for the term and the ordinary or additional `DefenceCall`; it starts as `ENROLLED`. Candidate and official eligibility never create an attempt, and a never-enrolled candidate has no attempt row. Late ordinary enrolment creates the ordinary attempt when none exists; the additional call creates a new row when its own enrolment is confirmed.
+5. Normal ordinary enrolment requires a current positive standing eligibility decision effective before the call closes. A privileged manual ordinary enrolment may create or supersede the standing decision in the same transaction, with a mandatory reason, audit, and no duplicate eligibility email. Bulk CSV cannot grant eligibility.
 5. After the enrolment period ends, a **committee run** proposes committees for all confirmed attempts in the term:
    - hard eligibility rules are applied;
    - fairness is optimized across the batch;
@@ -1036,11 +1038,11 @@ Design principles:
 | Direction | Task/event type | Payload highlights |
 |---|---|---|
 | Outbound | Thesis inscription (`THESIS_INSCRIPTION`) | Student registrar ID/name, degree codes, thesis title, approver, modality, credits, confidentiality status, selected academic year, external reference, dedupe key. |
-| Candidate prefill | Eligibility list | Term, student and thesis context, blank result fields; optional download of `eligibility-v1`. |
+| Candidate prefill | Eligibility list | Term, student and thesis context, blank result fields; optional download of `eligibility-v2`. |
 | Candidate prefill | Expected enrolments | Term, call, student and thesis context, blank outcome fields; optional download of `enrolment-v1`. |
 | Outbound | Export grade transfer | Student, thesis, final grade, call, result reference. |
 | Inbound | Thesis inscription confirmed/rejected (`THESIS_INSCRIPTION_CONFIRMED`/`THESIS_INSCRIPTION_REJECTED`) | Task, thesis, academic year, external reference, structured rejection reason, notes, clerk, dedupe key. Bulk rows complete existing tasks. |
-| Inbound | Eligibility recorded/corrected (`ELIGIBILITY_RECORDED`/`ELIGIBILITY_CORRECTED`) | Student, thesis, term, result, reason, external reference, decision date; corrections supersede the current decision. |
+| Inbound | Eligibility recorded/corrected (`ELIGIBILITY_RECORDED`/`ELIGIBILITY_CORRECTED`) | Student, thesis, result, reason, external reference, decision date; corrections supersede the current standing decision. |
 | Inbound | Enrolment confirmed/reactivated/cancelled (`ENROLMENT_CONFIRMED`/`ENROLMENT_REACTIVATED`/`ENROLMENT_CANCELLED`) | Student, thesis, term, call, source, dates, external reference, late reason or cancellation reason. |
 | Inbound | Student/teacher onboarding | Name and surname, corporate `UserId`, ID-card number, registrar user ID for students, degree, corporate email. |
 | Inbound | Academic record update | Student, degree, relevant record snapshot. |
@@ -1131,7 +1133,7 @@ The following are deliberately behind ports so they can be added without domain 
 | Defence | `POST /defence-appointments/{id}/act`, `POST /defence-acts/{id}/evaluations`, `POST /defence-acts/{id}/incidence-minutes` |
 | Schemes and rubrics | `GET /evaluation-schemes`, `GET /evaluation-schemes/{id}`, `POST /admin/evaluation-schemes` |
 | Results and honors | `POST /results/{id}/confirm`, `POST /honors/proposals`, `POST /honors/decisions` |
-| Registrar console | <mark class="revision">`GET /registrar/tasks`, `GET /registrar/tasks/{id}`, `POST /registrar/tasks/{id}/complete`; `GET /registrar/theses/{id}/actions`, `POST /registrar/theses/{id}/eligibility`, `POST /registrar/theses/{id}/enrolment-confirmations`; `GET /registrar/inscription-candidates.csv`, `GET /registrar/terms/{id}/eligibility-candidates.csv`, `GET /registrar/terms/{id}/enrolment-candidates.csv`; CSV templates and imports.</mark> |
+| Registrar console | <mark class="revision">`GET /registrar/tasks`, `GET /registrar/tasks/{id}`, `POST /registrar/tasks/{id}/complete`; `GET /registrar/theses/{id}/actions`, `POST /registrar/theses/{id}/eligibility`, `POST /registrar/theses/{id}/enrolment-confirmations`; `GET /registrar/inscription-candidates.csv`, `GET /registrar/terms/{id}/eligibility-candidates.csv`, `GET /registrar/terms/{id}/enrolment-candidates.csv`; `GET /eligibility`; CSV templates and imports.</mark> |
 | TFE overview | `GET /tfe-overview/topics` and `GET /tfe-overview/theses?scope=ALL` for vice-deans, degree coordinators with exact degree scopes, and staff. Topics lists only requestable open topics without a current thesis; theses lists current theses excluding cancelled records. Read-only. |
 | Student thesis | `GET /my-thesis` returns the signed-in student's current thesis, including a rejected tombstone, or `null` when none exists. |
 | Public information | `GET /public/theses`, `GET /public/theses/{id}`, `GET /public/kpis` |
@@ -1185,8 +1187,8 @@ The role model is deliberately small:
 | Role | Applies to | Main capabilities |
 |---|---|---|
 | `SUPERUSER` | System account | Full application powers through audited commands; bootstrap, user management, settings, retention, audit. Still bound by domain invariants. |
-| `CLERK_ADMIN` | Clerk | <mark class="revision">Registrar actions and corrections, bulk import/export, people onboarding, user management, operational-settings read.</mark> |
-| `CLERK_PLAIN` | Clerk | <mark class="revision">Registrar actions and bulk import/export; no cancellation correction, user administration, or settings write.</mark> |
+| `CLERK_ADMIN` | Clerk | <mark class="revision">Registrar actions and corrections, including privileged manual enrolment with implied eligibility, bulk import/export, people onboarding, user management, operational-settings read.</mark> |
+| `CLERK_PLAIN` | Clerk | <mark class="revision">Registrar actions and bulk import/export; no cancellation correction, implied eligibility grant, user administration, or settings write.</mark> |
 | `VICEDEAN` | Teacher, school-wide assignment | Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school. |
 | `TEACHER` | Teacher | Own topics and co-advised read-only topics, request decisions, automatic agreement signing when accepting a request, advisees/tutees, committee work, evaluations, service statistics. |
 | `DEGREE_COORDINATOR` | Teacher, degree-scoped assignment | Honors decisions and degree-level oversight for the assigned degree(s). |

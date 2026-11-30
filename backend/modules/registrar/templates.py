@@ -22,14 +22,13 @@ class CsvTemplate:
 
 
 ELIGIBILITY_TEMPLATE = CsvTemplate(
-    id="eligibility-v1",
-    filename="tfemngr-eligibility-v1.csv",
+    id="eligibility-v2",
+    filename="tfemngr-eligibility-v2.csv",
     permission=Permission.ELIGIBILITY_IMPORT,
     columns=(
         "template_version",
         "external_reference",
         "academic_year_code",
-        "term_code",
         "student_registrar_user_id",
         "thesis_registrar_reference",
         "result",

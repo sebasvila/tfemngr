@@ -46,12 +46,11 @@ def run_term_eligibility(
 
 
 @router.get(
-    "/terms/{term_id}/eligibility",
+    "/eligibility",
     response_model=EligibilityDecisionList,
-    summary="List official eligibility decisions for a term",
+    summary="List standing official eligibility decisions",
 )
-def list_term_eligibility(
-    term_id: str,
+def list_eligibility(
     actor: Annotated[
         Actor,
         Depends(require_permission(Permission.ELIGIBILITY_READ)),
@@ -62,7 +61,6 @@ def list_term_eligibility(
 ) -> EligibilityDecisionList:
     return service.list_eligibility(
         actor,
-        term_id=term_id,
         limit=limit,
         offset=offset,
     )

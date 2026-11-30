@@ -108,7 +108,7 @@ def test_templates_upload_dry_run_idempotency_and_discard(
     ids = {item["id"] for item in templates.json()["items"]}
     assert ids == {
         "inscription-v1",
-        "eligibility-v1",
+        "eligibility-v2",
         "enrolment-v1",
         "student-onboarding-v1",
         "teacher-onboarding-v1",
@@ -385,7 +385,6 @@ def test_eligibility_and_enrolment_rows_are_validated(
         "template_version": ELIGIBILITY_TEMPLATE.id,
         "external_reference": "elig-row-1",
         "academic_year_code": "MISSING-YEAR",
-        "term_code": "1S",
         "student_registrar_user_id": "REG-MISSING",
         "thesis_registrar_reference": "THESIS-MISSING",
         "result": "ELIGIBLE",

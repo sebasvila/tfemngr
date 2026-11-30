@@ -601,7 +601,6 @@ describe("thesis agreement screen", () => {
               id: "decision-1",
               thesis_id: "thesis-1",
               student_id: "student-1",
-              term_id: "term-1",
               result: "ELIGIBLE",
               source: "REGISTRAR_RESULT",
               reason_code: null,
@@ -623,6 +622,7 @@ describe("thesis agreement screen", () => {
           inscription_task: null,
           can_record_eligibility: true,
           can_confirm_enrolment: true,
+          can_grant_eligibility: true,
           can_cancel_enrolment: true,
           can_complete_inscription: true,
         }),
@@ -635,8 +635,93 @@ describe("thesis agreement screen", () => {
         name: "Official facts for this thesis",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/29 Nov 2026/)).toBeInTheDocument();
+    expect(screen.getAllByText(/29 Nov 2026/).length).toBeGreaterThan(0);
     expect(screen.getByText(/REG-ELIG-1/)).toBeInTheDocument();
+  });
+
+  it("lets an administrator grant eligibility through a manual enrolment", async () => {
+    let body: unknown = null;
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+      route("GET", /^\/api\/v1\/registrar\/theses\/[^/]+\/actions$/, () =>
+        jsonResponse({
+          thesis_id: "thesis-1",
+          thesis_status: thesis.status,
+          student_id: "student-1",
+          student_registrar_user_id: "REG-1",
+          degree_codes: ["GINF"],
+          terms: [
+            {
+              id: "term-1",
+              code: "T1",
+              name: "First term",
+              academic_year_id: "year-1",
+              academic_year_code: "2026-2027",
+            },
+          ],
+          calls: [
+            {
+              id: "call-1",
+              term_id: "term-1",
+              code: "T1-ORD",
+              name: "Ordinary call",
+              kind: "ORDINARY",
+              enrolment_opens_at: "2026-09-01T08:00:00Z",
+              enrolment_closes_at: "2026-11-30T23:59:00Z",
+            },
+          ],
+          eligibility: [],
+          attempts: [],
+          inscription_task: null,
+          can_record_eligibility: true,
+          can_confirm_enrolment: true,
+          can_grant_eligibility: true,
+          can_cancel_enrolment: true,
+          can_complete_inscription: true,
+        }),
+      ),
+      route("POST", /^\/api\/v1\/registrar\/theses\/[^/]+\/enrolment-confirmations$/, async (request) => {
+        body = await request.clone().json();
+        return jsonResponse({});
+      }),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const enrolmentHeading = await screen.findByRole("heading", { name: "Enrolment" });
+    const card = enrolmentHeading.closest("article");
+    expect(card).not.toBeNull();
+    const scope = within(card as HTMLElement);
+
+    expect(
+      scope.getByText(
+        "A positive standing eligibility decision effective before the call closes is required.",
+      ),
+    ).toBeInTheDocument();
+    const grant = scope.getByRole("checkbox");
+    fireEvent.click(grant);
+    fireEvent.change(scope.getByLabelText("External academic record reference"), {
+      target: { value: "ENR-GRANT-1" },
+    });
+    fireEvent.change(scope.getByLabelText("Correction reason"), {
+      target: { value: "The Registrar's Office confirmed the enrolment and eligibility." },
+    });
+    fireEvent.click(scope.getByRole("button", { name: "Confirm enrolment" }));
+
+    await waitFor(() =>
+      expect(body).toEqual({
+        term_id: "term-1",
+        call_id: "call-1",
+        enrolment_source: "ORDINARY",
+        enrolled_on: new Date().toISOString().slice(0, 10),
+        external_reference: "ENR-GRANT-1",
+        late_reason: null,
+        correction_reason:
+          "The Registrar's Office confirmed the enrolment and eligibility.",
+        grant_eligibility: true,
+        expected_attempt_id: null,
+        notes: null,
+      }),
+    );
   });
 
 });

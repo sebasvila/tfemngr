@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-11-30 | Replaced `eligibility-v1` with `eligibility-v2`: eligibility is a standing thesis decision and no longer carries `term_code`. | — |
 | 4 | 2026-11-29 | Added `inscription-v1`, recorded task-keyed bulk inscription, made candidate prefills optional, removed synthetic academic import task headers, and restricted corrections to the individual action point. | `b68f918` |
 | 3 | 2026-11-19 | Split the P2.2 documentation: kept the public CSV exchange contract here and moved the internal bus, storage, API, onboarding apply, and package planning to spec-002 and `plan.md`. | — |
 | 2 | 2026-11-19 | Clarified that template names and column sets are reversible package-local details. Non-key columns may be revised on clerk feedback; versioning, external-reference idempotency, checksums, row outcomes, and the no-silent-drop rule remain fixed. | — |
@@ -70,7 +71,7 @@ Templates are code-defined and versioned. There is no runtime template editor.
 | Template ID | File name | Purpose | Permission |
 |---|---|---|---|
 | `inscription-v1` | `tfemngr-inscription-v1.csv` | Complete existing inscription tasks | `REGISTRAR_TASK_COMPLETE` |
-| `eligibility-v1` | `tfemngr-eligibility-v1.csv` | Registrar eligibility result | `ELIGIBILITY_IMPORT` |
+| `eligibility-v2` | `tfemngr-eligibility-v2.csv` | Standing Registrar eligibility result | `ELIGIBILITY_IMPORT` |
 | `enrolment-v1` | `tfemngr-enrolment-v1.csv` | Registrar enrolment confirmation | `ENROLMENT_IMPORT` |
 | `student-onboarding-v1` | `tfemngr-student-onboarding-v1.csv` | Student onboarding | `PEOPLE_IMPORT` |
 | `teacher-onboarding-v1` | `tfemngr-teacher-onboarding-v1.csv` | Teacher onboarding | `PEOPLE_IMPORT` |
@@ -109,27 +110,29 @@ compared before parsing for re-upload idempotency.
 
 ## 5. Column sets
 
-### 5.1 Eligibility — `eligibility-v1`
+### 5.1 Eligibility — `eligibility-v2`
 
 | # | Column | Required | Rules |
 |---|---|---|---|
-| 1 | `template_version` | Yes | Literal `eligibility-v1`. |
+| 1 | `template_version` | Yes | Literal `eligibility-v2`. |
 | 2 | `external_reference` | Yes | Registrar decision reference; row idempotency key. |
-| 3 | `academic_year_code` | Yes | Existing active `AcademicYear.code`. |
-| 4 | `term_code` | Yes | Existing active `Term.code` inside that academic year. |
-| 5 | `student_registrar_user_id` | Yes | Existing `Student.registrar_user_id`. |
-| 6 | `thesis_registrar_reference` | Yes | Existing inscribed `Thesis.registrar_reference` for that student. |
-| 7 | `result` | Yes | `ELIGIBLE` or `NOT_ELIGIBLE`. |
-| 8 | `reason_code` | Conditional | Required for `NOT_ELIGIBLE`; one of `NOT_ENROLLED`, `ACADEMIC_STATE`, `MISSING_REQUIREMENTS`, `OTHER`; forbidden for `ELIGIBLE`. |
-| 9 | `reason_text` | Conditional | Required when `reason_code` is `OTHER`; at most 1,000 characters. |
-| 10 | `decided_on` | Yes | ISO date of the Registrar's Office decision. |
-| 11 | `supersedes_external_reference` | No | Earlier eligibility row for the same student, thesis, and term. |
-| 12 | `notes` | No | At most 2,000 characters. |
+| 3 | `academic_year_code` | Yes | Existing active `AcademicYear.code`; decision context, not validity scope. |
+| 4 | `student_registrar_user_id` | Yes | Existing `Student.registrar_user_id`. |
+| 5 | `thesis_registrar_reference` | Yes | Existing inscribed `Thesis.registrar_reference` for that student. |
+| 6 | `result` | Yes | `ELIGIBLE` or `NOT_ELIGIBLE`. |
+| 7 | `reason_code` | Conditional | Required for `NOT_ELIGIBLE`; one of `NOT_ENROLLED`, `ACADEMIC_STATE`, `MISSING_REQUIREMENTS`, `OTHER`; forbidden for `ELIGIBLE`. |
+| 8 | `reason_text` | Conditional | Required when `reason_code` is `OTHER`; at most 1,000 characters. |
+| 9 | `decided_on` | Yes | ISO date of the Registrar's Office decision. |
+| 10 | `supersedes_external_reference` | No | Earlier eligibility row for the same thesis. |
+| 11 | `notes` | No | At most 2,000 characters. |
 
-Eligibility is per student, thesis, and term, never per call. A second official
-result for the same scope must supersede the earlier reference. A correction or
-revocation is a new `NOT_ELIGIBLE` or `ELIGIBLE` row with a new
-`external_reference`; reusing a reference with different content is a conflict.
+Eligibility is a standing right attached to the inscribed thesis/student. It is
+not valid only for one term. The student may use any future ordinary call whose
+close is on or after the decision time, including a call already open when the
+decision is recorded. A second official result for the same thesis must
+supersede the earlier reference. A correction or revocation is a new row with a
+new `external_reference`; reusing a reference with different content is a
+conflict.
 
 ### 5.2 Enrolment — `enrolment-v1`
 

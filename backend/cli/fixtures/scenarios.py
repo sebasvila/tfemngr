@@ -19,6 +19,7 @@ from backend.cli.fixtures.workflows import (
     add_availability,
     apply_eligibility,
     apply_enrolment,
+    apply_privileged_enrolment,
     appointment_for_attempt,
     attempt_for,
     audit_actions,
@@ -813,7 +814,7 @@ def apply_eligibility_review(context: FixtureContext, data: ScenarioData) -> Non
         area_codes=("CS", "SE"),
         coadvisor_login="teacher2",
     )
-    apply_enrolment(
+    apply_privileged_enrolment(
         context,
         bundle=reconciliation,
         student_registrar_user_id=_student_registrar("stud5"),

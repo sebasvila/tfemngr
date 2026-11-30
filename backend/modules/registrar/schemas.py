@@ -125,7 +125,6 @@ class RegistrarTaskComplete(BaseModel):
 
 
 class RegistrarEligibilityRecord(BaseModel):
-    term_id: str = Field(min_length=1, max_length=36)
     result: EligibilityResult
     reason_code: str | None = Field(default=None, max_length=40)
     reason_text: str | None = Field(default=None, max_length=1000)
@@ -159,6 +158,7 @@ class RegistrarEnrolmentConfirm(BaseModel):
     external_reference: str = Field(min_length=1, max_length=80)
     late_reason: str | None = Field(default=None, max_length=1000)
     correction_reason: str | None = Field(default=None, max_length=2000)
+    grant_eligibility: bool = False
     expected_attempt_id: str | None = Field(default=None, max_length=36)
     notes: str | None = Field(default=None, max_length=4000)
 
@@ -204,6 +204,7 @@ class RegistrarActionsRead(BaseModel):
     can_record_eligibility: bool
     can_confirm_enrolment: bool
     can_cancel_enrolment: bool
+    can_grant_eligibility: bool
     can_complete_inscription: bool
 
 

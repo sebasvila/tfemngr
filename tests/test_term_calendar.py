@@ -255,13 +255,12 @@ def _calendar_setup(
     return thesis_id, student_id, term_id, ordinary_id
 
 
-def _official_decision(database: Database, thesis_id: str, student_id: str, term_id: str) -> None:
+def _official_decision(database: Database, thesis_id: str, student_id: str) -> None:
     with database.write_session() as session:
         session.add(
             EligibilityDecision(
                 thesis_id=thesis_id,
                 student_id=student_id,
-                term_id=term_id,
                 result=EligibilityResult.ELIGIBLE.value,
                 source=EligibilitySource.REGISTRAR_RESULT.value,
                 external_reference="CAL-ELIG-1",
@@ -320,7 +319,7 @@ def test_calendar_uses_official_decision_and_hides_additional_call(
         additional_closes_at=now + timedelta(days=25),
         additional_submission_deadline=now + timedelta(days=30),
     )
-    _official_decision(database, thesis_id, student_id, term_id)
+    _official_decision(database, thesis_id, student_id)
 
     response = student_client.get("/api/v1/me/term-calendar")
     assert response.status_code == 200, response.text

@@ -85,7 +85,6 @@ def _eligibility_read(value: EligibilityDecision) -> EligibilityDecisionRead:
         id=value.id,
         thesis_id=value.thesis_id,
         student_id=value.student_id,
-        term_id=value.term_id,
         result=EligibilityResult(value.result),
         source=EligibilitySource(value.source),
         reason_code=value.reason_code,
@@ -267,7 +266,6 @@ def _eligibility_candidates(
             select(EligibilityDecision.id)
             .where(
                 EligibilityDecision.thesis_id == thesis.id,
-                EligibilityDecision.term_id == term.id,
                 EligibilityDecision.superseded_by_id.is_(None),
             )
             .limit(1)
@@ -340,18 +338,13 @@ class EnrolmentService:
         self,
         actor: Actor,
         *,
-        term_id: str,
         limit: int,
         offset: int,
     ) -> EligibilityDecisionList:
         self._require(actor, Permission.ELIGIBILITY_READ)
         with self.database.read_session() as session:
-            term = repository.get_term(session, term_id)
-            if term is None:
-                raise _not_found("The term does not exist.")
             rows, total = repository.list_eligibility_decisions(
                 session,
-                term_id=term.id,
                 limit=limit,
                 offset=offset,
             )
@@ -550,6 +543,7 @@ class EnrolmentService:
                 ),
                 can_record_eligibility=Permission.ELIGIBILITY_RECORD in actor.permissions,
                 can_confirm_enrolment=Permission.ENROLMENT_CONFIRM in actor.permissions,
+                can_grant_eligibility=Permission.ENROLMENT_CORRECTION in actor.permissions,
                 can_cancel_enrolment=Permission.ENROLMENT_CANCEL in actor.permissions,
                 can_complete_inscription=(Permission.REGISTRAR_TASK_COMPLETE in actor.permissions),
             )
@@ -573,24 +567,14 @@ class EnrolmentService:
             student = session.get(Student, thesis.student_id)
             if student is None:
                 raise _not_found("The student does not exist.")
-            term = session.get(Term, payload.term_id)
-            if term is None:
-                raise _not_found("The term does not exist.")
-            if term.status != RecordStatus.ACTIVE.value:
-                raise _conflict("The term is not active.")
-            year = session.get(AcademicYear, term.academic_year_id)
-            if year is None or year.status != RecordStatus.ACTIVE.value:
-                raise _conflict("The academic year is not active.")
             try:
                 _event, decision = record_eligibility_decision(
                     session,
-                    self.settings,
                     actor,
                     context,
                     thesis=thesis,
                     student=student,
-                    year=year,
-                    term=term,
+                    year=None,
                     result=payload.result,
                     reason_code=payload.reason_code,
                     reason_text=payload.reason_text,
@@ -659,6 +643,7 @@ class EnrolmentService:
                     ),
                     late_reason=payload.late_reason,
                     correction_reason=payload.correction_reason,
+                    grant_eligibility=payload.grant_eligibility,
                     expected_attempt_id=payload.expected_attempt_id,
                     notes=payload.notes,
                 )
@@ -698,10 +683,8 @@ class EnrolmentService:
                         ELIGIBILITY_TEMPLATE.id,
                         "",
                         year.code,
-                        term.code,
                         candidate.student_registrar_user_id or "",
                         thesis.registrar_reference if thesis is not None else "",
-                        "",
                         "",
                         "",
                         "",
@@ -743,7 +726,6 @@ class EnrolmentService:
                     select(EligibilityDecision)
                     .join(Thesis, Thesis.id == EligibilityDecision.thesis_id)
                     .where(
-                        EligibilityDecision.term_id == term.id,
                         EligibilityDecision.superseded_by_id.is_(None),
                         EligibilityDecision.result == EligibilityResult.ELIGIBLE.value,
                         Thesis.status == ThesisStatus.INSCRIBED.value,
@@ -804,11 +786,14 @@ class EnrolmentService:
 
     @staticmethod
     def _raise_command_error(exc: EligibilityCommandError | EnrolmentCommandError) -> None:
+        if exc.code == "ELIGIBILITY_GRANT_FORBIDDEN":
+            raise _forbidden(exc.message)
         if exc.code in {
             "CURRENT_DECISION_EXISTS",
             "ACTIVE_ATTEMPT_EXISTS",
             "ATTEMPT_CLOSED",
             "STALE_ATTEMPT",
+            "ELIGIBILITY_REQUIRED",
         }:
             raise _conflict(exc.message)
         raise _validation(exc.field, exc.message)
@@ -839,7 +824,13 @@ class EnrolmentService:
                 current_call = session.get(DefenceCall, attempt.call_id)
             elif decision is not None:
                 thesis = session.get(Thesis, decision.thesis_id)
-                term = session.get(Term, decision.term_id)
+                term = _select_calendar_term(
+                    repository.list_terms_with_open_or_upcoming_window(
+                        session,
+                        now=now,
+                    ),
+                    now,
+                )
             else:
                 thesis = repository.get_latest_inscribed_thesis(session, student.id)
                 term = _select_calendar_term(

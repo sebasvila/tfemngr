@@ -58,7 +58,10 @@ from backend.modules.registrar.models import (
     CsvImportRow,
     RegistrarTask,
 )
-from backend.modules.registrar.schemas import RegistrarTaskComplete
+from backend.modules.registrar.schemas import (
+    RegistrarEnrolmentConfirm,
+    RegistrarTaskComplete,
+)
 from backend.modules.registrar.templates import (
     ELIGIBILITY_TEMPLATE,
     ENROLMENT_TEMPLATE,
@@ -94,6 +97,7 @@ from backend.shared.domain import (
     SchedulingRunTrigger,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
+    ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisModality,
     ThesisStatus,
@@ -574,10 +578,9 @@ def eligibility_row(
     supersedes: str = "",
 ) -> dict[str, str]:
     return {
-        "template_version": "eligibility-v1",
+        "template_version": "eligibility-v2",
         "external_reference": external_reference,
         "academic_year_code": "HV-2026-2027",
-        "term_code": term_code,
         "student_registrar_user_id": student_registrar_user_id,
         "thesis_registrar_reference": bundle.registrar_reference,
         "result": result,
@@ -646,6 +649,37 @@ def apply_eligibility(
                 supersedes=supersedes,
             )
         ],
+    )
+
+
+def apply_privileged_enrolment(
+    context: FixtureContext,
+    *,
+    bundle: ThesisBundle,
+    student_registrar_user_id: str,
+    external_reference: str,
+    source: str = "ORDINARY",
+    call_code: str = "HV-ORD",
+    term_code: str = "HV-T1",
+    enrolled_on: date | None = None,
+    correction_reason: str = "Fixture reconciliation: manual enrolment grants eligibility.",
+) -> None:
+    del student_registrar_user_id
+    term = term_by_code(context, term_code)
+    call = call_by_code(context, call_code)
+    EnrolmentService(context.database, context.settings).confirm_enrolment(
+        context.actor,
+        thesis_id=bundle.thesis_id,
+        payload=RegistrarEnrolmentConfirm(
+            term_id=term.id,
+            call_id=call.id,
+            enrolment_source=ThesisAttemptEnrolmentSource(source),
+            enrolled_on=enrolled_on or context.anchor,
+            external_reference=external_reference,
+            grant_eligibility=True,
+            correction_reason=correction_reason,
+        ),
+        context=context.request,
     )
 
 

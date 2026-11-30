@@ -13,15 +13,15 @@ import { installFetchMock, jsonResponse, route } from "../../test/http";
 import { renderRoute } from "../../test/renderRoute";
 
 const template = {
-  id: "eligibility-v1",
-  filename: "tfemngr-eligibility-v1.csv",
+  id: "eligibility-v2",
+  filename: "tfemngr-eligibility-v2.csv",
   permission: "ELIGIBILITY_IMPORT",
   columns: ["template_version", "external_reference", "student_registrar_user_id"],
 };
 
 const validatedBatch = {
   id: "batch-1",
-  template_id: "eligibility-v1",
+  template_id: "eligibility-v2",
   status: "VALIDATED",
   file_name: "eligibility.csv",
   checksum: "0123456789abcdef0123456789abcdef",

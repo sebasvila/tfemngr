@@ -1843,7 +1843,7 @@ Verified 2026-11-29:
 
 ### Observation 16 — Registrar eligibility and term-enrolment rules are not modelled
 
-- **Status:** Open — eligibility direction agreed; closure/expiry and global enforcement deferred to Phase 3 (Q-013); no fix ordered.
+- **Status:** Partially implemented — standing eligibility, candidate pool, normal enrolment gate, and privileged manual enrolment implemented 2026-11-30; uninscription correction and Phase 3 lifecycle deferred.
 - **Reported by:** Project owner
 - **Surface:** Registrar actions, eligibility and enrolment commands, `EligibilityDecision`, `ThesisAttempt`, term calendar, eligibility/enrolment CSV contracts, thesis detail.
 - **Related:** [Observation 4](#observation-4--registrar-actions-need-matching-bulk-and-singular-clerk-paths) (transport and corrections), [Observation 5](#observation-5--academic-state-needs-an-explicit-policy-and-consequence-model) (academic state), [plan.md](plan.md) §2.7–§2.8, [architecture.md](../../architecture.md) §8.2–§8.6, [Registrar actions panel](../../../frontend/src/pages/tfe/RegistrarActionsPanel.tsx).
@@ -1999,13 +1999,40 @@ These decisions are agreed but not implemented:
 - `TermEnrolment` aggregate design and the related-entity reassessment are
   tracked in [Q-013](detail-register.md#1-open-items).
 
-#### Fix
+#### Fix — implemented 2026-11-30
 
-Not ordered. No code, migration, API, or CSV change has been made.
+- Migration `0037_standing_eligibility` removes `term_id` from
+  `EligibilityDecision`, migrates existing current decisions to a single
+  standing decision per thesis, and keeps the decision history.
+- `eligibility-v2` replaces `eligibility-v1`. It removes `term_code`; official
+  eligibility is standing and no longer requires a term.
+- The candidate pool is a standing list of inscribed theses without a current
+  standing decision. Term and call context remain optional operational filters.
+- Normal ordinary enrolment now requires a current positive standing decision
+  effective before the call closes. Bulk CSV cannot bypass the gate.
+- Privileged manual ordinary enrolment is available to `CLERK_ADMIN` and
+  `SUPERUSER` through `ENROLMENT_CORRECTION`. It creates or supersedes the
+  standing decision atomically with the enrolment, requires a correction
+  reason, records the implied decision as student-visible, and sends no
+  duplicate eligibility email.
+- Added `GET /eligibility` for the standing decision list and
+  `can_grant_eligibility` to the Registrar actions read.
+- The reconciliation path is no longer automatic: missing eligibility is a
+  conflict on the normal path and a privileged correction only.
+- Q-013 still owns attempt closure, expiry, result transitions, the global
+  one-active-term-enrolment invariant, and enrolment removal/replacement.
+- Uninscription correction remains open; no endpoint or UI has been added.
 
 #### Verification
 
-Pending. No fix has been applied.
+Implemented 2026-11-30:
+
+- Full backend suite passed with `make check`; migration upgrade/downgrade and
+  schema check passed.
+- Frontend typecheck, lint, full Vitest suite, OpenAPI/client drift, and the
+  production build passed.
+- Added coverage for missing-eligibility rejection, privileged grant, standing
+  decision correction, candidate pool, CSV v2, and the Registrar actions UI.
 
 #### Follow-ups
 

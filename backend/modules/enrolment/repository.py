@@ -31,19 +31,13 @@ def get_term(session: Session, term_id: str) -> Term | None:
 def list_eligibility_decisions(
     session: Session,
     *,
-    term_id: str,
     limit: int,
     offset: int,
 ) -> tuple[list[EligibilityDecision], int]:
-    conditions = [EligibilityDecision.term_id == term_id]
-    total = (
-        session.scalar(select(func.count()).select_from(EligibilityDecision).where(*conditions))
-        or 0
-    )
+    total = session.scalar(select(func.count()).select_from(EligibilityDecision)) or 0
     rows = list(
         session.scalars(
             select(EligibilityDecision)
-            .where(*conditions)
             .order_by(
                 EligibilityDecision.decided_at.desc(),
                 EligibilityDecision.id,

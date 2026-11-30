@@ -50,7 +50,7 @@ _ACTIVE_ATTEMPT_SQL = ", ".join(f"'{status}'" for status in ACTIVE_ATTEMPT_STATU
 
 
 class EligibilityDecision(Base):
-    """Official Registrar's Office eligibility result for a thesis and term."""
+    """Standing official Registrar's Office eligibility result for a thesis."""
 
     __tablename__ = "eligibility_decision"
     __table_args__ = (
@@ -69,7 +69,6 @@ class EligibilityDecision(Base):
         CheckConstraint("version >= 1", name="ck_eligibility_decision_version"),
         Index("ix_eligibility_decision_thesis_id", "thesis_id"),
         Index("ix_eligibility_decision_student_id", "student_id"),
-        Index("ix_eligibility_decision_term_id", "term_id"),
         Index("ix_eligibility_decision_result", "result"),
         Index("ix_eligibility_decision_superseded_by_id", "superseded_by_id"),
     )
@@ -83,11 +82,6 @@ class EligibilityDecision(Base):
     student_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("student.id", ondelete="RESTRICT"),
-        nullable=False,
-    )
-    term_id: Mapped[str] = mapped_column(
-        String(36),
-        ForeignKey("term.id", ondelete="RESTRICT"),
         nullable=False,
     )
     result: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -126,10 +120,7 @@ class EligibilityDecision(Base):
     __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self) -> str:
-        return (
-            f"EligibilityDecision(thesis_id={self.thesis_id!r}, "
-            f"term_id={self.term_id!r}, result={self.result!r})"
-        )
+        return f"EligibilityDecision(thesis_id={self.thesis_id!r}, result={self.result!r})"
 
 
 class ThesisAttempt(Base):

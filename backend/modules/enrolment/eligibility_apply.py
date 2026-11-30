@@ -17,7 +17,7 @@ from backend.modules.enrolment.commands import record_eligibility_decision
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.people import repository as people_repository
 from backend.modules.people.models import Student
-from backend.modules.reference.models import AcademicYear, Term
+from backend.modules.reference.models import AcademicYear
 from backend.modules.registrar.csv_imports import ImportValidator
 from backend.modules.registrar.import_service import register_apply_handler
 from backend.modules.registrar.models import CsvImportBatch, CsvImportRow
@@ -30,27 +30,14 @@ from backend.shared.time import utc_now
 def _scope(
     session: Session,
     payload: dict[str, str | None],
-) -> tuple[AcademicYear, Term, Student, Thesis]:
+) -> tuple[AcademicYear, Student, Thesis]:
     year_code = (payload.get("academic_year_code") or "").strip()
-    term_code = (payload.get("term_code") or "").strip()
     year = session.scalar(select(AcademicYear).where(AcademicYear.code == year_code))
     if year is None:
         raise EligibilityApplyError(
             "ROW_UNKNOWN_REFERENCE",
             "academic_year_code",
             "The academic year does not exist.",
-        )
-    term = session.scalar(
-        select(Term).where(
-            Term.academic_year_id == year.id,
-            Term.code == term_code,
-        )
-    )
-    if term is None:
-        raise EligibilityApplyError(
-            "ROW_UNKNOWN_REFERENCE",
-            "term_code",
-            "The term does not exist.",
         )
     student = people_repository.get_student_by_registrar_user_id(
         session,
@@ -73,7 +60,7 @@ def _scope(
             "thesis_registrar_reference",
             "The thesis does not exist.",
         )
-    return year, term, student, thesis
+    return year, student, thesis
 
 
 def _decided_at(value: str | None) -> datetime:
@@ -91,7 +78,7 @@ def _apply_row(
     row: CsvImportRow,
     payload: dict[str, str | None],
 ) -> None:
-    year, term, student, thesis = _scope(session, payload)
+    year, student, thesis = _scope(session, payload)
     result = EligibilityResult((payload.get("result") or "").strip().upper())
     if (payload.get("supersedes_external_reference") or "").strip():
         raise EligibilityApplyError(
@@ -99,15 +86,14 @@ def _apply_row(
             "supersedes_external_reference",
             "Bulk eligibility cannot supersede a decision; use the Registrar actions panel.",
         )
+    del settings
     event, _decision = record_eligibility_decision(
         session,
-        settings,
         actor,
         context,
         thesis=thesis,
         student=student,
         year=year,
-        term=term,
         result=result,
         reason_code=payload.get("reason_code"),
         reason_text=payload.get("reason_text"),
@@ -119,7 +105,7 @@ def _apply_row(
     row.person_id = student.person_id
     row.student_id = student.id
     row.thesis_id = thesis.id
-    row.term_id = term.id
+    row.term_id = None
 
 
 def apply_eligibility(

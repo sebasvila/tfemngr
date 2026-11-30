@@ -171,7 +171,6 @@ def test_eligibility_attempt_and_term_outcome_reads(
         decision = EligibilityDecision(
             thesis_id=thesis.id,
             student_id=student.id,
-            term_id=term.json()["id"],
             result=EligibilityResult.ELIGIBLE.value,
             source=EligibilitySource.REGISTRAR_RESULT.value,
             external_reference="P23-ELIG-1",
@@ -201,7 +200,7 @@ def test_eligibility_attempt_and_term_outcome_reads(
         attempt_id = attempt.id
         thesis_id = thesis.id
 
-    eligibility = admin.get(f"/api/v1/terms/{term.json()['id']}/eligibility")
+    eligibility = admin.get("/api/v1/eligibility")
     assert eligibility.status_code == 200, eligibility.text
     body = eligibility.json()
     assert body["total"] == 1
@@ -242,6 +241,6 @@ def test_eligibility_attempt_and_term_outcome_reads(
     try:
         _login(other, other_email, other_password)
         assert other.get(f"/api/v1/attempts/{attempt_id}").status_code == 403
-        assert other.get(f"/api/v1/terms/{term.json()['id']}/eligibility").status_code == 403
+        assert other.get("/api/v1/eligibility").status_code == 403
     finally:
         other.close()

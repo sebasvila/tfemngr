@@ -288,8 +288,8 @@ def test_phase_one_role_and_object_surface_authorization(
         Role.STUDENT,
     }
     for role, client in role_clients.items():
-        response = client.get("/api/v1/terms/00000000-0000-0000-0000-000000000000/eligibility")
-        expected = 404 if role in eligibility_roles else 403
+        response = client.get("/api/v1/eligibility")
+        expected = 200 if role in eligibility_roles else 403
         assert response.status_code == expected, (role, response.text)
 
         response = client.get("/api/v1/theses/00000000-0000-0000-0000-000000000000/attempts")

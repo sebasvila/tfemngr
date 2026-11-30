@@ -1,7 +1,7 @@
-# Private working docs
+# Working notes
 
-These files are the developer's private working notes. They are versioned in
-git, but they are not project records and do not describe agreed behaviour.
+These files are the developer's working notes. They are versioned in git, but
+they are not project records and do not describe agreed behaviour.
 
 ## Rules
 

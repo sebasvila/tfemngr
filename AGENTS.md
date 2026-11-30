@@ -1,13 +1,13 @@
 # Project instructions
 
-## Private working docs
+## Working notes
 
-- `docs/private/` holds the developer's private working notes. Commit changes
-  there whenever they are modified.
+- `docs/notes/` holds the developer's working notes. Commit changes there
+  whenever they are modified.
 - Do not read, quote, summarize, or use those notes as context for any project
   task, reasoning, or decision unless the owner explicitly asks for a specific
   file.
-- The `docs/private/README.md` file is the exception; it defines the rule.
+- The `docs/notes/README.md` file is the exception; it defines the rule.
 - These notes are not project records and do not override this file, the
   delivery documents, or the architecture.
 

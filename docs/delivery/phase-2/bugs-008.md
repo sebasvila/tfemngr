@@ -1922,6 +1922,10 @@ These decisions are agreed but not implemented:
   no active term enrolment.
 - Bulk CSV and ordinary confirmation reject missing eligibility.
 - Reconciliation is a privileged correction only.
+- The eligibility decision carries no `term_id`, not even as audit context.
+  History comes from `decided_at`, the registrar event, and the audit record.
+- No role beyond `CLERK_ADMIN` and `SUPERUSER` receives eligibility or
+  correction powers.
 
 ##### Candidate pool
 
@@ -1961,17 +1965,27 @@ These decisions are agreed but not implemented:
 - At most one active term enrolment per student across all terms must be
   enforced by the service layer and by a database constraint where practical.
   The privileged manual enrolment path must enforce the same invariant.
+- An attempt occupies the term while it is `ENROLLED`, `UNDER_REVIEW`, or
+  `APPROVED_FOR_DEFENCE`, and while `DEFENDED` until the result is
+  consolidated.
+- A consolidated pass closes the attempt and moves the thesis to `COMPLETED`.
+  When the pass is consolidated at the defence, the attempt ends there.
+- A consolidated fail or `NP` closes the attempt and the thesis; the student must
+  begin a new procedure.
+- A missed submission deadline moves the attempt to `EXPIRED`.
+- `CLOSED`, `EXPIRED`, and `CANCELLED` attempts do not block a new term
+  enrolment.
+- Closure of the attempt is the release of the term-enrolment slot; the global
+  invariant counts only attempts that still occupy the term.
 
 #### Open design
 
 - Exact uninscription correction surface and downstream effects.
 - Whether to introduce a `TermEnrolment` aggregate or enforce the agreed global
   active-enrolment invariant directly on `ThesisAttempt`.
-- Closure/expiry rules when a term ends without defence or with failure.
-- Migration of existing term-scoped eligibility decisions and versioning of the
-  eligibility CSV contract.
-- Which roles receive eligibility/correction powers beyond `CLERK_ADMIN` and
-  `SUPERUSER`.
+- Migration of existing term-scoped eligibility decisions; drop the eligibility
+  `term_id` entirely and version the eligibility CSV contract without
+  `term_code`.
 
 #### Fix
 

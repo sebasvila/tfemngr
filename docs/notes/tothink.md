@@ -4,17 +4,6 @@
 
 
 
-## Millores en la terminologia UI
-
-- Àrees -> Àmbits
-- Terme -> Període Acadèmic
-- Finestra (de matrícula) -> Període
-- Servei al tribunal -> 
-- Incidència (referida a no poder anar a un tribunal) ->
-- Execucions (de tribunals) ->
-- 
-
-
 ## Estat global del procediment pels clerks
 
 Els clerks necessiten tenir una visió de com està l'estat general del
@@ -54,8 +43,8 @@ Ara son creades tal com raja. Cal pensar amb cura com han de ser.
 
 ## Generacio slots
 
-Ara es fixen dates i franjes i es generen slots per totes les aules
-(llevat les excloses despres)? Mmm.. aixo posa per defecte totes les
-aules a disposicio sempre. Potser cal partir d'un subconjunt d'aules a
-cada convocatòria.
+Ara es fixen dates i franjes i es generen slots no vinculats a
+rooms. Després enla fase d'appointments s'associen a una alula. Aixo
+posa per defecte totes les aules a disposicio sempre. Potser cal
+poder fer blackout d'aules senceres per a un call.
 

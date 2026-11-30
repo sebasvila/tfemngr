@@ -177,6 +177,16 @@ def record_eligibility_decision(
             )
         return event, existing
 
+    attempt = session.scalar(
+        select(ThesisAttempt.id).where(ThesisAttempt.thesis_id == thesis.id).limit(1)
+    )
+    if attempt is not None:
+        raise EligibilityCommandError(
+            "ELIGIBILITY_CORRECTION_WINDOW_CLOSED",
+            "eligibility",
+            "Eligibility cannot be recorded or corrected after an enrolment attempt exists.",
+        )
+
     if result is EligibilityResult.NOT_ELIGIBLE:
         if reason_code is None:
             raise EligibilityCommandError(

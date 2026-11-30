@@ -17,7 +17,7 @@ from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
 from backend.modules.people.models import Student, Teacher
 from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
-from backend.modules.theses.models import Thesis, ThesisDegree
+from backend.modules.theses.models import Thesis, ThesisDegree, ThesisSupervisor
 from backend.modules.topics.models import ThesisTopic
 from backend.platform.db import Database
 from backend.shared.domain import (
@@ -168,6 +168,13 @@ def _setup(
                 name="Enrolment degree",
                 level="UNDERGRADUATE",
                 tfe_credits=12,
+            )
+        )
+        session.add(
+            ThesisSupervisor(
+                thesis_id=thesis.id,
+                teacher_id=teacher.id,
+                role="ADVISOR",
             )
         )
         task = RegistrarTask(

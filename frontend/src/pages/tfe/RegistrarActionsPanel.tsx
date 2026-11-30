@@ -9,6 +9,7 @@ import {
   cancelRegistrarAttempt,
   confirmRegistrarEnrolment,
   recordRegistrarEligibility,
+  uninscribeThesis,
 } from "../../features/registrar/actions";
 import { useRegistrarActions } from "../../features/registrar/queries";
 import { useI18n } from "../../i18n";
@@ -67,6 +68,7 @@ export function RegistrarActionsPanel({
   const [lateReason, setLateReason] = useState("");
   const [enrolmentCorrectionReason, setEnrolmentCorrectionReason] = useState("");
   const [grantEligibility, setGrantEligibility] = useState(false);
+  const [uninscriptionReason, setUninscriptionReason] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
@@ -88,6 +90,14 @@ export function RegistrarActionsPanel({
   );
   const needsEligibilityGrant =
     Boolean(selectedCall) && source !== "ADDITIONAL" && !eligibilityEffective;
+  const eligibilityWindowOpen = context?.attempts.length === 0;
+  const canShowEligibilityForm = Boolean(
+    context &&
+      eligibilityWindowOpen &&
+      (currentEligibility
+        ? context.can_correct_eligibility
+        : context.can_record_eligibility),
+  );
   const currentAttempt = context?.attempts.find(
     (attempt) => attempt.term_id === effectiveTermId && attempt.call_id === effectiveCallId,
   );
@@ -177,12 +187,40 @@ export function RegistrarActionsPanel({
     onError: (caught: Error) => setError(caught),
   });
 
+  const uninscriptionMutation = useMutation({
+    mutationFn: () => {
+      if (!context) throw new Error(t("tfe.registrar.actions.failed"));
+      return uninscribeThesis(thesisId, {
+        reason: uninscriptionReason.trim(),
+        version: context.thesis_version,
+      });
+    },
+    onSuccess: async () => {
+      setNotice(t("tfe.registrar.actions.saved"));
+      setUninscriptionReason("");
+      setError(null);
+      await refresh();
+    },
+    onError: (caught: Error) => setError(caught),
+  });
+
   async function submitEligibility(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
     setError(null);
     try {
       await eligibilityMutation.mutateAsync();
+    } catch {
+      // The mutation state carries the localized problem presentation.
+    }
+  }
+
+  async function submitUninscription(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+    setError(null);
+    try {
+      await uninscriptionMutation.mutateAsync();
     } catch {
       // The mutation state carries the localized problem presentation.
     }
@@ -222,6 +260,7 @@ export function RegistrarActionsPanel({
   const busy =
     eligibilityMutation.isPending ||
     enrolmentMutation.isPending ||
+    uninscriptionMutation.isPending ||
     cancelMutation.isPending;
 
   return (
@@ -253,6 +292,37 @@ export function RegistrarActionsPanel({
           ) : (
             <p className="empty-state">{t("tfe.registrar.actions.noInscription")}</p>
           )}
+          {context.can_uninscribe ? (
+            <form
+              className="registrar-action-form"
+              onSubmit={(event) => void submitUninscription(event)}
+            >
+              <p className="registrar-action-note">
+                {t("tfe.registrar.actions.uninscriptionHelp")}
+              </p>
+              <label>
+                <span>{t("tfe.registrar.actions.uninscriptionReason")}</span>
+                <input
+                  value={uninscriptionReason}
+                  onChange={(event) => setUninscriptionReason(event.target.value)}
+                  required
+                />
+              </label>
+              <button
+                className="button button-small button-secondary"
+                type="submit"
+                disabled={busy || !uninscriptionReason.trim()}
+              >
+                {uninscriptionMutation.isPending
+                  ? t("common.working")
+                  : t("tfe.registrar.actions.uninscribe")}
+              </button>
+            </form>
+          ) : context.thesis_status === "INSCRIBED" ? (
+            <p className="registrar-action-note">
+              {t("tfe.registrar.actions.uninscriptionBlocked")}
+            </p>
+          ) : null}
         </article>
 
         <article className="registrar-action-card">
@@ -265,6 +335,7 @@ export function RegistrarActionsPanel({
                 )}`
               : t("tfe.registrar.actions.noEligibility")}
           </p>
+          {canShowEligibilityForm ? (
           <form className="registrar-action-form" onSubmit={(event) => void submitEligibility(event)}>
             <label>
               <span>{t("tfe.registrar.actions.result")}</span>
@@ -334,6 +405,13 @@ export function RegistrarActionsPanel({
                 : t("tfe.registrar.actions.saveEligibility")}
             </button>
           </form>
+          ) : (
+            <p className="registrar-action-note">
+              {context.attempts.length > 0
+                ? t("tfe.registrar.actions.eligibilityWindowClosed")
+                : t("tfe.registrar.actions.eligibilityCorrectionRestricted")}
+            </p>
+          )}
         </article>
 
         <article className="registrar-action-card">

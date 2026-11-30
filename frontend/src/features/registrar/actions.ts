@@ -6,6 +6,7 @@ import { downloadCsv } from "./imports";
 type RegistrarActionsRead = components["schemas"]["RegistrarActionsRead"];
 type RegistrarEligibilityRecord = components["schemas"]["RegistrarEligibilityRecord"];
 type RegistrarEnrolmentConfirm = components["schemas"]["RegistrarEnrolmentConfirm"];
+type RegistrarUninscription = components["schemas"]["RegistrarUninscription"];
 type ThesisAttemptCancel = components["schemas"]["ThesisAttemptCancel"];
 type TermList = components["schemas"]["TermList"];
 type DefenceCallList = components["schemas"]["DefenceCallList"];
@@ -26,6 +27,18 @@ export async function recordRegistrarEligibility(
 ) {
   return unwrap(
     await api.POST("/api/v1/registrar/theses/{thesis_id}/eligibility", {
+      params: { path: { thesis_id: thesisId } },
+      body,
+    }),
+  );
+}
+
+export async function uninscribeThesis(
+  thesisId: string,
+  body: RegistrarUninscription,
+) {
+  return unwrap(
+    await api.POST("/api/v1/registrar/theses/{thesis_id}/uninscription", {
       params: { path: { thesis_id: thesisId } },
       body,
     }),

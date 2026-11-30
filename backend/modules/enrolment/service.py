@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import Settings
 from backend.modules.audit.service import record_audit
+from backend.modules.committees.models import Committee
 from backend.modules.enrolment import repository
 from backend.modules.enrolment.commands import (
     EligibilityCommandError,
@@ -39,6 +40,8 @@ from backend.modules.enrolment.schemas import (
 )
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission
+from backend.modules.notifications.templates import THESIS_UNINSCRIBED_TEMPLATE
+from backend.modules.notifications.workflow import notify
 from backend.modules.people import repository as people_repository
 from backend.modules.people.academic import capabilities_for_student
 from backend.modules.people.models import Student
@@ -51,9 +54,15 @@ from backend.modules.registrar.schemas import (
     RegistrarActionTermRead,
     RegistrarEligibilityRecord,
     RegistrarEnrolmentConfirm,
+    RegistrarUninscription,
 )
-from backend.modules.registrar.service import _task_read
+from backend.modules.registrar.service import (
+    _task_read,
+    _thesis_recipients,
+    create_inscription_task_in_transaction,
+)
 from backend.modules.registrar.templates import ELIGIBILITY_TEMPLATE, ENROLMENT_TEMPLATE
+from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.modules.theses.service import ThesisService
 from backend.platform.db import Database
@@ -504,9 +513,37 @@ class EnrolmentService:
                 .order_by(RegistrarTask.created_at.desc(), RegistrarTask.id.desc())
                 .limit(1)
             )
+            committee_exists = (
+                session.scalar(
+                    select(Committee.id)
+                    .join(ThesisAttempt, ThesisAttempt.id == Committee.attempt_id)
+                    .where(ThesisAttempt.thesis_id == thesis.id)
+                    .limit(1)
+                )
+                is not None
+            )
+            appointment_exists = (
+                session.scalar(
+                    select(DefenceAppointment.id)
+                    .join(ThesisAttempt, ThesisAttempt.id == DefenceAppointment.attempt_id)
+                    .where(ThesisAttempt.thesis_id == thesis.id)
+                    .limit(1)
+                )
+                is not None
+            )
+            can_correct_inscription = Permission.INSCRIPTION_CORRECTION in actor.permissions
+            can_uninscribe = (
+                can_correct_inscription
+                and thesis.status == ThesisStatus.INSCRIBED.value
+                and not decisions
+                and not attempt_rows
+                and not committee_exists
+                and not appointment_exists
+            )
             return RegistrarActionsRead(
                 thesis_id=thesis.id,
                 thesis_status=ThesisStatus(thesis.status),
+                thesis_version=thesis.version,
                 student_id=student.id,
                 student_registrar_user_id=student.registrar_user_id,
                 degree_codes=[row.code for row in degree_rows],
@@ -542,6 +579,8 @@ class EnrolmentService:
                     _task_read(session, inscription_task) if inscription_task is not None else None
                 ),
                 can_record_eligibility=Permission.ELIGIBILITY_RECORD in actor.permissions,
+                can_correct_eligibility=(Permission.ELIGIBILITY_CORRECTION in actor.permissions),
+                can_uninscribe=can_uninscribe,
                 can_confirm_enrolment=Permission.ENROLMENT_CONFIRM in actor.permissions,
                 can_grant_eligibility=Permission.ENROLMENT_CORRECTION in actor.permissions,
                 can_cancel_enrolment=Permission.ENROLMENT_CANCEL in actor.permissions,
@@ -567,6 +606,10 @@ class EnrolmentService:
             student = session.get(Student, thesis.student_id)
             if student is None:
                 raise _not_found("The student does not exist.")
+            if payload.supersedes_decision_id is not None and (
+                Permission.ELIGIBILITY_CORRECTION not in actor.permissions
+            ):
+                raise _forbidden("This account cannot correct an eligibility decision.")
             try:
                 _event, decision = record_eligibility_decision(
                     session,
@@ -591,6 +634,111 @@ class EnrolmentService:
             except EligibilityCommandError as exc:
                 self._raise_command_error(exc)
             return _eligibility_read(decision)
+
+    def uninscribe_thesis(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+        payload: RegistrarUninscription,
+        context: RequestContext,
+    ) -> RegistrarActionsRead:
+        self._require(actor, Permission.INSCRIPTION_CORRECTION)
+        self.theses.get_thesis(actor, thesis_id)
+        with self.database.write_session() as session:
+            thesis = session.get(Thesis, thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            if thesis.version != payload.version:
+                raise _stale()
+            if thesis.status != ThesisStatus.INSCRIBED.value:
+                raise _conflict("The thesis is not inscribed.")
+            decision = session.scalar(
+                select(EligibilityDecision.id)
+                .where(EligibilityDecision.thesis_id == thesis.id)
+                .limit(1)
+            )
+            attempt = session.scalar(
+                select(ThesisAttempt.id).where(ThesisAttempt.thesis_id == thesis.id).limit(1)
+            )
+            committee = session.scalar(
+                select(Committee.id)
+                .join(ThesisAttempt, ThesisAttempt.id == Committee.attempt_id)
+                .where(ThesisAttempt.thesis_id == thesis.id)
+                .limit(1)
+            )
+            appointment = session.scalar(
+                select(DefenceAppointment.id)
+                .join(ThesisAttempt, ThesisAttempt.id == DefenceAppointment.attempt_id)
+                .where(ThesisAttempt.thesis_id == thesis.id)
+                .limit(1)
+            )
+            if (
+                decision is not None
+                or attempt is not None
+                or committee is not None
+                or appointment is not None
+            ):
+                raise _conflict(
+                    "The inscription correction window is closed because a dependent record exists."
+                )
+
+            reason = payload.reason.strip()
+            event = RegistrarEvent(
+                task_id=None,
+                thesis_id=thesis.id,
+                student_id=thesis.student_id,
+                event_type=RegistrarEventType.THESIS_INSCRIPTION_CORRECTED.value,
+                status=RegistrarEventStatus.APPLIED.value,
+                external_reference=(
+                    (payload.external_reference or "").strip()
+                    or f"uninscription:{thesis.id}:{thesis.version}"
+                ),
+                notes=(payload.notes or "").strip() or reason,
+                dedupe_key=f"uninscription:{thesis.id}:{thesis.version}",
+                created_by_user_id=actor.user_id,
+                applied_at=utc_now(),
+            )
+            session.add(event)
+            session.flush()
+            previous_status = thesis.status
+            thesis.status = ThesisStatus.PENDING_REGISTRAR_INSCRIPTION.value
+            create_inscription_task_in_transaction(
+                session,
+                thesis,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                dedupe_key=f"thesis-inscription:{thesis.id}:correction:{event.id}",
+            )
+            record_audit(
+                session,
+                action="thesis.inscription.corrected",
+                entity_type="thesis",
+                entity_id=thesis.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                before={"status": previous_status},
+                after={
+                    "status": thesis.status,
+                    "reason": reason,
+                    "event_id": event.id,
+                },
+            )
+            for recipient in _thesis_recipients(session, thesis):
+                notify(
+                    session,
+                    recipient=recipient,
+                    template=THESIS_UNINSCRIBED_TEMPLATE,
+                    variables={"title": thesis.title, "reason": reason},
+                    dedupe_key=f"uninscription:{event.id}:{recipient.person_id}",
+                    aggregate_type="registrar_event",
+                    aggregate_id=event.id,
+                    request_id=context.request_id,
+                    exclude_person_id=actor.user.person_id,
+                )
+        return self.get_registrar_actions(actor, thesis_id=thesis_id)
 
     def confirm_enrolment(
         self,
@@ -794,6 +942,7 @@ class EnrolmentService:
             "ATTEMPT_CLOSED",
             "STALE_ATTEMPT",
             "ELIGIBILITY_REQUIRED",
+            "ELIGIBILITY_CORRECTION_WINDOW_CLOSED",
         }:
             raise _conflict(exc.message)
         raise _validation(exc.field, exc.message)

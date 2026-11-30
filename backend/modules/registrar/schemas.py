@@ -190,9 +190,17 @@ class RegistrarActionCallRead(BaseModel):
     enrolment_closes_at: datetime
 
 
+class RegistrarUninscription(BaseModel):
+    reason: str = Field(min_length=1, max_length=2000)
+    version: int = Field(ge=1)
+    external_reference: str | None = Field(default=None, max_length=80)
+    notes: str | None = Field(default=None, max_length=4000)
+
+
 class RegistrarActionsRead(BaseModel):
     thesis_id: str
     thesis_status: ThesisStatus
+    thesis_version: int
     student_id: str
     student_registrar_user_id: str | None
     degree_codes: list[str]
@@ -202,6 +210,8 @@ class RegistrarActionsRead(BaseModel):
     attempts: list[ThesisAttemptRead]
     inscription_task: RegistrarTaskRead | None
     can_record_eligibility: bool
+    can_correct_eligibility: bool
+    can_uninscribe: bool
     can_confirm_enrolment: bool
     can_cancel_enrolment: bool
     can_grant_eligibility: bool

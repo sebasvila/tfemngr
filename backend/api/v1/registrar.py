@@ -36,6 +36,7 @@ from backend.modules.registrar.schemas import (
     RegistrarTaskComplete,
     RegistrarTaskDetail,
     RegistrarTaskList,
+    RegistrarUninscription,
 )
 from backend.modules.registrar.service import RegistrarService
 from backend.modules.registrar.templates import IMPORT_PERMISSIONS
@@ -164,6 +165,29 @@ def record_eligibility(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> EligibilityDecisionRead:
     return service.record_eligibility(
+        actor,
+        thesis_id=thesis_id,
+        payload=payload,
+        context=context,
+    )
+
+
+@router.post(
+    "/theses/{thesis_id}/uninscription",
+    response_model=RegistrarActionsRead,
+    summary="Correct an inscription and return the thesis to pending inscription",
+)
+def uninscribe_thesis(
+    thesis_id: str,
+    payload: RegistrarUninscription,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.INSCRIPTION_CORRECTION)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> RegistrarActionsRead:
+    return service.uninscribe_thesis(
         actor,
         thesis_id=thesis_id,
         payload=payload,

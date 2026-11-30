@@ -349,6 +349,21 @@ REGISTRAR_REJECTED_TEMPLATE = _workflow_template(
         "The thesis has been removed and the topic is published again."
     ),
 )
+THESIS_UNINSCRIBED_TEMPLATE = _workflow_template(
+    key="thesis-uninscribed",
+    ca_subject="OficinaTFE — inscripció corregida: {title}",
+    en_subject="OficinaTFE — inscription corrected: {title}",
+    ca_body=(
+        "La Secretaria acadèmica ha corregit la inscripció del treball «{title}». "
+        "Motiu: {reason}. El treball torna a estar pendent d'inscripció i s'ha "
+        "obert una nova tasca per a la Secretaria acadèmica."
+    ),
+    en_body=(
+        "The Registrar's Office corrected the inscription of “{title}”. "
+        "Reason: {reason}. The thesis is pending inscription again and a new "
+        "task has been opened for the Registrar's Office."
+    ),
+)
 ELIGIBILITY_CONFIRMED_TEMPLATE = _workflow_template(
     key="eligibility-confirmed",
     ca_subject="OficinaTFE — elegible per matricular-vos: {title}",
@@ -629,6 +644,7 @@ _WORKFLOW_TEMPLATES = (
     THESIS_AGREED_TEMPLATE,
     REGISTRAR_CONFIRMED_TEMPLATE,
     REGISTRAR_REJECTED_TEMPLATE,
+    THESIS_UNINSCRIBED_TEMPLATE,
     ELIGIBILITY_CONFIRMED_TEMPLATE,
     ELIGIBILITY_CORRECTION_TEMPLATE,
     LATE_ENROLMENT_ACCEPTED_TEMPLATE,

@@ -583,6 +583,7 @@ describe("thesis agreement screen", () => {
         jsonResponse({
           thesis_id: "thesis-1",
           thesis_status: thesis.status,
+          thesis_version: thesis.version,
           student_id: "student-1",
           student_registrar_user_id: "REG-1",
           degree_codes: ["GINF"],
@@ -621,6 +622,8 @@ describe("thesis agreement screen", () => {
           attempts: [],
           inscription_task: null,
           can_record_eligibility: true,
+          can_correct_eligibility: true,
+          can_uninscribe: false,
           can_confirm_enrolment: true,
           can_grant_eligibility: true,
           can_cancel_enrolment: true,
@@ -639,6 +642,58 @@ describe("thesis agreement screen", () => {
     expect(screen.getByText(/REG-ELIG-1/)).toBeInTheDocument();
   });
 
+  it("lets an administrator correct an inscription", async () => {
+    let body: unknown = null;
+    const inscribedActions = {
+      thesis_id: "thesis-1",
+      thesis_status: "INSCRIBED",
+      thesis_version: 4,
+      student_id: "student-1",
+      student_registrar_user_id: "REG-1",
+      degree_codes: ["GINF"],
+      terms: [],
+      calls: [],
+      eligibility: [],
+      attempts: [],
+      inscription_task: null,
+      can_record_eligibility: true,
+      can_correct_eligibility: true,
+      can_uninscribe: true,
+      can_confirm_enrolment: true,
+      can_grant_eligibility: true,
+      can_cancel_enrolment: true,
+      can_complete_inscription: true,
+    };
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+      route("GET", /^\/api\/v1\/registrar\/theses\/[^/]+\/actions$/, () =>
+        jsonResponse(inscribedActions),
+      ),
+      route("POST", /^\/api\/v1\/registrar\/theses\/[^/]+\/uninscription$/, async (request) => {
+        body = await request.clone().json();
+        return jsonResponse({ ...inscribedActions, thesis_status: "PENDING_REGISTRAR_INSCRIPTION", can_uninscribe: false });
+      }),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const inscriptionHeading = await screen.findByRole("heading", { name: "Inscription task" });
+    const card = inscriptionHeading.closest("article");
+    expect(card).not.toBeNull();
+    const scope = within(card as HTMLElement);
+
+    fireEvent.change(scope.getByLabelText("Inscription correction reason"), {
+      target: { value: "The inscription was recorded against the wrong thesis." },
+    });
+    fireEvent.click(scope.getByRole("button", { name: "Correct inscription" }));
+
+    await waitFor(() =>
+      expect(body).toEqual({
+        reason: "The inscription was recorded against the wrong thesis.",
+        version: 4,
+      }),
+    );
+  });
+
   it("lets an administrator grant eligibility through a manual enrolment", async () => {
     let body: unknown = null;
     installTfe(clerkAdminSession, [
@@ -647,6 +702,7 @@ describe("thesis agreement screen", () => {
         jsonResponse({
           thesis_id: "thesis-1",
           thesis_status: thesis.status,
+          thesis_version: thesis.version,
           student_id: "student-1",
           student_registrar_user_id: "REG-1",
           degree_codes: ["GINF"],
@@ -674,6 +730,8 @@ describe("thesis agreement screen", () => {
           attempts: [],
           inscription_task: null,
           can_record_eligibility: true,
+          can_correct_eligibility: true,
+          can_uninscribe: false,
           can_confirm_enrolment: true,
           can_grant_eligibility: true,
           can_cancel_enrolment: true,

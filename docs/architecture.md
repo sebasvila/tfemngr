@@ -3,12 +3,13 @@
 **Status:** Implemented through Phase 1; later-phase sections remain proposals<br />
 **Date:** 2026-11-18<br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** <mark class="revision">The latest content revision makes official eligibility a standing thesis decision, removes eligibility term scope, tightens ordinary enrolment against the call-close boundary, and adds a privileged manual enrolment path that grants or supersedes eligibility.</mark>
+**Revision notes:** <mark class="revision">The latest content revision makes official eligibility a standing thesis decision, removes eligibility term scope, tightens ordinary enrolment against the call-close boundary, adds a privileged manual enrolment path that grants or supersedes eligibility, and defines administrator-only correction windows for eligibility and inscription.</mark>
 
 **Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 17 | 2026-11-30 | Added administrator-only eligibility and inscription correction windows, audited uninscription with a new inscription task, and the `THESIS_INSCRIPTION_CORRECTED` event. | — |
 | 16 | 2026-11-30 | Made official eligibility a standing thesis decision with no term scope; added `eligibility-v2`, the call-close gate for ordinary enrolment, and privileged manual enrolment with implied eligibility. | — |
 | 15 | 2026-11-29 | Aligned the registrar bridge with the candidate → external action → consignation model: one Registrar actions UI resource for initial facts and corrections, optional candidate CSV prefills, bulk inscription over existing tasks, and singular-only corrections. | `b68f918` |
 | 14 | 2026-11-18 | Reconciled `NP` authority with the evaluation-results guide: the responsible evaluator or the Academic Administration in an exceptional *sua sponte* case may record `NP`; non-attendance is one possible basis. | `56e6598` |
@@ -867,6 +868,8 @@ The result lifecycle is explicit: `UNRECORDED -> COMPUTED -> CONSOLIDATED` when 
 Appeals and unstandard situations are handled by humans outside the application; the application provides a controlled way to reflect their outcome.
 
 - Every correction goes through a **typed correction command** for a specific aggregate: thesis, attempt, committee, appointment, submission, evaluation, result, etc. The correction surface covers every mutable field; state rewinds use explicit reopen/correct actions rather than arbitrary assignment.
+- <mark class="revision">Inscription and eligibility corrections are allowed only before dependent consequences exist. Uninscription is blocked when an eligibility decision, attempt, committee, or appointment exists; it returns the thesis to `PENDING_REGISTRAR_INSCRIPTION`, appends a `THESIS_INSCRIPTION_CORRECTED` event, and opens a new inscription task. Eligibility recording and correction are blocked after any attempt exists. Corrections do not cascade; late removal of an enrolment is Phase 3 lifecycle work.</mark>
+- <mark class="revision">Correction permissions are administrator-only: `INSCRIPTION_CORRECTION` and `ELIGIBILITY_CORRECTION` belong to `CLERK_ADMIN` and `SUPERUSER`. `CLERK_PLAIN` retains initial eligibility recording but not corrections.</mark>
 - A correction carries the target ID, expected version, the requested changes, a mandatory reason, and the actor identity.
 - The aggregate is loaded, the change is applied, and **all invariants and state transitions are revalidated** exactly as in a normal workflow.
 - Derived values (grades, honors quotas, access grants) are recalculated or explicitly marked for recalculation.
@@ -1042,6 +1045,7 @@ Design principles:
 | Candidate prefill | Expected enrolments | Term, call, student and thesis context, blank outcome fields; optional download of `enrolment-v1`. |
 | Outbound | Export grade transfer | Student, thesis, final grade, call, result reference. |
 | Inbound | Thesis inscription confirmed/rejected (`THESIS_INSCRIPTION_CONFIRMED`/`THESIS_INSCRIPTION_REJECTED`) | Task, thesis, academic year, external reference, structured rejection reason, notes, clerk, dedupe key. Bulk rows complete existing tasks. |
+| Inbound | Thesis inscription corrected (`THESIS_INSCRIPTION_CORRECTED`) | Thesis, reason, external reference, event time; returns the thesis to pending inscription and opens a new task. |
 | Inbound | Eligibility recorded/corrected (`ELIGIBILITY_RECORDED`/`ELIGIBILITY_CORRECTED`) | Student, thesis, result, reason, external reference, decision date; corrections supersede the current standing decision. |
 | Inbound | Enrolment confirmed/reactivated/cancelled (`ENROLMENT_CONFIRMED`/`ENROLMENT_REACTIVATED`/`ENROLMENT_CANCELLED`) | Student, thesis, term, call, source, dates, external reference, late reason or cancellation reason. |
 | Inbound | Student/teacher onboarding | Name and surname, corporate `UserId`, ID-card number, registrar user ID for students, degree, corporate email. |
@@ -1187,7 +1191,7 @@ The role model is deliberately small:
 | Role | Applies to | Main capabilities |
 |---|---|---|
 | `SUPERUSER` | System account | Full application powers through audited commands; bootstrap, user management, settings, retention, audit. Still bound by domain invariants. |
-| `CLERK_ADMIN` | Clerk | <mark class="revision">Registrar actions and corrections, including privileged manual enrolment with implied eligibility, bulk import/export, people onboarding, user management, operational-settings read.</mark> |
+| `CLERK_ADMIN` | Clerk | <mark class="revision">Registrar actions and corrections, including eligibility/inscription corrections and privileged manual enrolment with implied eligibility, bulk import/export, people onboarding, user management, operational-settings read.</mark> |
 | `CLERK_PLAIN` | Clerk | <mark class="revision">Registrar actions and bulk import/export; no cancellation correction, implied eligibility grant, user administration, or settings write.</mark> |
 | `VICEDEAN` | Teacher, school-wide assignment | Incidence review, confidentiality approval, committee replacement, corrections, oversight across the school. |
 | `TEACHER` | Teacher | Own topics and co-advised read-only topics, request decisions, automatic agreement signing when accepting a request, advisees/tutees, committee work, evaluations, service statistics. |

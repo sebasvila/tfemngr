@@ -119,6 +119,7 @@ export function installTfe(
           return jsonResponse({
             thesis_id: match?.[1] ?? "thesis-1",
             thesis_status: thesis.status,
+            thesis_version: thesis.version,
             student_id: "student-1",
             student_registrar_user_id: "REG-1",
             degree_codes: ["GINF"],
@@ -128,6 +129,8 @@ export function installTfe(
             attempts: [],
             inscription_task: null,
             can_record_eligibility: true,
+            can_correct_eligibility: true,
+            can_uninscribe: false,
             can_confirm_enrolment: true,
             can_cancel_enrolment: true,
             can_complete_inscription: true,

@@ -231,10 +231,11 @@ def create_inscription_task_in_transaction(
     actor_user_id: str | None,
     request_id: str | None,
     ip_address: str | None,
+    dedupe_key: str | None = None,
 ) -> RegistrarTask:
     """Create the durable inscription task in the caller's transaction."""
 
-    dedupe_key = f"thesis-inscription:{thesis.id}"
+    dedupe_key = dedupe_key or f"thesis-inscription:{thesis.id}"
     existing = repository.get_task_by_dedupe_key(session, dedupe_key)
     if existing is not None:
         return existing

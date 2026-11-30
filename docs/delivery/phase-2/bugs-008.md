@@ -1843,7 +1843,7 @@ Verified 2026-11-29:
 
 ### Observation 16 — Registrar eligibility and term-enrolment rules are not modelled
 
-- **Status:** Partially implemented — standing eligibility, candidate pool, normal enrolment gate, and privileged manual enrolment implemented 2026-11-30; uninscription correction and Phase 3 lifecycle deferred.
+- **Status:** Implemented — standing eligibility, correction windows, privileged manual enrolment, and uninscription implemented 2026-11-30; Q-013 lifecycle work deferred.
 - **Reported by:** Project owner
 - **Surface:** Registrar actions, eligibility and enrolment commands, `EligibilityDecision`, `ThesisAttempt`, term calendar, eligibility/enrolment CSV contracts, thesis detail.
 - **Related:** [Observation 4](#observation-4--registrar-actions-need-matching-bulk-and-singular-clerk-paths) (transport and corrections), [Observation 5](#observation-5--academic-state-needs-an-explicit-policy-and-consequence-model) (academic state), [plan.md](plan.md) §2.7–§2.8, [architecture.md](../../architecture.md) §8.2–§8.6, [Registrar actions panel](../../../frontend/src/pages/tfe/RegistrarActionsPanel.tsx).
@@ -1992,11 +1992,8 @@ These decisions are agreed but not implemented:
 
 #### Open design
 
-- Exact uninscription correction surface and downstream effects.
-- Migration of existing term-scoped eligibility decisions; drop the eligibility
-  `term_id` entirely and version the eligibility CSV contract without
-  `term_code`.
-- `TermEnrolment` aggregate design and the related-entity reassessment are
+- `TermEnrolment` aggregate design, attempt closure/expiry, result transitions,
+  global active-enrolment enforcement, and enrolment removal/replacement are
   tracked in [Q-013](detail-register.md#1-open-items).
 
 #### Fix — implemented 2026-11-30
@@ -2015,13 +2012,24 @@ These decisions are agreed but not implemented:
   standing decision atomically with the enrolment, requires a correction
   reason, records the implied decision as student-visible, and sends no
   duplicate eligibility email.
-- Added `GET /eligibility` for the standing decision list and
-  `can_grant_eligibility` to the Registrar actions read.
+- Added `GET /eligibility` for the standing decision list and the correction
+  permission flags to the Registrar actions read.
 - The reconciliation path is no longer automatic: missing eligibility is a
   conflict on the normal path and a privileged correction only.
+- Added administrator-only `ELIGIBILITY_CORRECTION` and
+  `INSCRIPTION_CORRECTION` permissions. `CLERK_PLAIN` keeps initial eligibility
+  recording but cannot correct a decision or uninscribe.
+- Eligibility recording and correction are blocked once any attempt exists.
+- Added the audited uninscription correction at
+  `POST /registrar/theses/{id}/uninscription`. It blocks if eligibility,
+  enrolment, committee, or appointment exists; returns the thesis to
+  `PENDING_REGISTRAR_INSCRIPTION`; appends a
+  `THESIS_INSCRIPTION_CORRECTED` event; opens a new pending inscription task;
+  and notifies the thesis recipients.
+- Migration `0038_inscription_correction_event` extends the registrar event
+  check constraint.
 - Q-013 still owns attempt closure, expiry, result transitions, the global
   one-active-term-enrolment invariant, and enrolment removal/replacement.
-- Uninscription correction remains open; no endpoint or UI has been added.
 
 #### Verification
 
@@ -2032,7 +2040,8 @@ Implemented 2026-11-30:
 - Frontend typecheck, lint, full Vitest suite, OpenAPI/client drift, and the
   production build passed.
 - Added coverage for missing-eligibility rejection, privileged grant, standing
-  decision correction, candidate pool, CSV v2, and the Registrar actions UI.
+  decision correction, candidate pool, CSV v2, the Registrar actions UI,
+  correction windows, and uninscription task/event creation.
 - CI `46515576085` passed Backend, Frontend, PostgreSQL, and Containers;
   secret scan `46515575838` passed.
 

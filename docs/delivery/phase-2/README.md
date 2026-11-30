@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 168 | 2026-11-30 | Verified bugs-008 observation 16 corrections via `make check` and CI `46524647908`; correction windows, uninscription, migration `0038`, API/UI, and tests green. Q-013 remains deferred. | `76cc09a` |
 | 167 | 2026-11-30 | Implemented bugs-008 observation 16 corrections: administrator-only eligibility and inscription correction permissions, correction windows, audited uninscription with a new inscription task, migration `0038`, API/UI, and tests. Q-013 lifecycle remains deferred. | — |
 | 166 | 2026-11-30 | Verified bugs-008 observation 16 core via `make check` and CI `46515576085`; migration `0037`, `eligibility-v2`, standing eligibility, candidate pool, normal gate, and privileged manual grant green. Uninscription and Q-013 remain open. | `0112b8c` |
 | 165 | 2026-11-30 | Implemented bugs-008 observation 16 core: standing eligibility, migration `0037`, `eligibility-v2`, candidate pool, normal enrolment gate, and privileged manual eligibility grant. Uninscription correction and Q-013 lifecycle remain open. | — |

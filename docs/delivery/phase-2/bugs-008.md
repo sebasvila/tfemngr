@@ -2042,6 +2042,10 @@ Implemented 2026-11-30:
 - Added coverage for missing-eligibility rejection, privileged grant, standing
   decision correction, candidate pool, CSV v2, the Registrar actions UI,
   correction windows, and uninscription task/event creation.
+- `make check` passed; full backend suite passed (1 skipped), frontend 334
+  tests passed, and migration `0038` upgrade/downgrade passed.
+- CI `46524647908` passed Backend, Frontend, PostgreSQL, and Containers;
+  secret scan `46524648093` passed.
 - CI `46515576085` passed Backend, Frontend, PostgreSQL, and Containers;
   secret scan `46515575838` passed.
 

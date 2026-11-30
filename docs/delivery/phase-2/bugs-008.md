@@ -1973,6 +1973,10 @@ These decisions are agreed but not implemented:
   student–thesis–term entity. `ThesisAttempt` becomes a call-level child; the
   change requires reassessing `ThesisTermOutcome`, eligibility consumption,
   term calendar/overview reads, registrar actions/corrections, audit, and tests.
+- Inscription and eligibility corrections remain decision-gate corrections.
+  Enrolment removal/replacement is a lifecycle correction owned by Q-013, not a
+  generic attempt cancellation: it needs a reason, version, permission, audit,
+  no automatic cascade, and its own dependency window.
 - An attempt occupies the term while it is `ENROLLED`, `UNDER_REVIEW`, or
   `APPROVED_FOR_DEFENCE`, and while `DEFENDED` until the result is
   consolidated.

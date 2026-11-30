@@ -1969,6 +1969,10 @@ These decisions are agreed but not implemented:
   global invariant are Phase 3 work tracked as
   [Q-013](detail-register.md#1-open-items). Phase 2 must not add a partial
   timer or enforcement path.
+- Phase 3 adopts a `TermEnrolment` aggregate as the explicit
+  student–thesis–term entity. `ThesisAttempt` becomes a call-level child; the
+  change requires reassessing `ThesisTermOutcome`, eligibility consumption,
+  term calendar/overview reads, registrar actions/corrections, audit, and tests.
 - An attempt occupies the term while it is `ENROLLED`, `UNDER_REVIEW`, or
   `APPROVED_FOR_DEFENCE`, and while `DEFENDED` until the result is
   consolidated.
@@ -1988,7 +1992,7 @@ These decisions are agreed but not implemented:
 - Migration of existing term-scoped eligibility decisions; drop the eligibility
   `term_id` entirely and version the eligibility CSV contract without
   `term_code`.
-- Term-enrolment aggregate shape and the global invariant implementation are
+- `TermEnrolment` aggregate design and the related-entity reassessment are
   tracked in [Q-013](detail-register.md#1-open-items).
 
 #### Fix

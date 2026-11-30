@@ -1841,6 +1841,129 @@ Verified 2026-11-29:
   visible `T1` ambiguous, consider surfacing the academic year in the cell
   rather than only the tooltip.
 
+### Observation 16 — Registrar eligibility and term-enrolment rules are not modelled
+
+- **Status:** Open — assessment recorded; eligibility direction agreed, no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** Registrar actions, eligibility and enrolment commands, `EligibilityDecision`, `ThesisAttempt`, term calendar, eligibility/enrolment CSV contracts, thesis detail.
+- **Related:** [Observation 4](#observation-4--registrar-actions-need-matching-bulk-and-singular-clerk-paths) (transport and corrections), [Observation 5](#observation-5--academic-state-needs-an-explicit-policy-and-consequence-model) (academic state), [plan.md](plan.md) §2.7–§2.8, [architecture.md](../../architecture.md) §8.2–§8.6, [Registrar actions panel](../../../frontend/src/pages/tfe/RegistrarActionsPanel.tsx).
+
+#### Original report
+
+> Not sure if these rules are considered when designing clerk's individual/correction registrar operations.
+>
+> (a) A thesis declared as inscribed, is inscribed forever unless some error has
+> been made (by humans) and needs to be “uninscribed”.
+>
+> (b) A student declared eligible for enrolment is eligible for enrolment at any
+> future term, it is not eligible for a particular term.
+>
+> (c) A student enrolled in a term ends defending the thesis in this term or
+> fails and must begin again; thus, a student enrolled in a term cannot be
+> simultaneously enrolled in another term.
+>
+> (d) The concept of “term enrolment” is confusing: a student enrols in a term
+> by first enrolling in the ordinary call of this term, and if the thesis is not
+> approved for defence in the first call, the student has the opportunity to
+> enrol within the same term in the additional call.
+
+Clarification of (b):
+
+> Once a student with an agreed thesis is declared eligible for enrolment, the
+> student owns the right to enrol in any term first call that opens after being
+> declared eligible. Most students will enrol at the first opportunity, but some
+> can decide to enrol in the following term or a future one.
+
+Correction:
+
+> Inscribed is the gate.
+
+Ordinary-enrolment boundary:
+
+> Enrolment confirmation for an ordinary call should require a decision
+> effective before the call closes, to give more freedom for exceptions.
+
+Privileged correction:
+
+> Reconciliation could exist only as a privileged correction. If a clerk
+> manually declares an enrolment for a student, it can be understood that the
+> eligibility status is granted at the same time.
+
+#### Assessment
+
+**Confirmed.** Observation 4 solved the registrar transport asymmetry; this
+observation addresses the domain rules behind those individual and correction
+actions.
+
+| Rule | Finding |
+|---|---|
+| Inscription permanence | Normal flow respects it: only a Registrar's Office confirmation sets `INSCRIBED`, and later steps do not unset it. There is no explicit uninscription correction for human error. |
+| Standing eligibility | Not modelled. `EligibilityDecision` requires `term_id`; individual recording requires an active term; corrections only supersede within the same thesis and term; the CSV requires `term_code`; candidate runs are term-scoped. Only the student-calendar read looks across terms. |
+| One active term enrolment per student | Not enforced across terms. The partial unique index covers one active attempt per thesis and term; the service check is also thesis/term-scoped. `ThesisAttemptStatus.EXPIRED` exists, but no production transition was found that sets it; `ThesisTermOutcome` is created as `PENDING` and has no closure path. |
+| Term-enrolment concept | Ordinary and additional calls are separate attempts with the correct sequencing, but there is no student–thesis–term parent record. Corrections target the call attempt, which makes term-level rules and audit harder to express. |
+
+The specific conflict in eligibility is that writes and corrections are
+term-scoped while the read model already treats the latest non-superseded
+decision as a standing decision across terms. Candidate eligibility for a term
+is a legitimate term-specific projection; official eligibility is not.
+
+#### Agreed direction for eligibility
+
+These decisions are agreed but not implemented:
+
+- Eligibility is a standing right attached to the inscribed thesis/student.
+- Inscription is the gate.
+- The right applies to any ordinary call whose close is at or after the
+  decision time, including a call already open when the decision is recorded.
+- The student may skip terms; the right remains until corrected or the thesis
+  closes.
+- Additional call creates no new eligibility right.
+- Normal ordinary enrolment requires a current positive standing decision and
+  no active term enrolment.
+- Bulk CSV and ordinary confirmation reject missing eligibility.
+- Reconciliation is a privileged correction only.
+
+##### Privileged manual ordinary enrolment
+
+- Allowed for `CLERK_ADMIN`; `SUPERUSER` retains it through its global
+  permission.
+- Explicit, singular correction with a mandatory reason and audit.
+- Creates or supersedes the standing eligibility decision in the same
+  transaction as the enrolment.
+- If a negative decision exists, the clerk must explicitly confirm “grant
+  eligibility and supersede the negative decision”.
+- The implied eligibility is dated at the manual action time.
+- No duplicate standard eligibility email; record a correction notice instead.
+- Still blocked by an active term enrolment elsewhere.
+
+#### Open design
+
+- Exact uninscription correction surface and downstream effects.
+- Whether to introduce a `TermEnrolment` aggregate or enforce the global
+  active-enrolment invariant directly on `ThesisAttempt`.
+- Closure/expiry rules when a term ends without defence or with failure.
+- Candidate-list naming and semantics after eligibility becomes standing.
+- Migration of existing term-scoped eligibility decisions and versioning of the
+  eligibility CSV contract.
+- Which roles receive eligibility/correction powers beyond `CLERK_ADMIN` and
+  `SUPERUSER`.
+
+#### Fix
+
+Not ordered. No code, migration, API, or CSV change has been made.
+
+#### Verification
+
+Pending. No fix has been applied.
+
+#### Follow-ups
+
+- Link the eventual implementation to Observations 4 and 5.
+- Keep bulk eligibility/enrolment as first-consignation transport; privileged
+  corrections remain singular.
+- Preserve the current term-scoped candidate projection until it is renamed or
+  replaced.
+
 When adding another observation, use this structure:
 
 ### Observation N — Short title

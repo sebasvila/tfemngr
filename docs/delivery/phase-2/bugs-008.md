@@ -1936,10 +1936,16 @@ These decisions are agreed but not implemented:
 - No duplicate standard eligibility email; record a correction notice instead.
 - Still blocked by an active term enrolment elsewhere.
 
+#### Agreed invariants
+
+- At most one active term enrolment per student across all terms must be
+  enforced by the service layer and by a database constraint where practical.
+  The privileged manual enrolment path must enforce the same invariant.
+
 #### Open design
 
 - Exact uninscription correction surface and downstream effects.
-- Whether to introduce a `TermEnrolment` aggregate or enforce the global
+- Whether to introduce a `TermEnrolment` aggregate or enforce the agreed global
   active-enrolment invariant directly on `ThesisAttempt`.
 - Closure/expiry rules when a term ends without defence or with failure.
 - Candidate-list naming and semantics after eligibility becomes standing.

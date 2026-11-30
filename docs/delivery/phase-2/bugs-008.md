@@ -1843,7 +1843,7 @@ Verified 2026-11-29:
 
 ### Observation 16 — Registrar eligibility and term-enrolment rules are not modelled
 
-- **Status:** Open — assessment recorded; eligibility direction agreed, no fix ordered.
+- **Status:** Open — eligibility direction agreed; closure/expiry and global enforcement deferred to Phase 3 (Q-013); no fix ordered.
 - **Reported by:** Project owner
 - **Surface:** Registrar actions, eligibility and enrolment commands, `EligibilityDecision`, `ThesisAttempt`, term calendar, eligibility/enrolment CSV contracts, thesis detail.
 - **Related:** [Observation 4](#observation-4--registrar-actions-need-matching-bulk-and-singular-clerk-paths) (transport and corrections), [Observation 5](#observation-5--academic-state-needs-an-explicit-policy-and-consequence-model) (academic state), [plan.md](plan.md) §2.7–§2.8, [architecture.md](../../architecture.md) §8.2–§8.6, [Registrar actions panel](../../../frontend/src/pages/tfe/RegistrarActionsPanel.tsx).
@@ -1965,6 +1965,10 @@ These decisions are agreed but not implemented:
 - At most one active term enrolment per student across all terms must be
   enforced by the service layer and by a database constraint where practical.
   The privileged manual enrolment path must enforce the same invariant.
+- The policy is settled, but closure, expiry, result transitions, and the
+  global invariant are Phase 3 work tracked as
+  [Q-013](detail-register.md#1-open-items). Phase 2 must not add a partial
+  timer or enforcement path.
 - An attempt occupies the term while it is `ENROLLED`, `UNDER_REVIEW`, or
   `APPROVED_FOR_DEFENCE`, and while `DEFENDED` until the result is
   consolidated.
@@ -1981,11 +1985,11 @@ These decisions are agreed but not implemented:
 #### Open design
 
 - Exact uninscription correction surface and downstream effects.
-- Whether to introduce a `TermEnrolment` aggregate or enforce the agreed global
-  active-enrolment invariant directly on `ThesisAttempt`.
 - Migration of existing term-scoped eligibility decisions; drop the eligibility
   `term_id` entirely and version the eligibility CSV contract without
   `term_code`.
+- Term-enrolment aggregate shape and the global invariant implementation are
+  tracked in [Q-013](detail-register.md#1-open-items).
 
 #### Fix
 
@@ -2002,6 +2006,9 @@ Pending. No fix has been applied.
   corrections remain singular.
 - Preserve the current term-scoped candidate projection until it is renamed or
   replaced.
+- Phase 3 hand-off: [Q-013](detail-register.md#1-open-items) owns attempt
+  closure, expiry, result transitions, and the global active-enrolment
+  invariant.
 
 When adding another observation, use this structure:
 

@@ -1923,6 +1923,22 @@ These decisions are agreed but not implemented:
 - Bulk CSV and ordinary confirmation reject missing eligibility.
 - Reconciliation is a privileged correction only.
 
+##### Candidate pool
+
+- The candidate pool is a standing worklist of inscribed theses with no
+  current standing eligibility decision.
+- It is not a per-term official eligibility list and does not require yearly
+  re-declaration.
+- A positive standing decision removes the thesis from the pool; the student
+  remains eligible for future ordinary calls until the decision is corrected or
+  the thesis closes.
+- A negative standing decision is not a candidate. It requires an explicit
+  correction or revocation before the student can become eligible.
+- Term and call context may filter an operational export, but it does not define
+  the candidate condition.
+- A term-specific candidate run may remain as a planning snapshot, but it is not
+  the source of official eligibility.
+
 ##### Privileged manual ordinary enrolment
 
 - Allowed for `CLERK_ADMIN`; `SUPERUSER` retains it through its global
@@ -1948,7 +1964,6 @@ These decisions are agreed but not implemented:
 - Whether to introduce a `TermEnrolment` aggregate or enforce the agreed global
   active-enrolment invariant directly on `ThesisAttempt`.
 - Closure/expiry rules when a term ends without defence or with failure.
-- Candidate-list naming and semantics after eligibility becomes standing.
 - Migration of existing term-scoped eligibility decisions and versioning of the
   eligibility CSV contract.
 - Which roles receive eligibility/correction powers beyond `CLERK_ADMIN` and

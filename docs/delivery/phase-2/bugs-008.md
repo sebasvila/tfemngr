@@ -1925,15 +1925,19 @@ These decisions are agreed but not implemented:
 
 ##### Candidate pool
 
-- The candidate pool is a standing worklist of inscribed theses with no
-  current standing eligibility decision.
+- The candidate unit is a **student + thesis** pair.
+- The pool is a standing worklist of inscribed thesis pairs that are not
+  currently declared eligible.
+- A pair leaves the pool when it receives a positive standing eligibility
+  decision; it remains eligible for future ordinary calls until the decision is
+  corrected or the thesis closes.
+- Every other pair remains in the pool. That includes pairs with no decision and
+  pairs whose current decision is negative; a negative decision must be
+  corrected or superseded for the pair to leave.
+- The pool is expected to drain over time as all remaining candidates are
+  eventually declared eligible.
 - It is not a per-term official eligibility list and does not require yearly
   re-declaration.
-- A positive standing decision removes the thesis from the pool; the student
-  remains eligible for future ordinary calls until the decision is corrected or
-  the thesis closes.
-- A negative standing decision is not a candidate. It requires an explicit
-  correction or revocation before the student can become eligible.
 - Term and call context may filter an operational export, but it does not define
   the candidate condition.
 - A term-specific candidate run may remain as a planning snapshot, but it is not

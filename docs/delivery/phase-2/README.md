@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 159 | 2026-11-30 | Clarified the bugs-008 observation 16 candidate pool: the unit is a student+thesis pair; a positive standing decision removes it, every other pair remains, and the pool is expected to drain as candidates become eligible. No implementation yet. | — |
 | 158 | 2026-11-30 | Agreed the bugs-008 observation 16 candidate pool: a standing worklist of inscribed theses without a current standing eligibility decision; term context is only an operational filter. No implementation yet. | — |
 | 157 | 2026-11-30 | Ordered the bugs-008 observation 16 invariant: enforce at most one active term enrolment per student across all terms; no implementation yet. | — |
 | 156 | 2026-11-30 | Filed bugs-008 observation 16: registrar eligibility and term-enrolment rules; standing eligibility direction agreed, correction surface open, no fix ordered. | — |

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 166 | 2026-11-30 | Verified bugs-008 observation 16 core via `make check` and CI `46515576085`; migration `0037`, `eligibility-v2`, standing eligibility, candidate pool, normal gate, and privileged manual grant green. Uninscription and Q-013 remain open. | `0112b8c` |
 | 165 | 2026-11-30 | Implemented bugs-008 observation 16 core: standing eligibility, migration `0037`, `eligibility-v2`, candidate pool, normal enrolment gate, and privileged manual eligibility grant. Uninscription correction and Q-013 lifecycle remain open. | — |
 | 164 | 2026-11-30 | Extended Q-013: enrolment removal/replacement is a Phase 3 lifecycle correction under the `TermEnrolment` aggregate, not part of the inscription/eligibility correction policy. No implementation yet. | — |
 | 163 | 2026-11-30 | Decided Q-013: Phase 3 adopts a `TermEnrolment` aggregate and reassesses the meaning of `ThesisAttempt`, `ThesisTermOutcome`, eligibility consumption, reads, corrections, and tests. No implementation yet. | — |

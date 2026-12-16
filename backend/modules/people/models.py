@@ -24,9 +24,9 @@ from backend.modules.people.names import short_person_name
 from backend.platform.db import Base
 from backend.shared.domain import (
     RecordStatus,
-    StudentAcademicStatus,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
+    TopicRequestAccessStatus,
 )
 from backend.shared.ids import new_uuid7_str
 from backend.shared.time import UTCDateTime, utc_now
@@ -40,7 +40,7 @@ def _values(enum_type: type[StrEnum]) -> str:
 
 
 _STATUS_VALUES = _values(RecordStatus)
-_ACADEMIC_STATE_VALUES = _values(StudentAcademicStatus)
+_TOPIC_REQUEST_ACCESS_VALUES = _values(TopicRequestAccessStatus)
 _AVAILABILITY_REASON_VALUES = _values(TeacherAvailabilityReason)
 _AVAILABILITY_STATUS_VALUES = _values(TeacherAvailabilityStatus)
 
@@ -341,18 +341,18 @@ class ExternalPerson(Base):
         return f"ExternalPerson(person_id={self.person_id!r}, status={self.status!r})"
 
 
-class StudentAcademicState(Base):
-    """Exclusive academic condition of a student, separate from profile status."""
+class StudentTopicRequestAccess(Base):
+    """Clerk-controlled access to create new topic requests."""
 
-    __tablename__ = "student_academic_state"
+    __tablename__ = "student_topic_request_access"
     __table_args__ = (
-        UniqueConstraint("student_id", name="uq_student_academic_state_student"),
+        UniqueConstraint("student_id", name="uq_student_topic_request_access_student"),
         CheckConstraint(
-            f"state IN ({_ACADEMIC_STATE_VALUES})",
-            name="ck_student_academic_state_state",
+            f"status IN ({_TOPIC_REQUEST_ACCESS_VALUES})",
+            name="ck_student_topic_request_access_status",
         ),
-        CheckConstraint("version >= 1", name="ck_student_academic_state_version"),
-        Index("ix_student_academic_state_state", "state"),
+        CheckConstraint("version >= 1", name="ck_student_topic_request_access_version"),
+        Index("ix_student_topic_request_access_status", "status"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
@@ -361,10 +361,10 @@ class StudentAcademicState(Base):
         ForeignKey("student.id", ondelete="CASCADE"),
         nullable=False,
     )
-    state: Mapped[str] = mapped_column(
-        String(32),
+    status: Mapped[str] = mapped_column(
+        String(16),
         nullable=False,
-        default=StudentAcademicStatus.ENROLLED.value,
+        default=TopicRequestAccessStatus.ALLOWED.value,
     )
     reason: Mapped[str] = mapped_column(Text(), nullable=False, default="")
     effective_at: Mapped[datetime] = mapped_column(
@@ -386,7 +386,7 @@ class StudentAcademicState(Base):
     __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self) -> str:
-        return f"StudentAcademicState(student_id={self.student_id!r}, state={self.state!r})"
+        return f"StudentTopicRequestAccess(student_id={self.student_id!r}, status={self.status!r})"
 
 
 class TeacherAvailabilityExclusion(Base):

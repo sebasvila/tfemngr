@@ -43,7 +43,6 @@ from backend.modules.identity.roles import Permission
 from backend.modules.notifications.templates import THESIS_UNINSCRIBED_TEMPLATE
 from backend.modules.notifications.workflow import notify
 from backend.modules.people import repository as people_repository
-from backend.modules.people.academic import capabilities_for_student
 from backend.modules.people.models import Student
 from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, Term
 from backend.modules.registrar import repository as registrar_repository
@@ -227,8 +226,6 @@ def _eligibility_candidates(
     for thesis in theses:
         student = session.get(Student, thesis.student_id)
         if student is None or student.status != RecordStatus.ACTIVE.value:
-            continue
-        if "enrol" not in capabilities_for_student(session, student.id):
             continue
         degree_rows = [
             row

@@ -11,7 +11,6 @@ from sqlalchemy import select
 
 from backend.modules.audit.models import AuditEvent
 from backend.modules.identity.roles import Role
-from backend.modules.people.academic import capabilities_for_student
 from backend.modules.people.models import Person, Student, Teacher
 from backend.platform.db import Database
 from tests.support import complete_mfa, create_account
@@ -121,61 +120,56 @@ def _teacher_for_email(database: Database, email: str) -> Teacher:
         return row
 
 
-def test_student_academic_state_update_self_read_and_audit(
+def test_student_topic_request_access_update_and_audit(
     clerk_client: TestClient,
     student_client: TestClient,
     database: Database,
 ) -> None:
     student = _student_for_email(database, "student-state@example.com")
 
-    read = clerk_client.get(f"/api/v1/students/{student.id}/academic-state")
+    read = clerk_client.get(f"/api/v1/students/{student.id}/topic-request-access")
     assert read.status_code == 200, read.text
-    assert read.json()["state"] == "ENROLLED"
+    assert read.json()["status"] == "ALLOWED"
     assert read.json()["version"] == 1
+    assert read.json()["history"] == []
 
-    own = student_client.get("/api/v1/me/academic-state")
-    assert own.status_code == 200, own.text
-    assert own.json()["student_id"] == student.id
-    assert own.json()["state"] == "ENROLLED"
+    assert student_client.get("/api/v1/me/academic-state").status_code == 404
 
     updated = clerk_client.put(
-        f"/api/v1/students/{student.id}/academic-state",
+        f"/api/v1/students/{student.id}/topic-request-access",
         json={
-            "state": "SUSPENDED",
-            "reason": "Suspension recorded by the Registrar's Office.",
+            "status": "BLOCKED",
+            "reason": "Topic requests paused until the office confirms the student's record.",
             "version": 1,
         },
         headers=csrf(clerk_client),
     )
     assert updated.status_code == 200, updated.text
-    assert updated.json()["state"] == "SUSPENDED"
+    assert updated.json()["status"] == "BLOCKED"
     assert updated.json()["version"] == 2
-
-    with database.read_session() as session:
-        capabilities = capabilities_for_student(session, student.id)
-    assert "request_topic" not in capabilities
-    assert "be_inscribed" not in capabilities
-
-    assert student_client.get("/api/v1/me/academic-state").json()["state"] == "SUSPENDED"
+    assert updated.json()["history"][0]["status"] == "BLOCKED"
+    assert updated.json()["history"][0]["reason"].startswith("Topic requests paused")
+    assert updated.json()["history"][0]["changed_by_name"]
+    assert student_client.get("/api/v1/me/academic-state").status_code == 404
 
     stale = clerk_client.put(
-        f"/api/v1/students/{student.id}/academic-state",
-        json={"state": "ENROLLED", "reason": "Stale correction.", "version": 1},
+        f"/api/v1/students/{student.id}/topic-request-access",
+        json={"status": "ALLOWED", "reason": "Stale correction.", "version": 1},
         headers=csrf(clerk_client),
     )
     assert stale.status_code == 409
     assert stale.json()["code"] == "STALE_VERSION"
 
     forbidden = student_client.put(
-        f"/api/v1/students/{student.id}/academic-state",
-        json={"state": "ENROLLED", "reason": "Not allowed.", "version": 2},
+        f"/api/v1/students/{student.id}/topic-request-access",
+        json={"status": "ALLOWED", "reason": "Not allowed.", "version": 2},
         headers=csrf(student_client),
     )
     assert forbidden.status_code == 403
 
     with database.read_session() as session:
         actions = set(session.scalars(select(AuditEvent.action)).all())
-    assert "people.student.academic_state.updated" in actions
+    assert "people.student.topic_request_access.updated" in actions
 
 
 def test_teacher_availability_privacy_scope_and_cancel(
@@ -306,7 +300,9 @@ def test_teacher_availability_rejects_call_from_another_term(
     assert response.json()["code"] == "VALIDATION_ERROR"
 
 
-def test_new_student_starts_enrolled(clerk_client: TestClient) -> None:
+def test_new_student_starts_with_topic_requests_allowed(
+    clerk_client: TestClient,
+) -> None:
     degree = create_degree(clerk_client, code="GINF-STATE")
     created = clerk_client.post(
         "/api/v1/students",
@@ -321,9 +317,9 @@ def test_new_student_starts_enrolled(clerk_client: TestClient) -> None:
     assert created.status_code == 201, created.text
     student = created.json()
 
-    state = clerk_client.get(f"/api/v1/students/{student['id']}/academic-state")
-    assert state.status_code == 200, state.text
-    assert state.json()["state"] == "ENROLLED"
+    access = clerk_client.get(f"/api/v1/students/{student['id']}/topic-request-access")
+    assert access.status_code == 200, access.text
+    assert access.json()["status"] == "ALLOWED"
 
 
 def test_teacher_availability_rejects_overlapping_periods(

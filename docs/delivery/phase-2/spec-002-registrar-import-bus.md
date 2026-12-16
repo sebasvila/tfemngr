@@ -82,7 +82,7 @@ updates the supplied identity fields and profile fields, links or reuses the
 account, and replaces the teacher area and degree sets with the file values.
 External-only people cannot receive an internal profile.
 
-A student profile receives the default `StudentAcademicState` through the
+A student profile receives the default `StudentTopicRequestAccess` through the
 existing onboarding helper. A teacher with no area codes is still created; the
 row notes that committee eligibility remains false until areas are added.
 

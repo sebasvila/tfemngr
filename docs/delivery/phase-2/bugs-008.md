@@ -887,10 +887,10 @@ Verified 2026-11-29:
 
 ### Observation 5 — Academic state needs an explicit policy and consequence model
 
-- **Status:** Open — behaviour documented; policy decision pending; no fix ordered.
+- **Status:** Solved — reduced to a clerk-controlled topic-request access gate; implemented 2026-12-16; migration `0039`.
 - **Reported by:** Project owner
-- **Surface:** `/admin/people-policy` **Academic state**, `/me/academic-state`, student action gates, eligibility candidate run, registrar inscription.
-- **Related:** [student academic state proposal](../../product/student-academic-state-proposal.md); [academic capabilities](../../../backend/modules/people/academic.py); [people policy service](../../../backend/modules/people/service.py); [people policy page](../../../frontend/src/pages/PeoplePolicyPage.tsx); [planning brief D1](planning-brief.md#d1-student-academic-state).
+- **Surface:** `/admin/people-policy` **Topic requests**, student topic-request creation, and the student progress gate formerly called academic state.
+- **Related:** [student academic state proposal](../../product/student-academic-state-proposal.md); [topic-request access](../../../backend/modules/people/topic_access.py); [people policy service](../../../backend/modules/people/service.py); [people policy page](../../../frontend/src/pages/PeoplePolicyPage.tsx); [planning brief D1](planning-brief.md#d1-student-academic-state).
 
 #### Original report
 
@@ -981,56 +981,77 @@ inscription task can remain stuck until a clerk changes it.
 - `NOT_ELIGIBLE` and `TFE_PENDING_ENROLMENT` sound like official eligibility
   states, but they are local operational labels.
 
+**Owner decisions — 2026-12-16.**
+
+- The real student academic condition is represented by internal relations
+  (thesis, inscription, eligibility, attempts, committees, and defence), so the
+  manual academic-lifecycle states are retired.
+- Keep one clerk-controlled use case: marking an onboarded student **not allowed
+  to request a topic**. This is the only gate; existing pending requests can
+  still be accepted.
+- Remove the assignment, agreement acceptance, Registrar inscription, and
+  enrolment-candidate gates. Registrar eligibility, inscription, enrolment
+  facts, and privileged corrections remain authoritative.
+- Existing work continues unchanged.
+- No student-facing visibility or student notification.
+- The staff panel shows **Topic requests: Allowed / Blocked**, requires a fresh
+  reason, confirms blocking, and shows the current `since` date, reason, last
+  actor, and audit history.
+
 #### Fix
 
-Not ordered. The policy must be decided first. Questions to settle:
+Implemented 2026-12-16:
 
-- Is the state authoritative for student self-service actions only, or also for
-  Registrar's Office inscription and enrolment facts?
-- Should actual enrolment confirmation be blocked, or only the candidate
-  proposal? Current behaviour blocks only the proposal.
-- Should registrar inscription be blocked? Current behaviour blocks it, unlike
-  enrolment.
-- What happens to in-flight work: continue, freeze, or require a correction?
-  Current behaviour continues.
-- Does the state expire or require periodic review? Current behaviour has no
-  expiry.
-- Must the student see the state and be notified when it changes? The API
-  exists; the UI and notifications do not.
-- Should `NOT_ELIGIBLE` be renamed in the UI to avoid confusion with official
-  eligibility?
-- Which transitions are allowed, and should a blocking transition require a
-  fresh reason and a confirmation?
-
-Candidate policy direction:
-
-- Treat the state as a **local TFE workflow gate**, authoritative for
-  student-initiated actions and candidate filtering, but not a substitute for
-  official eligibility or Registrar's Office facts.
-- If that direction is accepted, remove or downgrade the `be_inscribed` hard
-  block so inscription remains a Registrar's Office decision; otherwise enforce
-  the local gate consistently on actual enrolment too.
-- Show the exact action matrix in the panel, display the effective date and
-  last change, require a fresh reason, and add a confirmation for blocking
-  states.
-- Keep existing work intact by default, but make at-risk theses and
-  appointments visible to clerks.
-- Show the state to the student with its effect and the Registrar's Office
-  contact.
-- Consider a termly review or expiry field if manual upkeep is a concern.
+- Replaced `StudentAcademicState` with `StudentTopicRequestAccess` and migration
+  `0039_topic_request_access`. The new table keeps one row per student with
+  statuses `ALLOWED` and `BLOCKED`; existing rows migrate preserving the old
+  request-topic behaviour:
+  - `ENROLLED` and `TFE_PENDING_ENROLMENT` become `ALLOWED`;
+  - `SUSPENDED`, `ON_LEAVE`, `GRADUATED`, and `NOT_ELIGIBLE` become `BLOCKED`.
+- Added staff endpoints `GET/PUT /api/v1/students/{student_id}/topic-request-access`
+  and removed `/api/v1/me/academic-state`. Responses include the current status,
+  effective date, reason, updater display name, version, and audit history.
+- Removed the `be_assigned`, `accept_agreement`, `be_inscribed`, and eligibility
+  candidate `enrol` gates. Only `ThesisService.create_request` calls
+  `require_topic_request_access`; blocked students still receive a clear
+  forbidden response when creating a new topic request.
+- The People policy **Topic requests** tab now shows a simple Allowed/Blocked
+  control, current access summary, `Since`, reason, last actor, and audit
+  history. The reason starts empty, blocking requires confirmation, and a fresh
+  reason is required for every change.
+- Official eligibility candidates, Registrar inscription, actual enrolment
+  confirmation, privileged manual enrolment/corrections, and all existing work
+  are unaffected by the local gate.
+- Updated terminology, documentation, OpenAPI and typed client, tests, and the
+  visual test.
 
 #### Verification
 
-Pending. No fix has been applied.
+Verified 2026-12-16:
+
+- `make check` — passed. Backend: 340 tests passed, 1 skipped, 5 deselected,
+  87.59% coverage. Ruff, formatting, mypy, migration/schema checks,
+  OpenAPI/client drift checks, frontend lint/typecheck, 337 frontend tests, and
+  the production build passed.
+- `npm --prefix frontend run visual` — 43 passed, 3 skipped at 390 and 1440 px.
+- Backend coverage asserts the default `ALLOWED` row, update, history, stale
+  version, permission denial, removal of `/me/academic-state`, and that a
+  blocked student cannot create a new topic request while existing pending
+  request acceptance, agreement acceptance, Registrar inscription, and
+  eligibility candidate listing continue.
+- Frontend coverage asserts the **Topic requests** tab, Allowed/Blocked control,
+  current access summary, fresh reason, confirmation before blocking, audit
+  history, and request payload.
+- Migration `0039_topic_request_access` upgrade/downgrade and schema checks
+  passed; OpenAPI and the typed SPA client were regenerated.
 
 #### Follow-ups
 
-- Record the accepted policy in the proposal, planning brief, and capability
-  map.
-- Add tests for the full state/action matrix, in-flight behaviour, and the
-  enrolment and inscription boundaries.
-- Add UI copy, history, and student visibility if the policy requires them.
-- Decide whether `NOT_ELIGIBLE` and `TFE_PENDING_ENROLMENT` need clearer labels.
+- The gate is intentionally limited to creating topic requests. A future
+  workflow gate needs an explicit owner decision and a new capability rather
+  than reviving the retired academic states.
+- Keep official Registrar facts separate from the local staff gate.
+- No student-facing visibility or notification is planned.
 
 ### Observation 6 — Realistic-volume fixture and human performance test
 

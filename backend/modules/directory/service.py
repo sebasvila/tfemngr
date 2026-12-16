@@ -58,8 +58,8 @@ from backend.modules.identity.roles import (
 from backend.modules.identity.schemas import RoleGrant
 from backend.modules.identity.service import clear_mfa_if_ineligible
 from backend.modules.people import repository as people_repository
-from backend.modules.people.academic import ensure_student_academic_state
 from backend.modules.people.models import ExternalPerson, Person, Staff, Student, Teacher
+from backend.modules.people.topic_access import ensure_student_topic_request_access
 from backend.modules.reference import repository as reference_repository
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException
@@ -668,7 +668,7 @@ class DirectoryService:
                 )
                 db_session.add(student)
                 db_session.flush()
-                ensure_student_academic_state(
+                ensure_student_topic_request_access(
                     db_session,
                     student_id=student.id,
                     actor_id=actor.user_id,
@@ -954,7 +954,7 @@ class DirectoryService:
                     db_session.add(profile)
                     db_session.flush()
                     if payload.kind is PersonRelationship.STUDENT:
-                        ensure_student_academic_state(
+                        ensure_student_topic_request_access(
                             db_session,
                             student_id=profile.id,
                             actor_id=actor.user_id,

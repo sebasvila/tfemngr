@@ -15,7 +15,6 @@ from backend.modules.admin.repository import SettingRepository
 from backend.modules.audit import models as audit_models  # noqa: F401
 from backend.modules.identity import models as identity_models  # noqa: F401
 from backend.modules.identity.provisioning import provision_person_account
-from backend.modules.people.academic import ensure_student_academic_state
 from backend.modules.people.models import (
     ExternalPerson,
     Person,
@@ -24,6 +23,7 @@ from backend.modules.people.models import (
     TeacherArea,
     TeacherDegree,
 )
+from backend.modules.people.topic_access import ensure_student_topic_request_access
 from backend.modules.reference.models import AcademicYear, DefenceCall, Degree, KnowledgeArea, Term
 from backend.platform.db import Database
 from backend.platform.logging import configure_logging
@@ -362,7 +362,7 @@ def _seed_people(session: Session) -> tuple[int, int]:
             )
             session.add(student)
             session.flush()
-            ensure_student_academic_state(session, student_id=student.id)
+            ensure_student_topic_request_access(session, student_id=student.id)
             created += 1
         provision_person_account(
             session,

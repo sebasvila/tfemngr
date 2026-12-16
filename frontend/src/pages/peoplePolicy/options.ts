@@ -1,22 +1,25 @@
 import type { components } from "../../api/schema";
 import type { TranslationKey } from "../../i18n/resources";
 
-export type StudentAcademicStatus =
-  components["schemas"]["StudentAcademicStatus"];
+export type TopicRequestAccessStatus =
+  components["schemas"]["TopicRequestAccessStatus"];
 export type TeacherAvailabilityReason =
   components["schemas"]["TeacherAvailabilityReason"];
 
-export const STATE_OPTIONS: Array<{
-  value: StudentAcademicStatus;
+export const ACCESS_OPTIONS: Array<{
+  value: TopicRequestAccessStatus;
   key: TranslationKey;
 }> = [
-  { value: "ENROLLED", key: "people.policy.state.enrolled" },
-  { value: "TFE_PENDING_ENROLMENT", key: "people.policy.state.pending" },
-  { value: "SUSPENDED", key: "people.policy.state.suspended" },
-  { value: "ON_LEAVE", key: "people.policy.state.onLeave" },
-  { value: "GRADUATED", key: "people.policy.state.graduated" },
-  { value: "NOT_ELIGIBLE", key: "people.policy.state.notEligible" },
+  { value: "ALLOWED", key: "people.policy.topicRequest.allowed" },
+  { value: "BLOCKED", key: "people.policy.topicRequest.blocked" },
 ];
+
+export function accessKey(status: TopicRequestAccessStatus): TranslationKey {
+  return (
+    ACCESS_OPTIONS.find((option) => option.value === status)?.key ??
+    "people.policy.topicRequest.blocked"
+  );
+}
 
 export const REASON_OPTIONS: Array<{
   value: TeacherAvailabilityReason;

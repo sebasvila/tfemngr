@@ -2,13 +2,24 @@
 
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This proposal assesses labelling students with an academic state that gates what they may do. It is a discussion document: no code has been written for it.
+New document. This proposal assessed labelling students with an academic state that gates what they may do. It was superseded by the reduced topic-request access gate documented below.
 
 </div>
 
-**Status:** <mark class="revision">Proposal for review · not scheduled</mark>
+**Status:** <mark class="revision">Superseded — reduced to topic-request access on 2026-12-16</mark>
 **Scope:** Student academic state, its transitions, and the actions it gates
 **Related:** `backend/modules/people/models.py`, `backend/shared/domain.py`, `docs/architecture.md`
+
+## Outcome — 2026-12-16
+
+<mark class="revision">The real student academic condition is represented by the
+internal relations between thesis, inscription, eligibility, attempts,
+committees, and defence. The six-state academic lifecycle was retired and
+replaced by a single clerk-controlled **topic-request access** gate with
+`ALLOWED` and `BLOCKED` statuses. It blocks only creation of a new topic
+request; existing work, Registrar facts, inscription, enrolment confirmation,
+and eligibility remain unaffected. No student-facing visibility or notification
+is provided. See [bugs-008 observation 5](../../delivery/phase-2/bugs-008.md#observation-5--academic-state-needs-an-explicit-policy-and-consequence-model).</mark>
 
 ## 1. Question
 
@@ -30,10 +41,10 @@ Two different things are called “student state” today:
    *suspended*, *graduated*, *on leave*. These describe a moment in the
    academic life cycle, not the existence of the person.
 
-<mark class="revision">If the new label is added as more `RecordStatus` values, the
+If the new label is added as more `RecordStatus` values, the
 two collapse. A graduated student would lose their account, their thesis
 history and access to their own record. The label must therefore live on a
-separate axis, on top of `ACTIVE`.</mark>
+separate axis, on top of `ACTIVE`.
 
 A role grant is different again: it is a permission profile (student, teacher,
 clerk). An academic state is a recorded fact about eligibility, not a

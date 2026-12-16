@@ -1243,3 +1243,183 @@ def test_double_degree_flow_reaches_registrar_inscription(
         assert thesis is not None
         assert thesis.status == "INSCRIBED"
         assert thesis.registrar_reference == "REG-DD-INSC-1"
+
+
+def test_topic_request_access_blocks_new_requests_but_not_existing_work(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    degree_id, area_id = _create_reference_data(admin, headers)
+    teacher_email = "blocked.teacher@example.com"
+    create_account(
+        database,
+        email=teacher_email,
+        password="Teacher-Blocked-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        teacher = session.query(Teacher).filter(Teacher.person.has(email=teacher_email)).one()
+        session.add(TeacherDegree(teacher_id=teacher.id, degree_id=degree_id))
+    student_email = "blocked.student@example.com"
+    create_account(
+        database,
+        email=student_email,
+        password="Student-Blocked-2026!Aa",
+        roles=(Role.STUDENT,),
+    )
+    with database.write_session() as session:
+        student = session.query(Student).filter(Student.person.has(email=student_email)).one()
+        student.degree_id = degree_id
+        student.registrar_user_id = "REG-BLOCKED-1"
+
+    teacher_client = TestClient(admin.app)
+    with teacher_client:
+        login(teacher_client, teacher_email, "Teacher-Blocked-2026!Aa")
+        created = teacher_client.post(
+            "/api/v1/topics",
+            headers=csrf(teacher_client),
+            json={
+                "title": "Blocked request topic",
+                "abstract": "A topic used to test topic-request access.",
+                "modality": "A",
+                "main_area_id": area_id,
+                "degree_ids": [degree_id],
+            },
+        )
+        assert created.status_code == 201, created.text
+        topic_id = created.json()["id"]
+        opened = teacher_client.post(
+            f"/api/v1/topics/{topic_id}/open",
+            headers=csrf(teacher_client),
+        )
+        assert opened.status_code == 200, opened.text
+
+    blocked = admin.put(
+        f"/api/v1/students/{student.id}/topic-request-access",
+        headers=headers,
+        json={
+            "status": "BLOCKED",
+            "reason": "Clerk paused new topic requests.",
+            "version": 1,
+        },
+    )
+    assert blocked.status_code == 200, blocked.text
+
+    student_client = TestClient(admin.app)
+    with student_client:
+        login(student_client, student_email, "Student-Blocked-2026!Aa")
+        assert student_client.get("/api/v1/topics").status_code == 200
+        denied = student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(student_client),
+        )
+        assert denied.status_code == 403, denied.text
+
+    allowed = admin.put(
+        f"/api/v1/students/{student.id}/topic-request-access",
+        headers=headers,
+        json={
+            "status": "ALLOWED",
+            "reason": "Clerk restored topic requests.",
+            "version": blocked.json()["version"],
+        },
+    )
+    assert allowed.status_code == 200, allowed.text
+
+    with student_client:
+        requested = student_client.post(
+            f"/api/v1/topics/{topic_id}/requests",
+            headers=csrf(student_client),
+        )
+        assert requested.status_code == 201, requested.text
+        request_id = requested.json()["id"]
+
+    blocked_again = admin.put(
+        f"/api/v1/students/{student.id}/topic-request-access",
+        headers=headers,
+        json={
+            "status": "BLOCKED",
+            "reason": "Clerk paused further requests.",
+            "version": allowed.json()["version"],
+        },
+    )
+    assert blocked_again.status_code == 200, blocked_again.text
+
+    with teacher_client:
+        accepted = teacher_client.post(
+            f"/api/v1/topic-requests/{request_id}/accept",
+            headers=csrf(teacher_client),
+        )
+        assert accepted.status_code == 200, accepted.text
+        thesis = accepted.json()
+        assert thesis["status"] == "DRAFT"
+        thesis_id = thesis["id"]
+
+    with student_client:
+        agreement = student_client.post(
+            f"/api/v1/theses/{thesis_id}/agreement/accept",
+            headers=csrf(student_client),
+        )
+        assert agreement.status_code == 200, agreement.text
+        assert agreement.json()["status"] == "PENDING_REGISTRAR_INSCRIPTION"
+
+    year = admin.post(
+        "/api/v1/academic-years",
+        headers=headers,
+        json={
+            "code": "2026-2027",
+            "name": "Academic year 2026-2027",
+            "starts_on": "2026-09-01",
+            "ends_on": "2027-08-31",
+        },
+    )
+    assert year.status_code == 201, year.text
+    year_id = year.json()["id"]
+    term = admin.post(
+        "/api/v1/terms",
+        headers=headers,
+        json={
+            "academic_year_id": year_id,
+            "code": "T1",
+            "name": "First term",
+            "sequence": 1,
+            "starts_on": "2026-09-14",
+            "ends_on": "2027-01-31",
+            "inscription_deadline": "2027-01-15T23:59:00+00:00",
+            "enrolment_opens_at": "2026-09-01T08:00:00+00:00",
+            "enrolment_closes_at": "2027-01-31T23:59:00+00:00",
+        },
+    )
+    assert term.status_code == 201, term.text
+
+    clerk_email = "blocked.clerk@example.com"
+    create_account(
+        database,
+        email=clerk_email,
+        password="Clerk-Blocked-2026!Aa",
+        roles=(Role.CLERK_PLAIN,),
+    )
+    clerk_client = TestClient(admin.app)
+    with clerk_client:
+        login(clerk_client, clerk_email, "Clerk-Blocked-2026!Aa")
+        task = clerk_client.get("/api/v1/registrar/tasks").json()["items"][0]
+        completed = clerk_client.post(
+            f"/api/v1/registrar/tasks/{task['id']}/complete",
+            headers=csrf(clerk_client),
+            json={
+                "outcome": "CONFIRMED",
+                "academic_year_id": year_id,
+                "external_reference": "REG-BLOCKED-INSC-1",
+                "version": task["version"],
+            },
+        )
+        assert completed.status_code == 200, completed.text
+        assert completed.json()["thesis_status"] == "INSCRIBED"
+
+    candidates = admin.post(
+        f"/api/v1/terms/{term.json()['id']}/eligibility-runs",
+        headers=headers,
+    )
+    assert candidates.status_code == 200, candidates.text
+    assert thesis_id in {item["thesis_id"] for item in candidates.json()["candidates"]}

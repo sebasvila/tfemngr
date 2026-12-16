@@ -60,16 +60,25 @@ const call = {
   version: 1,
 };
 
-const academicState = {
+const topicRequestAccess = {
   student_id: "student-1",
-  state: "ENROLLED",
-  reason: "Initial state",
+  status: "ALLOWED",
+  reason: "Initial access",
   version: 1,
   created_by: null,
   updated_by: null,
+  updated_by_name: null,
   effective_at: "2026-11-01T09:00:00Z",
   created_at: "2026-11-01T09:00:00Z",
   updated_at: "2026-11-01T09:00:00Z",
+  history: [
+    {
+      status: "ALLOWED",
+      reason: "Initial access",
+      changed_at: "2026-11-01T09:00:00Z",
+      changed_by_name: "Administrator",
+    },
+  ],
 };
 
 const availability = {
@@ -143,18 +152,18 @@ describe("people policy", () => {
         ),
         route(
           "GET",
-          "/api/v1/students/student-1/academic-state",
-          () => jsonResponse(academicState),
+          "/api/v1/students/student-1/topic-request-access",
+          () => jsonResponse(topicRequestAccess),
         ),
         route(
           "PUT",
-          "/api/v1/students/student-1/academic-state",
+          "/api/v1/students/student-1/topic-request-access",
           async (request) => {
             stateBody = await request.clone().json();
             return jsonResponse({
-              ...academicState,
-              state: "SUSPENDED",
-              reason: "Suspension",
+              ...topicRequestAccess,
+              status: "BLOCKED",
+              reason: "Blocked topic requests",
               version: 2,
             });
           },
@@ -199,43 +208,56 @@ describe("people policy", () => {
     );
   }
 
-  it("tabs the policy page, saves an academic state, and adds an exclusion", async () => {
+  it("tabs the policy page, updates topic-request access, and adds an exclusion", async () => {
     installRoutes();
     renderRoute("/admin/people-policy");
 
     expect(
-      await screen.findByRole("tab", { name: "Academic state" }),
+      await screen.findByRole("tab", { name: "Topic requests" }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole("option", { name: /Student, Ada/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("combobox", { name: "Academic state" }),
-    ).toHaveValue("ENROLLED");
+      screen.getByRole("combobox", { name: "Topic requests" }),
+    ).toHaveValue("ALLOWED");
     expect(screen.queryByText("Version")).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByLabelText("Reason")).toHaveValue("Initial state"),
-    );
+    expect(screen.getAllByText(/Initial access/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Administrator")).toBeInTheDocument();
+    expect(screen.getByLabelText("Reason")).toHaveValue("");
 
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Academic state" }),
-      {
-        target: { value: "SUSPENDED" },
-      },
-    );
-    expect(await screen.findByText("Saved state: Enrolled")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Reason"), {
-      target: { value: "Suspension" },
+    const accessSelect = screen.getByRole("combobox", {
+      name: "Topic requests",
     });
+    fireEvent.change(accessSelect, {
+      target: { value: "BLOCKED" },
+    });
+    expect(accessSelect).toHaveValue("BLOCKED");
+    expect(
+      await screen.findByText("Saved access: Allowed"),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Reason"), {
+      target: { value: "Blocked topic requests" },
+    });
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const confirm = await screen.findByRole("alertdialog");
+    expect(
+      within(confirm).getByText("Block topic requests for Student, Ada?"),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(confirm).getByRole("button", { name: "Block topic requests" }),
+    );
     await waitFor(() =>
       expect(stateBody).toEqual({
-        state: "SUSPENDED",
-        reason: "Suspension",
+        status: "BLOCKED",
+        reason: "Blocked topic requests",
         version: 1,
       }),
     );
-    expect(await screen.findByText("Academic state updated.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Topic-request access updated."),
+    ).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("tab", { name: "Teacher availability" }),

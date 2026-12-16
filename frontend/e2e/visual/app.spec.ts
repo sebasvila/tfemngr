@@ -563,16 +563,25 @@ const policyCall = {
   version: 1,
 };
 
-const policyState = {
+const policyTopicRequestAccess = {
   student_id: "student-policy",
-  state: "ENROLLED",
-  reason: "Initial state",
+  status: "ALLOWED",
+  reason: "Initial access",
   version: 1,
   created_by: null,
   updated_by: null,
+  updated_by_name: null,
   effective_at: "2026-11-01T09:00:00Z",
   created_at: "2026-11-01T09:00:00Z",
   updated_at: "2026-11-01T09:00:00Z",
+  history: [
+    {
+      status: "ALLOWED",
+      reason: "Initial access",
+      changed_at: "2026-11-01T09:00:00Z",
+      changed_by_name: "Administrator",
+    },
+  ],
 };
 
 const policyAvailability = {
@@ -780,7 +789,7 @@ test("people policy tabs and availability drawer", async ({ page }, testInfo) =>
     "/api/v1/teachers": list([policyTeacher]),
     "/api/v1/terms": list([policyTerm]),
     "/api/v1/defence-calls": list([policyCall]),
-    "/api/v1/students/student-policy/academic-state": policyState,
+    "/api/v1/students/student-policy/topic-request-access": policyTopicRequestAccess,
     "/api/v1/teacher-availability-exclusions": list([policyAvailability]),
   });
   await page.goto("/admin/people-policy");
@@ -788,12 +797,12 @@ test("people policy tabs and availability drawer", async ({ page }, testInfo) =>
     page.getByRole("heading", { level: 1, name: "People policy" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("tab", { name: "Academic state" }),
+    page.getByRole("tab", { name: "Topic requests" }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(
-    page.getByRole("combobox", { name: "Academic state" }),
-  ).toHaveValue("ENROLLED");
-  await capture(page, testInfo, "people-policy-academic");
+    page.getByRole("combobox", { name: "Topic requests" }),
+  ).toHaveValue("ALLOWED");
+  await capture(page, testInfo, "people-policy-topic-requests");
 
   await page.getByRole("tab", { name: "Teacher availability" }).click();
   await expect(page.getByText("Pérez, Ana")).toBeVisible();

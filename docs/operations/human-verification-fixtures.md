@@ -106,7 +106,7 @@ Teacher links:
 | `teacher6` | `CS` | `GINF` |
 | `teacher7` | `DS` | none |
 
-All students have an active academic state. `stud4` has `DDST` as the primary degree and the two base-degree snapshots on the thesis.
+All students have topic-request access allowed. `stud4` has `DDST` as the primary degree and the two base-degree snapshots on the thesis.
 
 ### 3.3 L2 — Scheduling resources
 

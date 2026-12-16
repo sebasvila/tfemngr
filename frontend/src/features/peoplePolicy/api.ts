@@ -2,10 +2,10 @@ import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 
-type StudentAcademicStateRead =
-  components["schemas"]["StudentAcademicStateRead"];
-type StudentAcademicStateUpdate =
-  components["schemas"]["StudentAcademicStateUpdate"];
+type StudentTopicRequestAccessRead =
+  components["schemas"]["StudentTopicRequestAccessRead"];
+type StudentTopicRequestAccessUpdate =
+  components["schemas"]["StudentTopicRequestAccessUpdate"];
 type TeacherAvailabilityExclusionCreate =
   components["schemas"]["TeacherAvailabilityExclusionCreate"];
 type TeacherAvailabilityExclusionUpdate =
@@ -62,22 +62,22 @@ export async function listCallsForPolicy(): Promise<DefenceCallList> {
   );
 }
 
-export async function getStudentAcademicState(
+export async function getStudentTopicRequestAccess(
   studentId: string,
-): Promise<StudentAcademicStateRead> {
+): Promise<StudentTopicRequestAccessRead> {
   return unwrap(
-    await api.GET("/api/v1/students/{student_id}/academic-state", {
+    await api.GET("/api/v1/students/{student_id}/topic-request-access", {
       params: { path: { student_id: studentId } },
     }),
   );
 }
 
-export async function updateStudentAcademicState(
+export async function updateStudentTopicRequestAccess(
   studentId: string,
-  body: StudentAcademicStateUpdate,
-): Promise<StudentAcademicStateRead> {
+  body: StudentTopicRequestAccessUpdate,
+): Promise<StudentTopicRequestAccessRead> {
   return unwrap(
-    await api.PUT("/api/v1/students/{student_id}/academic-state", {
+    await api.PUT("/api/v1/students/{student_id}/topic-request-access", {
       params: { path: { student_id: studentId } },
       body,
     }),

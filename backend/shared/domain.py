@@ -382,15 +382,11 @@ class DefenceAppointmentSource(StrEnum):
     REPLACEMENT = "REPLACEMENT"
 
 
-class StudentAcademicStatus(StrEnum):
-    """Academic condition of a student, separate from profile enablement."""
+class TopicRequestAccessStatus(StrEnum):
+    """Clerk-controlled access to create new topic requests."""
 
-    ENROLLED = "ENROLLED"
-    TFE_PENDING_ENROLMENT = "TFE_PENDING_ENROLMENT"
-    SUSPENDED = "SUSPENDED"
-    ON_LEAVE = "ON_LEAVE"
-    GRADUATED = "GRADUATED"
-    NOT_ELIGIBLE = "NOT_ELIGIBLE"
+    ALLOWED = "ALLOWED"
+    BLOCKED = "BLOCKED"
 
 
 class TeacherAvailabilityReason(StrEnum):

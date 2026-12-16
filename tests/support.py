@@ -22,12 +22,12 @@ from backend.modules.people.models import (
     Person,
     Staff,
     Student,
-    StudentAcademicState,
+    StudentTopicRequestAccess,
     Teacher,
 )
 from backend.modules.reference.models import Degree
 from backend.platform.db import Database
-from backend.shared.domain import DegreeLevel, RecordStatus, StudentAcademicStatus
+from backend.shared.domain import DegreeLevel, RecordStatus, TopicRequestAccessStatus
 
 
 def _degree(session: Session) -> Degree:
@@ -72,9 +72,9 @@ def ensure_profiles_for_roles(session: Session, person: Person, roles: tuple[Rol
         session.add(student)
         session.flush()
         session.add(
-            StudentAcademicState(
+            StudentTopicRequestAccess(
                 student_id=student.id,
-                state=StudentAcademicStatus.ENROLLED.value,
+                status=TopicRequestAccessStatus.ALLOWED.value,
                 reason="Test student profile.",
             )
         )

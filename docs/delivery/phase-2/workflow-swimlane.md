@@ -68,7 +68,7 @@ sequenceDiagram
   rect rgb(232, 241, 251)
     Note over S,T: MAIN ORDINARY CIRCUIT
     C->>Y: Start candidate-eligibility run
-    Y->>Y: Candidate predicate (academic state, degree, deadline)
+    Y->>Y: Candidate predicate (degree, deadline)
     Y->>C: RegistrarTask + CSV batch
     C->>R: Export candidate list
     R->>C: Official eligibility decisions
@@ -255,7 +255,7 @@ internal planning records.
 | Object | Role in the map |
 |---|---|
 | `Thesis` | Durable inscribed academic relationship; the map starts when it is `INSCRIBED`. |
-| `StudentAcademicState` | Academic condition gate, separate from profile enablement and from official eligibility. |
+| `StudentTopicRequestAccess` | <mark class="revision">Clerk-controlled topic-request access gate, separate from profile enablement and Registrar facts; blocks only creation of new topic requests.</mark> |
 | `StudentTermCalendar` | Student-safe term and call dates, current next action; a read projection, not reference-data access. |
 | `DefenceCall` | Ordinary or additional call; carries the call-scoped enrolment window, deadline, defence period, slots, and rooms. |
 | `EligibilityDecision` | Official Registrar's Office result. Candidate eligibility is a computed proposal, not permission to enrol. |

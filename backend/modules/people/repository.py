@@ -12,7 +12,7 @@ from backend.modules.people.models import (
     ExternalPerson,
     Person,
     Student,
-    StudentAcademicState,
+    StudentTopicRequestAccess,
     Teacher,
     TeacherArea,
     TeacherAvailabilityExclusion,
@@ -320,14 +320,14 @@ def _page(
     return rows, total
 
 
-def get_student_academic_state(
+def get_student_topic_request_access(
     session: Session,
     student_id: str,
-) -> StudentAcademicState | None:
-    """Return the academic-state row for a student."""
+) -> StudentTopicRequestAccess | None:
+    """Return the topic-request access row for a student."""
 
     return session.scalar(
-        select(StudentAcademicState).where(StudentAcademicState.student_id == student_id)
+        select(StudentTopicRequestAccess).where(StudentTopicRequestAccess.student_id == student_id)
     )
 
 

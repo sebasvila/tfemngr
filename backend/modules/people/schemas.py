@@ -9,9 +9,9 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from backend.shared.domain import (
     RecordStatus,
-    StudentAcademicStatus,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
+    TopicRequestAccessStatus,
 )
 
 
@@ -177,20 +177,29 @@ class ExternalPersonList(BaseModel):
     offset: int
 
 
-class StudentAcademicStateRead(BaseModel):
+class StudentTopicRequestAccessHistoryRead(BaseModel):
+    status: TopicRequestAccessStatus
+    reason: str
+    changed_at: datetime
+    changed_by_name: str | None
+
+
+class StudentTopicRequestAccessRead(BaseModel):
     student_id: str
-    state: StudentAcademicStatus
+    status: TopicRequestAccessStatus
     reason: str
     effective_at: datetime
     created_by: str | None
     updated_by: str | None
+    updated_by_name: str | None = None
     version: int
     created_at: datetime
     updated_at: datetime
+    history: list[StudentTopicRequestAccessHistoryRead] = Field(default_factory=list)
 
 
-class StudentAcademicStateUpdate(BaseModel):
-    state: StudentAcademicStatus
+class StudentTopicRequestAccessUpdate(BaseModel):
+    status: TopicRequestAccessStatus
     reason: str = Field(min_length=3, max_length=2000)
     version: int = Field(ge=1)
 

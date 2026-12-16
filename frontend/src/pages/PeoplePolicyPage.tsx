@@ -9,46 +9,51 @@ import { Tabs } from "../components/Tabs";
 import { tabPanelProps } from "../components/tabIds";
 import { LocalizedError } from "../errors";
 import {
-  getStudentAcademicState,
+  getStudentTopicRequestAccess,
   listCallsForPolicy,
   listStudentsForPolicy,
   listTeacherAvailability,
   listTeachersForPolicy,
   listTermsForPolicy,
-  updateStudentAcademicState,
+  updateStudentTopicRequestAccess,
   updateTeacherAvailability,
 } from "../features/peoplePolicy/api";
 import { useI18n } from "../i18n";
+import { formatSchoolDateTime } from "../i18n/format";
 import { AvailabilityDrawer } from "./peoplePolicy/AvailabilityDrawer";
 import {
-  STATE_OPTIONS,
+  ACCESS_OPTIONS,
+  accessKey,
   reasonKey,
-  type StudentAcademicStatus,
+  type TopicRequestAccessStatus,
 } from "./peoplePolicy/options";
 
-type AcademicState = components["schemas"]["StudentAcademicStateRead"];
+type TopicRequestAccess =
+  components["schemas"]["StudentTopicRequestAccessRead"];
 type TeacherAvailability =
   components["schemas"]["TeacherAvailabilityExclusionRead"];
-type PolicyTab = "academic" | "availability";
+type PolicyTab = "topicRequests" | "availability";
 
 function studentLabel(student: components["schemas"]["StudentRead"]): string {
   return `${student.last_name}, ${student.first_name}`;
 }
 
 export function PeoplePolicyPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState<PolicyTab>(() =>
-    searchParams.get("tab") === "availability" ? "availability" : "academic",
+    searchParams.get("tab") === "availability" ? "availability" : "topicRequests",
   );
 
   const [studentId, setStudentId] = useState("");
-  const [state, setState] = useState<StudentAcademicStatus>("ENROLLED");
+  const [accessDraft, setAccessDraft] =
+    useState<TopicRequestAccessStatus | null>(null);
   const [reason, setReason] = useState("");
   const [stateBusy, setStateBusy] = useState(false);
   const [stateError, setStateError] = useState<Error | null>(null);
   const [stateNotice, setStateNotice] = useState<string | null>(null);
+  const [confirmingBlock, setConfirmingBlock] = useState(false);
 
   const [availabilityBusy, setAvailabilityBusy] = useState(false);
   const [availabilityError, setAvailabilityError] = useState<Error | null>(null);
@@ -91,28 +96,30 @@ export function PeoplePolicyPage() {
   const effectiveStudentId = studentId || students[0]?.id || "";
   const selectedStudent = students.find((item) => item.id === effectiveStudentId);
   const stateQuery = useQuery({
-    queryKey: ["people-policy", "academic-state", effectiveStudentId],
-    queryFn: () => getStudentAcademicState(effectiveStudentId),
+    queryKey: ["people-policy", "topic-request-access", effectiveStudentId],
+    queryFn: () => getStudentTopicRequestAccess(effectiveStudentId),
     enabled: Boolean(effectiveStudentId),
   });
-  const academicState: AcademicState | undefined = stateQuery.data;
+  const topicRequestAccess: TopicRequestAccess | undefined = stateQuery.data;
+  const accessStatus =
+    accessDraft ?? topicRequestAccess?.status ?? "ALLOWED";
 
   useEffect(() => {
-    if (!academicState) return;
-    setState(academicState.state);
-    setReason(academicState.reason);
-  }, [academicState]);
+    setAccessDraft(null);
+    setReason("");
+    setConfirmingBlock(false);
+  }, [effectiveStudentId]);
 
   useEffect(() => {
     const nextTab: PolicyTab =
-      searchParams.get("tab") === "availability" ? "availability" : "academic";
+      searchParams.get("tab") === "availability" ? "availability" : "topicRequests";
     setTab((current) => (current === nextTab ? current : nextTab));
   }, [searchParams]);
 
   function changeTab(next: PolicyTab) {
     setTab(next);
     const nextParams = new URLSearchParams(searchParams);
-    if (next === "academic") {
+    if (next === "topicRequests") {
       nextParams.delete("tab");
     } else {
       nextParams.set("tab", next);
@@ -120,31 +127,44 @@ export function PeoplePolicyPage() {
     setSearchParams(nextParams, { replace: true });
   }
 
-  async function saveAcademicState(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!academicState) return;
+  async function saveTopicRequestAccess() {
+    if (!topicRequestAccess) return;
     setStateBusy(true);
     setStateError(null);
     setStateNotice(null);
     try {
-      await updateStudentAcademicState(effectiveStudentId, {
-        state,
+      const updated = await updateStudentTopicRequestAccess(effectiveStudentId, {
+        status: accessStatus,
         reason: reason.trim(),
-        version: academicState.version,
+        version: topicRequestAccess.version,
       });
-      setStateNotice(t("people.policy.stateSaved"));
-      await queryClient.invalidateQueries({
-        queryKey: ["people-policy", "academic-state", effectiveStudentId],
-      });
+      queryClient.setQueryData(
+        ["people-policy", "topic-request-access", effectiveStudentId],
+        updated,
+      );
+      setAccessDraft(null);
+      setStateNotice(t("people.policy.accessSaved"));
+      setReason("");
+      setConfirmingBlock(false);
     } catch (caught) {
       setStateError(
         caught instanceof Error
           ? caught
-          : new LocalizedError(t("people.policy.stateSaveFailed")),
+          : new LocalizedError(t("people.policy.accessSaveFailed")),
       );
     } finally {
       setStateBusy(false);
     }
+  }
+
+  function submitTopicRequestAccess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!topicRequestAccess) return;
+    if (accessStatus === "BLOCKED" && topicRequestAccess.status !== "BLOCKED") {
+      setConfirmingBlock(true);
+      return;
+    }
+    void saveTopicRequestAccess();
   }
 
   async function refreshAvailabilityAfterCreate() {
@@ -192,6 +212,7 @@ export function PeoplePolicyPage() {
         cancelTarget.defence_call_code ?? t("people.policy.wholeTerm")
       }`
     : "";
+  const accessHistory = topicRequestAccess?.history ?? [];
 
   return (
     <div className="page-stack">
@@ -201,14 +222,21 @@ export function PeoplePolicyPage() {
         value={tab}
         onChange={changeTab}
         items={[
-          { value: "academic", label: t("people.policy.tabAcademic") },
+          { value: "topicRequests", label: t("people.policy.tabTopicRequests") },
           { value: "availability", label: t("people.policy.tabAvailability") },
         ]}
       />
 
-      {tab === "academic" ? (
-        <div {...tabPanelProps("people-policy", "academic")}>
+      {tab === "topicRequests" ? (
+        <div {...tabPanelProps("people-policy", "topicRequests")}>
           <section className="panel">
+            <div className="panel-heading">
+              <div>
+                <p className="panel-kicker">{t("people.policy.eyebrow")}</p>
+                <h2>{t("people.policy.topicRequestTitle")}</h2>
+                <p className="panel-note-copy">{t("people.policy.topicRequestLede")}</p>
+              </div>
+            </div>
             {studentsQuery.isError ? (
               <ProblemAlert error={studentsQuery.error} />
             ) : null}
@@ -216,7 +244,7 @@ export function PeoplePolicyPage() {
             {stateError ? (
               <ProblemAlert
                 error={stateError}
-                message={t("people.policy.stateSaveFailed")}
+                message={t("people.policy.accessSaveFailed")}
               />
             ) : null}
             {stateNotice ? (
@@ -248,35 +276,61 @@ export function PeoplePolicyPage() {
                 <p className="loading-line" role="status">
                   {t("common.loading")}
                 </p>
-              ) : academicState ? (
+              ) : topicRequestAccess ? (
                 <>
+                  <div className="form-stack">
+                    <p className="panel-note-copy">
+                      <strong>{t("people.policy.currentAccess")}:</strong>{" "}
+                      {t(accessKey(topicRequestAccess.status))}
+                    </p>
+                    <p className="field-help">
+                      {t("people.policy.sinceDate", {
+                        date: formatSchoolDateTime(
+                          topicRequestAccess.effective_at,
+                          locale,
+                        ),
+                      })}
+                    </p>
+                    {topicRequestAccess.reason ? (
+                      <p className="field-help">
+                        {t("people.policy.accessReason", {
+                          reason: topicRequestAccess.reason,
+                        })}
+                      </p>
+                    ) : null}
+                    {topicRequestAccess.updated_by_name ? (
+                      <p className="field-help">
+                        {t("people.policy.changedBy", {
+                          name: topicRequestAccess.updated_by_name,
+                        })}
+                      </p>
+                    ) : null}
+                  </div>
                   <form
                     className="form-stack"
-                    onSubmit={(event) => void saveAcademicState(event)}
+                    onSubmit={submitTopicRequestAccess}
                   >
                     <label>
-                      <span>{t("people.policy.stateField")}</span>
+                      <span>{t("people.policy.accessField")}</span>
                       <select
-                        value={state}
+                        value={accessStatus}
                         onChange={(event) =>
-                          setState(event.target.value as StudentAcademicStatus)
+                          setAccessDraft(
+                            event.target.value as TopicRequestAccessStatus,
+                          )
                         }
                       >
-                        {STATE_OPTIONS.map((option) => (
+                        {ACCESS_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
                             {t(option.key)}
                           </option>
                         ))}
                       </select>
                     </label>
-                    {state !== academicState.state ? (
+                    {accessStatus !== topicRequestAccess.status ? (
                       <p className="field-help">
-                        {t("people.policy.savedState", {
-                          state: t(
-                            STATE_OPTIONS.find(
-                              (option) => option.value === academicState.state,
-                            )?.key ?? "people.policy.state.enrolled",
-                          ),
+                        {t("people.policy.savedAccess", {
+                          access: t(accessKey(topicRequestAccess.status)),
                         })}
                       </p>
                     ) : null}
@@ -294,12 +348,45 @@ export function PeoplePolicyPage() {
                       <button
                         className="button"
                         type="submit"
-                        disabled={stateBusy}
+                        disabled={stateBusy || !reason.trim()}
                       >
                         {stateBusy ? t("common.saving") : t("common.save")}
                       </button>
                     </div>
                   </form>
+                  <div>
+                    <h3>{t("people.policy.historyTitle")}</h3>
+                    {accessHistory.length === 0 ? (
+                      <p className="empty-state">
+                        {t("people.policy.historyEmpty")}
+                      </p>
+                    ) : (
+                      <div className="table-wrap">
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>{t("people.policy.historyDate")}</th>
+                              <th>{t("people.policy.historyAccess")}</th>
+                              <th>{t("people.policy.historyReason")}</th>
+                              <th>{t("people.policy.historyActor")}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {accessHistory.map((entry, index) => (
+                              <tr key={`${entry.changed_at}-${index}`}>
+                                <td>
+                                  {formatSchoolDateTime(entry.changed_at, locale)}
+                                </td>
+                                <td>{t(accessKey(entry.status))}</td>
+                                <td>{entry.reason}</td>
+                                <td>{entry.changed_by_name ?? "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
                 </>
               ) : (
                 <p className="panel-note-copy">{t("people.policy.noStudent")}</p>
@@ -417,6 +504,19 @@ export function PeoplePolicyPage() {
           availability={availability}
           onClose={() => setDrawerOpen(false)}
           onSaved={refreshAvailabilityAfterCreate}
+        />
+      ) : null}
+
+      {confirmingBlock && topicRequestAccess && selectedStudent ? (
+        <ConfirmDialog
+          title={t("people.policy.confirmBlockTitle", {
+            student: studentLabel(selectedStudent),
+          })}
+          description={t("people.policy.confirmBlockBody")}
+          confirmLabel={t("people.policy.confirmBlockAction")}
+          busy={stateBusy}
+          onConfirm={() => void saveTopicRequestAccess()}
+          onCancel={() => setConfirmingBlock(false)}
         />
       ) : null}
 

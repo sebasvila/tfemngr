@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 6 | 2026-12-16 | Reduced the student academic state to the clerk-controlled topic-request access gate: introduced **Allowed** and **Blocked** and removed the six academic-lifecycle states. |
 | 5 | 2026-12-16 | Resolved bugs-008 observation 13: adopted **Vicedegà**, **tribunal**, **Autoritzat per a defensa**, **Committee participation**, and **Pendent d'avaluar**; removed the resolved deviations. |
 | 4 | 2026-11-29 | Recorded the committee and defence overview page label and degree-scoped coordinator access. |
 | 3 | 2026-11-29 | Recorded the compact overview call values **Ord./Add.** with the term and the academic-year tooltip. |
@@ -55,7 +56,7 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Superuser | Superuser | Superusuari | The bootstrap system account with full application administration. | `SUPERUSER` | UI, docs | Accepted. |
 | Clerk administrator | Clerk administrator | Administrador de gestió acadèmica | The staff role that manages accounts and academic workflows. | `CLERK_ADMIN` | UI, docs | Accepted. |
 | Clerk | Clerk | Administratiu | The staff role for day-to-day academic administration. | `CLERK_PLAIN` | UI, docs | Accepted. |
-| Vice-dean | Vice-dean | Vicedegà | The school-wide teacher role that reviews confidentiality and committee issues. | `VICEDEAN` | UI, docs | <mark class="revision">Accepted.</mark> |
+| Vice-dean | Vice-dean | Vicedegà | The school-wide teacher role that reviews confidentiality and committee issues. | `VICEDEAN` | UI, docs | Accepted. |
 | Degree coordinator | Degree coordinator | Coordinador de titulació | The teacher role scoped to one or more degrees. | `DEGREE_COORDINATOR` | UI, docs | Accepted. |
 | Sign-in access | Sign-in access | Accés d'inici de sessió | The ability to authenticate and use the application. | `AccountAccessState` | UI, docs | Accepted. The compact table label **Access / Accés** is allowed. |
 | Corporate user ID | Corporate user ID | Identificador corporatiu | The unique login identifier stored on the account. | `login_id`; `UserId` | UI, docs | Accepted. Do not use the email as the login label. |
@@ -142,7 +143,7 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Enrolment pending | Enrolment pending | Pendent de matrícula | The thesis is inscribed and the student must enrol in the call. | `ENROLMENT_PENDING` | UI, docs | Accepted. |
 | Submission pending | Submission pending | Pendent de lliurament | Enrolment is confirmed and the manuscript is still due. | `SUBMISSION_PENDING` | UI, docs | Accepted. |
 | Under review | Under review | En revisió | The manuscript has been submitted and is being reviewed. | `UNDER_REVIEW` | UI, docs | Accepted. |
-| Approved for defence | Approved for defence | <mark class="revision">Autoritzat per a defensa</mark> | The thesis may proceed to committee assignment and scheduling. | `APPROVED_FOR_DEFENCE` | UI, docs | <mark class="revision">Accepted.</mark> |
+| Approved for defence | Approved for defence | Autoritzat per a defensa | The thesis may proceed to committee assignment and scheduling. | `APPROVED_FOR_DEFENCE` | UI, docs | Accepted. |
 | Defended | Defended | Defensat | The defence act has taken place. | `DEFENDED` | UI, docs | Accepted. |
 | Closed | Closed | Tancat | The thesis has completed its workflow. | `CLOSED` | UI, docs | Accepted. |
 
@@ -156,23 +157,22 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Cancelled | Cancelled | Cancel·lat | The thesis workflow was cancelled. | `CANCELLED` | UI, docs | Accepted. |
 | Rejected | Rejected | Rebutjat | The thesis draft was rejected and the request was closed. | `REJECTED` | UI, docs | Accepted. |
 
-### 4.4 Student academic state
+### 4.4 <mark class="revision">Student topic-request access</mark>
+
+<mark class="revision">This is the only clerk-controlled progression gate. It controls whether an onboarded student may create a new topic request; it is not an academic lifecycle state and does not block assignment, agreement acceptance, Registrar inscription, enrolment confirmation, or candidate eligibility.</mark>
 
 | Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
 |---|---|---|---|---|---|---|
-| Enrolled | Enrolled | Matriculat | The student is academically enrolled. | `ENROLLED` | UI, docs | Accepted. |
-| Graduated | Graduated | Graduat | The student has graduated. | `GRADUATED` | UI, docs | Accepted. |
-| Not eligible | Not eligible | No elegible | The student is not eligible for TFE enrolment. | `NOT_ELIGIBLE` | UI, docs | Accepted. |
-| On leave | On leave | De baixa | The student is on academic leave. | `ON_LEAVE` | UI, docs | Accepted. |
-| TFE enrolment pending | TFE enrolment pending | Matrícula del TFE pendent | The student still needs to enrol in the TFE. | `TFE_PENDING_ENROLMENT` | UI, docs | Accepted. |
-| Suspended | Suspended | Suspès | The student's academic state is suspended. | `SUSPENDED` | UI, docs | Accepted. |
+| <mark class="revision">Topic request access</mark> | <mark class="revision">Topic requests</mark> | <mark class="revision">Sol·licituds d'oferta</mark> | <mark class="revision">Clerk-controlled permission to create new topic requests.</mark> | <mark class="revision">`student_topic_request_access`</mark> | <mark class="revision">People policy, staff only</mark> | <mark class="revision">Accepted. No student-facing visibility.</mark> |
+| <mark class="revision">Allowed</mark> | <mark class="revision">Allowed</mark> | <mark class="revision">Permeses</mark> | <mark class="revision">The student may create new topic requests.</mark> | <mark class="revision">`ALLOWED`</mark> | <mark class="revision">People policy, staff only</mark> | <mark class="revision">Accepted. Default for every student.</mark> |
+| <mark class="revision">Blocked</mark> | <mark class="revision">Blocked</mark> | <mark class="revision">Bloquejades</mark> | <mark class="revision">The student may not create new topic requests; existing work continues.</mark> | <mark class="revision">`BLOCKED`</mark> | <mark class="revision">People policy, staff only</mark> | <mark class="revision">Accepted. Requires a fresh reason and confirmation.</mark> |
 
 ## 5. Committees, scheduling, and defence
 
 | Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
 |---|---|---|---|---|---|---|
-| Committee | Committee | Tribunal | The three teachers who evaluate a defence: one president and two vocals. | `Committee` | UI, docs | <mark class="revision">Accepted. Do not use **comissió** in Catalan UI.</mark> |
-| Committee participation | <mark class="revision">Committee participation</mark> | Participació en tribunals | The teacher-facing view of committees in which the teacher is a member. | `CommitteeMember`; `nav.committeeService` | Teacher navigation and `/my-defence` | <mark class="revision">Accepted.</mark> |
+| Committee | Committee | Tribunal | The three teachers who evaluate a defence: one president and two vocals. | `Committee` | UI, docs | Accepted. Do not use **comissió** in Catalan UI. |
+| Committee participation | Committee participation | Participació en tribunals | The teacher-facing view of committees in which the teacher is a member. | `CommitteeMember`; `nav.committeeService` | Teacher navigation and `/my-defence` | Accepted. |
 | Committee issue | Committee issue | Incidència | A member's report that they cannot take part in a committee or defence. | `CommitteeIssue` | UI, docs | Accepted. Do not introduce **Impediment**. |
 | Issue window | Issue window | Període d'incidències | The period in which a committee issue can be filed. | `issue_cutoff` | UI, docs | Accepted. |
 | Committee replacement | Committee replacement | Substitució de tribunal | The replacement of a committee member after an issue or an administrative decision. | `CommitteeReplacement` | UI, docs | Accepted. |
@@ -229,7 +229,7 @@ the two-call process diagram. They do not replace the full concepts in §5.
 | Ordinary defence appointment | Ordinary defence appointment | Cita de defensa ordinària | The defence-appointment stamp for the ordinary call. | Ordinary-call appointment | Thesis detail stamps | Accepted. Show **Cancelled** when the ordinary appointment was cancelled. |
 | Additional defence appointment | Additional defence appointment | Cita de defensa addicional | The defence-appointment stamp for the additional call. | Additional-call appointment | Thesis detail stamps | Accepted. |
 | Call | Call | Convocatòria | The call of the current or latest attempt in the overview and My theses lists. | `call_kind`; `term_code`; `academic_year_code` | `/overview`, `/theses-in-progress` | Accepted. Full values are **Ordinary/Additional** or **Ordinària/Addicional**. The overview call cell uses **Ord./Add. (term)** and shows the academic year in the tooltip; `-` when there is no attempt. |
-| Not approved for defence | Not approved for defence | <mark class="revision">No autoritzat per a defensa</mark> | The ordinary manuscript was not approved for defence by the ordinary approved-for-defence deadline. | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
+| Not approved for defence | Not approved for defence | No autoritzat per a defensa | The ordinary manuscript was not approved for defence by the ordinary approved-for-defence deadline. | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
 
 ## 6. Evaluation and results
 
@@ -243,7 +243,7 @@ The [Evaluation results](evaluation-results.md) guide remains authoritative for 
 | Fail | Fail | Suspès | A numeric final evaluation value below 5.00. | `FAILED` | UI, docs | Accepted. |
 | Not presented | Not presented | No presentat | A final non-evaluation value; it is a fail and is not an unrecorded evaluation. | `NP` | UI, docs | Accepted. |
 | Honors distinction | Honors distinction | Matrícula d'Honor | A distinction that qualifies a passing final evaluation value; it is not itself a value. | `MH` | UI, docs | Accepted. |
-| Unrecorded | Unrecorded | <mark class="revision">Pendent d'avaluar</mark> | No final evaluation value has been recorded. It is not `NP`. | `UNRECORDED` | UI, docs | <mark class="revision">Accepted.</mark> |
+| Unrecorded | Unrecorded | Pendent d'avaluar | No final evaluation value has been recorded. It is not `NP`. | `UNRECORDED` | UI, docs | Accepted. |
 | Result | Result | Resultat | The recorded final evaluation value plus any MH qualifier. | `Result` | UI, docs | Accepted. |
 | Rubric | Rubric | Rúbrica | A weighted set of evaluation dimensions. | `Rubric` | Docs, API | Accepted. |
 | Evaluation scheme | Evaluation scheme | Esquema d'avaluació | The versioned definition of rubrics, weights, thresholds, and rounding. | `EvaluationScheme` | Docs, API | Accepted. |
@@ -281,11 +281,7 @@ The [Evaluation results](evaluation-results.md) guide remains authoritative for 
 
 ## 8. Known deviations
 
-<div class="revision">
-
 There are no known deviations. The profile filter keeps the internal API query `relationship` as recorded in §7.
-
-</div>
 
 ## 9. Change rule
 

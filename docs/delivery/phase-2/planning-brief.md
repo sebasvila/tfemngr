@@ -272,7 +272,9 @@ These decisions change the domain model or policy. All are accepted; D12 was acc
 
 ### D1. Student academic state
 
-**Decision (2026-11-15): Option A.**
+**Decision (2026-11-15): Option A; revised 2026-12-16.**
+
+<mark class="revision">Post-acceptance decision (2026-12-16): the six-state academic state was retired. The implementation keeps only a clerk-controlled **topic-request access** gate (`ALLOWED` / `BLOCKED`) for creating a new topic request. Existing work continues, Registrar facts remain authoritative, and no other action is gated. See [bugs-008 observation 5](bugs-008.md#observation-5--academic-state-needs-an-explicit-policy-and-consequence-model). The original Option A text below is retained as history.</mark>
 
 Phase 2 implements the [student academic state proposal](../../product/student-academic-state-proposal.md).
 
@@ -1015,7 +1017,7 @@ owner-managed and are promoted only by the owner.
 
 | Entity | Purpose | Key constraints to settle |
 |---|---|---|
-| `StudentAcademicState` | Academic condition separate from profile enablement | States, transitions, effective dates, who may change it, reason, version |
+| <mark class="revision">`StudentTopicRequestAccess`</mark> | <mark class="revision">Clerk-controlled gate on creating new topic requests, separate from profile enablement and Registrar facts</mark> | <mark class="revision">Allowed/Blocked status, effective date, reason, version, actor, audit history</mark> |
 | `EligibilityDecision` | Official per-student/term eligibility result returned by the Registrar's Office, or the application's enrolment reconciliation when no official result exists, not the application's candidate proposal | Source (including `REGISTRAR_ENROLMENT_RECONCILIATION`), status, reason, external reference, decided_at, notified_at, event_id, `reconciliation_event_id`, `superseded_by`, correction or revocation reason, student_visible; official results and reconciliation decisions are stored, candidate eligibility is computed |
 | `StudentTermCalendar` | Student-safe projection of the relevant term and call dates | Academic year/term, calls and their `enrolment_opens_at`, `enrolment_closes_at`, submission deadline and defence period, current applicable call and next action, `inscription_deadline`; read-only; no reference access |
 | `DefenceCall` | Ordinary or additional call inside a term | Kind, `enrolment_opens_at`, `enrolment_closes_at`, submission deadline, defence period, `consecutive_service_limit`, optional `max_simultaneous_defences`, optional `solver_time_limit_seconds`, slot patterns, and room restrictions; both calls per term or on demand is a plan detail |

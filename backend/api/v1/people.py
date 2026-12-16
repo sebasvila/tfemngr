@@ -20,11 +20,11 @@ from backend.modules.people.schemas import (
     ExternalPersonList,
     ExternalPersonRead,
     ExternalPersonUpdate,
-    StudentAcademicStateRead,
-    StudentAcademicStateUpdate,
     StudentCreate,
     StudentList,
     StudentRead,
+    StudentTopicRequestAccessRead,
+    StudentTopicRequestAccessUpdate,
     StudentUpdate,
     TeacherAvailabilityExclusionCreate,
     TeacherAvailabilityExclusionList,
@@ -209,54 +209,40 @@ def update_student(
 
 
 @router.get(
-    "/students/{student_id}/academic-state",
-    response_model=StudentAcademicStateRead,
-    summary="Read a student's academic state",
+    "/students/{student_id}/topic-request-access",
+    response_model=StudentTopicRequestAccessRead,
+    summary="Read a student's topic-request access",
 )
-def get_student_academic_state(
+def get_student_topic_request_access(
     student_id: str,
     actor: Annotated[Actor, Depends(require_permission(Permission.PEOPLE_READ))],
     service: Annotated[PeopleService, Depends(get_people_service)],
-) -> StudentAcademicStateRead:
-    """Return the exclusive academic state of one student."""
+) -> StudentTopicRequestAccessRead:
+    """Return whether a student may create new topic requests."""
 
-    return service.get_student_academic_state(actor, student_id)
+    return service.get_student_topic_request_access(actor, student_id)
 
 
 @router.put(
-    "/students/{student_id}/academic-state",
-    response_model=StudentAcademicStateRead,
-    summary="Update a student's academic state",
+    "/students/{student_id}/topic-request-access",
+    response_model=StudentTopicRequestAccessRead,
+    summary="Update a student's topic-request access",
 )
-def update_student_academic_state(
+def update_student_topic_request_access(
     student_id: str,
-    payload: StudentAcademicStateUpdate,
+    payload: StudentTopicRequestAccessUpdate,
     actor: Annotated[Actor, Depends(require_permission_mutation(Permission.PEOPLE_WRITE))],
     service: Annotated[PeopleService, Depends(get_people_service)],
     context: Annotated[RequestContext, Depends(get_request_context)],
-) -> StudentAcademicStateRead:
-    """Set the academic state with a mandatory reason and optimistic version."""
+) -> StudentTopicRequestAccessRead:
+    """Set topic-request access with a mandatory reason and optimistic version."""
 
-    return service.update_student_academic_state(
+    return service.update_student_topic_request_access(
         actor,
         student_id=student_id,
         payload=payload,
         context=context,
     )
-
-
-@router.get(
-    "/me/academic-state",
-    response_model=StudentAcademicStateRead,
-    summary="Read my academic state",
-)
-def get_my_academic_state(
-    actor: Annotated[Actor, Depends(require_permission(Permission.THESIS_READ))],
-    service: Annotated[PeopleService, Depends(get_people_service)],
-) -> StudentAcademicStateRead:
-    """Return the signed-in student's own academic state."""
-
-    return service.get_my_academic_state(actor)
 
 
 @router.get(

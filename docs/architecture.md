@@ -352,7 +352,7 @@ Reference data, degree structure, identity profiles, and teaching relationships.
 | KnowledgeArea | Area of knowledge. | Teachers belong to one or more; topics have a main and optional secondary area. |
 | Person | Canonical identity for anyone in the academic community. | First name, surname, unique email when present, optional non-unique ID-card number, version; may be accountless or linked to one account. |
 | Teacher | Teaching staff profile. | Links to one person; full-time flag, areas, degrees taught; all time-varying data is snapshotted at appointment. Contextual roles such as advisor, co-advisor, tutor, president, and vocal are domain relationships, not account roles. |
-| Student | Student profile linked to one degree and one person. | Holds the student-only registrar user ID, degree, and academic state; name/email/ID-card come from the person. |
+| Student | Student profile linked to one degree and one person. | Holds the student-only registrar user ID, degree, and <mark class="revision">topic-request access gate</mark>; name/email/ID-card come from the person. |
 | ExternalPerson | Annotated external participant, such as a modality B advisor. | Links to one person; no account and no interactive access; may have an email for configured notifications. |
 | TeacherDegree | Link between a teacher and a degree they teach. | Immutable assignment used for topic ownership and offered-degree eligibility; a teacher may teach several single degrees or bases of a double degree. Internal co-advisors do not need this link. |
 | TeacherArea | Link between a teacher and a knowledge area. | One row per area; used for topic classification and committee eligibility. |

@@ -15,8 +15,8 @@ from backend.modules.identity import repository as identity_repository
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.provisioning import provision_person_account
 from backend.modules.people import repository as people_repository
-from backend.modules.people.academic import ensure_student_academic_state
 from backend.modules.people.models import Person, Student, Teacher
+from backend.modules.people.topic_access import ensure_student_topic_request_access
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.registrar.csv_imports import ImportValidator
 from backend.modules.registrar.import_service import register_apply_handler
@@ -247,7 +247,7 @@ def _apply_student(
         session.flush()
     else:
         student.degree_id = degree.id
-    ensure_student_academic_state(
+    ensure_student_topic_request_access(
         session,
         student_id=student.id,
         actor_id=actor.user_id,

@@ -2,28 +2,31 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.config import Settings
+from backend.modules.audit.models import AuditEvent
 from backend.modules.audit.service import record_audit
 from backend.modules.identity import repository as identity_repository
 from backend.modules.identity.context import Actor, RequestContext
+from backend.modules.identity.models import User
 from backend.modules.identity.provisioning import provision_person_account
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.identity.service import clear_mfa_if_ineligible
 from backend.modules.people import repository
-from backend.modules.people.academic import ensure_student_academic_state
 from backend.modules.people.models import (
     ExternalPerson,
     Person,
     Student,
-    StudentAcademicState,
+    StudentTopicRequestAccess,
     Teacher,
     TeacherAvailabilityExclusion,
 )
@@ -31,11 +34,12 @@ from backend.modules.people.schemas import (
     ExternalPersonCreate,
     ExternalPersonList,
     ExternalPersonRead,
-    StudentAcademicStateRead,
-    StudentAcademicStateUpdate,
     StudentCreate,
     StudentList,
     StudentRead,
+    StudentTopicRequestAccessHistoryRead,
+    StudentTopicRequestAccessRead,
+    StudentTopicRequestAccessUpdate,
     TeacherAvailabilityExclusionCreate,
     TeacherAvailabilityExclusionList,
     TeacherAvailabilityExclusionRead,
@@ -43,6 +47,7 @@ from backend.modules.people.schemas import (
     TeacherList,
     TeacherRead,
 )
+from backend.modules.people.topic_access import ensure_student_topic_request_access
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import DefenceCall, Term
 from backend.platform.db import Database
@@ -64,9 +69,9 @@ from backend.platform.problems import (
 )
 from backend.shared.domain import (
     RecordStatus,
-    StudentAcademicStatus,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
+    TopicRequestAccessStatus,
 )
 from backend.shared.time import utc_now
 
@@ -241,28 +246,72 @@ def _external_person_snapshot(value: ExternalPerson) -> dict[str, Any]:
     }
 
 
-def _academic_state_read(value: StudentAcademicState) -> StudentAcademicStateRead:
-    return StudentAcademicStateRead(
-        student_id=value.student_id,
-        state=StudentAcademicStatus(value.state),
-        reason=value.reason,
-        effective_at=value.effective_at,
-        created_by=value.created_by,
-        updated_by=value.updated_by,
-        version=value.version,
-        created_at=value.created_at,
-        updated_at=value.updated_at,
-    )
+def _user_display_names(session: Session, user_ids: set[str]) -> dict[str, str]:
+    if not user_ids:
+        return {}
+    users = session.scalars(select(User).where(User.id.in_(user_ids))).all()
+    return {user.id: user.person.display_name for user in users}
 
 
-def _academic_state_snapshot(value: StudentAcademicState) -> dict[str, Any]:
+def _topic_request_access_snapshot(value: StudentTopicRequestAccess) -> dict[str, Any]:
     return {
         "student_id": value.student_id,
-        "state": value.state,
+        "status": value.status,
         "reason": value.reason,
         "effective_at": value.effective_at.isoformat(),
         "version": value.version,
     }
+
+
+def _topic_request_access_read(
+    session: Session,
+    value: StudentTopicRequestAccess,
+) -> StudentTopicRequestAccessRead:
+    events = session.scalars(
+        select(AuditEvent)
+        .where(
+            AuditEvent.entity_type == "student_topic_request_access",
+            AuditEvent.entity_id == value.id,
+        )
+        .order_by(AuditEvent.occurred_at.desc(), AuditEvent.id.desc())
+    ).all()
+    user_ids = {event.actor_user_id for event in events if event.actor_user_id is not None}
+    if value.updated_by is not None:
+        user_ids.add(value.updated_by)
+    names = _user_display_names(session, user_ids)
+    history: list[StudentTopicRequestAccessHistoryRead] = []
+    for event in events:
+        after = json.loads(event.after_json) if event.after_json else {}
+        raw_status = after.get("status")
+        if not isinstance(raw_status, str):
+            continue
+        try:
+            status = TopicRequestAccessStatus(raw_status)
+        except ValueError:
+            continue
+        history.append(
+            StudentTopicRequestAccessHistoryRead(
+                status=status,
+                reason=str(after.get("reason") or ""),
+                changed_at=event.occurred_at,
+                changed_by_name=(
+                    names.get(event.actor_user_id) if event.actor_user_id is not None else None
+                ),
+            )
+        )
+    return StudentTopicRequestAccessRead(
+        student_id=value.student_id,
+        status=TopicRequestAccessStatus(value.status),
+        reason=value.reason,
+        effective_at=value.effective_at,
+        created_by=value.created_by,
+        updated_by=value.updated_by,
+        updated_by_name=names.get(value.updated_by) if value.updated_by is not None else None,
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+        history=history,
+    )
 
 
 def _capacity_factor_for(
@@ -862,7 +911,7 @@ class PeopleService:
                 )
                 db_session.add(row)
                 db_session.flush()
-                ensure_student_academic_state(
+                ensure_student_topic_request_access(
                     db_session,
                     student_id=row.id,
                     actor_id=actor.user_id,
@@ -1163,78 +1212,66 @@ class PeopleService:
         except IntegrityError as exc:
             raise _conflict("A person with this email address already exists.") from exc
 
-    # Student academic state ---------------------------------------------
+    # Student topic-request access ---------------------------------------
 
-    def get_student_academic_state(
+    def get_student_topic_request_access(
         self,
         actor: Actor,
         student_id: str,
-    ) -> StudentAcademicStateRead:
+    ) -> StudentTopicRequestAccessRead:
         self._require(actor, Permission.PEOPLE_READ)
         with self.database.read_session() as db_session:
             student = repository.get_student(db_session, student_id)
             if student is None:
                 raise _not_found("The student does not exist.")
-            state = repository.get_student_academic_state(db_session, student_id)
-            if state is None:
-                raise _not_found("The student academic state is not initialized.")
-            return _academic_state_read(state)
+            access = repository.get_student_topic_request_access(db_session, student_id)
+            if access is None:
+                raise _not_found("The student's topic-request access is not initialized.")
+            return _topic_request_access_read(db_session, access)
 
-    def get_my_academic_state(self, actor: Actor) -> StudentAcademicStateRead:
-        self._require(actor, Permission.THESIS_READ)
-        with self.database.read_session() as db_session:
-            student = repository.get_student_by_person_id(
-                db_session,
-                actor.user.person_id,
-            )
-            if student is None or student.status != RecordStatus.ACTIVE.value:
-                raise _forbidden("An active Student profile is required.")
-            state = repository.get_student_academic_state(db_session, student.id)
-            if state is None:
-                raise _not_found("The student academic state is not initialized.")
-            return _academic_state_read(state)
-
-    def update_student_academic_state(
+    def update_student_topic_request_access(
         self,
         actor: Actor,
         *,
         student_id: str,
-        payload: StudentAcademicStateUpdate,
+        payload: StudentTopicRequestAccessUpdate,
         context: RequestContext,
-    ) -> StudentAcademicStateRead:
+    ) -> StudentTopicRequestAccessRead:
         self._require(actor, Permission.PEOPLE_WRITE)
         with self.database.write_session() as db_session:
             student = repository.get_student(db_session, student_id)
             if student is None:
                 raise _not_found("The student does not exist.")
-            state = repository.get_student_academic_state(db_session, student_id)
-            if state is None:
-                raise _not_found("The student academic state is not initialized.")
-            if state.version != payload.version:
+            access = repository.get_student_topic_request_access(db_session, student_id)
+            if access is None:
+                raise _not_found("The student's topic-request access is not initialized.")
+            if access.version != payload.version:
                 raise _stale()
 
-            before = _academic_state_snapshot(state)
+            before = _topic_request_access_snapshot(access)
             reason = payload.reason.strip()
             if len(reason) < 3:
                 raise _validation("reason", "A reason is required.")
-            state.state = payload.state.value
-            state.reason = reason
-            state.effective_at = utc_now()
-            state.updated_by = actor.user_id
-            state.updated_at = utc_now()
+            access.status = payload.status.value
+            access.reason = reason
+            access.effective_at = utc_now()
+            access.updated_by = actor.user_id
+            access.updated_at = utc_now()
             db_session.flush()
             record_audit(
                 db_session,
-                action="people.student.academic_state.updated",
-                entity_type="student_academic_state",
-                entity_id=state.id,
+                action="people.student.topic_request_access.updated",
+                entity_type="student_topic_request_access",
+                entity_id=access.id,
                 actor_user_id=actor.user_id,
                 request_id=context.request_id,
                 ip_address=context.ip_address,
                 before=before,
-                after=_academic_state_snapshot(state),
+                after=_topic_request_access_snapshot(access),
+                reason=reason,
             )
-            return _academic_state_read(state)
+            db_session.flush()
+            return _topic_request_access_read(db_session, access)
 
     # Teacher availability -----------------------------------------------
 

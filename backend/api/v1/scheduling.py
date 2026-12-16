@@ -64,7 +64,7 @@ def get_scheduling_run(
     run_id: str,
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.SCHEDULING_READ)),
+        Depends(require_permission(Permission.SCHEDULING_MANAGE_READ)),
     ],
     service: Annotated[SchedulingService, Depends(get_scheduling_service)],
 ) -> SchedulingRunRead:
@@ -203,7 +203,7 @@ def list_scheduling_runs(
     call_id: str,
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.SCHEDULING_READ)),
+        Depends(require_permission(Permission.SCHEDULING_MANAGE_READ)),
     ],
     service: Annotated[SchedulingService, Depends(get_scheduling_service)],
     run_status: Annotated[

@@ -478,7 +478,7 @@ class SchedulingService:
             return self._run_read(session, run)
 
     def get_run(self, actor: Actor, run_id: str) -> SchedulingRunRead:
-        self._require(actor, Permission.SCHEDULING_READ)
+        self._require(actor, Permission.SCHEDULING_MANAGE_READ)
         with self.database.read_session() as session:
             run = repository.get_run(session, run_id)
             if run is None:
@@ -500,14 +500,16 @@ class SchedulingService:
         offset: int,
     ) -> DefenceAppointmentList:
         self._require(actor, Permission.SCHEDULING_READ)
+        can_manage = Permission.SCHEDULING_MANAGE_READ in actor.permissions
+        if not can_manage and actor.roles & {Role.VICEDEAN, Role.DEGREE_COORDINATOR}:
+            raise _forbidden("You cannot read this defence schedule.")
         with self.database.read_session() as session:
             call = session.get(DefenceCall, call_id)
             if call is None:
                 raise _not_found("The defence call does not exist.")
-            access = overview_access(actor)
             teacher_id: str | None = None
             student_id: str | None = None
-            if access is not None and access.all_records:
+            if can_manage:
                 states = (
                     (appointment_state.value,)
                     if appointment_state is not None
@@ -731,7 +733,7 @@ class SchedulingService:
         limit: int,
         offset: int,
     ) -> SchedulingRunList:
-        self._require(actor, Permission.SCHEDULING_READ)
+        self._require(actor, Permission.SCHEDULING_MANAGE_READ)
         access = overview_access(actor)
         if access is None or not access.all_records:
             raise _forbidden("You cannot read scheduling runs.")

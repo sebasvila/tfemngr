@@ -381,7 +381,7 @@ eligibility worker:
 
 ### Observation 3 — Vice-dean access to `/committees` and `/scheduling` needs a policy decision
 
-- **Status:** Solved for UI access — committee and defence overview implemented 2026-11-29; operative console routes/navigation removed for vice-deans and coordinators. API-level enforcement remains open.
+- **Status:** Solved — committee and defence overview implemented 2026-11-29; operative console routes/navigation and management APIs restricted for vice-deans and coordinators 2026-12-16.
 - **Reported by:** Project owner
 - **Surface:** `/committees`, `/scheduling`, `/overview`, and the proposed `/committee-defence`; vice-dean and degree-coordinator roles and navigation.
 
@@ -481,12 +481,32 @@ Implemented 2026-11-29:
 
 #### Fix
 
-Remaining decision:
+**API-level enforcement implemented 2026-12-16.**
 
-- whether to deny the all-records management API reads at API level. The
-  current `COMMITTEE_READ` and `SCHEDULING_READ` permissions remain shared with
-  `/my-defence` and other legitimate surfaces; a management-specific read
-  permission or endpoint policy would be needed.
+- Added `COMMITTEE_MANAGE_READ` and `SCHEDULING_MANAGE_READ` permissions,
+  granted to `SUPERUSER`, `CLERK_ADMIN`, and `CLERK_PLAIN` only. They are not
+  granted to `VICEDEAN`, `DEGREE_COORDINATOR`, `TEACHER`, or `STUDENT`.
+- Committee management reads now require `COMMITTEE_MANAGE_READ`:
+  `GET /api/v1/committee-calls`,
+  `GET /api/v1/defence-calls/{call_id}/committee-runs`,
+  `GET /api/v1/defence-calls/{call_id}/committees`, and
+  `GET /api/v1/committee-runs/{run_id}`.
+- `GET /api/v1/committees/{committee_id}` remains object-scoped for committee
+  members and thesis owners, but vice-deans and degree coordinators are denied
+  unless they also hold a staff management role.
+- Scheduling management reads now require `SCHEDULING_MANAGE_READ`:
+  `GET /api/v1/scheduling-runs/{run_id}` and
+  `GET /api/v1/defence-calls/{call_id}/scheduling-runs`.
+- `GET /api/v1/defence-calls/{call_id}/appointments` keeps self-scoped
+  confirmed appointments for plain teachers and students, but all-record access
+  requires `SCHEDULING_MANAGE_READ`; vice-deans and degree coordinators are
+  denied.
+- Shared `COMMITTEE_READ` and `SCHEDULING_READ` remain for `/me/committees`,
+  `/me/defence-appointments`, committee issue filing, and self-scoped
+  teacher/student reads.
+- Updated the authorization guide and regression tests, including the CLI
+  fixture verification and authorization matrix. No schema, migration, or
+  OpenAPI change was needed.
 
 The vice-dean keeps `/overview`, `/theses/{id}`, `/committee-defence`,
 `/committee-review`, and `/my-defence`. The degree coordinator keeps
@@ -495,27 +515,27 @@ the exact degree IDs from `overview_access`, including double-degree scopes.
 
 #### Verification
 
-Verified 2026-11-29:
+Verified 2026-12-16:
 
-- `make check` — passed; backend 326 tests passed, 1 skipped, 5 deselected,
-  87.80% coverage; schema/OpenAPI checks, frontend lint/typecheck, 330 tests,
-  and the production build passed.
-- `npm --prefix frontend run visual` — 41 passed, 3 skipped at 390 and 1440 px.
-- Backend coverage asserts the list and history reads, the filters and summary,
-  provisional appointment inclusion, the vice-dean view, exact coordinator
-  scope, an empty coordinator scope, and denial for unrelated teachers.
-- Frontend coverage asserts the table, filters, history drawer, coordinator
-  access, teacher denial, and the return from thesis detail to the committee
-  and defence overview.
-- Route and shell tests assert that vice-deans and coordinators cannot reach
-  `/committees` or `/scheduling`, while clerks and the superuser retain both.
-- The artifact is implemented as the read-only view. Only API-level
-  enforcement of the management reads remains open.
+- `make check` — passed. Backend: 339 tests passed, 1 skipped, 5 deselected,
+  87.56% coverage. Ruff, formatting, mypy, schema/OpenAPI checks, frontend
+  lint/typecheck, 337 frontend tests, and the production build passed.
+- Backend authorization and object-access tests assert that vice-deans,
+  degree coordinators, teachers, and students cannot reach the committee and
+  scheduling management reads, while clerks and superusers retain them.
+- Tests assert that `GET /api/v1/committees/{committee_id}` still serves
+  self-scoped committee members and thesis owners, while vice-deans and
+  coordinators are denied.
+- Tests assert that `GET /api/v1/defence-calls/{call_id}/appointments` still
+  serves plain teachers and students their own confirmed appointments, while
+  vice-deans and coordinators are denied.
+- The CLI fixture verification confirms that the coordinator keeps thesis
+  access within their degree scope and loses committee management access.
+- The authorization guide documents the new management-read permissions and
+  surfaces. No schema, migration, or OpenAPI change was needed.
 
 #### Follow-ups
 
-- Decide API-level enforcement separately from the page removal, because the
-  current service checks are shared with legitimate vice-dean surfaces.
 - Keep the regression checks that the vice-dean still reaches overview, thesis
   detail, committee and defence overview, committee issues, and their own
   defence.

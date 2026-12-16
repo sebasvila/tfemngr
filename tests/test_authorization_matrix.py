@@ -304,14 +304,21 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 200 if role is Role.STUDENT else 403
         assert response.status_code == expected, (role, response.text)
 
-        # Committee run and committee reads use COMMITTEE_READ; the replacement
-        # detail uses the clerk replacement permission.
-        for endpoint in (
-            "/api/v1/committee-runs/00000000-0000-0000-0000-000000000000",
-            "/api/v1/committees/00000000-0000-0000-0000-000000000000",
-        ):
-            response = client.get(endpoint)
-            assert response.status_code == 404, (role, endpoint, response.text)
+        # Management committee reads require COMMITTEE_MANAGE_READ; the
+        # object-scoped committee detail remains available to the other
+        # committee readers, but not to the oversight roles.
+        management_committee_roles = {
+            Role.SUPERUSER,
+            Role.CLERK_ADMIN,
+            Role.CLERK_PLAIN,
+        }
+        response = client.get("/api/v1/committee-runs/00000000-0000-0000-0000-000000000000")
+        expected = 404 if role in management_committee_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.get("/api/v1/committees/00000000-0000-0000-0000-000000000000")
+        expected = 403 if role in {Role.VICEDEAN, Role.DEGREE_COORDINATOR} else 404
+        assert response.status_code == expected, (role, response.text)
 
         replacement_detail_roles = {Role.SUPERUSER, Role.CLERK_ADMIN}
         response = client.get("/api/v1/committee-replacements/00000000-0000-0000-0000-000000000000")
@@ -335,8 +342,6 @@ def test_phase_one_role_and_object_surface_authorization(
             Role.SUPERUSER,
             Role.CLERK_ADMIN,
             Role.CLERK_PLAIN,
-            Role.VICEDEAN,
-            Role.DEGREE_COORDINATOR,
         }
         response = client.get("/api/v1/committee-calls")
         expected = 200 if role in committee_console_roles else 403
@@ -404,22 +409,20 @@ def test_phase_one_role_and_object_surface_authorization(
             expected = 404 if role in replacement_execution_roles else 403
             assert response.status_code == expected, (role, endpoint, response.text)
 
-        scheduling_read_roles = {
+        scheduling_management_roles = {
             Role.SUPERUSER,
             Role.CLERK_ADMIN,
             Role.CLERK_PLAIN,
-            Role.VICEDEAN,
-            Role.TEACHER,
-            Role.DEGREE_COORDINATOR,
-            Role.STUDENT,
         }
-        for endpoint in (
-            "/api/v1/scheduling-runs/00000000-0000-0000-0000-000000000000",
-            "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/appointments",
-        ):
-            response = client.get(endpoint)
-            expected = 404 if role in scheduling_read_roles else 403
-            assert response.status_code == expected, (role, endpoint, response.text)
+        response = client.get("/api/v1/scheduling-runs/00000000-0000-0000-0000-000000000000")
+        expected = 404 if role in scheduling_management_roles else 403
+        assert response.status_code == expected, (role, response.text)
+
+        response = client.get(
+            "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/appointments"
+        )
+        expected = 403 if role in {Role.VICEDEAN, Role.DEGREE_COORDINATOR} else 404
+        assert response.status_code == expected, (role, response.text)
 
         for endpoint in (
             "/api/v1/me/committees",
@@ -445,16 +448,10 @@ def test_phase_one_role_and_object_surface_authorization(
         expected = 404 if role in replacement_reviewer_roles else 403
         assert response.status_code == expected, (role, response.text)
 
-        run_list_roles = {
-            Role.SUPERUSER,
-            Role.CLERK_ADMIN,
-            Role.CLERK_PLAIN,
-            Role.VICEDEAN,
-        }
         response = client.get(
             "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/scheduling-runs"
         )
-        expected = 404 if role in run_list_roles else 403
+        expected = 404 if role in scheduling_management_roles else 403
         assert response.status_code == expected, (role, response.text)
 
         response = client.post(

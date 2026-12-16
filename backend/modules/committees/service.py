@@ -84,7 +84,7 @@ from backend.modules.committees.schemas import (
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.overview import overview_access
-from backend.modules.identity.roles import Permission
+from backend.modules.identity.roles import Permission, Role
 from backend.modules.notifications.templates import (
     COMMITTEE_ISSUE_DISMISSED_TEMPLATE,
     COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE,
@@ -594,7 +594,7 @@ class CommitteeService:
         )
 
     def get_run(self, actor: Actor, run_id: str) -> CommitteeRunRead:
-        self._require(actor, Permission.COMMITTEE_READ)
+        self._require(actor, Permission.COMMITTEE_MANAGE_READ)
         with self.database.read_session() as session:
             run = repository.get_run(session, run_id)
             if run is None:
@@ -632,6 +632,11 @@ class CommitteeService:
 
     def get_committee(self, actor: Actor, committee_id: str) -> CommitteeRead:
         self._require(actor, Permission.COMMITTEE_READ)
+        if Permission.COMMITTEE_MANAGE_READ not in actor.permissions and actor.roles & {
+            Role.VICEDEAN,
+            Role.DEGREE_COORDINATOR,
+        }:
+            raise _forbidden("You cannot read committee management records.")
         with self.database.read_session() as session:
             committee = repository.get_committee(session, committee_id)
             if committee is None:
@@ -645,7 +650,7 @@ class CommitteeService:
             return self._committee_read(session, committee)
 
     def list_committee_calls(self, actor: Actor) -> CommitteeCallList:
-        self._require(actor, Permission.COMMITTEE_READ)
+        self._require(actor, Permission.COMMITTEE_MANAGE_READ)
         if overview_access(actor) is None:
             raise _forbidden("You cannot read committee calls.")
         with self.database.read_session() as session:
@@ -681,7 +686,7 @@ class CommitteeService:
         limit: int,
         offset: int,
     ) -> CommitteeRunList:
-        self._require(actor, Permission.COMMITTEE_READ)
+        self._require(actor, Permission.COMMITTEE_MANAGE_READ)
         if overview_access(actor) is None:
             raise _forbidden("You cannot read committee runs.")
         with self.database.read_session() as session:
@@ -751,7 +756,7 @@ class CommitteeService:
         limit: int,
         offset: int,
     ) -> CommitteeSummaryList:
-        self._require(actor, Permission.COMMITTEE_READ)
+        self._require(actor, Permission.COMMITTEE_MANAGE_READ)
         access = overview_access(actor)
         if access is None:
             raise _forbidden("You cannot read committees.")

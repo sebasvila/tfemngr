@@ -75,7 +75,7 @@ def create_committee_run(
 def list_committee_calls(
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.COMMITTEE_READ)),
+        Depends(require_permission(Permission.COMMITTEE_MANAGE_READ)),
     ],
     service: Annotated[CommitteeService, Depends(get_committee_service)],
 ) -> CommitteeCallList:
@@ -91,7 +91,7 @@ def list_committee_runs(
     call_id: str,
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.COMMITTEE_READ)),
+        Depends(require_permission(Permission.COMMITTEE_MANAGE_READ)),
     ],
     service: Annotated[CommitteeService, Depends(get_committee_service)],
     status: Annotated[CommitteeRunStatus | None, Query()] = None,
@@ -116,7 +116,7 @@ def list_committees_for_call(
     call_id: str,
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.COMMITTEE_READ)),
+        Depends(require_permission(Permission.COMMITTEE_MANAGE_READ)),
     ],
     service: Annotated[CommitteeService, Depends(get_committee_service)],
     status: Annotated[CommitteeStatus | None, Query()] = None,
@@ -141,7 +141,7 @@ def get_committee_run(
     run_id: str,
     actor: Annotated[
         Actor,
-        Depends(require_permission(Permission.COMMITTEE_READ)),
+        Depends(require_permission(Permission.COMMITTEE_MANAGE_READ)),
     ],
     service: Annotated[CommitteeService, Depends(get_committee_service)],
 ) -> CommitteeRunRead:

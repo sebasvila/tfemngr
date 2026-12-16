@@ -657,11 +657,14 @@ def test_committee_read_surfaces_and_object_access(
     with _client(app, COORDINATOR_EMAIL) as coordinator:
         assert (
             coordinator.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code
-            == 200
+            == 403
         )
         assert (
-            coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}").status_code == 200
+            coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}").status_code == 403
         )
+    with _client(app, VICE_EMAIL) as vice:
+        assert vice.get(f"/api/v1/committees/{committee_fixture.committee_id}").status_code == 403
+        assert vice.get(f"/api/v1/committee-runs/{committee_fixture.run_id}").status_code == 403
 
 
 def test_committee_console_lists_calls_runs_and_committees(
@@ -694,15 +697,24 @@ def test_committee_console_lists_calls_runs_and_committees(
     assert all(member["display_name"] for member in committee["members"])
 
     with _client(app, COORDINATOR_EMAIL) as coordinator:
-        scoped = coordinator.get(
-            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees"
-        )
-        assert scoped.status_code == 200, scoped.text
-        assert committee_fixture.committee_id in {item["id"] for item in scoped.json()["items"]}
-        run_detail = coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}")
-        assert run_detail.status_code == 200, run_detail.text
-        assert run_detail.json()["scope_limited"] is True
-        assert len(run_detail.json()["committees"]) == 1
+        for endpoint in (
+            "/api/v1/committee-calls",
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees",
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs",
+            f"/api/v1/committee-runs/{committee_fixture.run_id}",
+        ):
+            denied = coordinator.get(endpoint)
+            assert denied.status_code == 403, (endpoint, denied.text)
+
+    with _client(app, VICE_EMAIL) as vice:
+        for endpoint in (
+            "/api/v1/committee-calls",
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees",
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs",
+            f"/api/v1/committee-runs/{committee_fixture.run_id}",
+        ):
+            denied = vice.get(endpoint)
+            assert denied.status_code == 403, (endpoint, denied.text)
 
     create_account(
         database,
@@ -711,25 +723,14 @@ def test_committee_console_lists_calls_runs_and_committees(
         roles=(Role.DEGREE_COORDINATOR,),
     )
     with _client(app, EMPTY_COORDINATOR_EMAIL) as coordinator:
-        calls = coordinator.get("/api/v1/committee-calls")
-        assert calls.status_code == 200, calls.text
-        scoped = coordinator.get(
-            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees"
-        )
-        assert scoped.status_code == 200, scoped.text
-        assert scoped.json()["total"] == 0
-        assert scoped.json()["items"] == []
-        scoped_runs = coordinator.get(
-            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs"
-        )
-        assert scoped_runs.status_code == 200, scoped_runs.text
-        assert any(item["id"] == committee_fixture.run_id for item in scoped_runs.json()["items"])
-        run_detail = coordinator.get(f"/api/v1/committee-runs/{committee_fixture.run_id}")
-        assert run_detail.status_code == 200, run_detail.text
-        assert run_detail.json()["scope_limited"] is True
-        assert run_detail.json()["committees"] == []
-        assert run_detail.json()["diagnostics"] == []
-        assert run_detail.json()["assigned_count"] == 1
+        for endpoint in (
+            "/api/v1/committee-calls",
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees",
+            f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs",
+            f"/api/v1/committee-runs/{committee_fixture.run_id}",
+        ):
+            denied = coordinator.get(endpoint)
+            assert denied.status_code == 403, (endpoint, denied.text)
 
     with _client(app, MEMBER_EMAIL) as teacher:
         assert teacher.get("/api/v1/committee-calls").status_code == 403

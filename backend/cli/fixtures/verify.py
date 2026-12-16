@@ -515,8 +515,12 @@ def _check_coordinator_scope(context: FixtureContext) -> list[CheckResult]:
         _result("coordinator-scope no appointments", int(appointment_count or 0) == 0),
         _result(
             "coordinator-scope visible GINF",
+            ginf is not None and _allowed(lambda: context.theses.get_thesis(coord, ginf.id)),
+        ),
+        _result(
+            "coordinator-scope management denied",
             ginf_committee is not None
-            and _allowed(lambda: context.committees.get_committee(coord, ginf_committee.id)),
+            and _forbidden(lambda: context.committees.get_committee(coord, ginf_committee.id)),
         ),
         _result(
             "coordinator-scope hidden DDST",

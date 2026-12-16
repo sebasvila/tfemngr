@@ -100,11 +100,13 @@ class Permission(StrEnum):
     ENROLMENT_CANCEL = "ENROLMENT_CANCEL"
     TERM_CALENDAR_READ = "TERM_CALENDAR_READ"
     COMMITTEE_READ = "COMMITTEE_READ"
+    COMMITTEE_MANAGE_READ = "COMMITTEE_MANAGE_READ"
     COMMITTEE_RUN = "COMMITTEE_RUN"
     COMMITTEE_ISSUE = "COMMITTEE_ISSUE"
     COMMITTEE_ISSUE_DECIDE = "COMMITTEE_ISSUE_DECIDE"
     COMMITTEE_REPLACE = "COMMITTEE_REPLACE"
     SCHEDULING_READ = "SCHEDULING_READ"
+    SCHEDULING_MANAGE_READ = "SCHEDULING_MANAGE_READ"
     SCHEDULING_RUN = "SCHEDULING_RUN"
     SCHEDULING_CONFIRM = "SCHEDULING_CONFIRM"
     SCHEDULING_MOVE = "SCHEDULING_MOVE"
@@ -178,9 +180,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_CORRECTION,
             Permission.ENROLMENT_CANCEL,
             Permission.COMMITTEE_READ,
+            Permission.COMMITTEE_MANAGE_READ,
             Permission.COMMITTEE_RUN,
             Permission.COMMITTEE_REPLACE,
             Permission.SCHEDULING_READ,
+            Permission.SCHEDULING_MANAGE_READ,
             Permission.SCHEDULING_RUN,
             Permission.SCHEDULING_CONFIRM,
             Permission.SCHEDULING_MOVE,
@@ -206,8 +210,10 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_READ,
             Permission.ENROLMENT_CONFIRM,
             Permission.COMMITTEE_READ,
+            Permission.COMMITTEE_MANAGE_READ,
             Permission.COMMITTEE_RUN,
             Permission.SCHEDULING_READ,
+            Permission.SCHEDULING_MANAGE_READ,
             Permission.SCHEDULING_RUN,
             Permission.SCHEDULING_CONFIRM,
             Permission.SCHEDULING_MOVE,

@@ -301,13 +301,23 @@ def test_create_run_read_surfaces_and_duplicate_guard(
         assert student.get(f"/api/v1/scheduling-runs/{body['id']}").status_code == 403
     with _client(app, MEMBER_EMAIL) as teacher:
         assert teacher.get(f"/api/v1/scheduling-runs/{body['id']}").status_code == 403
+    call_id = scheduling_fixture.committee.current_call_id
     with _client(app, COORDINATOR_EMAIL) as coordinator:
-        assert coordinator.get(f"/api/v1/scheduling-runs/{body['id']}").status_code == 403
-        empty = coordinator.get(
-            f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/appointments"
-        )
-        assert empty.status_code == 200, empty.text
-        assert empty.json()["total"] == 0
+        for endpoint in (
+            f"/api/v1/scheduling-runs/{body['id']}",
+            f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+            f"/api/v1/defence-calls/{call_id}/appointments",
+        ):
+            denied = coordinator.get(endpoint)
+            assert denied.status_code == 403, (endpoint, denied.text)
+    with _client(app, VICE_EMAIL) as vice:
+        for endpoint in (
+            f"/api/v1/scheduling-runs/{body['id']}",
+            f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+            f"/api/v1/defence-calls/{call_id}/appointments",
+        ):
+            denied = vice.get(endpoint)
+            assert denied.status_code == 403, (endpoint, denied.text)
 
     with database.read_session() as session:
         run = session.get(SchedulingRun, body["id"])

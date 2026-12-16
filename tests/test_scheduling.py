@@ -47,6 +47,7 @@ from backend.modules.scheduling.policy import SCHEDULING_POLICY_VERSION
 from backend.modules.scheduling.service import SchedulingService
 from backend.modules.scheduling.worker import SchedulingWorker
 from backend.modules.theses.models import Thesis, ThesisSupervisor
+from backend.modules.theses.service import ThesisService
 from backend.platform.db import Database
 from backend.platform.mail import MemoryEmailPort
 from backend.shared.domain import (
@@ -107,6 +108,11 @@ def fixed_scheduling_now(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "backend.modules.scheduling.execution.utc_now",
         lambda: SCHEDULING_TEST_NOW.astimezone(UTC),
+    )
+    monkeypatch.setattr(
+        ThesisService,
+        "_today",
+        lambda _self: SCHEDULING_TEST_NOW.date(),
     )
 
 

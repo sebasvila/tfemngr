@@ -401,6 +401,57 @@ const registrarTask = {
   version: 1,
 };
 
+const referenceYear = {
+  id: "year-ref",
+  code: "2026-2027",
+  name: "Academic year 2026-2027",
+  starts_on: "2026-09-01",
+  ends_on: "2027-08-31",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T19:00:00Z",
+};
+
+const referenceTerm = {
+  id: "term-ref",
+  academic_year_id: "year-ref",
+  code: "T1",
+  name: "First term",
+  sequence: 1,
+  starts_on: "2026-09-14",
+  ends_on: "2027-01-31",
+  inscription_deadline: "2026-11-30T23:59:00Z",
+  enrolment_opens_at: "2026-09-01T08:00:00Z",
+  enrolment_closes_at: "2026-09-30T23:59:00Z",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-10-25T19:00:00Z",
+  updated_at: "2026-10-25T19:00:00Z",
+};
+
+const referenceCall = {
+  id: "call-ref",
+  term_id: "term-ref",
+  code: "T1-ORD",
+  name: "Ordinary call",
+  kind: "ORDINARY",
+  submission_deadline: "2026-11-15T23:59:00Z",
+  enrolment_opens_at: "2026-09-01T08:00:00Z",
+  enrolment_closes_at: "2026-09-30T23:59:00Z",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-03",
+  consecutive_service_limit: null,
+  max_simultaneous_defences: null,
+  solver_time_limit_seconds: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
+
 const slotsCall = {
   id: "call-slots",
   term_id: "term-1",
@@ -693,6 +744,34 @@ test("slots administration form", async ({ page }, testInfo) => {
     page.getByRole("button", { name: "Release blackout" }),
   ).toBeVisible();
   await capture(page, testInfo, "slots-administration");
+});
+
+test("reference data tables show academic year and term context", async ({
+  page,
+}, testInfo) => {
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/academic-years": list([referenceYear]),
+    "/api/v1/terms": list([referenceTerm]),
+    "/api/v1/degrees": list([]),
+    "/api/v1/knowledge-areas": list([]),
+    "/api/v1/defence-calls": list([referenceCall]),
+  });
+  await page.goto("/admin/reference");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Reference data" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Terms" }).click();
+  await expect(page.getByText("2026-2027", { exact: true })).toBeVisible();
+  await expect(page.getByText("Academic year 2026-2027")).toBeVisible();
+  await capture(page, testInfo, "reference-terms");
+
+  await page.getByRole("button", { name: "Defence calls" }).click();
+  await expect(page.getByText("T1 — First term")).toBeVisible();
+  await expect(
+    page.getByText("2026-2027 — Academic year 2026-2027"),
+  ).toBeVisible();
+  await capture(page, testInfo, "reference-calls");
 });
 
 test("people policy tabs and availability drawer", async ({ page }, testInfo) => {
@@ -1820,7 +1899,7 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
   await expect(reviewRun).toBeFocused();
 });
 
-test("committee service and availability exclusions", async ({ page }, testInfo) => {
+test("committee participation and availability exclusions", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("TEACHER"), {
     "/api/v1/me/committees": list([
       p27MyCommittee,

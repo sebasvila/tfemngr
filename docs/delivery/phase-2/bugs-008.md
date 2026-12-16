@@ -1316,7 +1316,7 @@ Pending. No UI or API change has been applied.
 
 ### Observation 9 — Reference tables omit academic-year and term context
 
-- **Status:** Open — display gap confirmed; no fix ordered.
+- **Status:** Solved — implemented 2026-12-16.
 - **Reported by:** Project owner
 - **Surface:** `/admin/reference` → **Terms** and **Defence calls** tables.
 
@@ -1352,33 +1352,48 @@ Pending. No UI or API change has been applied.
 
 #### Fix
 
-Not ordered. Candidate scope:
+Implemented 2026-12-16. The calls table uses one combined **Term · Academic
+year** column instead of two narrow columns.
 
-- Add an **Academic year** column to the Terms table, showing the year code and
-  name from the existing `years` lookup. Never show a raw UUID.
-- Add **Academic year** and **Term** context to the Defence calls table. Either
-  add two columns or one combined column with the term as the primary value and
-  the academic year as a subtitle.
-- Add localized headers and fallbacks for missing parent records
-  (`reference.unknownYear` already exists; add an equivalent for an unknown
-  term if needed).
-- Add component coverage for both tables and visual checks at desktop and
-  mobile widths.
-- Keep the table column order stable: identify the record first, then its
-  parent context, then dates/actions.
+- The Terms table adds an **Academic year** column after the term identity. It
+  shows the year code as the primary value and the year name as a subtitle from
+  the existing academic-year lookup. Missing parents read **Unknown year /
+  Curs desconegut**. No raw UUID is rendered.
+- The Defence calls table adds one combined **Term · Academic year / Període
+  acadèmic · Curs acadèmic** column after the call identity. The term code and
+  name are primary; the academic year code and name are the subtitle. Missing
+  terms read **Unknown term / Període acadèmic desconegut**; a term with a
+  missing year keeps the term and shows the unknown-year fallback.
+- Added the localized `reference.unknownTerm` and `reference.call.termYear`
+  entries in English and Catalan. Catalan uses **Període acadèmic** and **Curs
+  acadèmic**, consistent with observation 7.
+- Reused the page's 100-record academic-year and term option lookups; no API or
+  schema change was needed.
 
 #### Verification
 
-Pending. No UI change has been applied.
+Verified 2026-12-16:
+
+- `make check` — passed. Backend: 339 tests passed, 1 skipped, 5 deselected,
+  87.64% coverage. Ruff, formatting, mypy, schema/OpenAPI checks, frontend
+  lint/typecheck, 336 frontend tests, and the production build passed.
+- `npm --prefix frontend run visual` — 43 passed, 3 skipped at 390 and 1440 px.
+  New coverage asserts the academic-year and term context on the Terms and
+  Defence calls tables and captures both widths without overflow.
+- Component coverage asserts both tables, localized missing-parent fallbacks,
+  and that raw parent IDs are not rendered.
+- Date-sensitive test isolation fixed during verification so the suite remains
+  stable as the wall clock moves: `ThesisService` exposes `_today()`, patched in
+  the scheduling tests; eligibility and enrolment setup records a fixed
+  inscription timestamp; and fixture scenario tests pin the committee clock to
+  their anchor date.
 
 #### Follow-ups
 
-- Decide whether the calls table should show two columns or one combined
-  **Term · Academic year** column.
 - If the parent option lists are ever paginated, move the parent labels into the
   list read models rather than doing client lookups.
-- Align the labels with observation 7 if “term” becomes “període acadèmic” in
-  Catalan.
+- The Catalan labels already follow observation 7 (`Període acadèmic`, `Curs
+  acadèmic`).
 
 ### Observation 10 — Font stacks prioritise free faces and ela geminada
 
@@ -1646,7 +1661,7 @@ Verified 2026-11-28:
 
 ### Observation 13 — Terminology deviations from the central register
 
-- **Status:** Open — six entries recorded; five need a copy or policy decision. No fix ordered.
+- **Status:** Solved — implemented 2026-12-16.
 - **Reported by:** Project owner
 - **Surface:** Catalan and English UI copy, shared status labels, and documentation; `/`, `/admin/reference`, `/my-defence`, `/committee-review`, `/admin/people`, `/theses/{id}`, and the central terminology register.
 
@@ -1673,29 +1688,69 @@ profile filter entry is a deliberate internal identifier and needs no UI change.
 The deviations are copy and decision issues, not schema or API changes. The
 internal identifiers in the register remain unchanged.
 
+**Owner decisions — 2026-12-16.**
+
+- `VICEDEAN` is a vice-dean; Catalan uses **Vicedegà**, including the MFA policy
+  copy that said **el vicerectorat**.
+- Catalan committee copy uses **tribunal** everywhere; **comissió** is replaced.
+- **Approved for defence** is **Autoritzat per a defensa** everywhere, including
+  the negative **No autoritzat per a defensa** and process/help copy.
+- English teacher-facing copy aligns to **Committee participation**; internal
+  keys and API identifiers remain unchanged.
+- Unrecorded evaluation uses **Pendent d'avaluar** in the evaluation-results
+  guide and terminology register.
+- The profile filter keeps the internal API query `relationship`; no UI change.
+
 #### Fix
 
-Not ordered. Proposed scope:
+Implemented 2026-12-16:
 
-- Change the Catalan committee strings to **tribunal**.
-- Align the approved-for-defence status label with **Aprovat per a defensa**.
-- Resolve the vice-dean and English committee-participation decisions before
-  editing the affected copy.
-- Confirm the Catalan unrecorded label in the evaluation-results guide.
-- Remove each resolved row from `docs/guides/terminology.md` §8 and update the
-  affected tests.
+- Catalan UI copy now uses **Vicedegà** in `home.scope.VICEDEAN` and in
+  `adminUsers.mfaPolicyHelp`, and **tribunal** in
+  `reference.call.consecutiveServiceHelp` and `people.policy.lede`.
+- Replaced the approved-for-defence wording everywhere in Catalan UI and
+  documentation: **Autoritzat per a defensa** for the status, visible state,
+  progress group, process stage, and thesis note; **No autoritzat per a
+  defensa** for the failed process stage and related notes.
+- Aligned English teacher-facing copy to **Committee participation** across the
+  rail, home card and actions, back link, empty/loading/issue copy, and the
+  approved-for-defence note. Internal keys such as `nav.committeeService` and
+  API identifiers remain unchanged.
+- Updated `docs/guides/terminology.md` to accept **Vicedegà**, **tribunal**,
+  **Autoritzat per a defensa**, **No autoritzat per a defensa**, **Committee
+  participation**, and **Pendent d'avaluar**, and removed the resolved §8
+  deviations.
+- Updated `docs/guides/evaluation-results.md` with **Pendent d'avaluar** as the
+  Catalan label for an unrecorded evaluation.
+- Updated `docs/manuals/teacher.ca.md` to **Autoritzat per a defensa** and
+  aligned its revision marks.
+- Updated the affected frontend tests and visual test title.
 
 #### Verification
 
-Pending. Re-run the frontend tests, lint, typecheck, and build after the copy
-changes; rerun the visual check if the English committee-participation label
-changes the navigation or heading lengths.
+Verified 2026-12-16:
+
+- `npm --prefix frontend run test` — 53 files, 337 tests passed.
+- `npm --prefix frontend run lint` — passed.
+- `npm --prefix frontend run typecheck` — passed.
+- `npm --prefix frontend run build` — passed.
+- `npm --prefix frontend run visual` — 43 passed, 3 skipped at 390 and 1440 px.
+- New translation coverage asserts the Catalan **Vicedegà**, **tribunal**,
+  **Autoritzat per a defensa**, and **No autoritzat per a defensa** copy, plus
+  the English **Committee participation** copy, and guards against reintroducing
+  the retired labels.
+- **Pendent d'avaluar** is recorded in `docs/guides/evaluation-results.md` and
+  `docs/guides/terminology.md`.
+- Backend code and API contracts are unchanged; no migration or OpenAPI change
+  was needed.
 
 #### Follow-ups
 
 - Keep the profile API query `relationship`; it is an internal identifier.
-- Do not introduce **Impediment** for **Incidència** while resolving these
-  deviations.
+- Keep internal `Committee` and `VICEDEAN` identifiers unchanged; only
+  user-facing Catalan and English copy changed.
+- Do not introduce **Impediment** for **Incidència**.
+- Historical design artifacts that predate this decision remain unchanged.
 
 ### Observation 14 — TFE overview shows raw status and lacks a visible-state filter
 

@@ -11,6 +11,7 @@ export const foundation = {
   "reference.note":
       "Aquestes dades són compartides per totes les titulacions i el flux de TFE.",
   "reference.unknownYear": "Curs desconegut",
+  "reference.unknownTerm": "Període acadèmic desconegut",
   "reference.tab.years": "Cursos acadèmics",
   "reference.tab.terms": "Períodes acadèmics",
   "reference.tab.degrees": "Titulacions",
@@ -94,6 +95,7 @@ export const foundation = {
       "La convocatòria agrupa els treballs que es defensen en una sessió. La reserva de sales i franges es gestiona fora de l'aplicació.",
   "reference.call.label": "Convocatòria de defensa {{code}}",
   "reference.call.term": "Període acadèmic",
+  "reference.call.termYear": "Període acadèmic · Curs acadèmic",
   "reference.call.code": "Codi",
   "reference.call.name": "Nom",
   "reference.call.kind": "Tipus",
@@ -108,7 +110,7 @@ export const foundation = {
   "reference.call.defencePeriod": "Període de defensa",
   "reference.call.consecutiveServiceLimit": "Límit de servei consecutiu K",
   "reference.call.consecutiveServiceHelp":
-      "Nombre màxim de franges consecutives per a un membre de la comissió. Deixeu-ho buit per utilitzar el valor predeterminat de la política.",
+      "Nombre màxim de franges consecutives per a un membre del tribunal. Deixeu-ho buit per utilitzar el valor predeterminat de la política.",
   "reference.call.maxSimultaneousDefences": "Defenses simultànies màximes",
   "reference.call.maxSimultaneousHelp":
       "Límit opcional de defenses simultànies per a tota la convocatòria. Deixeu-ho buit per utilitzar només els límits de les aules.",

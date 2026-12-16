@@ -11,6 +11,7 @@ export const foundation = {
   "reference.note":
       "These records are shared by every degree and TFE workflow.",
   "reference.unknownYear": "Unknown year",
+  "reference.unknownTerm": "Unknown term",
   "reference.tab.years": "Academic years",
   "reference.tab.terms": "Terms",
   "reference.tab.degrees": "Degrees",
@@ -91,6 +92,7 @@ export const foundation = {
       "The defence call groups the theses defended in a session. Room and time-slot booking are managed outside the application.",
   "reference.call.label": "Defence call {{code}}",
   "reference.call.term": "Term",
+  "reference.call.termYear": "Term · Academic year",
   "reference.call.code": "Code",
   "reference.call.name": "Name",
   "reference.call.kind": "Kind",

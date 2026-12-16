@@ -3,7 +3,7 @@
 **Estat:** Esborrany per revisar  
 **Públic:** Professorat amb rol `TEACHER`  
 **Abast:** Ofertes, sol·licituds, acord, inscripció, matrícula, tribunal i defensa  
-**Versió:** <mark class="revision">28 de novembre de 2026</mark><br>
+**Versió:** <mark class="revision">16 de desembre de 2026</mark><br>
 **Idioma:** Català
 
 Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures ja hi són com a suport visual, i la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
@@ -20,6 +20,7 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 | # | Data | Canvi |
 |---|---|---|
+| 3 | 2026-12-16 | Actualitzada la terminologia d'aprovació: **Autoritzat per a defensa**. |
 | 2 | 2026-11-28 | Actualitzada la terminologia catalana: període acadèmic, àmbit, participació en tribunals, període i tongada; es manté incidència. |
 | 1 | 2026-11-26 | Document nou. Primera versió catalana per revisar. |
 
@@ -50,7 +51,7 @@ Podeu canviar l'idioma des del compte. La preferència es conserva entre session
 | **Ofertes** | Crear, editar, publicar i fer el seguiment de les vostres ofertes. |
 | **Sol·licituds** | Acceptar o rebutjar les sol·licituds de les ofertes que dirigiu o tutoritzeu. |
 | **Els meus TFEs** | Treballs en què participeu com a director, tutor o codirector. |
-| <mark class="revision">**Participació en tribunals**</mark> | Calendaris, defenses confirmades, incidències i disponibilitat. |
+| **Participació en tribunals** | Calendaris, defenses confirmades, incidències i disponibilitat. |
 | **Compte** | Idioma, contrasenya i seguretat del compte. |
 
 Si teniu un altre rol, com a vice-degana o coordinador/a de titulació, veureu seccions addicionals. Aquest manual es refereix al rol de professorat sense aquestes responsabilitats.
@@ -116,7 +117,7 @@ Els comptadors de la pàgina d'inici són un resum. La llista completa és sempr
    - **Títol**;
    - **Resum** (admet format Markdown i mostra una vista prèvia);
    - **Modalitat** A o B;
-   - <mark class="revision">**Àmbit principal** i, si voleu, **Àmbit secundari**</mark>;
+   - **Àmbit principal** i, si voleu, **Àmbit secundari**;
    - **Ofertat a les titulacions**;
    - **Codirector** o **Director extern**, segons la modalitat.
 4. Seleccioneu **Crear oferta**.
@@ -134,7 +135,7 @@ L'oferta es crea sempre en **Esborrany**. El contingut de l'esborrany és privat
 **Abans de publicar, comproveu:**
 
 - que el títol i el resum descriuen l'oferta sense dades confidencials;
-- que l'<mark class="revision">àmbit principal</mark> és correcte;
+- que l'àmbit principal és correcte;
 - que les titulacions són les que voleu oferir;
 - que la modalitat B té director extern;
 - que heu decidit si necessiteu confidencialitat.
@@ -332,15 +333,15 @@ Els treballs en codirecció es mostren amb la indicació **només lectura**. Pod
 | **Pendent d'inscripció** | L'acord és complet i la Secretaria acadèmica ha de confirmar la inscripció. | Seguiu l'estat; contacteu amb la Secretaria si no avança. |
 | **Pendent de matrícula** | El treball està inscrit i falta la matrícula a la convocatòria. | L'estudiant i la Secretaria o la Gestió acadèmica fan el pas; no teniu cap acció. |
 | **En revisió** | El treball s'ha lliurat i està en revisió. | Consulteu el treball si en sou el director o tutor; el lliurament no forma part d'aquesta versió del manual. |
-| **Aprovat per a defensa** | El treball pot passar al tribunal i a la programació. | Consulteu <mark class="revision">**Participació en tribunals**</mark> si formeu part del tribunal. |
+| <mark class="revision">**Autoritzat per a defensa**</mark> | El treball pot passar al tribunal i a la programació. | Consulteu **Participació en tribunals** si formeu part del tribunal. |
 | **Defensat** | La defensa ja s'ha fet. | El registre es manté visible temporalment. |
 | **Tancat** | El treball ha acabat el circuit. | No apareix a la llista de treballs actius. |
 
-## 9. <mark class="revision">Participació en tribunals</mark>
+## 9. Participació en tribunals
 
 ### 9.1 Els meus tribunals
 
-Obriu <mark class="revision">**Participació en tribunals**</mark> per veure els tribunals en què participeu. La taula mostra:
+Obriu **Participació en tribunals** per veure els tribunals en què participeu. La taula mostra:
 
 - el treball i l'estudiant;
 - el vostre rol: president, primer vocal o segon vocal;
@@ -355,7 +356,7 @@ A la llista només hi apareixen les **defenses confirmades**. Una defensa provis
 
 ### 9.2 Informar d'una incidència
 
-Podeu informar d'una incidència sobre la vostra participació en un tribunal mentre el <mark class="revision">**període d'incidències**</mark> és obert.
+Podeu informar d'una incidència sobre la vostra participació en un tribunal mentre el **període d'incidències** és obert.
 
 1. Seleccioneu **Informar d'una incidència** a la fila del tribunal.
 2. Expliqueu què us impedeix participar-hi.
@@ -373,17 +374,17 @@ Després d'enviar-la:
 
 No gestioneu la substitució des de la vostra pantalla. Rebeu les notificacions i consulteu l'estat.
 
-### 9.3 <mark class="revision">Període d'incidències</mark>
+### 9.3 Període d'incidències
 
-<mark class="revision">El període d'incidències</mark> es tanca en la data que mostra la taula. Fora d'aquest termini, l'aplicació no us deixa informar la incidència.
+El període d'incidències es tanca en la data que mostra la taula. Fora d'aquest termini, l'aplicació no us deixa informar la incidència.
 
-Si teniu una <mark class="revision">incidència greu</mark> després del termini, contacteu immediatament amb la Gestió acadèmica. No espereu que la substitució es faci sola.
+Si teniu una incidència greu després del termini, contacteu immediatament amb la Gestió acadèmica. No espereu que la substitució es faci sola.
 
 ### 9.4 Disponibilitat
 
-A <mark class="revision">**Participació en tribunals**</mark> també veieu les **Exclusions de disponibilitat aprovades**:
+A **Participació en tribunals** també veieu les **Exclusions de disponibilitat aprovades**:
 
-- àmbit: tot el <mark class="revision">període acadèmic</mark> o una convocatòria;
+- àmbit: tot el període acadèmic o una convocatòria;
 - motiu;
 - capacitat;
 - nota privada.
@@ -402,9 +403,9 @@ Si veieu un conflicte que no podeu resoldre, contacteu amb la Gestió acadèmica
 
 | Què veieu | Causa habitual | Què feu |
 |---|---|---|
-| No hi ha cap tribunal. | No teniu cap <mark class="revision">participació activa</mark> assignada. | És normal si encara no us han nomenat. |
+| No hi ha cap tribunal. | No teniu cap participació activa assignada. | És normal si encara no us han nomenat. |
 | No apareix la defensa. | La defensa encara és provisional o no s'ha programat. | Consulteu-ho més endavant; no és definitiva fins que es confirmi. |
-| No puc informar d'una incidència. | <mark class="revision">El període</mark> és tancat, ja heu informat d'una incidència o no sou membre del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
+| No puc informar d'una incidència. | El període és tancat, ja heu informat d'una incidència o no sou membre del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
 | La substitució està pendent. | La vice-degana o la Gestió acadèmica l'estan gestionant. | Espereu l'avís; no envieu una segona incidència. |
 | La defensa ha canviat. | S'ha mogut, reprogramat o cancel·lat. | Reviseu la nova informació i confirmeu-la. |
 
@@ -442,7 +443,7 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | La inscripció ha estat rebutjada. | La Secretaria acadèmica ha retornat el treball. | Llegiu el motiu, reviseu l'oferta i coordineu amb la Secretaria. |
 | La matrícula està pendent. | El treball està inscrit i falta la matrícula. | L'estudiant i la Secretaria o la Gestió acadèmica fan el pas; no teniu cap acció. |
 | No veig la defensa. | Encara és provisional o no s'ha programat. | Consulteu-ho més endavant; només les defenses confirmades són definitives. |
-| No puc informar d'una incidència. | <mark class="revision">El període</mark> és tancat, ja n'heu informat o no sou membre del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
+| No puc informar d'una incidència. | El període és tancat, ja n'heu informat o no sou membre del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
 | La substitució està pendent. | La vice-degana o la Gestió acadèmica l'estan gestionant. | Espereu l'avís; no envieu una altra incidència. |
 | La pàgina diu que l'acció ha fallat per versió. | Una altra persona ha canviat el registre. | Actualitzeu la pàgina i torneu-ho a provar. |
 | La sessió ha caducat. | Heu estat inactiu massa estona. | Torneu a entrar; no repetiu l'acció fins a confirmar l'estat. |
@@ -471,7 +472,7 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | **Inscripció** | Confirmació de la Secretaria acadèmica que el treball queda inscrit a l'expedient. |
 | **Matrícula** | Registre oficial de l'estudiant a la convocatòria. |
 | **Tribunal** | Conjunt de tres membres que avaluen la defensa. |
-| **Incidència** | <mark class="revision">Situació que impedeix a un membre del tribunal participar-hi.</mark> |
+| **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |
 | **Substitució** | Canvi d'un membre del tribunal després d'una incidència o d'una decisió administrativa. |
 | **Confidencialitat** | Restricció d'accés al treball aprovada per la vice-degana. |
 | **Modalitat A** | Treball amb direcció interna i codirecció opcional. |
@@ -502,7 +503,7 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | **Pendent d'inscripció** | L'acord és complet; la Secretaria ha de confirmar. |
 | **Pendent de matrícula** | Inscrit; falta la matrícula. |
 | **En revisió** | Lliurat i en revisió (fora de l'abast d'aquesta versió). |
-| **Aprovat per a defensa** | Pot passar al tribunal i a la programació. |
+| <mark class="revision">**Autoritzat per a defensa**</mark> | Pot passar al tribunal i a la programació. |
 | **Defensat** | La defensa s'ha fet. |
 | **Tancat** | El treball ha acabat el circuit. |
 
@@ -521,7 +522,7 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 ### 13.1 Abans de publicar una oferta
 
 - [ ] El títol i el resum són correctes i no contenen dades confidencials.
-- [ ] <mark class="revision">L'àmbit principal i el secundari</mark> són correctes.
+- [ ] L'àmbit principal i el secundari són correctes.
 - [ ] Les titulacions ofertes són les que voleu.
 - [ ] Si és modalitat B, el director extern és correcte.
 - [ ] Heu decidit si necessiteu confidencialitat.

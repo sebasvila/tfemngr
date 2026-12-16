@@ -320,7 +320,7 @@ export const identity = {
   "adminUsers.mfaPolicyTitle": "MFA de gestió acadèmica",
   "adminUsers.mfaPolicyToggle": "Requereix MFA per a tota la gestió acadèmica",
   "adminUsers.mfaPolicyHelp":
-      "Inclou el personal de gestió acadèmica, el vicerectorat i la coordinació de titulació. El professorat i l'estudiantat no utilitzen mai MFA. Les inscripcions existents es mantenen fins que es restableixin.",
+      "Inclou el personal de gestió acadèmica, el vicedegà i la coordinació de titulació. El professorat i l'estudiantat no utilitzen mai MFA. Les inscripcions existents es mantenen fins que es restableixin.",
   "adminUsers.mfaPolicyEnabled": "Activada",
   "adminUsers.mfaPolicyDisabled": "Desactivada",
   "adminUsers.mfaPolicyUpdated": "Política MFA de gestió acadèmica actualitzada.",
@@ -557,7 +557,7 @@ export const identity = {
   "people.policy.eyebrow": "Administració",
   "people.policy.title": "Política de persones",
   "people.policy.lede":
-      "Establiu l'estat acadèmic que condiciona les accions de l'estudiantat i les exclusions de disponibilitat que utilitzen les comissions i la programació.",
+      "Establiu l'estat acadèmic que condiciona les accions de l'estudiantat i les exclusions de disponibilitat que utilitzen els tribunals i la programació.",
   "people.policy.tabsLabel": "Seccions de política de persones",
   "people.policy.tabAcademic": "Estat acadèmic",
   "people.policy.tabAvailability": "Disponibilitat del professorat",

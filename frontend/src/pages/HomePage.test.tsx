@@ -183,10 +183,10 @@ describe("action-first home", () => {
     renderRoute("/");
 
     expect(
-      await screen.findByRole("heading", { name: "Committee service" }),
+      await screen.findByRole("heading", { name: "Committee participation" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open committee service" }),
+      screen.getByRole("link", { name: "Open committee participation" }),
     ).toHaveAttribute("href", "/my-defence");
   });
 

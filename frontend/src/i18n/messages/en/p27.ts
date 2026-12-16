@@ -90,7 +90,7 @@ export const p27 = {
   "p27.committees.title": "My committees",
   "p27.committees.description":
     "Active committees where you serve as a member. Use the Issue column to report an issue while its window is open, and the last column to open the thesis.",
-  "p27.committees.noCommittees": "You have no active committee services yet.",
+  "p27.committees.noCommittees": "You have no active committee participation yet.",
   "p27.committeeRole.PRESIDENT": "President",
   "p27.committeeRole.FIRST_VOCAL": "First vocal",
   "p27.committeeRole.SECOND_VOCAL": "Second vocal",
@@ -192,7 +192,7 @@ export const p27 = {
   "p27.review.dismiss": "Dismiss",
   "p27.review.dismissTitle": "Dismiss this issue?",
   "p27.review.dismissDescription":
-    "Dismissal is final and the teacher will be notified. This committee service cannot file another issue.",
+    "Dismissal is final and the teacher will be notified. You cannot file another issue for this committee participation.",
   "p27.review.dismissReason": "Reason (optional)",
   "p27.review.dismissedNotice":
     "Issue dismissed; the teacher was notified.",
@@ -342,7 +342,7 @@ export const p27 = {
   "p27.myDefence.student": "Student",
   "p27.myDefence.role": "Role",
   "p27.myDefence.openCommittees": "Active committee memberships",
-  "p27.myDefence.loadFailed": "Your committee service could not be loaded.",
+  "p27.myDefence.loadFailed": "Your committee participation could not be loaded.",
   "p27.myDefence.nextAction.ENROL": "Complete official enrolment",
   "p27.myDefence.nextAction.WAIT_FOR_ELIGIBILITY": "Wait for the eligibility result",
   "p27.myDefence.nextAction.WAIT_FOR_WINDOW": "Wait for the enrolment window",
@@ -350,12 +350,12 @@ export const p27 = {
   "p27.myDefence.nextAction.CONTACT_REGISTRAR": "Contact the Registrar's Office",
   "p27.myDefence.nextAction.TO_BE_CONFIRMED": "To be confirmed",
   "p27.home.title": "My defence",
-  "p27.home.staffTitle": "Committee service",
-  "p27.home.body": "Check your confirmed defence appointment, committee service, and term dates.",
+  "p27.home.staffTitle": "Committee participation",
+  "p27.home.body": "Check your confirmed defence appointment, committee participation, and term dates.",
   "p27.home.staffBody":
-    "Review your active committee services, report an issue, and check your approved availability exclusions.",
+    "Review your active committee participation, report an issue, and check your approved availability exclusions.",
   "p27.home.action": "Open my defence",
-  "p27.home.staffAction": "Open committee service",
+  "p27.home.staffAction": "Open committee participation",
   "p27.home.studentBody": "Your confirmed defence, committee, and term dates are in your thesis workspace.",
   "p27.home.studentAction": "Open my thesis",
   "p27.myDefence.availabilityKicker": "Availability",
@@ -377,5 +377,5 @@ export const p27 = {
   "nav.committees": "My committees",
   "nav.committeeReview": "Committee issues",
   "nav.committeeReplacements": "Committee replacements",
-  "nav.committeeService": "Committee service",
+  "nav.committeeService": "Committee participation",
 };

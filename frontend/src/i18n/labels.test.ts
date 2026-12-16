@@ -12,7 +12,7 @@ import {
   SUPERVISOR_KEYS,
   statusKey,
 } from "./labels";
-import { isTranslationKey } from "./resources";
+import { catalan, english, isTranslationKey } from "./resources";
 
 const maps = [
   CONFIDENTIALITY_REASON_KEYS,
@@ -39,5 +39,35 @@ describe("translation label maps", () => {
     expect(statusKey("PENDING")).toBe("status.PENDING");
     expect(statusKey("DEAD_LETTER")).toBe("status.DEAD_LETTER");
     expect(statusKey("SOMETHING_NEW")).toBe("status.unknown");
+  });
+
+  it("uses the approved terminology for roles, committees, defence, and evaluation", () => {
+    expect(catalan["home.scope.VICEDEAN"]).toBe("Vicedegà");
+    expect(catalan["adminUsers.mfaPolicyHelp"]).toContain("el vicedegà");
+    expect(catalan["reference.call.consecutiveServiceHelp"]).toContain("del tribunal");
+    expect(catalan["people.policy.lede"]).toContain("els tribunals");
+    expect(catalan["status.APPROVED_FOR_DEFENCE"]).toBe("Autoritzat per a defensa");
+    expect(catalan["tfe.visibleState.APPROVED_FOR_DEFENCE"]).toBe(
+      "Autoritzat per a defensa",
+    );
+    expect(catalan["tfe.myThesis.stageNotApproved"]).toBe("No autoritzat per a defensa");
+    expect(catalan["tfe.thesis.noteApprovedForDefence"]).toContain(
+      "autoritzat per a defensa",
+    );
+    expect(english["nav.committeeService"]).toBe("Committee participation");
+    expect(english["p27.home.staffTitle"]).toBe("Committee participation");
+    expect(english["tfe.thesis.backCommitteeService"]).toBe(
+      "Back to Committee participation",
+    );
+    expect(
+      Object.values(catalan).some((value) =>
+        /vicerectorat|comissió|aprovat per a defensa/i.test(value),
+      ),
+    ).toBe(false);
+    expect(
+      Object.values(english).some((value) =>
+        value.toLowerCase().includes("committee service"),
+      ),
+    ).toBe(false);
   });
 });

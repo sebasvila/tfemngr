@@ -27,14 +27,14 @@ def test_scenario_applies_and_reapplies(
 ) -> None:
     del superuser_client
     anchor = date.today() if name.startswith("issue-window") else date(2026, 11, 21)
+    fixed_now = datetime.combine(anchor, time(12, 0), tzinfo=UTC)
+    from backend.modules.committees import service as committee_service
+
+    monkeypatch.setattr(committee_service, "utc_now", lambda: fixed_now)
     if name == "eligibility-review":
         from backend.modules.enrolment import service as enrolment_service
 
-        monkeypatch.setattr(
-            enrolment_service,
-            "utc_now",
-            lambda: datetime.combine(anchor, time(12, 0), tzinfo=UTC),
-        )
+        monkeypatch.setattr(enrolment_service, "utc_now", lambda: fixed_now)
     context = build_context(
         database,
         app_settings,

@@ -44,6 +44,27 @@ const createdDegree = makeDegree({
   level: "MASTER",
   tfe_credits: 15,
 });
+const defenceCall = {
+  id: "call-1",
+  term_id: term.id,
+  code: "T1-ORD",
+  name: "Ordinary call",
+  kind: "ORDINARY",
+  submission_deadline: "2026-11-15T23:59:00Z",
+  enrolment_opens_at: "2026-09-01T08:00:00Z",
+  enrolment_closes_at: "2026-09-30T23:59:00Z",
+  defence_starts_on: "2026-12-01",
+  defence_ends_on: "2026-12-03",
+  consecutive_service_limit: null,
+  max_simultaneous_defences: null,
+  solver_time_limit_seconds: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  status: "ACTIVE",
+  version: 1,
+  created_at: "2026-11-01T09:00:00Z",
+  updated_at: "2026-11-01T09:00:00Z",
+};
 
 describe("Foundation administration screens", () => {
   beforeEach(() => {
@@ -118,6 +139,68 @@ describe("Foundation administration screens", () => {
       });
     });
     expect(await screen.findByText("Created: Degree")).toBeInTheDocument();
+  });
+
+  it("shows academic year and term context in the terms and defence calls tables", async () => {
+    installFetchMock(
+      appRoutes(session, [
+        listRoute("/api/v1/academic-years", [year], 25),
+        listRoute("/api/v1/terms", [term], 25),
+        listRoute("/api/v1/degrees", [degree], 25),
+        listRoute("/api/v1/knowledge-areas", [area], 25),
+        listRoute("/api/v1/defence-calls", [defenceCall], 25),
+      ]),
+    );
+
+    renderRoute("/admin/reference");
+    fireEvent.click(await screen.findByRole("button", { name: "Terms" }));
+    expect(
+      await screen.findByRole("columnheader", { name: "Academic year" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2026-2027")).toBeInTheDocument();
+    expect(screen.getByText("Academic year 2026-2027")).toBeInTheDocument();
+    expect(screen.queryByText(year.id)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Defence calls" }));
+    expect(
+      await screen.findByRole("columnheader", { name: "Term · Academic year" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("T1 — First term")).toBeInTheDocument();
+    expect(
+      screen.getByText("2026-2027 — Academic year 2026-2027"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(term.id)).not.toBeInTheDocument();
+  });
+
+  it("shows localized fallbacks when reference parents are missing", async () => {
+    const orphanTerm = makeTerm({
+      id: "term-orphan",
+      academic_year_id: "year-missing",
+    });
+    installFetchMock(
+      appRoutes(session, [
+        listRoute("/api/v1/academic-years", [year], 25),
+        listRoute("/api/v1/terms", [orphanTerm], 25),
+        listRoute("/api/v1/degrees", [degree], 25),
+        listRoute("/api/v1/knowledge-areas", [area], 25),
+        listRoute(
+          "/api/v1/defence-calls",
+          [
+            { ...defenceCall, id: "call-orphan-year", term_id: orphanTerm.id },
+            { ...defenceCall, id: "call-orphan-term", term_id: "term-missing" },
+          ],
+          25,
+        ),
+      ]),
+    );
+
+    renderRoute("/admin/reference");
+    fireEvent.click(await screen.findByRole("button", { name: "Terms" }));
+    expect(await screen.findByText("Unknown year")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Defence calls" }));
+    expect(await screen.findByText("Unknown year")).toBeInTheDocument();
+    expect(screen.getByText("Unknown term")).toBeInTheDocument();
   });
 
   it("asks before disabling a degree from its row or its edit form", async () => {

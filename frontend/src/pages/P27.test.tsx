@@ -654,7 +654,7 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(screen.queryByText("My own student thesis")).not.toBeInTheDocument();
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
     const committeeLink = within(primaryNav).getByRole("link", {
-      name: /Committee service/,
+      name: /Committee participation/,
     });
     expect(within(committeeLink).getByText("2")).toBeInTheDocument();
     const reportButtons = screen.getAllByRole("button", {
@@ -822,7 +822,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      within(nav).queryByRole("link", { name: "Committee service" }),
+      within(nav).queryByRole("link", { name: "Committee participation" }),
     ).not.toBeInTheDocument();
   });
 

@@ -64,7 +64,8 @@ export function ReferenceDataPage() {
   const years = yearsQuery.data?.items ?? [];
   const terms = termsQuery.data?.items ?? [];
   const allDegrees = degreesQuery.data?.items ?? [];
-  const yearCodes = new Map(years.map((year) => [year.id, year.code]));
+  const yearsById = new Map(years.map((year) => [year.id, year]));
+  const termsById = new Map(terms.map((term) => [term.id, term]));
 
   const yearOptions = years.map((year) => ({
     value: year.id,
@@ -72,7 +73,9 @@ export function ReferenceDataPage() {
   }));
   const termOptions = terms.map((term) => ({
     value: term.id,
-    label: `${term.code} — ${yearCodes.get(term.academic_year_id) ?? t("reference.unknownYear")}`,
+    label: `${term.code} — ${
+      yearsById.get(term.academic_year_id)?.code ?? t("reference.unknownYear")
+    }`,
   }));
   const statusOptions = [
     { value: "ACTIVE", label: t("common.statusActive") },
@@ -215,6 +218,19 @@ export function ReferenceDataPage() {
             </span>
           </>
         ),
+      },
+      {
+        header: t("reference.term.academicYear"),
+        render: (item) => {
+          const year = yearsById.get(item.academic_year_id);
+          if (!year) return t("reference.unknownYear");
+          return (
+            <>
+              <strong>{year.code}</strong>
+              <span className="cell-subtitle">{year.name}</span>
+            </>
+          );
+        },
       },
       {
         header: t("reference.term.dates"),
@@ -639,6 +655,26 @@ export function ReferenceDataPage() {
             </span>
           </>
         ),
+      },
+      {
+        header: t("reference.call.termYear"),
+        render: (item) => {
+          const term = termsById.get(item.term_id);
+          if (!term) return t("reference.unknownTerm");
+          const year = yearsById.get(term.academic_year_id);
+          return (
+            <>
+              <strong>
+                {term.code} — {term.name}
+              </strong>
+              <span className="cell-subtitle">
+                {year
+                  ? `${year.code} — ${year.name}`
+                  : t("reference.unknownYear")}
+              </span>
+            </>
+          );
+        },
       },
       {
         header: t("reference.call.deadlineColumn"),

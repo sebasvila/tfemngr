@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -238,6 +238,9 @@ class ThesisService:
     def __init__(self, database: Database, *, timezone: str = "Europe/Andorra") -> None:
         self.database = database
         self.timezone = timezone
+
+    def _today(self) -> date:
+        return datetime.now(ZoneInfo(self.timezone)).date()
 
     def _require(self, actor: Actor, permission: Permission) -> None:
         if permission not in actor.permissions:
@@ -1725,7 +1728,7 @@ class ThesisService:
                 offset=offset,
             )
             context = self._overview_context(session, rows)
-            today = datetime.now(ZoneInfo(self.timezone)).date()
+            today = self._today()
             items: list[ThesisOverviewRead] = []
             for thesis in rows:
                 supervisor_links = context.supervisors.get(thesis.id, [])

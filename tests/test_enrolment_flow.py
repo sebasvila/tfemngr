@@ -32,7 +32,6 @@ from backend.shared.domain import (
     ThesisTermOutcomeStatus,
     ThesisTopicStatus,
 )
-from backend.shared.time import utc_now
 from tests.support import create_account
 
 
@@ -201,7 +200,7 @@ def _setup(
                 external_reference="ENR-INSC-1",
                 academic_year_id=year.json()["id"],
                 dedupe_key="enrolment-setup-inscription",
-                applied_at=utc_now(),
+                applied_at=datetime(2026, 9, 15, tzinfo=UTC),
             )
         )
         thesis_id = thesis.id

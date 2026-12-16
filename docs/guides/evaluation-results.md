@@ -7,6 +7,7 @@ body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-16 | Adopted **Pendent d'avaluar** as the Catalan label for an unrecorded evaluation, resolving bugs-008 observation 13. | — |
 | 4 | 2026-11-28 | Linked the central Terminology register. | — |
 | 3 | 2026-11-18 | Aligned the guide with the accepted Academic Administration *sua sponte* authority, reconciled the `NP` rules with that exception, and cleaned up terminology and revision marks. | `56e6598` |
 | 2 | 2026-11-17 | Added the English/Catalan label mapping, clarified source traceability, and set the guide to Current. | `Pending` |
@@ -17,7 +18,7 @@ body; the table below is the complete record.
 - **Status:** Current
 - **Owner:** Project owner
 - **Applies to:** Domain model, API copy, UI, notifications, documentation, and tests
-- **Related:** [Application requirements](../product/source/application.orig.md), [Architecture](../architecture.md), <mark class="revision">[Terminology](terminology.md)</mark>
+- **Related:** [Application requirements](../product/source/application.orig.md), [Architecture](../architecture.md), [Terminology](terminology.md)
 
 ## 1. Purpose
 
@@ -77,6 +78,7 @@ The official English and Catalan labels are:
 | Numeric pass | Pass | **Aprovat** | `PASSED` | Final evaluation value from `5.00` to `10.00`, inclusive. |
 | Numeric fail | Fail | **Suspès** | `FAILED` | Final evaluation value from `0.00` to below `5.00`. |
 | Non-evaluation result | Not presented | **No presentat** | `NP` | Final non-evaluation value; a fail. Not an unrecorded value. |
+| <mark class="revision">Unrecorded evaluation</mark> | <mark class="revision">Unrecorded</mark> | <mark class="revision">**Pendent d'avaluar**</mark> | <mark class="revision">`UNRECORDED`</mark> | <mark class="revision">No final evaluation value has been recorded. Not `NP`.</mark> |
 | Honors qualifier | Honors distinction | **Matrícula d'Honor** | `MH` | Qualifies a passing final evaluation value; it is not itself a value. |
 
 Internal identifiers remain stable in code and API. The Catalan labels are the
@@ -105,7 +107,8 @@ value; it does not make non-attendance the only allowed basis.
 - Non-attendance is one possible basis, not the only one. Insufficient evidence
   may also be a basis when the applicable rules allow it.
 - `NP` is a fail and cannot carry MH.
-- An evaluation with no recorded value is **unrecorded**. Unrecorded is not `NP`
+- An evaluation with no recorded value is **unrecorded**
+  (<mark class="revision">**Pendent d'avaluar**</mark>). Unrecorded is not `NP`
   and does not imply that an evaluation will ever occur.
 - A student who has not yet been evaluated is unrecorded, not `NP`.
 - Do not use "not evaluated" as a synonym for `NP`. Use "unrecorded" for the

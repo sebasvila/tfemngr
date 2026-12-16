@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -25,7 +26,6 @@ from backend.shared.domain import (
     ThesisStatus,
     ThesisTopicStatus,
 )
-from backend.shared.time import utc_now
 from tests.support import create_account
 
 
@@ -182,7 +182,7 @@ def _setup(
                 external_reference="ELIG-INSC-1",
                 academic_year_id=year.json()["id"],
                 dedupe_key="eligibility-setup-inscription",
-                applied_at=utc_now(),
+                applied_at=datetime(2026, 9, 15, tzinfo=UTC),
             )
         )
     return term.json()["id"], thesis.id

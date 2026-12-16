@@ -2,7 +2,7 @@ import type { components } from "../../api/schema";
 
 export type MyCommittee = components["schemas"]["MyCommitteeRead"];
 
-/** Query key shared by the rail counter and the committee service page. */
+/** Query key shared by the rail counter and the committee participation page. */
 export function myCommitteesQueryKey(userId: string | undefined) {
   return ["my-defence", userId, "committees"] as const;
 }

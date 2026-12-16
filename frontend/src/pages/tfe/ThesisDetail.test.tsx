@@ -37,14 +37,14 @@ describe("thesis agreement screen", () => {
     ).toHaveAttribute("href", "/committee-defence");
   });
 
-  it("returns to Committee service when opened from a committee", async () => {
+  it("returns to Committee participation when opened from a committee", async () => {
     installTfe(teacherSession, [
       route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
     ]);
     renderTfe("/theses/thesis-1?from=committee");
 
     expect(
-      await screen.findByRole("link", { name: "Back to Committee service" }),
+      await screen.findByRole("link", { name: "Back to Committee participation" }),
     ).toHaveAttribute("href", "/my-defence");
   });
 

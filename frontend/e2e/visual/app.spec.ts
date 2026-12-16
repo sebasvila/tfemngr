@@ -750,6 +750,36 @@ test("slots administration form", async ({ page }, testInfo) => {
     page.getByText("1 of 3 defence dates excluded."),
   ).toBeVisible();
   await expect(
+    page.getByText(
+      "Saving a replacement deletes the current slots and their room blackouts.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Block all day" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Block all dates" }),
+  ).toBeVisible();
+  const patternColumns = await page
+    .locator(".form-grid-compact")
+    .evaluate(
+      (element) =>
+        getComputedStyle(element).gridTemplateColumns.split(" ").filter(Boolean)
+          .length,
+    );
+  expect(patternColumns).toBe(testInfo.project.name === "mobile" ? 1 : 3);
+  await page.getByLabel("Reason").fill("Maintenance");
+  await page.getByRole("button", { name: "Block all day" }).click();
+  const dayDialog = page.getByRole("alertdialog");
+  await expect(dayDialog).toBeVisible();
+  await expect(
+    dayDialog.getByRole("heading", {
+      name: "Block this room for the whole day?",
+    }),
+  ).toBeVisible();
+  await dayDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dayDialog).toBeHidden();
+  await expect(
     page.getByRole("button", { name: "Release blackout" }),
   ).toBeVisible();
   await capture(page, testInfo, "slots-administration");

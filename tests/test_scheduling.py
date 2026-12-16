@@ -1722,6 +1722,7 @@ def test_confirmed_resources_are_locked(
         assert room is not None and call is not None
         room_version = room.version
         call_version = call.version
+        call_start = call.defence_starts_on
         call_end = call.defence_ends_on
         submission_deadline = call.enrolment_closes_at.isoformat()
 
@@ -1736,6 +1737,41 @@ def test_confirmed_resources_are_locked(
     )
     assert blackout.status_code == 409, blackout.text
     assert blackout.json()["code"] == "BLACKOUT_CONFLICTS_CONFIRMED"
+
+    bulk_day = admin.post(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/blackouts",
+        headers=headers,
+        json={
+            "room_id": scheduling_fixture.room_ids[0],
+            "scope": "DAY",
+            "slot_date": call_start.isoformat(),
+            "reason": "Block the rest of the day.",
+        },
+    )
+    assert bulk_day.status_code == 201, bulk_day.text
+    assert bulk_day.json()["created"] == 2
+    assert bulk_day.json()["already_blocked"] == 0
+    assert bulk_day.json()["conflicted"] == 1
+    assert {item["slot_id"] for item in bulk_day.json()["items"]} == set(
+        scheduling_fixture.slot_ids[1:3]
+    )
+
+    bulk_call = admin.post(
+        f"/api/v1/defence-calls/{scheduling_fixture.committee.current_call_id}/blackouts",
+        headers=headers,
+        json={
+            "room_id": scheduling_fixture.room_ids[0],
+            "scope": "CALL",
+            "reason": "Block every remaining free slot.",
+        },
+    )
+    assert bulk_call.status_code == 201, bulk_call.text
+    assert bulk_call.json()["created"] == 3
+    assert bulk_call.json()["already_blocked"] == 2
+    assert bulk_call.json()["conflicted"] == 1
+    assert {item["slot_id"] for item in bulk_call.json()["items"]} == set(
+        scheduling_fixture.slot_ids[3:6]
+    )
 
     room_update = admin.patch(
         f"/api/v1/rooms/{scheduling_fixture.room_ids[0]}",

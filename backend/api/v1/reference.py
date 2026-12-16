@@ -37,6 +37,7 @@ from backend.modules.reference.schemas import (
     KnowledgeAreaRead,
     KnowledgeAreaUpdate,
     RoomBlackoutCreate,
+    RoomBlackoutCreateResult,
     RoomBlackoutList,
     RoomCreate,
     RoomList,
@@ -651,7 +652,7 @@ def list_room_blackouts(
 
 @router.post(
     "/defence-calls/{call_id}/blackouts",
-    response_model=RoomBlackoutList,
+    response_model=RoomBlackoutCreateResult,
     status_code=status.HTTP_201_CREATED,
     summary="Create slot-based room blackouts",
 )
@@ -661,8 +662,8 @@ def create_room_blackouts(
     actor: Annotated[Actor, Depends(require_permission_mutation(Permission.BLACKOUT_WRITE))],
     service: Annotated[ReferenceDataService, Depends(get_reference_service)],
     context: Annotated[RequestContext, Depends(get_request_context)],
-) -> RoomBlackoutList:
-    """Black out one or more generated slots for a room."""
+) -> RoomBlackoutCreateResult:
+    """Black out selected slots, a whole day, or all generated call slots for a room."""
 
     return service.create_room_blackouts(
         actor,

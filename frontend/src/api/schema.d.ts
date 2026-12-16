@@ -1231,7 +1231,7 @@ export interface paths {
         put?: never;
         /**
          * Create slot-based room blackouts
-         * @description Black out one or more generated slots for a room.
+         * @description Black out selected slots, a whole day, or all generated call slots for a room.
          */
         post: operations["create_room_blackouts_api_v1_defence_calls__call_id__blackouts_post"];
         delete?: never;
@@ -5736,8 +5736,25 @@ export interface components {
             reason: string;
             /** Room Id */
             room_id: string;
+            /** @default SLOTS */
+            scope: components["schemas"]["RoomBlackoutScope"];
+            /** Slot Date */
+            slot_date?: string | null;
             /** Slot Ids */
-            slot_ids: string[];
+            slot_ids?: string[];
+        };
+        /** RoomBlackoutCreateResult */
+        RoomBlackoutCreateResult: {
+            /** Already Blocked */
+            already_blocked: number;
+            /** Conflicted */
+            conflicted: number;
+            /** Created */
+            created: number;
+            /** Items */
+            items: components["schemas"]["RoomBlackoutRead"][];
+            /** Total */
+            total: number;
         };
         /** RoomBlackoutList */
         RoomBlackoutList: {
@@ -5783,6 +5800,12 @@ export interface components {
              */
             start_time: string;
         };
+        /**
+         * RoomBlackoutScope
+         * @description Target set for creating room blackouts.
+         * @enum {string}
+         */
+        RoomBlackoutScope: "SLOTS" | "DAY" | "CALL";
         /** RoomCreate */
         RoomCreate: {
             /** Code */
@@ -42172,7 +42195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoomBlackoutList"];
+                    "application/json": components["schemas"]["RoomBlackoutCreateResult"];
                 };
             };
             /** @description RFC 9457 problem details */

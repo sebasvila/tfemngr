@@ -211,6 +211,14 @@ class DefenceCallKind(StrEnum):
     ADDITIONAL = "ADDITIONAL"
 
 
+class RoomBlackoutScope(StrEnum):
+    """Target set for creating room blackouts."""
+
+    SLOTS = "SLOTS"
+    DAY = "DAY"
+    CALL = "CALL"
+
+
 class EligibilityResult(StrEnum):
     """Official Registrar's Office eligibility result."""
 

@@ -210,7 +210,7 @@ export const foundation = {
   "slots.minutes": "{{count}} min",
   "slots.patternTitle": "Slot pattern",
   "slots.patternLede":
-      "One daily window per call. Choose the defence dates to exclude; saving regenerates the slots.",
+      "One daily window per call. Choose the defence dates to exclude; saving regenerates the slots. Saving a replacement deletes the current slots and their room blackouts.",
   "slots.startTime": "Window starts",
   "slots.endTime": "Window ends",
   "slots.slotSize": "Slot length (minutes)",
@@ -227,8 +227,6 @@ export const foundation = {
   "slots.defenceDates": "Defence dates",
   "slots.patternInvalid":
       "Check the daily window and slot length. The window must divide into equal slots.",
-  "slots.replaceWarning":
-      "Saving a replacement deletes the current slots and their room blackouts.",
   "slots.excludedHelp": "Check the dates that should generate no slots.",
   "slots.excludedNoSlots": "Excluded · no slots",
   "slots.includedSlots": "Included · {{count}} slots",
@@ -252,14 +250,27 @@ export const foundation = {
   "slots.selectRoom": "Select a room to see which slots are already blocked.",
   "slots.blocked": "Blocked",
   "slots.blockSelected": "Block selected slots",
+  "slots.blockAllDay": "Block all day",
+  "slots.blockAllDates": "Block all dates",
   "slots.blockRoomTitle": "Block a room",
-  "slots.blockRoomLede": "Choose the room first, then the blackout date and slots.",
+  "slots.blockRoomLede":
+      "Choose the room and reason, then block selected slots, the selected day, or every active date.",
   "slots.selectedSlots": "{{count}} selected",
   "slots.blackoutFailed":
       "We could not save the room blackout. Check the room, date, and selected slots and try again.",
   "slots.blackoutConflict":
       "One or more selected slots are already blocked for this room. Refresh and try again.",
+  "slots.blackoutConfirmedConflict":
+      "A confirmed defence uses this room in one or more selected slots. Choose other slots and try again.",
   "slots.blackoutSaved": "Room blackout saved.",
+  "slots.bulkResult":
+      "Blocked: {{created}}. Already blocked: {{already}}. Skipped for confirmed defence: {{conflicted}}.",
+  "slots.bulkDayTitle": "Block this room for the whole day?",
+  "slots.bulkDayBody":
+      "Block {{room}} for every generated slot on {{date}}? Slots that already have a blackout or a confirmed defence are skipped and reported.",
+  "slots.bulkCallTitle": "Block this room for all active defence dates?",
+  "slots.bulkCallBody":
+      "Block {{room}} for every generated slot across the call's {{dates}} active defence dates? Slots that already have a blackout or a confirmed defence are skipped and reported. This affects the whole call.",
   "slots.existingTitle": "Existing blackouts",
   "slots.existingLede":
       "Grouped by room. Release a blackout to make the room available again.",

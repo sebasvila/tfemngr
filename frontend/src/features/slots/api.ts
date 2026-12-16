@@ -11,6 +11,8 @@ type DefenceSlotPatternCreate =
 type DefenceSlotList = components["schemas"]["DefenceSlotList"];
 type RoomBlackoutList = components["schemas"]["RoomBlackoutList"];
 type RoomBlackoutCreate = components["schemas"]["RoomBlackoutCreate"];
+type RoomBlackoutCreateResult =
+  components["schemas"]["RoomBlackoutCreateResult"];
 
 export async function listCallsForSlots(): Promise<DefenceCallList> {
   return unwrap(
@@ -65,17 +67,33 @@ export async function listSlots(
 }
 
 export async function listBlackouts(callId: string): Promise<RoomBlackoutList> {
-  return unwrap(
+  const first = await unwrap(
     await api.GET("/api/v1/defence-calls/{call_id}/blackouts", {
       params: { path: { call_id: callId }, query: { limit: 100, offset: 0 } },
     }),
   );
+  if (first.total <= first.items.length) return first;
+  const items = [...first.items];
+  let offset = first.items.length;
+  let total = first.total;
+  while (offset < total) {
+    const page = await unwrap(
+      await api.GET("/api/v1/defence-calls/{call_id}/blackouts", {
+        params: { path: { call_id: callId }, query: { limit: 100, offset } },
+      }),
+    );
+    if (page.items.length === 0) break;
+    items.push(...page.items);
+    offset += page.items.length;
+    total = page.total;
+  }
+  return { ...first, items, total };
 }
 
 export async function createBlackouts(
   callId: string,
   body: RoomBlackoutCreate,
-): Promise<RoomBlackoutList> {
+): Promise<RoomBlackoutCreateResult> {
   return unwrap(
     await api.POST("/api/v1/defence-calls/{call_id}/blackouts", {
       params: { path: { call_id: callId } },

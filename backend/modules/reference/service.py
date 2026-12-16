@@ -49,6 +49,7 @@ from backend.modules.reference.schemas import (
     KnowledgeAreaList,
     KnowledgeAreaRead,
     RoomBlackoutCreate,
+    RoomBlackoutCreateResult,
     RoomBlackoutList,
     RoomBlackoutRead,
     RoomCreate,
@@ -86,6 +87,7 @@ from backend.shared.domain import (
     DegreeKind,
     DegreeLevel,
     RecordStatus,
+    RoomBlackoutScope,
     SchedulingRunStatus,
 )
 from backend.shared.time import as_utc, utc_now
@@ -1897,7 +1899,7 @@ class ReferenceDataService:
         call_id: str,
         payload: RoomBlackoutCreate,
         context: RequestContext,
-    ) -> RoomBlackoutList:
+    ) -> RoomBlackoutCreateResult:
         self._require(actor, Permission.BLACKOUT_WRITE)
         reason = _clean_text(payload.reason, "reason")
         with self.database.write_session() as db_session:
@@ -1909,30 +1911,107 @@ class ReferenceDataService:
                 raise _validation("room_id", "The room does not exist.")
             if room.status != RecordStatus.ACTIVE.value:
                 raise _validation("room_id", "The room is not active.")
+
+            scope = payload.scope
             slots: list[DefenceSlot] = []
-            for slot_id in dict.fromkeys(payload.slot_ids):
-                slot = repository.get_slot(db_session, slot_id)
-                if slot is None:
-                    raise _validation("slot_ids", "One or more slots do not exist.")
-                if slot.call_id != call_id:
+            if scope is RoomBlackoutScope.SLOTS:
+                for slot_id in dict.fromkeys(payload.slot_ids):
+                    slot = repository.get_slot(db_session, slot_id)
+                    if slot is None:
+                        raise _validation("slot_ids", "One or more slots do not exist.")
+                    if slot.call_id != call_id:
+                        raise _validation(
+                            "slot_ids",
+                            "One or more slots do not belong to the defence call.",
+                        )
+                    slots.append(slot)
+                for slot in slots:
+                    if _has_confirmed_appointment(
+                        db_session,
+                        room_id=room.id,
+                        slot_id=slot.id,
+                    ):
+                        raise _problem(
+                            409,
+                            ErrorCode.BLACKOUT_CONFLICTS_CONFIRMED,
+                            "A blackout cannot cover a confirmed appointment.",
+                        )
+            elif scope is RoomBlackoutScope.DAY:
+                assert payload.slot_date is not None
+                slots = list(
+                    db_session.scalars(
+                        select(DefenceSlot)
+                        .where(
+                            DefenceSlot.call_id == call_id,
+                            DefenceSlot.slot_date == payload.slot_date,
+                        )
+                        .order_by(DefenceSlot.slot_date, DefenceSlot.start_time)
+                    ).all()
+                )
+                if not slots:
                     raise _validation(
-                        "slot_ids",
-                        "One or more slots do not belong to the defence call.",
+                        "slot_date",
+                        "No generated slots exist for the selected date.",
                     )
-                slots.append(slot)
-            for slot in slots:
-                if _has_confirmed_appointment(
-                    db_session,
-                    room_id=room.id,
-                    slot_id=slot.id,
-                ):
-                    raise _problem(
-                        409,
-                        ErrorCode.BLACKOUT_CONFLICTS_CONFIRMED,
-                        "A blackout cannot cover a confirmed appointment.",
+            else:
+                slots = list(
+                    db_session.scalars(
+                        select(DefenceSlot)
+                        .where(DefenceSlot.call_id == call_id)
+                        .order_by(DefenceSlot.slot_date, DefenceSlot.start_time)
+                    ).all()
+                )
+                if not slots:
+                    raise _validation(
+                        "call_id",
+                        "The defence call has no generated slots.",
                     )
-            created: list[RoomBlackout] = []
-            for slot in slots:
+
+            already_blocked = 0
+            conflicted = 0
+            if scope is RoomBlackoutScope.SLOTS:
+                slot_ids = [slot.id for slot in slots]
+                existing_slot_ids = set(
+                    db_session.scalars(
+                        select(RoomBlackout.slot_id).where(
+                            RoomBlackout.room_id == room.id,
+                            RoomBlackout.call_id == call_id,
+                            RoomBlackout.slot_id.in_(slot_ids),
+                        )
+                    ).all()
+                )
+                if existing_slot_ids:
+                    raise _conflict("One or more selected slots are already blacked out.")
+                to_create = slots
+            else:
+                existing_slot_ids = set(
+                    db_session.scalars(
+                        select(RoomBlackout.slot_id).where(
+                            RoomBlackout.room_id == room.id,
+                            RoomBlackout.call_id == call_id,
+                        )
+                    ).all()
+                )
+                confirmed_slot_ids = set(
+                    db_session.scalars(
+                        select(DefenceAppointment.slot_id).where(
+                            DefenceAppointment.call_id == call_id,
+                            DefenceAppointment.room_id == room.id,
+                            DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+                        )
+                    ).all()
+                )
+                to_create = []
+                for slot in slots:
+                    if slot.id in existing_slot_ids:
+                        already_blocked += 1
+                    elif slot.id in confirmed_slot_ids:
+                        conflicted += 1
+                    else:
+                        to_create.append(slot)
+
+            created: list[tuple[RoomBlackout, DefenceSlot]] = []
+            for slot in to_create:
                 row = RoomBlackout(
                     room_id=room.id,
                     call_id=call_id,
@@ -1940,7 +2019,7 @@ class ReferenceDataService:
                     reason=reason,
                 )
                 db_session.add(row)
-                created.append(row)
+                created.append((row, slot))
             try:
                 db_session.flush()
             except IntegrityError as exc:
@@ -1956,15 +2035,23 @@ class ReferenceDataService:
                 after={
                     "call_id": call_id,
                     "room_id": room.id,
-                    "slot_ids": [slot.id for slot in slots],
+                    "scope": scope.value,
+                    "slot_date": (
+                        payload.slot_date.isoformat() if payload.slot_date is not None else None
+                    ),
+                    "slot_ids": [slot.id for _, slot in created],
+                    "created": len(created),
+                    "already_blocked": already_blocked,
+                    "conflicted": conflicted,
                     "reason": reason,
                 },
             )
-            return RoomBlackoutList(
-                items=[_blackout_read(row, slot) for row, slot in zip(created, slots, strict=True)],
+            return RoomBlackoutCreateResult(
+                items=[_blackout_read(row, slot) for row, slot in created],
                 total=len(created),
-                limit=len(created),
-                offset=0,
+                created=len(created),
+                already_blocked=already_blocked,
+                conflicted=conflicted,
             )
 
     def release_room_blackout(

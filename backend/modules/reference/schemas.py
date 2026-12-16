@@ -7,7 +7,13 @@ from datetime import date, datetime, time
 from pydantic import BaseModel, Field, model_validator
 
 from backend.modules.committees.policy import COMMITTEE_ISSUE_CUTOFF_WEEKS_MAX
-from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
+from backend.shared.domain import (
+    DefenceCallKind,
+    DegreeKind,
+    DegreeLevel,
+    RecordStatus,
+    RoomBlackoutScope,
+)
 
 CODE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
 
@@ -287,8 +293,26 @@ class DefenceSlotList(BaseModel):
 
 class RoomBlackoutCreate(BaseModel):
     room_id: str = Field(min_length=1, max_length=36)
-    slot_ids: list[str] = Field(min_length=1, max_length=200)
+    scope: RoomBlackoutScope = RoomBlackoutScope.SLOTS
+    slot_date: date | None = None
+    slot_ids: list[str] = Field(default_factory=list, max_length=200)
     reason: str = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def _validate_scope(self) -> RoomBlackoutCreate:
+        if self.scope is RoomBlackoutScope.SLOTS:
+            if not self.slot_ids:
+                raise ValueError("slot_ids is required for the SLOTS scope")
+            if self.slot_date is not None:
+                raise ValueError("slot_date is only used with the DAY scope")
+        elif self.scope is RoomBlackoutScope.DAY:
+            if self.slot_date is None:
+                raise ValueError("slot_date is required for the DAY scope")
+            if self.slot_ids:
+                raise ValueError("slot_ids is only used with the SLOTS scope")
+        elif self.slot_date is not None or self.slot_ids:
+            raise ValueError("CALL scope does not accept slot_date or slot_ids")
+        return self
 
 
 class RoomBlackoutRead(BaseModel):
@@ -308,6 +332,14 @@ class RoomBlackoutList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class RoomBlackoutCreateResult(BaseModel):
+    items: list[RoomBlackoutRead]
+    total: int
+    created: int
+    already_blocked: int
+    conflicted: int
 
 
 class DefenceCallCreate(BaseModel):

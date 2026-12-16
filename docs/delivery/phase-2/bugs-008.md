@@ -1282,7 +1282,7 @@ run ad hoc.
 
 ### Observation 8 — `/admin/slots` needs bulk blocking and a more compact pattern form
 
-- **Status:** Open — UI improvements confirmed; no fix ordered.
+- **Status:** Solved — implemented 2026-12-16.
 - **Reported by:** Project owner
 - **Surface:** `/admin/slots`; **Slot pattern** and **Block a room** panels.
 
@@ -1324,36 +1324,57 @@ run ad hoc.
 
 #### Fix
 
-Not ordered. Candidate scope:
+Implemented 2026-12-16.
 
-- Add **Block all day** and **Block all dates** actions to the room panel.
-  Both require the selected room and a reason. “All day” targets every generated
-  slot on the selected date; “all dates” targets every active defence date.
-- Add a server-side blackout scope, for example `scope: SLOTS | DAY | CALL` with
-  an optional date, so the 200-slot request limit is not exposed to the UI. The
-  response should report created, already-blocked, and conflicted counts.
-- Decide the conflict policy: fail the whole bulk action, or block the available
-  slots and report the conflicting ones. Confirmed appointments must never be
-  silently blacked out.
-- Add confirmation dialogs for both bulk actions; “all dates” is destructive
-  across the call.
-- Make the slot-pattern fields compact on desktop using a three-column/compact
-  form treatment, with full-width fields retained on mobile.
-- Merge the replacement warning into the **Slot pattern** subtitle and remove
-  the separate heading text.
-- Update English and Catalan copy and the visual tests.
+- Added `RoomBlackoutScope` (`SLOTS`, `DAY`, `CALL`; `SLOTS` remains the default
+  for existing clients) and optional `slot_date` to `RoomBlackoutCreate`.
+  `DAY` targets every generated slot on the selected date; `CALL` targets every
+  generated slot of the selected call, which is every active defence date.
+  Bulk scopes are resolved server-side, so the 200-slot `slot_ids` limit is not
+  exposed to **Block all day** or **Block all dates**.
+- Bulk conflict policy: `DAY` and `CALL` skip slots that already have a blackout
+  for the room and skip slots with a confirmed appointment. Confirmed defences
+  are never blacked out. The create response reports `created`,
+  `already_blocked`, and `conflicted` counts alongside the created items.
+  `SLOTS` keeps the existing strict behaviour and rejects the whole selected-slot
+  request on a duplicate or confirmed-appointment conflict.
+- Added **Block all day** and **Block all dates** actions to **Block a room**.
+  Both require the selected room and a reason and open the shared confirmation
+  dialog; **Block all dates** uses the destructive treatment. Bulk results show
+  all three counts, with warning emphasis when confirmed-defence slots were
+  skipped.
+- Changed the slot-pattern fields to the compact `.form-grid-compact` three-field
+  desktop row, collapsing to one column on mobile. Merged the replacement
+  warning into the **Slot pattern** subtitle and removed the separate heading
+  note.
+- Updated English and Catalan copy, OpenAPI and the typed client, backend and
+  component tests, and visual coverage. Room blackouts remain room+slot based; no
+  room-specific slot model or migration was added.
 
 #### Verification
 
-Pending. No UI or API change has been applied.
+Verified 2026-12-16:
+
+- `make check` — passed. Backend: 341 tests passed, 1 skipped, 5 deselected,
+  87.60% coverage. Ruff, formatting, mypy, migration/schema checks,
+  OpenAPI/client drift checks, frontend lint/typecheck, 340 frontend tests, and
+  the production build passed.
+- `npm --prefix frontend run visual` — 43 passed, 3 skipped at 390 and 1440 px.
+  Visual coverage asserts the merged subtitle, bulk actions, confirmation dialog,
+  and three-column desktop / one-column mobile pattern row.
+- Backend coverage asserts bulk `DAY` and `CALL` creation, all-dates scope,
+  repeat calls skipping already-blocked slots, confirmed-defence conflicts being
+  skipped and counted, validation of scope fields, empty date/call rejection,
+  permissions, and preserved strict `SLOTS` conflict behaviour.
+- Component coverage asserts day and all-dates confirmation payloads, result
+  counts, warning treatment on skipped confirmed defences, and the merged
+  subtitle with the compact class.
 
 #### Follow-ups
 
-- Confirm that “all dates” means all active defence dates for the selected call.
-- Decide whether already-blocked slots are skipped or treated as conflicts.
-- Keep room blackouts room+slot based; do not introduce room-specific slots.
-- Add tests for bulk day/all-dates creation, confirmed-appointment conflicts,
-  duplicate blackouts, and the compact form at desktop and mobile widths.
+- None. “All dates” now means every active defence date of the selected call,
+  already-blocked and confirmed-defence slots are reported rather than silently
+  treated as conflicts, and room blackouts remain room+slot based.
 
 ### Observation 9 — Reference tables omit academic-year and term context
 

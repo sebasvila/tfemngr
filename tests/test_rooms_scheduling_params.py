@@ -321,6 +321,174 @@ def test_slot_pattern_generation_and_room_blackouts(
     assert blackouts_after.json()["total"] == 0
 
 
+def test_bulk_room_blackout_scopes_and_validation(
+    clerk_client: TestClient,
+) -> None:
+    year = create_year(clerk_client)
+    term = create_term(clerk_client, year_id=str(year["id"]))
+    call = clerk_client.post(
+        "/api/v1/defence-calls",
+        json={
+            "term_id": term["id"],
+            "code": "T1-BULK",
+            "name": "Bulk blackout call",
+            "kind": "ORDINARY",
+            "submission_deadline": "2026-11-15T23:59:00+00:00",
+            "defence_starts_on": "2026-12-01",
+            "defence_ends_on": "2026-12-03",
+        },
+        headers=csrf(clerk_client),
+    ).json()
+    empty_call = clerk_client.post(
+        "/api/v1/defence-calls",
+        json={
+            "term_id": term["id"],
+            "code": "T1-BULK-EMPTY",
+            "name": "Empty bulk call",
+            "kind": "ADDITIONAL",
+            "submission_deadline": "2026-11-15T23:59:00+00:00",
+            "defence_starts_on": "2026-12-01",
+            "defence_ends_on": "2026-12-02",
+        },
+        headers=csrf(clerk_client),
+    ).json()
+    room = clerk_client.post(
+        "/api/v1/rooms",
+        json={"code": "AULA-BULK", "name": "Bulk room"},
+        headers=csrf(clerk_client),
+    ).json()
+    pattern = clerk_client.post(
+        f"/api/v1/defence-calls/{call['id']}/slot-patterns",
+        json={
+            "start_time": "09:00:00",
+            "end_time": "11:00:00",
+            "slot_size_minutes": 60,
+            "excluded_dates": ["2026-12-02"],
+        },
+        headers=csrf(clerk_client),
+    )
+    assert pattern.status_code == 200, pattern.text
+
+    def post_blackout(body: dict[str, object], *, call_id: str = call["id"]):
+        return clerk_client.post(
+            f"/api/v1/defence-calls/{call_id}/blackouts",
+            json=body,
+            headers=csrf(clerk_client),
+        )
+
+    day = post_blackout(
+        {
+            "room_id": room["id"],
+            "scope": "DAY",
+            "slot_date": "2026-12-01",
+            "reason": "Deep clean",
+        }
+    )
+    assert day.status_code == 201, day.text
+    assert day.json()["created"] == 2
+    assert day.json()["already_blocked"] == 0
+    assert day.json()["conflicted"] == 0
+    assert day.json()["total"] == 2
+    assert {item["slot_date"] for item in day.json()["items"]} == {"2026-12-01"}
+
+    repeated_day = post_blackout(
+        {
+            "room_id": room["id"],
+            "scope": "DAY",
+            "slot_date": "2026-12-01",
+            "reason": "Deep clean again",
+        }
+    )
+    assert repeated_day.status_code == 201, repeated_day.text
+    assert repeated_day.json()["created"] == 0
+    assert repeated_day.json()["already_blocked"] == 2
+    assert repeated_day.json()["conflicted"] == 0
+    assert repeated_day.json()["items"] == []
+
+    whole_call = post_blackout(
+        {
+            "room_id": room["id"],
+            "scope": "CALL",
+            "reason": "Works across the call",
+        }
+    )
+    assert whole_call.status_code == 201, whole_call.text
+    assert whole_call.json()["created"] == 2
+    assert whole_call.json()["already_blocked"] == 2
+    assert whole_call.json()["conflicted"] == 0
+    assert {item["slot_date"] for item in whole_call.json()["items"]} == {"2026-12-03"}
+
+    repeated_call = post_blackout(
+        {
+            "room_id": room["id"],
+            "scope": "CALL",
+            "reason": "Already covered",
+        }
+    )
+    assert repeated_call.status_code == 201, repeated_call.text
+    assert repeated_call.json()["created"] == 0
+    assert repeated_call.json()["already_blocked"] == 4
+    assert repeated_call.json()["conflicted"] == 0
+
+    listed = clerk_client.get(f"/api/v1/defence-calls/{call['id']}/blackouts")
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["total"] == 4
+
+    invalid_bodies = [
+        {"room_id": room["id"], "scope": "DAY", "reason": "Missing date"},
+        {
+            "room_id": room["id"],
+            "scope": "DAY",
+            "slot_date": "2026-12-01",
+            "slot_ids": ["slot-1"],
+            "reason": "Wrong fields",
+        },
+        {
+            "room_id": room["id"],
+            "scope": "CALL",
+            "slot_date": "2026-12-01",
+            "reason": "Wrong fields",
+        },
+        {
+            "room_id": room["id"],
+            "scope": "CALL",
+            "slot_ids": ["slot-1"],
+            "reason": "Wrong fields",
+        },
+        {"room_id": room["id"], "scope": "SLOTS", "reason": "Missing slots"},
+        {
+            "room_id": room["id"],
+            "scope": "SLOTS",
+            "slot_date": "2026-12-01",
+            "slot_ids": ["slot-1"],
+            "reason": "Wrong fields",
+        },
+    ]
+    for body in invalid_bodies:
+        invalid = post_blackout(body)
+        assert invalid.status_code == 422, (body, invalid.text)
+
+    excluded_date = post_blackout(
+        {
+            "room_id": room["id"],
+            "scope": "DAY",
+            "slot_date": "2026-12-02",
+            "reason": "No slots",
+        }
+    )
+    assert excluded_date.status_code == 422, excluded_date.text
+
+    no_slots = post_blackout(
+        {
+            "room_id": room["id"],
+            "scope": "CALL",
+            "reason": "No slots",
+        },
+        call_id=empty_call["id"],
+    )
+    assert no_slots.status_code == 422, no_slots.text
+
+
 def test_slot_pattern_validation_and_cross_call_blackouts(
     clerk_client: TestClient,
 ) -> None:

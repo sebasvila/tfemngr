@@ -24,6 +24,10 @@ type DefenceCall = components["schemas"]["DefenceCallRead"];
 type SlotPattern = components["schemas"]["DefenceSlotPatternRead"];
 type DefenceSlot = components["schemas"]["DefenceSlotRead"];
 type RoomBlackout = components["schemas"]["RoomBlackoutRead"];
+type RoomBlackoutCreate = components["schemas"]["RoomBlackoutCreate"];
+type RoomBlackoutCreateResult =
+  components["schemas"]["RoomBlackoutCreateResult"];
+type BulkBlackoutScope = "DAY" | "CALL";
 
 type BlackoutGroup = {
   roomId: string;
@@ -79,6 +83,10 @@ export function SlotsPage() {
   const [blackoutBusy, setBlackoutBusy] = useState(false);
   const [blackoutError, setBlackoutError] = useState<Error | null>(null);
   const [blackoutNotice, setBlackoutNotice] = useState<string | null>(null);
+  const [blackoutWarning, setBlackoutWarning] = useState(false);
+  const [bulkConfirm, setBulkConfirm] = useState<BulkBlackoutScope | null>(
+    null,
+  );
   const [releaseTarget, setReleaseTarget] = useState<RoomBlackout | null>(null);
   const [releasingId, setReleasingId] = useState<string | null>(null);
   const [releaseError, setReleaseError] = useState<Error | null>(null);
@@ -177,6 +185,8 @@ export function SlotsPage() {
     setPatternNotice(null);
     setBlackoutError(null);
     setBlackoutNotice(null);
+    setBlackoutWarning(false);
+    setBulkConfirm(null);
     setReleaseError(null);
     setReleaseNotice(null);
   }, [effectiveCallId]);
@@ -323,6 +333,46 @@ export function SlotsPage() {
     }
   }
 
+  async function submitBlackout(
+    body: RoomBlackoutCreate,
+    notice: (result: RoomBlackoutCreateResult) => string,
+  ): Promise<void> {
+    if (!effectiveCallId) return;
+    setBlackoutBusy(true);
+    setBlackoutError(null);
+    setBlackoutNotice(null);
+    setBlackoutWarning(false);
+    try {
+      const result = await createBlackouts(effectiveCallId, body);
+      setBlackoutNotice(notice(result));
+      setBlackoutWarning(result.conflicted > 0);
+      setSelectedSlotIds([]);
+      setReason("");
+      await queryClient.invalidateQueries({
+        queryKey: ["slots", "blackouts", effectiveCallId],
+      });
+    } catch (caught) {
+      if (caught instanceof ApiRequestError && caught.problem?.code === "CONFLICT") {
+        setBlackoutError(new LocalizedError(t("slots.blackoutConflict")));
+      } else if (
+        caught instanceof ApiRequestError &&
+        caught.problem?.code === "BLACKOUT_CONFLICTS_CONFIRMED"
+      ) {
+        setBlackoutError(
+          new LocalizedError(t("slots.blackoutConfirmedConflict")),
+        );
+      } else {
+        setBlackoutError(
+          caught instanceof Error
+            ? caught
+            : new LocalizedError(t("slots.blackoutFailed")),
+        );
+      }
+    } finally {
+      setBlackoutBusy(false);
+    }
+  }
+
   async function saveBlackout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
@@ -334,34 +384,57 @@ export function SlotsPage() {
     ) {
       return;
     }
-    setBlackoutBusy(true);
-    setBlackoutError(null);
-    setBlackoutNotice(null);
-    try {
-      await createBlackouts(effectiveCallId, {
+    await submitBlackout(
+      {
+        scope: "SLOTS",
         room_id: roomId,
         slot_ids: selectedSlotIds,
         reason: reason.trim(),
-      });
-      setBlackoutNotice(t("slots.blackoutSaved"));
-      setSelectedSlotIds([]);
-      setReason("");
-      await queryClient.invalidateQueries({
-        queryKey: ["slots", "blackouts", effectiveCallId],
-      });
-    } catch (caught) {
-      if (caught instanceof ApiRequestError && caught.problem?.code === "CONFLICT") {
-        setBlackoutError(new LocalizedError(t("slots.blackoutConflict")));
-      } else {
-        setBlackoutError(
-          caught instanceof Error
-            ? caught
-            : new LocalizedError(t("slots.blackoutFailed")),
-        );
-      }
-    } finally {
-      setBlackoutBusy(false);
+      },
+      () => t("slots.blackoutSaved"),
+    );
+  }
+
+  function openBulkConfirm(scope: BulkBlackoutScope) {
+    if (
+      blackoutBusy ||
+      !blackoutsReady ||
+      !roomId ||
+      !reason.trim() ||
+      (scope === "DAY" && !selectedDay)
+    ) {
+      return;
     }
+    setBulkConfirm(scope);
+  }
+
+  async function saveBulkBlackout() {
+    if (!bulkConfirm || !roomId || !reason.trim()) {
+      setBulkConfirm(null);
+      return;
+    }
+    const scope = bulkConfirm;
+    const body: RoomBlackoutCreate =
+      scope === "DAY"
+        ? {
+            scope,
+            room_id: roomId,
+            slot_date: selectedDay,
+            reason: reason.trim(),
+          }
+        : {
+            scope,
+            room_id: roomId,
+            reason: reason.trim(),
+          };
+    await submitBlackout(body, (result) =>
+      t("slots.bulkResult", {
+        created: result.created,
+        already: result.already_blocked,
+        conflicted: result.conflicted,
+      }),
+    );
+    setBulkConfirm(null);
   }
 
   async function confirmRelease() {
@@ -484,7 +557,6 @@ export function SlotsPage() {
             <h3>{t("slots.patternTitle")}</h3>
             <p className="panel-note-copy">{t("slots.patternLede")}</p>
           </div>
-          {pattern ? <p className="field-help">{t("slots.replaceWarning")}</p> : null}
         </div>
         {patternQuery.isError ? <ProblemAlert error={patternQuery.error} /> : null}
         {patternError ? (
@@ -508,7 +580,7 @@ export function SlotsPage() {
           </p>
         ) : (
         <form className="form-stack" onSubmit={submitPattern}>
-          <div className="form-grid">
+          <div className="form-grid form-grid-compact">
             <label>
               <span>{t("slots.startTime")}</span>
               <input
@@ -657,7 +729,10 @@ export function SlotsPage() {
           />
         ) : null}
         {blackoutNotice ? (
-          <p className="form-success" role="status">
+          <p
+            className={blackoutWarning ? "form-warning" : "form-success"}
+            role={blackoutWarning ? "alert" : "status"}
+          >
             {blackoutNotice}
           </p>
         ) : null}
@@ -775,20 +850,49 @@ export function SlotsPage() {
               <span className="field-help">
                 {t("slots.selectedSlots", { count: selectedSlotIds.length })}
               </span>
-              <button
-                className="button"
-                type="submit"
-                disabled={
-                  blackoutBusy ||
-                  !blackoutsReady ||
-                  !roomId ||
-                  !selectedDay ||
-                  selectedSlotIds.length === 0 ||
-                  !reason.trim()
-                }
-              >
-                {blackoutBusy ? t("common.saving") : t("slots.blockSelected")}
-              </button>
+              <div className="button-row">
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  disabled={
+                    blackoutBusy ||
+                    !blackoutsReady ||
+                    !roomId ||
+                    !selectedDay ||
+                    !reason.trim()
+                  }
+                  onClick={() => openBulkConfirm("DAY")}
+                >
+                  {t("slots.blockAllDay")}
+                </button>
+                <button
+                  className="button button-danger"
+                  type="button"
+                  disabled={
+                    blackoutBusy ||
+                    !blackoutsReady ||
+                    !roomId ||
+                    !reason.trim()
+                  }
+                  onClick={() => openBulkConfirm("CALL")}
+                >
+                  {t("slots.blockAllDates")}
+                </button>
+                <button
+                  className="button"
+                  type="submit"
+                  disabled={
+                    blackoutBusy ||
+                    !blackoutsReady ||
+                    !roomId ||
+                    !selectedDay ||
+                    selectedSlotIds.length === 0 ||
+                    !reason.trim()
+                  }
+                >
+                  {blackoutBusy ? t("common.saving") : t("slots.blockSelected")}
+                </button>
+              </div>
             </div>
           </form>
         )}
@@ -906,6 +1010,34 @@ export function SlotsPage() {
           busy={releasingId !== null}
           onConfirm={() => void confirmRelease()}
           onCancel={() => setReleaseTarget(null)}
+        />
+      ) : null}
+
+      {bulkConfirm ? (
+        <ConfirmDialog
+          title={t(
+            bulkConfirm === "DAY"
+              ? "slots.bulkDayTitle"
+              : "slots.bulkCallTitle",
+          )}
+          description={
+            bulkConfirm === "DAY"
+              ? t("slots.bulkDayBody", {
+                  room: selectedRoomLabel,
+                  date: formatSchoolWeekdayDate(selectedDay, locale),
+                })
+              : t("slots.bulkCallBody", {
+                  room: selectedRoomLabel,
+                  dates: activeDates.length,
+                })
+          }
+          confirmLabel={t(
+            bulkConfirm === "DAY" ? "slots.blockAllDay" : "slots.blockAllDates",
+          )}
+          tone={bulkConfirm === "DAY" ? "primary" : "danger"}
+          busy={blackoutBusy}
+          onConfirm={() => void saveBulkBlackout()}
+          onCancel={() => setBulkConfirm(null)}
         />
       ) : null}
     </div>

@@ -119,6 +119,7 @@ function list(items: unknown[], limit = 100) {
 describe("slots administration", () => {
   let released = false;
   let createdBody: unknown = null;
+  let createResult: unknown = null;
   let patternBody: unknown = null;
 
   beforeEach(() => {
@@ -126,6 +127,13 @@ describe("slots administration", () => {
     document.cookie = "tfemngr_csrf=test-csrf; path=/";
     released = false;
     createdBody = null;
+    createResult = {
+      items: [blackout],
+      total: 1,
+      created: 1,
+      already_blocked: 0,
+      conflicted: 0,
+    };
     patternBody = null;
   });
 
@@ -158,7 +166,7 @@ describe("slots administration", () => {
           "/api/v1/defence-calls/call-1/blackouts",
           async (request) => {
             createdBody = await request.clone().json();
-            return jsonResponse(list([blackout], 1), 201);
+            return jsonResponse(createResult, 201);
           },
         ),
         route(
@@ -210,6 +218,7 @@ describe("slots administration", () => {
 
     await waitFor(() =>
       expect(createdBody).toEqual({
+        scope: "SLOTS",
         room_id: "room-1",
         slot_ids: ["slot-2"],
         reason: "Maintenance",
@@ -228,6 +237,99 @@ describe("slots administration", () => {
 
     await waitFor(() => expect(released).toBe(true));
     expect(await screen.findByText("Room blackout released.")).toBeInTheDocument();
+  });
+
+  it("confirms and blocks the selected room for all slots on the day", async () => {
+    createResult = {
+      items: [blackout],
+      total: 2,
+      created: 2,
+      already_blocked: 1,
+      conflicted: 0,
+    };
+    installRoutes();
+    renderRoute("/admin/slots");
+
+    await screen.findByText("1 of 3 defence dates excluded.");
+    fireEvent.change(screen.getByLabelText("Reason"), {
+      target: { value: "Deep clean" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Block all day" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/AULA-1 — Aula 1/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Tue, 1 Dec 2026/)).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Block all day" }),
+    );
+
+    await waitFor(() =>
+      expect(createdBody).toEqual({
+        scope: "DAY",
+        room_id: "room-1",
+        slot_date: "2026-12-01",
+        reason: "Deep clean",
+      }),
+    );
+    expect(
+      await screen.findByText(
+        "Blocked: 2. Already blocked: 1. Skipped for confirmed defence: 0.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("confirms the whole call and reports skipped confirmed defences", async () => {
+    createResult = {
+      items: [],
+      total: 2,
+      created: 2,
+      already_blocked: 0,
+      conflicted: 1,
+    };
+    installRoutes();
+    renderRoute("/admin/slots");
+
+    await screen.findByText("1 of 3 defence dates excluded.");
+    fireEvent.change(screen.getByLabelText("Reason"), {
+      target: { value: "Works" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Block all dates" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByText(/across the call's 2 active defence dates/),
+    ).toBeInTheDocument();
+    const confirm = within(dialog).getByRole("button", {
+      name: "Block all dates",
+    });
+    expect(confirm).toHaveClass("button-danger");
+    fireEvent.click(confirm);
+
+    await waitFor(() =>
+      expect(createdBody).toEqual({
+        scope: "CALL",
+        room_id: "room-1",
+        reason: "Works",
+      }),
+    );
+    const warning = await screen.findByRole("alert");
+    expect(warning).toHaveTextContent(
+      "Blocked: 2. Already blocked: 0. Skipped for confirmed defence: 1.",
+    );
+    expect(warning).toHaveClass("form-warning");
+  });
+
+  it("merges the replacement warning into the pattern subtitle", async () => {
+    installRoutes();
+    renderRoute("/admin/slots");
+
+    const lede = await screen.findByText(/One daily window per call/);
+    expect(lede).toHaveTextContent(
+      "Saving a replacement deletes the current slots and their room blackouts.",
+    );
+    await screen.findByText("1 of 3 defence dates excluded.");
+    expect(document.querySelector(".form-grid-compact")).not.toBeNull();
   });
 
   it("asks before replacing an existing pattern", async () => {

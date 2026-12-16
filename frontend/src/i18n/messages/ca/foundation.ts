@@ -214,7 +214,7 @@ export const foundation = {
   "slots.minutes": "{{count}} min",
   "slots.patternTitle": "Patró de franges",
   "slots.patternLede":
-      "Un període diari per convocatòria. Trieu les dates de defensa que voleu excloure; en desar es regeneren les franges.",
+      "Un període diari per convocatòria. Trieu les dates de defensa que voleu excloure; en desar es regeneren les franges. En desar una substitució s'eliminen les franges actuals i els seus bloqueigs d'aula.",
   "slots.startTime": "Inici del període",
   "slots.endTime": "Fi del període",
   "slots.slotSize": "Durada de la franja (minuts)",
@@ -231,8 +231,6 @@ export const foundation = {
   "slots.defenceDates": "Dates de defensa",
   "slots.patternInvalid":
       "Reviseu el període diari i la durada de la franja. El període s'ha de dividir en franges iguals.",
-  "slots.replaceWarning":
-      "En desar una substitució s'eliminen les franges actuals i els seus bloqueigs d'aula.",
   "slots.excludedHelp": "Marqueu les dates que no han de generar cap franja.",
   "slots.excludedNoSlots": "Exclosa · sense franges",
   "slots.includedSlots": "Inclosa · {{count}} franges",
@@ -256,14 +254,28 @@ export const foundation = {
   "slots.selectRoom": "Seleccioneu una aula per veure quines franges ja estan bloquejades.",
   "slots.blocked": "Bloquejada",
   "slots.blockSelected": "Bloqueja les franges seleccionades",
+  "slots.blockAllDay": "Bloqueja tot el dia",
+  "slots.blockAllDates": "Bloqueja totes les dates",
   "slots.blockRoomTitle": "Bloqueja una aula",
-  "slots.blockRoomLede": "Trieu primer l'aula i després la data i les franges del bloqueig.",
+  "slots.blockRoomLede":
+      "Trieu l'aula i el motiu, després bloquegeu les franges seleccionades, el dia seleccionat o totes les dates actives.",
   "slots.selectedSlots": "{{count}} seleccionades",
   "slots.blackoutFailed":
       "No s'ha pogut desar el bloqueig d'aula. Reviseu l'aula, la data i les franges seleccionades i torneu-ho a provar.",
   "slots.blackoutConflict":
       "Una o més franges seleccionades ja estan bloquejades per a aquesta aula. Actualitzeu la pàgina i torneu-ho a provar.",
+  "slots.blackoutConfirmedConflict":
+      "Una defensa confirmada utilitza aquesta aula en una o més franges seleccionades. Trieu altres franges i torneu-ho a provar.",
   "slots.blackoutSaved": "Bloqueig d'aula desat.",
+  "slots.bulkResult":
+      "Bloquejades: {{created}}. Ja bloquejades: {{already}}. Omeses per defensa confirmada: {{conflicted}}.",
+  "slots.bulkDayTitle": "Voleu bloquejar aquesta aula tot el dia?",
+  "slots.bulkDayBody":
+      "Voleu bloquejar {{room}} per a totes les franges generades de {{date}}? Les franges que ja tenen un bloqueig o una defensa confirmada s'ometen i es notifiquen.",
+  "slots.bulkCallTitle":
+      "Voleu bloquejar aquesta aula per a totes les dates de defensa actives?",
+  "slots.bulkCallBody":
+      "Voleu bloquejar {{room}} per a totes les franges generades de les {{dates}} dates de defensa actives de la convocatòria? Les franges que ja tenen un bloqueig o una defensa confirmada s'ometen i es notifiquen. Afecta tota la convocatòria.",
   "slots.existingTitle": "Bloqueigs existents",
   "slots.existingLede":
       "Agrupats per aula. Allibereu un bloqueig per tornar a fer disponible l'aula.",

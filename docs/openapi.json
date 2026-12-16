@@ -9435,22 +9435,72 @@
             "title": "Room Id",
             "type": "string"
           },
+          "scope": {
+            "$ref": "#/components/schemas/RoomBlackoutScope",
+            "default": "SLOTS"
+          },
+          "slot_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot Date"
+          },
           "slot_ids": {
             "items": {
               "type": "string"
             },
             "maxItems": 200,
-            "minItems": 1,
             "title": "Slot Ids",
             "type": "array"
           }
         },
         "required": [
           "room_id",
-          "slot_ids",
           "reason"
         ],
         "title": "RoomBlackoutCreate",
+        "type": "object"
+      },
+      "RoomBlackoutCreateResult": {
+        "properties": {
+          "already_blocked": {
+            "title": "Already Blocked",
+            "type": "integer"
+          },
+          "conflicted": {
+            "title": "Conflicted",
+            "type": "integer"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoomBlackoutRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "created",
+          "already_blocked",
+          "conflicted"
+        ],
+        "title": "RoomBlackoutCreateResult",
         "type": "object"
       },
       "RoomBlackoutList": {
@@ -9540,6 +9590,16 @@
         ],
         "title": "RoomBlackoutRead",
         "type": "object"
+      },
+      "RoomBlackoutScope": {
+        "description": "Target set for creating room blackouts.",
+        "enum": [
+          "SLOTS",
+          "DAY",
+          "CALL"
+        ],
+        "title": "RoomBlackoutScope",
+        "type": "string"
       },
       "RoomCreate": {
         "properties": {
@@ -107252,7 +107312,7 @@
         ]
       },
       "post": {
-        "description": "Black out one or more generated slots for a room.",
+        "description": "Black out selected slots, a whole day, or all generated call slots for a room.",
         "operationId": "create_room_blackouts_api_v1_defence_calls__call_id__blackouts_post",
         "parameters": [
           {
@@ -107280,7 +107340,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RoomBlackoutList"
+                  "$ref": "#/components/schemas/RoomBlackoutCreateResult"
                 }
               }
             },

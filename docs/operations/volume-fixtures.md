@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-17 | Completed the human role-walk design: preconditions, pass structure, role matrix, observation checklist, severity model, completion criteria, and walk-record template. | — |
 | 1 | 2026-12-17 | New document. Documented the realistic-volume fixture profile, isolated stack, accounts, dataset contract, bulk-insert exception, diagnostic baseline, and human role-walk script. | — |
 
 # Realistic-volume fixture
@@ -13,7 +14,7 @@
 - **Status:** Implemented — fixture, isolated stack, verification, and diagnostic baseline available; human role walk pending owner run
 - **Audience:** Developers, reviewers, and human testers using the disposable `tfemngr-volume` stack
 - **Source of truth:** `backend.cli.volume` and `make volume-verify`
-- **Related:** [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md); [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [human-verification fixtures](human-verification-fixtures.md); [volume baseline record](volume-baseline.md)
+- **Related:** [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md); [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [human-verification fixtures](human-verification-fixtures.md); [volume baseline record](volume-baseline.md); [volume walk record](volume-walk-record.md)
 
 ## 1. Purpose
 
@@ -148,55 +149,124 @@ diagnostic baseline, not a hard pass/fail gate. Re-run after changes and
 compare trends; the API baseline also supports checking for new query
 fan-out.
 
-## 7. Human role-walk script
+## 7. Human role-walk design and script
 
-Run this after `make volume-up` and record findings in the observation/issue
-linked to the walk. Capture expected counts, waits, errors, layout issues, and
-anything that needed scrolling or unloaded data; the first walk is findings,
-not a pass/fail gate.
+<div class="revision">
 
-### Teacher — `volteacher`
+A **human role walk** is a manual diagnostic pass through the UI as each role
+using the realistic-volume stack. It complements `make volume-baseline` and
+evaluates what automation cannot: table density, scanability, scrolling,
+navigation, loading states, and whether the controls make sense with hundreds
+of records.
 
-1. Open `/topics`: confirm assigned/open topic counts, page through at least
-   two pages, search by realistic title/owner text, and confirm assigned tab
-   counts match `status_counts`.
-2. Open `/requests`: confirm pending request total (12 for `volteacher`), load
-   more if needed, and open a request detail.
-3. Open `/theses-in-progress`: confirm 31 supervised/loaded rows and paginate or
-   load more; open a thesis detail.
-4. Open `/my-defence`: confirm the loaded committee-service rows and check
-   dates/rooms; open a defence issue form on one row.
+It is **not a pass/fail gate**. The first run produces findings. Record them in
+the [volume walk record](volume-walk-record.md) and link them to the relevant
+observation or issue.
 
-### Coordinator / vice-dean — `volvice`, `volcoord`
+### 7.1 Preconditions
 
-1. As `volvice`, open `/overview`: topics first page shows 100 of 140; use
-   load more; filter by degree/confidentiality/search; switch to Theses and
-   verify 100 of 320 with load more; try state/call filters.
-2. Open `/committee-defence`: confirm 100 of 320, load more, filter by
-   committee/appointment, and open the history drawer on a row.
-3. Open `/committee-review`: confirm 14 issues (open + replacement pending) and
-   filter/layout; as `volcoord`, confirm degree-scoped data excludes other
-   degrees.
+1. Run `make volume-up` for a clean reset, fixture apply, and verification.
+2. Confirm `make volume-verify` is green (85/85 at default scale).
+3. Run `make volume-accounts` and keep the persona list and MFA secrets handy.
+4. Record in the walk record:
+   - commit and schema head;
+   - fixture seed, anchor, and scale;
+   - browser and operating system;
+   - viewports;
+   - stack URL.
+5. Use the default dataset (`VOLUME_SCALE=1`) unless a stress run is ordered.
+   If seed, anchor, or scale changes, derive expected counts from
+   `make volume-status` instead of the default figures in §7.3.
+6. Do not point the volume profile at `tfemngr-hv` or production data.
 
-### Clerk / clerk-admin — `volclerk`, `volclerkadmin`
+### 7.2 Passes
 
-1. As `volclerk`, open `/committees`: select `T2-ORD`, confirm run list and
-   224 committee total, page through at least two pages, open a committee.
-2. Open `/scheduling`: select `T2-ORD`, confirm 224 appointments total, page,
-   and exercise state/date/room filters; open a scheduling run and a
-   provisional appointment.
-3. As `volclerkadmin`, open `/committee-replacements` and confirm 6 pending
-   replacements; check `/admin/reference` and `/admin/people` pages with large
-   lists.
+| Pass | Viewport | Purpose |
+|---|---|---|
+| **A — Desktop** | 1440×900 | Read-only walk through every mandatory persona and route; filters, pagination, load-more, tabs, drawers, and detail views. |
+| **B — Mobile** | 390×844 | Spot-check the highest-risk surfaces: `/overview`, `/committee-defence`, `/committees`, `/scheduling`, `/topics`, and `/my-thesis`. |
+| **C — Optional actions** | Either | Only after A/B and after a fresh `make volume-up`. Exercise state-changing actions or confirmation dialogs, then reset again. |
 
-### Student — `volstud1`, `volstud2`, `volstud3`
+Keep Pass A read-only where possible so counts stay stable. In Pass C, avoid
+irreversible bulk operations unless the owner explicitly asks for them.
 
-1. As `volstud3`, open `/topics`: page through the open catalogue, search,
-   filter by degree, and open an abstract.
-2. As `volstud2`, open `/requests`: confirm the pending request and redirect
-   behaviour from the catalogue; inspect the request detail.
-3. As `volstud1`, open `/my-thesis`: confirm dates, status, committee, and
-   confirmed defence; check the thesis workspace rendering and navigation.
+### 7.3 Role matrix and expected checks
+
+Expected counts below assume the default fixture and scale. Confirm them
+against the manifest before starting.
+
+| Persona | Routes | Walk checks |
+|---|---|---|
+| `volteacher` | `/topics`, `/requests`, `/theses-in-progress`, `/my-defence`, `/theses/{id}` | Confirm assigned/open topic counts and pagination; search realistic title/owner text; confirm pending requests (12 at default) and load more; open request detail; confirm supervised theses (31) and paginate/load more; confirm committee-service rows (baseline 12), dates, rooms, and open a defence issue form. |
+| `volteacher2` | `/topics`, `/my-defence` | Second teacher view; confirm persona-specific counts, search, pagination, and layout. |
+| `volvice` | `/overview`, `/committee-defence`, `/committee-review` | Topics first page 100 of 140, load more; Theses 100 of 320, load more, state/call filters; committee-defence 100 of 320, load more, filters, history drawer; 14 issues and filter/layout. |
+| `volcoord` | `/overview`, `/committee-defence` | Confirm degree-scoped data excludes other degrees and filter options match the scope. |
+| `volclerk` | `/committees`, `/scheduling` | Select `T2-ORD`: 224 committees and 224 appointments; page through at least two pages; open committee, run, and provisional-appointment details; exercise state/date/room filters. |
+| `volclerkadmin` | `/committee-replacements`, `/admin/reference`, `/admin/people` | Confirm 6 pending replacements; check large reference/people lists, pagination, search, and layout. |
+| `volstud1` | `/my-thesis`, thesis workspace | Confirm dates, status, committee, confirmed defence, process diagram, and navigation. |
+| `volstud2` | `/topics`, `/requests` | Confirm pending request and catalogue redirect behaviour; inspect request detail. |
+| `volstud3` | `/topics` | Page through the open catalogue (baseline 25 of 73), search, filter by degree, open an abstract. |
+| `voladmin` | Login/MFA and `/admin/*` smoke | Confirm MFA login and at least one large administrative list; optional unless a security or administration question is part of the walk. |
+
+### 7.4 Observation checklist
+
+For each screen and interaction, check:
+
+- **Counts:** loaded rows versus total, filtered result count, page range, and
+  whether any rows are silently missing.
+- **Navigation and interaction:** search, filters, tabs, pagination, load-more,
+  drawers, forms, focus return, and preserved filter state.
+- **Layout:** density, wrapping, truncation, overlap, horizontal scrolling,
+  mobile cards, button crowding, and long titles/names.
+- **Performance feel:** time to usable content, filter/load-more latency,
+  jank, and waiting indicators. Compare with the automated baseline, but do not
+  treat timings as a hard threshold.
+- **Errors and states:** loading, empty, error, stale, and no-results states;
+  browser console or failed requests.
+- **Data quality:** plausible names, titles, abstracts, and organisations; no
+  visible synthetic markers.
+- **Accessibility:** keyboard order, visible focus, drawer close behaviour, and
+  readable labels.
+
+### 7.5 Findings and severity
+
+Record every finding in the walk record with persona, route, step, expected
+behaviour, observed behaviour, reproducibility, evidence, and follow-up.
+
+| Severity | Meaning |
+|---|---|
+| **Blocker** | The page fails or a core flow cannot be completed. |
+| **Major** | Wrong counts or data, missing rows, broken filtering/pagination, or unusable layout. |
+| **Minor** | Cosmetic truncation, wording, density, or focus issue. |
+| **Observation** | Performance, accessibility, or UX improvement idea without a clear defect. |
+
+Use screenshots, short video, console logs, or network notes as evidence.
+Positive checks and “no finding” results are useful too; record them in the
+coverage table so the walk shows what was actually exercised.
+
+### 7.6 Completion criteria
+
+The walk is complete when:
+
+- every mandatory persona and route in §7.3 has been exercised at desktop size;
+- the mobile subset in §7.2 has been checked;
+- expected counts and interactions were compared with the fixture;
+- each route has either a recorded finding or a recorded “no finding”;
+- findings are linked to [bugs-008](../delivery/phase-2/bugs-008.md) Observation 6
+  or to new follow-up records;
+- the volume stack is reset (`make volume-up`) or stopped (`make volume-down`)
+  after any mutation pass.
+
+Completing the walk does not require fixing every finding. The owner then
+decides which findings become defects, follow-ups, or accepted observations.
+
+### 7.7 Record
+
+Use the [volume walk record](volume-walk-record.md) template. Copy it to a dated
+record such as `volume-walk-2026-12-17.md` before the first run so the template
+remains reusable.
+
+</div>
 
 ## 8. Constraints and follow-ups
 

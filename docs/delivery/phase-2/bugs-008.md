@@ -1444,9 +1444,11 @@ The human role walk remains pending owner order. It has not been run.
 
 #### Follow-ups
 
-- Run the human role walk in
-  [volume-fixtures.md](../../operations/volume-fixtures.md) and compare its
-  findings with the automated baseline.
+- The human role-walk design and script are completed in
+  [volume-fixtures.md §7](../../operations/volume-fixtures.md#7-human-role-walk-design-and-script),
+  with the reusable [walk record](../../operations/volume-walk-record.md)
+  template. Running the walk remains pending owner order.
+- Run the human role walk and compare its findings with the automated baseline.
 - Review the diagnostic baseline findings, including scheduling appointment
   read fan-out (~309 SQL statements per 50-row page) and elevated teacher
   inbox/`my-thesis` counts, if performance work is ordered.

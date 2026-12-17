@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, useState } from "react";
+import { lazy, useDeferredValue, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { ActionFeedback } from "../../../components/ActionFeedback";
@@ -25,7 +25,7 @@ import {
   MODALITY_KEYS,
   REGISTRAR_REASON_KEYS,
 } from "../../../i18n/labels";
-import { ResourceTable } from "../../foundation/shared";
+import { Pagination, ResourceTable } from "../../foundation/shared";
 import { DrawerBoundary } from "./DrawerBoundary";
 import { TopicSupervisors } from "./TopicSupervisors";
 import type { TopicDraft } from "./topicForm";
@@ -71,15 +71,39 @@ export function TeacherTopics() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [draftTarget, setDraftTarget] = useState<Topic | null>(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [offset, setOffset] = useState(0);
+  const search = useDeferredValue(searchInput.trim());
+
+  useEffect(() => {
+    setOffset(0);
+  }, [search, tab]);
 
   const optionsQuery = useTopicFormOptions();
-  const topicsQuery = useTopics();
+  const topicsQuery = useTopics({
+    search,
+    assigned: tab === "assigned",
+    limit: 25,
+    offset,
+  });
   const topics = topicsQuery.data?.items ?? [];
   const options = optionsQuery.data;
   const assignedTopics = topics.filter(
     (topic) => topic.status === "ASSIGNED",
   );
   const offers = topics.filter((topic) => topic.status !== "ASSIGNED");
+  const statusCounts = topicsQuery.data?.status_counts;
+  const hasStatusCounts = Boolean(
+    statusCounts && Object.keys(statusCounts).length > 0,
+  );
+  const assignedCount = hasStatusCounts
+    ? (statusCounts?.ASSIGNED ?? 0)
+    : assignedTopics.length;
+  const offerCount = hasStatusCounts
+    ? Object.values(statusCounts ?? {}).reduce((sum, value) => sum + value, 0) -
+      assignedCount
+    : offers.length;
+  const topicTotal = topicsQuery.data?.total ?? 0;
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ["tfe"] });
@@ -165,13 +189,16 @@ export function TeacherTopics() {
           id="teacher-topics"
           label={t("tfe.teacher.tabsLabel")}
           value={tab}
-          onChange={setTab}
+          onChange={(next) => {
+            setTab(next);
+            setOffset(0);
+          }}
           items={[
             {
               value: "offers",
               label: (
                 <>
-                  {t("tfe.topic.tabOffers")} <CountChip count={offers.length} />
+                  {t("tfe.topic.tabOffers")} <CountChip count={offerCount} />
                 </>
               ),
             },
@@ -180,12 +207,23 @@ export function TeacherTopics() {
               label: (
                 <>
                   {t("tfe.topic.tabAssigned")}{" "}
-                  <CountChip count={assignedTopics.length} />
+                  <CountChip count={assignedCount} />
                 </>
               ),
             },
           ]}
         />
+        <div className="filter-row">
+          <label>
+            <span>{t("tfe.overview.search")}</span>
+            <input
+              type="search"
+              value={searchInput}
+              placeholder={t("tfe.teacher.searchPlaceholder")}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
+          </label>
+        </div>
         <ActionFeedback
           error={error}
           errorMessage={t("tfe.actionFailed")}
@@ -199,7 +237,11 @@ export function TeacherTopics() {
         {tab === "offers" ? (
           <div {...tabPanelProps("teacher-topics", "offers")}>
             {!topicsQuery.isPending && offers.length === 0 ? (
-              <p className="empty-state">{t("tfe.teacher.empty")}</p>
+              <p className="empty-state">
+                {search
+                  ? t("tfe.teacher.noSearchResults")
+                  : t("tfe.teacher.empty")}
+              </p>
             ) : null}
             {offers.length > 0 ? (
               <ResourceTable
@@ -358,7 +400,11 @@ export function TeacherTopics() {
         ) : (
           <div {...tabPanelProps("teacher-topics", "assigned")}>
             {!topicsQuery.isPending && assignedTopics.length === 0 ? (
-              <p className="empty-state">{t("tfe.topic.assignedEmpty")}</p>
+              <p className="empty-state">
+                {search
+                  ? t("tfe.teacher.noSearchResults")
+                  : t("tfe.topic.assignedEmpty")}
+              </p>
             ) : null}
             {assignedTopics.length > 0 ? (
               <ResourceTable
@@ -463,6 +509,12 @@ export function TeacherTopics() {
             ) : null}
           </div>
         )}
+        <Pagination
+          total={topicTotal}
+          limit={25}
+          offset={offset}
+          onChange={setOffset}
+        />
       </section>
       {draft !== undefined && options ? (
         <DrawerBoundary>

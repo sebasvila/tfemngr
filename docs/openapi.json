@@ -7466,6 +7466,18 @@
         "title": "OutboxStatus",
         "type": "string"
       },
+      "OverviewConfidentialityFilter": {
+        "description": "Confidentiality filter shared by the TFE overview reads.",
+        "enum": [
+          "NOT_CONFIDENTIAL",
+          "APPROVED",
+          "PENDING",
+          "REJECTED",
+          "WITHDRAWN"
+        ],
+        "title": "OverviewConfidentialityFilter",
+        "type": "string"
+      },
       "PasswordChangeRequest": {
         "properties": {
           "current_password": {
@@ -13073,6 +13085,33 @@
         "title": "ThesisModality",
         "type": "string"
       },
+      "ThesisOverviewCallOptionRead": {
+        "properties": {
+          "academic_year_code": {
+            "title": "Academic Year Code",
+            "type": "string"
+          },
+          "call_kind": {
+            "$ref": "#/components/schemas/DefenceCallKind"
+          },
+          "term_code": {
+            "title": "Term Code",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "call_kind",
+          "term_code",
+          "term_name",
+          "academic_year_code"
+        ],
+        "title": "ThesisOverviewCallOptionRead",
+        "type": "object"
+      },
       "ThesisOverviewCommitteeRead": {
         "properties": {
           "member_count": {
@@ -13092,6 +13131,25 @@
       },
       "ThesisOverviewList": {
         "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/ThesisOverviewCallOptionRead"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "degrees": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Degrees",
+            "type": "array"
+          },
+          "has_no_call": {
+            "default": false,
+            "title": "Has No Call",
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ThesisOverviewRead"
@@ -14366,6 +14424,13 @@
             "title": "Offset",
             "type": "integer"
           },
+          "status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Status Counts",
+            "type": "object"
+          },
           "total": {
             "title": "Total",
             "type": "integer"
@@ -14382,6 +14447,13 @@
       },
       "TopicOverviewList": {
         "properties": {
+          "degrees": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Degrees",
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/TopicOverviewRead"
@@ -197183,6 +197255,132 @@
           },
           {
             "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "degree_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Degree Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "confidentiality",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OverviewConfidentialityFilter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Confidentiality"
+            }
+          },
+          {
+            "in": "query",
+            "name": "call_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DefenceCallKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Call Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "academic_year_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "term_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Term Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "no_call",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "No Call",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "visible_state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ThesisVisibleState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Visible State"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -198394,6 +198592,39 @@
                 }
               ],
               "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "degree_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Degree Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "confidentiality",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OverviewConfidentialityFilter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Confidentiality"
             }
           },
           {
@@ -205581,6 +205812,32 @@
           },
           {
             "in": "query",
+            "name": "topic_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ThesisTopicStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "active",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Active",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -210360,6 +210617,22 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "assigned",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Assigned"
             }
           },
           {

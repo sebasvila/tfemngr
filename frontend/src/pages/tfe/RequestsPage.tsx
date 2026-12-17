@@ -18,9 +18,9 @@ import {
 } from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
-import { useTopic, useTopicRequests } from "../../features/tfe/queries";
+import { useTopic, useTopicRequestsInfinite } from "../../features/tfe/queries";
 import { AbstractDrawer } from "./topics/AbstractDrawer";
-import { ResourceTable } from "../foundation/shared";
+import { LoadMore, ResourceTable } from "../foundation/shared";
 
 type TopicRequest = components["schemas"]["TopicRequestRead"];
 
@@ -169,13 +169,21 @@ export function RequestsPage() {
     location.pathname === "/topics/assigned/requests" || legacyHistory;
   const topicFilter = historyMode ? requestedTopic : null;
 
-  const requestsQuery = useTopicRequests(isTeacher ? "TEACHER" : "STUDENT", {
-    topicId: topicFilter ?? undefined,
-  });
+  const requestsQuery = useTopicRequestsInfinite(
+    isTeacher ? "TEACHER" : "STUDENT",
+    {
+      topicId: topicFilter ?? undefined,
+      status: teacherView && !historyMode ? "PENDING" : undefined,
+      topicStatus: teacherView && !historyMode ? "OPEN" : undefined,
+      limit: 50,
+    },
+  );
   const topicQuery = useTopic(topicDetailId ?? "", {
     enabled: Boolean(topicDetailId),
   });
-  const allRequests = requestsQuery.data?.items ?? [];
+  const allRequests =
+    requestsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const requestTotal = requestsQuery.data?.pages[0]?.total ?? 0;
   // The catalogue hands over its confirmation; drop it so a reload does not repeat it.
   useEffect(() => {
     if ((location.state as { notice?: string } | null)?.notice) {
@@ -193,9 +201,13 @@ export function RequestsPage() {
   if (historyMode && !requestedTopic) {
     return <Navigate to="/topics?tab=assigned" replace />;
   }
-  const pendingDecisions = allRequests.filter(
-    (request) => request.status === "PENDING" && request.topic_status === "OPEN",
-  ).length;
+  const pendingDecisions =
+    teacherView && !historyMode
+      ? requestTotal
+      : allRequests.filter(
+          (request) =>
+            request.status === "PENDING" && request.topic_status === "OPEN",
+        ).length;
   // The teacher inbox is a queue: decided requests belong to their assigned
   // topic and leave it. The nested history view is scoped to one topic by the
   // query and keeps every request, whatever its state.
@@ -476,6 +488,12 @@ export function RequestsPage() {
               : requests.map(renderRequestRow)}
           </ResourceTable>
         ) : null}
+        <LoadMore
+          total={requestTotal}
+          loaded={allRequests.length}
+          busy={requestsQuery.isFetchingNextPage}
+          onLoadMore={() => void requestsQuery.fetchNextPage()}
+        />
       </section>
       {confirming ? (
         <ConfirmDialog

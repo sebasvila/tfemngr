@@ -1055,7 +1055,7 @@ Verified 2026-12-16:
 
 ### Observation 6 — Realistic-volume fixture and human performance test
 
-- **Status:** Open — reassessed 2026-12-16; feasibility confirmed; implementation pending owner order.
+- **Status:** Open — reassessed 2026-12-16; UI truncation remediation implemented 2026-12-17; realistic-volume fixture and human performance test pending owner order.
 - **Reported by:** Project owner
 - **Surface:** human-verification fixture tool, `/overview`, `/committee-defence`, `/committees`, `/scheduling`, student catalogue, requests, backend read models, UI tables.
 
@@ -1258,16 +1258,105 @@ volume run shows the in-memory pass is too costly.
   service-only generation of a full 224-target scheduling run is already a
   multi-minute operation.
 
+**UI truncation remediation options — annotation 2026-12-17.**
+
+This annotation records the solution options for the truncation risks identified
+above. It remains part of Observation 6 and does not order an implementation by
+itself.
+
+| Option | Assessment |
+|---|---|
+| **Server-side filtering + server-side pagination or load-more** | **Recommended.** Solves truncation, keeps payload and DOM size bounded, and reuses the existing `limit`/`offset`/`total` contracts and shared `Pagination` component. Requires wiring missing filters and controls. |
+| Raise fixed limits or fetch everything | Temporary only for strictly bounded lists; still truncates later, increases payload and render cost, and masks the volume problem. |
+| Client-side filtering over the first page | Avoid once a list can exceed its limit; filters and counts become wrong for unloaded rows. |
+| Virtualized list | Defer until profiling shows DOM rendering is the bottleneck after server-side paging; adds dependency, responsive-card, grouping, and accessibility complexity. |
+| Cursor/keyset pagination | Not needed at 320–500 rows; offset/limit and total counters fit the current APIs. Revisit only for much larger dynamic datasets. |
+
+**Recommended per-surface treatment**
+
+- **Flat operational lists — `/committees`, `/scheduling`, student catalogue:**
+  use server-side filters with the shared `Pagination` component and page sizes
+  of 25–50 (100 maximum). `/scheduling` should wire the filters the API already
+  supports (`state`, `slot_date`, `room_id`); `/committees` should page runs and
+  committees and keep the title counter aligned with the API `total`; the
+  student catalogue needs server-side search plus pagination or load-more.
+- **Continuous oversight tables — `/overview`, `/committee-defence`:** keep the
+  continuous table style from the frontend style guide, but replace the hard
+  500-row fetch with server-side filters and incremental **Load more** chunks
+  (for example 100 rows at a time), showing “Showing X of Y”. `/committee-defence`
+  should move filtering/sorting/slicing into the database query if volume
+  measurement shows the in-memory pass is costly. `/overview` needs server-side
+  thesis filters (search, degree, confidentiality, call/term, visible state) and
+  topic filters (degree, confidentiality) before it can page safely.
+- **Grouped/incremental lists — teacher request inbox, home queues,
+  `/my-theses`, `/my-defence`:** use filtered API requests plus explicit
+  **Load more** where preserving topic groups matters. Derive counts and pending
+  summaries from API `total` or filtered count queries, never from `items.length`
+  of a capped first page. Auto-only infinite scroll is not recommended because
+  of keyboard/footer/return-state accessibility issues; an explicit button is
+  preferable. `/my-defence` is lower risk per user but must also avoid silent
+  truncation.
+
+**Implementation guardrails**
+
+- Keep `limit`/`offset`/`total` contracts; add missing server-side filters rather
+  than raising caps as the primary fix.
+- Include filters, limit, and offset in React Query keys; reset offset when
+  filters change.
+- Show real loading, empty, and “Showing X of Y” or page-range states. Never
+  render fewer rows than `total` without a visible explanation and way to load
+  more.
+- On mutations, refetch the current page and clamp the offset if the last row was
+  removed.
+- Capture the Observation 6 volume baseline before changing these surfaces, then
+  fix the confirmed truncation issues in the candidate fix step below.
+
 #### Fix
 
-Not ordered. Candidate implementation:
+**UI truncation remediation implemented 2026-12-17.**
+
+- Added server-side filters to the TFE overview reads:
+  - `/api/v1/tfe-overview/topics` accepts `degree_code` and `confidentiality`
+    (`NOT_CONFIDENTIAL`, `APPROVED`, `PENDING`, `REJECTED`, `WITHDRAWN`), keeps
+    search on title/abstract/owner, and returns the available `degrees`.
+  - `/api/v1/tfe-overview/theses` accepts `search`, `degree_code`,
+    `confidentiality`, `call_kind`, `academic_year_code`, `term_code`, `no_call`,
+    and `visible_state`, and returns `degrees`, `calls`, and `has_no_call` filter
+    options.
+  - `/api/v1/topics` search now includes the owner, accepts `assigned=true|false`
+    for the teacher offers/assigned tabs, and returns `status_counts` for exact
+    home counters. `/api/v1/topic-requests` accepts `topic_status` and `active`
+    filters.
+- `/overview` now uses server-side filters with incremental **Load more** pages
+  of 100 and shows the loaded/total count; `/committee-defence` uses the same
+  incremental load-more pattern and shows loaded/total.
+- `/committees` pages runs (25) and committees (50) with the shared
+  `Pagination` component, resetting offsets on call/filter changes and keeping
+  title counts from API `total`.
+- `/scheduling` wires appointment `state`, `slot_date`, and `room_id` filters and
+  pages runs (50) and appointments (50), showing page ranges instead of
+  silently truncating.
+- The student catalogue and teacher topics use server-side search with 25-row
+  pagination; teacher topic tabs keep counts from `status_counts`.
+- The teacher request inbox sends pending/open filters to the server and uses
+  loaded/total **Load more**; home queues derive pending counts and topic counts
+  from API totals/status counts; `/my-theses` and `/my-defence` load further
+  pages with the shared `LoadMore` control and show loaded/total.
+- Added shared `LoadMore` support and English/Catalan count labels. Empty and
+  error states distinguish no records from no filter results; filter changes
+  reset offsets.
+
+The volume fixture generator, isolated stack, automated performance baseline,
+and human role walk remain not ordered. Candidate implementation:
 
 1. Add the volume fixture generator and verification.
 2. Add an isolated volume stack with reproducible make targets.
 3. Add an automated API/UI performance harness and baseline record.
 4. Run a human role-based test and record the findings.
-5. Fix the confirmed UI issues, likely pagination or load-more, server-side filters,
-   and table-density changes.
+5. Fix the confirmed UI issues, beginning with the server-side filtering plus
+   pagination/load-more recommendation and guardrails in the 2026-12-17
+   annotation above; include table-density changes if the role walk confirms
+   them.
 
 Candidate test plan:
 
@@ -1294,13 +1383,33 @@ Decisions needed:
 
 #### Verification
 
-Pending. No fixture or test harness has been implemented.
+UI truncation remediation verified 2026-12-17:
+
+- `make check` — passed. Backend: 341 tests passed, 1 skipped, 5 deselected,
+  87.63% coverage. Ruff, formatting, mypy, schema/OpenAPI checks,
+  OpenAPI/client drift checks, frontend lint/typecheck, 346 frontend tests, and
+  the production build passed.
+- `npm --prefix frontend run visual` — 43 passed, 3 skipped at 390 and 1440 px.
+- Backend coverage asserts overview topic filters (degree, confidentiality,
+  search, filter options), thesis filters (degree, confidentiality, search, no
+  call, visible state, options), topic search/assigned/status counts, and
+  request topic-status filtering.
+- Frontend coverage asserts server-side student catalogue search and pagination,
+  committee run/committee pagination with offsets, overview and
+  committee-defence load-more appends, request load-more preserving prior rows,
+  scheduling appointment filters and page offsets, and existing queued/list
+  behaviour.
+
+The realistic-volume fixture, isolated stack, automated performance baseline,
+and human role walk remain pending owner order. No fixture or performance
+harness has been implemented yet.
 
 #### Follow-ups
 
 - Reuse and extract the peak-call seed from `tests/load_scenario.py`.
 - Document the volume fixture alongside the human-verification fixtures.
-- Capture baseline timings and table counts before changing pagination.
+- Capture baseline timings and table counts with the volume fixture; the UI
+  truncation fixes are already implemented.
 - Keep the volume stack separate from `tfemngr-hv` and from production data.
 
 ### Observation 7 — Catalan UI terminology needs revision

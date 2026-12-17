@@ -50,6 +50,7 @@ from backend.modules.topics.schemas import (
     ConfidentialityList,
     ConfidentialityRead,
     ConfidentialityRequestCreate,
+    OverviewConfidentialityFilter,
     TopicAdvisorOption,
     TopicAreaRead,
     TopicCoadvisorRead,
@@ -779,6 +780,7 @@ class TopicService:
         *,
         search: str | None,
         status: ThesisTopicStatus | None,
+        assigned: bool | None = None,
         limit: int,
         offset: int,
     ) -> TopicList:
@@ -808,16 +810,23 @@ class TopicService:
                 teacher_id=teacher_id,
                 status=requested_status,
                 degree_id=degree_id,
+                assigned=assigned,
                 search=search,
                 limit=limit,
                 offset=offset,
             )
             context = self._read_context(session, rows)
+            status_counts = repository.topic_status_counts(
+                session,
+                teacher_id=teacher_id,
+                degree_id=degree_id,
+            )
             return TopicList(
                 items=[self._read(session, row, context) for row in rows],
                 total=total,
                 limit=limit,
                 offset=offset,
+                status_counts=status_counts,
             )
 
     def list_overview(
@@ -825,6 +834,8 @@ class TopicService:
         actor: Actor,
         *,
         search: str | None,
+        degree_code: str | None = None,
+        confidentiality_filter: OverviewConfidentialityFilter | None = None,
         limit: int,
         offset: int,
     ) -> TopicOverviewList:
@@ -834,14 +845,24 @@ class TopicService:
         access = overview_access(actor)
         if access is None:
             raise _forbidden("The TFE overview is not available for this account.")
+        degree_ids = None if access.all_records else access.degree_ids
         with self.database.read_session() as session:
             rows, total = repository.list_overview_topics(
                 session,
                 statuses=[ThesisTopicStatus.OPEN],
                 search=search,
-                degree_ids=None if access.all_records else access.degree_ids,
+                degree_code=degree_code,
+                confidentiality=(
+                    confidentiality_filter.value if confidentiality_filter is not None else None
+                ),
+                degree_ids=degree_ids,
                 limit=limit,
                 offset=offset,
+            )
+            degree_options = repository.list_overview_topic_degree_codes(
+                session,
+                statuses=[ThesisTopicStatus.OPEN],
+                degree_ids=degree_ids,
             )
             topic_ids = [topic.id for topic in rows]
             owners = people_repository.teachers_by_ids(
@@ -935,6 +956,7 @@ class TopicService:
                 total=total,
                 limit=limit,
                 offset=offset,
+                degrees=degree_options,
             )
 
     def form_options(self, actor: Actor) -> TopicFormOptions:

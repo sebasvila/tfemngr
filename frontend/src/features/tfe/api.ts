@@ -6,6 +6,12 @@ type ThesisRead = components["schemas"]["ThesisRead"];
 export type ConfidentialityStatus = components["schemas"]["ConfidentialityStatus"];
 export type RegistrarTaskStatus = components["schemas"]["RegistrarTaskStatus"];
 export type ThesisProgressScope = components["schemas"]["ThesisProgressScope"];
+export type TopicRequestStatus = components["schemas"]["TopicRequestStatus"];
+export type ThesisTopicStatus = components["schemas"]["ThesisTopicStatus"];
+export type ThesisVisibleState = components["schemas"]["ThesisVisibleState"];
+export type DefenceCallKind = components["schemas"]["DefenceCallKind"];
+export type OverviewConfidentialityFilter =
+  components["schemas"]["OverviewConfidentialityFilter"];
 export type CommitteeDefenceFilter = components["schemas"]["CommitteeDefenceFilter"];
 export type CommitteeDefenceAppointmentFilter =
   components["schemas"]["CommitteeDefenceAppointmentFilter"];
@@ -27,16 +33,56 @@ export type CommitteeDefenceQuery = {
 export type TopicRequestWorkspace = "STUDENT" | "TEACHER";
 
 type PageOptions = { limit?: number; offset?: number };
-type TopicRequestOptions = PageOptions & { topicId?: string };
+type TopicRequestOptions = PageOptions & {
+  topicId?: string;
+  status?: TopicRequestStatus;
+  topicStatus?: ThesisTopicStatus;
+  active?: boolean;
+};
+export type TopicListQuery = PageOptions & {
+  search?: string;
+  status?: ThesisTopicStatus;
+  assigned?: boolean;
+};
+export type ThesisOverviewQuery = PageOptions & {
+  search?: string;
+  degreeCode?: string;
+  confidentiality?: OverviewConfidentialityFilter;
+  callKind?: DefenceCallKind;
+  academicYearCode?: string;
+  termCode?: string;
+  noCall?: boolean;
+  visibleState?: ThesisVisibleState;
+};
+export type OverviewTopicQuery = PageOptions & {
+  search?: string;
+  degreeCode?: string;
+  confidentiality?: OverviewConfidentialityFilter;
+};
 
 export async function listTopicRequests(
   workspace: TopicRequestWorkspace,
-  { limit = 100, offset = 0, topicId }: TopicRequestOptions = {},
+  {
+    limit = 100,
+    offset = 0,
+    topicId,
+    status,
+    topicStatus,
+    active,
+  }: TopicRequestOptions = {},
 ) {
   return unwrap(
     await api.GET("/api/v1/topic-requests", {
       params: {
-        query: { workspace, limit, offset, topic_id: topicId },
+        query: {
+          workspace,
+          limit,
+          offset,
+          topic_id: topicId,
+          status,
+          topic_status: topicStatus,
+          active: active || undefined,
+        },
       },
     }),
   );
@@ -64,19 +110,58 @@ export async function getMyThesis() {
 
 export async function listTheses(
   scope: ThesisProgressScope,
-  { limit = 100, offset = 0 }: PageOptions = {},
+  {
+    limit = 100,
+    offset = 0,
+    search,
+    degreeCode,
+    confidentiality,
+    callKind,
+    academicYearCode,
+    termCode,
+    noCall,
+    visibleState,
+  }: ThesisOverviewQuery = {},
 ) {
   return unwrap(
     await api.GET("/api/v1/tfe-overview/theses", {
-      params: { query: { scope, limit, offset } },
+      params: {
+        query: {
+          scope,
+          limit,
+          offset,
+          search: search || undefined,
+          degree_code: degreeCode || undefined,
+          confidentiality,
+          call_kind: callKind || undefined,
+          academic_year_code: academicYearCode || undefined,
+          term_code: termCode || undefined,
+          no_call: noCall || undefined,
+          visible_state: visibleState || undefined,
+        },
+      },
     }),
   );
 }
 
-export async function listTopics({ limit = 100, offset = 0 }: PageOptions = {}) {
+export async function listTopics({
+  search,
+  status,
+  assigned,
+  limit = 100,
+  offset = 0,
+}: TopicListQuery = {}) {
   return unwrap(
     await api.GET("/api/v1/topics", {
-      params: { query: { limit, offset } },
+      params: {
+        query: {
+          search: search || undefined,
+          status,
+          assigned,
+          limit,
+          offset,
+        },
+      },
     }),
   );
 }
@@ -91,7 +176,7 @@ export async function listCommitteeDefenceOverview({
   callId,
   committee,
   appointment,
-  limit = 500,
+  limit = 100,
   offset = 0,
 }: CommitteeDefenceQuery = {}): Promise<CommitteeDefenceList> {
   return unwrap(
@@ -122,12 +207,23 @@ export async function getCommitteeDefenceHistory(
 }
 
 export async function listOverviewTopics({
+  search,
+  degreeCode,
+  confidentiality,
   limit = 100,
   offset = 0,
-}: PageOptions = {}) {
+}: OverviewTopicQuery = {}) {
   return unwrap(
     await api.GET("/api/v1/tfe-overview/topics", {
-      params: { query: { limit, offset } },
+      params: {
+        query: {
+          search: search || undefined,
+          degree_code: degreeCode || undefined,
+          confidentiality,
+          limit,
+          offset,
+        },
+      },
     }),
   );
 }

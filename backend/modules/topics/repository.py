@@ -226,12 +226,28 @@ def list_confidentiality_requests(
     return rows, total
 
 
+def _owner_search_condition(pattern: str) -> Any:
+    return ThesisTopic.owner_teacher_id.in_(
+        select(Teacher.id)
+        .join(Person, Person.id == Teacher.person_id)
+        .where(
+            or_(
+                Person.first_name.ilike(pattern),
+                Person.last_name.ilike(pattern),
+                (Person.first_name + " " + Person.last_name).ilike(pattern),
+                Person.email.ilike(pattern),
+            )
+        )
+    )
+
+
 def list_topics(
     session: Session,
     *,
     teacher_id: str | None,
     status: ThesisTopicStatus | None,
     degree_id: str | None = None,
+    assigned: bool | None = None,
     search: str | None,
     limit: int,
     offset: int,
@@ -256,12 +272,17 @@ def list_topics(
         )
     if status is not None:
         conditions.append(ThesisTopic.status == status.value)
+    elif assigned is True:
+        conditions.append(ThesisTopic.status == ThesisTopicStatus.ASSIGNED.value)
+    elif assigned is False:
+        conditions.append(ThesisTopic.status != ThesisTopicStatus.ASSIGNED.value)
     if search and search.strip():
         pattern = f"%{search.strip()}%"
         conditions.append(
             or_(
                 ThesisTopic.title.ilike(pattern),
                 ThesisTopic.abstract.ilike(pattern),
+                _owner_search_condition(pattern),
             )
         )
     total = session.scalar(select(func.count()).select_from(ThesisTopic).where(*conditions)) or 0
@@ -277,22 +298,41 @@ def list_topics(
     return rows, total
 
 
-def list_overview_topics(
+def topic_status_counts(
     session: Session,
     *,
+    teacher_id: str | None,
+    degree_id: str | None,
+) -> dict[str, int]:
+    conditions: list[Any] = []
+    if teacher_id is not None:
+        conditions.append(
+            or_(
+                ThesisTopic.owner_teacher_id == teacher_id,
+                ThesisTopic.id.in_(
+                    select(ThesisTopicCoadvisor.topic_id).where(
+                        ThesisTopicCoadvisor.teacher_id == teacher_id
+                    )
+                ),
+            )
+        )
+    if degree_id is not None:
+        conditions.append(
+            ThesisTopic.id.in_(
+                select(ThesisTopicDegree.topic_id).where(ThesisTopicDegree.degree_id == degree_id)
+            )
+        )
+    rows = session.execute(
+        select(ThesisTopic.status, func.count()).where(*conditions).group_by(ThesisTopic.status)
+    ).all()
+    return {str(status): int(count) for status, count in rows}
+
+
+def _overview_topic_base_conditions(
+    *,
     statuses: list[ThesisTopicStatus],
-    search: str | None,
-    degree_ids: frozenset[str] | None = None,
-    limit: int,
-    offset: int,
-) -> tuple[list[ThesisTopic], int]:
-    """List topics for the read-only TFE overview.
-
-    ``degree_ids`` contains exact coordinator scopes. A double-degree scope is
-    the double-degree ID; base-degree scopes do not imply access to a double
-    degree. ``None`` means all records.
-    """
-
+    degree_ids: frozenset[str] | None,
+) -> list[Any]:
     conditions: list[Any] = [ThesisTopic.status.in_([status.value for status in statuses])]
     if degree_ids is not None:
         if degree_ids:
@@ -313,12 +353,53 @@ def list_overview_topics(
             select(Thesis.source_topic_id).where(Thesis.status != ThesisStatus.CANCELLED.value)
         )
     )
+    return conditions
+
+
+def list_overview_topics(
+    session: Session,
+    *,
+    statuses: list[ThesisTopicStatus],
+    search: str | None,
+    degree_code: str | None = None,
+    confidentiality: str | None = None,
+    degree_ids: frozenset[str] | None = None,
+    limit: int,
+    offset: int,
+) -> tuple[list[ThesisTopic], int]:
+    """List topics for the read-only TFE overview.
+
+    ``degree_ids`` contains exact coordinator scopes. A double-degree scope is
+    the double-degree ID; base-degree scopes do not imply access to a double
+    degree. ``None`` means all records.
+    """
+
+    conditions = _overview_topic_base_conditions(statuses=statuses, degree_ids=degree_ids)
+    if degree_code:
+        conditions.append(
+            ThesisTopic.id.in_(
+                select(ThesisTopicDegree.topic_id)
+                .join(Degree, Degree.id == ThesisTopicDegree.degree_id)
+                .where(Degree.code == degree_code)
+            )
+        )
+    if confidentiality == "NOT_CONFIDENTIAL":
+        conditions.append(~ThesisTopic.id.in_(select(ConfidentialityRequest.topic_id)))
+    elif confidentiality:
+        conditions.append(
+            ThesisTopic.id.in_(
+                select(ConfidentialityRequest.topic_id).where(
+                    ConfidentialityRequest.status == confidentiality
+                )
+            )
+        )
     if search and search.strip():
         pattern = f"%{search.strip()}%"
         conditions.append(
             or_(
                 ThesisTopic.title.ilike(pattern),
                 ThesisTopic.abstract.ilike(pattern),
+                _owner_search_condition(pattern),
             )
         )
     total = session.scalar(select(func.count()).select_from(ThesisTopic).where(*conditions)) or 0
@@ -332,6 +413,24 @@ def list_overview_topics(
         ).all()
     )
     return rows, total
+
+
+def list_overview_topic_degree_codes(
+    session: Session,
+    *,
+    statuses: list[ThesisTopicStatus],
+    degree_ids: frozenset[str] | None = None,
+) -> list[str]:
+    conditions = _overview_topic_base_conditions(statuses=statuses, degree_ids=degree_ids)
+    rows = session.scalars(
+        select(Degree.code)
+        .join(ThesisTopicDegree, ThesisTopicDegree.degree_id == Degree.id)
+        .join(ThesisTopic, ThesisTopic.id == ThesisTopicDegree.topic_id)
+        .where(*conditions)
+        .distinct()
+        .order_by(Degree.code)
+    ).all()
+    return [str(code) for code in rows]
 
 
 def area_by_id(session: Session, area_id: str) -> KnowledgeArea | None:

@@ -19,6 +19,7 @@ from backend.modules.theses.models import (
 from backend.modules.topics.models import ThesisTopic
 from backend.shared.domain import (
     ThesisStatus,
+    ThesisTopicStatus,
     TopicRequestClosedReason,
     TopicRequestStatus,
 )
@@ -47,6 +48,8 @@ def list_requests(
     topic_ids: list[str] | None = None,
     student_id: str | None,
     status: TopicRequestStatus | None,
+    topic_status: ThesisTopicStatus | None = None,
+    active_only: bool = False,
     limit: int,
     offset: int,
 ) -> tuple[list[TopicRequest], int]:
@@ -59,6 +62,18 @@ def list_requests(
         conditions.append(TopicRequest.student_id == student_id)
     if status is not None:
         conditions.append(TopicRequest.status == status.value)
+    elif active_only:
+        conditions.append(
+            TopicRequest.status.in_(
+                [TopicRequestStatus.PENDING.value, TopicRequestStatus.ACCEPTED.value]
+            )
+        )
+    if topic_status is not None:
+        conditions.append(
+            TopicRequest.topic_id.in_(
+                select(ThesisTopic.id).where(ThesisTopic.status == topic_status.value)
+            )
+        )
     total = session.scalar(select(func.count()).select_from(TopicRequest).where(*conditions)) or 0
     rows = list(
         session.scalars(
@@ -342,7 +357,7 @@ def list_overview_theses(
     statuses: list[ThesisStatus],
     teacher_id: str | None = None,
     degree_ids: frozenset[str] | None = None,
-    limit: int,
+    limit: int | None,
     offset: int,
 ) -> tuple[list[Thesis], int]:
     """List current theses for the oversight and in-progress views.
@@ -360,15 +375,10 @@ def list_overview_theses(
         else:
             conditions.append(false())
     total = session.scalar(select(func.count()).select_from(Thesis).where(*conditions)) or 0
-    rows = list(
-        session.scalars(
-            select(Thesis)
-            .where(*conditions)
-            .order_by(Thesis.updated_at.desc(), Thesis.id)
-            .limit(limit)
-            .offset(offset)
-        ).all()
-    )
+    statement = select(Thesis).where(*conditions).order_by(Thesis.updated_at.desc(), Thesis.id)
+    if limit is not None:
+        statement = statement.limit(limit).offset(offset)
+    rows = list(session.scalars(statement).all())
     return rows, total
 
 

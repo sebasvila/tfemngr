@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, useState } from "react";
+import { lazy, useDeferredValue, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 
 import { ActionFeedback } from "../../../components/ActionFeedback";
@@ -16,7 +16,7 @@ import {
 } from "../../../features/tfe/queries";
 import { useI18n } from "../../../i18n";
 import { MODALITY_KEYS } from "../../../i18n/labels";
-import { ResourceTable } from "../../foundation/shared";
+import { Pagination, ResourceTable } from "../../foundation/shared";
 import { DrawerBoundary } from "./DrawerBoundary";
 import {
   REQUEST_STATE_REASON,
@@ -41,14 +41,25 @@ export function StudentTopics() {
   const [abstractTopic, setAbstractTopic] = useState<Topic | null>(null);
   const [requestTarget, setRequestTarget] = useState<Topic | null>(null);
   const [requestSent, setRequestSent] = useState(false);
+  const [searchInput, setSearchInput] = useState("");
+  const [offset, setOffset] = useState(0);
+  const search = useDeferredValue(searchInput.trim());
+
+  useEffect(() => {
+    setOffset(0);
+  }, [search]);
 
   const requestsQuery = useTopicRequests("STUDENT");
   const requests: TopicRequest[] = requestsQuery.data?.items ?? [];
   const activeRequest = findActiveRequest(requests);
   const topicsQuery = useStudentTopics({
     enabled: requestsQuery.isSuccess && !activeRequest,
+    search,
+    limit: 25,
+    offset,
   });
   const topics = topicsQuery.data?.items ?? [];
+  const topicTotal = topicsQuery.data?.total ?? 0;
   const requestByTopic = groupRequestsByTopic(requests);
 
   async function requestTopic(topic: Topic) {
@@ -113,6 +124,17 @@ export function StudentTopics() {
             <p className="panel-note-copy">{t("tfe.student.lede")}</p>
           </div>
         </div>
+        <div className="filter-row">
+          <label>
+            <span>{t("tfe.overview.search")}</span>
+            <input
+              type="search"
+              value={searchInput}
+              placeholder={t("tfe.student.searchPlaceholder")}
+              onChange={(event) => setSearchInput(event.target.value)}
+            />
+          </label>
+        </div>
         <ActionFeedback
           error={error}
           errorMessage={t("tfe.student.requestFailed")}
@@ -120,7 +142,11 @@ export function StudentTopics() {
           busy={topicsQuery.isPending}
         />
         {!topicsQuery.isPending && topics.length === 0 ? (
-          <p className="empty-state">{t("tfe.student.empty")}</p>
+          <p className="empty-state">
+            {search
+              ? t("tfe.student.noSearchResults")
+              : t("tfe.student.empty")}
+          </p>
         ) : null}
         {topics.length > 0 ? (
           <ResourceTable
@@ -200,6 +226,14 @@ export function StudentTopics() {
               );
             })}
           </ResourceTable>
+        ) : null}
+        {topicTotal > 0 ? (
+          <Pagination
+            total={topicTotal}
+            limit={25}
+            offset={offset}
+            onChange={setOffset}
+          />
         ) : null}
       </section>
       {abstractTopic ? (

@@ -5172,6 +5172,12 @@ export interface components {
          * @enum {string}
          */
         OutboxStatus: "PENDING" | "CLAIMED" | "COMPLETED" | "DEAD_LETTER";
+        /**
+         * OverviewConfidentialityFilter
+         * @description Confidentiality filter shared by the TFE overview reads.
+         * @enum {string}
+         */
+        OverviewConfidentialityFilter: "NOT_CONFIDENTIAL" | "APPROVED" | "PENDING" | "REJECTED" | "WITHDRAWN";
         /** PasswordChangeRequest */
         PasswordChangeRequest: {
             /** Current Password */
@@ -6970,6 +6976,16 @@ export interface components {
          * @enum {string}
          */
         ThesisModality: "A" | "B";
+        /** ThesisOverviewCallOptionRead */
+        ThesisOverviewCallOptionRead: {
+            /** Academic Year Code */
+            academic_year_code: string;
+            call_kind: components["schemas"]["DefenceCallKind"];
+            /** Term Code */
+            term_code: string;
+            /** Term Name */
+            term_name: string;
+        };
         /** ThesisOverviewCommitteeRead */
         ThesisOverviewCommitteeRead: {
             /** Member Count */
@@ -6978,6 +6994,15 @@ export interface components {
         };
         /** ThesisOverviewList */
         ThesisOverviewList: {
+            /** Calls */
+            calls?: components["schemas"]["ThesisOverviewCallOptionRead"][];
+            /** Degrees */
+            degrees?: string[];
+            /**
+             * Has No Call
+             * @default false
+             */
+            has_no_call: boolean;
             /** Items */
             items: components["schemas"]["ThesisOverviewRead"][];
             /** Limit */
@@ -7352,11 +7377,17 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+            /** Status Counts */
+            status_counts?: {
+                [key: string]: number;
+            };
             /** Total */
             total: number;
         };
         /** TopicOverviewList */
         TopicOverviewList: {
+            /** Degrees */
+            degrees?: string[];
             /** Items */
             items: components["schemas"]["TopicOverviewRead"][];
             /** Limit */
@@ -75778,6 +75809,14 @@ export interface operations {
         parameters: {
             query?: {
                 scope?: components["schemas"]["ThesisProgressScope"];
+                search?: string | null;
+                degree_code?: string | null;
+                confidentiality?: components["schemas"]["OverviewConfidentialityFilter"] | null;
+                call_kind?: components["schemas"]["DefenceCallKind"] | null;
+                academic_year_code?: string | null;
+                term_code?: string | null;
+                no_call?: boolean;
+                visible_state?: components["schemas"]["ThesisVisibleState"] | null;
                 limit?: number;
                 offset?: number;
             };
@@ -76226,6 +76265,8 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string | null;
+                degree_code?: string | null;
+                confidentiality?: components["schemas"]["OverviewConfidentialityFilter"] | null;
                 limit?: number;
                 offset?: number;
             };
@@ -78907,6 +78948,8 @@ export interface operations {
                 topic_id?: string | null;
                 workspace?: components["schemas"]["RequestListWorkspace"] | null;
                 status?: components["schemas"]["TopicRequestStatus"] | null;
+                topic_status?: components["schemas"]["ThesisTopicStatus"] | null;
+                active?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -80694,6 +80737,7 @@ export interface operations {
             query?: {
                 search?: string | null;
                 status?: components["schemas"]["ThesisTopicStatus"] | null;
+                assigned?: boolean | null;
                 limit?: number;
                 offset?: number;
             };

@@ -44,6 +44,8 @@ export const p27 = {
   "p27.scheduling.noAppointments": "No appointments are recorded for this call.",
   "p27.scheduling.date": "Date and time",
   "p27.scheduling.thesis": "Thesis",
+  "p27.scheduling.appointmentDate": "Defence date",
+  "p27.scheduling.allRooms": "All rooms",
   "p27.scheduling.room": "Room",
   "p27.scheduling.state": "State",
   "p27.scheduling.confirm": "Confirm",

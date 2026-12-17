@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appRoutes } from "../../test/api";
@@ -259,4 +259,44 @@ describe("committee and defence overview", () => {
       }),
     ).toBeInTheDocument();
   });
+  it("appends more committee-defence rows with a load more control", async () => {
+    const offsets: number[] = [];
+    const secondRow = {
+      ...row,
+      thesis_id: "thesis-2",
+      title: "Second enrolled thesis",
+      student_name: "Bea Student",
+      student_short_name: "B. Student",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        route("GET", "/api/v1/tfe-overview/committee-defence", (request) => {
+          const offset = Number(
+            new URL(request.url).searchParams.get("offset") ?? 0,
+          );
+          offsets.push(offset);
+          return jsonResponse({
+            ...overview,
+            items: offset === 0 ? [row] : [secondRow],
+            total: 2,
+            limit: 100,
+            offset,
+          });
+        }),
+      ]),
+    );
+    renderRoute("/committee-defence");
+
+    expect(
+      await screen.findByText("Reliable systems in industrial environments"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(
+      await screen.findByText("Second enrolled thesis"),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(offsets).toContain(1));
+    expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
+  });
+
 });

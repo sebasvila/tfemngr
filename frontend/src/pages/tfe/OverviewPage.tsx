@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { components } from "../../api/schema";
@@ -12,7 +12,15 @@ import { tabPanelProps } from "../../components/tabIds";
 import { useI18n } from "../../i18n";
 import { CALL_KIND_KEYS, MODALITY_KEYS, VISIBLE_STATE_KEYS, statusKey } from "../../i18n/labels";
 import type { ThesisCallKind, ThesisVisibleState } from "../../i18n/labels";
-import { useOverviewTopics, useTheses } from "../../features/tfe/queries";
+import {
+  useOverviewTopicsInfinite,
+  useThesesInfinite,
+} from "../../features/tfe/queries";
+import type {
+  DefenceCallKind,
+  OverviewConfidentialityFilter,
+} from "../../features/tfe/api";
+import { LoadMore } from "../foundation/shared";
 import { ActionFeedback } from "../../components/ActionFeedback";
 
 type TopicOverview = components["schemas"]["TopicOverviewRead"];
@@ -33,7 +41,7 @@ type CallTermOption = {
   academicYearCode: string | null;
 };
 
-const OVERVIEW_LIMIT = 500;
+const OVERVIEW_PAGE_SIZE = 100;
 const EMPTY_FILTERS: Filters = {
   search: "",
   degree: "",
@@ -54,19 +62,6 @@ const VISIBLE_STATES = Object.keys(
   VISIBLE_STATE_KEYS,
 ) as ThesisVisibleState[];
 
-function matchesSearch(value: string | null | undefined, query: string) {
-  return (value ?? "").toLocaleLowerCase().includes(query);
-}
-
-function matchesConfidentiality(
-  status: string | null | undefined,
-  selected: string,
-) {
-  if (!selected) return true;
-  if (selected === NOT_CONFIDENTIAL) return !status;
-  return status === selected;
-}
-
 function callTermValue(thesis: ThesisOverview): string {
   if (!thesis.call_kind) return "";
   return [
@@ -74,6 +69,22 @@ function callTermValue(thesis: ThesisOverview): string {
     thesis.academic_year_code ?? "",
     thesis.term_code ?? "",
   ].join("|");
+}
+
+function parseCallTermFilter(value: string): {
+  callKind?: DefenceCallKind;
+  academicYearCode?: string;
+  termCode?: string;
+  noCall?: boolean;
+} {
+  if (!value) return {};
+  if (value === NO_CALL) return { noCall: true };
+  const [callKind, academicYearCode, termCode] = value.split("|");
+  return {
+    callKind: callKind as DefenceCallKind | undefined,
+    academicYearCode: academicYearCode || undefined,
+    termCode: termCode || undefined,
+  };
 }
 
 function shortCallLabel(
@@ -98,12 +109,6 @@ function callTermOptionLabel(
   ]
     .filter(Boolean)
     .join(" · ");
-}
-
-function matchesCallTerm(thesis: ThesisOverview, selected: string) {
-  if (!selected) return true;
-  if (selected === NO_CALL) return !thesis.call_kind;
-  return Boolean(thesis.call_kind) && callTermValue(thesis) === selected;
 }
 
 function thesisCallTermLabel(
@@ -291,40 +296,84 @@ export function OverviewPage() {
   const [thesisFilters, setThesisFilters] = useState<Filters>(EMPTY_FILTERS);
   const [offerTopic, setOfferTopic] = useState<TopicOverview | null>(null);
 
-  const topicsQuery = useOverviewTopics({ limit: OVERVIEW_LIMIT });
-  const thesesQuery = useTheses("ALL", { limit: OVERVIEW_LIMIT });
+  const deferredTopicSearch = useDeferredValue(topicFilters.search.trim());
+  const deferredThesisSearch = useDeferredValue(thesisFilters.search.trim());
+  const topicsQuery = useOverviewTopicsInfinite({
+    limit: OVERVIEW_PAGE_SIZE,
+    search: deferredTopicSearch || undefined,
+    degreeCode: topicFilters.degree || undefined,
+    confidentiality: (topicFilters.confidentiality ||
+      undefined) as OverviewConfidentialityFilter | undefined,
+  });
+  const callTermFilter = parseCallTermFilter(thesisFilters.callTerm);
+  const thesesQuery = useThesesInfinite("ALL", {
+    limit: OVERVIEW_PAGE_SIZE,
+    search: deferredThesisSearch || undefined,
+    degreeCode: thesisFilters.degree || undefined,
+    confidentiality: (thesisFilters.confidentiality ||
+      undefined) as OverviewConfidentialityFilter | undefined,
+    callKind: callTermFilter.callKind,
+    academicYearCode: callTermFilter.academicYearCode,
+    termCode: callTermFilter.termCode,
+    noCall: callTermFilter.noCall,
+    visibleState: (thesisFilters.state ||
+      undefined) as ThesisVisibleState | undefined,
+  });
   const topics = useMemo(
-    () => topicsQuery.data?.items ?? [],
+    () => topicsQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [topicsQuery.data],
   );
   const theses = useMemo(
-    () => thesesQuery.data?.items ?? [],
+    () => thesesQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [thesesQuery.data],
   );
-  const topicCount = topicsQuery.data?.total ?? 0;
-  const thesisCount = thesesQuery.data?.total ?? 0;
+  const topicCount = topicsQuery.data?.pages[0]?.total ?? 0;
+  const thesisCount = thesesQuery.data?.pages[0]?.total ?? 0;
   const activeQuery = tab === "theses" ? thesesQuery : topicsQuery;
 
-  const topicDegreeOptions = useMemo(
-    () => uniqueDegrees(topics.flatMap((topic) => topic.degree_codes)),
-    [topics],
-  );
-  const thesisDegreeOptions = useMemo(
-    () => uniqueDegrees(theses.map((thesis) => thesis.primary_degree_code)),
-    [theses],
-  );
+  const topicDegreeOptions = useMemo(() => {
+    const serverDegrees = topicsQuery.data?.pages[0]?.degrees;
+    return serverDegrees && serverDegrees.length > 0
+      ? serverDegrees
+      : uniqueDegrees(topics.flatMap((topic) => topic.degree_codes));
+  }, [topics, topicsQuery.data]);
+  const thesisDegreeOptions = useMemo(() => {
+    const serverDegrees = thesesQuery.data?.pages[0]?.degrees;
+    return serverDegrees && serverDegrees.length > 0
+      ? serverDegrees
+      : uniqueDegrees(theses.map((thesis) => thesis.primary_degree_code));
+  }, [theses, thesesQuery.data]);
   const thesisCallTermOptions = useMemo(() => {
     const options = new Map<string, CallTermOption>();
-    for (const thesis of theses) {
-      if (!thesis.call_kind) continue;
-      const value = callTermValue(thesis);
-      if (options.has(value)) continue;
-      options.set(value, {
-        value,
-        callKind: thesis.call_kind,
-        termCode: thesis.term_code ?? null,
-        academicYearCode: thesis.academic_year_code ?? null,
-      });
+    const serverCalls = thesesQuery.data?.pages[0]?.calls;
+    if (serverCalls !== undefined) {
+      for (const call of serverCalls) {
+        const value = [
+          call.call_kind,
+          call.academic_year_code,
+          call.term_code,
+        ].join("|");
+        if (!options.has(value)) {
+          options.set(value, {
+            value,
+            callKind: call.call_kind,
+            termCode: call.term_code || null,
+            academicYearCode: call.academic_year_code || null,
+          });
+        }
+      }
+    } else {
+      for (const thesis of theses) {
+        if (!thesis.call_kind) continue;
+        const value = callTermValue(thesis);
+        if (options.has(value)) continue;
+        options.set(value, {
+          value,
+          callKind: thesis.call_kind,
+          termCode: thesis.term_code ?? null,
+          academicYearCode: thesis.academic_year_code ?? null,
+        });
+      }
     }
     return Array.from(options.values()).sort((left, right) => {
       const year = (right.academicYearCode ?? "").localeCompare(
@@ -341,77 +390,22 @@ export function OverviewPage() {
           ? -1
           : 1;
     });
-  }, [theses]);
-  const hasThesesWithoutCall = useMemo(
-    () => theses.some((thesis) => !thesis.call_kind),
-    [theses],
+  }, [theses, thesesQuery.data]);
+  const hasThesesWithoutCall =
+    thesesQuery.data?.pages[0]?.has_no_call ??
+    theses.some((thesis) => !thesis.call_kind);
+  const hasTopicFilters = Boolean(
+    topicFilters.search ||
+      topicFilters.degree ||
+      topicFilters.confidentiality,
   );
-
-  const visibleTopics = useMemo(() => {
-    const query = topicFilters.search.trim().toLocaleLowerCase();
-    return topics.filter((topic) => {
-      if (
-        query &&
-        !matchesSearch(topic.title, query) &&
-        !matchesSearch(topic.owner_name, query)
-      ) {
-        return false;
-      }
-      if (
-        topicFilters.degree &&
-        !topic.degree_codes.includes(topicFilters.degree)
-      ) {
-        return false;
-      }
-      if (
-        !matchesConfidentiality(
-          topic.confidentiality_status,
-          topicFilters.confidentiality,
-        )
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [topics, topicFilters]);
-
-  const visibleTheses = useMemo(() => {
-    const query = thesisFilters.search.trim().toLocaleLowerCase();
-    return theses.filter((thesis) => {
-      if (
-        query &&
-        !matchesSearch(thesis.title, query) &&
-        !matchesSearch(thesis.owner_name, query) &&
-        !matchesSearch(thesis.student_name, query)
-      ) {
-        return false;
-      }
-      if (
-        thesisFilters.degree &&
-        thesis.primary_degree_code !== thesisFilters.degree
-      ) {
-        return false;
-      }
-      if (
-        !matchesConfidentiality(
-          thesis.confidentiality_status,
-          thesisFilters.confidentiality,
-        )
-      ) {
-        return false;
-      }
-      if (!matchesCallTerm(thesis, thesisFilters.callTerm)) {
-        return false;
-      }
-      if (
-        thesisFilters.state &&
-        thesis.visible_state !== thesisFilters.state
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [theses, thesisFilters]);
+  const hasThesisFilters = Boolean(
+    thesisFilters.search ||
+      thesisFilters.degree ||
+      thesisFilters.confidentiality ||
+      thesisFilters.callTerm ||
+      thesisFilters.state,
+  );
 
   return (
     <div className="page-stack">
@@ -466,14 +460,13 @@ export function OverviewPage() {
                 searchPlaceholder={t("tfe.overview.searchTopics")}
               />
               {!topicsQuery.isPending && topics.length === 0 ? (
-                <p className="empty-state">{t("tfe.overview.topicsEmpty")}</p>
+                <p className="empty-state">
+                  {hasTopicFilters
+                    ? t("tfe.overview.noFilterResults")
+                    : t("tfe.overview.topicsEmpty")}
+                </p>
               ) : null}
-              {!topicsQuery.isPending &&
-              topics.length > 0 &&
-              visibleTopics.length === 0 ? (
-                <p className="empty-state">{t("tfe.overview.noFilterResults")}</p>
-              ) : null}
-              {visibleTopics.length > 0 ? (
+              {topics.length > 0 ? (
                 <div className="overview-table-wrap">
                   <table className="data-table overview-table overview-table-topics">
                     <thead>
@@ -507,7 +500,7 @@ export function OverviewPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {visibleTopics.map((topic) => (
+                      {topics.map((topic) => (
                         <tr key={topic.id}>
                           <td className="overview-title-cell">
                             <span
@@ -556,6 +549,12 @@ export function OverviewPage() {
                   </table>
                 </div>
               ) : null}
+              <LoadMore
+                total={topicCount}
+                loaded={topics.length}
+                busy={topicsQuery.isFetchingNextPage}
+                onLoadMore={() => void topicsQuery.fetchNextPage()}
+              />
             </>
           ) : (
             <>
@@ -569,14 +568,13 @@ export function OverviewPage() {
                 searchPlaceholder={t("tfe.overview.searchTheses")}
               />
               {!thesesQuery.isPending && theses.length === 0 ? (
-                <p className="empty-state">{t("tfe.overview.thesesEmpty")}</p>
+                <p className="empty-state">
+                  {hasThesisFilters
+                    ? t("tfe.overview.noFilterResults")
+                    : t("tfe.overview.thesesEmpty")}
+                </p>
               ) : null}
-              {!thesesQuery.isPending &&
-              theses.length > 0 &&
-              visibleTheses.length === 0 ? (
-                <p className="empty-state">{t("tfe.overview.noFilterResults")}</p>
-              ) : null}
-              {visibleTheses.length > 0 ? (
+              {theses.length > 0 ? (
                 <div className="overview-table-wrap">
                   <table className="data-table overview-table overview-table-theses">
                     <thead>
@@ -624,7 +622,7 @@ export function OverviewPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {visibleTheses.map((thesis) => (
+                      {theses.map((thesis) => (
                         <tr key={thesis.id}>
                           <td className="overview-title-cell">
                             <span
@@ -712,6 +710,12 @@ export function OverviewPage() {
                   </table>
                 </div>
               ) : null}
+              <LoadMore
+                total={thesisCount}
+                loaded={theses.length}
+                busy={thesesQuery.isFetchingNextPage}
+                onLoadMore={() => void thesesQuery.fetchNextPage()}
+              />
             </>
           )}
         </div>

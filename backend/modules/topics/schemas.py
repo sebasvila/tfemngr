@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -136,11 +137,22 @@ class TopicRead(BaseModel):
     updated_at: datetime
 
 
+class OverviewConfidentialityFilter(StrEnum):
+    """Confidentiality filter shared by the TFE overview reads."""
+
+    NOT_CONFIDENTIAL = "NOT_CONFIDENTIAL"
+    APPROVED = "APPROVED"
+    PENDING = "PENDING"
+    REJECTED = "REJECTED"
+    WITHDRAWN = "WITHDRAWN"
+
+
 class TopicList(BaseModel):
     items: list[TopicRead]
     total: int
     limit: int
     offset: int
+    status_counts: dict[str, int] = Field(default_factory=dict)
 
 
 class TopicOverviewRead(BaseModel):
@@ -164,6 +176,7 @@ class TopicOverviewList(BaseModel):
     total: int
     limit: int
     offset: int
+    degrees: list[str] = Field(default_factory=list)
 
 
 class TopicAdvisorOption(BaseModel):

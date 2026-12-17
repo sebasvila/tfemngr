@@ -10,6 +10,7 @@ import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
 import { isClerk, isSuperuser, isViceDean, useAuth } from "../auth/session";
+import { Pagination } from "./foundation/shared";
 import {
   cancelAppointment,
   confirmAppointment,
@@ -19,6 +20,7 @@ import {
   listCallAppointments,
   listAppointmentTargetSlots,
   listCallsForScheduling,
+  listRoomsForScheduling,
   listSchedulingRuns,
   moveAppointment,
   rescheduleAppointment,
@@ -29,7 +31,15 @@ import { formatClock, formatSchoolDate } from "../i18n/format";
 type DefenceCall = components["schemas"]["DefenceCallRead"];
 type SchedulingRun = components["schemas"]["SchedulingRunRead"];
 type Appointment = components["schemas"]["DefenceAppointmentRead"];
+type AppointmentState = components["schemas"]["DefenceAppointmentState"];
 type TargetSlot = components["schemas"]["AppointmentTargetSlotRead"];
+
+const APPOINTMENT_STATES: AppointmentState[] = [
+  "PROVISIONAL",
+  "CONFIRMED",
+  "CANCELLED",
+  "SUPERSEDED",
+];
 
 type ActionKind = "move" | "reschedule" | "cancel";
 
@@ -66,6 +76,11 @@ export function SchedulingPage() {
   const [selectedRunId, setSelectedRunId] = useState("");
   const runTriggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [runStatus, setRunStatus] = useState("");
+  const [runOffset, setRunOffset] = useState(0);
+  const [appointmentOffset, setAppointmentOffset] = useState(0);
+  const [appointmentState, setAppointmentState] = useState<AppointmentState | "">("");
+  const [appointmentDate, setAppointmentDate] = useState("");
+  const [appointmentRoomId, setAppointmentRoomId] = useState("");
   const [action, setAction] = useState<ActionState>(null);
   const [confirmTarget, setConfirmTarget] = useState<Appointment | null>(null);
   const [confirmRunTarget, setConfirmRunTarget] = useState<SchedulingRun | null>(
@@ -85,6 +100,11 @@ export function SchedulingPage() {
     queryKey: ["scheduling", "calls"],
     queryFn: listCallsForScheduling,
   });
+  const roomsQuery = useQuery({
+    queryKey: ["scheduling", "rooms"],
+    queryFn: listRoomsForScheduling,
+    enabled: Boolean(selectedCallId || callsQuery.data?.items.length),
+  });
   const calls: DefenceCall[] = callsQuery.data?.items ?? [];
   // Prefer the nearest upcoming ordinary call. The reference list can contain
   // seeded future calls and is ordered by submission deadline, so simply taking
@@ -98,13 +118,14 @@ export function SchedulingPage() {
   const selectedCall = calls.find((call) => call.id === effectiveCallId);
 
   const runsQuery = useQuery({
-    queryKey: ["scheduling", "runs", effectiveCallId, runStatus],
+    queryKey: ["scheduling", "runs", effectiveCallId, runStatus, runOffset],
     queryFn: () =>
       listSchedulingRuns(
         effectiveCallId,
         (runStatus || undefined) as
           | components["schemas"]["SchedulingRunStatus"]
           | undefined,
+        { limit: 50, offset: runOffset },
       ),
     enabled: Boolean(effectiveCallId && canReadRuns),
     refetchInterval: (query) => {
@@ -129,11 +150,31 @@ export function SchedulingPage() {
   });
 
   const appointmentsQuery = useQuery({
-    queryKey: ["scheduling", "appointments", effectiveCallId],
-    queryFn: () => listCallAppointments(effectiveCallId),
+    queryKey: [
+      "scheduling",
+      "appointments",
+      effectiveCallId,
+      appointmentState,
+      appointmentDate,
+      appointmentRoomId,
+      appointmentOffset,
+    ],
+    queryFn: () =>
+      listCallAppointments(effectiveCallId, {
+        state: appointmentState || undefined,
+        slotDate: appointmentDate || undefined,
+        roomId: appointmentRoomId || undefined,
+        limit: 50,
+        offset: appointmentOffset,
+      }),
     enabled: Boolean(effectiveCallId),
   });
   const appointments: Appointment[] = appointmentsQuery.data?.items ?? [];
+  const rooms = useMemo(
+    () =>
+      (roomsQuery.data?.items ?? []).filter((room) => room.status === "ACTIVE"),
+    [roomsQuery.data?.items],
+  );
 
   const targetSlotsQuery = useQuery({
     queryKey: [
@@ -152,6 +193,11 @@ export function SchedulingPage() {
 
   useEffect(() => {
     setSelectedRunId("");
+    setRunOffset(0);
+    setAppointmentOffset(0);
+    setAppointmentState("");
+    setAppointmentDate("");
+    setAppointmentRoomId("");
     setAction(null);
     setConfirmTarget(null);
     setConfirmRunTarget(null);
@@ -352,7 +398,10 @@ export function SchedulingPage() {
               {t("p27.scheduling.runStatusFilter")}
               <select
                 value={runStatus}
-                onChange={(event) => setRunStatus(event.target.value)}
+                onChange={(event) => {
+                  setRunStatus(event.target.value);
+                  setRunOffset(0);
+                }}
               >
                 <option value="">{t("p27.scheduling.allStatuses")}</option>
                 {RUN_STATUSES.map((status) => (
@@ -456,6 +505,14 @@ export function SchedulingPage() {
               </table>
             </div>
           )}
+          {runsQuery.data && runsQuery.data.total > 0 ? (
+            <Pagination
+              total={runsQuery.data.total}
+              limit={50}
+              offset={runOffset}
+              onChange={setRunOffset}
+            />
+          ) : null}
         </section>
       ) : null}
 
@@ -584,6 +641,53 @@ export function SchedulingPage() {
             {t("p27.scheduling.refresh")}
           </button>
         </div>
+        <div className="filter-row">
+          <label>
+            {t("p27.scheduling.state")}
+            <select
+              value={appointmentState}
+              onChange={(event) => {
+                setAppointmentState(event.target.value as AppointmentState | "");
+                setAppointmentOffset(0);
+              }}
+            >
+              <option value="">{t("p27.scheduling.allStatuses")}</option>
+              {APPOINTMENT_STATES.map((state) => (
+                <option key={state} value={state}>
+                  {t(`status.${state}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("p27.scheduling.appointmentDate")}
+            <input
+              type="date"
+              value={appointmentDate}
+              onChange={(event) => {
+                setAppointmentDate(event.target.value);
+                setAppointmentOffset(0);
+              }}
+            />
+          </label>
+          <label>
+            {t("p27.scheduling.room")}
+            <select
+              value={appointmentRoomId}
+              onChange={(event) => {
+                setAppointmentRoomId(event.target.value);
+                setAppointmentOffset(0);
+              }}
+            >
+              <option value="">{t("p27.scheduling.allRooms")}</option>
+              {rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.code} — {room.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {appointmentsQuery.error ? (
           <ProblemAlert
             error={appointmentsQuery.error as Error}
@@ -682,6 +786,14 @@ export function SchedulingPage() {
             </table>
           </div>
         )}
+        {appointmentsQuery.data && appointmentsQuery.data.total > 0 ? (
+          <Pagination
+            total={appointmentsQuery.data.total}
+            limit={50}
+            offset={appointmentOffset}
+            onChange={setAppointmentOffset}
+          />
+        ) : null}
       </section>
 
       {action ? (

@@ -26,7 +26,7 @@ import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { statusKey } from "../../i18n/labels";
-import { ResourceTable } from "../foundation/shared";
+import { Pagination, ResourceTable } from "../foundation/shared";
 
 type CommitteeCall = components["schemas"]["CommitteeCallRead"];
 type CommitteeRunSummary = components["schemas"]["CommitteeRunSummaryRead"];
@@ -75,6 +75,8 @@ export function CommitteesPage() {
   const [runStatusFilter, setRunStatusFilter] = useState<CommitteeRunStatus | "">("");
   const [committeeStatusFilter, setCommitteeStatusFilter] =
     useState<CommitteeStatus | "">("");
+  const [runOffset, setRunOffset] = useState(0);
+  const [committeeOffset, setCommitteeOffset] = useState(0);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [selectedCommittee, setSelectedCommittee] =
     useState<CommitteeSummary | null>(null);
@@ -98,15 +100,27 @@ export function CommitteesPage() {
   }, [callId, calls]);
 
   const runsQuery = useQuery({
-    queryKey: ["committees", "runs", callId, runStatusFilter],
+    queryKey: ["committees", "runs", callId, runStatusFilter, runOffset],
     queryFn: () =>
-      listCommitteeRuns(callId, runStatusFilter || undefined),
+      listCommitteeRuns(callId, runStatusFilter || undefined, {
+        limit: 25,
+        offset: runOffset,
+      }),
     enabled: Boolean(callId),
   });
   const committeesQuery = useQuery({
-    queryKey: ["committees", "list", callId, committeeStatusFilter],
+    queryKey: [
+      "committees",
+      "list",
+      callId,
+      committeeStatusFilter,
+      committeeOffset,
+    ],
     queryFn: () =>
-      listCallCommittees(callId, committeeStatusFilter || undefined),
+      listCallCommittees(callId, committeeStatusFilter || undefined, {
+        limit: 50,
+        offset: committeeOffset,
+      }),
     enabled: Boolean(callId),
   });
   const runDetailQuery = useQuery({
@@ -195,6 +209,8 @@ export function CommitteesPage() {
                 value={callId}
                 onChange={(event) => {
                   setCallId(event.target.value);
+                  setRunOffset(0);
+                  setCommitteeOffset(0);
                   setSelectedRunId(null);
                   setSelectedCommittee(null);
                   setNotice(null);
@@ -232,9 +248,10 @@ export function CommitteesPage() {
             {t("tfe.committees.runStatusFilter")}
             <select
               value={runStatusFilter}
-              onChange={(event) =>
-                setRunStatusFilter(event.target.value as CommitteeRunStatus | "")
-              }
+              onChange={(event) => {
+                setRunStatusFilter(event.target.value as CommitteeRunStatus | "");
+                setRunOffset(0);
+              }}
             >
               <option value="">{t("common.allStatuses")}</option>
               {RUN_STATUSES.map((status) => (
@@ -320,6 +337,14 @@ export function CommitteesPage() {
             ))}
           </ResourceTable>
         )}
+        {runsQuery.data && runsQuery.data.total > 0 ? (
+          <Pagination
+            total={runsQuery.data.total}
+            limit={25}
+            offset={runOffset}
+            onChange={setRunOffset}
+          />
+        ) : null}
       </section>
 
       <section className="panel">
@@ -339,11 +364,12 @@ export function CommitteesPage() {
             {t("tfe.committees.committeeStatusFilter")}
             <select
               value={committeeStatusFilter}
-              onChange={(event) =>
+              onChange={(event) => {
                 setCommitteeStatusFilter(
                   event.target.value as CommitteeStatus | "",
-                )
-              }
+                );
+                setCommitteeOffset(0);
+              }}
             >
               <option value="">{t("common.allStatuses")}</option>
               {COMMITTEE_STATUSES.map((status) => (
@@ -431,6 +457,14 @@ export function CommitteesPage() {
             ))}
           </ResourceTable>
         )}
+        {committeesQuery.data && committeesQuery.data.total > 0 ? (
+          <Pagination
+            total={committeesQuery.data.total}
+            limit={50}
+            offset={committeeOffset}
+            onChange={setCommitteeOffset}
+          />
+        ) : null}
         {isCoordinator ? (
           <p className="panel-note-copy">
             {t("tfe.committees.committeeScopeNote")}

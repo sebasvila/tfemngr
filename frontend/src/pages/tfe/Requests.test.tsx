@@ -324,31 +324,49 @@ describe("TFE request workflows", () => {
   });
 
   it("defaults the teacher inbox to pending decisions", async () => {
+    const requests = [
+      makeTopicRequest({
+        id: "pending-1",
+        status: "PENDING",
+        topic_id: "topic-2",
+        topic_title: "Embedded systems",
+        student_name: "Cesc Student",
+        student_email: "cesc@example.com",
+        created_at: "2026-11-05T09:00:00Z",
+        updated_at: "2026-11-05T09:00:00Z",
+      }),
+      makeTopicRequest({
+        id: "decided-1",
+        status: "ACCEPTED",
+        topic_status: "ASSIGNED",
+        thesis_id: "thesis-1",
+        thesis_status: "INSCRIBED",
+        topic_title: "Reliable systems",
+        student_name: "Ada Student",
+        student_email: "ada@example.com",
+        created_at: "2026-11-04T09:00:00Z",
+        updated_at: "2026-11-04T09:00:00Z",
+      }),
+    ];
     installTfe(teacherSession, [
-      listRoute("/api/v1/topic-requests", [
-        makeTopicRequest({
-          id: "pending-1",
-          status: "PENDING",
-          topic_id: "topic-2",
-          topic_title: "Embedded systems",
-          student_name: "Cesc Student",
-          student_email: "cesc@example.com",
-          created_at: "2026-11-05T09:00:00Z",
-          updated_at: "2026-11-05T09:00:00Z",
-        }),
-        makeTopicRequest({
-          id: "decided-1",
-          status: "ACCEPTED",
-          topic_status: "ASSIGNED",
-          thesis_id: "thesis-1",
-          thesis_status: "INSCRIBED",
-          topic_title: "Reliable systems",
-          student_name: "Ada Student",
-          student_email: "ada@example.com",
-          created_at: "2026-11-04T09:00:00Z",
-          updated_at: "2026-11-04T09:00:00Z",
-        }),
-      ]),
+      route("GET", "/api/v1/topic-requests", (request) => {
+        const params = new URL(request.url).searchParams;
+        const status = params.get("status");
+        const topicStatus = params.get("topic_status");
+        const limit = Number(params.get("limit") ?? 100);
+        const offset = Number(params.get("offset") ?? 0);
+        const filtered = requests.filter(
+          (requestItem) =>
+            (!status || requestItem.status === status) &&
+            (!topicStatus || requestItem.topic_status === topicStatus),
+        );
+        return jsonResponse({
+          items: filtered.slice(offset, offset + limit),
+          total: filtered.length,
+          limit,
+          offset,
+        });
+      }),
     ]);
     renderTfe("/requests");
 
@@ -552,6 +570,46 @@ describe("TFE request workflows", () => {
         name: "Topics catalogue",
       }),
     ).toHaveAttribute("href", "/topics");
+  });
+
+  it("loads more request pages without dropping existing rows", async () => {
+    const first = makeTopicRequest({
+      id: "request-1",
+      status: "PENDING",
+      thesis_id: null,
+      topic_title: "Reliable systems",
+      student_name: student.display_name,
+      student_email: student.email,
+    });
+    const second = makeTopicRequest({
+      id: "request-2",
+      status: "PENDING",
+      thesis_id: null,
+      topic_title: "Embedded systems",
+      student_name: student.display_name,
+      student_email: student.email,
+    });
+    installTfe(session, [
+      route("GET", "/api/v1/topic-requests", (request) => {
+        const params = new URL(request.url).searchParams;
+        const offset = Number(params.get("offset") ?? 0);
+        const limit = Number(params.get("limit") ?? 100);
+        return jsonResponse({
+          items: offset === 0 ? [first] : [second],
+          total: 2,
+          limit,
+          offset,
+        });
+      }),
+    ]);
+    renderTfe("/requests");
+
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByText("Embedded systems")).toBeInTheDocument();
+    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
   });
 
 });

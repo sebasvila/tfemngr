@@ -303,4 +303,66 @@ describe("committee console", () => {
       await screen.findByText("Not available for this account"),
     ).toBeInTheDocument();
   });
+  it("pages committee runs and committees on the server", async () => {
+    const runCalls: URLSearchParams[] = [];
+    const committeeCalls: URLSearchParams[] = [];
+    installFetchMock(
+      baseRoutes(clerkSession(), [
+        route(
+          "GET",
+          "/api/v1/defence-calls/call-1/committee-runs",
+          (request) => {
+            const params = new URL(request.url).searchParams;
+            runCalls.push(params);
+            const offset = Number(params.get("offset") ?? 0);
+            return jsonResponse({
+              items:
+                offset === 0
+                  ? [runSummary]
+                  : [{ ...runSummary, id: "run-2", status: "FAILED" }],
+              total: 26,
+              limit: 25,
+              offset,
+            });
+          },
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/committees", (request) => {
+          const params = new URL(request.url).searchParams;
+          committeeCalls.push(params);
+          const offset = Number(params.get("offset") ?? 0);
+          return jsonResponse({
+            items:
+              offset === 0
+                ? [committeeSummary]
+                : [
+                    {
+                      ...committeeSummary,
+                      id: "committee-2",
+                      thesis_id: "thesis-2",
+                      thesis_title: "Second thesis",
+                      student_name: "Bea Student",
+                    },
+                  ],
+            total: 51,
+            limit: 50,
+            offset,
+          });
+        }),
+      ]),
+    );
+    renderRoute("/committees");
+
+    expect(await screen.findByText("1–25 of 26")).toBeInTheDocument();
+    expect(await screen.findByText("1–50 of 51")).toBeInTheDocument();
+    const nextButtons = screen.getAllByRole("button", { name: "Next" });
+    fireEvent.click(nextButtons[1]);
+    await waitFor(() =>
+      expect(committeeCalls.at(-1)?.get("offset")).toBe("50"),
+    );
+    expect(await screen.findByText("51–51 of 51")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Next" })[0]);
+    await waitFor(() => expect(runCalls.at(-1)?.get("offset")).toBe("25"));
+    expect(await screen.findByText("26–26 of 26")).toBeInTheDocument();
+  });
+
 });

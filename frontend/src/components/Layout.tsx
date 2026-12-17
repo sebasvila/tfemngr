@@ -147,7 +147,7 @@ export function Layout() {
   const separateWorkspace = location.pathname.endsWith("/workspace");
   const activeCommitteesQuery = useQuery({
     queryKey: myCommitteesQueryKey(session?.user.id),
-    queryFn: listMyCommittees,
+    queryFn: () => listMyCommittees(),
     enabled: Boolean(fullSession && teacherWorkspace),
   });
   const activeCommitteeCount = activeCommitteeMemberships(
@@ -172,15 +172,16 @@ export function Layout() {
         !teacherWorkspace &&
         !separateWorkspace,
     ),
+    active: true,
+    limit: 100,
   });
   const teacherRequestsQuery = useTopicRequests("TEACHER", {
     enabled: Boolean(fullSession && teacherWorkspace),
+    status: "PENDING",
+    topicStatus: "OPEN",
+    limit: 1,
   });
-  const pendingDecisionCount =
-    teacherRequestsQuery.data?.items.filter(
-      (request) =>
-        request.status === "PENDING" && request.topic_status === "OPEN",
-    ).length ?? 0;
+  const pendingDecisionCount = teacherRequestsQuery.data?.total ?? 0;
   const studentHasActiveRequest =
     studentRequestsQuery.data?.items.some(
       (request) =>

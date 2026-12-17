@@ -274,6 +274,7 @@ def test_teacher_overview_and_contact_emails(
         assert own_topics.status_code == 200, own_topics.text
         own_titles = {item["title"] for item in own_topics.json()["items"]}
         assert {"Vice owned topic", "Vice co-advised topic"} <= own_titles
+        assert own_topics.json()["status_counts"]["OPEN"] >= 2
         assert "Published overview topic" not in own_titles
         own_requests = vice_client.get(
             "/api/v1/topic-requests",
@@ -283,6 +284,8 @@ def test_teacher_overview_and_contact_emails(
         assert own_requests.json()["total"] == 0
         topics = vice_client.get("/api/v1/tfe-overview/topics")
         assert topics.status_code == 200, topics.text
+        assert topics.json()["degrees"] == ["OV-DEG"]
+        assert topics.json()["total"] == 4
         items = topics.json()["items"]
         titles = {item["title"] for item in items}
         assert "Published overview topic" in titles
@@ -316,6 +319,67 @@ def test_teacher_overview_and_contact_emails(
         assert thesis_items[0]["primary_degree_code"] == "OV-DEG"
         assert thesis_items[0]["supervisors"][0]["role"] == "ADVISOR"
         assert thesis_items[0]["your_role"] is None
+        assert theses.json()["degrees"] == ["OV-DEG"]
+        assert theses.json()["calls"] == []
+        assert theses.json()["has_no_call"] is True
+
+        by_degree = vice_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "degree_code": "OV-DEG"},
+        )
+        assert by_degree.status_code == 200, by_degree.text
+        assert by_degree.json()["total"] == 1
+        by_other_degree = vice_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "degree_code": "OTHER"},
+        )
+        assert by_other_degree.status_code == 200, by_other_degree.text
+        assert by_other_degree.json()["total"] == 0
+        by_state = vice_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "visible_state": "AWAITING_INSCRIPTION"},
+        )
+        assert by_state.status_code == 200, by_state.text
+        assert by_state.json()["total"] == 1
+        by_search = vice_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "search": "Assigned overview"},
+        )
+        assert by_search.status_code == 200, by_search.text
+        assert by_search.json()["total"] == 1
+        no_call = vice_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "no_call": "true"},
+        )
+        assert no_call.status_code == 200, no_call.text
+        assert no_call.json()["total"] == 1
+        not_confidential = vice_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "confidentiality": "NOT_CONFIDENTIAL"},
+        )
+        assert not_confidential.status_code == 200, not_confidential.text
+        assert not_confidential.json()["total"] == 1
+
+        open_topics = vice_client.get(
+            "/api/v1/tfe-overview/topics",
+            params={"degree_code": "OV-DEG", "confidentiality": "NOT_CONFIDENTIAL"},
+        )
+        assert open_topics.status_code == 200, open_topics.text
+        assert open_topics.json()["total"] == 3
+        approved_topics = vice_client.get(
+            "/api/v1/tfe-overview/topics",
+            params={"confidentiality": "APPROVED"},
+        )
+        assert approved_topics.status_code == 200, approved_topics.text
+        assert [item["title"] for item in approved_topics.json()["items"]] == [
+            "Confidential overview topic"
+        ]
+        searched_topics = vice_client.get(
+            "/api/v1/tfe-overview/topics",
+            params={"search": "Vice"},
+        )
+        assert searched_topics.status_code == 200, searched_topics.text
+        assert searched_topics.json()["total"] == 2
 
     clerk_client = TestClient(admin.app)
     with clerk_client:
@@ -354,6 +418,18 @@ def test_teacher_overview_and_contact_emails(
             item for item in requests.json()["items"] if item["topic_id"] == assigned.id
         )
         assert accepted_item["student_email"] == student_email
+        assigned_requests = owner_client.get(
+            "/api/v1/topic-requests",
+            params={"topic_status": "ASSIGNED"},
+        )
+        assert assigned_requests.status_code == 200, assigned_requests.text
+        assert assigned_requests.json()["total"] == 1
+        open_requests = owner_client.get(
+            "/api/v1/topic-requests",
+            params={"topic_status": "OPEN"},
+        )
+        assert open_requests.status_code == 200, open_requests.text
+        assert open_requests.json()["total"] == 0
         thesis_detail = owner_client.get(f"/api/v1/theses/{thesis_id}")
         assert thesis_detail.status_code == 200, thesis_detail.text
         assert thesis_detail.json()["student_email"] == student_email

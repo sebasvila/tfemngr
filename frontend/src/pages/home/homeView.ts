@@ -48,10 +48,13 @@ type HomeViewInput = {
   studentThesis: Thesis | undefined;
   studentPendingRequest: TopicRequest | undefined;
   teacherPendingRequests: readonly TopicRequest[];
+  teacherPendingRequestCount?: number;
   teacherTheses: readonly ThesisOverview[];
   confidentialityRequests: readonly Confidentiality[];
   registrarTasks: readonly RegistrarTask[];
   teacherTopics: readonly Topic[];
+  teacherTopicTotal?: number;
+  teacherTopicCounts?: { open: number; draft: number; assigned: number };
   t: I18nContextValue["t"];
 };
 
@@ -89,10 +92,13 @@ export function buildHomeView({
   studentThesis,
   studentPendingRequest,
   teacherPendingRequests,
+  teacherPendingRequestCount = teacherPendingRequests.length,
   teacherTheses,
   confidentialityRequests,
   registrarTasks,
   teacherTopics,
+  teacherTopicTotal = teacherTopics.length,
+  teacherTopicCounts,
   t,
 }: HomeViewInput): HomeView {
   const tasks: HomeTask[] = [];
@@ -196,25 +202,33 @@ export function buildHomeView({
       left.priority - right.priority ||
       right.createdAt.localeCompare(left.createdAt),
   );
+  const unloadedTeacherRequests = Math.max(
+    0,
+    teacherPendingRequestCount - teacherPendingRequests.length,
+  );
+  const taskCount = tasks.length + unloadedTeacherRequests;
   const visibleTasks = tasks.slice(0, MAX_TASKS);
   const taskScopes = new Set(tasks.map((task) => task.scope));
+  if (unloadedTeacherRequests > 0) taskScopes.add("TEACHER");
   const showScope = taskScopes.size > 1;
   const overflowTasks = tasks.slice(MAX_TASKS);
-  const overflowQueues = Array.from(
-    new Map(
-      overflowTasks.map((task) => {
-        if (task.scope === "VICEDEAN") {
-          return ["/confidentiality", t("home.queue.confidentiality")];
-        }
-        if (task.scope === "REGISTRAR") {
-          return ["/registrar", t("home.queue.registrar")];
-        }
-        return ["/requests", t("home.queue.requests")];
-      }),
-    ).entries(),
+  const overflowQueueMap = new Map(
+    overflowTasks.map((task) => {
+      if (task.scope === "VICEDEAN") {
+        return ["/confidentiality", t("home.queue.confidentiality")];
+      }
+      if (task.scope === "REGISTRAR") {
+        return ["/registrar", t("home.queue.registrar")];
+      }
+      return ["/requests", t("home.queue.requests")];
+    }),
   );
+  if (unloadedTeacherRequests > 0) {
+    overflowQueueMap.set("/requests", t("home.queue.requests"));
+  }
+  const overflowQueues = Array.from(overflowQueueMap.entries());
 
-  const topicCounts = {
+  const topicCounts = teacherTopicCounts ?? {
     open: teacherTopics.filter((topic) => topic.status === "OPEN").length,
     draft: teacherTopics.filter((topic) => topic.status === "DRAFT").length,
     assigned: teacherTopics.filter((topic) => topic.status === "ASSIGNED")
@@ -311,10 +325,10 @@ export function buildHomeView({
   const showGenericEmpty =
     !studentStateCard &&
     !hasTeacher &&
-    !tasks.length &&
     !hasViceDean &&
     !hasClerk &&
-    !hasSuperuser;
+    !hasSuperuser &&
+    taskCount === 0;
   const genericEmpty: HomeStateCard | null = showGenericEmpty
     ? {
         tone: "neutral",
@@ -325,18 +339,19 @@ export function buildHomeView({
     : null;
 
   const actionSummary =
-    tasks.length === 0
+    taskCount === 0
       ? t("home.summary.none")
-      : tasks.length === 1
+      : taskCount === 1
         ? t("home.summary.one")
-        : t("home.summary.many", { count: tasks.length });
+        : t("home.summary.many", { count: taskCount });
 
   const studentSummaryVisible = Boolean(studentThesis && studentAgreementTask);
   const teacherContextVisible =
-    hasTeacher && (teacherTopics.length > 0 || !tasks.length);
+    hasTeacher && (teacherTopicTotal > 0 || taskCount === 0);
   const teacherNeedsOnboarding =
-    hasTeacher && teacherTopics.length === 0 && !tasks.length;
-  const teacherClear = hasTeacher && teacherTopics.length > 0 && !tasks.length;
+    hasTeacher && teacherTopicTotal === 0 && taskCount === 0;
+  const teacherClear =
+    hasTeacher && teacherTopicTotal > 0 && taskCount === 0;
 
   return {
     tasks,

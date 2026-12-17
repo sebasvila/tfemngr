@@ -24,8 +24,12 @@ from backend.modules.oversight.schemas import (
 from backend.modules.oversight.service import CommitteeDefenceService
 from backend.modules.theses.schemas import ThesisOverviewList, ThesisProgressScope
 from backend.modules.theses.service import ThesisService
-from backend.modules.topics.schemas import TopicOverviewList
+from backend.modules.topics.schemas import (
+    OverviewConfidentialityFilter,
+    TopicOverviewList,
+)
 from backend.modules.topics.service import TopicService
+from backend.shared.domain import DefenceCallKind, ThesisVisibleState
 
 router = APIRouter(
     prefix="/tfe-overview",
@@ -43,12 +47,16 @@ def list_topic_overview(
     actor: Annotated[Actor, Depends(require_permission(Permission.TOPIC_READ))],
     service: Annotated[TopicService, Depends(get_topic_service)],
     search: Annotated[str | None, Query(max_length=200)] = None,
+    degree_code: Annotated[str | None, Query(max_length=32)] = None,
+    confidentiality: Annotated[OverviewConfidentialityFilter | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> TopicOverviewList:
     return service.list_overview(
         actor,
         search=search,
+        degree_code=degree_code,
+        confidentiality_filter=confidentiality,
         limit=limit,
         offset=offset,
     )
@@ -63,12 +71,28 @@ def list_thesis_overview(
     actor: Annotated[Actor, Depends(require_permission(Permission.THESIS_READ))],
     service: Annotated[ThesisService, Depends(get_thesis_service)],
     scope: Annotated[ThesisProgressScope, Query()] = ThesisProgressScope.MINE,
+    search: Annotated[str | None, Query(max_length=200)] = None,
+    degree_code: Annotated[str | None, Query(max_length=32)] = None,
+    confidentiality: Annotated[OverviewConfidentialityFilter | None, Query()] = None,
+    call_kind: Annotated[DefenceCallKind | None, Query()] = None,
+    academic_year_code: Annotated[str | None, Query(max_length=32)] = None,
+    term_code: Annotated[str | None, Query(max_length=32)] = None,
+    no_call: Annotated[bool, Query()] = False,
+    visible_state: Annotated[ThesisVisibleState | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> ThesisOverviewList:
     return service.list_overview(
         actor,
         scope=scope,
+        search=search,
+        degree_code=degree_code,
+        confidentiality_filter=confidentiality,
+        call_kind=call_kind,
+        academic_year_code=academic_year_code,
+        term_code=term_code,
+        no_call=no_call,
+        visible_state=visible_state,
         limit=limit,
         offset=offset,
     )

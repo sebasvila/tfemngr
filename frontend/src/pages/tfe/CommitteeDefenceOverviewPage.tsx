@@ -12,8 +12,9 @@ import { formatClock, formatSchoolDate } from "../../i18n/format";
 import { VISIBLE_STATE_KEYS } from "../../i18n/labels";
 import {
   useCommitteeDefenceHistory,
-  useCommitteeDefenceOverview,
+  useCommitteeDefenceOverviewInfinite,
 } from "../../features/tfe/queries";
+import { LoadMore } from "../foundation/shared";
 import type {
   CommitteeDefenceAppointmentFilter,
   CommitteeDefenceFilter,
@@ -217,22 +218,24 @@ export function CommitteeDefenceOverviewPage() {
   const [history, setHistory] = useState<Row | null>(null);
   const historyTriggerRef = useRef<HTMLElement | null>(null);
 
-  const query = useCommitteeDefenceOverview({
+  const query = useCommitteeDefenceOverviewInfinite({
     search: deferredSearch,
     degreeId: filters.degreeId,
     callId: filters.callId,
     committee: filters.committee,
     appointment: filters.appointment,
-    limit: 500,
+    limit: 100,
   });
   const historyQuery = useCommitteeDefenceHistory(history?.thesis_id ?? "", {
     enabled: Boolean(history),
   });
 
-  const rows = query.data?.items ?? [];
-  const summary = query.data?.summary;
-  const degrees = query.data?.degrees ?? [];
-  const calls = query.data?.calls ?? [];
+  const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const firstPage = query.data?.pages[0];
+  const total = firstPage?.total ?? 0;
+  const summary = firstPage?.summary;
+  const degrees = firstPage?.degrees ?? [];
+  const calls = firstPage?.calls ?? [];
   const hasFilters =
     Boolean(filters.search || filters.degreeId || filters.callId) ||
     filters.committee !== "ANY" ||
@@ -481,6 +484,12 @@ export function CommitteeDefenceOverviewPage() {
             ))}
           </div>
         ) : null}
+        <LoadMore
+          total={total}
+          loaded={rows.length}
+          busy={query.isFetchingNextPage}
+          onLoadMore={() => void query.fetchNextPage()}
+        />
       </section>
 
       {history ? (

@@ -35,10 +35,12 @@ type CommitteeReplacementStatus =
 type CommitteeReplacementMode =
   components["schemas"]["CommitteeReplacementMode"];
 
-export async function listMyCommittees(): Promise<MyCommitteeList> {
+export async function listMyCommittees(
+  { limit = 100, offset = 0 }: { limit?: number; offset?: number } = {},
+): Promise<MyCommitteeList> {
   return unwrap(
     await api.GET("/api/v1/me/committees", {
-      params: { query: { limit: 100, offset: 0 } },
+      params: { query: { limit, offset } },
     }),
   );
 }
@@ -50,12 +52,13 @@ export async function listCommitteeCalls(): Promise<CommitteeCallList> {
 export async function listCommitteeRuns(
   callId: string,
   status?: CommitteeRunStatus,
+  { limit = 25, offset = 0 }: { limit?: number; offset?: number } = {},
 ): Promise<CommitteeRunList> {
   return unwrap(
     await api.GET("/api/v1/defence-calls/{call_id}/committee-runs", {
       params: {
         path: { call_id: callId },
-        query: { status, limit: 25, offset: 0 },
+        query: { status, limit, offset },
       },
     }),
   );
@@ -85,12 +88,13 @@ export async function getCommitteeRun(
 export async function listCallCommittees(
   callId: string,
   status?: CommitteeStatus,
+  { limit = 50, offset = 0 }: { limit?: number; offset?: number } = {},
 ): Promise<CommitteeSummaryList> {
   return unwrap(
     await api.GET("/api/v1/defence-calls/{call_id}/committees", {
       params: {
         path: { call_id: callId },
-        query: { status, limit: 50, offset: 0 },
+        query: { status, limit, offset },
       },
     }),
   );

@@ -44,6 +44,8 @@ export const p27 = {
   "p27.scheduling.noAppointments": "No hi ha defenses registrades per a aquesta convocatòria.",
   "p27.scheduling.date": "Data i hora",
   "p27.scheduling.thesis": "Treball",
+  "p27.scheduling.appointmentDate": "Data de defensa",
+  "p27.scheduling.allRooms": "Totes les aules",
   "p27.scheduling.room": "Aula",
   "p27.scheduling.state": "Estat",
   "p27.scheduling.confirm": "Confirmar",

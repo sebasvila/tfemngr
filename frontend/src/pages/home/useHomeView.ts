@@ -28,6 +28,8 @@ export function useHomeView() {
 
   const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(user && hasStudent),
+    active: true,
+    limit: 100,
   });
   const studentRequests = studentRequestsQuery.data?.items ?? [];
   const studentThesisRequest =
@@ -45,9 +47,13 @@ export function useHomeView() {
 
   const teacherRequestsQuery = useTopicRequests("TEACHER", {
     enabled: Boolean(user && hasTeacher),
+    status: "PENDING",
+    topicStatus: "OPEN",
+    limit: 100,
   });
   const teacherTopicsQuery = useTopics({
     enabled: Boolean(user && hasTeacher),
+    limit: 1,
   });
   const teacherThesesQuery = useTheses("MINE", {
     enabled: Boolean(user && hasTeacher),
@@ -57,6 +63,19 @@ export function useHomeView() {
       (request) =>
         request.status === "PENDING" && request.topic_status === "OPEN",
     ) ?? [];
+  const teacherPendingRequestCount =
+    teacherRequestsQuery.data?.total ?? teacherPendingRequests.length;
+  const teacherStatusCounts = teacherTopicsQuery.data?.status_counts;
+  const teacherTopicCounts =
+    teacherStatusCounts && Object.keys(teacherStatusCounts).length > 0
+      ? {
+          open: teacherStatusCounts.OPEN ?? 0,
+          draft: teacherStatusCounts.DRAFT ?? 0,
+          assigned: teacherStatusCounts.ASSIGNED ?? 0,
+        }
+      : undefined;
+  const teacherTopicTotal =
+    teacherTopicsQuery.data?.total ?? (teacherTopicsQuery.data?.items.length ?? 0);
 
   const confidentialityQuery = useConfidentialityRequests("PENDING", {
     enabled: Boolean(user && hasViceDean),
@@ -75,10 +94,13 @@ export function useHomeView() {
         studentThesis,
         studentPendingRequest,
         teacherPendingRequests,
+        teacherPendingRequestCount,
         teacherTheses: teacherThesesQuery.data?.items ?? [],
         confidentialityRequests: confidentialityQuery.data?.items ?? [],
         registrarTasks: registrarPendingQuery.data?.items ?? [],
         teacherTopics: teacherTopicsQuery.data?.items ?? [],
+        teacherTopicTotal,
+        teacherTopicCounts,
         t,
       })
     : null;

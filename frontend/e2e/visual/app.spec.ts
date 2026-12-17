@@ -1904,6 +1904,7 @@ const p27MyCommittee = {
 test("scheduling runs and appointments", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("CLERK_ADMIN"), {
     "/api/v1/defence-calls": list([p27Call]),
+    "/api/v1/rooms": list([slotsRoom]),
     "/api/v1/defence-calls/call-1/scheduling-runs": list([p27Run]),
     "/api/v1/scheduling-runs/run-1": {
       ...p27Run,

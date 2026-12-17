@@ -37,6 +37,7 @@ def list_topics(
     service: Annotated[TopicService, Depends(get_topic_service)],
     search: Annotated[str | None, Query(max_length=200)] = None,
     topic_status: Annotated[ThesisTopicStatus | None, Query(alias="status")] = None,
+    assigned: Annotated[bool | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> TopicList:
@@ -44,6 +45,7 @@ def list_topics(
         actor,
         search=search,
         status=topic_status,
+        assigned=assigned,
         limit=limit,
         offset=offset,
     )

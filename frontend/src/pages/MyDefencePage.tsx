@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { components } from "../api/schema";
@@ -19,9 +24,11 @@ import {
   listMyCommittees,
 } from "../features/committees/api";
 import { listMyTeacherAvailability } from "../features/peoplePolicy/api";
+import { nextPageOffset } from "../features/paging";
 import { useI18n } from "../i18n";
 import { formatClock, formatSchoolDate } from "../i18n/format";
 import { MODALITY_KEYS } from "../i18n/labels";
+import { LoadMore } from "./foundation/shared";
 import { reasonKey } from "./peoplePolicy/options";
 
 type TeacherAvailability =
@@ -41,9 +48,12 @@ export function MyDefencePage() {
   const teacher = isTeacher(user);
   const userKey = user.id;
 
-  const committeesQuery = useQuery({
-    queryKey: myCommitteesQueryKey(userKey),
-    queryFn: listMyCommittees,
+  const committeesQuery = useInfiniteQuery({
+    queryKey: [...myCommitteesQueryKey(userKey), "infinite", 50],
+    queryFn: ({ pageParam }) =>
+      listMyCommittees({ limit: 50, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: nextPageOffset,
     refetchOnMount: "always",
   });
   const availabilityQuery = useQuery({
@@ -53,14 +63,15 @@ export function MyDefencePage() {
     refetchOnMount: "always",
   });
 
-  const committees = activeCommitteeMemberships(
-    committeesQuery.data?.items ?? [],
-  );
+  const loadedCommittees =
+    committeesQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const committees = activeCommitteeMemberships(loadedCommittees);
+  const committeeTotal = committeesQuery.data?.pages[0]?.total ?? 0;
   const availability: TeacherAvailability[] =
     availabilityQuery.data?.items ?? [];
   const loadError = committeesQuery.error as Error | null;
   const availabilityError = availabilityQuery.error as Error | null;
-  const loading = committeesQuery.isLoading;
+  const loading = committeesQuery.isPending;
 
   const issueMutation = useMutation({
     mutationFn: (committee: MyCommittee) =>
@@ -272,6 +283,12 @@ export function MyDefencePage() {
             </table>
           </div>
         )}
+        <LoadMore
+          total={committeeTotal}
+          loaded={loadedCommittees.length}
+          busy={committeesQuery.isFetchingNextPage}
+          onLoadMore={() => void committeesQuery.fetchNextPage()}
+        />
       </section>
 
       {teacher ? (

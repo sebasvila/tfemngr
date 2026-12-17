@@ -1272,4 +1272,93 @@ describe("P2.7 scheduling and committee screens", () => {
     renderRoute("/committee-review");
     expect(await screen.findByText("Not available for this account")).toBeInTheDocument();
   });
+  it("filters and pages the defence schedule on the server", async () => {
+    const session = makeSession(
+      makeUserForRole("CLERK_ADMIN", {
+        id: "user-clerk",
+        email: "clerk@example.com",
+        display_name: "Clerk Admin",
+        mfa_enabled: true,
+        mfa_required: true,
+      }),
+    );
+    const room = {
+      id: "room-1",
+      code: "AULA-1",
+      name: "Aula 1",
+      concurrent_defences: 1,
+      status: "ACTIVE",
+      version: 1,
+      created_at: "2026-10-01T09:00:00Z",
+      updated_at: "2026-10-01T09:00:00Z",
+    };
+    const appointmentCalls: URLSearchParams[] = [];
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/defence-calls", () =>
+          jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/rooms", () =>
+          jsonResponse({ items: [room], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/defence-calls/call-1/scheduling-runs", () =>
+          jsonResponse({ items: [runSummary], total: 1, limit: 50, offset: 0 }),
+        ),
+        route(
+          "GET",
+          "/api/v1/defence-calls/call-1/appointments",
+          (request) => {
+            const params = new URL(request.url).searchParams;
+            appointmentCalls.push(params);
+            const offset = Number(params.get("offset") ?? 0);
+            return jsonResponse({
+              items:
+                offset === 0
+                  ? [appointment]
+                  : [
+                      {
+                        ...appointment,
+                        id: "appt-2",
+                        thesis_id: "thesis-2",
+                        thesis_title: "Second thesis",
+                        student_name: "Bea Student",
+                      },
+                    ],
+              total: 101,
+              limit: 50,
+              offset,
+            });
+          },
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(await screen.findByText("1–50 of 101")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("State"), {
+      target: { value: "PROVISIONAL" },
+    });
+    fireEvent.change(screen.getByLabelText("Defence date"), {
+      target: { value: "2026-12-02" },
+    });
+    fireEvent.change(screen.getByLabelText("Room"), {
+      target: { value: "room-1" },
+    });
+    await waitFor(() => {
+      const last = appointmentCalls.at(-1);
+      expect(last?.get("state")).toBe("PROVISIONAL");
+      expect(last?.get("slot_date")).toBe("2026-12-02");
+      expect(last?.get("room_id")).toBe("room-1");
+      expect(last?.get("offset")).toBe("0");
+    });
+    expect(await screen.findByText("1–50 of 101")).toBeInTheDocument();
+    const nextButtons = screen.getAllByRole("button", { name: "Next" });
+    fireEvent.click(nextButtons[nextButtons.length - 1]);
+    await waitFor(() =>
+      expect(appointmentCalls.at(-1)?.get("offset")).toBe("50"),
+    );
+    expect(await screen.findByText("Second thesis")).toBeInTheDocument();
+  });
+
 });

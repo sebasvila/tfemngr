@@ -22,7 +22,7 @@ from backend.modules.theses.schemas import (
     TopicRequestRead,
 )
 from backend.modules.theses.service import ThesisService
-from backend.shared.domain import TopicRequestStatus
+from backend.shared.domain import ThesisTopicStatus, TopicRequestStatus
 
 router = APIRouter(tags=["theses"], dependencies=[Depends(no_store)])
 
@@ -59,6 +59,8 @@ def list_topic_requests(
         TopicRequestStatus | None,
         Query(alias="status"),
     ] = None,
+    topic_status: Annotated[ThesisTopicStatus | None, Query()] = None,
+    active_only: Annotated[bool, Query(alias="active")] = False,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> TopicRequestList:
@@ -67,6 +69,8 @@ def list_topic_requests(
         topic_id=topic_id,
         workspace=workspace,
         status=request_status,
+        topic_status=topic_status,
+        active_only=active_only,
         limit=limit,
         offset=offset,
     )

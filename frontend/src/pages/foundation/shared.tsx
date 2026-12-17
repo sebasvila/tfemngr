@@ -43,6 +43,42 @@ export function Pagination({
   );
 }
 
+export function LoadMore({
+  total,
+  loaded,
+  busy = false,
+  onLoadMore,
+}: {
+  total: number;
+  loaded: number;
+  busy?: boolean;
+  onLoadMore: () => void;
+}) {
+  const { t } = useI18n();
+  if (total <= 0) return null;
+  const hasMore = loaded < total;
+  return (
+    <div className="pagination load-more-controls">
+      <span>
+        {t("common.showingCount", {
+          shown: Math.min(loaded, total),
+          total,
+        })}
+      </span>
+      {hasMore ? (
+        <button
+          type="button"
+          className="button button-secondary"
+          disabled={busy}
+          onClick={onLoadMore}
+        >
+          {busy ? t("common.loadingMore") : t("common.loadMore")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 export function ResourceTable({
   headers,
   children,

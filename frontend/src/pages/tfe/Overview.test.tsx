@@ -1,10 +1,10 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "../../auth/session";
 import { appRoutes, listRoute } from "../../test/api";
 import { makeSession, makeUser } from "../../test/fixtures";
-import { installFetchMock } from "../../test/http";
+import { installFetchMock, jsonResponse, route } from "../../test/http";
 import { renderRoute } from "../../test/renderRoute";
 
 function sessionFor(roles: Role[]) {
@@ -96,6 +96,141 @@ const theses = [
   },
 ];
 
+
+type TopicRow = {
+  title: string;
+  owner_name: string;
+  degree_codes: string[];
+  confidentiality_status: string | null;
+};
+
+type ThesisRow = {
+  title: string;
+  owner_name: string;
+  student_name: string;
+  primary_degree_code: string | null;
+  confidentiality_status: string | null;
+  visible_state: string;
+  call_kind?: string | null;
+  term_code?: string;
+  term_name?: string;
+  academic_year_code?: string;
+};
+
+function filteredTopicsRoute(rows: TopicRow[]) {
+  const degrees = Array.from(
+    new Set(rows.flatMap((row) => row.degree_codes)),
+  ).sort();
+  return route("GET", "/api/v1/tfe-overview/topics", (request) => {
+    const params = new URL(request.url).searchParams;
+    const search = (params.get("search") ?? "").toLocaleLowerCase();
+    const degree = params.get("degree_code") ?? "";
+    const confidentiality = params.get("confidentiality") ?? "";
+    const items = rows.filter((row) => {
+      if (
+        search &&
+        !row.title.toLocaleLowerCase().includes(search) &&
+        !row.owner_name.toLocaleLowerCase().includes(search)
+      ) {
+        return false;
+      }
+      if (degree && !row.degree_codes.includes(degree)) return false;
+      if (confidentiality === "NOT_CONFIDENTIAL") {
+        if (row.confidentiality_status) return false;
+      } else if (
+        confidentiality &&
+        row.confidentiality_status !== confidentiality
+      ) {
+        return false;
+      }
+      return true;
+    });
+    return jsonResponse({
+      items,
+      total: items.length,
+      limit: 100,
+      offset: 0,
+      degrees,
+    });
+  });
+}
+
+function filteredThesesRoute(rows: ThesisRow[]) {
+  const degrees = Array.from(
+    new Set(
+      rows
+        .map((row) => row.primary_degree_code)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ).sort();
+  const calls = new Map<
+    string,
+    {
+      call_kind: string;
+      term_code: string;
+      term_name: string;
+      academic_year_code: string;
+    }
+  >();
+  for (const row of rows) {
+    if (!row.call_kind) continue;
+    const key = [row.call_kind, row.academic_year_code ?? "", row.term_code ?? ""].join("|");
+    if (!calls.has(key)) {
+      calls.set(key, {
+        call_kind: row.call_kind,
+        term_code: row.term_code ?? "",
+        term_name: row.term_name ?? "",
+        academic_year_code: row.academic_year_code ?? "",
+      });
+    }
+  }
+  return route("GET", "/api/v1/tfe-overview/theses", (request) => {
+    const params = new URL(request.url).searchParams;
+    const search = (params.get("search") ?? "").toLocaleLowerCase();
+    const degree = params.get("degree_code") ?? "";
+    const confidentiality = params.get("confidentiality") ?? "";
+    const callKind = params.get("call_kind") ?? "";
+    const academicYear = params.get("academic_year_code") ?? "";
+    const term = params.get("term_code") ?? "";
+    const noCall = params.get("no_call") === "true";
+    const visibleState = params.get("visible_state") ?? "";
+    const items = rows.filter((row) => {
+      if (
+        search &&
+        !row.title.toLocaleLowerCase().includes(search) &&
+        !row.owner_name.toLocaleLowerCase().includes(search) &&
+        !row.student_name.toLocaleLowerCase().includes(search)
+      ) {
+        return false;
+      }
+      if (degree && row.primary_degree_code !== degree) return false;
+      if (confidentiality === "NOT_CONFIDENTIAL") {
+        if (row.confidentiality_status) return false;
+      } else if (
+        confidentiality &&
+        row.confidentiality_status !== confidentiality
+      ) {
+        return false;
+      }
+      if (noCall && row.call_kind) return false;
+      if (callKind && row.call_kind !== callKind) return false;
+      if (academicYear && row.academic_year_code !== academicYear) return false;
+      if (term && row.term_code !== term) return false;
+      if (visibleState && row.visible_state !== visibleState) return false;
+      return true;
+    });
+    return jsonResponse({
+      items,
+      total: items.length,
+      limit: 100,
+      offset: 0,
+      degrees,
+      calls: Array.from(calls.values()),
+      has_no_call: rows.some((row) => !row.call_kind),
+    });
+  });
+}
+
 describe("TFE overview", () => {
   beforeEach(() => {
     window.localStorage.setItem("tfemngr.locale", "en");
@@ -166,8 +301,8 @@ describe("TFE overview", () => {
   it("filters open topics by title, degree, and confidentiality", async () => {
     installFetchMock(
       appRoutes(sessionFor(["TEACHER", "DEGREE_COORDINATOR"]), [
-        listRoute("/api/v1/tfe-overview/topics", topics),
-        listRoute("/api/v1/tfe-overview/theses", []),
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([]),
       ]),
     );
 
@@ -177,15 +312,19 @@ describe("TFE overview", () => {
 
     const search = screen.getByRole("searchbox");
     fireEvent.change(search, { target: { value: "reliable" } });
-    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
-    expect(screen.queryByText("Secure telemetry")).not.toBeInTheDocument();
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Secure telemetry")).not.toBeInTheDocument(),
+    );
 
     fireEvent.change(search, { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Degree"), {
       target: { value: "GTIC" },
     });
-    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
-    expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+    expect(await screen.findByText("Secure telemetry")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument(),
+    );
 
     fireEvent.change(screen.getByLabelText("Degree"), {
       target: { value: "" },
@@ -193,14 +332,18 @@ describe("TFE overview", () => {
     fireEvent.change(screen.getByLabelText("Confidentiality"), {
       target: { value: "APPROVED" },
     });
-    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
-    expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+    expect(await screen.findByText("Secure telemetry")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument(),
+    );
 
     fireEvent.change(screen.getByLabelText("Confidentiality"), {
       target: { value: "NOT_CONFIDENTIAL" },
     });
-    expect(screen.getByText("Reliable systems")).toBeInTheDocument();
-    expect(screen.queryByText("Secure telemetry")).not.toBeInTheDocument();
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Secure telemetry")).not.toBeInTheDocument(),
+    );
   });
 
   it("filters theses by visible state", async () => {
@@ -223,8 +366,8 @@ describe("TFE overview", () => {
     ];
     installFetchMock(
       appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
-        listRoute("/api/v1/tfe-overview/topics", topics),
-        listRoute("/api/v1/tfe-overview/theses", thesisRows),
+        filteredTopicsRoute(topics),
+        filteredThesesRoute(thesisRows),
       ]),
     );
 
@@ -238,8 +381,10 @@ describe("TFE overview", () => {
     fireEvent.change(screen.getByLabelText("Status"), {
       target: { value: "UNDER_REVIEW" },
     });
-    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
-    expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+    expect(await screen.findByText("Secure telemetry")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument(),
+    );
   });
 
   it("filters theses by call and term", async () => {
@@ -256,8 +401,8 @@ describe("TFE overview", () => {
     ];
     installFetchMock(
       appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
-        listRoute("/api/v1/tfe-overview/topics", topics),
-        listRoute("/api/v1/tfe-overview/theses", thesisRows),
+        filteredTopicsRoute(topics),
+        filteredThesesRoute(thesisRows),
       ]),
     );
 
@@ -284,8 +429,10 @@ describe("TFE overview", () => {
     fireEvent.change(screen.getByLabelText("Call and term"), {
       target: { value: "ADDITIONAL|2026-2027|T2" },
     });
-    expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument();
-    expect(screen.getByText("Secure telemetry")).toBeInTheDocument();
+    expect(await screen.findByText("Secure telemetry")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Reliable systems")).not.toBeInTheDocument(),
+    );
   });
 
   it("shows the thesis tab with owner, student degree, and detail link", async () => {
@@ -334,4 +481,37 @@ describe("TFE overview", () => {
       await screen.findByRole("tab", { name: /Theses/ }),
     ).toBeInTheDocument();
   });
+  it("appends more overview pages with a load more control", async () => {
+    const offsets: number[] = [];
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        route("GET", "/api/v1/tfe-overview/topics", (request) => {
+          const offset = Number(
+            new URL(request.url).searchParams.get("offset") ?? 0,
+          );
+          offsets.push(offset);
+          return jsonResponse({
+            items:
+              offset === 0
+                ? [topics[0]]
+                : [{ ...topics[1], id: "topic-3", title: "More topic" }],
+            total: 2,
+            limit: 100,
+            offset,
+            degrees: ["GINF", "GTIC"],
+          });
+        }),
+        filteredThesesRoute([]),
+      ]),
+    );
+    renderRoute("/overview");
+
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    expect(await screen.findByText("More topic")).toBeInTheDocument();
+    await waitFor(() => expect(offsets).toContain(1));
+    expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
+  });
+
 });

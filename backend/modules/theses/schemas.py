@@ -260,8 +260,18 @@ class ThesisOverviewRead(BaseModel):
     updated_at: datetime
 
 
+class ThesisOverviewCallOptionRead(BaseModel):
+    call_kind: DefenceCallKind
+    term_code: str
+    term_name: str
+    academic_year_code: str
+
+
 class ThesisOverviewList(BaseModel):
     items: list[ThesisOverviewRead]
     total: int
     limit: int
     offset: int
+    degrees: list[str] = Field(default_factory=list)
+    calls: list[ThesisOverviewCallOptionRead] = Field(default_factory=list)
+    has_no_call: bool = False

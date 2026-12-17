@@ -19,6 +19,7 @@ type MyDefenceAppointmentList =
   components["schemas"]["MyDefenceAppointmentList"];
 type SchedulingRunStatus = components["schemas"]["SchedulingRunStatus"];
 type DefenceAppointmentState = components["schemas"]["DefenceAppointmentState"];
+type RoomList = components["schemas"]["RoomList"];
 
 export async function listCallsForScheduling(): Promise<DefenceCallList> {
   return unwrap(
@@ -31,12 +32,13 @@ export async function listCallsForScheduling(): Promise<DefenceCallList> {
 export async function listSchedulingRuns(
   callId: string,
   status?: SchedulingRunStatus,
+  { limit = 50, offset = 0 }: { limit?: number; offset?: number } = {},
 ): Promise<SchedulingRunList> {
   return unwrap(
     await api.GET("/api/v1/defence-calls/{call_id}/scheduling-runs", {
       params: {
         path: { call_id: callId },
-        query: { limit: 50, offset: 0, status },
+        query: { limit, offset, status },
       },
     }),
   );
@@ -77,17 +79,31 @@ export async function confirmSchedulingRun(
   );
 }
 
+export async function listRoomsForScheduling(): Promise<RoomList> {
+  return unwrap(
+    await api.GET("/api/v1/rooms", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
 export async function listCallAppointments(
   callId: string,
-  filters: { state?: DefenceAppointmentState; slotDate?: string; roomId?: string } = {},
+  filters: {
+    state?: DefenceAppointmentState;
+    slotDate?: string;
+    roomId?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
 ): Promise<DefenceAppointmentList> {
   return unwrap(
     await api.GET("/api/v1/defence-calls/{call_id}/appointments", {
       params: {
         path: { call_id: callId },
         query: {
-          limit: 100,
-          offset: 0,
+          limit: filters.limit ?? 50,
+          offset: filters.offset ?? 0,
           state: filters.state,
           slot_date: filters.slotDate,
           room_id: filters.roomId,

@@ -71,6 +71,7 @@ from backend.modules.theses.schemas import (
     ThesisDefenceRead,
     ThesisDegreeRead,
     ThesisEnrolmentRead,
+    ThesisOverviewCallOptionRead,
     ThesisOverviewCommitteeRead,
     ThesisOverviewList,
     ThesisOverviewRead,
@@ -85,6 +86,7 @@ from backend.modules.theses.schemas import (
 )
 from backend.modules.topics import repository as topics_repository
 from backend.modules.topics.models import ConfidentialityRequest, ThesisTopic
+from backend.modules.topics.schemas import OverviewConfidentialityFilter
 from backend.platform.db import Database
 from backend.platform.problems import (
     conflict as _conflict,
@@ -780,6 +782,8 @@ class ThesisService:
         topic_id: str | None,
         workspace: RequestListWorkspace | None,
         status: TopicRequestStatus | None,
+        topic_status: ThesisTopicStatus | None = None,
+        active_only: bool = False,
         limit: int,
         offset: int,
     ) -> TopicRequestList:
@@ -835,6 +839,8 @@ class ThesisService:
                 topic_ids=topic_ids,
                 student_id=student_id,
                 status=status,
+                topic_status=topic_status,
+                active_only=active_only,
                 limit=limit,
                 offset=offset,
             )
@@ -1683,6 +1689,14 @@ class ThesisService:
         scope: ThesisProgressScope,
         limit: int,
         offset: int,
+        search: str | None = None,
+        degree_code: str | None = None,
+        confidentiality_filter: OverviewConfidentialityFilter | None = None,
+        call_kind: DefenceCallKind | None = None,
+        academic_year_code: str | None = None,
+        term_code: str | None = None,
+        no_call: bool = False,
+        visible_state: ThesisVisibleState | None = None,
     ) -> ThesisOverviewList:
         """Current theses for oversight readers or for a teacher's own supervision."""
 
@@ -1703,15 +1717,15 @@ class ThesisService:
             if teacher_id is None and not (access is not None and access.all_records):
                 raise _forbidden("An active Teacher profile is required.")
         with self.database.read_session() as session:
-            rows, total = repository.list_overview_theses(
+            rows, _ = repository.list_overview_theses(
                 session,
                 statuses=[
                     status for status in ThesisStatus if status is not ThesisStatus.CANCELLED
                 ],
                 teacher_id=teacher_id,
                 degree_ids=degree_ids,
-                limit=limit,
-                offset=offset,
+                limit=None,
+                offset=0,
             )
             context = self._overview_context(session, rows)
             today = self._today()
@@ -1880,9 +1894,90 @@ class ThesisService:
                         updated_at=thesis.updated_at,
                     )
                 )
+            degree_options = sorted(
+                {item.primary_degree_code for item in items if item.primary_degree_code is not None}
+            )
+            call_options_map: dict[tuple[str, str, str], ThesisOverviewCallOptionRead] = {}
+            has_no_call = False
+            for item in items:
+                if item.call_kind is None:
+                    has_no_call = True
+                    continue
+                key = (
+                    item.call_kind.value,
+                    item.academic_year_code or "",
+                    item.term_code or "",
+                )
+                if key not in call_options_map:
+                    call_options_map[key] = ThesisOverviewCallOptionRead(
+                        call_kind=item.call_kind,
+                        term_code=item.term_code or "",
+                        term_name=item.term_name or "",
+                        academic_year_code=item.academic_year_code or "",
+                    )
+            call_options = sorted(
+                call_options_map.values(),
+                key=lambda option: (
+                    option.academic_year_code,
+                    option.term_code,
+                    0 if option.call_kind is DefenceCallKind.ORDINARY else 1,
+                ),
+            )
+
+            query = (search or "").strip().casefold()
+            filtered_items = items
+            if query:
+                filtered_items = [
+                    item
+                    for item in filtered_items
+                    if query in item.title.casefold()
+                    or query in item.owner_name.casefold()
+                    or query in item.student_name.casefold()
+                ]
+            if degree_code:
+                filtered_items = [
+                    item for item in filtered_items if item.primary_degree_code == degree_code
+                ]
+            if confidentiality_filter is OverviewConfidentialityFilter.NOT_CONFIDENTIAL:
+                filtered_items = [
+                    item for item in filtered_items if item.confidentiality_status is None
+                ]
+            elif confidentiality_filter is not None:
+                expected_status = ConfidentialityStatus(confidentiality_filter.value)
+                filtered_items = [
+                    item
+                    for item in filtered_items
+                    if item.confidentiality_status is expected_status
+                ]
+            if no_call:
+                filtered_items = [item for item in filtered_items if item.call_kind is None]
+            else:
+                if call_kind is not None:
+                    filtered_items = [
+                        item for item in filtered_items if item.call_kind is call_kind
+                    ]
+                if academic_year_code:
+                    filtered_items = [
+                        item
+                        for item in filtered_items
+                        if item.academic_year_code == academic_year_code
+                    ]
+                if term_code:
+                    filtered_items = [
+                        item for item in filtered_items if item.term_code == term_code
+                    ]
+            if visible_state is not None:
+                filtered_items = [
+                    item for item in filtered_items if item.visible_state is visible_state
+                ]
+
+            total = len(filtered_items)
             return ThesisOverviewList(
-                items=items,
+                items=filtered_items[offset : offset + limit],
                 total=total,
                 limit=limit,
                 offset=offset,
+                degrees=degree_options,
+                calls=call_options,
+                has_no_call=has_no_call,
             )

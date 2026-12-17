@@ -461,4 +461,46 @@ describe("student topic catalogue", () => {
     expect(screen.queryByRole("link", { name: "TFE" })).not.toBeInTheDocument();
   });
 
+  it("searches and pages the student catalogue on the server", async () => {
+    const calls: URLSearchParams[] = [];
+    installTfe(session, [
+      route("GET", "/api/v1/topics", (request) => {
+        const params = new URL(request.url).searchParams;
+        calls.push(params);
+        const offset = Number(params.get("offset") ?? 0);
+        const items =
+          offset === 0
+            ? Array.from({ length: 25 }, (_, index) => ({
+                ...topic,
+                id: `topic-${index}`,
+                title: index === 0 ? "Reliable systems" : `Topic ${index}`,
+              }))
+            : [{ ...topic, id: "topic-26", title: "Secure telemetry" }];
+        return jsonResponse({ items, total: 26, limit: 25, offset });
+      }),
+    ]);
+    renderTfe("/topics");
+
+    expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
+    expect(screen.getByText("1–25 of 26")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Secure telemetry")).toBeInTheDocument();
+    expect(screen.getByText("26–26 of 26")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(calls.some((params) => params.get("offset") === "25")).toBe(true),
+    );
+    fireEvent.change(
+      screen.getByPlaceholderText("Search title or advisor/tutor"),
+      { target: { value: "secure" } },
+    );
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (params) =>
+            params.get("search") === "secure" && params.get("offset") === "0",
+        ),
+      ).toBe(true),
+    );
+  });
+
 });

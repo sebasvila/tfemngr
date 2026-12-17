@@ -17,8 +17,8 @@ import {
   formatClock,
   formatSchoolDate,
 } from "../../i18n/format";
-import { useTheses } from "../../features/tfe/queries";
-import { ResourceTable } from "../foundation/shared";
+import { useThesesInfinite } from "../../features/tfe/queries";
+import { LoadMore, ResourceTable } from "../foundation/shared";
 
 type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
 type ThesisVisibleState = components["schemas"]["ThesisVisibleState"];
@@ -67,10 +67,11 @@ function groupForState(state: ThesisVisibleState): GroupKey | null {
 
 export function ThesesInProgressPage() {
   const { t, locale } = useI18n();
-  const thesesQuery = useTheses("MINE");
-  const theses = (thesesQuery.data?.items ?? []).filter(
-    (thesis) => thesis.progress_visible,
-  );
+  const thesesQuery = useThesesInfinite("MINE", { limit: 50 });
+  const loadedTheses =
+    thesesQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const theses = loadedTheses.filter((thesis) => thesis.progress_visible);
+  const totalTheses = thesesQuery.data?.pages[0]?.total ?? 0;
   const coAdvised = theses.filter(
     (thesis) => thesis.your_role === "CO_ADVISOR",
   ).length;
@@ -259,6 +260,12 @@ export function ThesesInProgressPage() {
             ))}
           </ResourceTable>
         ) : null}
+        <LoadMore
+          total={totalTheses}
+          loaded={loadedTheses.length}
+          busy={thesesQuery.isFetchingNextPage}
+          onLoadMore={() => void thesesQuery.fetchNextPage()}
+        />
       </section>
     </div>
   );

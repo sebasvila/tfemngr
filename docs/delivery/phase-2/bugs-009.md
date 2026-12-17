@@ -1,4 +1,4 @@
-# bugs-009 — Phase 2 read-model query and read-performance findings
+# bugs-009 — Phase 2 read-model and oversight-navigation findings
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
@@ -12,8 +12,9 @@
 ## Purpose
 
 Collect the read-model query-count and read-performance findings from the first
-realistic-volume diagnostic baseline. These findings are separate from the
-Observation 6 fixture, UI-truncation remediation, and human walk closure.
+realistic-volume diagnostic baseline, together with related oversight-navigation
+gaps. These findings are separate from the Observation 6 fixture, UI-truncation
+remediation, and human walk closure.
 
 The baseline is diagnostic, not a pass/fail gate. Fixes require an explicit
 owner order. The source measurements and full probe results are in
@@ -209,3 +210,49 @@ Pending. No fix has been applied.
   alone does not meet the target.
 - Keep the automated baseline diagnostic; do not turn these timings into hard
   CI thresholds without a separate performance-programme decision.
+
+### Observation 5 — Vice-dean rail Confidentiality link lacks the pending counter
+
+- **Status:** Open — confirmed against the current rail; no fix ordered.
+- **Reported by:** Project owner
+- **Surface:** Authenticated sidebar/rail link `/confidentiality` for vice-deans
+  and the superuser; the pending confidentiality queue.
+
+#### Assessment
+
+**Confirmed.** `/confidentiality` is available to `VICEDEAN` and `SUPERUSER`,
+and the page itself loads the pending queue through
+`GET /api/v1/confidentiality-requests?status=PENDING`, whose response includes
+`total`. The rail already shows pending counters for the request inbox,
+committee service, committee review, and committee replacements, but the
+confidentiality link renders only its icon and label.
+
+`Layout.tsx` has no confidentiality pending-count query, `LayoutNavModel` has no
+corresponding field, and `PrimaryNavigation.tsx` renders no `.nav-count` beside
+`nav.confidentiality`. A vice-dean therefore cannot see from the rail that
+pending confidentiality requests are waiting for review.
+
+#### Fix
+
+Not ordered. Candidate scope:
+
+- Query the pending confidentiality total in `Layout.tsx` when
+  `confidentialityReader` is enabled, using a minimal page (`limit=1`) or a
+  dedicated count query.
+- Add the count to `LayoutNavModel` and render the shared `.nav-count` beside the
+  `/confidentiality` rail label when the count is greater than zero.
+- Reuse the existing confidentiality query cache/invalidation so deciding a
+  request updates the rail count.
+- Add shell coverage for the vice-dean count, the hidden zero state, and denial
+  for roles without the confidentiality queue.
+
+#### Verification
+
+Pending. No fix has been applied.
+
+#### Follow-ups
+
+- Keep the same title-adjacent counter placement used by the other rail
+  counters.
+- Confirm whether the superuser should see the same count; the current access
+  matrix gives the superuser the same confidentiality queue access.

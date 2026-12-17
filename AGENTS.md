@@ -47,6 +47,9 @@ full changelist are visible in the same document.
 - **Plain Markdown:** for documents without the generated HTML template, use
   the same markup; renderers that support HTML show the default `<mark>`
   highlight.
+- **Manuals:** do not highlight changes in manuals under `docs/manuals/`. Keep
+  the complete version history table near the top, but leave the body
+  unhighlighted; remove any existing revision wrappers when revising a manual.
 - **PDF:** the PDF is generated from the marked HTML. Rebuild it only when
   requested; if it is rebuilt, it carries the same marks.
 

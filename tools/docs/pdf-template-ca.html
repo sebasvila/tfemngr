@@ -8,20 +8,276 @@
 $for(header-includes)$
   $header-includes$
 $endfor$
+<style>
+@page {
+  @bottom-left {
+    content: "$title$";
+    color: #647078;
+    font-family: var(--font-sans);
+    font-size: 7pt;
+  }
+  @bottom-right {
+    content: "Pàgina " counter(page) " de " counter(pages);
+    color: #647078;
+    font-family: var(--font-sans);
+    font-size: 7pt;
+  }
+}
+
+@page :first {
+  @bottom-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+
+.doc-cover {
+  border-top: 8pt solid #005a9c;
+  box-sizing: border-box;
+  break-after: page;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 246mm;
+  padding: 11mm 0 2mm;
+}
+
+.doc-cover-top {
+  align-items: baseline;
+  border-bottom: 1px solid #d7d0c1;
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 8pt;
+}
+
+.doc-cover-top .doc-kicker {
+  margin: 0;
+}
+
+.doc-cover-institution {
+  color: #13252c;
+  font-family: var(--font-sans);
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.doc-cover-main {
+  margin: auto 0;
+}
+
+.doc-cover .doc-title {
+  font-size: 31pt;
+  line-height: 1.1;
+  margin: 0 0 20pt;
+  max-width: 160mm;
+}
+
+.doc-cover .doc-meta {
+  background: #fbf7ee;
+  border-left: 3px solid #a44a2a;
+  margin: 0;
+  max-width: 165mm;
+  padding: 10pt 12pt;
+}
+
+.doc-cover .doc-meta dt {
+  font-size: 7pt;
+}
+
+.doc-cover .doc-meta dd {
+  font-size: 8.4pt;
+}
+
+.doc-cover-foot {
+  border-top: 1px solid #d7d0c1;
+  color: #647078;
+  display: flex;
+  font-family: var(--font-sans);
+  font-size: 7.4pt;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 7pt;
+}
+
+.doc-manual #TOC {
+  break-after: page;
+  font-size: 8.4pt;
+  padding-top: 0;
+}
+
+.doc-manual #TOC > ul {
+  column-count: 2;
+  column-gap: 12mm;
+}
+
+.doc-manual #TOC li {
+  break-inside: avoid;
+  margin: 1.6pt 0;
+}
+
+.doc-manual table {
+  break-inside: auto;
+}
+
+.doc-manual thead {
+  display: table-header-group;
+}
+
+.doc-manual tr {
+  break-inside: avoid;
+}
+
+.doc-manual p:has(+ table),
+.doc-manual p:has(+ ul),
+.doc-manual p:has(+ ol) {
+  break-after: avoid;
+}
+
+.doc-manual blockquote,
+.doc-manual .role-scope {
+  break-inside: avoid;
+}
+
+/* The shared stylesheet keeps the architecture Phase 2 swimlanes on separate
+   pages. Do not apply that rule to manual sections whose ids share the same
+   numeric prefixes. */
+.doc-manual h3[id^="32-"],
+.doc-manual h3[id^="33-"],
+.doc-manual h3[id^="34-"],
+.doc-manual h3[id^="35-"],
+.doc-manual h3[id^="36-"] {
+  break-before: auto;
+  page-break-before: auto;
+}
+
+.doc-manual .mermaid {
+  margin: 9pt auto 4pt;
+}
+
+.doc-manual .diagram-caption {
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 7.4pt;
+  line-height: 1.35;
+  margin: 0 auto 11pt;
+  max-width: 160mm;
+  text-align: center;
+}
+
+figure.manual-figure {
+  margin: 10pt auto 13pt;
+}
+
+figure.manual-figure img {
+  border: 0.5pt solid #d7d0c1;
+  box-sizing: border-box;
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  width: 100%;
+}
+
+figure.manual-figure-wide {
+  width: 100%;
+}
+
+figure.manual-figure-narrow {
+  max-width: 80mm;
+  width: 46%;
+}
+
+figure.manual-figure figcaption {
+  margin-top: 5pt;
+}
+
+.role-scope {
+  background: #fbf7ee;
+  border-left: 3pt solid #d7d0c1;
+  font-family: var(--font-sans);
+  font-size: 8pt;
+  line-height: 1.4;
+  margin: 0 0 9pt;
+  padding: 5pt 8pt;
+}
+
+.role-scope.is-all {
+  border-left-color: #005a9c;
+}
+
+.role-scope.is-admin {
+  border-left-color: #a44a2a;
+}
+
+.role-scope.is-super {
+  border-left-color: #647078;
+}
+
+.role-chip {
+  border: 0.4pt solid;
+  border-radius: 1.5pt;
+  display: inline-block;
+  font-family: var(--font-sans);
+  font-size: 5.8pt;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  margin-right: 2.5pt;
+  padding: 1pt 3.5pt;
+  white-space: nowrap;
+}
+
+.role-chip-all {
+  background: #dceefc;
+  border-color: #005a9c;
+  color: #00446f;
+}
+
+.role-chip-admin {
+  background: #f4e3da;
+  border-color: #a44a2a;
+  color: #7a3420;
+}
+
+.role-chip-super {
+  background: #e8e2d5;
+  border-color: #647078;
+  color: #213841;
+}
+
+.role-chip-none {
+  background: #f2eee4;
+  border-color: #d7d0c1;
+  color: #647078;
+}
+</style>
 </head>
-<body>
+<body class="doc-manual">
 $for(include-before)$
 $include-before$
 $endfor$
 
-<header class="doc-header">
-  <p class="doc-kicker">Documentació d'OficinaTFE</p>
-  <h1 class="doc-title">$title$</h1>
-  $if(docmeta)$
-  <div class="doc-meta">
-    $docmeta$
+<header class="doc-cover">
+  <div class="doc-cover-top">
+    <p class="doc-kicker">OficinaTFE</p>
+    <p class="doc-cover-institution">UPC Manresa</p>
   </div>
-  $endif$
+  <div class="doc-cover-main">
+    <h1 class="doc-title">$title$</h1>
+    $if(docmeta)$
+    <div class="doc-meta">
+      $docmeta$
+    </div>
+    $endif$
+  </div>
+  <p class="doc-cover-foot">
+    <span>Manual d'usuari</span>
+    <span>OficinaTFE · UPC Manresa</span>
+  </p>
 </header>
 
 $if(toc)$

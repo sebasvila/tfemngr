@@ -12,9 +12,10 @@
 # metadata paragraph is rendered before the table of contents. The PDF uses
 # a compact serif body and sans-serif headings for screen/print readability.
 #
-# Set PDF_TEMPLATE to use a localized print template; the default is
-# tools/docs/pdf-template.html. Set PDF_FROM=markdown when the source uses
-# Pandoc Markdown image attributes or implicit figures.
+# Set PDF_TEMPLATE to use a localized print template. Without it, Catalan
+# manuals (docs/manuals/*.ca.md) use tools/docs/pdf-template-ca.html and other
+# documents use tools/docs/pdf-template.html. Set PDF_FROM=markdown when the
+# source uses Pandoc Markdown image attributes or implicit figures.
 #
 # Requirements:
 #   - pandoc 3.x with Lua filter support
@@ -26,7 +27,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 CSS="$SCRIPT_DIR/print.css"
-TEMPLATE="${PDF_TEMPLATE:-$SCRIPT_DIR/pdf-template.html}"
 TITLE_FILTER="$SCRIPT_DIR/pdf-title.lua"
 MERMAID="$ROOT_DIR/docs/mermaid.min.js"
 POSTPROCESS="$ROOT_DIR/tools/architecture-html/postprocess.py"
@@ -61,6 +61,19 @@ fi
 
 DOC="$1"
 OUTPUT="${2:-${PDF_OUT:-}}"
+
+if [ -n "${PDF_TEMPLATE:-}" ]; then
+  TEMPLATE="$PDF_TEMPLATE"
+else
+  case "$DOC" in
+    docs/manuals/*.ca.md|*/docs/manuals/*.ca.md)
+      TEMPLATE="$SCRIPT_DIR/pdf-template-ca.html"
+      ;;
+    *)
+      TEMPLATE="$SCRIPT_DIR/pdf-template.html"
+      ;;
+  esac
+fi
 
 case "$DOC" in
   /*) ;;

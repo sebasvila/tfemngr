@@ -55,4 +55,4 @@ If missing:
 sudo apt install pandoc chromium python3
 ```
 
-<mark class="revision">No repository dependencies or Python packages are needed.</mark> The print styles prefer the Liberation fonts and fall back to DejaVu; install `fonts-liberation` if neither is available.
+<mark class="revision">No repository dependencies or Python packages are needed.</mark> The print styles use the project Noto/Source Serif font stacks, which render Catalan `l·l` tightly, and fall back to DejaVu or Liberation; install `fonts-noto-core` if the Noto faces are unavailable.

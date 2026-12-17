@@ -3,7 +3,7 @@
 **Estat:** Esborrany per revisar  
 **Públic:** Professorat amb rol `TEACHER`  
 **Abast:** Ofertes, sol·licituds, acord, inscripció, matrícula, tribunal i defensa  
-**Versió:** <mark class="revision">16 de desembre de 2026</mark><br>
+**Versió:** 17 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures ja hi són com a suport visual, i la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
@@ -14,12 +14,15 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 <div class="revision-legend">
 
-**Historial de revisions.** Només la darrera revisió es marca al cos; la taula següent és el registre complet.
+**Historial de revisions.** La taula següent recull el registre complet de revisions.
 
 </div>
 
 | # | Data | Canvi |
 |---|---|---|
+| 6 | 2026-12-17 | Afegit context del procediment i explicacions funcionals: rols, fases, responsabilitats, efectes de les decisions i relació entre pantalles. |
+| 5 | 2026-12-17 | Maquetació del PDF: portada, numeració de pàgines, salts de secció i mides de figura. |
+| 4 | 2026-12-17 | Revisió completa del contingut: accessos i navegació, confidencialitat i publicació, sol·licituds i rebuig d'inscripció, estats visibles, participació en tribunals, notificacions i glossari; s'elimina l'estat acadèmic local obsolet. |
 | 3 | 2026-12-16 | Actualitzada la terminologia d'aprovació: **Autoritzat per a defensa**. |
 | 2 | 2026-11-28 | Actualitzada la terminologia catalana: període acadèmic, àmbit, participació en tribunals, període i tongada; es manté incidència. |
 | 1 | 2026-11-26 | Document nou. Primera versió catalana per revisar. |
@@ -35,26 +38,30 @@ El manual està organitzat per tasques, no per pantalles. Cada apartat indica:
 
 Els noms en **negreta** són les etiquetes que veieu a la pantalla. Els estats i els rols s'expliquen al glossari final.
 
+A més dels passos, cada funcionalitat important inclou un bloqueig **Com funciona** que explica per què existeix, qui hi intervé i quines conseqüències tenen les decisions. Aquest context us ajuda a interpretar per què una acció no apareix, per què un estat canvia sol o qui ha de fer el pas següent.
+
 ## 2. Accés i navegació
 
 ### 2.1 Entrada
 
-Entreu amb el compte corporatiu que us hagi assignat la Universitat. El primer accés es fa amb l'enllaç d'activació i el canvi de contrasenya. Si el compte requereix doble factor, l'aplicació us el demanarà en entrar.
+Entreu amb l'**identificador corporatiu** i la contrasenya que us hagi assignat la Universitat. El primer accés es fa amb l'enllaç d'activació i el canvi de contrasenya. Si heu perdut l'accés, feu servir **Primer accés o contrasenya oblidada**.
 
-Podeu canviar l'idioma des del compte. La preferència es conserva entre sessions.
+Si el compte requereix **autenticació de doble factor (MFA)**, l'aplicació us demanarà configurar-la en el primer accés i després un codi de sis dígits a cada inici de sessió. No podeu activar-la ni desactivar-la vosaltres mateixos: el requisit el gestiona un superusuari.
+
+Podeu canviar l'idioma amb el selector de la barra superior. La preferència es desa al compte i es conserva entre sessions.
 
 ### 2.2 Menú del professorat
 
 | Secció | Per a què serveix |
 |---|---|
-| **Inici** | Resum del que espera la vostra decisió i accessos ràpids. |
-| **Ofertes** | Crear, editar, publicar i fer el seguiment de les vostres ofertes. |
-| **Sol·licituds** | Acceptar o rebutjar les sol·licituds de les ofertes que dirigiu o tutoritzeu. |
+| **Inici** | Resum de les accions pendents i accessos a la resta de l'espai. |
+| **Les meves ofertes** | Crear, editar, publicar i fer el seguiment de les ofertes. |
+| **Safata de sol·licituds** | Acceptar o rebutjar les sol·licituds de les ofertes que dirigiu o tutoritzeu. |
 | **Els meus TFEs** | Treballs en què participeu com a director, tutor o codirector. |
-| **Participació en tribunals** | Calendaris, defenses confirmades, incidències i disponibilitat. |
-| **Compte** | Idioma, contrasenya i seguretat del compte. |
+| **Participació en tribunals** | Tribunals en què participeu, defenses confirmades, incidències i disponibilitat. |
+| **Compte** | Resum del compte, contrasenya i seguretat (inclosa l'autenticació de doble factor). |
 
-Si teniu un altre rol, com a vice-degana o coordinador/a de titulació, veureu seccions addicionals. Aquest manual es refereix al rol de professorat sense aquestes responsabilitats.
+Les seccions **Les meves ofertes**, **Safata de sol·licituds**, **Els meus TFEs** i **Participació en tribunals** apareixen al grup **El meu TFE** del menú lateral. Si teniu un altre rol, com a Vicedegà o coordinador de titulació, veureu seccions addicionals. Aquest manual es refereix al professorat sense aquestes responsabilitats.
 
 ### 2.3 Notificacions
 
@@ -66,15 +73,17 @@ No hi ha cap safata de notificacions dins de l'aplicació. El correu és el cana
 
 El circuit habitual és:
 
-1. **Oferta en esborrany.** La prepareu i decidiu si demaneu confidencialitat.
-2. **Oferta publicada.** Els estudiants elegibles la poden sol·licitar.
+1. **Oferta en esborrany.** La prepareu i decidiu si demaneu confidencialitat. Si la demaneu, l'oferta passa a **Revisió de confidencialitat** fins que el Vicedegà decideix.
+2. **Oferta publicada.** Els estudiants elegibles la poden sol·licitar. Si el Vicedegà aprova la confidencialitat, l'oferta es publica en aquell moment.
 3. **Sol·licitud.** Accepteu o rebutgeu.
-4. **Treball en esborrany.** En acceptar, es crea el treball i la vostra part de l'acord queda signada.
+4. **Treball en esborrany.** En acceptar, es crea el treball i la vostra part de l'acord queda registrada automàticament.
 5. **Acord complet.** L'estudiant accepta; després la Secretaria acadèmica confirma la inscripció.
-6. **Matrícula.** La Secretaria acadèmica o la Gestió acadèmica confirmen la matrícula a la convocatòria.
-7. **Tribunal i defensa.** La Gestió acadèmica nomena el tribunal i programa la defensa; vosaltres podeu formar-ne part.
+6. **Matrícula.** L'estudiant completa la matrícula oficial a la convocatòria; la Secretaria acadèmica o la Gestió acadèmica en registren la confirmació a l'aplicació.
+7. **Tribunal i defensa.** La Gestió acadèmica assigna el tribunal i confirma la defensa; vosaltres podeu formar-ne part.
 
-La vostra responsabilitat principal és l'oferta, la decisió de les sol·licituds i l'acompanyament acadèmic del treball. La inscripció, la matrícula, el nomenament del tribunal i la programació de la defensa corresponen a la Secretaria acadèmica i a la Gestió acadèmica.
+La vostra responsabilitat principal és l'oferta, la decisió de les sol·licituds i l'acompanyament acadèmic del treball. La inscripció, la matrícula, l'assignació del tribunal i la programació de la defensa corresponen a la Secretaria acadèmica i a la Gestió acadèmica.
+
+> **Com funciona el circuit.** Una oferta és una proposta de treball; una sol·licitud és l'interès d'un estudiant per una oferta concreta; i un treball és l'expedient individual que neix quan accepteu una sol·licitud. Les decisions es prenen en aquest ordre: primer decidiu si l'oferta es publica, després decidiu qui la sol·licita i, finalment, acompanyeu el treball mentre la Secretaria acadèmica i la Gestió acadèmica completen la inscripció, la matrícula, el tribunal i la defensa. L'aplicació no fa cap tràmit administratiu per vosaltres: registra les decisions, les conseqüències i els avisos.
 
 ### 3.1 Oferta, sol·licitud i treball
 
@@ -82,108 +91,159 @@ Tres conceptes que sovint es confonen:
 
 | Concepte | Què és | On el veieu |
 |---|---|---|
-| **Oferta** | La proposta de treball que publiqueu perquè l'estudiantat la sol·liciti. Té títol, resum, modalitat, titulacions, àrees i direcció. | **Ofertes** |
-| **Sol·licitud** | La petició d'un estudiant per una oferta concreta. | **Sol·licituds** |
+| **Oferta** | La proposta de treball que publiqueu perquè l'estudiantat la sol·liciti. Té títol, resum, modalitat, titulacions, àmbits i direcció. | **Les meves ofertes** |
+| **Sol·licitud** | La petició d'un estudiant per una oferta concreta. | **Safata de sol·licituds** |
 | **Treball** | L'expedient individual que es crea quan accepteu una sol·licitud. Té estudiant, acord, inscripció, tribunal i defensa. | **Els meus TFEs** |
 
 - Una oferta pot existir sense cap treball.
 - Un treball sempre neix d'una oferta assignada.
-- Quan accepteu una sol·licitud, l'oferta queda en estat **Assignat** i es crea un **treball**. A partir d'aquí, el treball és l'expedient que heu de seguir; l'oferta només conserva la proposta i el seu historial.
-- A la pestanya **Assignades** de **Ofertes** veieu l'oferta i l'etapa del treball. El botó **Obrir treball** porta al treball, no a l'oferta.
-- Si heu de canviar l'oferta abans d'assignar, feu-ho a **Ofertes**. Després d'assignar, els canvis de dades del treball es fan amb la Gestió acadèmica.
+- Quan accepteu una sol·licitud, l'oferta queda **Assignada** i es crea un **treball**. A partir d'aquí, el treball és l'expedient que heu de seguir; l'oferta només conserva la proposta i el seu historial.
+- A la pestanya **Assignades** de **Les meves ofertes** veieu l'oferta, l'estudiant i l'etapa del treball. El botó **Obrir treball** porta al treball, no a l'oferta.
+- Si heu de canviar l'oferta abans d'assignar, feu-ho a **Les meves ofertes**. Després d'assignar, els canvis de dades del treball es fan amb la Gestió acadèmica.
 
-![Figura 1. La pestanya **Assignades** mostra l'oferta i l'etapa del treball. **Obrir treball** porta a l'expedient del treball, no a l'oferta. Dades de demostració.](assets/teacher/offers-assigned.png){width=100%}
+<figure class="manual-figure manual-figure-wide">
+  <img src="assets/teacher/offers-assigned.png" alt="Pestanya Assignades amb una oferta, l'estudiant i l'etapa del treball." />
+  <figcaption><strong>Figura 1.</strong> La pestanya <strong>Assignades</strong> mostra l'oferta i l'etapa del treball. <strong>Obrir treball</strong> porta a l'expedient del treball, no a l'oferta. Dades de demostració.</figcaption>
+</figure>
+
+### 3.2 Fases del procediment
+
+| Fase | Què passa | Qui hi intervé | On ho seguiu |
+|---|---|---|---|
+| **1. Oferta** | Es preparen el títol, el resum, la modalitat, els àmbits i les titulacions. Si demaneu confidencialitat, la revisa el Vicedegà. Quan es publica, entra al catàleg dels estudiants de les titulacions ofertes. | Professorat titular; Vicedegà si hi ha confidencialitat | **Les meves ofertes** |
+| **2. Sol·licitud** | Un estudiant demana l'oferta. Només pot tenir una sol·licitud activa alhora. La rebeu a la safata i decidiu acceptar-la o rebutjar-la. | Estudiant sol·licitant i professorat titular | **Safata de sol·licituds** i **Les meves ofertes > Assignades** |
+| **3. Acord** | Acceptar la sol·licitud crea el treball en esborrany i registra la vostra acceptació. L'estudiant ha d'acceptar l'acord des del seu espai. Si el rebutja, el treball en esborrany s'elimina i l'oferta torna a publicar-se. | Professorat titular o tutor i estudiant | **Els meus TFEs** i detall del treball |
+| **4. Inscripció** | La Secretaria acadèmica comprova i confirma la inscripció del treball a l'expedient acadèmic. Si la rebutja, el treball es cancel·la, l'oferta torna a publicar-se i la sol·licitud torna a estar pendent. | Secretaria acadèmica; estudiant i supervisió com a observadors | **Els meus TFEs** i detall del treball |
+| **5. Matrícula** | L'estudiant completa la matrícula oficial a l'expedient acadèmic per a una convocatòria. La Secretaria acadèmica o la Gestió acadèmica en registren la confirmació a l'aplicació. La inscripció i la matrícula són passos diferents: la inscripció reconeix el treball a l'expedient; la matrícula el vincula a una convocatòria de defensa. | Estudiant, Secretaria acadèmica i Gestió acadèmica | **Els meus TFEs** |
+| **6. Tribunal i defensa** | La Gestió acadèmica assigna un tribunal de tres membres als treballs matriculats i programa les defenses en franges i aules. Les cites provisionals no són fermes fins que es confirmen. Vosaltres podeu ser membres del tribunal o supervisar el treball. | Gestió acadèmica, tribunal i professorat supervisor | **Els meus TFEs** i **Participació en tribunals** |
+
+> **Per què de vegades no podeu fer una acció?** Cada pantalla només mostra les accions que el vostre rol i l'estat actual permeten. A més, l'aplicació aplica permisos i comprovacions de propietat: només el titular de l'oferta decideix les sol·licituds, el codirector té accés de només lectura i les dades del treball assignat es corregeixen amb la Gestió acadèmica. Si una acció no apareix o és rebutjada, comproveu l'estat i el rol abans de repetir-la.
+
+### 3.3 Rols i responsabilitats
+
+| Rol o funció | Què fa en el circuit |
+|---|---|
+| **Director** (modalitat A) o **Tutor** (modalitat B) | És el titular de l'oferta. Crea i publica l'oferta, decideix les sol·licituds, accepta l'acord automàticament en acceptar la sol·licitud i acompanya el treball. |
+| **Codirector** | Col·labora en la direcció en modalitat A. Pot ser professor intern o persona externa; no decideix sol·licituds ni modifica l'oferta. Si és intern, veu les ofertes i els treballs en mode de només lectura. |
+| **Director extern** | Persona externa de la modalitat B. No té compte a l'aplicació; rep els avisos de publicació i consta a la supervisió del treball, mentre que el tutor n'és el referent intern. |
+| **Secretaria acadèmica** | Confirma o rebutja la inscripció i registra els fets acadèmics oficials, com l'elegibilitat i la matrícula. |
+| **Gestió acadèmica** | Gestiona persones, referències, disponibilitat, assignació de tribunals, planificació de defenses, substitucions i correccions de dades del treball. |
+| **Vicedegà** | Decideix la confidencialitat de les ofertes i les incidències dels tribunals. No intervé en les sol·licituds ni en la direcció dels treballs. |
 
 ## 4. Pàgina d'inici
 
-La pàgina **Inici** us mostra el que espera la vostra decisió:
+> **Com funciona.** La pàgina **Inici** no és una safata de notificacions: és un resum de les accions que esperen una decisió vostra i un accés ràpid a la resta de l'espai. Les targetes de tasques s'alimenten de les sol·licituds pendents de les ofertes de les quals sou titular; les sol·licituds de confidencialitat només hi apareixen si teniu el rol de Vicedegà. Els comptadors d'ofertes inclouen les ofertes en què apareixeu, també les de codirecció. Quan una acció desapareix, és que ja s'ha resolt des d'una altra pantalla o per una altra persona.
 
-- sol·licituds pendents;
-- acords pendents de la vostra acceptació;
-- sol·licituds de confidencialitat, si teniu el rol corresponent;
-- resums de les vostres ofertes i dels treballs en curs.
+La pàgina **Inici** us dona la benvinguda, resumeix les accions pendents i us dona accés a la resta de l'espai:
 
-Si no teniu cap oferta, la pàgina us proposa **Crear oferta**. Si tot està al dia, veureu **Tot al dia**.
+- sol·licituds pendents de decisió;
+- sol·licituds de confidencialitat, si teniu el rol de Vicedegà;
+- el resum de les vostres ofertes, amb els comptadors **Publicades**, **Esborranys** i **Assignades**;
+- l'accés a **Participació en tribunals**.
 
-Els comptadors de la pàgina d'inici són un resum. La llista completa és sempre a **Ofertes**, **Sol·licituds** o **Els meus TFEs**. Si una acció feta per una altra persona no apareix, actualitzeu la pàgina abans de repetir-la.
+Si no teniu cap oferta, la pàgina us proposa **Crear oferta**. Si teniu ofertes i no teniu cap acció pendent, veureu **Tot al dia**. Quan hi ha més de tres accions pendents, en veureu tres i un enllaç a la resta de la cua.
+
+Els comptadors i la llista de tasques són un resum. La llista completa és sempre a **Les meves ofertes**, **Safata de sol·licituds** o **Els meus TFEs**. Si una acció feta per una altra persona no apareix, actualitzeu la pàgina abans de repetir-la.
 
 ## 5. Ofertes de TFE
 
+> **Com funciona una oferta.** L'oferta és la carta de presentació pública del treball. El títol i el resum són el que llegeix l'estudiantat al catàleg; els àmbits i les titulacions determinen qui la pot veure i sol·licitar; la modalitat i la direcció identifiquen qui assumeix la supervisió. Quan accepteu una sol·licitud, l'aplicació copia el títol, el resum, la modalitat, els àmbits i les titulacions dins del treball, que a partir d'aquell moment és l'expedient individual. Per això és important revisar bé l'oferta abans d'assignar-la. Un cop assignada, l'oferta ja no es pot editar.
+
 ### 5.1 Crear una oferta
 
-1. Obriu **Ofertes**.
+1. Obriu **Les meves ofertes**.
 2. Seleccioneu **Nova oferta**.
 3. Completeu:
    - **Títol**;
-   - **Resum** (admet format Markdown i mostra una vista prèvia);
-   - **Modalitat** A o B;
-   - **Àmbit principal** i, si voleu, **Àmbit secundari**;
+   - **Resum** (admet un subconjunt de Markdown i mostra una vista prèvia);
+   - **Modalitat**: **A-Universitat** o **B-Entitat col·laboradora**;
+   - **Àmbit principal** i, si voleu, **Àmbit secundari (opcional)**;
    - **Ofertat a les titulacions**;
-   - **Codirector** o **Director extern**, segons la modalitat.
+   - **Codirector (opcional)** o **Director extern**, segons la modalitat.
 4. Seleccioneu **Crear oferta**.
 
 L'oferta es crea sempre en **Esborrany**. El contingut de l'esborrany és privat fins que la publiqueu.
 
-![Figura 2. Formulari de creació d'una oferta. El resum admet Markdown; la modalitat, les titulacions i la direcció determinen les validacions de publicació. Dades de demostració.](assets/teacher/offer-form.png){width=45%}
+<figure class="manual-figure manual-figure-narrow">
+  <img src="assets/teacher/offer-form.png" alt="Formulari de creació d'una oferta amb títol, resum, modalitat, àmbits i titulacions." />
+  <figcaption><strong>Figura 2.</strong> Formulari de creació d'una oferta. El resum admet Markdown; la modalitat, les titulacions i la direcció determinen les validacions de publicació. Dades de demostració.</figcaption>
+</figure>
 
-**Titulacions.** Podeu oferir una oferta a una o més titulacions de grau. Si oferiu un doble grau, seleccioneu el doble grau com a conjunt; no seleccioneu les seves titulacions base. La interfície només us mostra les titulacions que podeu oferir.
+El **Resum** és el text públic que llegeix l'estudiantat al catàleg i que després es copia al treball. Admet paràgrafs, salts de línia, negreta, cursiva, llistes, enllaços, codi en línia i matemàtiques en línia amb `$...$`. No s'admeten equacions en bloc, HTML, imatges, encapçalaments ni taules. Per escriure un símbol de dòlar literal, feu servir `\$`.
 
-**Modalitat A.** El **Codirector** és opcional. Pot ser professorat intern o una persona externa. Si no n'hi ha, la direcció és individual.
+**Titulacions.** Podeu oferir una oferta a una o més titulacions simples o a exactament un doble grau. Si oferiu un doble grau, seleccioneu-lo com a conjunt; no el combineu amb titulacions simples ni seleccioneu les seves titulacions base. La interfície només us mostra les titulacions que podeu oferir, perquè l'aplicació comprova que hi impartiu docència o que en sou docent d'alguna titulació base en el cas d'un doble grau. Només els estudiants d'aquestes titulacions veuran l'oferta al catàleg.
 
-**Modalitat B.** El **Director extern** és obligatori. La persona externa no té compte a l'aplicació; rebrà les notificacions que li corresponguin i no podrà entrar a la plataforma.
+**Modalitat A.** El **Codirector (opcional)** pot ser un professor intern o una persona externa. Si no n'hi ha, la direcció és individual. Les persones externes han d'existir prèviament al directori; si no hi són, cal que la Gestió acadèmica les registri. El codirector acompanya el treball, però no decideix sol·licituds ni pot modificar l'oferta.
+
+**Modalitat B.** El **Director extern** és obligatori i ha d'existir prèviament al directori. La persona externa no té compte a l'aplicació; rebrà les notificacions que li corresponguin i no podrà entrar a la plataforma. En aquesta modalitat, el titular de l'oferta fa de tutor intern i és el referent acadèmic del treball.
 
 **Abans de publicar, comproveu:**
 
 - que el títol i el resum descriuen l'oferta sense dades confidencials;
 - que l'àmbit principal és correcte;
-- que les titulacions són les que voleu oferir;
-- que la modalitat B té director extern;
+- que les titulacions són les que voleu oferir i compleixen els requisits (titulacions actives i crèdits TFE informats);
+- que en modalitat A el codirector, si n'hi ha, és correcte, o que en modalitat B el director extern és correcte;
 - que heu decidit si necessiteu confidencialitat.
 
+Si participeu com a codirector en una oferta, la veieu a **Les meves ofertes** amb la indicació **Vista de codirector — només lectura**; no la podeu editar, publicar ni decidir sol·licituds.
+
 ### 5.2 Publicar una oferta
+
+> **Com funciona la publicació.** Publicar no assigna cap estudiant ni crea cap treball: només posa l'oferta al catàleg dels estudiants de les titulacions ofertes perquè la puguin sol·licitar. Si teniu codirector o director extern, l'aplicació els envia un sol avís amb el títol, la persona que exerceix la direcció o tutoria i les titulacions ofertes; vosaltres no rebeu còpia de la vostra pròpia acció.
 
 Amb l'oferta en **Esborrany**, seleccioneu **Publicar**. L'oferta passa a **Publicat** i els estudiants elegibles la poden sol·licitar.
 
 En publicar:
 
-- els codirectors i els directors externs reben un correu amb el títol, la direcció i les titulacions ofertes;
+- els codirectors i els directors externs reben un correu amb el títol, la persona que exerceix la direcció o tutoria i les titulacions ofertes;
 - l'oferta apareix al catàleg dels estudiants que cursen les titulacions corresponents;
 - l'oferta queda disponible per rebre sol·licituds.
 
 No podeu publicar si:
 
+- l'oferta no és en **Esborrany**, per exemple perquè està en **Revisió de confidencialitat** o ja està **Assignada**;
 - la confidencialitat encara està **Pendent**;
-- alguna titulació oferta o alguna base del doble grau no és activa;
-- falta el director extern en modalitat B;
-- l'oferta no és en esborrany.
+- alguna titulació oferta o alguna base del doble grau no és activa o no té els crèdits TFE configurats;
+- falta el director extern en modalitat B.
+
+Si el Vicedegà aprova la confidencialitat, l'oferta es publica automàticament i passa a **Publicat**.
 
 ### 5.3 Editar o retornar a esborrany
 
-Només es poden editar les ofertes en **Esborrany**. Si l'oferta ja està publicada, primer heu de seleccionar **Retornar a esborrany**.
+> **Com funciona el retorn a esborrany.** Un cop publicada, una oferta ja és visible i pot tenir sol·licituds obertes; per això l'aplicació no permet editar-la directament. Retornar-la a esborrany la retira del catàleg i cancel·la les sol·licituds pendents, que els estudiants reben com un avís. Si l'havíeu publicat amb confidencialitat aprovada, la confidencialitat també es retira i caldrà tornar-la a demanar abans de publicar-la de nou.
+
+Només es poden editar les ofertes en **Esborrany**. Una oferta en **Revisió de confidencialitat** no es pot editar ni publicar fins que el Vicedegà decideixi. Si l'oferta ja està publicada, primer heu de seleccionar **Retornar a esborrany**.
 
 En retornar una oferta publicada a esborrany:
 
-- les sol·licituds pendents es tanquen i els estudiants són avisats;
-- una sol·licitud de confidencialitat pendent o aprovada es retira;
+- les sol·licituds pendents es cancel·len i els estudiants reben un avís;
+- la confidencialitat aprovada es retira; caldrà tornar-la a sol·licitar abans de publicar-la de nou;
 - l'oferta deixa de ser visible al catàleg.
 
 Una oferta assignada no es pot editar ni retornar a esborrany. Si necessiteu corregir alguna cosa d'un treball ja assignat, contacteu amb la Gestió acadèmica.
 
+Una oferta publicada també pot tornar a **Esborrany** automàticament si es desactiva una titulació o si acumula el nombre configurat de períodes acadèmics complets sense interès nou. En aquests casos rebreu un avís i les sol·licituds pendents es cancel·len.
+
 ### 5.4 Confidencialitat
 
-Si l'oferta pot contenir dades personals no anonimitzables, un contracte industrial confidencial o una invenció o patent, seleccioneu **Confidencialitat** mentre l'oferta és en esborrany.
+> **Com funciona la confidencialitat.** La confidencialitat és una restricció temporal sobre la difusió pública del treball, no una propietat intel·lectual ni un bloqueig per a l'estudiantat. La sol·licitud la revisa el Vicedegà a partir del motiu i de la justificació escrita. Si l'aprova, l'oferta es publica automàticament al catàleg amb la marca **Confidencial** i l'embargament associat; si la rebutja, l'oferta torna a esborrany i podeu publicar-la sense confidencialitat o tornar a sol·licitar-la. La confidencialitat no és automàtica: cal demanar-la expressament.
 
-Heu d'indicar el motiu i una justificació escrita. La vice-degana revisa la sol·licitud abans que l'oferta es pugui publicar.
+Si l'oferta pot contenir dades personals no anonimitzables, un contracte industrial confidencial o una invenció o patent, seleccioneu **Confidencialitat** mentre l'oferta és en **Esborrany**.
 
-- **Pendent:** no podeu publicar l'oferta.
-- **Aprovada:** l'oferta es pot publicar amb la confidencialitat i l'embargament que correspongui.
-- **Rebutjada:** podeu publicar l'oferta sense confidencialitat.
+Heu d'indicar el **Motiu** i una **Justificació escrita**. Els motius disponibles són **Dades personals no anonimitzables**, **Contracte industrial confidencial** i **Intenció d'invenció o patent**.
 
-Si editeu un esborrany després de demanar confidencialitat, la sol·licitud es retira. Haureu de tornar a demanar-la si encara la necessiteu.
+Mentre la sol·licitud està **Pendent**, l'oferta passa a **Revisió de confidencialitat**: no és visible, no es pot editar ni publicar. El Vicedegà la revisa a la cua de **Confidencialitat**.
+
+- Si l'aprova, l'oferta es publica automàticament amb la marca **Confidencial** i l'embargament que correspongui: 24 mesos per a dades personals no anonimitzables o contracte industrial confidencial, i 6 mesos per a invenció o patent. A la columna **Confidencialitat** veureu **Confidencial** i **Embargament: N mesos**.
+- Si la rebutja, l'oferta torna a **Esborrany**. Podeu publicar-la sense confidencialitat o tornar a sol·licitar-la si encara la necessiteu.
+
+Si torneu una oferta publicada a **Esborrany**, la confidencialitat aprovada es retira; caldrà tornar-la a sol·licitar abans de publicar-la de nou.
 
 ### 5.5 Reutilitzar una oferta
 
-Quan un treball ja està **Inscrit** o **Cancel·lat**, podeu seleccionar **Reutilitzar com a oferta** des de la pestanya **Assignades**. L'aplicació obre el formulari de nova oferta amb les dades de l'oferta anterior.
+> **Com funciona la reutilització.** Quan un treball ja està **Inscrit** o **Cancel·lat**, l'oferta original es pot fer servir com a plantilla. L'aplicació obre un formulari nou amb el títol, el resum, la modalitat, els àmbits, les titulacions i la direcció de l'oferta anterior, però no crea res fins que seleccioneu **Crear oferta** i no copia l'estat ni la confidencialitat anterior.
+
+Quan un treball ja està **Inscrit** o **Cancel·lat**, el titular de l'oferta pot seleccionar **Reutilitzar com a oferta** des de la pestanya **Assignades** de **Les meves ofertes**. L'aplicació obre el formulari de nova oferta amb les dades de l'oferta anterior.
 
 Reviseu sempre el títol, el resum, les titulacions i la confidencialitat abans de publicar la nova oferta. La reutilització no copia l'estat de l'oferta anterior.
 
@@ -192,30 +252,40 @@ Reviseu sempre el títol, el resum, les titulacions i la confidencialitat abans 
 | Estat | Significat | Accions habituals |
 |---|---|---|
 | **Esborrany** | Encara no és visible als estudiants. | Editar, publicar, demanar confidencialitat. |
+| **Revisió de confidencialitat** | Espera la decisió del Vicedegà; no és visible ni editable. | Cap acció de l'oferta; el Vicedegà aprova (i publica) o rebutja (i torna a esborrany). |
 | **Publicat** | Visible per als estudiants elegibles. | Retornar a esborrany; rebre sol·licituds. |
-| **Assignat** | Un estudiant l'ha obtinguda i s'ha creat el treball. | Obrir el treball; consultar sol·licituds; reutilitzar quan el treball estigui inscrit o cancel·lat. |
+| **Assignada** | S'ha assignat a un estudiant i s'ha creat el treball. | Obrir el treball; consultar sol·licituds; reutilitzar quan el treball estigui inscrit o cancel·lat. |
+
+El pas de **Publicat** a **Assignada** és automàtic en acceptar una sol·licitud. Una oferta **Assignada** ja no torna a **Esborrany** per decisió vostra: si el treball es cancel·la (per rebuig de l'esborrany o de la inscripció), l'oferta torna a **Publicat**; si es desactiva una titulació, l'aplicació pot retornar-la a **Esborrany**.
 
 ## 6. Sol·licituds
 
+> **Com funciona la tria d'estudiant.** L'estudiantat veu al catàleg només les ofertes publicades de la seva titulació i pot enviar una sol·licitud. Mentre té una sol·licitud pendent, el catàleg li queda ocult i no pot sol·licitar cap altra oferta; si la retira, no pot tornar a sol·licitar la mateixa oferta. Quan accepteu una sol·licitud, l'aplicació assigna l'oferta a aquell estudiant, tanca les altres sol·licituds pendents i crea el treball; quan la rebutgeu, l'estudiant no pot tornar a sol·licitar aquella oferta, però l'oferta continua oberta a altres estudiants. Aquesta decisió no és un tràmit administratiu: és l'acord d'inici de la direcció del treball.
+
 ### 6.1 Safata de sol·licituds
 
-Obriu **Sol·licituds** per veure les sol·licituds pendents de les ofertes que dirigiu o tutoritzeu. Cada fila mostra l'estudiant, la titulació, l'oferta i la data.
+Obriu **Safata de sol·licituds** per veure les sol·licituds pendents de les ofertes que dirigiu o tutoritzeu. Les sol·licituds s'agrupen per oferta; cada fila mostra l'estudiant (amb el correu si no és el vostre), la titulació, l'estat de la sol·licitud, la data de sol·licitud i les accions.
 
-Quan decidiu una sol·licitud, desapareix de la safata. Les sol·licituds decidides es conserven amb la seva oferta a la pestanya **Assignades**, dins de **Sol·licituds** de l'oferta.
+Quan decidiu una sol·licitud, desapareix de la safata. Les sol·licituds decidides es conserven amb la seva oferta a la pestanya **Assignades**, dins de **Sol·licituds** de l'oferta. Si no hi ha res pendent, veureu **Tot al dia**.
 
-![Figura 3. Safata de sol·licituds. Cada fila és una sol·licitud pendent; acceptar-la crea el treball i assigna l'oferta. Dades de demostració.](assets/teacher/requests.png){width=100%}
+<figure class="manual-figure manual-figure-wide">
+  <img src="assets/teacher/requests.png" alt="Safata de sol·licituds agrupada per oferta amb una sol·licitud pendent." />
+  <figcaption><strong>Figura 3.</strong> Safata de sol·licituds. Cada fila és una sol·licitud pendent; acceptar-la crea el treball i assigna l'oferta. Dades de demostració.</figcaption>
+</figure>
 
 ### 6.2 Acceptar una sol·licitud
 
+> **Com funciona l'acceptació.** Acceptar una sol·licitud és un compromís de direcció: l'aplicació crea el treball, registra la vostra part de l'acord i tanca les altres sol·licituds pendents de la mateixa oferta. L'estudiant només ha de confirmar la seva part de l'acord des del seu espai; si no ho fa, el treball queda aturat en aquest pas i no passa a la Secretaria acadèmica.
+
 1. Seleccioneu **Acceptar** a la sol·licitud.
-2. Confirmeu l'acció al diàleg.
+2. L'acció s'executa directament; no us demana confirmació. Reviseu bé la sol·licitud abans d'acceptar-la.
 
 En acceptar:
 
 - es crea un **treball en esborrany** per a l'estudiant;
-- la vostra part de l'acord queda signada automàticament;
-- l'oferta passa a **Assignat**;
-- les altres sol·licituds pendents de la mateixa oferta es tanquen i els estudiants són avisats;
+- la vostra acceptació de l'acord queda registrada automàticament;
+- l'oferta passa a **Assignada**;
+- les altres sol·licituds pendents de la mateixa oferta es tanquen automàticament i els estudiants són avisats;
 - l'estudiant rep un correu per acceptar l'acord.
 
 No cal que feu cap signatura separada de l'acord. Si accepteu la sol·licitud, la vostra acceptació ja queda registrada.
@@ -224,35 +294,41 @@ Acceptar una sol·licitud és un compromís de direcció. Assegureu-vos que pode
 
 ### 6.3 Rebutjar una sol·licitud
 
-1. Seleccioneu **Rebutjar**.
-2. Confirmeu l'acció.
+> **Com funciona el rebuig.** Rebutjar no esborra la sol·licitud: la deixa a l'historial com a **Rebutjat** i impedeix que aquell estudiant torni a sol·licitar la mateixa oferta, però l'oferta continua publicada per a altres estudiants.
 
-L'estudiant rep l'avís. L'oferta continua publicada i pot rebre altres sol·licituds.
+1. Seleccioneu **Rebutjar**.
+2. Confirmeu l'acció al diàleg.
+
+L'estudiant rep l'avís i no podrà tornar a sol·licitar la mateixa oferta. L'oferta continua publicada i pot rebre altres sol·licituds.
 
 ### 6.4 Competició, retirada i historial
 
-Un estudiant només pot tenir una sol·licitud activa alhora. Mentre la sol·licitud és pendent, el catàleg li queda ocult fins que decidiu.
+> **Com funciona la competició.** Diversos estudiants poden sol·licitar la mateixa oferta mentre està publicada. Acceptar-ne un tanca automàticament les sol·licituds pendents dels altres, que reben un correu perquè puguin buscar una altra oferta. Aquesta tancada no és un rebuig: si l'oferta torna a publicar-se més endavant, aquests estudiants poden tornar a sol·licitar-la.
+
+Un estudiant només pot tenir una sol·licitud activa (pendent o acceptada) alhora. Mentre la sol·licitud és pendent, el catàleg li queda ocult fins que decidiu; si ja té un treball actiu, tampoc pot sol·licitar una altra oferta.
 
 Si l'estudiant retira la sol·licitud:
 
-- la sol·licitud queda tancada;
+- la sol·licitud queda cancel·lada;
 - vosaltres rebeu l'avís;
 - l'estudiant no pot tornar a sol·licitar la mateixa oferta.
 
-Quan accepteu una sol·licitud, les altres sol·licituds pendents de la mateixa oferta es tanquen automàticament. Cada estudiant afectat rep un correu per poder buscar una altra oferta.
+Quan accepteu una sol·licitud, les altres sol·licituds pendents de la mateixa oferta es tanquen automàticament. Cada estudiant afectat rep un correu per poder buscar una altra oferta. A l'historial de l'oferta les veureu com a **Tancada** amb el motiu **Oferta assignada a un altre estudiant**; si l'oferta torna a estar publicada, aquests estudiants poden tornar a sol·licitar-la.
 
 ### 6.5 Si no podeu acceptar o rebutjar
 
 | Què veieu | Causa habitual | Què feu |
 |---|---|---|
-| La sol·licitud ja no és pendent. | Una altra persona l'ha decidida o l'estudiant l'ha retirada. | Actualitzeu la pàgina i consulteu l'historial de l'oferta. |
-| L'oferta no és oberta. | L'oferta s'ha retornat a esborrany o ja està assignada. | Reviseu l'estat de l'oferta. |
-| No es pot assignar l'estudiant. | L'estat acadèmic de l'estudiant no permet l'assignació. | Contacteu amb la Gestió acadèmica; no insistiu des de la pantalla. |
+| La sol·licitud ja no és pendent. | Ja s'ha decidit en una altra sessió o l'estudiant l'ha retirada. | Actualitzeu la pàgina i consulteu l'historial de l'oferta. |
+| L'oferta no és oberta. | L'oferta s'ha retornat a esborrany, està en revisió de confidencialitat o ja està assignada. | Reviseu l'estat de l'oferta. |
+| No es pot assignar l'estudiant. | El perfil de l'estudiant o la titulació sol·licitada no és actiu, o les dades de la sol·licitud no coincideixen amb el perfil. | Contacteu amb la Gestió acadèmica; no insistiu des de la pantalla. |
 | L'acció falla per versió desactualitzada. | Una altra persona ha canviat el registre. | Actualitzeu la pàgina i torneu-ho a provar. |
 
-L'estat acadèmic és una etiqueta administrativa que pot bloquejar l'assignació o la inscripció. No el podeu canviar des de la vostra pantalla; si és la causa del bloqueig, contacteu amb la Gestió acadèmica.
+La Gestió acadèmica pot permetre o bloquejar que un estudiant creï noves sol·licituds d'oferta (**Sol·licituds d'oferta: Permeses** o **Bloquejades**). Aquest bloqueig només afecta la creació de sol·licituds noves: les sol·licituds pendents es poden seguir decidint i els treballs en curs continuen. No és un estat acadèmic que impedeixi l'assignació, l'acord o la inscripció; els fets oficials de la Secretaria acadèmica es gestionen amb els seus propis registres.
 
 ## 7. El treball i l'acord
+
+> **Com funciona l'acord i la inscripció.** El treball és l'expedient individual que segueix l'estudiant des que accepteu la sol·licitud fins a la defensa. L'acord té dues parts: la vostra acceptació, que es registra automàticament en acceptar la sol·licitud, i l'acceptació de l'estudiant. Quan totes dues consten, la Secretaria acadèmica rep la tasca per confirmar la inscripció a l'expedient acadèmic. A partir d'aquí, els canvis d'estat del treball depenen d'altres persones (estudiant, Secretaria acadèmica i Gestió acadèmica); la vostra feina és seguir l'estat, acompanyar l'estudiant i corregir el que us correspon com a supervisor.
 
 ### 7.1 Quan s'accepta la sol·licitud
 
@@ -260,37 +336,47 @@ En acceptar la sol·licitud es crea el treball en esborrany. La vostra acceptaci
 
 Mentrestant, el treball mostra **Acord de l'estudiant pendent**. No heu de fer res més; podeu contactar amb l'estudiant si necessiteu recordar-li.
 
-Quan l'estudiant accepta, l'acord queda complet i la Secretaria acadèmica rep la tasca d'inscripció. El treball passa a **Pendent d'inscripció**.
+Quan l'estudiant accepta, l'acord queda complet, rebeu un correu d'acord complet i la Secretaria acadèmica rep la tasca d'inscripció. El treball passa a **Pendent d'inscripció**.
 
 ### 7.2 Consultar el treball
+
+> **Com funciona el detall del treball.** La vista del treball és la font de veritat per seguir l'expedient: la targeta **Estat del treball** indica el pas visible actual, **Contingut del treball** recull títol i resum, **Dades acadèmiques** mostra estudiant, titulacions, crèdits, modalitat, supervisió, matrícula, tribunal i defensa, i **Registres** explica la història cronològica de sol·licitud, acceptacions, inscripció, matrícula, tribunal i defensa. Un registre **No assolit** no és un error: vol dir que el pas anterior encara no ha passat. Un registre **Pendent** vol dir que el pas ja existeix però espera una altra persona.
 
 Podeu obrir el treball des de:
 
 - **Els meus TFEs**;
-- la pestanya **Assignades** de l'oferta;
+- la pestanya **Assignades** de **Les meves ofertes**;
 - l'enllaç del treball a la sol·licitud o al tribunal.
 
-La vista del treball mostra el contingut, les dades acadèmiques, els registres de l'acord i la inscripció, el tribunal i la defensa. Si sou codirector, la vista és de només lectura.
+La vista del treball mostra l'estat, el contingut, les dades acadèmiques i els registres de l'acord, la inscripció, la matrícula, el tribunal i la defensa. Si sou codirector, la vista és de només lectura: no podeu acceptar l'acord, no podeu modificar dades i no podeu decidir sol·licituds.
 
 ### 7.3 L'estudiant rebutja el treball
 
+> **Com funciona el rebuig de l'estudiant.** Mentre el treball és en esborrany i l'estudiant encara no ha acceptat l'acord, pot rebutjar el treball. L'aplicació no conserva un treball buit: elimina l'esborrany, tanca la sol·licitud com a rebutjada i torna a publicar l'oferta perquè altres estudiants la puguin sol·licitar. Els estudiants que havien quedat fora reben un avís perquè puguin tornar a sol·licitar-la.
+
 Si l'estudiant rebutja el treball en esborrany:
 
-- el treball en esborrany es cancel·la;
+- el treball en esborrany s'elimina;
 - la sol·licitud acceptada queda rebutjada;
 - l'oferta torna a estar publicada;
 - vosaltres rebeu l'avís;
 - els estudiants que havien quedat fora poden tornar a sol·licitar l'oferta.
 
-No és una acció que pugueu desfer des de la vostra pantalla. Si el rebuig és un error, contacteu amb la Gestió acadèmica.
+L'estudiant que ha rebutjat el treball no pot tornar a sol·licitar la mateixa oferta. No és una acció que pugueu desfer des de la vostra pantalla. Si el rebuig és un error, contacteu amb la Gestió acadèmica.
 
 ### 7.4 La Secretaria acadèmica confirma la inscripció
 
-Quan la Secretaria acadèmica confirma la inscripció, el treball passa a **Inscrit**. El següent pas és la matrícula a la convocatòria; la Gestió acadèmica i la Secretaria acadèmica en són responsables.
+> **Com funciona la inscripció.** La inscripció és la confirmació oficial de la Secretaria acadèmica que el treball queda reconegut a l'expedient acadèmic. No és el mateix que la matrícula: la inscripció reconeix el treball; la matrícula el vincula a una convocatòria de defensa. Per això, després de la inscripció, el treball encara ha de passar per la matrícula abans del tribunal i la defensa.
 
-Podeu seguir l'estat des de **Els meus TFEs**. Si la inscripció no avança, contacteu amb la Secretaria acadèmica; no creeu cap duplicat ni torneu a acceptar la sol·licitud.
+Quan la Secretaria acadèmica confirma la inscripció, el registre d'inscripció queda confirmat i el treball passa a **Pendent de matrícula**. A la pestanya **Assignades** de l'oferta, l'etapa es mostra com a **Inscrit**.
+
+El següent pas és la matrícula a la convocatòria: l'estudiant completa la matrícula oficial a l'expedient acadèmic oficial i la Secretaria acadèmica o la Gestió acadèmica en registren la confirmació a l'aplicació.
+
+Podeu seguir l'estat des de **Els meus TFEs**. Si la inscripció no avança, contacteu amb la Secretaria acadèmica; no creeu cap duplicat ni executeu l'acció una altra vegada.
 
 ### 7.5 La Secretaria acadèmica rebutja la inscripció
+
+> **Com funciona el rebuig de la inscripció.** Si la Secretaria acadèmica no pot inscriure el treball, l'aplicació torna l'oferta al catàleg i la sol·licitud a pendent perquè la pugueu tornar a decidir o l'estudiant la pugui retirar. El treball cancel·lat no desapareix: queda com a historial amb el motiu i les notes de la Secretaria acadèmica. Els estudiants que havien quedat fora també reben l'avís que l'oferta torna a estar disponible.
 
 Si la inscripció es rebutja:
 
@@ -298,32 +384,35 @@ Si la inscripció es rebutja:
 - l'oferta torna a estar publicada;
 - la sol·licitud acceptada torna a estar pendent;
 - vosaltres, els codirectors, els directors externs i els estudiants interessats rebeu l'avís;
-- el treball rebutjat queda visible com a historial.
+- el treball rebutjat queda visible com a historial, amb el motiu i les notes de la Secretaria acadèmica.
 
-Reviseu el motiu del rebuig i coordineu el següent pas amb la Secretaria acadèmica. No torneu a acceptar la sol·licitud ni createu un treball nou per la vostra banda.
+Reviseu el motiu del rebuig i coordineu el següent pas amb la Secretaria acadèmica. Mentre la sol·licitud torna a estar pendent, la podeu acceptar de nou o rebutjar; l'estudiant també la pot retirar. No creeu cap treball per una altra via.
 
 ### 7.6 Què no heu de fer
 
 - No editeu el treball des d'altres pantalles ni demaneu canvis per correu si la correcció ha de quedar registrada a l'expedient.
-- No prometeu una inscripció o una matrícula: les confirma la Secretaria acadèmica.
+- No prometeu una inscripció ni una matrícula: la inscripció la confirma la Secretaria acadèmica i la matrícula es completa a l'expedient acadèmic oficial.
 - No accepteu una sol·licitud si no podeu assumir la direcció.
 - No tracteu el correu com un substitut de l'acció a l'aplicació.
 
 ## 8. Els meus TFEs
 
-**Els meus TFEs** mostra els treballs actius en què participeu com a director, tutor o codirector. Els treballs tancats no es mostren.
+> **Com funciona aquesta llista.** **Els meus TFEs** és el vostre seguiment operatiu dels treballs actius, no un historial complet. Cada fila és un treball en què participeu com a supervisor i s'agrupa segons el progrés visible, de manera que pugueu veure d'un cop d'ull en quin moment és i qui ha de fer el pas següent. Els grups buits desapareixen. Els treballs tancats o cancel·lats no es mostren aquí: els trobareu a l'oferta assignada o a l'historial. Els defensats es mantenen visibles temporalment segons la retenció configurada.
 
-La llista s'agrupa pel progrés visible i mostra:
+**Els meus TFEs** mostra els treballs actius en què participeu com a director, tutor o codirector. Els treballs tancats no es mostren; els defensats es mantenen visibles temporalment.
 
-- el treball i l'estudiant;
+La llista s'agrupa pel progrés visible —**Acord i inscripció**, **Matrícula i lliurament**, **En revisió**, **Autoritzat per a defensa** i **Defensat**— i mostra:
+
+- el treball i la modalitat;
+- l'estudiant i el correu;
 - les titulacions;
-- la inscripció;
-- l'estat visible;
-- el tribunal;
-- la defensa;
+- el vostre rol (director, tutor o codirector);
+- l'estat visible i, si escau, la convocatòria;
+- el tribunal (**Nomenat** i nombre de membres);
+- la defensa confirmada o **Sense programar**;
 - l'acció per obrir el treball.
 
-Els treballs en codirecció es mostren amb la indicació **només lectura**. Podeu consultar-los, però no decidir sol·licituds ni modificar l'oferta.
+Els treballs en codirecció es mostren amb la indicació **Vista de codirecció — només lectura**. Podeu consultar-los, però no decidir sol·licituds ni modificar l'oferta.
 
 ### 8.1 Què feu segons l'estat visible
 
@@ -331,96 +420,128 @@ Els treballs en codirecció es mostren amb la indicació **només lectura**. Pod
 |---|---|---|
 | **Acord de l'estudiant pendent** | Heu acceptat la sol·licitud; falta l'acceptació de l'estudiant. | Contacteu amb l'estudiant si cal; no repetiu l'acceptació. |
 | **Pendent d'inscripció** | L'acord és complet i la Secretaria acadèmica ha de confirmar la inscripció. | Seguiu l'estat; contacteu amb la Secretaria si no avança. |
-| **Pendent de matrícula** | El treball està inscrit i falta la matrícula a la convocatòria. | L'estudiant i la Secretaria o la Gestió acadèmica fan el pas; no teniu cap acció. |
-| **En revisió** | El treball s'ha lliurat i està en revisió. | Consulteu el treball si en sou el director o tutor; el lliurament no forma part d'aquesta versió del manual. |
-| <mark class="revision">**Autoritzat per a defensa**</mark> | El treball pot passar al tribunal i a la programació. | Consulteu **Participació en tribunals** si formeu part del tribunal. |
+| **Pendent de matrícula** | El treball està inscrit i falta la matrícula a la convocatòria. | L'estudiant completa la matrícula oficial; la Secretaria o la Gestió acadèmica en registren la confirmació. No teniu cap acció. |
+| **Pendent de lliurament** | La matrícula està confirmada i falta el lliurament del treball. | El lliurament no forma part d'aquesta versió del manual; consulteu el treball si cal. |
+| **En revisió** | El treball s'ha lliurat i està en revisió. | Fora de l'abast d'aquesta versió; consulteu el treball. |
+| **Autoritzat per a defensa** | El treball pot passar al tribunal i a la programació. | Consulteu **Els meus TFEs** per veure'n el tribunal i la defensa, i **Participació en tribunals** si formeu part del tribunal. |
 | **Defensat** | La defensa ja s'ha fet. | El registre es manté visible temporalment. |
-| **Tancat** | El treball ha acabat el circuit. | No apareix a la llista de treballs actius. |
+| **Tancat** | El treball ha acabat el circuit o s'ha cancel·lat. | No apareix a la llista de treballs actius; el podeu consultar des de l'oferta assignada o l'historial. |
+
+Els estats **Pendent de lliurament**, **En revisió**, **Autoritzat per a defensa** i **Defensat** es mostren a la llista, però els passos de lliurament, revisió i avaluació queden fora de l'abast d'aquesta versió.
+
+> **Qui continua el circuit en cada estat.** A **Acord de l'estudiant pendent** el següent pas és de l'estudiant; a **Pendent d'inscripció**, de la Secretaria acadèmica; a **Pendent de matrícula**, de l'estudiant i de la Secretaria o la Gestió acadèmica; a **Pendent de lliurament**, de l'estudiant; a **En revisió**, del procés de revisió; a **Autoritzat per a defensa**, de la Gestió acadèmica per assignar el tribunal i programar la defensa; i a **Defensat**, el resultat acadèmic arriba després. Aquesta seqüència explica per què de vegades el treball no canvia encara que hàgiu completat la vostra part.
 
 ## 9. Participació en tribunals
+
+> **Com funciona la participació en tribunals.** Quan un treball està matriculat, la Gestió acadèmica assigna un tribunal de tres membres: **President**, **Primer vocal** i **Segon vocal**. La selecció té en compte la titulació, els àmbits de coneixement, la disponibilitat, la càrrega de participacions i la dedicació del professorat; els supervisors del treball no poden formar part del seu tribunal. Si us assignen un tribunal, la fila apareix a **Participació en tribunals** només mentre la participació és activa. La programació de la defensa és un procés separat: primer hi ha una cita provisional interna i, quan la Gestió acadèmica la confirma, la data, l'hora i l'aula esdevenen fermes i es mostren a la vostra taula i a la de l'estudiant.
 
 ### 9.1 Els meus tribunals
 
 Obriu **Participació en tribunals** per veure els tribunals en què participeu. La taula mostra:
 
-- el treball i l'estudiant;
-- el vostre rol: president, primer vocal o segon vocal;
-- l'estat del tribunal;
-- la defensa;
+- el treball i la modalitat;
+- l'estudiant;
+- el vostre rol: **President**, **Primer vocal** o **Segon vocal**;
+- el tribunal (**Nomenat** i nombre de membres);
+- la defensa confirmada, amb data, hora i aula, o **Sense programar**;
 - la incidència, si n'hi ha;
-- l'enllaç al treball.
+- l'enllaç per obrir el treball.
 
-A la llista només hi apareixen les **defenses confirmades**. Una defensa provisional no és definitiva i pot canviar. Quan es confirmi, veureu la data, l'hora i l'aula.
+La llista mostra les participacions actives en tribunals. A la columna **Defensa** només es mostren les cites confirmades: una cita provisional no és ferma i no s'hi mostra. Quan es confirmi, veureu la data, l'hora i l'aula; fins aleshores veureu **Sense programar**.
 
-![Figura 4. Participació en tribunals: el treball, el rol, la defensa i el període d'incidències. La columna **Incidència** només s'obre per a la vostra participació. Dades de demostració.](assets/teacher/committee-service.png){width=100%}
+Si una substitució us retira del tribunal, la fila deixa de mostrar-se perquè ja no hi participeu activament; el canvi us arriba per correu. Si el canvi afecta un altre membre, la fila mostra el tribunal actualitzat. Els tribunals de defenses ja passades no apareixen a la llista activa; si una defensa confirmada es cancel·la, la fila continua activa amb el tribunal i **Defensa** torna a mostrar **Sense programar**.
+
+<figure class="manual-figure manual-figure-wide">
+  <img src="assets/teacher/committee-service.png" alt="Participació en tribunals amb el treball, el rol, el tribunal, la defensa i la columna Incidència." />
+  <figcaption><strong>Figura 4.</strong> Participació en tribunals: el treball, el rol, el tribunal, la defensa i la incidència. La columna <strong>Incidència</strong> permet informar d'una incidència sobre la vostra pròpia participació mentre el període és obert. Dades de demostració.</figcaption>
+</figure>
 
 ### 9.2 Informar d'una incidència
+
+> **Què és una incidència.** Una incidència és un avís puntual que no podreu participar en el tribunal o en la defensa que us han assignat (per exemple, una malaltia o un conflicte sobrevingut). No és una exclusió de disponibilitat: les exclusions es demanen abans de l'assignació i les gestiona la Gestió acadèmica. La incidència només pot afectar la vostra pròpia participació, es presenta per servei de tribunal i la decideix el Vicedegà. Si l'accepta, l'aplicació intenta executar la substitució immediatament; si no es pot completar, la Gestió acadèmica la reintenta o la rebutja.
 
 Podeu informar d'una incidència sobre la vostra participació en un tribunal mentre el **període d'incidències** és obert.
 
 1. Seleccioneu **Informar d'una incidència** a la fila del tribunal.
 2. Expliqueu què us impedeix participar-hi.
-3. Envieu la incidència.
+3. Seleccioneu **Informar d'una incidència** per enviar-la.
 
-Només podeu informar d'una incidència sobre la vostra pròpia participació. No podeu informar en nom d'una altra persona.
+Només podeu informar d'una incidència sobre la vostra pròpia participació. No podeu informar en nom d'una altra persona. Només podeu presentar una incidència per servei de tribunal: després d'enviar-la, la fila mostra l'estat i ja no ofereix una segona incidència.
 
 Després d'enviar-la:
 
 - la incidència queda **Oberta**;
-- la vice-degana la revisa;
-- si s'accepta, passa a **Substitució pendent** i la Gestió acadèmica executa la substitució;
-- si es descarta, queda **Descartada** amb el motiu;
-- si es resol, el tribunal s'actualitza.
+- el Vicedegà la revisa;
+- si l'accepta, l'aplicació intenta la substitució immediatament: si es completa, el tribunal s'actualitza i la incidència passa a **Resolta**; si no es pot completar de seguida, queda **Substitució pendent** i la Gestió acadèmica la reintenta o la rebutja;
+- si la descarta, queda **Descartada** amb el motiu;
+- si una substitució vinculada finalment es rebutja, la incidència també queda **Descartada** i rebeu l'avís.
 
 No gestioneu la substitució des de la vostra pantalla. Rebeu les notificacions i consulteu l'estat.
 
 ### 9.3 Període d'incidències
 
-El període d'incidències es tanca en la data que mostra la taula. Fora d'aquest termini, l'aplicació no us deixa informar la incidència.
+> **Per què hi ha un termini.** El període d'incidències es fixa per convocatòria perquè la Gestió acadèmica tingui temps de substituir el membre i reprogramar la defensa abans que comenci el període de defensa. Fora d'aquest termini, l'aplicació no us deixa informar la incidència per la pantalla, però la Gestió acadèmica pot resoldre una situació greu de manera excepcional.
+
+El **període d'incidències** es tanca a les 00:00 del dia que mostra la taula (hora de l'escola). Fora d'aquest termini, l'aplicació no us deixa informar la incidència.
 
 Si teniu una incidència greu després del termini, contacteu immediatament amb la Gestió acadèmica. No espereu que la substitució es faci sola.
 
 ### 9.4 Disponibilitat
 
+> **Com funciona la disponibilitat.** Les exclusions de disponibilitat són el filtre previ perquè no us assignin a un tribunal o a una defensa en un període en què no hi podeu participar. Les crea la Gestió acadèmica i poden afectar tot el període acadèmic (**Període complet**) o una convocatòria concreta. El factor de capacitat pot anar de 0,00 a 1,00: 0,00 exclou la participació; els valors intermedis redueixen la capacitat de càrrega. La nota privada només la veuen les persones que gestionen la disponibilitat i el propi professorat; no s'inclou al tribunal ni als diagnòstics.
+
 A **Participació en tribunals** també veieu les **Exclusions de disponibilitat aprovades**:
 
-- àmbit: tot el període acadèmic o una convocatòria;
+- àmbit: el període acadèmic complet (**Període complet**) o una convocatòria;
 - motiu;
 - capacitat;
 - nota privada.
 
-La nota privada no es mostra als altres professors.
+Només es mostren les exclusions aprovades vigents; les cancel·lades i les passades no hi apareixen. La nota privada només la veieu vosaltres i el personal que gestiona la disponibilitat; no es mostra als altres professors ni s'inclou al tribunal.
 
 Les exclusions les crea la Gestió acadèmica. Si necessiteu una exclusió, contacteu-hi; no es crea des d'aquesta pantalla.
 
 ### 9.5 Canvis de defensa
 
-Si una defensa confirmada es mou, es reprograma o es cancel·la, la llista s'actualitza i rebeu l'avís corresponent. Reviseu la data, l'hora i l'aula abans de la defensa.
+> **Com funcionen els canvis.** Mentre una defensa és provisional, la Gestió acadèmica pot moure-la o cancel·lar-la sense que sigui ferma. Quan una defensa ja és confirmada, qualsevol reprogramació o cancel·lació és un canvi ferm que genera avís a l'estudiant, al tribunal i a la supervisió. Per això la data, l'hora i l'aula de la taula són sempre la referència bona; no us refieu d'un correu antic si la taula ja ha canviat.
 
-Si veieu un conflicte que no podeu resoldre, contacteu amb la Gestió acadèmica immediatament. No deixeu d'assistir-hi sense avisar.
+Si una defensa confirmada es reprograma o es cancel·la, la llista s'actualitza i rebeu l'avís corresponent. Reviseu la data, l'hora i l'aula abans de la defensa.
+
+Si veieu un conflicte que no podeu resoldre, contacteu amb la Gestió acadèmica immediatament. Si no podeu assistir a la defensa, informeu-ne una incidència si el període és obert; no deixeu d'assistir-hi sense avisar.
 
 ### 9.6 Si no veieu el que espereu
 
 | Què veieu | Causa habitual | Què feu |
 |---|---|---|
 | No hi ha cap tribunal. | No teniu cap participació activa assignada. | És normal si encara no us han nomenat. |
-| No apareix la defensa. | La defensa encara és provisional o no s'ha programat. | Consulteu-ho més endavant; no és definitiva fins que es confirmi. |
-| No puc informar d'una incidència. | El període és tancat, ja heu informat d'una incidència o no sou membre del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
-| La substitució està pendent. | La vice-degana o la Gestió acadèmica l'estan gestionant. | Espereu l'avís; no envieu una segona incidència. |
-| La defensa ha canviat. | S'ha mogut, reprogramat o cancel·lat. | Reviseu la nova informació i confirmeu-la. |
+| No apareix la defensa. | La defensa encara és provisional o no s'ha programat. | Consulteu-ho més endavant; només les defenses confirmades són fermes. |
+| No puc informar d'una incidència. | El període és tancat, ja heu informat d'una incidència o no sou membre actiu del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
+| La substitució està pendent. | La Gestió acadèmica està reintentant o resolent la substitució. | Espereu l'avís; no envieu una segona incidència. |
+| La defensa ha canviat. | S'ha reprogramat o cancel·lat. | Reviseu la nova informació i, si cal, contacteu amb la Gestió acadèmica. |
 
 ## 10. Notificacions i correu
 
-L'aplicació envia correu a l'adreça corporativa en les fites que afecten una altra persona:
+> **Com funcionen els avisos.** L'aplicació envia correu només a qui canvia d'estat o ha de fer una acció, i ho fa per persona: si algú té diversos rols, rep un sol avís per canvi. Qui fa l'acció no rep còpia del correu, perquè ja veu la confirmació a la pantalla. Els directors i tutors reben els avisos del treball; els codirectors i directors externs reben els de publicació i els que els afecten; els membres del tribunal reben els de la seva participació. Els avisos de seguretat i compte són l'excepció i sempre arriben al titular.
 
-- publicació d'una oferta amb codirecció o direcció externa;
-- sol·licitud rebuda, acceptada, rebutjada o retirada;
-- acord complet;
-- inscripció confirmada o rebutjada;
-- incidència resolta, descartada o amb substitució pendent;
-- canvis de defensa.
+L'aplicació envia correu a l'adreça corporativa (o a l'adreça de la persona externa, si escau) quan hi ha un canvi rellevant per a una altra persona. Aquestes són les fites habituals:
 
-El destinatari pot ser l'estudiant, la direcció o el tribunal, segons qui hagi fet l'acció. Normalment no rebreu correu per les vostres pròpies accions; la confirmació apareix a la pantalla.
+| Fita | Qui rep l'avís |
+|---|---|
+| Publicació d'una oferta amb codirecció o direcció externa | Codirector o director extern, amb el títol, la direcció o tutoria i les titulacions ofertes |
+| Sol·licitud d'oferta rebuda o retirada | Titular de l'oferta |
+| Sol·licitud acceptada | Estudiant; els altres sol·licitants pendents reben que l'oferta s'ha assignat a un altre estudiant |
+| Sol·licitud rebutjada | Estudiant |
+| Decisió de confidencialitat | Titular de l'oferta |
+| Estudiant rebutja el treball en esborrany | Titular i estudiants que havien quedat fora, que poden tornar a sol·licitar l'oferta |
+| Estudiant accepta l'acord | Director o tutor: acord complet i inscripció pendent |
+| Inscripció confirmada | Estudiant i director o tutor |
+| Inscripció rebutjada | Estudiant, direcció i tutoria, codirecció, direcció externa i estudiants interessats; inclou el motiu i els detalls |
+| Defensa confirmada, reprogramada o cancel·lada | Estudiant, tribunal i supervisió |
+| Canvi de tribunal per substitució completada | Membre substituït, nou tribunal i direcció o tutoria interna; si la cita és provisional, l'avís arriba en confirmar-se |
+| Incidència descartada o substitució no completada | Professorat que va informar de la incidència |
+| Oferta retornada a esborrany per inactivitat o titulació desactivada | Titular de l'oferta |
+
+El destinatari pot ser l'estudiant, la direcció, la supervisió o el tribunal, segons qui hagi fet l'acció. Normalment no rebreu correu per les vostres pròpies accions: la confirmació apareix a la pantalla. Els avisos de seguretat i compte, com l'activació o el restabliment de la contrasenya, sempre arriben al titular.
 
 Si no rebeu un correu que espereu:
 
@@ -433,30 +554,34 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 
 ## 11. Situacions no estàndard
 
+> **Com llegir aquesta taula.** La majoria de situacions no estàndard no són errors del sistema, sinó conseqüència de l'estat del registre, del rol o d'una altra persona que ha canviat una dada. Abans de repetir una acció, actualitzeu la pàgina i comproveu l'estat; les accions queden registrades a l'auditoria i no cal duplicar-les.
+
 | Què veieu | Causa probable | Què feu |
 |---|---|---|
-| No puc publicar l'oferta. | Confidencialitat pendent, titulació inactiva, falta el director extern o l'oferta no és en esborrany. | Reviseu l'estat i completeu el que falti. |
-| No puc editar l'oferta. | Només es poden editar els esborranys. | Si és publicada, retorneu-la a esborrany; si és assignada, contacteu amb la Gestió acadèmica. |
-| No puc acceptar una sol·licitud. | La sol·licitud ja no és pendent, l'oferta no és oberta, l'estat acadèmic de l'estudiant no ho permet o la pàgina és desactualitzada. | Actualitzeu i torneu-ho a provar; contacteu amb la Gestió acadèmica si continua. |
+| No puc publicar l'oferta. | L'oferta no és en **Esborrany** (per exemple, està en **Revisió de confidencialitat** o ja està assignada), falta el director extern o alguna titulació/base no és activa o no té crèdits TFE. | Reviseu l'estat i completeu el que falti; si és en revisió de confidencialitat, espereu la decisió del Vicedegà. |
+| No puc editar l'oferta. | Només es poden editar els esborranys. | Si és publicada, retorneu-la a esborrany; si és en revisió de confidencialitat, espereu la decisió; si és assignada, contacteu amb la Gestió acadèmica. |
+| No puc acceptar una sol·licitud. | La sol·licitud ja no és pendent, l'oferta no està publicada, l'estudiant o la titulació sol·licitada no és actiu o la pàgina és desactualitzada. | Actualitzeu i torneu-ho a provar; consulteu l'historial de l'oferta; contacteu amb la Gestió acadèmica si continua. |
 | L'estudiant no accepta l'acord. | El treball està pendent de l'acceptació de l'estudiant. | Contacteu amb l'estudiant; no podeu forçar l'acceptació. |
-| L'estudiant rebutja el treball. | El treball en esborrany es cancel·la i l'oferta torna a publicar-se. | Espereu noves sol·licituds; reviseu l'historial. |
-| La inscripció ha estat rebutjada. | La Secretaria acadèmica ha retornat el treball. | Llegiu el motiu, reviseu l'oferta i coordineu amb la Secretaria. |
-| La matrícula està pendent. | El treball està inscrit i falta la matrícula. | L'estudiant i la Secretaria o la Gestió acadèmica fan el pas; no teniu cap acció. |
-| No veig la defensa. | Encara és provisional o no s'ha programat. | Consulteu-ho més endavant; només les defenses confirmades són definitives. |
-| No puc informar d'una incidència. | El període és tancat, ja n'heu informat o no sou membre del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
-| La substitució està pendent. | La vice-degana o la Gestió acadèmica l'estan gestionant. | Espereu l'avís; no envieu una altra incidència. |
+| L'estudiant rebutja el treball. | El treball en esborrany s'elimina, la sol·licitud queda rebutjada i l'oferta torna a publicar-se. | Podeu rebre noves sol·licituds; reviseu l'historial de l'oferta. |
+| La inscripció ha estat rebutjada. | La Secretaria acadèmica ha retornat el treball; l'oferta torna a publicar-se i la sol·licitud torna a estar pendent. | Llegiu el motiu i els detalls; decidiu de nou la sol·licitud o coordineu amb la Secretaria acadèmica. |
+| La matrícula està pendent. | El treball està inscrit i falta la matrícula a la convocatòria. | L'estudiant ha de completar la matrícula oficial; la Secretaria o la Gestió acadèmica en registren la confirmació. No teniu cap acció. |
+| No veig la defensa. | Encara no s'ha confirmat la cita o està provisional. | Consulteu-ho més endavant; només les cites confirmades són fermes. |
+| No puc informar d'una incidència. | El període és tancat, ja n'heu informat o no sou membre actiu del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
+| La substitució està pendent. | La Gestió acadèmica està reintentant o resolent la substitució. | Espereu l'avís; no envieu una segona incidència. |
+| L'oferta ha tornat a esborrany sola. | Inactivitat de l'oferta o desactivació d'una titulació. | Reviseu les dades i torneu a publicar-la si encara és vigent; consulteu l'avís. |
+| No apareix l'acció d'acceptar o rebutjar. | No sou el titular de l'oferta o l'oferta no està publicada. | Comproveu el rol i l'estat; si sou codirector, la vista és de només lectura. |
 | La pàgina diu que l'acció ha fallat per versió. | Una altra persona ha canviat el registre. | Actualitzeu la pàgina i torneu-ho a provar. |
 | La sessió ha caducat. | Heu estat inactiu massa estona. | Torneu a entrar; no repetiu l'acció fins a confirmar l'estat. |
-| No veig una oferta o un treball. | No en sou el director, tutor o codirector, o l'esteu mirant amb un compte diferent. | Reviseu el compte; contacteu amb la Gestió acadèmica si continua. |
+| No veig una oferta o un treball. | No en sou el director, tutor o codirector, ni membre del tribunal, o l'esteu mirant amb un compte diferent. | Reviseu el compte; contacteu amb la Gestió acadèmica si continua. |
 
 ### 11.1 A qui contacto
 
 | Situació | Contacte |
 |---|---|
 | Inscripció, matrícula o expedient acadèmic | Secretaria acadèmica |
-| Compte, rols, disponibilitat, substitucions o canvis de defensa | Gestió acadèmica |
-| Confidencialitat | Vice-degana, a través de la sol·licitud; dubtes administratius, Gestió acadèmica |
-| Incidència en un tribunal | Primer per l'aplicació; si el termini és tancat, Gestió acadèmica |
+| Compte, rols, disponibilitat, substitucions, canvis de defensa o bloqueig de sol·licituds | Gestió acadèmica |
+| Confidencialitat | Vicedegà, a través de la sol·licitud; dubtes administratius, Gestió acadèmica |
+| Incidència en un tribunal | Primer per l'aplicació; si el termini és tancat o la substitució queda pendent, Gestió acadèmica |
 | Problemes d'accés o errors tècnics | Suport tècnic de la Universitat |
 
 ## 12. Glossari i estats
@@ -466,25 +591,37 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | Terme | Significat |
 |---|---|
 | **TFE** | Treball de Fi d'Estudis. |
+| **Titular de l'oferta** | Professorat que crea l'oferta (director o tutor) i que decideix les sol·licituds i edita l'oferta. |
 | **Oferta** | Proposta de treball que el professorat publica perquè l'estudiantat la sol·liciti. |
 | **Sol·licitud** | Petició d'un estudiant per una oferta. |
-| **Acord** | Acceptació de les condicions del treball per la direcció i per l'estudiant. |
+| **Supervisió** | Conjunt de rols que acompanyen el treball: director o tutor, codirector i director extern. |
+| **Convocatòria** | Període de defensa dins d'un període acadèmic; pot ser ordinària o addicional. |
+| **Període acadèmic** | Divisió del curs acadèmic amb dates, matrícula i convocatòries de defensa. |
+| **Elegibilitat** | Decisió oficial de la Secretaria acadèmica que permet matricular el treball en una convocatòria ordinària. |
+| **Acord** | Acceptació de les condicions del treball per la direcció o tutoria i per l'estudiant. |
 | **Inscripció** | Confirmació de la Secretaria acadèmica que el treball queda inscrit a l'expedient. |
-| **Matrícula** | Registre oficial de l'estudiant a la convocatòria. |
-| **Tribunal** | Conjunt de tres membres que avaluen la defensa. |
+| **Matrícula** | Registre oficial de l'estudiant a la convocatòria de defensa. |
+| **Tribunal** | Conjunt de tres membres (president, primer vocal i segon vocal) que avaluen la defensa. |
 | **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |
-| **Substitució** | Canvi d'un membre del tribunal després d'una incidència o d'una decisió administrativa. |
-| **Confidencialitat** | Restricció d'accés al treball aprovada per la vice-degana. |
+| **Substitució de tribunal** | Canvi d'un membre o del tribunal després d'una incidència o d'una decisió administrativa. |
+| **Període d'incidències** | Termini fins al qual es pot informar d'una incidència. |
+| **Confidencialitat** | Restricció d'accés al treball aprovada pel Vicedegà. |
+| **Embargament** | Període durant el qual un treball confidencial no es pot fer públic. |
+| **Cita de defensa** | Defensa programada amb data, hora i aula; pot ser provisional o confirmada. |
+| **Exclusió de disponibilitat** | Període aprovat pel qual no podeu ser assignat a un tribunal o a una defensa. |
 | **Modalitat A** | Treball amb direcció interna i codirecció opcional. |
-| **Modalitat B** | Treball amb tutor/a intern i director extern obligatori. |
+| **Modalitat B** | Treball amb tutor intern i director extern obligatori. |
+
+Els estats de la **sol·licitud** i els estats del **treball** són dues coses diferents: una sol·licitud acceptada crea un treball, però el treball té el seu propi estat visible i els seus registres oficials. De la mateixa manera, **Inscrit** és un estat del registre acadèmic i **Pendent de matrícula** és l'estat visible del treball després de la inscripció: el treball ja consta a l'expedient, però encara no s'ha matriculat a la convocatòria.
 
 ### 12.2 Estats de l'oferta
 
 | Estat | Significat |
 |---|---|
 | **Esborrany** | No visible; editable. |
+| **Revisió de confidencialitat** | Pendent de la decisió del Vicedegà; no visible ni editable. |
 | **Publicat** | Visible per als estudiants elegibles. |
-| **Assignat** | Un estudiant l'ha obtinguda; el treball ja existeix. |
+| **Assignada** | S'ha assignat a un estudiant; el treball ja existeix. |
 
 ### 12.3 Estats de la sol·licitud
 
@@ -492,8 +629,8 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 |---|---|
 | **Pendent** | Espera la decisió de la direcció. |
 | **Acceptat** | S'ha creat el treball. |
-| **Rebutjat** | La direcció l'ha rebutjada o l'estudiant ha retirat la sol·licitud. |
-| **Tancat** | La sol·licitud ha sortit del circuit actiu. |
+| **Rebutjat** | La direcció l'ha rebutjada o l'estudiant ha rebutjat el treball en esborrany. |
+| **Cancel·lat** | L'estudiant ha retirat la sol·licitud o s'ha tancat perquè l'oferta s'ha assignat a un altre estudiant. En aquest darrer cas, la interfície la mostra com a **Tancada** amb el motiu **Oferta assignada a un altre estudiant**. |
 
 ### 12.4 Estats del treball
 
@@ -502,20 +639,21 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | **Acord de l'estudiant pendent** | La direcció ha acceptat; falta l'estudiant. |
 | **Pendent d'inscripció** | L'acord és complet; la Secretaria ha de confirmar. |
 | **Pendent de matrícula** | Inscrit; falta la matrícula. |
+| **Pendent de lliurament** | Matriculat; falta el lliurament (fora de l'abast d'aquesta versió). |
 | **En revisió** | Lliurat i en revisió (fora de l'abast d'aquesta versió). |
-| <mark class="revision">**Autoritzat per a defensa**</mark> | Pot passar al tribunal i a la programació. |
+| **Autoritzat per a defensa** | Pot passar al tribunal i a la programació. |
 | **Defensat** | La defensa s'ha fet. |
-| **Tancat** | El treball ha acabat el circuit. |
+| **Tancat** | El treball ha acabat el circuit o s'ha cancel·lat. |
 
 ### 12.5 Estats de la incidència i la substitució
 
 | Estat | Significat |
 |---|---|
-| **Oberta** | La incidència espera la decisió de la vice-degana. |
-| **Substitució pendent** | S'ha acceptat la incidència; la substitució s'està gestionant. |
+| **Oberta** | La incidència espera la decisió del Vicedegà. |
+| **Substitució pendent** | S'ha acceptat la incidència; la substitució no s'ha pogut completar de seguida i la Gestió acadèmica la reintenta o la rebutja. |
 | **Resolta** | La substitució s'ha completat. |
-| **Descartada** | La vice-degana no ha acceptat la incidència. |
-| **Retirada** | La incidència s'ha retirat. |
+| **Descartada** | El Vicedegà no ha acceptat la incidència, o la substitució vinculada s'ha rebutjat. |
+| **Retirada** | Estat reservat; actualment no hi ha cap acció de retirada des de la pantalla del professorat. |
 
 ## 13. Checklist i preguntes freqüents
 
@@ -523,35 +661,45 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 
 - [ ] El títol i el resum són correctes i no contenen dades confidencials.
 - [ ] L'àmbit principal i el secundari són correctes.
-- [ ] Les titulacions ofertes són les que voleu.
+- [ ] Les titulacions ofertes són les que voleu i compleixen els requisits.
+- [ ] Si és modalitat A i hi ha codirector, la persona és correcta i existeix al directori.
 - [ ] Si és modalitat B, el director extern és correcte.
-- [ ] Heu decidit si necessiteu confidencialitat.
+- [ ] Heu decidit si necessiteu confidencialitat; si la necessiteu, el Vicedegà l'ha d'aprovar abans que l'oferta es publiqui.
 - [ ] Heu revisat la vista prèvia del resum.
 
 ### 13.2 Abans d'acceptar una sol·licitud
 
-- [ ] Podeu assumir la direcció del treball.
+- [ ] Podeu assumir la direcció del treball (o la tutoria en modalitat B).
 - [ ] La modalitat i les condicions són les correctes.
-- [ ] L'estudiant compleix els requisits de la titulació.
-- [ ] Heu entès que l'acceptació signa la vostra part de l'acord.
-- [ ] Heu entès que les altres sol·licituds es tancaran.
+- [ ] L'estudiant i la titulació sol·licitada són actius; si la pantalla bloqueja l'assignació, contacteu amb la Gestió acadèmica.
+- [ ] Heu entès que l'acceptació registra la vostra part de l'acord automàticament.
+- [ ] Heu entès que les altres sol·licituds es tancaran i els estudiants seran avisats.
 
 ### 13.3 Preguntes freqüents
 
 **Puc canviar una oferta publicada?**  
-No directament. Primer l'heu de retornar a esborrany. Això tanca les sol·licituds pendents i retira la confidencialitat pendent o aprovada.
+No directament. Primer l'heu de retornar a esborrany. Això cancel·la les sol·licituds pendents i retira la confidencialitat aprovada.
+
+**Puc canviar una oferta en revisió de confidencialitat?**<br>
+No. L'oferta no es pot editar ni publicar fins que el Vicedegà decideixi. Si la rebutja, torna a esborrany; si l'aprova, es publica automàticament amb la confidencialitat.
 
 **Puc acceptar més d'una sol·licitud per a la mateixa oferta?**  
 No. En acceptar una sol·licitud, l'oferta queda assignada i les altres es tanquen.
 
 **He de signar l'acord?**  
-No. En acceptar la sol·licitud, la vostra part de l'acord queda signada automàticament. L'estudiant ha d'acceptar la seva part.
+No. En acceptar la sol·licitud, la vostra part de l'acord queda registrada automàticament. L'estudiant ha d'acceptar la seva part.
 
 **L'estudiant no accepta. Què faig?**  
 Contacteu amb l'estudiant. No podeu forçar l'acceptació ni crear un treball nou per la vostra banda.
 
+**L'estudiant pot tornar a sol·licitar una oferta?**<br>
+Si ha retirat la sol·licitud o l'heu rebutjada, no pot tornar a sol·licitar la mateixa oferta. Si l'oferta es va assignar a un altre estudiant i després torna a publicar-se, els estudiants afectats poden tornar a sol·licitar-la.
+
+**Per què no veig les sol·licituds d'una oferta on soc codirector?**<br>
+Només el titular de l'oferta veu i decideix les sol·licituds. La vista del codirector és de només lectura.
+
 **Qui confirma la inscripció i la matrícula?**  
-La inscripció la confirma la Secretaria acadèmica. La matrícula la gestionen la Secretaria acadèmica i la Gestió acadèmica.
+La inscripció la confirma la Secretaria acadèmica. La matrícula la completa l'estudiant a l'expedient acadèmic oficial i la confirmació la registren la Secretaria acadèmica o la Gestió acadèmica.
 
 **Puc afegir una exclusió de disponibilitat?**  
 No des de la vostra pantalla. Contacteu amb la Gestió acadèmica.
@@ -563,15 +711,15 @@ No des de l'aplicació. Contacteu immediatament amb la Gestió acadèmica.
 Al correu corporatiu. No hi ha cap safata de notificacions dins de l'aplicació.
 
 **Aquest manual explica el lliurament i l'avaluació?**  
-No. Aquesta versió arriba fins a la inscripció, la matrícula, el tribunal i la defensa.
+No. Aquesta versió arriba fins a la inscripció, la matrícula, el tribunal i la defensa; els estats de lliurament i revisió apareixen a la llista, però no s'expliquen.
 
 ## 14. Comentaris sobre aquest esborrany
 
-Aquest manual és una primera versió per revisar. Els comentaris més útils són:
+Aquesta versió recull la revisió de contingut feta el 17 de desembre de 2026. Els comentaris més útils són:
 
 - passos que no coincideixen amb la pantalla;
 - situacions que falten o que no s'expliquen prou;
 - terminologia que no és la que feu servir;
 - casos en què el contacte o la responsabilitat no són clars.
 
-Els comentaris es poden incorporar abans d'afegir captures, traduir el manual a l'anglès i generar la versió final.
+Els comentaris es podran incorporar abans de traduir el manual a l'anglès i generar la versió final.

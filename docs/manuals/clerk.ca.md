@@ -22,6 +22,7 @@ Aquest manual descriu les tasques habituals del personal de gestió acadèmica q
 
 | # | Data | Canvi |
 |---|---|---|
+| 6 | 2026-12-17 | Revisada la terminologia de matrícula: substituït el concepte intern «intent» per «matrícula» i «treball matriculat» en el text, els diagrames, les taules, el glossari i les etiquetes de pantalla afectades. |
 | 5 | 2026-12-17 | Afegides set captures parcials de pantalles de gestió (Secretaria acadèmica, fets oficials, importacions CSV, tribunals, substitucions, planificació i disponibilitat) amb peus de figura. |
 | 4 | 2026-12-17 | Afegit el subapartat 3.2 amb els actors del procediment i les seves funcions; renumerats els subapartats 3.2–3.6 com a 3.3–3.7. |
 | 3 | 2026-12-17 | Afegit el capítol 3 amb el circuit principal, els estats del treball, els procediments secundaris (incidències, canvis de tribunal, matrícula tardana i addicional, correccions i cancel·lacions) i diagrames de flux; numeració de capítols actualitzada. |
@@ -61,7 +62,7 @@ Si l'aplicació mostra una acció però la rebutja amb un missatge de permisos, 
 
 Les diferències més habituals dins de cada tasca són:
 
-- **Secretaria acadèmica:** tots dos rols poden completar inscripcions, registrar l'elegibilitat inicial i confirmar matrícules. Corregir la inscripció, corregir l'elegibilitat, concedir elegibilitat en una matrícula manual i cancel·lar un intent són operacions de només administrador.
+- **Secretaria acadèmica:** tots dos rols poden completar inscripcions, registrar l'elegibilitat inicial i confirmar matrícules. Corregir la inscripció, corregir l'elegibilitat, concedir elegibilitat en una matrícula manual i cancel·lar una matrícula són operacions de només administrador.
 - **Importacions CSV:** tots dos rols poden carregar i aplicar lots. El rebuig d'inscripcions dins d'un lot CSV és de només administrador, i les correccions sempre es fan pel detall del treball, no per CSV.
 - **Planificació:** tots dos rols poden sol·licitar tongades, consultar-les, confirmar una defensa provisional, moure-la o cancel·lar-la. Confirmar una tongada sencera, reprogramar una defensa confirmada i cancel·lar una defensa confirmada són de només administrador.
 - **Tribunals:** tots dos rols poden executar l'assignació i consultar-la. Les substitucions de tribunal són de només administrador.
@@ -138,8 +139,8 @@ El personal de gestió no fa totes les accions del circuit, però n'ha de conèi
 | **Acord** | Acceptació de les condicions per la direcció o tutoria (automàtica en acceptar la sol·licitud) i per l'estudiantat. Sense totes dues parts no neix la tasca d'inscripció. | Professorat titular i estudiantat |
 | **Inscripció** | Confirmació oficial de la Secretaria acadèmica que el treball queda reconegut a l'expedient acadèmic. | Secretaria acadèmica |
 | **Elegibilitat** | Decisió permanent de la Secretaria acadèmica que permet matricular el treball en una convocatòria ordinària. | Secretaria acadèmica |
-| **Matrícula** | Registre oficial de l'estudiantat en una convocatòria. L'aplicació en conserva l'intent per període i convocatòria. | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) |
-| **Tribunal** | Conjunt estable de tres membres (**President**, **Primer vocal** i **Segon vocal**) assignat a un intent matriculat. | Gestió acadèmica |
+| **Matrícula** | Registre oficial de l'estudiantat en una convocatòria. L'aplicació en conserva la matrícula per període i convocatòria. | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) |
+| **Tribunal** | Conjunt estable de tres membres (**President**, **Primer vocal** i **Segon vocal**) assignat a un treball matriculat. | Gestió acadèmica |
 | **Cita de defensa** | Data, hora i aula d'una defensa; pot ser **Provisional** o **Confirmada**. Només la confirmada és ferma. | Gestió acadèmica |
 
 ### 3.2 Els actors del procediment
@@ -170,9 +171,9 @@ El circuit ordinari té vuit fases. Es poden agrupar en tres blocs: origen (1 i 
 | **1. Oferta i publicació** | Professorat titular; Vicedegà si es demana confidencialitat | L'oferta passa d'**Esborrany** a **Publicat** i queda visible per a l'estudiantat de les titulacions ofertes. Si és confidencial, primer ha de rebre l'aprovació del Vicedegà. No crea cap treball. |
 | **2. Sol·licitud i acord** | Estudiantat i professorat titular | L'estudiantat sol·licita l'oferta i el titular l'accepta o la rebutja. Acceptar-la crea el treball en esborrany, assigna l'oferta i tanca les altres sol·licituds pendents. L'estudiantat ha d'acceptar l'acord; si el rebutja, l'esborrany s'elimina i l'oferta torna a **Publicat**. Quan accepta, es crea la tasca d'inscripció. |
 | **3. Inscripció** | Secretaria acadèmica | La Secretaria acadèmica confirma o rebutja la inscripció a l'expedient. Confirmar-la deixa el treball **Inscrit** i obre el pas cap a l'elegibilitat i la matrícula; rebutjar-la cancel·la el treball, torna a publicar l'oferta i retorna la sol·licitud a pendent. |
-| **4. Elegibilitat** | Secretaria acadèmica | És una decisió permanent sobre el treball. Per matricular-se en una convocatòria ordinària, l'estudiantat necessita una decisió positiva vigent abans del tancament. L'Administrador de gestió acadèmica pot corregir-la mentre no existeixi cap intent de matrícula. |
-| **5. Matrícula** | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) | La matrícula és un intent per període i convocatòria: ordinària, ordinària tardana o addicional. La matrícula addicional no concedeix elegibilitat nova i requereix que l'intent ordinari del mateix període hagi acabat. La matrícula confirmada és la que habilita el tribunal i la defensa. |
-| **6. Tribunal** | Gestió acadèmica | Una tongada assigna **President**, **Primer vocal** i **Segon vocal** a cada intent actiu que encara no en tingui. Els candidats han de complir les regles de la política (temps complet, no ser supervisors del treball, àmbits i titulacions, disponibilitat i capacitat de servei). En una convocatòria addicional es pot reutilitzar el tribunal de l'ordinària si tots els membres continuen sent vàlids. El tribunal no s'edita directament. |
+| **4. Elegibilitat** | Secretaria acadèmica | És una decisió permanent sobre el treball. Per matricular-se en una convocatòria ordinària, l'estudiantat necessita una decisió positiva vigent abans del tancament. L'Administrador de gestió acadèmica pot corregir-la mentre el treball no tingui cap matrícula. |
+| **5. Matrícula** | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) | La matrícula vincula el treball a una convocatòria i pot ser ordinària, ordinària tardana o addicional. La matrícula addicional no concedeix elegibilitat nova i requereix que la matrícula ordinària del mateix període hagi acabat. La matrícula confirmada és la que habilita el tribunal i la defensa. |
+| **6. Tribunal** | Gestió acadèmica | Una tongada assigna **President**, **Primer vocal** i **Segon vocal** a cada treball matriculat de la convocatòria que encara no en tingui. Els candidats han de complir les regles de la política (temps complet, no ser supervisors del treball, àmbits i titulacions, disponibilitat i capacitat de servei). En una convocatòria addicional es pot reutilitzar el tribunal de l'ordinària si tots els membres continuen sent vàlids. El tribunal no s'edita directament. |
 | **7. Planificació i cita** | Gestió acadèmica | Amb el patró de franges, les aules, els bloqueigs i la disponibilitat, una tongada proposa defenses **Provisional**. La confirmació individual o de tota la tongada les converteix en **Confirmada**, que és ferma i genera avisos. Una cita provisional es pot moure o cancel·lar; una confirmada només la pot reprogramar o cancel·lar l'Administrador de gestió acadèmica amb un motiu. |
 | **8. Defensa i tancament** | Estudiantat, tribunal i supervisió | La defensa es fa a la cita confirmada. Després de la defensa, el treball deixa de formar part de les llistes actives quan s'esgota la retenció configurada. L'avaluació i el resultat acadèmic queden fora de l'operativa d'aquest manual. |
 
@@ -248,22 +249,22 @@ flowchart LR
 
 ### 3.5 Matrícula tardana i convocatòria addicional
 
-La matrícula ordinària és la ruta normal i crea l'intent ordinari amb el qual es treballa durant la convocatòria ordinària. Quan una matrícula no encaixa en la ruta ordinària, l'aplicació permet dos camins secundaris que no són intercanviables:
+La matrícula ordinària és la ruta normal i vincula el treball a la convocatòria ordinària. Quan una matrícula no encaixa en la ruta ordinària, l'aplicació permet dos camins secundaris que no són intercanviables:
 
-- **Ordinària tardana.** És l'origen de matrícula que es registra quan la matrícula ordinària es fa fora del termini habitual. Requereix el **Motiu de la tardança** i la mateixa decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria. No crea un intent addicional.
-- **Addicional.** Requereix que l'intent ordinari del mateix període hagi acabat i no concedeix elegibilitat nova. L'intent addicional es crea a la convocatòria addicional corresponent; el tribunal es pot reutilitzar si tots els membres continuen sent vàlids i, si no, cal una nova tongada. La planificació utilitza les franges i les aules de la convocatòria addicional i no toca les defenses confirmades de la convocatòria ordinària.
+- **Ordinària tardana.** És l'origen de matrícula que es registra quan la matrícula ordinària es fa fora del termini habitual. Requereix el **Motiu de la tardança** i la mateixa decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria. No crea una matrícula addicional.
+- **Addicional.** Requereix que la matrícula ordinària del mateix període hagi acabat i no concedeix elegibilitat nova. La matrícula addicional es registra a la convocatòria addicional corresponent; el tribunal es pot reutilitzar si tots els membres continuen sent vàlids i, si no, cal una nova tongada. La planificació utilitza les franges i les aules de la convocatòria addicional i no toca les defenses confirmades de la convocatòria ordinària.
 
-Per a la gestió diària, la diferència pràctica és important: una matrícula tardana continua sent un intent ordinari i no allibera el circuit addicional; una matrícula addicional crea un intent nou i obliga a comprovar si el tribunal existent és reutilitzable i si la convocatòria addicional ja té franges i aules. El registre de la matrícula es fa al capítol 5 i la planificació al capítol 9.
+Per a la gestió diària, la diferència pràctica és important: una matrícula tardana continua sent una matrícula ordinària i no allibera el circuit addicional; una matrícula addicional crea una matrícula nova i obliga a comprovar si el tribunal existent és reutilitzable i si la convocatòria addicional ja té franges i aules. El registre de la matrícula es fa al capítol 5 i la planificació al capítol 9.
 
 ```mermaid
 flowchart LR
-  O["Intent ordinari<br/>o ordinari tardà"] -->|lliurament<br/>aprovat| D["Defensa a la<br/>convocatòria ordinària"]
-  O -->|intent ordinari acabat<br/>sense lliurament aprovat| AD["Intent addicional<br/>convocatòria addicional"]
+  O["Matrícula ordinària<br/>o ordinària tardana"] -->|lliurament<br/>aprovat| D["Defensa a la<br/>convocatòria ordinària"]
+  O -->|matrícula ordinària acabada<br/>sense lliurament aprovat| AD["Matrícula addicional<br/>convocatòria addicional"]
   AD --> T["Tribunal reutilitzat<br/>o nova tongada"]
   T --> P["Planificar amb franges<br/>i aules de l'addicional"]
 ```
 
-<p class="diagram-caption"><strong>Figura 3.</strong> Matrícula ordinària, ordinària tardana i addicional. L'intent addicional només té sentit quan l'intent ordinari del mateix període ha acabat; no concedeix elegibilitat nova.</p>
+<p class="diagram-caption"><strong>Figura 3.</strong> Matrícula ordinària, ordinària tardana i addicional. La matrícula addicional només té sentit quan la matrícula ordinària del mateix període ha acabat; no concedeix elegibilitat nova.</p>
 
 ### 3.6 Altres circuits que alteren la ruta ordinària
 
@@ -274,9 +275,9 @@ Aquests circuits no formen part de la ruta ordinària, però els heu de reconèi
 | **Rebuig de la inscripció** | La Secretaria acadèmica no pot confirmar la inscripció. El treball queda **Cancel·lat**, l'oferta torna a **Publicat** i la sol·licitud acceptada torna a pendent; s'envien avisos i el treball es conserva com a historial. | Secretaria acadèmica | Capítol 5.2 |
 | **Rebuig del treball per l'estudiantat** | L'estudiant rebutja el treball en esborrany abans d'acceptar l'acord. L'esborrany s'elimina, la sol·licitud queda rebutjada i l'oferta torna a **Publicat**. | Estudiantat | Aquest capítol |
 | **Correcció de la inscripció** | L'Administrador corregeix una inscripció ja confirmada mentre no hi hagi elegibilitat, matrícula, tribunal ni cita. Es crea una nova tasca i s'envien avisos. | Administrador de gestió acadèmica | Capítol 5.3 |
-| **Correcció de l'elegibilitat** | L'Administrador substitueix la decisió vigent mentre no existeixi cap intent de matrícula. Cal un motiu i conserva l'historial. | Administrador de gestió acadèmica | Capítol 5.3 |
+| **Correcció de l'elegibilitat** | L'Administrador substitueix la decisió vigent mentre el treball no tingui cap matrícula. Cal un motiu i conserva l'historial. | Administrador de gestió acadèmica | Capítol 5.3 |
 | **Elegibilitat amb matrícula manual** | L'Administrador concedeix o substitueix l'elegibilitat permanent i registra la matrícula en una sola operació, amb motiu. | Administrador de gestió acadèmica | Capítol 5.3 |
-| **Cancel·lació o reactivació d'un intent** | L'Administrador cancel·la un intent actiu o reactiva un intent cancel·lat amb una correcció; l'historial es conserva. | Administrador de gestió acadèmica | Capítol 5.3 |
+| **Cancel·lació o reactivació d'una matrícula** | L'Administrador cancel·la una matrícula activa o reactiva una matrícula cancel·lada amb una correcció; l'historial es conserva. | Administrador de gestió acadèmica | Capítol 5.3 |
 | **Exclusió de disponibilitat** | El professorat no està disponible per un període o una convocatòria. L'exclusió filtra les properes assignacions i planificacions; no modifica els tribunals ni les cites ja vigents. | Administrador de gestió acadèmica | Capítol 12.2 |
 | **Diagnòstic de tribunal** | La tongada no ha pogut assignar un objectiu perquè no hi ha prou candidats o no es compleix alguna regla. L'objectiu queda sense tribunal; cal corregir la causa i executar una nova tongada. | Gestió acadèmica (tots dos rols) | Capítol 7.2 |
 | **Diagnòstic de planificació** | La tongada ha acabat **No factible** o **Fallit**. No hi ha un pla parcial per confirmar; cal revisar franges, aules, bloqueigs, disponibilitat i límits. | Gestió acadèmica (tots dos rols) | Capítol 9.1 |
@@ -337,7 +338,7 @@ La resta del detall és de només lectura. Els canvis oficials es fan des de **F
 
 ## 5. Secretaria acadèmica
 
-> **Com funciona la Secretaria acadèmica.** Quan l'estudiant accepta l'acord, l'aplicació crea una tasca d'inscripció perquè la Secretaria acadèmica en registri el resultat. Si confirmeu la inscripció, el treball queda **Inscrit** i s'obre el camí cap a l'elegibilitat i la matrícula; si la rebutgeu, el treball es cancel·la i l'oferta torna a publicar-se. Després de la inscripció, l'estudiant necessita una decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria per matricular-se en una convocatòria ordinària. La matrícula és un intent per període i convocatòria: pot ser ordinària, ordinària tardana o addicional. Les correccions de fets ja registrats són singulars, tenen finestres i límits, i requereixen Administrador de gestió acadèmica. Els lots CSV són un transport massiu per registrar fets nous, no un substitut de les correccions.
+> **Com funciona la Secretaria acadèmica.** Quan l'estudiant accepta l'acord, l'aplicació crea una tasca d'inscripció perquè la Secretaria acadèmica en registri el resultat. Si confirmeu la inscripció, el treball queda **Inscrit** i s'obre el camí cap a l'elegibilitat i la matrícula; si la rebutgeu, el treball es cancel·la i l'oferta torna a publicar-se. Després de la inscripció, l'estudiant necessita una decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria per matricular-se en una convocatòria ordinària. La matrícula vincula el treball a una convocatòria i pot ser ordinària, ordinària tardana o addicional. Les correccions de fets ja registrats són singulars, tenen finestres i límits, i requereixen Administrador de gestió acadèmica. Els lots CSV són un transport massiu per registrar fets nous, no un substitut de les correccions.
 
 ### 5.1 Baixar fitxers de candidats
 
@@ -349,7 +350,7 @@ A la part superior de **Secretaria acadèmica**, el bloc **Baixar fitxers de can
 
 - **Inscripcions pendents**: tasques d'inscripció que encara no s'han completat.
 - **Candidats a elegibilitat**: treballs inscrits, en un període acadèmic actiu, que encara no tenen una decisió d'elegibilitat vigent.
-- **Matrícules esperades**: treballs inscrits amb elegibilitat positiva vigent, per a un període i una convocatòria concrets, que encara no tenen cap intent de matrícula en aquella convocatòria.
+- **Matrícules esperades**: treballs inscrits amb elegibilitat positiva vigent, per a un període i una convocatòria concrets, que encara no tenen cap matrícula en aquella convocatòria.
 
 Els fitxers són un emplenament opcional; no són obligatoris per importar un lot.
 
@@ -402,12 +403,12 @@ Al detall d'un treball, el bloc **Fets oficials d'aquest treball** (amb el sobre
 #### Tasca d'inscripció
 
 - **Completar inscripció** <span class="role-chip role-chip-all">Tots dos</span>: obre el mateix calaix de resultat d'inscripció descrit a l'apartat 5.2.
-- **Corregir la inscripció** <span class="role-chip role-chip-admin">Només administrador</span>: només apareix si el treball està **Inscrit** i la finestra de correcció és oberta, és a dir, si encara no hi ha cap decisió d'elegibilitat, cap intent de matrícula, cap tribunal ni cap cita de defensa. Cal indicar el **Motiu de la correcció de la inscripció**. El treball torna a **Pendent d'inscripció**, es crea una nova tasca d'inscripció i s'avisa l'estudiant i la supervisió. Si la finestra és tancada o no teniu prou permisos, veureu **La finestra de correcció de la inscripció és tancada o requereix un administrador.**
+- **Corregir la inscripció** <span class="role-chip role-chip-admin">Només administrador</span>: només apareix si el treball està **Inscrit** i la finestra de correcció és oberta, és a dir, si encara no hi ha cap decisió d'elegibilitat, cap matrícula, cap tribunal ni cap cita de defensa. Cal indicar el **Motiu de la correcció de la inscripció**. El treball torna a **Pendent d'inscripció**, es crea una nova tasca d'inscripció i s'avisa l'estudiant i la supervisió. Si la finestra és tancada o no teniu prou permisos, veureu **La finestra de correcció de la inscripció és tancada o requereix un administrador.**
 
 #### Elegibilitat oficial
 
-- **Registrar elegibilitat** <span class="role-chip role-chip-all">Tots dos</span>: es pot fer quan el treball està **Inscrit** i encara no hi ha cap decisió d'elegibilitat ni cap intent de matrícula. Trieu **Resultat** (**Elegible** o **No elegible**); si és **No elegible**, cal un **Codi de motiu** i, quan correspongui, el **Motiu**. Indiqueu la **Referència externa de l'expedient acadèmic** i la **Data de decisió**. L'elegibilitat és una decisió permanent del treball: un cop positiva, permet matricular-lo en qualsevol convocatòria ordinària futura la data de tancament de la qual sigui posterior a la decisió.
-- **Registrar correcció** <span class="role-chip role-chip-admin">Només administrador</span>: permet substituir la decisió d'elegibilitat vigent mentre no existeixi cap intent de matrícula. Cal indicar el **Motiu de la correcció**. Quan existeix una decisió vigent, l'Administratiu veu el missatge **Només un administrador pot corregir la decisió d'elegibilitat actual.**
+- **Registrar elegibilitat** <span class="role-chip role-chip-all">Tots dos</span>: es pot fer quan el treball està **Inscrit** i encara no hi ha cap decisió d'elegibilitat ni cap matrícula. Trieu **Resultat** (**Elegible** o **No elegible**); si és **No elegible**, cal un **Codi de motiu** i, quan correspongui, el **Motiu**. Indiqueu la **Referència externa de l'expedient acadèmic** i la **Data de decisió**. L'elegibilitat és una decisió permanent del treball: un cop positiva, permet matricular-lo en qualsevol convocatòria ordinària futura la data de tancament de la qual sigui posterior a la decisió.
+- **Registrar correcció** <span class="role-chip role-chip-admin">Només administrador</span>: permet substituir la decisió d'elegibilitat vigent mentre el treball no tingui cap matrícula. Cal indicar el **Motiu de la correcció**. Quan existeix una decisió vigent, l'Administratiu veu el missatge **Només un administrador pot corregir la decisió d'elegibilitat actual.**
 - La finestra de correcció es tanca quan existeix una matrícula: veureu **La finestra de correcció de l'elegibilitat es tanca quan existeix una matrícula.**
 
 #### Matrícula
@@ -415,11 +416,11 @@ Al detall d'un treball, el bloc **Fets oficials d'aquest treball** (amb el sobre
 - **Confirmar matrícula** <span class="role-chip role-chip-all">Tots dos</span>: seleccioneu el **Període**, la **Convocatòria**, l'**Origen de la matrícula** (**Ordinària**, **Ordinària tardana** o **Convocatòria addicional** segons el tipus de convocatòria), la **Data de matrícula** i la **Referència externa de l'expedient acadèmic**. Per a una matrícula ordinària tardana cal indicar el **Motiu de la tardança**.
 - En una convocatòria ordinària cal una decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria. Si falta, veureu **Cal una decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria.** L'Administratiu ha de registrar primer l'elegibilitat o demanar-ho a un administrador.
 - **Concedir elegibilitat i confirmar la matrícula** <span class="role-chip role-chip-admin">Només administrador</span>: casella de correcció que crea o substitueix la decisió d'elegibilitat permanent i registra la matrícula en una sola operació. Requereix el **Motiu de la correcció**.
-- **Cancel·lar intent** <span class="role-chip role-chip-admin">Només administrador</span>: cancel·la un intent de matrícula actiu. Cal indicar el **Motiu de la cancel·lació**. L'intent cancel·lat es conserva a l'historial i es pot reactivar amb una correcció posterior.
-- Una matrícula addicional no concedeix elegibilitat nova i requereix que l'intent ordinari del mateix període hagi acabat.
-- L'**Historial** del bloc mostra les decisions d'elegibilitat i els intents de matrícula, amb dates, referències, substitucions i cancel·lacions.
+- **Cancel·lar matrícula** <span class="role-chip role-chip-admin">Només administrador</span>: cancel·la la matrícula activa del treball. Cal indicar el **Motiu de la cancel·lació**. La matrícula cancel·lada es conserva a l'historial i es pot reactivar amb una correcció posterior.
+- Una matrícula addicional no concedeix elegibilitat nova i requereix que la matrícula ordinària del mateix període hagi acabat.
+- L'**Historial** del bloc mostra les decisions d'elegibilitat i les matrícules, amb dates, referències, substitucions i cancel·lacions.
 
-> **Ordre habitual dels fets.** El recorregut normal és: inscripció confirmada → elegibilitat positiva vigent → matrícula confirmada a la convocatòria. Si un intent ordinari no arriba a lliurament, es pot obrir un intent addicional en la convocatòria addicional corresponent. Les correccions es fan sobre el fet existent: la inscripció només es pot corregir si encara no hi ha elegibilitat, matrícula, tribunal ni cita; l'elegibilitat només es pot corregir mentre no existeixi cap intent de matrícula; i un intent cancel·lat es pot reactivar amb una correcció. Un cop hi ha matrícula, l'elegibilitat ja no es corregeix per la pantalla.
+> **Ordre habitual dels fets.** El recorregut normal és: inscripció confirmada → elegibilitat positiva vigent → matrícula confirmada a la convocatòria. Si un treball matriculat a la convocatòria ordinària no arriba a lliurament, es pot obrir una matrícula addicional a la convocatòria addicional corresponent. Les correccions es fan sobre el fet existent: la inscripció només es pot corregir si encara no hi ha elegibilitat, matrícula, tribunal ni cita; l'elegibilitat només es pot corregir mentre el treball no tingui cap matrícula; i una matrícula cancel·lada es pot reactivar amb una correcció. Un cop hi ha matrícula, l'elegibilitat ja no es corregeix per la pantalla.
 
 ### 5.4 Errors habituals de la Secretaria acadèmica
 
@@ -427,7 +428,7 @@ Al detall d'un treball, el bloc **Fets oficials d'aquest treball** (amb el sobre
 |---|---|---|
 | La tasca ja no és pendent. | Una altra persona l'ha completada o el treball ha canviat d'estat. | Actualitzeu la pàgina i consulteu l'historial de la tasca. |
 | No es pot corregir la inscripció. | La finestra de correcció és tancada perquè ja hi ha elegibilitat, matrícula, tribunal o cita, o no teniu rol d'administrador. | Comproveu les dades dependents; contacteu amb el superusuari si cal una intervenció extraordinària. |
-| No es pot registrar o corregir l'elegibilitat. | Ja existeix un intent de matrícula, la decisió vigent requereix un administrador o el treball no està inscrit. | Consulteu l'historial; demaneu la correcció a un administrador si escau. |
+| No es pot registrar o corregir l'elegibilitat. | Ja hi ha una matrícula del treball en aquella convocatòria, la decisió vigent requereix un administrador o el treball no està inscrit. | Consulteu l'historial; demaneu la correcció a un administrador si escau. |
 | Cal una decisió d'elegibilitat positiva vigent. | La convocatòria ordinària no té una decisió positiva efectiva abans del tancament. | Registreu l'elegibilitat o demaneu a un administrador que la concedeixi amb la matrícula. |
 | L'acció falla per versió desactualitzada. | Una altra persona ha canviat el registre. | Actualitzeu la pàgina i torneu-ho a provar. |
 | No teniu permís per fer aquesta acció. | L'operació és de només administrador o de només superusuari. | Comproveu el rol del compte o demaneu-ho a la persona amb el rol adequat. |
@@ -480,7 +481,7 @@ Els lots es filtren per **Plantilla** i **Estat**. Els fitxers idèntics ja carr
 - La capçalera ha de coincidir exactament amb la plantilla i totes les files han de tenir la mateixa amplada.
 - Els lots d'inscripció actualitzen tasques d'inscripció existents. El rebuig en lot requereix **Administrador de gestió acadèmica**; si un lot enviî una fila de rebuig amb un compte d'Administratiu, la fila quedarà invàlida.
 - Els lots d'elegibilitat només registren decisions inicials. No poden substituir una decisió vigent; les correccions es fan des de **Fets oficials d'aquest treball** i requereixen administrador.
-- Els lots de matrícula només confirmen matrícules noves. No poden reactivar un intent cancel·lat ni corregir una matrícula existent; aquestes operacions es fan des de **Fets oficials d'aquest treball** i requereixen administrador.
+- Els lots de matrícula només confirmen matrícules noves. No poden reactivar una matrícula cancel·lada ni corregir una matrícula existent; aquestes operacions es fan des de **Fets oficials d'aquest treball** i requereixen administrador.
 - Els lots d'onboarding creen o actualitzen persones i comptes de primer accés; els perfils interns comencen actius i el compte queda pendent del primer accés.
 
 ### 6.4 Errors habituals d'importació
@@ -494,17 +495,17 @@ Els lots es filtren per **Plantilla** i **Estat**. Els fitxers idèntics ja carr
 
 ## 7. Tribunals
 
-> **Com funciona l'assignació de tribunals.** Quan executeu una tongada de tribunal, l'aplicació busca un tribunal de tres membres (**President**, **Primer vocal** i **Segon vocal**) per a cada intent actiu de la convocatòria que encara no en tingui. Els candidats han de complir les regles de la política vigent: no poden ser supervisors del treball, han de constar a temps complet, han de cobrir els àmbits i les titulacions requerides segons el rol, han de tenir disponibilitat per a la convocatòria i han de respectar la capacitat de servei. En convocatòries addicionals, l'aplicació pot reutilitzar el tribunal de la convocatòria ordinària si tots els membres continuen sent vàlids. La tongada guarda una fotografia de les dades i de la política aplicada, i no es pot desfer. Els tribunals no s'editen directament: si cal canviar-ne un membre, es fa amb una substitució de tribunal. L'assignació no envia cap correu; els avisos arriben quan es confirma la cita de defensa.
+> **Com funciona l'assignació de tribunals.** Quan executeu una tongada de tribunal, l'aplicació busca un tribunal de tres membres (**President**, **Primer vocal** i **Segon vocal**) per a cada treball matriculat de la convocatòria que encara no en tingui. Els candidats han de complir les regles de la política vigent: no poden ser supervisors del treball, han de constar a temps complet, han de cobrir els àmbits i les titulacions requerides segons el rol, han de tenir disponibilitat per a la convocatòria i han de respectar la capacitat de servei. En convocatòries addicionals, l'aplicació pot reutilitzar el tribunal de la convocatòria ordinària si tots els membres continuen sent vàlids. La tongada guarda una fotografia de les dades i de la política aplicada, i no es pot desfer. Els tribunals no s'editen directament: si cal canviar-ne un membre, es fa amb una substitució de tribunal. L'assignació no envia cap correu; els avisos arriben quan es confirma la cita de defensa.
 
 <div class="role-scope is-all"><span class="role-chip role-chip-all">Tots dos</span> Els dos rols poden executar l'assignació de tribunals i consultar-ne els resultats.</div>
 
 ### 7.1 Executar l'assignació de tribunals
 
-Obriu **Tribunals** i seleccioneu la **Convocatòria**. El botó **Executar assignació de tribunals** assigna tribunal a tots els intents actius de la convocatòria que encara no en tinguin. En seleccionar-lo, confirmeu l'acció al diàleg **Executar l'assignació de tribunals?**: la tongada queda registrada i no es pot desfer.
+Obriu **Tribunals** i seleccioneu la **Convocatòria**. El botó **Executar assignació de tribunals** assigna tribunal a tots els treballs matriculats de la convocatòria que encara no en tinguin. En seleccionar-lo, confirmeu l'acció al diàleg **Executar l'assignació de tribunals?**: la tongada queda registrada i no es pot desfer.
 
 La pàgina mostra:
 
-- **Tongades de tribunals**: estat, abast (**Convocatòria** o **Intent únic**), disparador (**Principal**, **Matrícula tardana**, **Convocatòria addicional** o **Substitució**), objectius, assignats, reutilitzats, diagnòstics, finalització i acció **Revisar**.
+- **Tongades de tribunals**: estat, abast (**Convocatòria** o **Matrícula única**), disparador (**Principal**, **Matrícula tardana**, **Convocatòria addicional** o **Substitució**), objectius, assignats, reutilitzats, diagnòstics, finalització i acció **Revisar**.
 - **Tribunals**: cada tribunal amb el títol del treball, l'estudiant, l'estat (**Actiu** o **Substituïda**), el nombre i els noms dels membres, i l'acció **Revisar** i l'enllaç al treball.
 
 El calaix **Detall de la tongada** mostra els recomptes, la política aplicada i els diagnòstics amb el codi, el missatge i les regles bloquejants. El calaix **Detall del tribunal** mostra els membres, el rol, si consten a temps complet, els àmbits, les titulacions, el nombre de participacions, la càrrega ponderada i la **Traça de regles**.
@@ -854,8 +855,8 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 | Una llista o un detall no mostren el canvi. | La pàgina és desactualitzada o una altra persona ha modificat el registre. | Actualitzeu la pàgina; si apareix un error de versió, torneu a obrir el registre. |
 | No puc aplicar un lot CSV. | El lot no és **Validat**, ja s'ha aplicat o conté una operació reservada a un altre rol. | Reviseu l'estat i els errors del lot; feu les correccions pel detall del treball. |
 | La inscripció d'una tasca no avança. | La tasca és **Completada**, **Fallida** o **Cancel·lada**, o el treball ja no és pendent d'inscripció. | Actualitzeu la pàgina i consulteu l'historial de la tasca i del treball. |
-| No puc confirmar o corregir una elegibilitat. | Ja hi ha un intent de matrícula, no hi ha una decisió vigent o l'operació requereix administrador. | Reviseu l'historial; demaneu la correcció a un administrador si escau. |
-| No puc confirmar la matrícula. | Falta una elegibilitat positiva vigent, la convocatòria o el període no és actiu, o ja hi ha un intent actiu. | Completeu l'elegibilitat, reviseu la convocatòria o cancel·leu l'intent si cal. |
+| No puc confirmar o corregir una elegibilitat. | El treball ja té una matrícula, no hi ha una decisió vigent o l'operació requereix administrador. | Reviseu l'historial; demaneu la correcció a un administrador si escau. |
+| No puc confirmar la matrícula. | Falta una elegibilitat positiva vigent, la convocatòria o el període no és actiu, o el treball ja està matriculat en aquella convocatòria. | Completeu l'elegibilitat, reviseu la convocatòria o cancel·leu la matrícula si cal. |
 | La planificació dona **No factible**. | No hi ha cap pla que compleixi aules, franges, tribunals, disponibilitat i límits. | Reviseu els diagnòstics, les aules, les franges, la disponibilitat i les dades de referència. |
 | No puc reprogramar o cancel·lar una defensa confirmada. | Requereix Administrador de gestió acadèmica, o hi ha una tongada de planificació activa, o la franja és passada. | Demaneu-ho a un administrador o espereu que acabi la tongada. |
 | No puc bloquejar una franja d'aula. | La franja ja té una defensa confirmada o un bloqueig existent. | Trieu una altra franja o allibereu el bloqueig existent. |
@@ -888,7 +889,7 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 - [ ] L'estudiant té una decisió d'elegibilitat positiva vigent abans del tancament, o un administrador la concedeix amb la matrícula.
 - [ ] L'origen de la matrícula correspon al tipus de convocatòria.
 - [ ] Per a una matrícula ordinària tardana, heu indicat el motiu.
-- [ ] Si és matrícula addicional, l'intent ordinari del mateix període ha acabat.
+- [ ] Si és matrícula addicional, la matrícula ordinària del mateix període ha acabat.
 
 ### 18.3 Abans d'aplicar un lot CSV
 
@@ -903,7 +904,7 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 L'Administratiu pot fer la gestió diària: consultar, completar inscripcions, registrar elegibilitat inicial, confirmar matrícules, importar lots, executar tribunals i planificació i gestionar defenses provisionals. L'Administrador de gestió acadèmica hi afegeix correccions, govern de persones i referències, substitucions, franges de defensa, cua de sortida i configuració de consulta.
 
 **Puc corregir una elegibilitat o una matrícula?**  
-Només l'Administrador de gestió acadèmica, des de **Fets oficials d'aquest treball**. Si ja hi ha un intent de matrícula, la finestra de correcció de l'elegibilitat és tancada. Els lots CSV no fan correccions.
+Només l'Administrador de gestió acadèmica, des de **Fets oficials d'aquest treball**. Si el treball ja té una matrícula, la finestra de correcció de l'elegibilitat és tancada. Els lots CSV no fan correccions.
 
 **Per què un lot de rebuig d'inscripció falla?**  
 El rebuig d'inscripcions dins d'un lot CSV requereix Administrador de gestió acadèmica. Podeu completar la tasca singular des de **Secretaria acadèmica**.
@@ -954,9 +955,9 @@ Perquè el bloqueig només impedeix crear sol·licituds noves. Les sol·licituds
 | **Secretaria acadèmica** | Oficina que confirma la inscripció i els actes acadèmics formals. |
 | **Gestió acadèmica** | Funció administrativa àmplia que inclou matrícula, expedients, títols i processos formals. |
 | **Inscripció** | Confirmació de la Secretaria acadèmica que el treball queda inscrit a l'expedient. |
-| **Matrícula** | Registre oficial de l'estudiant a una convocatòria de defensa. |
+| **Matrícula** | Registre oficial de l'estudiant a una convocatòria de defensa. Un treball pot tenir una matrícula per període i convocatòria; la matrícula addicional no concedeix elegibilitat nova. |
+| **Treball matriculat** | Treball que té una matrícula activa en una convocatòria de defensa. |
 | **Elegibilitat** | Decisió permanent de la Secretaria acadèmica que permet matricular un treball en una convocatòria ordinària. |
-| **Intent de matrícula** | Intent de matrícula d'un treball en un període i una convocatòria. |
 | **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |
 | **Substitució de tribunal** | Canvi d'un membre o del tribunal després d'una incidència o d'una decisió administrativa. |
 | **Tongada** | Execució d'assignació de tribunals o de planificació de defenses. |

@@ -1,8 +1,13 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This is the authoritative release record for numeric git tags. There is no previous revision to compare against.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 2 | 2026-12-17 | Recorded the annotated Phase 2 release tag `v0.3.0` at schema head `0039_topic_request_access` and removed its reservation entries. | `30702db` |
+| 1 | 2026-11-14 | New document. Authoritative release record for numeric git tags. | — |
 
 # Release record
 
@@ -14,6 +19,7 @@
 | Tag | Phase | Outcome | Tagged | Commit | Schema head | Acceptance record |
 |---|---|---|---|---|---|---|
 | `v0.2.0` | 1 | Topics and theses | 2026-11-14 | `9f0be27` | `0020_topic_request_closed_reason` | [Phase 1 acceptance](phase-1/acceptance.md) |
+| <mark class="revision">`v0.3.0`</mark> | <mark class="revision">2</mark> | <mark class="revision">Enrolment, committees, and scheduling</mark> | <mark class="revision">2026-12-17</mark> | <mark class="revision">`30702db`</mark> | <mark class="revision">`0039_topic_request_access`</mark> | <mark class="revision">[Phase 2 acceptance](phase-2/acceptance.md)</mark> |
 
 ## 2. Historical baselines
 
@@ -26,8 +32,6 @@
 | Tag | Phase | Intended use |
 |---|---|---|
 | `v0.2.1` | 1 | Post-acceptance Phase 1 fix |
-| `v0.3.0-rc.1` | 2 | Phase 2 release candidate |
-| `v0.3.0` | 2 | Enrolment, committees, and scheduling accepted |
 | `v0.3.1` | 2 | Post-acceptance Phase 2 fix |
 | `v0.4.0` | 3 | Submission accepted |
 | `v0.5.0` | 4 | Defence and results accepted |
@@ -45,3 +49,6 @@ pushed.
   `TFEM_IMAGE_TAG=v0.2.0` for release builds from this tag.
 - `v0.1.0` was never created. The Phase 0 commit is recorded for traceability
   only; do not create the tag retroactively without an explicit decision.
+- <mark class="revision">`v0.3.0` is the accepted Phase 2 baseline. The tag annotation records the
+  schema head `0039_topic_request_access`, the Phase 2 acceptance record,
+  verification counts, and the `tfemngr-api:v0.3.0` release image tag.</mark>

@@ -41,6 +41,7 @@ from backend.platform.errors import install_exception_handlers
 from backend.platform.logging import RequestIdMiddleware, configure_logging
 from backend.platform.metrics import MetricsRegistry
 from backend.platform.origin import OriginCheckMiddleware
+from backend.platform.query_count import QueryCountMiddleware
 from backend.platform.rate_limit import SlidingWindowRateLimiter
 from backend.platform.schema import require_current_schema
 
@@ -140,6 +141,8 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         OriginCheckMiddleware,
         allowed_origins=set(active_settings.cors_origins),
     )
+    if active_settings.environment in {"development", "test"}:
+        application.add_middleware(QueryCountMiddleware, database=database)
     application.add_middleware(RequestIdMiddleware)
 
     @application.get("/api/openapi.json", include_in_schema=False)

@@ -1055,7 +1055,7 @@ Verified 2026-12-16:
 
 ### Observation 6 — Realistic-volume fixture and human performance test
 
-- **Status:** Open — reassessed 2026-12-16; UI truncation remediation implemented 2026-12-17; realistic-volume fixture and human performance test pending owner order.
+- **Status:** Open — reassessed 2026-12-16; UI truncation remediation implemented 2026-12-17; realistic-volume fixture, isolated stack, verification, and diagnostic baseline implemented 2026-12-17; human role walk pending owner order.
 - **Reported by:** Project owner
 - **Surface:** human-verification fixture tool, `/overview`, `/committee-defence`, `/committees`, `/scheduling`, student catalogue, requests, backend read models, UI tables.
 
@@ -1234,29 +1234,25 @@ volume run shows the in-memory pass is too costly.
    catalogue, request queues, and any measured backend fan-out. Capture
    baseline timings and table counts before changing these surfaces.
 
-**Decisions still needed**
+**Decisions accepted — 2026-12-17**
 
-- **Volume:** recommend the architecture baseline **320 theses / 224 peak
-  targets** as the default acceptance dataset, optionally with a generator
-  scale/headroom factor (for example 2×) for stress exploration rather than
-  making 2× the default.
-- **Exception mix:** recommend a moderate first-version exception set
-  (provisional/confirmed/cancelled appointments, issues, a pending
-  replacement, a few late/additional enrolments, DDST/coordinator scope)
-  rather than an exhaustive exception matrix; adjust thesis/attempt counts as
-  above.
-- **First objective:** recommend fixture + verification + automated baseline
-  first, then the human role walk; the baseline makes human findings easier to
-  interpret.
-- **Scope:** recommend a one-off local volume tooling increment with a
-  repeatable baseline artifact, not a new CI/performance-test programme unless
-  separately ordered. Keep the existing planner/solver `make test-load` path
-  unchanged.
-- **Bulk insert exception:** confirm that the volume profile may use direct ORM
-  bulk inserts for high-volume records under an explicit plan-amendment
-  exception, with service-built representatives and a verification pass;
-  service-only generation of a full 224-target scheduling run is already a
-  multi-minute operation.
+- **Volume:** the architecture baseline **320 theses / 224 peak targets** is
+  the default acceptance dataset; a generator scale factor (`1–4`, default 1)
+  is available for stress exploration.
+- **Exception mix:** the moderate first-version set is included:
+  provisional/confirmed/cancelled appointments, issues, pending and rejected
+  replacements, late/additional enrolments, DDST/coordinator scope,
+  confidentiality states, and reduced/zero availability.
+- **First objective:** fixture + verification + automated diagnostic baseline
+  first, then the human role walk; the baseline is diagnostic, not a hard gate.
+- **Scope:** one-off local volume tooling increment with repeatable baseline
+  artifacts, not a new CI/performance-test programme. The existing
+  planner/solver `make test-load` path is unchanged.
+- **Bulk insert exception:** accepted and recorded in
+  [plan-amend-007](plan-amend-007-volume-fixture.md): the volume profile may
+  use direct ORM bulk inserts for high-volume records, with service-built
+  reference data, walk personas, and one representative end-to-end thesis path,
+  plus a strong read-only verification pass. HV scenarios remain service-first.
 
 **UI truncation remediation options — annotation 2026-12-17.**
 
@@ -1346,17 +1342,46 @@ itself.
   error states distinguish no records from no filter results; filter changes
   reset offsets.
 
-The volume fixture generator, isolated stack, automated performance baseline,
-and human role walk remain not ordered. Candidate implementation:
+**Volume fixture, isolated stack, and diagnostic baseline implemented 2026-12-17 — plan-amend-007.**
 
-1. Add the volume fixture generator and verification.
-2. Add an isolated volume stack with reproducible make targets.
-3. Add an automated API/UI performance harness and baseline record.
-4. Run a human role-based test and record the findings.
-5. Fix the confirmed UI issues, beginning with the server-side filtering plus
-   pagination/load-more recommendation and guardrails in the 2026-12-17
-   annotation above; include table-density changes if the role walk confirms
-   them.
+- Added `python -m backend.cli.volume` with `apply`, `status`, `verify`, and
+  `accounts`; deterministic seed `20261217`, configurable anchor and scale
+  `1–4`, separate `runtime_dir/volume/volume-manifest.json`, and shared dev
+  walk password.
+- Generated realistic baseline data: 60 teachers, 360 students (320
+  thesis-bearing + 40 pre-thesis), 8 external advisors, 500 topics, 432
+  requests, 320 inscribed theses, 324 attempts, 324 committees, 4 completed
+  committee/scheduling runs, 324 appointments (320 active; 224 peak with 140
+  provisional + 84 confirmed), 14 issues, 10 replacements (6 pending), 28
+  confidentiality requests, 4 late and 4 additional enrolments, and 6
+  availability exclusions.
+- Used services for reference data, rooms/slots, walk persona accounts, and
+  one representative late-enrolment thesis through inscription, enrolment,
+  committee run, scheduling run, and confirmed appointment; used the accepted
+  direct-ORM bulk exception for high-volume rows; separated the volume manifest
+  from the HV manifest.
+- Added `deploy/compose.volume.yaml` and the isolated `tfemngr-volume` stack
+  (`volume-up`, `volume-fixture`, `volume-verify`, `volume-status`,
+  `volume-accounts`, `volume-baseline`, `volume-down`) on ports 8082/8445/8027.
+- Added 85 read-only verification checks for counts, state mix, realistic
+  names/titles, account roles/scopes, committee composition and rules,
+  appointment scheduling conflicts, replacements, manifest, and the
+  representative service path.
+- Added a diagnostic baseline harness: `backend.cli.volume_baseline` (HTTP
+  latency plus dev-only per-request SQL counts) and Playwright UI baseline
+  (`tools/volume/baseline_ui.mjs`); first record is documented in
+  [volume-baseline.md](../../operations/volume-baseline.md). The sweep found
+  a candidate follow-up in scheduling appointment read fan-out (~309 SQL
+  statements for a 50-row page).
+- Documented the fixture and human script in
+  [volume-fixtures.md](../../operations/volume-fixtures.md).
+
+The human role walk remains pending owner order. Candidate remaining work and
+test plan:
+
+1. Run the human role-based walk and record findings.
+2. Fix confirmed UI/table-density or backend fan-out issues found by the walk
+   and baseline.
 
 Candidate test plan:
 
@@ -1372,14 +1397,7 @@ Candidate test plan:
   evidence to capture. The first run should produce findings rather than a pass/fail
   gate.
 
-Decisions needed:
-
-- Confirm the 320 annual / 224 peak shape, or start with headroom (for example 2×).
-- Include the exception mix (issues, replacements, late/additional enrolments) from
-  the first version, or keep the first run mostly happy-path.
-- Make the first objective a human test or an automated performance baseline.
-- Decide whether the volume fixture is a one-off tooling increment or part of a
-  broader performance-test package.
+Decisions were accepted on 2026-12-17 as recorded above.
 
 #### Verification
 
@@ -1400,17 +1418,44 @@ UI truncation remediation verified 2026-12-17:
   scheduling appointment filters and page offsets, and existing queued/list
   behaviour.
 
-The realistic-volume fixture, isolated stack, automated performance baseline,
-and human role walk remain pending owner order. No fixture or performance
-harness has been implemented yet.
+Volume fixture and diagnostic baseline verified 2026-12-17:
+
+- `make check` — passed. Backend: 346 tests passed, 1 skipped, 5 deselected,
+  87.51% coverage; Ruff, formatting, mypy, schema/OpenAPI checks,
+  OpenAPI/client drift, frontend lint/typecheck, 346 frontend tests, and the
+  production build passed.
+- `npm --prefix frontend run visual` — 43 passed, 3 skipped at 390 and 1440 px.
+- `make volume-up` — isolated `tfemngr-volume` stack reset, started, and
+  fixture applied with default seed/anchor/scale.
+- `make volume-verify` — 85/85 checks passed (reference, accounts/scopes,
+  realistic content, topic/request/confidentiality counts, attempts, outcomes,
+  eligibility, committee rules, reused committees, appointment scheduling
+  invariants, issues/replacements, representative path, manifest).
+- `make volume-baseline` — generated `build/volume/api-baseline.json` (23
+  diagnostic probes; HTTP latency + SQL counts) and
+  `build/volume/ui-baseline.json` (9 routes plus load-more/filter/tab/history
+  actions); summary recorded in
+  [volume-baseline.md](../../operations/volume-baseline.md).
+- Volume unit tests cover apply + read-only verification, matching re-run
+  idempotency, separate manifest, dry-run counts, scale-2 counts, and
+  production guard.
+
+The human role walk remains pending owner order. It has not been run.
 
 #### Follow-ups
 
-- Reuse and extract the peak-call seed from `tests/load_scenario.py`.
-- Document the volume fixture alongside the human-verification fixtures.
-- Capture baseline timings and table counts with the volume fixture; the UI
-  truncation fixes are already implemented.
-- Keep the volume stack separate from `tfemngr-hv` and from production data.
+- Run the human role walk in
+  [volume-fixtures.md](../../operations/volume-fixtures.md) and compare its
+  findings with the automated baseline.
+- Review the diagnostic baseline findings, including scheduling appointment
+  read fan-out (~309 SQL statements per 50-row page) and elevated teacher
+  inbox/`my-thesis` counts, if performance work is ordered.
+- Re-run `make volume-baseline` after read-model or fixture changes and compare
+  trends; keep the volume stack out of the default CI gate unless a broader
+  performance-test programme is ordered.
+- Keep the volume stack separate from `tfemngr-hv` and from production data;
+  keep the normal `tests/load_scenario.py` / `make test-load` planner-solver
+  path unchanged.
 
 ### Observation 7 — Catalan UI terminology needs revision
 

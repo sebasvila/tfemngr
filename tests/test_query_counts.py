@@ -275,3 +275,12 @@ def _thesis(
         ]
     )
     return thesis
+
+
+def test_query_count_header_is_opt_in(client) -> None:
+    response = client.get("/health/ready", headers={"X-TFEM-Query-Count": "1"})
+    assert response.status_code == 200, response.text
+    assert int(response.headers["X-TFEM-Query-Count"]) >= 0
+    plain = client.get("/health/ready")
+    assert plain.status_code == 200, plain.text
+    assert "X-TFEM-Query-Count" not in plain.headers

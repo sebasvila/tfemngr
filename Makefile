@@ -20,6 +20,19 @@ HV_PUBLIC_BASE_URL ?= http://localhost:$(HV_HTTP_PORT)
 HV_WEB_ORIGINS ?= http://localhost:$(HV_HTTP_PORT),https://localhost:$(HV_HTTPS_PORT),http://127.0.0.1:$(HV_HTTP_PORT),https://127.0.0.1:$(HV_HTTPS_PORT)
 HV_ENV = TFEM_WEB_HTTP_PORT=$(HV_HTTP_PORT) TFEM_WEB_HTTPS_PORT=$(HV_HTTPS_PORT) TFEM_MAILPIT_HTTP_PORT=$(HV_MAILPIT_HTTP_PORT) TFEM_MAILPIT_SMTP_PORT=$(HV_MAILPIT_SMTP_PORT) TFEM_PUBLIC_BASE_URL=$(HV_PUBLIC_BASE_URL) TFEM_WEB_ORIGINS=$(HV_WEB_ORIGINS)
 COMPOSE_HV := $(HV_ENV) docker compose -p $(HV_PROJECT) -f deploy/compose.yaml -f deploy/compose.human-verify.yaml --profile dev
+VOLUME_PROJECT ?= tfemngr-volume
+VOLUME_HTTP_PORT ?= 8082
+VOLUME_HTTPS_PORT ?= 8445
+VOLUME_MAILPIT_HTTP_PORT ?= 8027
+VOLUME_MAILPIT_SMTP_PORT ?= 1027
+VOLUME_PUBLIC_BASE_URL ?= http://localhost:$(VOLUME_HTTP_PORT)
+VOLUME_WEB_ORIGINS ?= http://localhost:$(VOLUME_HTTP_PORT),https://localhost:$(VOLUME_HTTPS_PORT),http://127.0.0.1:$(VOLUME_HTTP_PORT),https://127.0.0.1:$(VOLUME_HTTPS_PORT)
+VOLUME_ENV = TFEM_WEB_HTTP_PORT=$(VOLUME_HTTP_PORT) TFEM_WEB_HTTPS_PORT=$(VOLUME_HTTPS_PORT) TFEM_MAILPIT_HTTP_PORT=$(VOLUME_MAILPIT_HTTP_PORT) TFEM_MAILPIT_SMTP_PORT=$(VOLUME_MAILPIT_SMTP_PORT) TFEM_PUBLIC_BASE_URL=$(VOLUME_PUBLIC_BASE_URL) TFEM_WEB_ORIGINS=$(VOLUME_WEB_ORIGINS)
+COMPOSE_VOLUME := $(VOLUME_ENV) docker compose -p $(VOLUME_PROJECT) -f deploy/compose.yaml -f deploy/compose.volume.yaml --profile dev
+VOLUME_SEED ?= 20261217
+VOLUME_SCALE ?= 1
+VOLUME_ANCHOR ?=
+VOLUME_ARGS = --seed $(VOLUME_SEED) --scale $(VOLUME_SCALE) $(if $(VOLUME_ANCHOR),--anchor $(VOLUME_ANCHOR),)
 FIXTURE_LEVEL ?= 2
 FIXTURE_SCENARIO ?=
 FIXTURE_ANCHOR ?=
@@ -38,7 +51,8 @@ SCHEMA_CHECK_DB ?= /tmp/tfemngr-schema-check.db
 	dev-accounts dev-reset dev-reset-data fixture fixture-status fixture-verify human-verify-fixtures \
 	human-verify-up human-verify-continue \
 	human-verify-accounts human-verify-fixture human-verify-logs human-verify-down \
-	human-verify-reset
+	human-verify-reset volume-up volume-down volume-fixture volume-verify volume-status \
+	volume-accounts volume-baseline
 
 help:
 	@printf '%s\n' \
@@ -86,6 +100,13 @@ help:
 		'  human-verify-logs   Follow human-verification API and worker logs' \
 		'  human-verify-down   Stop the human-verification stack' \
 		'  human-verify-reset  Remove only human-verification volumes and recreate' \
+		'  volume-up           Recreate the isolated realistic-volume stack and load its fixture' \
+		'  volume-fixture      Apply the volume fixture profile (VOLUME_SEED=..., VOLUME_SCALE=1..4)' \
+		'  volume-verify       Verify the volume fixture invariants and counts' \
+		'  volume-status       Show the volume manifest summary' \
+		'  volume-accounts     Print the volume walk personas and MFA secrets' \
+		'  volume-baseline     Record the diagnostic API and browser baseline in build/volume/' \
+		'  volume-down         Stop the volume stack, keeping its volumes' \
 		'  security-scan       Run dependency and image scans and generate SBOMs' \
 		'  pdf                 Render DOC=docs/<file>.md to build/pdf/<file>.pdf' \
 		'  architecture        Render architecture: ARCHITECTURE_FORMAT=html|pdf|both' \
@@ -281,6 +302,49 @@ human-verify-down:
 
 human-verify-reset:
 	$(MAKE) human-verify-up
+
+volume-fixture:
+	$(COMPOSE_VOLUME) exec -T api python -m backend.cli.volume apply $(VOLUME_ARGS)
+
+volume-verify:
+	$(COMPOSE_VOLUME) exec -T api python -m backend.cli.volume verify
+
+volume-status:
+	$(COMPOSE_VOLUME) exec -T api python -m backend.cli.volume status
+
+volume-accounts:
+	$(COMPOSE_VOLUME) exec -T api python -m backend.cli.volume accounts
+
+volume-up:
+	$(COMPOSE_VOLUME) down -v
+	$(COMPOSE_VOLUME) up -d --build
+	@printf 'Waiting for the volume API'
+	@for i in $$(seq 1 90); do \
+		if $(COMPOSE_VOLUME) exec -T api python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).read()" >/dev/null 2>&1; then \
+			echo " ready."; \
+			break; \
+		fi; \
+		if [ $$i -eq 90 ]; then \
+			echo " failed."; \
+			echo "The volume API did not become ready." >&2; \
+			exit 1; \
+		fi; \
+		printf '.'; \
+		sleep 2; \
+	done
+	$(MAKE) volume-fixture
+	$(MAKE) volume-verify
+	@printf '\nRealistic volume stack ready.\n  Application: %s\n  Mailpit: http://localhost:%s\n  Fixture seed: %s  Scale: %s\n\n' "$(VOLUME_PUBLIC_BASE_URL)" "$(VOLUME_MAILPIT_HTTP_PORT)" "$(VOLUME_SEED)" "$(VOLUME_SCALE)"
+
+volume-baseline:
+	@mkdir -p build/volume
+	$(COMPOSE_VOLUME) exec -T api python -m backend.cli.volume status --json > build/volume/manifest.json
+	@db_size=$$($(COMPOSE_VOLUME) exec -T api python -c "import os; print(os.path.getsize('/data/tfemngr.db'))"); \
+		$(VENV)/bin/python -m backend.cli.volume_baseline --base-url $(VOLUME_PUBLIC_BASE_URL) --manifest build/volume/manifest.json --database-size $$db_size > build/volume/api-baseline.json
+	node tools/volume/baseline_ui.mjs --base-url $(VOLUME_PUBLIC_BASE_URL) --output build/volume/ui-baseline.json
+
+volume-down:
+	$(COMPOSE_VOLUME) down
 
 security-scan:
 	tools/security/scan.sh

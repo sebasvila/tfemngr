@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-17 | Linked the read-model query and scaling findings to bugs-009; the human walk remains a Phase 2 acceptance prerequisite. | — |
 | 1 | 2026-12-17 | New document. Recorded the first diagnostic API and browser baseline for the realistic-volume stack. | — |
 
 # Volume baseline record — 2026-12-17
@@ -16,7 +17,7 @@
 - **Data:** 320 theses, 224 peak call, 60 teachers, 360 students, 500 topics, 432 requests, 324 committees, 320 active appointments; SQLite database file about 6.1 MB
 - **Commands:** `make volume-baseline`
 - **Raw artifacts (not committed):** `build/volume/api-baseline.json`, `build/volume/ui-baseline.json`, `build/volume/manifest.json`
-- **Related:** [volume fixture guide](volume-fixtures.md); [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md)
+- **Related:** [volume fixture guide](volume-fixtures.md); [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md); [bugs-009](../delivery/phase-2/bugs-009.md)
 
 The first run is intentionally a diagnostic record. Timings depend on the
 host and container cache; compare repeat runs as trends rather than enforcing
@@ -106,8 +107,8 @@ main content was visible.
 
 1. Run the human role walk in [volume-fixtures.md](volume-fixtures.md) and
    record findings.
-2. Review scheduling appointment read fan-out (~309 statements/50 rows) and
-   other elevated read-model query counts if performance work is ordered.
+2. <mark class="revision">Read-model query-count and scaling findings are tracked in
+   [bugs-009](../delivery/phase-2/bugs-009.md).</mark>
 3. Re-run `make volume-baseline` after any read-model or fixture change and
    compare the diagnostic artifacts.
 4. Keep the volume stack and its baseline harness out of the default CI gate

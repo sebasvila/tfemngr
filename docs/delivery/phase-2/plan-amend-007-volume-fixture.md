@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-17 | Linked baseline read-model query/scaling findings to bugs-009 and recorded the human role-walk design; running the walk is a Phase 2 acceptance prerequisite. | — |
 | 1 | 2026-12-17 | New document. Accepted the bugs-008 observation 6 volume fixture decisions and the narrow plan-amend-003 bulk-insert exception; implemented the dedicated volume profile, isolated stack, verification, and diagnostic baseline harness. | — |
 
 # plan-amend-007 — Realistic-volume fixture profile
@@ -100,9 +101,10 @@ seeding, or any application runtime path.
 
 ## 4. Remaining work
 
-- Run and record the human role walk (teacher, coordinator/vice-dean,
-  clerk/clerk-admin, student) against the isolated stack; this is pending owner
-  order.
-- Decide whether to address measured backend fan-out findings from the first
-  diagnostic baseline (for example, the scheduling appointment read query
-  count) after the walk.
+- <mark class="revision">Run and record the human role walk (teacher,
+  coordinator/vice-dean, clerk/clerk-admin, student) against the isolated stack
+  before Phase 2 acceptance. The design and record template are in
+  [volume-fixtures.md §7](../../operations/volume-fixtures.md#7-human-role-walk-design-and-script).</mark>
+- <mark class="revision">Read-model query-count and scaling findings from the
+  first diagnostic baseline are tracked in
+  [bugs-009](bugs-009.md).</mark>

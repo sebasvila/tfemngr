@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — collecting observations
+- **Status:** Solved — all 16 observations solved or implemented; Observation 16 lifecycle work deferred to Phase 3 as Q-013
 - **Opened:** 2026-11-26
 - **Reported by:** Project owner
 - **Related:** [plan.md](plan.md); [bugs-007](bugs-007.md); [detail-register](detail-register.md); [frontend style guide](../../guides/frontend-style-guide.md)
@@ -1055,7 +1055,7 @@ Verified 2026-12-16:
 
 ### Observation 6 — Realistic-volume fixture and human performance test
 
-- **Status:** Open — reassessed 2026-12-16; UI truncation remediation implemented 2026-12-17; realistic-volume fixture, isolated stack, verification, and diagnostic baseline implemented 2026-12-17; human role walk pending owner order.
+- **Status:** Solved — reassessed 2026-12-16; UI truncation remediation, realistic-volume fixture, isolated stack, verification, diagnostic baseline, and human role-walk design implemented 2026-12-17; read-model performance findings moved to [bugs-009](bugs-009.md); human role walk is a Phase 2 acceptance prerequisite.
 - **Reported by:** Project owner
 - **Surface:** human-verification fixture tool, `/overview`, `/committee-defence`, `/committees`, `/scheduling`, student catalogue, requests, backend read models, UI tables.
 
@@ -1370,32 +1370,17 @@ itself.
 - Added a diagnostic baseline harness: `backend.cli.volume_baseline` (HTTP
   latency plus dev-only per-request SQL counts) and Playwright UI baseline
   (`tools/volume/baseline_ui.mjs`); first record is documented in
-  [volume-baseline.md](../../operations/volume-baseline.md). The sweep found
-  a candidate follow-up in scheduling appointment read fan-out (~309 SQL
-  statements for a 50-row page).
+  [volume-baseline.md](../../operations/volume-baseline.md). The baseline
+  read-model query and scaling findings are tracked in
+  [bugs-009](bugs-009.md).
 - Documented the fixture and human script in
-  [volume-fixtures.md](../../operations/volume-fixtures.md).
+  [volume-fixtures.md](../../operations/volume-fixtures.md), including the
+  completed human role-walk design and reusable
+  [walk record](../../operations/volume-walk-record.md) template.
 
-The human role walk remains pending owner order. Candidate remaining work and
-test plan:
-
-1. Run the human role-based walk and record findings.
-2. Fix confirmed UI/table-density or backend fan-out issues found by the walk
-   and baseline.
-
-Candidate test plan:
-
-- **Backend:** API latency and query counts for `/overview`, `/topics`,
-  `/topic-requests`, `/theses`, `/committees`, and `/scheduling`; DB size, memory,
-  and slow-query review.
-- **UI:** route load time, first meaningful render, table render time, filtering,
-  drawer opening, and memory/long-task measurements with Playwright.
-- **Role walks:** teacher (offers, requests, theses, committee service);
-  coordinator/vice-dean (full overview); clerk (committees, scheduling, imports);
-  student (catalogue and own thesis).
-- **Human script:** expected counts, pages to visit, interactions to try, and
-  evidence to capture. The first run should produce findings rather than a pass/fail
-  gate.
+The human role walk has not been run; it is a Phase 2 acceptance prerequisite
+rather than a new bug observation. Read-model query-count and scaling work
+from the baseline belongs to [bugs-009](bugs-009.md).
 
 Decisions were accepted on 2026-12-17 as recorded above.
 
@@ -1440,24 +1425,23 @@ Volume fixture and diagnostic baseline verified 2026-12-17:
   idempotency, separate manifest, dry-run counts, scale-2 counts, and
   production guard.
 
-The human role walk remains pending owner order. It has not been run.
+The human role walk has not been run; it is a Phase 2 acceptance prerequisite
+and is not tracked as a separate bug observation.
 
 #### Follow-ups
 
-- The human role-walk design and script are completed in
-  [volume-fixtures.md §7](../../operations/volume-fixtures.md#7-human-role-walk-design-and-script),
-  with the reusable [walk record](../../operations/volume-walk-record.md)
-  template. Running the walk remains pending owner order.
-- Run the human role walk and compare its findings with the automated baseline.
-- Review the diagnostic baseline findings, including scheduling appointment
-  read fan-out (~309 SQL statements per 50-row page) and elevated teacher
-  inbox/`my-thesis` counts, if performance work is ordered.
-- Re-run `make volume-baseline` after read-model or fixture changes and compare
-  trends; keep the volume stack out of the default CI gate unless a broader
-  performance-test programme is ordered.
+- Read-model query-count and read-scaling findings from the diagnostic baseline
+  are tracked in [bugs-009](bugs-009.md).
+- The human role-walk design and record template are completed in
+  [volume-fixtures.md §7](../../operations/volume-fixtures.md#7-human-role-walk-design-and-script);
+  running the walk is a Phase 2 acceptance prerequisite, not a separate bug
+  observation.
 - Keep the volume stack separate from `tfemngr-hv` and from production data;
   keep the normal `tests/load_scenario.py` / `make test-load` planner-solver
   path unchanged.
+- Re-run `make volume-baseline` after fixture or read-model changes and compare
+  the diagnostic artifacts; keep it out of the default CI gate unless a
+  broader performance-test programme is ordered.
 
 ### Observation 7 — Catalan UI terminology needs revision
 

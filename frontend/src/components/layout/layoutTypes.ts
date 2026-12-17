@@ -8,6 +8,7 @@ export type LayoutNavModel = {
   pendingDecisionCount: number;
   unresolvedIssueCount: number;
   pendingReplacementCount: number;
+  pendingConfidentialityCount: number;
   studentHasActiveThesis: boolean;
   showTopicsNav: boolean;
   overviewReader: boolean;

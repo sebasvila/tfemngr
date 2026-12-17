@@ -6,12 +6,13 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-17 | Made the human role walk informal and optional rather than a formal step or Phase 2 acceptance prerequisite. | — |
 | 2 | 2026-12-17 | Completed the human role-walk design: preconditions, pass structure, role matrix, observation checklist, severity model, completion criteria, and walk-record template. | — |
 | 1 | 2026-12-17 | New document. Documented the realistic-volume fixture profile, isolated stack, accounts, dataset contract, bulk-insert exception, diagnostic baseline, and human role-walk script. | — |
 
 # Realistic-volume fixture
 
-- **Status:** Implemented — fixture, isolated stack, verification, and diagnostic baseline available; human role walk pending owner run
+- **Status:** <mark class="revision">Implemented — fixture, isolated stack, verification, and diagnostic baseline available; the human role walk is optional and informal.</mark>
 - **Audience:** Developers, reviewers, and human testers using the disposable `tfemngr-volume` stack
 - **Source of truth:** `backend.cli.volume` and `make volume-verify`
 - **Related:** [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md); [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [human-verification fixtures](human-verification-fixtures.md); [volume baseline record](volume-baseline.md); [volume walk record](volume-walk-record.md)
@@ -153,15 +154,18 @@ fan-out.
 
 <div class="revision">
 
-A **human role walk** is a manual diagnostic pass through the UI as each role
-using the realistic-volume stack. It complements `make volume-baseline` and
+A **human role walk** is an informal, optional manual diagnostic pass through
+the UI as each role using the realistic-volume stack. It is not a formal step
+or Phase 2 acceptance prerequisite. It complements `make volume-baseline` and
 evaluates what automation cannot: table density, scanability, scrolling,
 navigation, loading states, and whether the controls make sense with hundreds
 of records.
 
-It is **not a pass/fail gate**. The first run produces findings. Record them in
-the [volume walk record](volume-walk-record.md) and link them to the relevant
-observation or issue.
+It is not a pass/fail gate or acceptance condition. If useful, record
+observations in the [volume walk record](volume-walk-record.md) and link them to
+the relevant observation or issue; no walk record is required for acceptance.
+
+</div>
 
 ### 7.1 Preconditions
 
@@ -266,13 +270,12 @@ Use the [volume walk record](volume-walk-record.md) template. Copy it to a dated
 record such as `volume-walk-2026-12-17.md` before the first run so the template
 remains reusable.
 
-</div>
-
 ## 8. Constraints and follow-ups
 
 - Do not run the volume profile against `tfemngr-hv` or production data.
 - Keep the normal `make test-load` planner/solver benchmark path unchanged.
-- The human role walk remains pending owner order; the automated baseline is
-  diagnostic only.
+- <mark class="revision">The human role walk is optional and informal; no
+  completion record is required for Phase 2 acceptance. The automated baseline
+  is diagnostic only.</mark>
 - Baseline findings and candidate follow-ups, including measured read-model
   fan-out, are recorded in [volume-baseline.md](volume-baseline.md).

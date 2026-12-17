@@ -15,6 +15,7 @@ from backend.api.deps import (
 )
 from backend.modules.committees.schemas import (
     CommitteeCallList,
+    CommitteeConsoleRead,
     CommitteeIssueCreate,
     CommitteeIssueDecision,
     CommitteeIssueDecisionRead,
@@ -80,6 +81,21 @@ def list_committee_calls(
     service: Annotated[CommitteeService, Depends(get_committee_service)],
 ) -> CommitteeCallList:
     return service.list_committee_calls(actor)
+
+
+@router.get(
+    "/committee-console",
+    response_model=CommitteeConsoleRead,
+    summary="Read initial committee console data",
+)
+def get_committee_console(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.COMMITTEE_MANAGE_READ)),
+    ],
+    service: Annotated[CommitteeService, Depends(get_committee_service)],
+) -> CommitteeConsoleRead:
+    return service.get_console(actor)
 
 
 @router.get(

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-17 | Made the human role walk informal and optional rather than a formal step or Phase 2 acceptance prerequisite. | — |
 | 2 | 2026-12-17 | Linked baseline read-model query/scaling findings to bugs-009 and recorded the human role-walk design; running the walk is a Phase 2 acceptance prerequisite. | — |
 | 1 | 2026-12-17 | New document. Accepted the bugs-008 observation 6 volume fixture decisions and the narrow plan-amend-003 bulk-insert exception; implemented the dedicated volume profile, isolated stack, verification, and diagnostic baseline harness. | — |
 
@@ -13,7 +14,7 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** Implemented — fixture, isolated stack, verification, and diagnostic baseline implemented 2026-12-17; human role walk pending owner run
+- **Status:** <mark class="revision">Implemented — fixture, isolated stack, verification, and diagnostic baseline implemented 2026-12-17.</mark>
 - **Opened:** 2026-12-17
 - **Supersedes:** adds a narrow exception to the service-first rule in [plan-amend-003](plan-amend-003-human-fixture-tool.md) §2.2–§2.3 for high-volume profile rows only
 - **Source:** Owner decisions during the [bugs-008](bugs-008.md#observation-6--realistic-volume-fixture-and-human-performance-test) observation 6 recovery review, 2026-12-17
@@ -43,8 +44,9 @@ service-first exception needed to make a 320-thesis volume profile practical.
    replacement; late and additional enrolments; DDST and coordinator scope;
    confidentiality states; reduced/zero availability.
 3. **First objective:** implement fixture + verification + automated baseline
-   first, then run the human role walk. The baseline is diagnostic rather than
-   a pass/fail gate.
+   first. The baseline is diagnostic rather than a pass/fail gate.
+   <mark class="revision">The human role walk is informal and optional, not a
+   formal step or acceptance prerequisite.</mark>
 4. **Scope:** one-off local volume tooling increment with a repeatable baseline
    artifact; it is not a new CI performance programme. The existing planner and
    solver `make test-load` path remains unchanged.
@@ -101,10 +103,9 @@ seeding, or any application runtime path.
 
 ## 4. Remaining work
 
-- <mark class="revision">Run and record the human role walk (teacher,
-  coordinator/vice-dean, clerk/clerk-admin, student) against the isolated stack
-  before Phase 2 acceptance. The design and record template are in
-  [volume-fixtures.md §7](../../operations/volume-fixtures.md#7-human-role-walk-design-and-script).</mark>
-- <mark class="revision">Read-model query-count and scaling findings from the
-  first diagnostic baseline are tracked in
-  [bugs-009](bugs-009.md).</mark>
+- <mark class="revision">The human role walk is optional and informal; if run,
+  observations may be recorded in
+  [volume-fixtures.md §7](../../operations/volume-fixtures.md#7-human-role-walk-design-and-script),
+  but it is not a formal Phase 2 acceptance gate.</mark>
+- Read-model query-count and scaling findings from the first diagnostic
+  baseline are tracked in [bugs-009](bugs-009.md).

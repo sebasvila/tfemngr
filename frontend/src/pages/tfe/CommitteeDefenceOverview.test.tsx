@@ -261,6 +261,7 @@ describe("committee and defence overview", () => {
   });
   it("appends more committee-defence rows with a load more control", async () => {
     const offsets: number[] = [];
+    const limits: number[] = [];
     const secondRow = {
       ...row,
       thesis_id: "thesis-2",
@@ -271,15 +272,15 @@ describe("committee and defence overview", () => {
     installFetchMock(
       appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
         route("GET", "/api/v1/tfe-overview/committee-defence", (request) => {
-          const offset = Number(
-            new URL(request.url).searchParams.get("offset") ?? 0,
-          );
+          const params = new URL(request.url).searchParams;
+          const offset = Number(params.get("offset") ?? 0);
           offsets.push(offset);
+          limits.push(Number(params.get("limit") ?? 0));
           return jsonResponse({
             ...overview,
             items: offset === 0 ? [row] : [secondRow],
             total: 2,
-            limit: 100,
+            limit: 50,
             offset,
           });
         }),
@@ -296,6 +297,7 @@ describe("committee and defence overview", () => {
       await screen.findByText("Second enrolled thesis"),
     ).toBeInTheDocument();
     await waitFor(() => expect(offsets).toContain(1));
+    expect(limits.every((limit) => limit === 50)).toBe(true);
     expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
   });
 

@@ -8,7 +8,7 @@ import platform
 import resource
 import time
 from dataclasses import asdict, dataclass, replace
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -36,6 +36,17 @@ LOAD_FAILURE_SECONDS = 300.0
 PURE_REVIEW_SECONDS = 135.0
 API_REVIEW_SECONDS = 195.0
 MEMORY_REVIEW_MB = 2048.0
+LOAD_NOW = datetime(2026, 11, 16, 8, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def fixed_load_now(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the deterministic peak-call slots ahead of the evaluation clock."""
+
+    monkeypatch.setattr(
+        "backend.modules.scheduling.execution.utc_now",
+        lambda: LOAD_NOW,
+    )
 
 
 @dataclass(frozen=True)

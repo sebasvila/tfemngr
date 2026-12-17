@@ -224,7 +224,7 @@ export function CommitteeDefenceOverviewPage() {
     callId: filters.callId,
     committee: filters.committee,
     appointment: filters.appointment,
-    limit: 100,
+    limit: 50,
   });
   const historyQuery = useCommitteeDefenceHistory(history?.thesis_id ?? "", {
     enabled: Boolean(history),

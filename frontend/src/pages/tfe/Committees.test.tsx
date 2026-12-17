@@ -133,6 +133,34 @@ function baseRoutes(
 ) {
   return appRoutes(session, [
     ...extra,
+    route("GET", "/api/v1/committee-console", () =>
+      jsonResponse({
+        calls: {
+          items: [
+            {
+              id: "call-1",
+              code: "T1-ORD",
+              name: "Ordinary call",
+              term_id: "term-1",
+              status: "ACTIVE",
+            },
+          ],
+        },
+        default_call_id: "call-1",
+        runs: {
+          items: [runSummary],
+          total: 1,
+          limit: 25,
+          offset: 0,
+        },
+        committees: {
+          items: [committeeSummary],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        },
+      }),
+    ),
     route("GET", "/api/v1/committee-calls", () =>
       jsonResponse({
         items: [
@@ -308,6 +336,34 @@ describe("committee console", () => {
     const committeeCalls: URLSearchParams[] = [];
     installFetchMock(
       baseRoutes(clerkSession(), [
+        route("GET", "/api/v1/committee-console", () =>
+          jsonResponse({
+            calls: {
+              items: [
+                {
+                  id: "call-1",
+                  code: "T1-ORD",
+                  name: "Ordinary call",
+                  term_id: "term-1",
+                  status: "ACTIVE",
+                },
+              ],
+            },
+            default_call_id: "call-1",
+            runs: {
+              items: [runSummary],
+              total: 26,
+              limit: 25,
+              offset: 0,
+            },
+            committees: {
+              items: [committeeSummary],
+              total: 51,
+              limit: 50,
+              offset: 0,
+            },
+          }),
+        ),
         route(
           "GET",
           "/api/v1/defence-calls/call-1/committee-runs",

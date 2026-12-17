@@ -346,6 +346,9 @@ def test_phase_one_role_and_object_surface_authorization(
         response = client.get("/api/v1/committee-calls")
         expected = 200 if role in committee_console_roles else 403
         assert response.status_code == expected, (role, response.text)
+        response = client.get("/api/v1/committee-console")
+        expected = 200 if role in committee_console_roles else 403
+        assert response.status_code == expected, (role, response.text)
 
         for endpoint in (
             "/api/v1/defence-calls/00000000-0000-0000-0000-000000000000/committee-runs",
@@ -416,6 +419,9 @@ def test_phase_one_role_and_object_surface_authorization(
         }
         response = client.get("/api/v1/scheduling-runs/00000000-0000-0000-0000-000000000000")
         expected = 404 if role in scheduling_management_roles else 403
+        assert response.status_code == expected, (role, response.text)
+        response = client.get("/api/v1/scheduling-console")
+        expected = 200 if role in scheduling_management_roles else 403
         assert response.status_code == expected, (role, response.text)
 
         response = client.get(

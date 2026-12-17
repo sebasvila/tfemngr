@@ -1745,8 +1745,8 @@ test("committee console", async ({ page }, testInfo) => {
     committees: [committeeDetail],
     scope_limited: false,
   };
-  await installApi(page, sessionFor("CLERK_ADMIN"), {
-    "/api/v1/committee-calls": list([
+  const committeeCalls = {
+    items: [
       {
         id: "call-1",
         code: "T1-ORD",
@@ -1754,7 +1754,19 @@ test("committee console", async ({ page }, testInfo) => {
         term_id: "term-1",
         status: "ACTIVE",
       },
-    ]),
+    ],
+    total: 1,
+    limit: 25,
+    offset: 0,
+  };
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/committee-calls": committeeCalls,
+    "/api/v1/committee-console": {
+      calls: committeeCalls,
+      default_call_id: "call-1",
+      runs: list([runSummary]),
+      committees: list([committeeSummary]),
+    },
     "/api/v1/defence-calls/call-1/committee-runs": list([runSummary]),
     "/api/v1/defence-calls/call-1/committees": list([committeeSummary]),
     "/api/v1/committee-runs/run-1": runDetail,
@@ -1905,6 +1917,13 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("CLERK_ADMIN"), {
     "/api/v1/defence-calls": list([p27Call]),
     "/api/v1/rooms": list([slotsRoom]),
+    "/api/v1/scheduling-console": {
+      calls: list([p27Call]),
+      rooms: list([slotsRoom]),
+      default_call_id: "call-1",
+      runs: list([p27Run]),
+      appointments: list([p27Appointment]),
+    },
     "/api/v1/defence-calls/call-1/scheduling-runs": list([p27Run]),
     "/api/v1/scheduling-runs/run-1": {
       ...p27Run,

@@ -19,7 +19,7 @@ import {
   getCommittee,
   getCommitteeRun,
   listCallCommittees,
-  listCommitteeCalls,
+  listCommitteeCallsWithConsole,
   listCommitteeRuns,
 } from "../../features/committees/api";
 import { useI18n } from "../../i18n";
@@ -86,7 +86,7 @@ export function CommitteesPage() {
 
   const callsQuery = useQuery({
     queryKey: ["committees", "calls"],
-    queryFn: listCommitteeCalls,
+    queryFn: () => listCommitteeCallsWithConsole(queryClient),
   });
   const calls = useMemo(
     () => callsQuery.data?.items ?? [],

@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query";
+
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
@@ -22,6 +24,7 @@ type CommitteeReplacementList =
 type CommitteeReplacementCandidateList =
   components["schemas"]["CommitteeReplacementCandidateList"];
 type CommitteeCallList = components["schemas"]["CommitteeCallList"];
+type CommitteeConsoleRead = components["schemas"]["CommitteeConsoleRead"];
 type CommitteeRunList = components["schemas"]["CommitteeRunList"];
 type CommitteeRunRead = components["schemas"]["CommitteeRunRead"];
 type CommitteeRunStatus = components["schemas"]["CommitteeRunStatus"];
@@ -47,6 +50,36 @@ export async function listMyCommittees(
 
 export async function listCommitteeCalls(): Promise<CommitteeCallList> {
   return unwrap(await api.GET("/api/v1/committee-calls"));
+}
+
+export async function getCommitteeConsole(): Promise<CommitteeConsoleRead> {
+  return unwrap(await api.GET("/api/v1/committee-console"));
+}
+
+export async function listCommitteeCallsWithConsole(
+  queryClient: QueryClient,
+): Promise<CommitteeCallList> {
+  const data = await getCommitteeConsole();
+  if (data.default_call_id) {
+    queryClient.setQueryData(
+      ["committees", "runs", data.default_call_id, "", 0],
+      data.runs,
+    );
+    queryClient.setQueryData(
+      ["committees", "list", data.default_call_id, "", 0],
+      data.committees,
+    );
+  }
+  return data.calls;
+}
+
+export async function prefetchCommitteeConsole(
+  queryClient: QueryClient,
+): Promise<void> {
+  await queryClient.prefetchQuery({
+    queryKey: ["committees", "calls"],
+    queryFn: () => listCommitteeCallsWithConsole(queryClient),
+  });
 }
 
 export async function listCommitteeRuns(

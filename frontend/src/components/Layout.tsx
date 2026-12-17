@@ -14,7 +14,7 @@ import {
   listCommitteeReplacements,
   listMyCommittees,
 } from "../features/committees/api";
-import { useTopicRequests } from "../features/tfe/queries";
+import { useConfidentialityRequests, useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 import { ROUTE_META, canSeeNav, routeLabelKey } from "../app/routeMeta";
 import { PageErrorBoundary } from "./PageErrorBoundary";
@@ -163,8 +163,13 @@ export function Layout() {
     queryFn: () => listCommitteeReplacements({ status: "PENDING", limit: 1 }),
     enabled: Boolean(fullSession && replacementQueueReader),
   });
+  const pendingConfidentialityQuery = useConfidentialityRequests("PENDING", {
+    enabled: Boolean(fullSession && confidentialityReader),
+    limit: 1,
+  });
   const unresolvedIssueCount = unresolvedIssuesQuery.data?.total ?? 0;
   const pendingReplacementCount = pendingReplacementsQuery.data?.total ?? 0;
+  const pendingConfidentialityCount = pendingConfidentialityQuery.data?.total ?? 0;
   const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(
       fullSession &&
@@ -210,6 +215,7 @@ export function Layout() {
     pendingDecisionCount,
     unresolvedIssueCount,
     pendingReplacementCount,
+    pendingConfidentialityCount,
     studentHasActiveThesis,
     showTopicsNav,
     overviewReader,

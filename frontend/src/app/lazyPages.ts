@@ -50,11 +50,15 @@ export const OverviewPage = lazy(() =>
 export const RegistrarPage = lazy(() =>
   import("../pages/tfe/RegistrarPage").then((module) => ({ default: module.RegistrarPage })),
 );
+const loadCommitteesPage = () => import("../pages/tfe/CommitteesPage");
 export const CommitteesPage = lazy(() =>
-  import("../pages/tfe/CommitteesPage").then((module) => ({
+  loadCommitteesPage().then((module) => ({
     default: module.CommitteesPage,
   })),
 );
+export function prefetchCommitteesPage(): void {
+  void loadCommitteesPage();
+}
 export const RegistrarImportsPage = lazy(() =>
   import("../pages/tfe/RegistrarImportsPage").then((module) => ({
     default: module.RegistrarImportsPage,
@@ -82,9 +86,13 @@ export const TopicsPage = lazy(() =>
   import("../pages/tfe/TopicsPage").then((module) => ({ default: module.TopicsPage })),
 );
 
+const loadSchedulingPage = () => import("../pages/SchedulingPage");
 export const SchedulingPage = lazy(() =>
-  import("../pages/SchedulingPage").then((module) => ({ default: module.SchedulingPage })),
+  loadSchedulingPage().then((module) => ({ default: module.SchedulingPage })),
 );
+export function prefetchSchedulingPage(): void {
+  void loadSchedulingPage();
+}
 export const MyDefencePage = lazy(() =>
   import("../pages/MyDefencePage").then((module) => ({ default: module.MyDefencePage })),
 );

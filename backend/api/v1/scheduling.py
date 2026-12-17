@@ -25,6 +25,7 @@ from backend.modules.scheduling.schemas import (
     DefenceAppointmentList,
     DefenceAppointmentRead,
     MyDefenceAppointmentList,
+    SchedulingConsoleRead,
     SchedulingRunConfirm,
     SchedulingRunCreate,
     SchedulingRunList,
@@ -34,6 +35,21 @@ from backend.modules.scheduling.service import SchedulingService
 from backend.shared.domain import DefenceAppointmentState, SchedulingRunStatus
 
 router = APIRouter(tags=["scheduling"], dependencies=[Depends(no_store)])
+
+
+@router.get(
+    "/scheduling-console",
+    response_model=SchedulingConsoleRead,
+    summary="Read initial scheduling console data for the default call",
+)
+def get_scheduling_console(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_MANAGE_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+) -> SchedulingConsoleRead:
+    return service.get_console(actor)
 
 
 @router.post(

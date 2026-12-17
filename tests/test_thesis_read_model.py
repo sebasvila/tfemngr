@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from backend.platform.db import Database
 from backend.shared.domain import DefenceAppointmentState
+from tests.support import count_selects
 from tests.test_committees import (
     MEMBER_EMAIL,
     STUDENT_EMAIL,
@@ -60,6 +61,32 @@ def test_thesis_read_exposes_enrolment_committee_and_confirmed_defence(
     assert body["defence"]["room_name"] == "Scheduling room A"
     assert body["defence"]["call_code"] == "COM-ORD"
     assert body["defence"]["confirmed_at"] is not None
+
+
+def test_thesis_read_query_counts_are_bounded(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del superuser_client
+    fixture = _seed_appointment(database, DefenceAppointmentState.CONFIRMED)
+
+    with _client(app, STUDENT_EMAIL) as student:
+        with count_selects(app.state.database) as my_thesis_queries:
+            response = student.get("/api/v1/my-thesis")
+            assert response.status_code == 200, response.text
+            assert response.json()["id"] == fixture.thesis_id
+        with count_selects(app.state.database) as student_thesis_queries:
+            _thesis_payload(student, fixture.thesis_id)
+    with (
+        _client(app, MEMBER_EMAIL) as teacher,
+        count_selects(app.state.database) as teacher_thesis_queries,
+    ):
+        _thesis_payload(teacher, fixture.thesis_id)
+
+    assert len(my_thesis_queries) <= 22
+    assert len(student_thesis_queries) <= 22
+    assert len(teacher_thesis_queries) <= 25
 
 
 def test_student_does_not_see_provisional_defence_but_staff_does(

@@ -6,11 +6,12 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-17 | Noted that the human role walk is optional and informal, not a formal acceptance step. | — |
 | 1 | 2026-12-17 | New document. Added the reusable human role-walk record template. | — |
 
 # Volume human role-walk record
 
-- **Status:** Template — copy before a walk
+- **Status:** <mark class="revision">Template — optional informal record</mark>
 - **Walk date:** YYYY-MM-DD
 - **Tester:** —
 - **Stack:** `tfemngr-volume` · `http://localhost:8082`
@@ -23,9 +24,11 @@
 - **Automated baseline:** [Volume baseline record](volume-baseline.md)
 - **Linked observation:** [bugs-008 Observation 6](../delivery/phase-2/bugs-008.md#observation-6--realistic-volume-fixture-and-human-performance-test)
 
-> Copy this file to a dated record (for example `volume-walk-2026-12-17.md`)
-> before the walk. Keep this template unchanged. Record findings first; do not
-> fix issues during the walk.
+> <mark class="revision">The human role walk is optional and informal; this
+> record is not required for Phase 2 acceptance.</mark> Copy this file to a
+> dated record (for example `volume-walk-2026-12-17.md`) if you choose to run
+> one. Keep this template unchanged. Record findings first; do not fix issues
+> during the walk.
 
 ## 1. Setup evidence
 

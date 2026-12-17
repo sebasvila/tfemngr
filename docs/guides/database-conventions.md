@@ -1,48 +1,24 @@
-<div class="revision-legend">
-
-<mark class="revision">New document.</mark> This convention was introduced with WP2 and has no earlier revision.
-
-</div>
 
 <div class="revision-legend">
 
-<mark class="revision">Revision:</mark> highlighted material was added for the WP3 identity baseline. It covers the identity tables, token and session storage, and the extended schema head.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
 
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> highlighted material was added for the WP4 reference-data and people baseline. It covers the academic-year, term, degree, knowledge-area, defence-call, teacher, student, and external-person tables, their relationships, and the extended schema head.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> highlighted material was added for the WP5 outbox and email baseline. It covers the append-only database guards, `outbox_event`, `email_delivery`, claiming, retries, deduplication, and the extended schema head.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> highlighted material was added for the WP6 role shell and internationalization baseline. It covers the persisted `auth_user.locale` preference and the `0005_user_locale` head.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> highlighted material was added for the WP7 delivery baseline and the shared-Person identity amendment. It covers outbox request correlation, `person`, corporate login IDs, scoped coordinator roles, and the `0010_teacher_role_name` head.
-
-</div>
-
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> highlighted material covers the four-profile amendment, the per-account MFA requirement, destructive optional-role cleanup on profile disable, and the implemented Phase 1 topics-and-theses schema. The packaged head is now `0020_topic_request_closed_reason`.
-
-</div>
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 8 | 2026-12-17 | Added the implemented Phase 2 schema conventions: availability and rooms, slots and blackouts, registrar task items and CSV batches, standing eligibility, attempts and term outcomes, committees, issues and replacements, scheduling runs and appointments, and the `0039_topic_request_access` head. | — |
+| 7 | 2026-11-14 | Covered the four-profile amendment, per-account MFA requirement, destructive optional-role cleanup on profile disable, and the implemented Phase 1 topics-and-theses schema at head `0020_topic_request_closed_reason`. | — |
+| 6 | 2026-11-04 | Added the WP7 delivery baseline and shared-Person identity amendment: outbox request correlation, `person`, corporate login IDs, scoped coordinator roles, and the `0010_teacher_role_name` head. | — |
+| 5 | 2026-11-04 | Added the WP6 role shell and internationalization baseline: persisted `auth_user.locale` and the `0005_user_locale` head. | — |
+| 4 | 2026-11-04 | Added the WP5 outbox and email baseline: append-only database guards, `outbox_event`, `email_delivery`, claiming, retries, deduplication, and the extended schema head. | — |
+| 3 | 2026-11-04 | Added the WP4 reference-data and people baseline: academic-year, term, degree, knowledge-area, defence-call, teacher, student, and external-person tables, relationships, and extended schema head. | — |
+| 2 | 2026-11-01 | Added the WP3 identity baseline: identity tables, token and session storage, and extended schema head. | — |
+| 1 | 2026-10-31 | New document. Introduced the database conventions in WP2. | — |
 
 # Database and migration conventions
 
-**Status:** <mark class="revision">Active for Phase 0 from WP2 and extended through Phase 1. Identity, reference data, outbox/email, locale, request correlation, four-profile identity, degree/double-degree, topic, request/thesis, agreement, and registrar schema conventions are implemented at head `0020_topic_request_closed_reason`.</mark>
+**Status:** <mark class="revision">Active for Phase 0 from WP2 and extended through Phase 2. Identity, reference data, outbox/email, locale, request correlation, four-profile identity, degree/double-degree, topic, request/thesis, agreement, registrar, availability and rooms, slots and blackouts, CSV import, standing eligibility, attempts and term outcomes, committees and replacements, and scheduling schema conventions are implemented at head `0039_topic_request_access`.</mark>
 **Baseline:** SQLite through SQLAlchemy 2.x and Alembic, with a low-friction PostgreSQL replacement path.
 
 ## Runtime shape
@@ -100,42 +76,37 @@ Rules:
 - **Optimistic concurrency:** user-editable aggregates carry a `version` column and use SQLAlchemy's `version_id_col`. A stale update raises `StaleDataError`; API layers map that to `409 STALE_VERSION` in later work.
 - **Constraints:** text enumerations use `CHECK` constraints rather than database-specific enum types. Foundation settings validate a non-empty key and a version of at least one.
 
-<mark class="revision">The first table, `admin_setting`, is intentionally small. It demonstrates the conventions without pre-empting the identity, reference-data, audit, and outbox schemas that followed in later work packages.</mark>
+The first table, `admin_setting`, is intentionally small. It demonstrates the conventions without pre-empting the identity, reference-data, audit, and outbox schemas that followed in later work packages.
 
-<div class="revision">
 
 ## Identity persistence
 
-- <mark class="revision">`person` is the canonical identity record: first name, surname, optional non-unique ID-card number, and a mandatory unique email. It has its own optimistic version. `auth_user` links one-to-one through `person_id` and stores the external corporate `login_id` (the login identifier), interface locale (`ca` or `en`, default `ca`), status (`PENDING_FIRST_LOGIN`, `ACTIVE`, or `DISABLED`), password hash, temporary-password flag, failure/lockout state, and encrypted TOTP secret. Auth email and display name are no longer stored on `auth_user`.</mark>
+- `person` is the canonical identity record: first name, surname, optional non-unique ID-card number, and a mandatory unique email. It has its own optimistic version. `auth_user` links one-to-one through `person_id` and stores the external corporate `login_id` (the login identifier), interface locale (`ca` or `en`, default `ca`), status (`PENDING_FIRST_LOGIN`, `ACTIVE`, or `DISABLED`), password hash, temporary-password flag, failure/lockout state, and encrypted TOTP secret. Auth email and display name are no longer stored on `auth_user`.
 - `auth_session` stores only a SHA-256 digest of the opaque session cookie plus the CSRF token, `next_step`, expiry, idle timestamp, revocation metadata, and request context. The raw cookie value is never stored.
 - `auth_token` stores SHA-256 digests for activation and password-reset tokens. Each row records its purpose, expiry, and consumption time; consuming a token is a one-way update inside the same transaction as the password change.
-- <mark class="revision">`auth_role_assignment` stores only optional, profile-scoped roles: `SUPERUSER`, `CLERK_ADMIN`, `VICEDEAN`, and `DEGREE_COORDINATOR`, with a `profile_type` of `STAFF` or `TEACHER`. Baseline `CLERK_PLAIN`, `TEACHER`, and `STUDENT` roles are computed from active profiles and are never stored. `auth_role_assignment_scope` adds one or more degree scopes; only `DEGREE_COORDINATOR` is scoped. `VICEDEAN` is school-wide and global. Disabling a profile deletes that profile's optional assignments and scopes; re-enabling restores only the computed baseline role. `auth_user.mfa_required` stores the per-account Staff/Teacher requirement; `auth_user.mfa_enabled` stores actual TOTP enrolment. The old `auth_mfa_policy` table is removed. `auth_user` also carries `disabled_reason`, `disabled_at`, and `access_expires_at`; migration `0009` backfills accounts for existing non-external people.</mark>
+- `auth_role_assignment` stores only optional, profile-scoped roles: `SUPERUSER`, `CLERK_ADMIN`, `VICEDEAN`, and `DEGREE_COORDINATOR`, with a `profile_type` of `STAFF` or `TEACHER`. Baseline `CLERK_PLAIN`, `TEACHER`, and `STUDENT` roles are computed from active profiles and are never stored. `auth_role_assignment_scope` adds one or more degree scopes; only `DEGREE_COORDINATOR` is scoped. `VICEDEAN` is school-wide and global. Disabling a profile deletes that profile's optional assignments and scopes; re-enabling restores only the computed baseline role. `auth_user.mfa_required` stores the per-account Staff/Teacher requirement; `auth_user.mfa_enabled` stores actual TOTP enrolment. The old `auth_mfa_policy` table is removed. `auth_user` also carries `disabled_reason`, `disabled_at`, and `access_expires_at`; migration `0009` backfills accounts for existing non-external people.
 - `audit_event` is append-only. It records identity, session, MFA, bootstrap, user, role, reference-data, people, and outbox changes with actor, action, entity, request metadata, before/after JSON, and an occurrence time. Migration `0004_outbox_email` adds database triggers that reject `UPDATE` and `DELETE` on the table in SQLite and PostgreSQL.
 - TOTP secrets are Fernet-encrypted with a key derived from `TFEM_SECRET_KEY`. TOTP verification values are never stored, and recovery codes are not part of the WP3 baseline.
 - Sessions are revoked on password reset, account disablement, MFA reset, and password change (except the current session). Tokens are single-use; issuing a replacement expires any unused token for the same purpose. These updates share the write transaction with the triggering change, so a partial revocation cannot commit.
-- The identity migration is `0002_identity`. <mark class="revision">`0007_person_identity_scopes` introduces `person`, corporate login IDs, the person link, student registrar user IDs, and scoped coordinator assignments. `0013_mfa_account_requirement` moves MFA requirement to `auth_user` and drops `auth_mfa_policy`. The packaged head is now `0020_topic_request_closed_reason`; both the API and the worker verify the head at startup.</mark>
+- The identity migration is `0002_identity`. `0007_person_identity_scopes` introduces `person`, corporate login IDs, the person link, student registrar user IDs, and scoped coordinator assignments. `0013_mfa_account_requirement` moves MFA requirement to `auth_user` and drops `auth_mfa_policy`. <mark class="revision">The packaged head is now `0039_topic_request_access`; both the API and the worker verify the head at startup.</mark>
 
-</div>
 
-<div class="revision">
 
 ## Reference data and people persistence
 
 - `academic_year` is the top-level date and policy container. `code` is unique; `starts_on < ends_on`; `status` and `version` follow the shared foundation conventions.
 - `term` belongs to one academic year. `(academic_year_id, code)` and `(academic_year_id, sequence)` are unique, foreign keys use `RESTRICT`, and the service keeps terms inside the parent year.
 - `degree` stores the level (`UNDERGRADUATE` or `MASTER`) and a unique code. `knowledge_area` stores an optional description and a unique code.
-- `defence_call` belongs to one term. `(term_id, code)` is unique. A term may have multiple additional calls but at most one ordinary call, enforced by the service. It records the submission deadline and defence period only; scheduling tables are Phase 2.
-- <mark class="revision">`staff`, `teacher`, `student`, and `external_person` link to `person` through a unique `person_id`. A Person has at least one profile and at most one of each type; Staff, Teacher, and Student profiles share one account, while External is exclusive and accountless. Profiles do not duplicate name, email, or ID-card data.
-- `staff` records optional position, organisational unit, and employee ID. `teacher` records optional department and employee ID, plus full-time status. `student` requires a degree; registrar user ID is optional and globally unique when present. `external_person` requires an organisation, has no account, and is constrained to `ACTIVE` status.</mark>
+- `defence_call` belongs to one term. `(term_id, code)` is unique. A term may have multiple additional calls but at most one ordinary call, enforced by the service. <mark class="revision">It records the call kind, submission deadline, enrolment window, defence period, per-call consecutive-service (`K`), room-concurrency, solver-time-limit, and issue-cutoff parameters.</mark>
+- `staff`, `teacher`, `student`, and `external_person` link to `person` through a unique `person_id`. A Person has at least one profile and at most one of each type; Staff, Teacher, and Student profiles share one account, while External is exclusive and accountless. Profiles do not duplicate name, email, or ID-card data.
+- `staff` records optional position, organisational unit, and employee ID. `teacher` records optional department and employee ID, plus full-time status. `student` requires a degree; registrar user ID is optional and globally unique when present. `external_person` requires an organisation, has no account, and is constrained to `ACTIVE` status.
 - `teacher_area` and `teacher_degree` are join tables with `CASCADE` from the teacher and `RESTRICT` from the referenced reference row. They are replaced as a set when a teacher is edited.
-- <mark class="revision">`external_person` has no account link by design. It is exclusive and cannot coexist with Staff, Teacher, or Student. External advisors are never provisioned with accounts by this module.</mark>
+- `external_person` has no account link by design. It is exclusive and cannot coexist with Staff, Teacher, or Student. External advisors are never provisioned with accounts by this module.
 - Reference and people rows are disabled, not deleted. The API has no generic delete endpoint, so historical references remain resolvable.
 - Every successful create or update writes an `audit_event` with the action (`reference.*` or `people.*`), entity type and ID, actor, request ID, IP address, and before/after JSON where applicable.
-- The reference-and-people migration is `0003_reference_people`. <mark class="revision">The identity amendment `0007_person_identity_scopes` moves common identity fields to `person`, renames `student.registrar_reference` to `registrar_user_id`, and adds the scoped role table.</mark>
+- The reference-and-people migration is `0003_reference_people`. The identity amendment `0007_person_identity_scopes` moves common identity fields to `person`, renames `student.registrar_reference` to `registrar_user_id`, and adds the scoped role table.
 
-</div>
 
-<div class="revision">
 
 ## Outbox and email persistence
 
@@ -147,11 +118,9 @@ Rules:
 - Failures return the event to `PENDING` with exponential backoff, capped by the configured maximum. Once `attempts` reaches `max_attempts`, the event becomes `DEAD_LETTER`. The API's manual retry extends the attempt budget by the configured maximum and audits the action, preserving the earlier attempt rows.
 - `outbox_event` stores the originating `request_id` so API access logs and worker delivery logs share a correlation key. The request ID is nullable for maintenance-generated events.
 - The outbox-and-email migration is `0004_outbox_email`. It also installs the `audit_event` immutability triggers. SQLite and PostgreSQL trigger definitions are created in the migration; other database adapters must supply equivalent guards before production use.
-- Migration `0006_outbox_request_id` adds the nullable outbox request-correlation column. <mark class="revision">Migration `0007_person_identity_scopes` adds the Person identity amendment. Migration `0008_mfa_policy` adds the global clerk-cohort MFA policy. Migration `0009_user_management_model` adds disabled-account metadata, access expiry, and accounts for existing non-external people. Migration `0010_teacher_role_name` renames the teaching role from `PLAIN` to `TEACHER`. Migration `0011_user_profiles` adds explicit Staff, profile lifecycle, and computed baseline roles. Migration `0012_external_profile_active` makes the External profile permanently active. Migration `0013_mfa_account_requirement` adds the account-level MFA requirement, preserves existing protected accounts, and removes the obsolete global policy table. Migration `0014_discard_disabled_profile_roles` deletes optional role assignments and scopes attached to disabled profiles and clears MFA for accounts left without an active Staff or Teacher profile. <mark class="revision">Phase 1 adds `0015_degree_double_degree` (degree kind, immutable TFE credits, and double-degree base links), `0016_topics` (topics, offered degrees, co-advisors, external advisors, and confidentiality requests), `0017_requests_theses` (requests, theses, degree/supervisor snapshots, and agreements), `0018_agreement_acceptance` (acceptance actors and thesis versions), `0019_registrar_inscription` (registrar tasks/events and the thesis registrar reference), and `0020_topic_request_closed_reason` (the reason a topic request was closed without an owner decision, and the closure of legacy pending requests on assigned topics). `0020_topic_request_closed_reason` is the current head.</mark> Database and reserved file-volume backups are coordinated by the backup CLI; the database is snapshotted with SQLite's online backup API and every backup carries checksums and a schema revision.
+- Migration `0006_outbox_request_id` adds the nullable outbox request-correlation column. Migration `0007_person_identity_scopes` adds the Person identity amendment. Migration `0008_mfa_policy` adds the global clerk-cohort MFA policy. Migration `0009_user_management_model` adds disabled-account metadata, access expiry, and accounts for existing non-external people. Migration `0010_teacher_role_name` renames the teaching role from `PLAIN` to `TEACHER`. Migration `0011_user_profiles` adds explicit Staff, profile lifecycle, and computed baseline roles. Migration `0012_external_profile_active` makes the External profile permanently active. Migration `0013_mfa_account_requirement` adds the account-level MFA requirement, preserves existing protected accounts, and removes the obsolete global policy table. Migration `0014_discard_disabled_profile_roles` deletes optional role assignments and scopes attached to disabled profiles and clears MFA for accounts left without an active Staff or Teacher profile. Phase 1 adds `0015_degree_double_degree` (degree kind, immutable TFE credits, and double-degree base links), `0016_topics` (topics, offered degrees, co-advisors, external advisors, and confidentiality requests), `0017_requests_theses` (requests, theses, degree/supervisor snapshots, and agreements), `0018_agreement_acceptance` (acceptance actors and thesis versions), `0019_registrar_inscription` (registrar tasks/events and the thesis registrar reference), and `0020_topic_request_closed_reason` (the reason a topic request was closed without an owner decision, and the closure of legacy pending requests on assigned topics). <mark class="revision">Phase 2 adds `0021_academic_state_availability` through `0039_topic_request_access`; `0039_topic_request_access` is the current head.</mark> Database and reserved file-volume backups are coordinated by the backup CLI; the database is snapshotted with SQLite's online backup API and every backup carries checksums and a schema revision.
 
-</div>
 
-<div class="revision">
 
 ## PostgreSQL portability checks
 
@@ -160,9 +129,7 @@ Rules:
 - SQLite-only `batch_alter_table(..., recreate="always")` workarounds are guarded by dialect and replaced with direct DDL on PostgreSQL. Avoid recreating a table that has dependent foreign keys on PostgreSQL.
 - CI uses PostgreSQL 16 for migrations, `alembic check`, and an authenticated API smoke test. `alembic check` also runs against SQLite in the fast lane.
 
-</div>
 
-<div class="revision">
 
 ## Account locale persistence
 
@@ -171,11 +138,10 @@ Rules:
 - The SPA also mirrors the current locale in browser storage so the login and recovery screens can render before a session exists. When an authenticated session is restored, the server value becomes authoritative.
 - Dates and times remain UTC instants in the API and database; the frontend formats them in the school timezone with the selected locale.
 
-</div>
 
 ## Topics and thesis persistence
 
-<mark class="revision">Phase 1 keeps the same SQLite/PostgreSQL portability rules. The main tables and their critical constraints are:</mark>
+Phase 1 keeps the same SQLite/PostgreSQL portability rules. The main tables and their critical constraints are:
 
 | Table | Critical persistence rules |
 |---|---|
@@ -184,17 +150,39 @@ Rules:
 | `thesis_topic_degree`, `thesis_topic_coadvisor`, `thesis_topic_external_advisor` | One offered-degree row per degree; at most one co-advisor and one external advisor per topic; a co-advisor has exactly one teacher or external-person reference. |
 | `confidentiality_request` | One per topic; closed reason set; positive window; decision fields; optimistic `version`; approval is checked before opening. |
 | `topic_request` | One pending request per student via a partial unique index; unique `(topic_id, student_id)`; request/assignment statuses; nullable `closed_reason` for system closures; no hard delete. |
-| `thesis`, `thesis_degree`, `thesis_supervisor` | Thesis starts `DRAFT`; immutable source-topic reference; degree/base and supervisor snapshots; registrar reference is nullable until confirmation; optimistic `version`. |
+| `thesis`, `thesis_degree`, `thesis_supervisor` | Thesis starts `DRAFT`; immutable source-topic reference; <mark class="revision">primary-degree</mark> and supervisor snapshots; registrar reference is nullable until confirmation; optimistic `version`. |
 | `thesis_agreement` | One per thesis; separate student/approver timestamps, actor user IDs, and thesis versions; both are required for `AGREED`. |
 | `registrar_task`, `registrar_event` | Unique dedupe keys; one event per task; structured rejection reason; task/event statuses; actor and academic-year references; no hard delete. |
 | `admin_setting` | `topic.inactivity_terms` stores the default two completed academic terms; only superuser writes through the settings API. |
 
-<mark class="revision">Phase 1 indexes support pending-request uniqueness, topic status/ownership, thesis status/student/source, and registrar task status/creation ordering. The migration chain is tested from a populated `0014` database to `0020` and from an empty database to head.</mark>
+Phase 1 indexes support pending-request uniqueness, topic status/ownership, thesis status/student/source, and registrar task status/creation ordering. The migration chain is tested from a populated `0014` database to `0020` and from an empty database to head.
+
+<div class="revision">
+
+## Phase 2 academic, committee, and scheduling persistence
+
+Phase 2 keeps the same SQLite/PostgreSQL portability rules and adds the following tables and constraints:
+
+| Table | Critical persistence rules |
+|---|---|
+| `student_topic_request_access` | One access-gate row per student (`ALLOWED`/`BLOCKED`), replacing the former student academic-state table; access history and optimistic `version`. |
+| `teacher_availability_exclusion` | Approved term- or call-scoped exclusions with `reason_category`, `capacity_factor` in `[0, 1]`, private note, status, approver, and optimistic `version`. |
+| `room`, `defence_slot_pattern`, `defence_slot`, `room_blackout` | Room concurrency limit; one slot pattern per call with generated concrete slots unique by call/date/start; slot-based, day, or call-scoped blackouts with release history. |
+| `registrar_task_item`, `csv_import_batch`, `csv_import_row` | Durable row-level task items, versioned CSV batch/row transport records, checksum idempotency, payload snapshots, and per-row error outcomes. |
+| `eligibility_decision` | Standing thesis/student decision with `result`, `source`, external reference, decision date, notification state, superseding link, and optimistic `version`; no term scope. |
+| `thesis_attempt`, `thesis_term_outcome` | One attempt per thesis/term/call and one active attempt per thesis/term via a partial unique index; source (`ORDINARY`, `LATE_ORDINARY`, `ADDITIONAL`), required registrar event, late/cancellation metadata, additional-call eligibility timestamp, and one term outcome per thesis/term. |
+| `committee_run`, `committee`, `committee_member` | Run scope/trigger, policy version, frozen service/availability snapshots, diagnostics; one active committee per attempt, member role/teacher uniqueness, and full-time/area/degree/service/load rule-trace snapshots. |
+| `committee_issue`, `committee_replacement` | Self-scoped issue evidence, issue decision fields, replacement mode/scope/status, old/new committee and appointment links, mandatory reason, revalidation and diagnostics JSON, and history preservation. |
+| `scheduling_run`, `defence_appointment` | Run scope/trigger/status, solver status/objective, frozen slot/room/blackout/availability/fixed-appointment snapshots, plan and diagnostics, input fingerprint, lease/retry state; appointment state/source/pinning, slot/room/committee/call links, confirmation/cancellation metadata, supersession, and one active appointment per attempt via a partial unique index. |
+
+`defence_call` carries nullable per-call `K`, room-concurrency, and solver time-limit overrides, plus the non-null issue-cutoff weeks. `teacher_availability_exclusion` and the scheduling tables use the same optimistic `version` convention as Phase 1. The migration chain is linear from `0020_topic_request_closed_reason`; tests cover a fresh database to head and a populated `0020` Phase 1 database upgraded to head without data loss.
+
+</div>
 
 ## Migrations
 
 - Alembic configuration: `alembic.ini`; migration scripts: `backend/alembic/versions/`.
-- Revision identifiers use a zero-padded sequence plus a short name, for example `0001_foundation`, `0002_identity`, `0003_reference_people`, `0004_outbox_email`, `0005_user_locale`, `0006_outbox_request_id`, and <mark class="revision">`0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, `0010_teacher_role_name`, `0011_user_profiles`, `0012_external_profile_active`, `0013_mfa_account_requirement`, `0014_discard_disabled_profile_roles`, `0015_degree_double_degree`, `0016_topics`, `0017_requests_theses`, `0018_agreement_acceptance`, `0019_registrar_inscription`, and `0020_topic_request_closed_reason`</mark>.
+- Revision identifiers use a zero-padded sequence plus a short name, for example `0001_foundation`, `0002_identity`, `0003_reference_people`, `0004_outbox_email`, `0005_user_locale`, `0006_outbox_request_id`, and `0007_person_identity_scopes`, `0008_mfa_policy`, `0009_user_management_model`, `0010_teacher_role_name`, `0011_user_profiles`, `0012_external_profile_active`, `0013_mfa_account_requirement`, `0014_discard_disabled_profile_roles`, `0015_degree_double_degree`, `0016_topics`, `0017_requests_theses`, `0018_agreement_acceptance`, `0019_registrar_inscription`, `0020_topic_request_closed_reason`, and <mark class="revision">`0021_academic_state_availability` through `0039_topic_request_access`</mark>.
 - Production is forward-only. Downgrades remain available where safe and are covered by tests.
 - Application startup calls `require_current_schema()` and refuses to start when the database revision is not exactly the packaged head.
 - Apply migrations as a one-off step before starting a new application version:
@@ -218,9 +206,9 @@ python -m backend.cli.seed
 - It is idempotent: running it twice leaves the same rows and does not bump versions when values are unchanged.
 - It repairs a changed foundation value back to the expected synthetic value.
 - It refuses to run against a database that is not at the current schema head.
-- <mark class="revision">It contains synthetic foundation settings, reference data, and people records. The demo dataset covers the 2026–2027 academic year, both degree levels, knowledge areas, a defence call, teachers, students, and one external advisor. People records are created without accounts.</mark>
+- It contains synthetic foundation settings, reference data, and people records. The demo dataset covers the 2026–2027 academic year, both degree levels, knowledge areas, a defence call, teachers, students, and one external advisor. People records are created without accounts.
 - It must never load production personal data.
-- <mark class="revision">Reference and people records are inserted once; teacher area and degree links are repaired when missing. Running the seed repeatedly leaves the same counts (9 reference rows and 5 people rows) and does not bump versions.</mark>
+- Reference and people records are inserted once; teacher area and degree links are repaired when missing. Running the seed repeatedly leaves the same counts (9 reference rows and 5 people rows) and does not bump versions.
 - Tests assert idempotency and repair behaviour.
 
 ## PostgreSQL replacement path

@@ -9,6 +9,17 @@
 - **Applied:** —
 - **Verification:** —
 
+<div class="revision-legend">
+
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
+
+</div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 2 | 2026-12-17 | Made the human role walk informal and optional rather than a formal Phase 2 acceptance prerequisite. | — |
+| 1 | 2026-12-17 | Existing Phase 2 post-acceptance bug report covering observations 1–16. | — |
+
 ## Purpose
 
 This file collects new Phase 2 bugs and improvement requests after the
@@ -1055,7 +1066,7 @@ Verified 2026-12-16:
 
 ### Observation 6 — Realistic-volume fixture and human performance test
 
-- **Status:** Solved — reassessed 2026-12-16; UI truncation remediation, realistic-volume fixture, isolated stack, verification, diagnostic baseline, and human role-walk design implemented 2026-12-17; read-model performance findings moved to [bugs-009](bugs-009.md); human role walk is a Phase 2 acceptance prerequisite.
+- **Status:** Solved — reassessed 2026-12-16; UI truncation remediation, realistic-volume fixture, isolated stack, verification, diagnostic baseline, and human role-walk design implemented 2026-12-17; read-model performance findings moved to [bugs-009](bugs-009.md); <mark class="revision">the human role walk is optional and informal, not a formal acceptance prerequisite.</mark>
 - **Reported by:** Project owner
 - **Surface:** human-verification fixture tool, `/overview`, `/committee-defence`, `/committees`, `/scheduling`, student catalogue, requests, backend read models, UI tables.
 
@@ -1244,7 +1255,8 @@ volume run shows the in-memory pass is too costly.
   replacements, late/additional enrolments, DDST/coordinator scope,
   confidentiality states, and reduced/zero availability.
 - **First objective:** fixture + verification + automated diagnostic baseline
-  first, then the human role walk; the baseline is diagnostic, not a hard gate.
+  first. <mark class="revision">The human role walk is informal and optional,
+  not a formal step or gate;</mark> the baseline is diagnostic, not a hard gate.
 - **Scope:** one-off local volume tooling increment with repeatable baseline
   artifacts, not a new CI/performance-test programme. The existing
   planner/solver `make test-load` path is unchanged.
@@ -1378,9 +1390,10 @@ itself.
   completed human role-walk design and reusable
   [walk record](../../operations/volume-walk-record.md) template.
 
-The human role walk has not been run; it is a Phase 2 acceptance prerequisite
-rather than a new bug observation. Read-model query-count and scaling work
-from the baseline belongs to [bugs-009](bugs-009.md).
+The human role walk is <mark class="revision">informal and optional; it is not
+a formal step, acceptance prerequisite, or separate bug observation</mark>.
+Read-model query-count and scaling work from the baseline belongs to
+[bugs-009](bugs-009.md).
 
 Decisions were accepted on 2026-12-17 as recorded above.
 
@@ -1425,8 +1438,8 @@ Volume fixture and diagnostic baseline verified 2026-12-17:
   idempotency, separate manifest, dry-run counts, scale-2 counts, and
   production guard.
 
-The human role walk has not been run; it is a Phase 2 acceptance prerequisite
-and is not tracked as a separate bug observation.
+The human role walk is <mark class="revision">optional and informal, not a
+formal acceptance prerequisite or separate bug observation.</mark>
 
 #### Follow-ups
 
@@ -1434,8 +1447,8 @@ and is not tracked as a separate bug observation.
   are tracked in [bugs-009](bugs-009.md).
 - The human role-walk design and record template are completed in
   [volume-fixtures.md §7](../../operations/volume-fixtures.md#7-human-role-walk-design-and-script);
-  running the walk is a Phase 2 acceptance prerequisite, not a separate bug
-  observation.
+  <mark class="revision">running the walk is optional and informal, not a formal
+  acceptance prerequisite or separate bug observation.</mark>
 - Keep the volume stack separate from `tfemngr-hv` and from production data;
   keep the normal `tests/load_scenario.py` / `make test-load` planner-solver
   path unchanged.

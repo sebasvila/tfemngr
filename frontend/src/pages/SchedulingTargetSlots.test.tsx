@@ -79,11 +79,32 @@ function clerkSession() {
   );
 }
 
+function schedulingConsoleRoute(
+  appointmentValue: typeof appointment | null = appointment,
+) {
+  return route("GET", "/api/v1/scheduling-console", () =>
+    jsonResponse({
+      calls: { items: [call], total: 1, limit: 100, offset: 0 },
+      rooms: { items: [], total: 0, limit: 100, offset: 0 },
+      default_call_id: "call-1",
+      runs: { items: [], total: 0, limit: 50, offset: 0 },
+      appointments: {
+        items: appointmentValue ? [appointmentValue] : [],
+        total: appointmentValue ? 1 : 0,
+        limit: 50,
+        offset: 0,
+      },
+    }),
+  );
+}
+
 function baseRoutes(
   session: ReturnType<typeof clerkSession>,
   extra: ReturnType<typeof route>[] = [],
 ) {
   return appRoutes(session, [
+    ...extra,
+    schedulingConsoleRoute(),
     route("GET", "/api/v1/defence-calls", () =>
       jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
     ),
@@ -98,7 +119,6 @@ function baseRoutes(
       "/api/v1/defence-appointments/appt-1/target-slots",
       () => jsonResponse({ items: [targetSlot] }),
     ),
-    ...extra,
   ]);
 }
 
@@ -168,6 +188,7 @@ describe("appointment candidate target slots", () => {
   it("shows an empty candidate state without a slot selector", async () => {
     installFetchMock(
       appRoutes(clerkSession(), [
+        schedulingConsoleRoute(),
         route("GET", "/api/v1/defence-calls", () =>
           jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
         ),

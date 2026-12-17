@@ -163,6 +163,13 @@ class CommitteeCallList(BaseModel):
     items: list[CommitteeCallRead]
 
 
+class CommitteeConsoleRead(BaseModel):
+    calls: CommitteeCallList
+    default_call_id: str | None
+    runs: CommitteeRunList
+    committees: CommitteeSummaryList
+
+
 class CommitteeRunCreate(BaseModel):
     scope: CommitteeRunScope
     trigger: CommitteeRunTrigger

@@ -1,5 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { NavLink } from "react-router-dom";
 
+import { prefetchCommitteesPage, prefetchSchedulingPage } from "../../app/lazyPages";
+import { prefetchCommitteeConsole } from "../../features/committees/api";
+import { prefetchSchedulingConsole } from "../../features/scheduling/api";
 import { useI18n } from "../../i18n";
 import { CompactNavIcon } from "./CompactNavIcon";
 import type { LayoutNavModel } from "./layoutTypes";
@@ -9,6 +13,7 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
 
 export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
   const { t } = useI18n();
+  const queryClient = useQueryClient();
   const {
     compact,
     fullSession,
@@ -19,6 +24,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     pendingDecisionCount,
     unresolvedIssueCount,
     pendingReplacementCount,
+    pendingConfidentialityCount,
     studentHasActiveThesis,
     showTopicsNav,
     overviewReader,
@@ -159,6 +165,9 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.confidentiality")}</span>
+              {pendingConfidentialityCount > 0 ? (
+                <span className="nav-count">{pendingConfidentialityCount}</span>
+              ) : null}
             </NavLink>
           ) : null}
           {schedulingReader ? (
@@ -166,6 +175,14 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
               to="/scheduling"
               className={navLink}
               title={compact ? t("nav.scheduling") : undefined}
+              onMouseEnter={() => {
+                prefetchSchedulingPage();
+                void prefetchSchedulingConsole(queryClient);
+              }}
+              onFocus={() => {
+                prefetchSchedulingPage();
+                void prefetchSchedulingConsole(queryClient);
+              }}
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.scheduling")}</span>
@@ -176,6 +193,14 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
               to="/committees"
               className={navLink}
               title={compact ? t("nav.committeeManagement") : undefined}
+              onMouseEnter={() => {
+                prefetchCommitteesPage();
+                void prefetchCommitteeConsole(queryClient);
+              }}
+              onFocus={() => {
+                prefetchCommitteesPage();
+                void prefetchCommitteeConsole(queryClient);
+              }}
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.committeeManagement")}</span>

@@ -24,6 +24,7 @@ from backend.modules.committees.models import (
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
+from backend.modules.oversight.service import CommitteeDefenceService
 from backend.modules.people.models import Student, Teacher
 from backend.modules.reference.models import (
     DefenceCall,
@@ -256,6 +257,33 @@ def _create_run(
     )
     assert response.status_code == 202, response.text
     return response.json()
+
+
+def test_scheduling_console_returns_initial_console_data(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    del database
+    admin, _, _ = superuser_client
+    response = admin.get("/api/v1/scheduling-console")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["calls"]["items"]
+    assert body["default_call_id"] in {item["id"] for item in body["calls"]["items"]}
+    assert "rooms" in body
+    assert body["runs"]["items"] == []
+    assert body["appointments"]["items"] == []
+
+    call_id = scheduling_fixture.committee.current_call_id
+    with _client(app, COORDINATOR_EMAIL) as coordinator:
+        denied = coordinator.get("/api/v1/scheduling-console")
+        assert denied.status_code == 403, denied.text
+    with _client(app, MEMBER_EMAIL) as teacher:
+        denied = teacher.get("/api/v1/scheduling-console")
+        assert denied.status_code == 403, denied.text
+    assert call_id
 
 
 def test_create_run_read_surfaces_and_duplicate_guard(
@@ -2718,6 +2746,44 @@ def test_committee_defence_overview_and_history(
         assert history.status_code == 403, history.text
 
 
+def test_committee_defence_filters_before_loading_context(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    del superuser_client
+    _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+    )
+    captured_context_rows: list[int] = []
+    original_context = CommitteeDefenceService._load_context
+
+    def capture_context(self, session, theses):
+        captured_context_rows.append(len(theses))
+        return original_context(self, session, theses)
+
+    monkeypatch.setattr(CommitteeDefenceService, "_load_context", capture_context)
+    with _client(app, VICE_EMAIL) as vice:
+        empty = vice.get(
+            "/api/v1/tfe-overview/committee-defence",
+            params={"search": "No matching thesis title"},
+        )
+        assert empty.status_code == 200, empty.text
+        assert empty.json()["total"] == 0
+        page = vice.get(
+            "/api/v1/tfe-overview/committee-defence",
+            params={"limit": 1},
+        )
+        assert page.status_code == 200, page.text
+        assert page.json()["total"] == 1
+        assert len(page.json()["items"]) == 1
+    assert captured_context_rows == [0, 1]
+
+
 def test_tfe_overview_reports_visible_state_and_committee(
     app: FastAPI,
     database: Database,
@@ -2774,6 +2840,18 @@ def test_tfe_overview_reports_visible_state_and_committee(
         )
         assert item["visible_state"] == "DEFENDED"
         assert item["progress_visible"] is True
+        defended = member.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE", "visible_state": "DEFENDED"},
+        )
+        assert defended.status_code == 200, defended.text
+        assert defended.json()["total"] == 1
+        pending_submission = member.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "MINE", "visible_state": "SUBMISSION_PENDING"},
+        )
+        assert pending_submission.status_code == 200, pending_submission.text
+        assert pending_submission.json()["total"] == 0
 
     updated = admin.put(
         "/api/v1/admin/settings/defended-retention",

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from datetime import date, time
 from typing import Any
 
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, case, exists, false, func, or_, select
+from sqlalchemy.orm import Session, aliased
 
 from backend.modules.committees.models import (
     Committee,
@@ -19,7 +19,7 @@ from backend.modules.identity.context import Actor
 from backend.modules.identity.overview import OverviewAccess, overview_access
 from backend.modules.identity.roles import Role
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import Student, Teacher
+from backend.modules.people.models import Person, Student, Teacher
 from backend.modules.reference.models import (
     AcademicYear,
     DefenceCall,
@@ -45,6 +45,7 @@ from backend.shared.domain import (
     DefenceAppointmentSource,
     DefenceAppointmentState,
     DefenceCallKind,
+    ThesisDegreeKind,
     ThesisStatus,
 )
 
@@ -79,6 +80,74 @@ _ROLE_ORDER = {
     CommitteeMemberRole.FIRST_VOCAL.value: 1,
     CommitteeMemberRole.SECOND_VOCAL.value: 2,
 }
+
+
+def _active_attempt_id_subquery() -> Any:
+    return (
+        select(ThesisAttempt.id)
+        .where(
+            ThesisAttempt.thesis_id == Thesis.id,
+            ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
+        )
+        .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
+        .limit(1)
+        .correlate(Thesis)
+        .scalar_subquery()
+    )
+
+
+def _active_committee_id_subquery() -> Any:
+    return (
+        select(Committee.id)
+        .where(
+            Committee.attempt_id == ThesisAttempt.id,
+            Committee.status == _ACTIVE_COMMITTEE,
+        )
+        .order_by(Committee.created_at.desc(), Committee.id.desc())
+        .limit(1)
+        .correlate(ThesisAttempt)
+        .scalar_subquery()
+    )
+
+
+def _selected_appointment_id_subquery() -> Any:
+    active_first = case(
+        (DefenceAppointment.state.in_(_ACTIVE_APPOINTMENT_STATES), 0),
+        else_=1,
+    )
+    return (
+        select(DefenceAppointment.id)
+        .where(
+            DefenceAppointment.attempt_id == ThesisAttempt.id,
+            DefenceAppointment.state.in_(_APPOINTMENT_STATES),
+        )
+        .order_by(
+            active_first,
+            DefenceAppointment.created_at.desc(),
+            DefenceAppointment.id.desc(),
+        )
+        .limit(1)
+        .correlate(ThesisAttempt)
+        .scalar_subquery()
+    )
+
+
+def _primary_degree_code_subquery() -> Any:
+    return (
+        select(ThesisDegree.code)
+        .where(ThesisDegree.thesis_id == Thesis.id)
+        .order_by(
+            case(
+                (ThesisDegree.kind == ThesisDegreeKind.PRIMARY.value, 0),
+                else_=1,
+            ),
+            ThesisDegree.kind,
+            ThesisDegree.code,
+        )
+        .limit(1)
+        .correlate(Thesis)
+        .scalar_subquery()
+    )
 
 
 @dataclass(frozen=True)
@@ -128,96 +197,215 @@ class CommitteeDefenceService:
         offset: int,
     ) -> CommitteeDefenceListRead:
         access = self._access(actor)
-        with self.database.read_session() as session:
-            theses = list(
-                session.scalars(
-                    select(Thesis)
-                    .where(Thesis.status != ThesisStatus.CANCELLED.value)
-                    .order_by(Thesis.updated_at.desc(), Thesis.id)
-                ).all()
+        active_attempt_id = _active_attempt_id_subquery()
+        committee_id = _active_committee_id_subquery()
+        appointment_id = _selected_appointment_id_subquery()
+        primary_code = _primary_degree_code_subquery()
+        student_person = aliased(Person)
+        owner_teacher = aliased(Teacher)
+        owner_person = aliased(Person)
+        base_query = (
+            select(Thesis)
+            .join(ThesisAttempt, ThesisAttempt.id == active_attempt_id)
+            .join(DefenceCall, DefenceCall.id == ThesisAttempt.call_id)
+            .join(Term, Term.id == DefenceCall.term_id)
+            .join(AcademicYear, AcademicYear.id == Term.academic_year_id)
+            .join(Student, Student.id == Thesis.student_id)
+            .join(student_person, student_person.id == Student.person_id)
+            .outerjoin(Degree, Degree.id == Thesis.degree_id)
+            .outerjoin(ThesisTopic, ThesisTopic.id == Thesis.source_topic_id)
+            .outerjoin(owner_teacher, owner_teacher.id == ThesisTopic.owner_teacher_id)
+            .outerjoin(owner_person, owner_person.id == owner_teacher.person_id)
+            .outerjoin(DefenceAppointment, DefenceAppointment.id == appointment_id)
+            .outerjoin(DefenceSlot, DefenceSlot.id == DefenceAppointment.slot_id)
+        )
+        base_conditions: list[Any] = [Thesis.status != ThesisStatus.CANCELLED.value]
+        if not access.all_records:
+            base_conditions.append(
+                Thesis.degree_id.in_(access.degree_ids) if access.degree_ids else false()
             )
-            if not access.all_records:
-                allowed = set(access.degree_ids)
-                theses = [thesis for thesis in theses if thesis.degree_id in allowed]
+        base_query = base_query.where(*base_conditions)
+
+        filters: list[Any] = []
+        if degree_id is not None:
+            if not access.all_records and degree_id not in access.degree_ids:
+                filters.append(false())
+            else:
+                filters.append(Thesis.degree_id == degree_id)
+        if call_id:
+            filters.append(DefenceCall.id == call_id)
+        if search and search.strip():
+            pattern = f"%{search.strip()}%"
+            student_display = func.trim(student_person.first_name + " " + student_person.last_name)
+            student_short = (
+                func.upper(func.substr(student_person.first_name, 1, 1))
+                + ". "
+                + student_person.last_name
+            )
+            owner_display = func.trim(owner_person.first_name + " " + owner_person.last_name)
+            member_teacher = aliased(Teacher)
+            member_person = aliased(Person)
+            member_match = exists(
+                select(CommitteeMember.id)
+                .join(Committee, Committee.id == CommitteeMember.committee_id)
+                .join(member_teacher, member_teacher.id == CommitteeMember.teacher_id)
+                .join(member_person, member_person.id == member_teacher.person_id)
+                .where(
+                    Committee.attempt_id == ThesisAttempt.id,
+                    Committee.status == _ACTIVE_COMMITTEE,
+                    func.trim(member_person.first_name + " " + member_person.last_name).ilike(
+                        pattern
+                    ),
+                )
+                .correlate(ThesisAttempt)
+            )
+            filters.append(
+                or_(
+                    Thesis.title.ilike(pattern),
+                    student_display.ilike(pattern),
+                    student_short.ilike(pattern),
+                    student_person.email.ilike(pattern),
+                    owner_display.ilike(pattern),
+                    primary_code.ilike(pattern),
+                    member_match,
+                )
+            )
+        if committee_filter is CommitteeDefenceFilter.ASSIGNED:
+            filters.append(committee_id.is_not(None))
+        elif committee_filter is CommitteeDefenceFilter.NONE:
+            filters.append(committee_id.is_(None))
+        if appointment_filter is CommitteeDefenceAppointmentFilter.NONE:
+            filters.append(DefenceAppointment.id.is_(None))
+        elif appointment_filter is not CommitteeDefenceAppointmentFilter.ANY:
+            filters.append(DefenceAppointment.state == appointment_filter.value)
+
+        with self.database.read_session() as session:
+            aggregate = session.execute(
+                base_query.where(*filters)
+                .with_only_columns(
+                    func.count(Thesis.id),
+                    func.sum(case((committee_id.is_not(None), 1), else_=0)),
+                    func.sum(
+                        case(
+                            (
+                                and_(
+                                    DefenceAppointment.id.is_not(None),
+                                    DefenceAppointment.state.in_(_ACTIVE_APPOINTMENT_STATES),
+                                ),
+                                1,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    func.sum(
+                        case(
+                            (
+                                or_(
+                                    committee_id.is_(None),
+                                    DefenceAppointment.id.is_(None),
+                                    DefenceAppointment.state
+                                    == DefenceAppointmentState.CANCELLED.value,
+                                ),
+                                1,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                )
+                .order_by(None)
+            ).one()
+            statement = (
+                base_query.where(*filters)
+                .order_by(
+                    AcademicYear.code,
+                    Term.code,
+                    case(
+                        (DefenceCall.kind == DefenceCallKind.ORDINARY.value, 0),
+                        else_=1,
+                    ),
+                    case((DefenceSlot.slot_date.is_(None), 1), else_=0),
+                    DefenceSlot.slot_date,
+                    case((DefenceSlot.start_time.is_(None), 1), else_=0),
+                    DefenceSlot.start_time,
+                    func.lower(Thesis.title),
+                    Thesis.updated_at.desc(),
+                    Thesis.id,
+                )
+                .limit(limit)
+                .offset(offset)
+            )
+            theses = list(session.scalars(statement).all())
+            option_rows = session.execute(
+                select(
+                    Thesis.id,
+                    Thesis.degree_id,
+                    primary_code,
+                    Degree.code,
+                    DefenceCall.id,
+                    DefenceCall.kind,
+                    AcademicYear.code,
+                    Term.code,
+                    Term.name,
+                )
+                .select_from(Thesis)
+                .join(ThesisAttempt, ThesisAttempt.id == active_attempt_id)
+                .join(DefenceCall, DefenceCall.id == ThesisAttempt.call_id)
+                .join(Term, Term.id == DefenceCall.term_id)
+                .join(AcademicYear, AcademicYear.id == Term.academic_year_id)
+                .join(Student, Student.id == Thesis.student_id)
+                .outerjoin(Degree, Degree.id == Thesis.degree_id)
+                .where(*base_conditions)
+                .order_by(Thesis.updated_at.desc(), Thesis.id)
+            ).all()
             context = self._load_context(session, theses)
-            base: list[tuple[CommitteeDefenceRowRead, str]] = []
+            items: list[CommitteeDefenceRowRead] = []
             for thesis in theses:
                 row = self._row(thesis, context)
-                if row is None:
-                    continue
-                base.append((row, self._search_text(thesis, context)))
-            base_rows = [row for row, _ in base]
-            rows = list(base_rows)
-            if degree_id is not None:
-                if not access.all_records and degree_id not in access.degree_ids:
-                    rows = []
-                else:
-                    rows = [row for row in rows if row.degree_id == degree_id]
-            if call_id:
-                rows = [row for row in rows if row.call_id == call_id]
-            query = (search or "").strip().casefold()
-            if query:
-                search_by_thesis = {row.thesis_id: text for row, text in base}
-                rows = [
-                    row
-                    for row in rows
-                    if query in search_by_thesis.get(row.thesis_id, "").casefold()
-                ]
-            if committee_filter is CommitteeDefenceFilter.ASSIGNED:
-                rows = [row for row in rows if row.committee is not None]
-            elif committee_filter is CommitteeDefenceFilter.NONE:
-                rows = [row for row in rows if row.committee is None]
-            if appointment_filter is CommitteeDefenceAppointmentFilter.NONE:
-                rows = [row for row in rows if row.appointment is None]
-            elif appointment_filter is not CommitteeDefenceAppointmentFilter.ANY:
-                rows = [
-                    row
-                    for row in rows
-                    if row.appointment is not None
-                    and row.appointment.state.value == appointment_filter.value
-                ]
-            rows.sort(key=self._sort_key)
-            total = len(rows)
+                if row is not None:
+                    items.append(row)
+            total = int(aggregate[0] or 0)
             summary = CommitteeDefenceSummaryRead(
                 enrolled=total,
-                committee_assigned=sum(1 for row in rows if row.committee is not None),
-                defence_scheduled=sum(
-                    1
-                    for row in rows
-                    if row.appointment is not None
-                    and row.appointment.state.value in _ACTIVE_APPOINTMENT_STATES
-                ),
-                needs_attention=sum(
-                    1
-                    for row in rows
-                    if row.committee is None
-                    or row.appointment is None
-                    or row.appointment.state is DefenceAppointmentState.CANCELLED
-                ),
+                committee_assigned=int(aggregate[1] or 0),
+                defence_scheduled=int(aggregate[2] or 0),
+                needs_attention=int(aggregate[3] or 0),
             )
             degrees: dict[str, CommitteeDefenceDegreeOptionRead] = {}
             calls: dict[str, CommitteeDefenceCallOptionRead] = {}
-            for row in base_rows:
-                if row.primary_degree_code:
+            for (
+                _thesis_id,
+                option_degree_id,
+                option_primary_code,
+                option_fallback_code,
+                option_call_id,
+                option_call_kind,
+                option_year_code,
+                option_term_code,
+                option_term_name,
+            ) in option_rows:
+                code = (
+                    option_primary_code if option_primary_code is not None else option_fallback_code
+                )
+                if code:
                     degrees.setdefault(
-                        row.degree_id,
+                        option_degree_id,
                         CommitteeDefenceDegreeOptionRead(
-                            degree_id=row.degree_id,
-                            code=row.primary_degree_code,
+                            degree_id=option_degree_id,
+                            code=str(code),
                         ),
                     )
                 calls.setdefault(
-                    row.call_id,
+                    option_call_id,
                     CommitteeDefenceCallOptionRead(
-                        call_id=row.call_id,
-                        call_kind=row.call_kind,
-                        term_code=row.term_code,
-                        term_name=row.term_name,
-                        academic_year_code=row.academic_year_code,
+                        call_id=option_call_id,
+                        call_kind=DefenceCallKind(option_call_kind),
+                        term_code=option_term_code,
+                        term_name=option_term_name,
+                        academic_year_code=option_year_code,
                     ),
                 )
             return CommitteeDefenceListRead(
-                items=rows[offset : offset + limit],
+                items=items,
                 total=total,
                 limit=limit,
                 offset=offset,

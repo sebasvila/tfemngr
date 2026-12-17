@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-17 | Recorded the scheduling load benchmark alongside the committee benchmark, the deterministic load-clock fixture, and the updated `COMMITTEE_LOAD`/`SCHEDULING_LOAD` evidence in the parallel PostgreSQL job. | — |
 | 2 | 2026-11-19 | Recorded the peak-call committee load benchmark, its `load` marker, `make test-load`, and its place in the parallel PostgreSQL job. | — |
 | 1 | 2026-11-04 | New document. Adopted the CI and verification policy. | — |
 
@@ -68,7 +69,7 @@ Future CI changes must preserve these rules:
 - Run `make check` before pushing code. It is still the full local gate for lint, type check, tests, generated contracts, and the production frontend build.
 - `make test` runs the backend suite with the same 80% coverage gate as CI. `make schema-check` migrates a temporary database and verifies that migrations match the SQLAlchemy metadata.
 - The PostgreSQL smoke test is skipped unless `TFEM_TEST_POSTGRES_URL` points at a disposable PostgreSQL database. CI provides that database; local runs normally use SQLite.
-- <mark class="revision">`make test-load` runs the 224-attempt committee peak-call benchmark and prints a `COMMITTEE_LOAD` record with elapsed time and peak RSS. The `load` marker keeps it out of the default `pytest` selection, so `make test` and `make check` stay quick; CI runs it in the parallel PostgreSQL job against SQLite and PostgreSQL. A run above 60 seconds or 1 GiB prints a warning and never fails the job; correctness and determinism failures do.</mark>
+- <mark class="revision">`make test-load` runs the 224-target committee and scheduling peak-call benchmarks at the 320-thesis annual ceiling, printing `COMMITTEE_LOAD` and `SCHEDULING_LOAD` records with status, objective, elapsed time, and peak RSS. The `load` marker keeps the benchmarks out of the default `pytest` selection, so `make test` and `make check` stay quick; CI runs them in the parallel PostgreSQL job against SQLite and PostgreSQL using the deterministic load-clock fixture. Committee runs warn above 60 seconds or 1 GiB; scheduling runs fail above 300 seconds and warn above the 195 s / 135 s review marks or 2 GiB peak RSS; correctness and determinism failures always fail the job.</mark>
 - Run `make visual-install` once and `make visual` when a change affects layout, drawers, tabs or feedback. It runs Playwright/Chromium at 390 and 1440 px and writes screenshots to `artifacts/visual/`; it is not part of the fast `make check` lane.
 - Do not run the Compose stack before every push. Use `make up` when the running environment needs the change.
 - Use `gh run watch --exit-status` only when a result is needed immediately. Otherwise rely on GitHub notifications for the integration lane.

@@ -6,6 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 59 | 2026-12-17 | Recorded owner acceptance of Phase 2 and P2.9; updated acceptance, P2.8, and P2.9 statuses. | — |
+| 58 | 2026-12-17 | Closed P2.8 and recorded Phase 2 technical acceptance evidence: added single-degree and DDST scheduling E2E paths, populated-0020 migration coverage, load-evidence review, OpenAPI/client and documentation refresh, acceptance and handoff records; marked P2.8 complete and the architecture `ThesisEnrolment` amendment complete. | — |
 | 57 | 2026-11-25 | Added appointment-specific candidate target slots for provisional moves and confirmed reschedules, with a cheap active-room/blackout/capacity/conflict prefilter and final submit validation; consecutive-service limit remains final-check only. | — |
 | 56 | 2026-11-25 | Implemented bugs-007 observation 8: the call-scoped `/committees` staff console with run creation, run history and diagnostics, committee inspection with member names and rule traces, degree-scoped coordinator visibility, and thesis/replacement links; single-attempt runs and the service projection remain pending. | — |
 | 55 | 2026-11-25 | Implemented bugs-007 observation 7: the clerk-facing `/registrar/imports` screen for CSV template download, upload/dry-run, batch review, apply/discard, and error reports; updated the P2.2/P2.7 records and the registrar runbook. | — |
@@ -73,7 +75,7 @@
 - **Phase contract:** [Phase 2 README §3](README.md#3-phase-contract)
 - **Working agreement:** [detail-control.md](detail-control.md)
 - **Register:** [detail-register.md](detail-register.md)
-- **Acceptance:** `acceptance.md` — not started
+- **Acceptance:** <mark class="revision">[acceptance.md](acceptance.md) — accepted 2026-12-17</mark>
 
 ## 1. Purpose
 
@@ -312,8 +314,8 @@ settled for Phase 2; changing one requires a plan amendment.
 | P2.5b Post-scheduling replacement | Fixed-appointment replacement, revalidation, diagnostics | P2.5a, P2.6 | Package-local | Complete — approved 2026-11-20 |
 | P2.6 Scheduling engine | CP-SAT, slots, rooms, provisional and firm appointments | P2.4, P2.1 | Scheduling and CP-SAT spec | Complete — approved 2026-11-20 |
 | P2.7 UI and notifications | Role-specific screens, copy, notifications | P2.2–P2.6, P2.5b | Package-local | Complete — approved 2026-11-21 |
-| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | Ready — P2.7 complete |
-| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | Complete — all scenarios implemented 2026-11-21; owner acceptance pending |
+| P2.8 Quality and documentation | Invariants, authorization, E2E, load, OpenAPI, docs | P2.1–P2.7 | — | <mark class="revision">Complete — accepted 2026-12-17</mark> |
+| P2.9 Human fixture tool | CLI levels, scenarios, data catalogue, verification | P2.1–P2.7 | Plan amendment | <mark class="revision">Complete — all scenarios implemented 2026-11-21; accepted 2026-12-17</mark> |
 
 The Q-010 issue-window change is recorded in
 [plan-amend-002](plan-amend-002-committee-issue-scope-and-cutoff.md); it refines
@@ -756,8 +758,8 @@ not here.
   calendar, deadline, and eligibility milestone;
   teacher self-scoped issue filing with the cutoff state; vice-dean replacement
   review and approval; clerk scheduling-run, confirmation, move, reschedule, and
-  cancellation flows; <mark class="revision">candidate target-slot filtering for
-  provisional moves and confirmed reschedules;</mark> coordinator read-only
+  cancellation flows; candidate target-slot filtering for
+  provisional moves and confirmed reschedules; coordinator read-only
   scoping; diagnostics visibility;
   registrar CSV upload and dry-run, row outcomes, partial
   apply, discard, reused-batch idempotency, and report download;
@@ -797,9 +799,9 @@ not here.
   diagnostics, and history, and create exceptional replacements from the
   thesis committee block. Clerks use scheduling-run and call-appointment screens
   for run request/detail/confirmation, provisional moves, confirmed reschedules,
-  cancellation, and diagnostics. <mark class="revision">Move and Reschedule use
+  cancellation, and diagnostics. Move and Reschedule use
   appointment-specific candidate target slots; the final save still validates
-  every rule.</mark> Coordinators receive read-only oversight
+  every rule. Coordinators receive read-only oversight
   scoped to their degrees; superusers receive every screen. The Registrar's Office console links to the dedicated
   `/registrar/imports` screen for CSV template download, upload and dry run,
   batch review, apply/discard, and error reports. The
@@ -850,12 +852,12 @@ not here.
   the `/registrar/imports` clerk screen for CSV template download, upload and
   dry run, batch review, apply/discard, and error reports. The observation-8 follow-up adds the `/committees` console
   for call-scoped runs, diagnostics, degree-scoped committee inspection, and
-  thesis/replacement links. <mark class="revision">The scheduling follow-up adds
+  thesis/replacement links. The scheduling follow-up adds
   appointment-specific candidate target slots with a cheap prefilter for Move
-  and Reschedule; consecutive-service limit remains a final-check rule.</mark> The
-  plan-amend-006 verification passed with <mark class="revision">318</mark> backend tests
-  (1 skipped), 87.50% coverage, and <mark class="revision">308</mark> frontend
-  tests; `make visual` passed <mark class="revision">37 checks with 3 skips</mark>
+  and Reschedule; consecutive-service limit remains a final-check rule. The
+  plan-amend-006 verification passed with 318 backend tests
+  (1 skipped), 87.50% coverage, and 308 frontend
+  tests; `make visual` passed 37 checks with 3 skips
   at 390 and 1440 px, and the foundation E2E smoke, OpenAPI/client, and CI are
   green. Q-008 is resolved by the active-only, past-filtered self-view; Q-010
   is resolved by plan-amend-002; Q-009 remains a Phase 4 fairness item.
@@ -873,6 +875,23 @@ not here.
 - **Out of scope:** new features or policy changes.
 - **Detail budget:** none.
 - **Spec:** none.
+- **Kickoff:** 2026-12-17; owner: Project owner; complete.
+- **Slices:** (1) invariant, populated-migration, and
+  authorization coverage; (2) single-degree and DDST end-to-end scheduling
+  paths and load-evidence review; (3) OpenAPI/client refresh, architecture and
+  guide updates, acceptance record, and Phase 3 handoff.
+- **Status:** <mark class="revision">Complete — accepted 2026-12-17; acceptance
+  evidence recorded in [acceptance.md](acceptance.md).</mark>
+- **Close-out:** complete 2026-12-17. Added
+  `tests/test_phase2_e2e.py` (single-degree ordinary path and DDST additional-call
+  path through scheduling) and populated `0020` → head migration coverage;
+  reviewed the 224-target peak-call committee/scheduling load benchmarks and
+  320-thesis volume fixture evidence; confirmed authorization matrix, OpenAPI
+  and generated-client drift, and P2.9 fixture idempotency/verification
+  evidence; refreshed architecture, authorization, API, and database guides;
+  closed bugs-009 observations 1, 4, and 5; and wrote the Phase 2 acceptance and
+  Phase 3 handoff records. The human role walk remains optional and informal,
+  not a formal acceptance prerequisite. <mark class="revision">Owner acceptance was recorded 2026-12-17.</mark>
 
 ### P2.9 — Human fixture tool
 
@@ -907,8 +926,8 @@ not here.
   confirmed appointment, with catalogue, status/verify, tests, and docs;
   implemented 2026-11-21. (3) `clerk-review` and all remaining §4 and §12.1
   scenarios, plus both issue-window probes; implemented 2026-11-21.
-- **Status:** Complete — all catalogue scenarios
-  implemented 2026-11-21; owner acceptance pending.
+- **Status:** <mark class="revision">Complete — all catalogue scenarios
+  implemented 2026-11-21; accepted 2026-12-17.</mark>
 
 ## 5. Interfaces and sequencing
 
@@ -962,10 +981,7 @@ The migration chain is linear from `0020_topic_request_closed_reason`. Each
 package adds its own Alembic revision; no package edits a prior revision. The
 chain is tested on a fresh database and a populated Phase 1 database.
 
-The architecture's `ThesisEnrolment` references are amended to `ThesisAttempt`
-in P2.8. There is no `PLANNED` state and no pre-enrolment attempt row. The
-service projection is rebuildable; Phase 2 does not add a mutable counter on
-`Teacher`.
+The architecture's `ThesisEnrolment` references <mark class="revision">were amended to `ThesisAttempt` and `ThesisTermOutcome` in P2.8 (complete 2026-12-17)</mark>. There is no `PLANNED` state and no pre-enrolment attempt row. The service projection is rebuildable; Phase 2 does not add a mutable counter on `Teacher`.
 
 ## 7. Authorization and API surface
 

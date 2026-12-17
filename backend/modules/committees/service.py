@@ -50,6 +50,7 @@ from backend.modules.committees.replacement import (
 from backend.modules.committees.schemas import (
     CommitteeCallList,
     CommitteeCallRead,
+    CommitteeConsoleRead,
     CommitteeDiagnosticRead,
     CommitteeIssueCreate,
     CommitteeIssueDecision,
@@ -654,28 +655,65 @@ class CommitteeService:
         if overview_access(actor) is None:
             raise _forbidden("You cannot read committee calls.")
         with self.database.read_session() as session:
-            calls = session.scalars(
-                select(DefenceCall)
-                .where(DefenceCall.status == RecordStatus.ACTIVE.value)
-                .order_by(
-                    DefenceCall.enrolment_opens_at.desc(),
-                    DefenceCall.code,
-                    DefenceCall.id,
-                )
-                .limit(100)
-            ).all()
-            return CommitteeCallList(
-                items=[
-                    CommitteeCallRead(
-                        id=call.id,
-                        code=call.code,
-                        name=call.name,
-                        term_id=call.term_id,
-                        status=call.status,
+            calls = list(
+                session.scalars(
+                    select(DefenceCall)
+                    .where(DefenceCall.status == RecordStatus.ACTIVE.value)
+                    .order_by(
+                        DefenceCall.enrolment_opens_at.desc(),
+                        DefenceCall.code,
+                        DefenceCall.id,
                     )
-                    for call in calls
-                ]
+                    .limit(100)
+                ).all()
             )
+            return self._committee_call_list(calls)
+
+    @staticmethod
+    def _committee_call_list(calls: list[DefenceCall]) -> CommitteeCallList:
+        return CommitteeCallList(
+            items=[
+                CommitteeCallRead(
+                    id=call.id,
+                    code=call.code,
+                    name=call.name,
+                    term_id=call.term_id,
+                    status=call.status,
+                )
+                for call in calls
+            ]
+        )
+
+    def get_console(self, actor: Actor) -> CommitteeConsoleRead:
+        calls = self.list_committee_calls(actor)
+        default_call_id = calls.items[0].id if calls.items else None
+        if default_call_id is None:
+            return CommitteeConsoleRead(
+                calls=calls,
+                default_call_id=None,
+                runs=CommitteeRunList(items=[], total=0, limit=25, offset=0),
+                committees=CommitteeSummaryList(items=[], total=0, limit=50, offset=0),
+            )
+        runs = self.list_runs_for_call(
+            actor,
+            default_call_id,
+            status=None,
+            limit=25,
+            offset=0,
+        )
+        committees = self.list_committees_for_call(
+            actor,
+            default_call_id,
+            status=None,
+            limit=50,
+            offset=0,
+        )
+        return CommitteeConsoleRead(
+            calls=calls,
+            default_call_id=default_call_id,
+            runs=runs,
+            committees=committees,
+        )
 
     def list_runs_for_call(
         self,

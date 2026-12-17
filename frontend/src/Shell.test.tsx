@@ -294,6 +294,9 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       route("GET", "/api/v1/committee-replacements", () =>
         jsonResponse({ items: [], total: 3, limit: 1, offset: 0 }),
       ),
+      route("GET", "/api/v1/confidentiality-requests", () =>
+        jsonResponse({ items: [], total: 4, limit: 1, offset: 0 }),
+      ),
     ]);
     renderRoute("/");
 
@@ -304,12 +307,72 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     const replacements = within(nav).getByRole("link", {
       name: /Committee replacements/,
     });
+    const confidentiality = within(nav).getByRole("link", {
+      name: /Confidentiality/,
+    });
     const issueCount = within(issues).getByText("2");
     const replacementCount = within(replacements).getByText("3");
+    const confidentialityCount = await within(confidentiality).findByText("4");
     expect(issueCount).toHaveClass("nav-count");
     expect(replacementCount).toHaveClass("nav-count");
+    expect(confidentialityCount).toHaveClass("nav-count");
     expect(issueCount.parentElement).toBe(issues);
     expect(replacementCount.parentElement).toBe(replacements);
+    expect(confidentialityCount.parentElement).toBe(confidentiality);
+  });
+
+  it("shows the confidentiality pending counter only for authorized roles", async () => {
+    for (const role of ["VICEDEAN", "SUPERUSER"] as const) {
+      let requestedUrl = "";
+      installShellFetch(sessionFor(role), [
+        route("GET", "/api/v1/confidentiality-requests", (request) => {
+          requestedUrl = request.url;
+          return jsonResponse({ items: [], total: 4, limit: 1, offset: 0 });
+        }),
+      ]);
+      const view = renderRoute("/");
+
+      const nav = await screen.findByRole("navigation", { name: "Primary" });
+      const link = within(nav).getByRole("link", { name: /Confidentiality/ });
+      expect(await within(link).findByText("4")).toHaveClass("nav-count");
+      expect(requestedUrl).toContain("/api/v1/confidentiality-requests");
+      expect(requestedUrl).toContain("status=PENDING");
+      expect(requestedUrl).toContain("limit=1");
+      view.unmount();
+    }
+
+    let zeroRequested = false;
+    installShellFetch(sessionFor("VICEDEAN"), [
+      route("GET", "/api/v1/confidentiality-requests", () => {
+        zeroRequested = true;
+        return jsonResponse({ items: [], total: 0, limit: 1, offset: 0 });
+      }),
+    ]);
+    const zeroView = renderRoute("/");
+    const zeroNav = await screen.findByRole("navigation", { name: "Primary" });
+    const zeroLink = within(zeroNav).getByRole("link", {
+      name: "Confidentiality",
+    });
+    await waitFor(() => expect(zeroRequested).toBe(true));
+    expect(zeroLink.querySelector(".nav-count")).not.toBeInTheDocument();
+    zeroView.unmount();
+
+    for (const role of ["TEACHER", "DEGREE_COORDINATOR", "CLERK_ADMIN"] as const) {
+      let deniedRequested = false;
+      installShellFetch(sessionFor(role), [
+        route("GET", "/api/v1/confidentiality-requests", () => {
+          deniedRequested = true;
+          return jsonResponse({ items: [], total: 4, limit: 1, offset: 0 });
+        }),
+      ]);
+      const view = renderRoute("/");
+      const nav = await screen.findByRole("navigation", { name: "Primary" });
+      expect(
+        within(nav).queryByRole("link", { name: /Confidentiality/ }),
+      ).not.toBeInTheDocument();
+      await waitFor(() => expect(deniedRequested).toBe(false));
+      view.unmount();
+    }
   });
 
   it.each([
@@ -327,6 +390,43 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
     expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
     expect(document.title).toBe(`${title} · OficinaTFE`);
+  });
+
+  it("prefetches the committee and scheduling consoles from the rail", async () => {
+    let committeePrefetches = 0;
+    let schedulingPrefetches = 0;
+    installShellFetch(sessionFor("CLERK_ADMIN"), [
+      route("GET", "/api/v1/committee-console", () => {
+        committeePrefetches += 1;
+        return jsonResponse({
+          calls: { items: [] },
+          default_call_id: null,
+          runs: { items: [], total: 0, limit: 25, offset: 0 },
+          committees: { items: [], total: 0, limit: 50, offset: 0 },
+        });
+      }),
+      route("GET", "/api/v1/scheduling-console", () => {
+        schedulingPrefetches += 1;
+        return jsonResponse({
+          calls: { items: [], total: 0, limit: 100, offset: 0 },
+          rooms: { items: [], total: 0, limit: 100, offset: 0 },
+          default_call_id: null,
+          runs: { items: [], total: 0, limit: 50, offset: 0 },
+          appointments: { items: [], total: 0, limit: 50, offset: 0 },
+        });
+      }),
+    ]);
+    renderRoute("/");
+
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    fireEvent.mouseEnter(
+      within(nav).getByRole("link", { name: "Committees" }),
+    );
+    await waitFor(() => expect(committeePrefetches).toBe(1));
+    fireEvent.focus(
+      within(nav).getByRole("link", { name: "Scheduling" }),
+    );
+    await waitFor(() => expect(schedulingPrefetches).toBe(1));
   });
 
   it("shows the confidentiality queue to every authorized oversight role", async () => {

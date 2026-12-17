@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 5 | 2026-12-17 | Updated the Phase 3 handoff reference and clarified that the reserved file volume is used by the Phase 3 manuscript workflow; removed the previous revision wrapper. |
 | 4 | 2026-11-26 | Added order-of-magnitude host capacity guidance for the 320-thesis, six-year retention case. |
 | 3 | 2026-11-25 | Added the Registrar CSV imports section. |
 | 2 | 2026-11-01 | Added the single-superuser MFA break-glass incident procedure. |
@@ -16,7 +17,7 @@
 **Scope:** Phase 0 container delivery, monitoring, backup, restore, updates, rollback, and secret rotation.  
 **Audience:** A second operator who did not build the system.
 
-Related records: [Phase 0 acceptance](../delivery/phase-0/acceptance.md), [reviewer demo script](demo-script.md), and [Phase 1 handoff](../delivery/phase-1/handoff.md).
+Related records: [Phase 0 acceptance](../delivery/phase-0/acceptance.md), [reviewer demo script](demo-script.md), [Phase 1 handoff](../delivery/phase-1/handoff.md), and <mark class="revision">[Phase 2 handoff](../delivery/phase-2/handoff.md) with [acceptance](../delivery/phase-2/acceptance.md)</mark>.
 
 ## 1. Delivery shape
 
@@ -35,14 +36,12 @@ The host needs only Docker Engine and the Compose plugin. Python, Node, Nginx, M
 Named volumes:
 
 - `tfemngr_app-data`: SQLite database and its WAL files.
-- `tfemngr_file-data`: reserved manuscript/file volume. Phase 1 will use it; WP7 backs it up and restores it.
+- `tfemngr_file-data`: reserved manuscript/file volume. <mark class="revision">The Phase 3 manuscript workflow will use it; backups already include and restore it.</mark>
 - `tfemngr_backup-data`: verified backup directories.
 - `tfemngr_tls-certs`: TLS certificate and key.
 - `tfemngr_runtime-data`: worker and backup heartbeats read by metrics.
 
 The `backend` network is internal. The API is not published directly. `mailpit` is only started with the `dev` profile.
-
-<div class="revision">
 
 ### 1.1 Host sizing hint (order of magnitude)
 
@@ -93,7 +92,6 @@ If PostgreSQL replaces SQLite, add roughly 2–4 GB RAM and separate database
 storage; the CPU guidance is unchanged. Revisit these numbers after the first
 full academic year with measured database, file, and backup sizes.
 
-</div>
 
 ## 2. Start and stop
 

@@ -7,6 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from backend.modules.reference.schemas import DefenceCallList, RoomList
 from backend.shared.domain import (
     DefenceAppointmentSource,
     DefenceAppointmentState,
@@ -188,3 +189,11 @@ class SchedulingRunList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class SchedulingConsoleRead(BaseModel):
+    calls: DefenceCallList
+    rooms: RoomList
+    default_call_id: str | None
+    runs: SchedulingRunList
+    appointments: DefenceAppointmentList

@@ -92,6 +92,26 @@ async function login(page, loginId) {
   ]);
 }
 
+async function waitForVisible(page, selector) {
+  await page.waitForFunction(
+    (target) => {
+      const element = document.querySelector(target);
+      if (!element) return false;
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        style.opacity !== "0"
+      );
+    },
+    selector,
+    { timeout: 30000 },
+  );
+}
+
 async function snapshot(page) {
   return page.evaluate(() => {
     const tasks = Array.isArray(window.__volumeLongTasks) ? window.__volumeLongTasks : [];
@@ -162,20 +182,14 @@ async function measureAction(page, action, name) {
   }
   if (action === "thesesTab") {
     await page.locator(".overview-tabs [role='tab']").last().click();
-    await page.locator(".overview-table-theses tbody tr").first().waitFor({
-      state: "visible",
-      timeout: 30000,
-    });
+    await waitForVisible(page, ".overview-table-theses tbody tr");
     const rows = await page.locator(".overview-table-theses tbody tr").count();
     return { action, elapsed_ms: Date.now() - started, rows };
   }
   if (action === "historyDrawer") {
     await page.locator(".committee-defence-actions button").first().click();
-    await page.locator("[role='dialog']").waitFor({ state: "visible", timeout: 30000 });
-    await page
-      .locator("[role='dialog'] h3")
-      .first()
-      .waitFor({ state: "visible", timeout: 30000 });
+    await waitForVisible(page, "[role='dialog']");
+    await waitForVisible(page, "[role='dialog'] h3");
     return { action, elapsed_ms: Date.now() - started };
   }
   return { action, skipped: true, name };
@@ -218,7 +232,7 @@ try {
       await login(page, item.login);
       const started = Date.now();
       await page.goto(`${baseUrl}${item.path}`, { waitUntil: "domcontentloaded" });
-      await page.locator(item.waitFor).first().waitFor({ state: "visible", timeout: 30000 });
+      await waitForVisible(page, item.waitFor);
       const routeMs = Date.now() - started;
       const baseSnapshot = await snapshot(page);
       const actions = [];

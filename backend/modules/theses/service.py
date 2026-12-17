@@ -37,7 +37,7 @@ from backend.modules.notifications.workflow import (
     notify_teacher,
 )
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import ExternalPerson, Student, Teacher
+from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
 from backend.modules.people.topic_access import require_topic_request_access
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import (
@@ -45,6 +45,7 @@ from backend.modules.reference.models import (
     DefenceCall,
     DefenceSlot,
     Degree,
+    KnowledgeArea,
     Room,
     Term,
 )
@@ -142,24 +143,6 @@ def _approver_teacher_id(session: Session, thesis_id: str) -> str | None:
 _AGREEMENT_ROLES = {ThesisSupervisorRole.ADVISOR, ThesisSupervisorRole.TUTOR}
 
 
-def _your_role(
-    session: Session,
-    thesis: Thesis,
-    person_id: str,
-) -> ThesisYourRoleRead | None:
-    """Describe how the signed-in person supervises this thesis, if they do."""
-
-    teacher = session.scalar(select(Teacher).where(Teacher.person_id == person_id))
-    if teacher is None:
-        return None
-    for link in repository.thesis_supervisors(session, thesis.id):
-        if link.teacher_id != teacher.id:
-            continue
-        role = ThesisSupervisorRole(link.role)
-        return ThesisYourRoleRead(role=role, can_act=role in _AGREEMENT_ROLES)
-    return None
-
-
 def _degree_credits(session: Session, degree: Degree) -> int:
     if degree.kind == DegreeKind.SINGLE.value:
         if degree.tfe_credits is None:
@@ -169,6 +152,43 @@ def _degree_credits(session: Session, degree: Degree) -> int:
     if len(bases) != 2 or any(base.tfe_credits is None for base in bases):
         raise _validation("degree_id", "The double degree needs two configured base degrees.")
     return sum(base.tfe_credits or 0 for base in bases)
+
+
+@dataclass(frozen=True)
+class TopicRequestReadContext:
+    """Batched data used by the topic-request lists."""
+
+    topics: dict[str, ThesisTopic]
+    degrees: dict[str, Degree]
+    theses: dict[tuple[str, str], Thesis]
+    students: dict[str, Student]
+    rejections: dict[str, RegistrarEvent]
+
+
+@dataclass(frozen=True)
+class ThesisReadContext:
+    """Batched data used by the single-thesis read model."""
+
+    supervisors: list[ThesisSupervisor]
+    teachers: dict[str, Teacher]
+    external_persons: dict[str, ExternalPerson]
+    agreement: ThesisAgreement | None
+    student_person_id: str
+    student_name: str
+    student_email: str
+    areas: dict[str, KnowledgeArea]
+    confirmation: RegistrarEvent | None
+    rejection: RegistrarEvent | None
+    attempts: list[ThesisAttempt]
+    current_attempt: ThesisAttempt | None
+    degrees: list[ThesisDegree]
+    committee: Committee | None
+    committee_members: list[CommitteeMember]
+    appointments: list[DefenceAppointment]
+    calls: dict[str, DefenceCall]
+    slots: dict[str, DefenceSlot]
+    rooms: dict[str, Room]
+    actor_teacher: Teacher | None
 
 
 @dataclass(frozen=True)
@@ -260,29 +280,77 @@ class ThesisService:
             raise _forbidden("An active Teacher profile is required.")
         return teacher
 
-    def _request_read(self, session: Session, request: TopicRequest) -> TopicRequestRead:
-        topic = topics_repository.get_topic(session, request.topic_id)
+    def _request_context(
+        self,
+        session: Session,
+        requests: list[TopicRequest],
+    ) -> TopicRequestReadContext:
+        if not requests:
+            return TopicRequestReadContext(
+                topics={},
+                degrees={},
+                theses={},
+                students={},
+                rejections={},
+            )
+        topics = topics_repository.topics_by_ids(
+            session,
+            [request.topic_id for request in requests],
+        )
+        theses = repository.latest_theses_for_topic_students(
+            session,
+            [(request.topic_id, request.student_id) for request in requests],
+        )
+        rejected_thesis_ids = [
+            thesis.id for thesis in theses.values() if thesis.status == ThesisStatus.CANCELLED.value
+        ]
+        return TopicRequestReadContext(
+            topics=topics,
+            degrees=reference_repository.degrees_by_ids(
+                session,
+                [request.degree_id for request in requests],
+            ),
+            theses=theses,
+            students=people_repository.students_by_ids(
+                session,
+                [request.student_id for request in requests],
+            ),
+            rejections=registrar_repository.latest_rejections_for_theses(
+                session,
+                rejected_thesis_ids,
+            ),
+        )
+
+    def _request_read(
+        self,
+        session: Session,
+        request: TopicRequest,
+        context: TopicRequestReadContext | None = None,
+    ) -> TopicRequestRead:
+        context = context if context is not None else self._request_context(session, [request])
+        topic = context.topics.get(request.topic_id)
         if topic is None:
             raise _not_found("The topic does not exist.")
-        degree = repository.degree_by_id(session, request.degree_id)
-        thesis = repository.latest_thesis_for_topic_and_student(
-            session,
-            request.topic_id,
-            request.student_id,
-        )
+        degree = context.degrees.get(request.degree_id)
+        thesis = context.theses.get((request.topic_id, request.student_id))
         thesis_registrar_rejection = (
             thesis is not None
             and thesis.status == ThesisStatus.CANCELLED.value
-            and registrar_repository.latest_rejection_for_thesis(session, thesis.id) is not None
+            and thesis.id in context.rejections
         )
+        student = context.students.get(request.student_id)
         return TopicRequestRead(
             id=request.id,
             topic_id=request.topic_id,
             topic_title=topic.title,
             student_id=request.student_id,
-            student_name=repository.student_name(session, request.student_id),
-            student_short_name=repository.student_short_name(session, request.student_id),
-            student_email=repository.student_email(session, request.student_id),
+            student_name=(
+                student.person.display_name if student is not None else request.student_id
+            ),
+            student_short_name=(
+                student.person.short_name if student is not None else request.student_id
+            ),
+            student_email=student.person.email if student is not None else "",
             degree_id=request.degree_id,
             degree_code=degree.code if degree is not None else request.degree_id,
             status=TopicRequestStatus(request.status),
@@ -300,37 +368,194 @@ class ThesisService:
             updated_at=request.updated_at,
         )
 
-    @staticmethod
-    def _latest_attempt(session: Session, thesis_id: str) -> ThesisAttempt | None:
-        return session.scalar(
-            select(ThesisAttempt)
-            .where(ThesisAttempt.thesis_id == thesis_id)
-            .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
-            .limit(1)
-        )
-
-    def _current_attempt(self, session: Session, thesis_id: str) -> ThesisAttempt | None:
-        """Return the active attempt, falling back to the latest attempt."""
-
-        attempt = session.scalar(
-            select(ThesisAttempt)
-            .where(
-                ThesisAttempt.thesis_id == thesis_id,
-                ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
-            )
-            .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
-            .limit(1)
-        )
-        return attempt or self._latest_attempt(session, thesis_id)
-
-    @staticmethod
-    def _enrolment_read(
+    def _request_reads(
+        self,
         session: Session,
-        attempt: ThesisAttempt | None,
-    ) -> ThesisEnrolmentRead | None:
+        requests: list[TopicRequest],
+    ) -> list[TopicRequestRead]:
+        if not requests:
+            return []
+        context = self._request_context(session, requests)
+        return [self._request_read(session, request, context) for request in requests]
+
+    def _thesis_context(
+        self,
+        session: Session,
+        thesis: Thesis,
+        actor: Actor,
+        *,
+        student: Student | None = None,
+        student_person: Person | None = None,
+        actor_teacher: Teacher | None = None,
+        actor_teacher_known: bool = False,
+    ) -> ThesisReadContext:
+        supervisors = repository.thesis_supervisors(session, thesis.id)
+        attempts_desc = list(
+            session.scalars(
+                select(ThesisAttempt)
+                .where(ThesisAttempt.thesis_id == thesis.id)
+                .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id.desc())
+            ).all()
+        )
+        current_attempt = next(
+            (attempt for attempt in attempts_desc if attempt.status in ACTIVE_ATTEMPT_STATUSES),
+            attempts_desc[0] if attempts_desc else None,
+        )
+        attempts = list(reversed(attempts_desc))
+
+        committee: Committee | None = None
+        committee_members: list[CommitteeMember] = []
+        if current_attempt is not None:
+            committee_rows = session.execute(
+                select(Committee, CommitteeMember)
+                .outerjoin(
+                    CommitteeMember,
+                    CommitteeMember.committee_id == Committee.id,
+                )
+                .where(
+                    Committee.attempt_id == current_attempt.id,
+                    Committee.status == CommitteeStatus.ACTIVE.value,
+                )
+                .order_by(
+                    Committee.created_at.desc(),
+                    Committee.id.desc(),
+                    CommitteeMember.role,
+                    CommitteeMember.id,
+                )
+            ).all()
+            if committee_rows:
+                committee = committee_rows[0][0]
+                committee_members = [
+                    member
+                    for stored_committee, member in committee_rows
+                    if stored_committee.id == committee.id and member is not None
+                ]
+                committee_members.sort(
+                    key=lambda member: (
+                        list(CommitteeMemberRole).index(CommitteeMemberRole(member.role)),
+                        member.id,
+                    )
+                )
+
+        teacher_ids = [link.teacher_id for link in supervisors if link.teacher_id is not None]
+        teacher_ids.extend(member.teacher_id for member in committee_members)
+        teachers = people_repository.teachers_by_ids(session, teacher_ids)
+        external_persons = people_repository.external_persons_by_ids(
+            session,
+            [
+                link.external_person_id
+                for link in supervisors
+                if link.external_person_id is not None
+            ],
+        )
+        agreement = repository.agreement_for_thesis(session, thesis.id)
+
+        if student is None:
+            student_row = session.execute(
+                select(Student, Person)
+                .join(Person, Person.id == Student.person_id)
+                .where(Student.id == thesis.student_id)
+            ).first()
+            if student_row is not None:
+                student = student_row[0]
+                student_person = student_row[1]
+        if student is not None:
+            person = student_person if student_person is not None else student.person
+            student_person_id = student.person_id
+            student_name = person.display_name
+            student_email = person.email
+        else:
+            student_person_id = ""
+            student_name = thesis.student_id
+            student_email = ""
+
+        area_ids = [thesis.main_area_id]
+        if thesis.secondary_area_id is not None:
+            area_ids.append(thesis.secondary_area_id)
+        areas = reference_repository.areas_by_ids(session, area_ids)
+        confirmation, rejection = registrar_repository.latest_confirmation_and_rejection_for_thesis(
+            session,
+            thesis.id,
+        )
+        degrees = repository.thesis_degrees(session, thesis.id)
+
+        appointments: list[DefenceAppointment] = []
+        calls: dict[str, DefenceCall] = {}
+        slots: dict[str, DefenceSlot] = {}
+        rooms: dict[str, Room] = {}
+        if attempts:
+            appointment_attempt_ids = [attempt.id for attempt in attempts]
+            appointment_rows = session.execute(
+                select(DefenceAppointment, DefenceSlot, Room, DefenceCall)
+                .outerjoin(DefenceSlot, DefenceSlot.id == DefenceAppointment.slot_id)
+                .outerjoin(Room, Room.id == DefenceAppointment.room_id)
+                .outerjoin(DefenceCall, DefenceCall.id == DefenceAppointment.call_id)
+                .where(DefenceAppointment.attempt_id.in_(appointment_attempt_ids))
+                .order_by(
+                    DefenceAppointment.created_at.asc(),
+                    DefenceAppointment.id.asc(),
+                )
+            ).all()
+            for appointment, slot, room, call in appointment_rows:
+                appointments.append(appointment)
+                if slot is not None:
+                    slots[slot.id] = slot
+                if room is not None:
+                    rooms[room.id] = room
+                if call is not None:
+                    calls[call.id] = call
+        missing_call_ids = {attempt.call_id for attempt in attempts} - calls.keys()
+        if missing_call_ids:
+            for call in session.scalars(
+                select(DefenceCall).where(DefenceCall.id.in_(missing_call_ids))
+            ).all():
+                calls[call.id] = call
+        resolved_actor_teacher = (
+            actor_teacher
+            if actor_teacher_known
+            else session.scalar(select(Teacher).where(Teacher.person_id == actor.user.person_id))
+        )
+        return ThesisReadContext(
+            supervisors=supervisors,
+            teachers=teachers,
+            external_persons=external_persons,
+            agreement=agreement,
+            student_person_id=student_person_id,
+            student_name=student_name,
+            student_email=student_email,
+            areas=areas,
+            confirmation=confirmation,
+            rejection=rejection,
+            attempts=attempts,
+            current_attempt=current_attempt,
+            degrees=degrees,
+            committee=committee,
+            committee_members=committee_members,
+            appointments=appointments,
+            calls=calls,
+            slots=slots,
+            rooms=rooms,
+            actor_teacher=resolved_actor_teacher,
+        )
+
+    @staticmethod
+    def _your_role(context: ThesisReadContext) -> ThesisYourRoleRead | None:
+        teacher = context.actor_teacher
+        if teacher is None:
+            return None
+        for link in context.supervisors:
+            if link.teacher_id != teacher.id:
+                continue
+            role = ThesisSupervisorRole(link.role)
+            return ThesisYourRoleRead(role=role, can_act=role in _AGREEMENT_ROLES)
+        return None
+
+    @staticmethod
+    def _enrolment_read(context: ThesisReadContext) -> ThesisEnrolmentRead | None:
+        attempt = context.current_attempt
         if attempt is None:
             return None
-        call = session.get(DefenceCall, attempt.call_id)
+        call = context.calls.get(attempt.call_id)
         if call is None:
             return None
         return ThesisEnrolmentRead(
@@ -343,39 +568,13 @@ class ThesisService:
         )
 
     @staticmethod
-    def _committee_read(
-        session: Session,
-        attempt: ThesisAttempt | None,
-    ) -> ThesisCommitteeRead | None:
-        if attempt is None:
-            return None
-        committee = session.scalar(
-            select(Committee)
-            .where(
-                Committee.attempt_id == attempt.id,
-                Committee.status == CommitteeStatus.ACTIVE.value,
-            )
-            .order_by(Committee.created_at.desc(), Committee.id.desc())
-            .limit(1)
-        )
+    def _committee_read(context: ThesisReadContext) -> ThesisCommitteeRead | None:
+        committee = context.committee
         if committee is None:
             return None
-        members = list(
-            session.scalars(
-                select(CommitteeMember)
-                .where(CommitteeMember.committee_id == committee.id)
-                .order_by(CommitteeMember.role, CommitteeMember.id)
-            ).all()
-        )
-        members.sort(
-            key=lambda member: (
-                list(CommitteeMemberRole).index(CommitteeMemberRole(member.role)),
-                member.id,
-            )
-        )
         reads: list[ThesisCommitteeMemberRead] = []
-        for member in members:
-            teacher = session.get(Teacher, member.teacher_id)
+        for member in context.committee_members:
+            teacher = context.teachers.get(member.teacher_id)
             reads.append(
                 ThesisCommitteeMemberRead(
                     member_id=member.id,
@@ -395,30 +594,27 @@ class ThesisService:
 
     @staticmethod
     def _defence_read(
-        session: Session,
-        attempt: ThesisAttempt | None,
+        context: ThesisReadContext,
         *,
         include_provisional: bool,
     ) -> ThesisDefenceRead | None:
+        attempt = context.current_attempt
         if attempt is None:
             return None
         states = [DefenceAppointmentState.CONFIRMED.value]
         if include_provisional:
             states.append(DefenceAppointmentState.PROVISIONAL.value)
-        appointment = session.scalar(
-            select(DefenceAppointment)
-            .where(
-                DefenceAppointment.attempt_id == attempt.id,
-                DefenceAppointment.state.in_(states),
-            )
-            .order_by(DefenceAppointment.created_at.desc(), DefenceAppointment.id.desc())
-            .limit(1)
-        )
-        if appointment is None:
+        matching = [
+            appointment
+            for appointment in context.appointments
+            if appointment.attempt_id == attempt.id and appointment.state in states
+        ]
+        if not matching:
             return None
-        slot = session.get(DefenceSlot, appointment.slot_id)
-        room = session.get(Room, appointment.room_id)
-        call = session.get(DefenceCall, appointment.call_id)
+        appointment = matching[-1]
+        slot = context.slots.get(appointment.slot_id)
+        room = context.rooms.get(appointment.room_id)
+        call = context.calls.get(appointment.call_id)
         if slot is None or room is None or call is None:
             return None
         return ThesisDefenceRead(
@@ -436,56 +632,17 @@ class ThesisService:
 
     @staticmethod
     def _attempt_history_reads(
-        session: Session,
-        thesis_id: str,
+        context: ThesisReadContext,
     ) -> list[ThesisAttemptHistoryRead]:
         """Return the durable attempt and appointment history for a thesis."""
 
-        attempts = session.scalars(
-            select(ThesisAttempt)
-            .where(ThesisAttempt.thesis_id == thesis_id)
-            .order_by(ThesisAttempt.created_at.asc(), ThesisAttempt.id.asc())
-        ).all()
-        if not attempts:
+        if not context.attempts:
             return []
-
-        attempt_ids = [attempt.id for attempt in attempts]
-        appointments = session.scalars(
-            select(DefenceAppointment)
-            .where(DefenceAppointment.attempt_id.in_(attempt_ids))
-            .order_by(
-                DefenceAppointment.created_at.asc(),
-                DefenceAppointment.id.asc(),
-            )
-        ).all()
-
-        call_ids = {attempt.call_id for attempt in attempts}
-        call_ids.update(appointment.call_id for appointment in appointments)
-        slot_ids = {appointment.slot_id for appointment in appointments}
-        room_ids = {appointment.room_id for appointment in appointments}
-
-        calls = {
-            call.id: call
-            for call in session.scalars(
-                select(DefenceCall).where(DefenceCall.id.in_(call_ids))
-            ).all()
-        }
-        slots = {
-            slot.id: slot
-            for slot in session.scalars(
-                select(DefenceSlot).where(DefenceSlot.id.in_(slot_ids))
-            ).all()
-        }
-        rooms = {
-            room.id: room
-            for room in session.scalars(select(Room).where(Room.id.in_(room_ids))).all()
-        }
-
         appointments_by_attempt: dict[str, list[ThesisAppointmentHistoryRead]] = {}
-        for appointment in appointments:
-            slot = slots.get(appointment.slot_id)
-            room = rooms.get(appointment.room_id)
-            call = calls.get(appointment.call_id)
+        for appointment in context.appointments:
+            slot = context.slots.get(appointment.slot_id)
+            room = context.rooms.get(appointment.room_id)
+            call = context.calls.get(appointment.call_id)
             if slot is None or room is None or call is None:
                 continue
             appointments_by_attempt.setdefault(appointment.attempt_id, []).append(
@@ -507,8 +664,8 @@ class ThesisService:
             )
 
         reads: list[ThesisAttemptHistoryRead] = []
-        for attempt in attempts:
-            call = calls.get(attempt.call_id)
+        for attempt in context.attempts:
+            call = context.calls.get(attempt.call_id)
             if call is None:
                 continue
             reads.append(
@@ -528,18 +685,41 @@ class ThesisService:
             )
         return reads
 
-    def _thesis_read(self, session: Session, thesis: Thesis, actor: Actor) -> ThesisRead:
+    def _thesis_read(
+        self,
+        session: Session,
+        thesis: Thesis,
+        actor: Actor,
+        *,
+        student: Student | None = None,
+        student_person: Person | None = None,
+        actor_teacher: Teacher | None = None,
+        actor_teacher_known: bool = False,
+    ) -> ThesisRead:
+        context = self._thesis_context(
+            session,
+            thesis,
+            actor,
+            student=student,
+            student_person=student_person,
+            actor_teacher=actor_teacher,
+            actor_teacher_known=actor_teacher_known,
+        )
         supervisors: list[ThesisSupervisorRead] = []
-        for link in repository.thesis_supervisors(session, thesis.id):
+        for link in context.supervisors:
             if link.teacher_id is not None:
-                teacher = session.get(Teacher, link.teacher_id)
+                teacher = context.teachers.get(link.teacher_id)
                 display_name = (
                     teacher.person.display_name if teacher is not None else link.teacher_id
                 )
                 organisation = None
                 email = teacher.person.email if teacher is not None else None
             else:
-                external = session.get(ExternalPerson, link.external_person_id)
+                external = (
+                    context.external_persons.get(link.external_person_id)
+                    if link.external_person_id is not None
+                    else None
+                )
                 display_name = (
                     external.person.display_name
                     if external is not None
@@ -557,29 +737,23 @@ class ThesisService:
                     email=email,
                 )
             )
-        agreement = repository.agreement_for_thesis(session, thesis.id)
-        student = session.get(Student, thesis.student_id)
-        area_ids = [thesis.main_area_id]
-        if thesis.secondary_area_id is not None:
-            area_ids.append(thesis.secondary_area_id)
-        areas = reference_repository.areas_by_ids(session, area_ids)
-        main_area = areas.get(thesis.main_area_id)
+        main_area = context.areas.get(thesis.main_area_id)
         if main_area is None:
             raise _conflict("The thesis main area no longer exists.")
         secondary_area = (
-            areas.get(thesis.secondary_area_id) if thesis.secondary_area_id is not None else None
+            context.areas.get(thesis.secondary_area_id)
+            if thesis.secondary_area_id is not None
+            else None
         )
-        rejection = registrar_repository.latest_rejection_for_thesis(session, thesis.id)
-        confirmation = registrar_repository.latest_confirmation_for_thesis(session, thesis.id)
-        attempt = self._current_attempt(session, thesis.id)
         include_provisional = Role.STUDENT not in actor.roles
+        attempt = context.current_attempt
         return ThesisRead(
-            your_role=_your_role(session, thesis, actor.user.person_id),
+            your_role=self._your_role(context),
             id=thesis.id,
             student_id=thesis.student_id,
-            student_person_id=student.person_id if student is not None else "",
-            student_name=repository.student_name(session, thesis.student_id),
-            student_email=student.person.email if student is not None else "",
+            student_person_id=context.student_person_id,
+            student_name=context.student_name,
+            student_email=context.student_email,
             source_topic_id=thesis.source_topic_id,
             degree_id=thesis.degree_id,
             status=ThesisStatus(thesis.status),
@@ -613,48 +787,51 @@ class ThesisService:
                     level=row.level,
                     tfe_credits=row.tfe_credits,
                 )
-                for row in repository.thesis_degrees(session, thesis.id)
+                for row in context.degrees
                 if row.kind == ThesisDegreeKind.PRIMARY.value
             ],
             supervisors=supervisors,
-            visible_state=_visible_state(thesis, agreement, attempt),
+            visible_state=_visible_state(thesis, context.agreement, attempt),
             agreement=(
                 ThesisAgreementRead(
-                    id=agreement.id,
-                    student_accepted_at=agreement.student_accepted_at,
-                    approver_accepted_at=agreement.approver_accepted_at,
-                    student_accepted_by_user_id=agreement.student_accepted_by_user_id,
-                    approver_accepted_by_user_id=agreement.approver_accepted_by_user_id,
-                    student_accepted_thesis_version=agreement.student_accepted_thesis_version,
-                    approver_accepted_thesis_version=agreement.approver_accepted_thesis_version,
-                    version=agreement.version,
+                    id=context.agreement.id,
+                    student_accepted_at=context.agreement.student_accepted_at,
+                    approver_accepted_at=context.agreement.approver_accepted_at,
+                    student_accepted_by_user_id=context.agreement.student_accepted_by_user_id,
+                    approver_accepted_by_user_id=context.agreement.approver_accepted_by_user_id,
+                    student_accepted_thesis_version=(
+                        context.agreement.student_accepted_thesis_version
+                    ),
+                    approver_accepted_thesis_version=(
+                        context.agreement.approver_accepted_thesis_version
+                    ),
+                    version=context.agreement.version,
                 )
-                if agreement is not None
+                if context.agreement is not None
                 else None
             ),
             registrar_confirmed_at=(
-                confirmation.applied_at or confirmation.created_at
-                if confirmation is not None
+                context.confirmation.applied_at or context.confirmation.created_at
+                if context.confirmation is not None
                 else None
             ),
             registrar_rejection=(
                 ThesisRegistrarRejectionRead(
-                    reason=RegistrarRejectionReason(rejection.rejection_reason),
-                    notes=rejection.notes,
-                    external_reference=rejection.external_reference,
-                    rejected_at=rejection.applied_at or rejection.created_at,
+                    reason=RegistrarRejectionReason(context.rejection.rejection_reason),
+                    notes=context.rejection.notes,
+                    external_reference=context.rejection.external_reference,
+                    rejected_at=(context.rejection.applied_at or context.rejection.created_at),
                 )
-                if rejection is not None and rejection.rejection_reason is not None
+                if context.rejection is not None and context.rejection.rejection_reason is not None
                 else None
             ),
-            enrolment=self._enrolment_read(session, attempt),
-            committee=self._committee_read(session, attempt),
+            enrolment=self._enrolment_read(context),
+            committee=self._committee_read(context),
             defence=self._defence_read(
-                session,
-                attempt,
+                context,
                 include_provisional=include_provisional,
             ),
-            attempts=self._attempt_history_reads(session, thesis.id),
+            attempts=self._attempt_history_reads(context),
             version=thesis.version,
             created_at=thesis.created_at,
             updated_at=thesis.updated_at,
@@ -845,7 +1022,7 @@ class ThesisService:
                 offset=offset,
             )
             return TopicRequestList(
-                items=[self._request_read(session, row) for row in rows],
+                items=self._request_reads(session, rows),
                 total=total,
                 limit=limit,
                 offset=offset,
@@ -1483,59 +1660,87 @@ class ThesisService:
             if thesis is None:
                 raise _not_found("The thesis does not exist.")
             access = overview_access(actor)
+            student: Student | None = None
+            student_person: Person | None = None
+            actor_teacher: Teacher | None = None
+            actor_teacher_known = False
             if not (
                 access is not None and (access.all_records or thesis.degree_id in access.degree_ids)
             ):
-                teacher = session.scalar(
+                actor_teacher = session.scalar(
                     select(Teacher).where(Teacher.person_id == actor.user.person_id)
                 )
-                student = repository.student_for_person(session, actor.user.person_id)
-                if teacher is not None:
+                actor_teacher_known = True
+                if actor_teacher is not None:
                     supervisor = session.scalar(
                         select(ThesisSupervisor).where(
                             ThesisSupervisor.thesis_id == thesis.id,
-                            ThesisSupervisor.teacher_id == teacher.id,
+                            ThesisSupervisor.teacher_id == actor_teacher.id,
                         )
                     )
-                    topic = topics_repository.get_topic(session, thesis.source_topic_id)
-                    committee_member = session.scalar(
-                        select(CommitteeMember.id)
-                        .join(
-                            Committee,
-                            Committee.id == CommitteeMember.committee_id,
-                        )
-                        .join(
-                            ThesisAttempt,
-                            ThesisAttempt.id == Committee.attempt_id,
-                        )
-                        .where(
-                            CommitteeMember.teacher_id == teacher.id,
-                            ThesisAttempt.thesis_id == thesis.id,
-                            Committee.status == CommitteeStatus.ACTIVE.value,
-                        )
-                    )
-                    if (
-                        supervisor is None
-                        and (topic is None or topic.owner_teacher_id != teacher.id)
-                        and committee_member is None
-                    ):
+                    if supervisor is None:
+                        topic = topics_repository.get_topic(session, thesis.source_topic_id)
+                        if topic is None or topic.owner_teacher_id != actor_teacher.id:
+                            committee_member = session.scalar(
+                                select(CommitteeMember.id)
+                                .join(
+                                    Committee,
+                                    Committee.id == CommitteeMember.committee_id,
+                                )
+                                .join(
+                                    ThesisAttempt,
+                                    ThesisAttempt.id == Committee.attempt_id,
+                                )
+                                .where(
+                                    CommitteeMember.teacher_id == actor_teacher.id,
+                                    ThesisAttempt.thesis_id == thesis.id,
+                                    Committee.status == CommitteeStatus.ACTIVE.value,
+                                )
+                            )
+                            if committee_member is None:
+                                raise _forbidden("You cannot read this thesis.")
+                else:
+                    student_row = session.execute(
+                        select(Student, Person)
+                        .join(Person, Person.id == Student.person_id)
+                        .where(Student.person_id == actor.user.person_id)
+                    ).first()
+                    if student_row is None or thesis.student_id != student_row[0].id:
                         raise _forbidden("You cannot read this thesis.")
-                elif student is None or thesis.student_id != student.id:
-                    raise _forbidden("You cannot read this thesis.")
-            return self._thesis_read(session, thesis, actor)
+                    student, student_person = student_row[0], student_row[1]
+            return self._thesis_read(
+                session,
+                thesis,
+                actor,
+                student=student,
+                student_person=student_person,
+                actor_teacher=actor_teacher,
+                actor_teacher_known=actor_teacher_known,
+            )
 
     def get_my_thesis(self, actor: Actor) -> ThesisRead | None:
         """Return the active student's current thesis, including a rejected tombstone."""
 
         self._require(actor, Permission.THESIS_READ)
         with self.database.read_session() as session:
-            student = repository.student_for_person(session, actor.user.person_id)
-            if student is None or student.status != RecordStatus.ACTIVE.value:
+            student_row = session.execute(
+                select(Student, Person)
+                .join(Person, Person.id == Student.person_id)
+                .where(Student.person_id == actor.user.person_id)
+            ).first()
+            if student_row is None or student_row[0].status != RecordStatus.ACTIVE.value:
                 raise _forbidden("An active Student profile is required.")
+            student, student_person = student_row[0], student_row[1]
             thesis = repository.current_thesis_for_student(session, student.id)
             if thesis is None:
                 return None
-            return self._thesis_read(session, thesis, actor)
+            return self._thesis_read(
+                session,
+                thesis,
+                actor,
+                student=student,
+                student_person=student_person,
+            )
 
     def _overview_context(
         self,
@@ -1702,30 +1907,47 @@ class ThesisService:
 
         self._require(actor, Permission.THESIS_READ)
         access = overview_access(actor)
-        teacher_id: str | None = None
-        degree_ids: frozenset[str] | None = None
-        if scope is ThesisProgressScope.ALL:
-            if access is None:
-                raise _forbidden("The TFE overview is not available for this account.")
-            degree_ids = None if access.all_records else access.degree_ids
-        else:
-            with self.database.read_session() as session:
+        if scope is ThesisProgressScope.ALL and access is None:
+            raise _forbidden("The TFE overview is not available for this account.")
+        with self.database.read_session() as session:
+            teacher_id: str | None = None
+            degree_ids: frozenset[str] | None = None
+            if scope is ThesisProgressScope.ALL:
+                assert access is not None
+                degree_ids = None if access.all_records else access.degree_ids
+            else:
                 caller = session.scalar(
                     select(Teacher).where(Teacher.person_id == actor.user.person_id)
                 )
-            teacher_id = caller.id if caller is not None else None
-            if teacher_id is None and not (access is not None and access.all_records):
-                raise _forbidden("An active Teacher profile is required.")
-        with self.database.read_session() as session:
-            rows, _ = repository.list_overview_theses(
+                teacher_id = caller.id if caller is not None else None
+                if teacher_id is None and not (access is not None and access.all_records):
+                    raise _forbidden("An active Teacher profile is required.")
+            statuses: list[ThesisStatus] = [
+                status for status in ThesisStatus if status is not ThesisStatus.CANCELLED
+            ]
+            rows, total = repository.list_overview_theses(
                 session,
-                statuses=[
-                    status for status in ThesisStatus if status is not ThesisStatus.CANCELLED
-                ],
+                statuses=statuses,
                 teacher_id=teacher_id,
                 degree_ids=degree_ids,
-                limit=None,
-                offset=0,
+                search=search,
+                degree_code=degree_code,
+                confidentiality=(
+                    confidentiality_filter.value if confidentiality_filter is not None else None
+                ),
+                call_kind=call_kind.value if call_kind is not None else None,
+                academic_year_code=academic_year_code,
+                term_code=term_code,
+                no_call=no_call,
+                visible_state=visible_state.value if visible_state is not None else None,
+                limit=limit,
+                offset=offset,
+            )
+            degree_options, call_option_rows, has_no_call = repository.overview_thesis_options(
+                session,
+                statuses=statuses,
+                teacher_id=teacher_id,
+                degree_ids=degree_ids,
             )
             context = self._overview_context(session, rows)
             today = self._today()
@@ -1894,26 +2116,15 @@ class ThesisService:
                         updated_at=thesis.updated_at,
                     )
                 )
-            degree_options = sorted(
-                {item.primary_degree_code for item in items if item.primary_degree_code is not None}
-            )
-            call_options_map: dict[tuple[str, str, str], ThesisOverviewCallOptionRead] = {}
-            has_no_call = False
-            for item in items:
-                if item.call_kind is None:
-                    has_no_call = True
-                    continue
-                key = (
-                    item.call_kind.value,
-                    item.academic_year_code or "",
-                    item.term_code or "",
-                )
+            call_options_map: dict[str, ThesisOverviewCallOptionRead] = {}
+            for kind_value, year_code_value, term_code_value, term_name_value in call_option_rows:
+                key = f"{kind_value}\0{year_code_value}\0{term_code_value}"
                 if key not in call_options_map:
                     call_options_map[key] = ThesisOverviewCallOptionRead(
-                        call_kind=item.call_kind,
-                        term_code=item.term_code or "",
-                        term_name=item.term_name or "",
-                        academic_year_code=item.academic_year_code or "",
+                        call_kind=DefenceCallKind(kind_value),
+                        term_code=term_code_value,
+                        term_name=term_name_value,
+                        academic_year_code=year_code_value,
                     )
             call_options = sorted(
                 call_options_map.values(),
@@ -1923,57 +2134,8 @@ class ThesisService:
                     0 if option.call_kind is DefenceCallKind.ORDINARY else 1,
                 ),
             )
-
-            query = (search or "").strip().casefold()
-            filtered_items = items
-            if query:
-                filtered_items = [
-                    item
-                    for item in filtered_items
-                    if query in item.title.casefold()
-                    or query in item.owner_name.casefold()
-                    or query in item.student_name.casefold()
-                ]
-            if degree_code:
-                filtered_items = [
-                    item for item in filtered_items if item.primary_degree_code == degree_code
-                ]
-            if confidentiality_filter is OverviewConfidentialityFilter.NOT_CONFIDENTIAL:
-                filtered_items = [
-                    item for item in filtered_items if item.confidentiality_status is None
-                ]
-            elif confidentiality_filter is not None:
-                expected_status = ConfidentialityStatus(confidentiality_filter.value)
-                filtered_items = [
-                    item
-                    for item in filtered_items
-                    if item.confidentiality_status is expected_status
-                ]
-            if no_call:
-                filtered_items = [item for item in filtered_items if item.call_kind is None]
-            else:
-                if call_kind is not None:
-                    filtered_items = [
-                        item for item in filtered_items if item.call_kind is call_kind
-                    ]
-                if academic_year_code:
-                    filtered_items = [
-                        item
-                        for item in filtered_items
-                        if item.academic_year_code == academic_year_code
-                    ]
-                if term_code:
-                    filtered_items = [
-                        item for item in filtered_items if item.term_code == term_code
-                    ]
-            if visible_state is not None:
-                filtered_items = [
-                    item for item in filtered_items if item.visible_state is visible_state
-                ]
-
-            total = len(filtered_items)
             return ThesisOverviewList(
-                items=filtered_items[offset : offset + limit],
+                items=items,
                 total=total,
                 limit=limit,
                 offset=offset,

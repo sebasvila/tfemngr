@@ -41,7 +41,7 @@ type CallTermOption = {
   academicYearCode: string | null;
 };
 
-const OVERVIEW_PAGE_SIZE = 100;
+const OVERVIEW_PAGE_SIZE = 50;
 const EMPTY_FILTERS: Filters = {
   search: "",
   degree: "",

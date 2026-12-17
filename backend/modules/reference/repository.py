@@ -126,6 +126,16 @@ def get_degree(session: Session, degree_id: str) -> Degree | None:
     return session.get(Degree, degree_id)
 
 
+def degrees_by_ids(session: Session, degree_ids: list[str]) -> dict[str, Degree]:
+    """Load degrees in one query."""
+
+    unique_ids = list(dict.fromkeys(degree_ids))
+    if not unique_ids:
+        return {}
+    rows = session.scalars(select(Degree).where(Degree.id.in_(unique_ids))).all()
+    return {row.id: row for row in rows}
+
+
 def get_degree_by_code(session: Session, code: str) -> Degree | None:
     return session.scalar(select(Degree).where(Degree.code == code))
 

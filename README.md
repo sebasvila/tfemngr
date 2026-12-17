@@ -1,8 +1,8 @@
 # OficinaTFE
 
-Degree and master thesis management system. This repository contains the **Phase 0 foundation and the Phase 1 topics-and-theses scope**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, first-class single and double degrees, topic lifecycle and confidentiality, student requests, thesis acceptance, registrar-confirmed inscription, degree-disable cancellation, topic-inactivity policy, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and a tested acceptance/demo path. The current schema head is `0019_registrar_inscription`; formal owner sign-off remains the governance follow-up.
+Degree and master thesis management system. This repository contains the **Phase 0 foundation, Phase 1 topics and theses, and Phase 2 eligibility, enrolment, committees, and scheduling**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, first-class single and double degrees, topic lifecycle and confidentiality, student requests, thesis acceptance, registrar-confirmed inscription, eligibility and confirmed enrolment attempts, committee assignment and replacement, rooms/slots/blackouts, CP-SAT scheduling and defence appointments, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and tested acceptance/demo paths. The current schema head is `0039_topic_request_access`; Phase 2 and P2.9 are accepted (2026-12-17), with evidence in [docs/delivery/phase-2/acceptance.md](docs/delivery/phase-2/acceptance.md).
 
-No thesis-domain workflows are implemented yet. The planned sequence is in [docs/delivery/phase-0/plan.md](docs/delivery/phase-0/plan.md); the architecture is in [docs/architecture.md](docs/architecture.md).
+Manuscript submission, defence acts, evaluation, results, honors, public directory, retention, and direct registrar integration remain later phases. Phase records are in [docs/delivery/](docs/delivery/README.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
 ## What is implemented
 
@@ -25,7 +25,13 @@ No thesis-domain workflows are implemented yet. The planned sequence is in [docs
 - Role-specific home pages and navigation for students, teachers, clerks, coordinators, vice-deans, and superusers, with explicit loading, empty, forbidden, and not-found states.
 - Catalan and English translation resources covering all Phase 0 screens, a header locale switcher, account-level locale persistence, and UTC-to-school-timezone date formatting.
 - Keyboard-navigation coverage for sign-in and foundation administration, visible focus treatment, labelled controls, a skip link, and an axe accessibility smoke test.
-- Academic reference data for academic years, terms, degrees, knowledge areas, and defence-call containers, with validated date windows, disable flows, optimistic concurrency, and audit events.
+- Academic reference data for academic years, terms, degrees, knowledge areas, defence calls, rooms, call-scoped slot patterns/generated slots, room blackouts, and per-call scheduling parameters, with validated date windows, disable flows, optimistic concurrency, and audit events.
+- Phase 1 topics and theses: topic lifecycle, confidentiality, requests, agreements, immutable primary-degree/supervisor snapshots, registrar tasks/events, degree-disable cancellation, and topic-inactivity policy.
+- Phase 2 eligibility and enrolment: standing official eligibility decisions, candidate runs, versioned eligibility/enrolment CSV imports, Registrar actions and singular corrections, term calendar, confirmed `ThesisAttempt` rows, cancellation and privileged re-enrolment, and `ThesisTermOutcome`.
+- Phase 2 committees and replacements: teacher availability exclusions, call-scoped and single-attempt committee runs, deterministic planning with frozen service/availability snapshots and rule traces, self-scoped issues, pre/post-scheduling replacements, and diagnostics tasks.
+- Phase 2 scheduling: OR-Tools CP-SAT worker planning, provisional and firm appointments, confirmation, moves, reschedules, cancellation, resource locks, stale-snapshot validation, target slots, and diagnostics.
+- Phase 2 role surfaces: committee/scheduling consoles, review and replacement queues, teacher/student defence self-service, TFE overview, committee-defence overview and history, and bilingual Catalan/English copy.
+- P2.9 human fixture tool and realistic 320-thesis/224-peak volume profile with verification, diagnostics, and an isolated volume stack.
 - Student, teacher, and external-person records; teachers carry full-time status, knowledge areas, and degrees taught, while students carry their degree and registrar identifiers. External advisors never receive an account.
 - Reference-data and people administration screens with list, create, edit, enable/disable, search, and pagination flows.
 - Alembic migrations, idempotent synthetic seed, migration tests, rollback tests, and concurrency tests.
@@ -151,6 +157,8 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Phase 0 acceptance](docs/delivery/phase-0/acceptance.md): clean-environment scenario results, quality gates, waivers, and sign-off status.
 - [Reviewer demo script](docs/operations/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/delivery/phase-1/handoff.md): stable contracts, deferred scope, and recommended next steps.
+- [Phase 2 plan](docs/delivery/phase-2/plan.md), [acceptance record](docs/delivery/phase-2/acceptance.md), and [handoff](docs/delivery/phase-2/handoff.md): implementation evidence, verification, deferred Q-012/Q-013 items, and Phase 3 starting points.
+- [Authorization model](docs/guides/authorization-model.md): current roles, permissions, object access, and Phase 2 management surfaces.
 - [Delivery documents](docs/delivery/README.md): phase, plan-amendment, iteration, and pending-record conventions.
 - [Phase 1 plan amendment 001 — identity model](docs/delivery/phase-1/plan-amend-001-identity.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
 - [User management model](docs/product/history/user-management-model.md): earlier person-centric directory model, retained for history.
@@ -173,6 +181,11 @@ make human-verify-continue                # resume the existing HV stack without
 make human-verify-accounts                # print fixture accounts and MFA secrets
 make human-verify-reset                   # explicit clean-start alias
 make human-verify-down                    # stop the HV stack, keeping its volumes
+make volume-up                            # fresh isolated realistic-volume stack (320 theses)
+make volume-verify                        # run the 85 volume invariant checks
+make volume-baseline                      # record diagnostic API/browser baseline
+make test-load                            # committee and scheduling peak-call load benchmarks
+make visual                               # Playwright checks at 390 and 1440 px
 .venv/bin/alembic -c alembic.ini current  # inspect the current revision
 .venv/bin/alembic -c alembic.ini history  # inspect the migration chain
 ```
@@ -184,7 +197,7 @@ with Mailpit on 8026, is recreated from empty volumes by `human-verify-up`,
 skips the normal development seed, and does not alter the normal development
 volumes.
 
-The current schema revision is `0019_registrar_inscription`. It builds on the four-profile identity model and adds first-class double degrees, topic and confidentiality lifecycle, student requests, draft theses with authenticated acceptance, immutable degree/supervisor snapshots, registrar tasks and events, degree-disable cancellation, and the superuser-managed topic-inactivity threshold. The API and worker verify this head at startup. Term enrolment, committees, scheduling, manuscripts, evaluation, results, honors, and full registrar exchange remain later work.
+The current schema revision is `0039_topic_request_access`. It builds on the four-profile identity model and Phase 1 topics/theses, and adds Phase 2 availability and rooms, slot patterns/generated slots and blackouts, registrar task items and CSV imports, standing eligibility, confirmed enrolment attempts and term outcomes, committees/issues/replacements, scheduling runs and defence appointments, and the topic-request access gate. The API and worker verify this head at startup. Manuscript submission, defence acts, evaluation, results, honors, public directory, retention, and direct registrar integration remain later work.
 
 ## Container delivery
 
@@ -296,6 +309,4 @@ For staging or production, set `TFEM_ENVIRONMENT=production` (or `staging`), use
 
 ## Scope boundary
 
-WP8 adds the security and quality baseline on top of the WP7 delivery layer: full role/endpoint authorization tests, cookie/CSRF/CORS/header checks, a SQLite concurrency drill, dependency/secret/image scans with SBOMs, accepted-finding review, and a committed end-to-end foundation smoke used by CI. WP9 closes Phase 0 with a clean-environment acceptance run, a destructive backup/restore drill, image-tag rollback, a reviewer demo script, the acceptance record, and the Phase 1 handoff. Defence calls are containers only: rooms, slots, blackout dates, and scheduling runs remain Phase 2. Thesis-domain workflows arrive in Phase 1. Activation and reset tokens are still shown to the administrator and delivered out of band; wiring them into automatic notification templates belongs to the identity/notification workflow work that follows this foundation. The outbox is already the required transport for that work.
-
-The architecture HTML is generated from `docs/architecture.md`; the PDF is not rebuilt automatically.
+Phase 0 delivered the deployable foundation, security baseline, backup/restore path, and CI/container pipeline. Phase 1 delivered topics and theses through registrar-confirmed inscription, and Phase 2 delivered eligibility, confirmed enrolment, committees, replacements, scheduling, and defence appointments through the worker. Phase 2 and P2.9 are accepted (2026-12-17); the [Phase 3 handoff](docs/delivery/phase-2/handoff.md) lists the Q-012 and Q-013 starting points and the deferred later-phase scope. The architecture HTML is generated from `docs/architecture.md`; the PDF is not rebuilt automatically.

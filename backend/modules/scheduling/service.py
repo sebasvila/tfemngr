@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -37,6 +37,12 @@ from backend.modules.reference.models import (
     DefenceSlot,
     Room,
     Term,
+)
+from backend.modules.reference.schemas import (
+    DefenceCallList,
+    DefenceCallRead,
+    RoomList,
+    RoomRead,
 )
 from backend.modules.scheduling import repository
 from backend.modules.scheduling.constraints import (
@@ -83,6 +89,7 @@ from backend.modules.scheduling.schemas import (
     DefenceAppointmentRead,
     MyDefenceAppointmentList,
     MyDefenceAppointmentRead,
+    SchedulingConsoleRead,
     SchedulingDiagnosticRead,
     SchedulingRunConfirm,
     SchedulingRunCreate,
@@ -108,7 +115,7 @@ from backend.shared.domain import (
     SchedulingSolverStatus,
     ThesisAttemptEnrolmentSource,
 )
-from backend.shared.time import utc_now
+from backend.shared.time import as_utc, utc_now
 
 
 def _json_dict(value: str) -> dict[str, Any]:
@@ -196,6 +203,43 @@ def _notify_appointment(
             request_id=context.request_id,
             exclude_person_id=actor.user.person_id,
         )
+
+
+def _defence_call_read(value: DefenceCall) -> DefenceCallRead:
+    return DefenceCallRead(
+        id=value.id,
+        term_id=value.term_id,
+        code=value.code,
+        name=value.name,
+        kind=DefenceCallKind(value.kind),
+        submission_deadline=as_utc(value.submission_deadline),
+        enrolment_opens_at=as_utc(value.enrolment_opens_at),
+        enrolment_closes_at=as_utc(value.enrolment_closes_at),
+        defence_starts_on=value.defence_starts_on,
+        defence_ends_on=value.defence_ends_on,
+        consecutive_service_limit=value.consecutive_service_limit,
+        max_simultaneous_defences=value.max_simultaneous_defences,
+        solver_time_limit_seconds=value.solver_time_limit_seconds,
+        issue_cutoff_weeks=value.issue_cutoff_weeks,
+        issue_cutoff_date=value.defence_starts_on - timedelta(weeks=value.issue_cutoff_weeks),
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
+
+
+def _room_read(value: Room) -> RoomRead:
+    return RoomRead(
+        id=value.id,
+        code=value.code,
+        name=value.name,
+        concurrent_defences=value.concurrent_defences,
+        status=RecordStatus(value.status),
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+    )
 
 
 def _plan_appointment_ids(run: SchedulingRun) -> list[str]:
@@ -546,7 +590,7 @@ class SchedulingService:
                 offset=offset,
             )
             return DefenceAppointmentList(
-                items=[self._appointment_read(session, row) for row in rows],
+                items=self._appointment_reads(session, rows),
                 total=total,
                 limit=limit,
                 offset=offset,
@@ -643,13 +687,7 @@ class SchedulingService:
                 for thesis in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
             }
             student_ids = {attempt.student_id for attempt in attempts.values()}
-            students = {
-                item.id: item
-                for item in (
-                    people_repository.get_student(session, student_id) for student_id in student_ids
-                )
-                if item is not None
-            }
+            students = people_repository.students_by_ids(session, list(student_ids))
             call_ids = {row.call_id for row in rows}
             calls = {
                 call.id: call
@@ -724,6 +762,50 @@ class SchedulingService:
                 offset=offset,
             )
 
+    @staticmethod
+    def _run_summary_list(
+        rows: list[SchedulingRun],
+        *,
+        total: int,
+        limit: int,
+        offset: int,
+    ) -> SchedulingRunList:
+        return SchedulingRunList(
+            items=[
+                SchedulingRunSummaryRead(
+                    id=row.id,
+                    call_id=row.call_id,
+                    term_id=row.term_id,
+                    scope=SchedulingRunScope(row.scope),
+                    trigger=SchedulingRunTrigger(row.trigger),
+                    status=SchedulingRunStatus(row.status),
+                    solver_status=(
+                        SchedulingSolverStatus(row.solver_status)
+                        if row.solver_status is not None
+                        else None
+                    ),
+                    policy_version=row.policy_version,
+                    target_count=row.target_count,
+                    assigned_count=row.assigned_count,
+                    created_count=row.created_count,
+                    changed_count=row.changed_count,
+                    diagnostic_count=row.diagnostic_count,
+                    requested_by_user_id=row.requested_by_user_id,
+                    error_code=row.error_code,
+                    error_message=row.error_message,
+                    started_at=row.started_at,
+                    completed_at=row.completed_at,
+                    version=row.version,
+                    created_at=row.created_at,
+                    updated_at=row.updated_at,
+                )
+                for row in rows
+            ],
+            total=total,
+            limit=limit,
+            offset=offset,
+        )
+
     def list_runs(
         self,
         actor: Actor,
@@ -748,40 +830,104 @@ class SchedulingService:
                 limit=limit,
                 offset=offset,
             )
-            return SchedulingRunList(
-                items=[
-                    SchedulingRunSummaryRead(
-                        id=row.id,
-                        call_id=row.call_id,
-                        term_id=row.term_id,
-                        scope=SchedulingRunScope(row.scope),
-                        trigger=SchedulingRunTrigger(row.trigger),
-                        status=SchedulingRunStatus(row.status),
-                        solver_status=(
-                            SchedulingSolverStatus(row.solver_status)
-                            if row.solver_status is not None
-                            else None
-                        ),
-                        policy_version=row.policy_version,
-                        target_count=row.target_count,
-                        assigned_count=row.assigned_count,
-                        created_count=row.created_count,
-                        changed_count=row.changed_count,
-                        diagnostic_count=row.diagnostic_count,
-                        requested_by_user_id=row.requested_by_user_id,
-                        error_code=row.error_code,
-                        error_message=row.error_message,
-                        started_at=row.started_at,
-                        completed_at=row.completed_at,
-                        version=row.version,
-                        created_at=row.created_at,
-                        updated_at=row.updated_at,
-                    )
-                    for row in rows
-                ],
+            return self._run_summary_list(
+                rows,
                 total=total,
                 limit=limit,
                 offset=offset,
+            )
+
+    def get_console(self, actor: Actor) -> SchedulingConsoleRead:
+        self._require(actor, Permission.SCHEDULING_MANAGE_READ)
+        access = overview_access(actor)
+        if access is None or not access.all_records:
+            raise _forbidden("You cannot read the scheduling console.")
+        with self.database.read_session() as session:
+            call_rows, call_total = reference_repository.list_defence_calls(
+                session,
+                term_id=None,
+                search=None,
+                status=None,
+                limit=100,
+                offset=0,
+            )
+            calls = DefenceCallList(
+                items=[_defence_call_read(row) for row in call_rows],
+                total=call_total,
+                limit=100,
+                offset=0,
+            )
+            room_rows, room_total = reference_repository.list_rooms(
+                session,
+                search=None,
+                status=None,
+                limit=100,
+                offset=0,
+            )
+            rooms = RoomList(
+                items=[_room_read(row) for row in room_rows],
+                total=room_total,
+                limit=100,
+                offset=0,
+            )
+            ordinary_calls = sorted(
+                (row for row in call_rows if row.kind == DefenceCallKind.ORDINARY.value),
+                key=lambda row: row.defence_starts_on,
+            )
+            all_calls = sorted(call_rows, key=lambda row: row.defence_starts_on)
+            default_call = (
+                ordinary_calls[0] if ordinary_calls else (all_calls[0] if all_calls else None)
+            )
+            if default_call is None:
+                return SchedulingConsoleRead(
+                    calls=calls,
+                    rooms=rooms,
+                    default_call_id=None,
+                    runs=SchedulingRunList(items=[], total=0, limit=50, offset=0),
+                    appointments=DefenceAppointmentList(
+                        items=[],
+                        total=0,
+                        limit=50,
+                        offset=0,
+                    ),
+                )
+            run_rows, run_total = repository.list_runs_for_call(
+                session,
+                call_id=default_call.id,
+                status=None,
+                limit=50,
+                offset=0,
+            )
+            appointment_rows, appointment_total = repository.list_appointments(
+                session,
+                call_id=default_call.id,
+                states=(
+                    DefenceAppointmentState.PROVISIONAL.value,
+                    DefenceAppointmentState.CONFIRMED.value,
+                ),
+                slot_date=None,
+                room_id=None,
+                teacher_id=None,
+                student_id=None,
+                limit=50,
+                offset=0,
+            )
+            return SchedulingConsoleRead(
+                calls=calls,
+                rooms=rooms,
+                default_call_id=default_call.id,
+                runs=self._run_summary_list(
+                    run_rows,
+                    total=run_total,
+                    limit=50,
+                    offset=0,
+                ),
+                appointments=DefenceAppointmentList(
+                    items=self._appointment_reads(session, appointment_rows),
+                    total=appointment_total,
+                    limit=50,
+                    offset=0,
+                ),
             )
 
     def confirm_appointment(
@@ -1420,49 +1566,92 @@ class SchedulingService:
         session: Session,
         appointment: DefenceAppointment,
     ) -> DefenceAppointmentRead:
-        attempt = session.get(ThesisAttempt, appointment.attempt_id)
-        if attempt is None:
-            raise _not_found("The enrolment attempt does not exist.")
-        thesis = session.get(Thesis, attempt.thesis_id)
-        if thesis is None:
-            raise _not_found("The thesis does not exist.")
-        slot = session.get(DefenceSlot, appointment.slot_id)
-        if slot is None:
-            raise _not_found("The defence slot does not exist.")
-        room = session.get(Room, appointment.room_id)
-        if room is None:
-            raise _not_found("The defence room does not exist.")
-        student = people_repository.get_student(session, attempt.student_id)
-        return DefenceAppointmentRead(
-            id=appointment.id,
-            attempt_id=appointment.attempt_id,
-            thesis_id=attempt.thesis_id,
-            thesis_title=thesis.title,
-            student_id=attempt.student_id,
-            student_name=(student.person.display_name if student is not None else ""),
-            committee_id=appointment.committee_id,
-            call_id=appointment.call_id,
-            slot_id=appointment.slot_id,
-            slot_date=slot.slot_date,
-            start_time=slot.start_time,
-            end_time=slot.end_time,
-            room_id=appointment.room_id,
-            room_code=room.code,
-            room_name=room.name,
-            state=DefenceAppointmentState(appointment.state),
-            source=DefenceAppointmentSource(appointment.source),
-            pinned=appointment.pinned,
-            run_id=appointment.run_id,
-            confirmed_by_user_id=appointment.confirmed_by_user_id,
-            confirmed_at=appointment.confirmed_at,
-            cancelled_by_user_id=appointment.cancelled_by_user_id,
-            cancelled_at=appointment.cancelled_at,
-            cancel_reason=appointment.cancel_reason,
-            superseded_by_id=appointment.superseded_by_id,
-            version=appointment.version,
-            created_at=appointment.created_at,
-            updated_at=appointment.updated_at,
+        return self._appointment_reads(session, [appointment])[0]
+
+    def _appointment_reads(
+        self,
+        session: Session,
+        appointments: list[DefenceAppointment],
+    ) -> list[DefenceAppointmentRead]:
+        if not appointments:
+            return []
+        attempt_ids = {row.attempt_id for row in appointments}
+        attempts = {
+            row.id: row
+            for row in session.scalars(
+                select(ThesisAttempt).where(ThesisAttempt.id.in_(attempt_ids))
+            ).all()
+        }
+        thesis_ids = {row.thesis_id for row in attempts.values()}
+        theses = (
+            {
+                row.id: row
+                for row in session.scalars(select(Thesis).where(Thesis.id.in_(thesis_ids))).all()
+            }
+            if thesis_ids
+            else {}
         )
+        student_ids = {row.student_id for row in attempts.values()}
+        students = people_repository.students_by_ids(session, list(student_ids))
+        slot_ids = {row.slot_id for row in appointments}
+        slots = {
+            row.id: row
+            for row in session.scalars(
+                select(DefenceSlot).where(DefenceSlot.id.in_(slot_ids))
+            ).all()
+        }
+        room_ids = {row.room_id for row in appointments}
+        rooms = {
+            row.id: row for row in session.scalars(select(Room).where(Room.id.in_(room_ids))).all()
+        }
+        items: list[DefenceAppointmentRead] = []
+        for appointment in appointments:
+            attempt = attempts.get(appointment.attempt_id)
+            if attempt is None:
+                raise _not_found("The enrolment attempt does not exist.")
+            thesis = theses.get(attempt.thesis_id)
+            if thesis is None:
+                raise _not_found("The thesis does not exist.")
+            slot = slots.get(appointment.slot_id)
+            if slot is None:
+                raise _not_found("The defence slot does not exist.")
+            room = rooms.get(appointment.room_id)
+            if room is None:
+                raise _not_found("The defence room does not exist.")
+            student = students.get(attempt.student_id)
+            items.append(
+                DefenceAppointmentRead(
+                    id=appointment.id,
+                    attempt_id=appointment.attempt_id,
+                    thesis_id=attempt.thesis_id,
+                    thesis_title=thesis.title,
+                    student_id=attempt.student_id,
+                    student_name=(student.person.display_name if student is not None else ""),
+                    committee_id=appointment.committee_id,
+                    call_id=appointment.call_id,
+                    slot_id=appointment.slot_id,
+                    slot_date=slot.slot_date,
+                    start_time=slot.start_time,
+                    end_time=slot.end_time,
+                    room_id=appointment.room_id,
+                    room_code=room.code,
+                    room_name=room.name,
+                    state=DefenceAppointmentState(appointment.state),
+                    source=DefenceAppointmentSource(appointment.source),
+                    pinned=appointment.pinned,
+                    run_id=appointment.run_id,
+                    confirmed_by_user_id=appointment.confirmed_by_user_id,
+                    confirmed_at=appointment.confirmed_at,
+                    cancelled_by_user_id=appointment.cancelled_by_user_id,
+                    cancelled_at=appointment.cancelled_at,
+                    cancel_reason=appointment.cancel_reason,
+                    superseded_by_id=appointment.superseded_by_id,
+                    version=appointment.version,
+                    created_at=appointment.created_at,
+                    updated_at=appointment.updated_at,
+                )
+            )
+        return items
 
     def _run_appointments(
         self,
@@ -1476,10 +1665,10 @@ class SchedulingService:
                 value = item.get("appointment_id")
                 if isinstance(value, str):
                     appointment_ids.append(value)
-        return [
-            self._appointment_read(session, appointment)
-            for appointment in repository.appointments_by_ids(session, appointment_ids)
-        ]
+        return self._appointment_reads(
+            session,
+            repository.appointments_by_ids(session, appointment_ids),
+        )
 
     def _run_read(self, session: Session, run: SchedulingRun) -> SchedulingRunRead:
         diagnostics = [

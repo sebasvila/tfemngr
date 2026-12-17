@@ -19,7 +19,7 @@ import {
   getSchedulingRun,
   listCallAppointments,
   listAppointmentTargetSlots,
-  listCallsForScheduling,
+  listCallsForSchedulingWithConsole,
   listRoomsForScheduling,
   listSchedulingRuns,
   moveAppointment,
@@ -98,7 +98,7 @@ export function SchedulingPage() {
 
   const callsQuery = useQuery({
     queryKey: ["scheduling", "calls"],
-    queryFn: listCallsForScheduling,
+    queryFn: () => listCallsForSchedulingWithConsole(queryClient),
   });
   const roomsQuery = useQuery({
     queryKey: ["scheduling", "rooms"],

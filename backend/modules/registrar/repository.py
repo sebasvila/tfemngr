@@ -143,6 +143,44 @@ def latest_confirmation_for_thesis(
     )
 
 
+def latest_confirmation_and_rejection_for_thesis(
+    session: Session,
+    thesis_id: str,
+) -> tuple[RegistrarEvent | None, RegistrarEvent | None]:
+    """Load the latest confirmation and rejection events for one thesis."""
+
+    rows = session.scalars(
+        select(RegistrarEvent)
+        .where(
+            RegistrarEvent.thesis_id == thesis_id,
+            RegistrarEvent.event_type.in_(
+                (
+                    RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED.value,
+                    RegistrarEventType.THESIS_INSCRIPTION_REJECTED.value,
+                )
+            ),
+        )
+        .order_by(RegistrarEvent.created_at.desc(), RegistrarEvent.id.desc())
+    ).all()
+    confirmation = next(
+        (
+            row
+            for row in rows
+            if row.event_type == RegistrarEventType.THESIS_INSCRIPTION_CONFIRMED.value
+        ),
+        None,
+    )
+    rejection = next(
+        (
+            row
+            for row in rows
+            if row.event_type == RegistrarEventType.THESIS_INSCRIPTION_REJECTED.value
+        ),
+        None,
+    )
+    return confirmation, rejection
+
+
 def _latest_events_for_theses(
     session: Session,
     thesis_ids: list[str],

@@ -696,9 +696,19 @@ def test_committee_console_lists_calls_runs_and_committees(
     assert committee["member_count"] == 3
     assert all(member["display_name"] for member in committee["members"])
 
+    console = admin.get("/api/v1/committee-console")
+    assert console.status_code == 200, console.text
+    console_body = console.json()
+    assert console_body["default_call_id"] == console_body["calls"]["items"][0]["id"]
+    assert any(item["id"] == committee_fixture.run_id for item in console_body["runs"]["items"])
+    assert any(
+        item["id"] == committee_fixture.committee_id for item in console_body["committees"]["items"]
+    )
+
     with _client(app, COORDINATOR_EMAIL) as coordinator:
         for endpoint in (
             "/api/v1/committee-calls",
+            "/api/v1/committee-console",
             f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees",
             f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs",
             f"/api/v1/committee-runs/{committee_fixture.run_id}",
@@ -709,6 +719,7 @@ def test_committee_console_lists_calls_runs_and_committees(
     with _client(app, VICE_EMAIL) as vice:
         for endpoint in (
             "/api/v1/committee-calls",
+            "/api/v1/committee-console",
             f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees",
             f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs",
             f"/api/v1/committee-runs/{committee_fixture.run_id}",
@@ -725,6 +736,7 @@ def test_committee_console_lists_calls_runs_and_committees(
     with _client(app, EMPTY_COORDINATOR_EMAIL) as coordinator:
         for endpoint in (
             "/api/v1/committee-calls",
+            "/api/v1/committee-console",
             f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees",
             f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committee-runs",
             f"/api/v1/committee-runs/{committee_fixture.run_id}",
@@ -734,6 +746,7 @@ def test_committee_console_lists_calls_runs_and_committees(
 
     with _client(app, MEMBER_EMAIL) as teacher:
         assert teacher.get("/api/v1/committee-calls").status_code == 403
+        assert teacher.get("/api/v1/committee-console").status_code == 403
         assert (
             teacher.get(
                 f"/api/v1/defence-calls/{committee_fixture.current_call_id}/committees"
@@ -748,6 +761,7 @@ def test_committee_console_lists_calls_runs_and_committees(
         )
     with _client(app, STUDENT_EMAIL) as student:
         assert student.get("/api/v1/committee-calls").status_code == 403
+        assert student.get("/api/v1/committee-console").status_code == 403
 
 
 def test_committee_service_projection_uses_interim_measure(

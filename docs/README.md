@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 16 | 2026-12-17 | Linked the Phase 2 plan, acceptance record, and Phase 3 handoff; refreshed the documentation index date. |
 | 15 | 2026-11-29 | Implemented the committee and defence overview for bugs-008 observation 3, including degree-scoped coordinator access; artifact status updated. |
 | 14 | 2026-11-29 | Added the committee and defence oversight proposal for bugs-008 observation 3; discussion artifact, no production change. |
 | 13 | 2026-11-28 | Added the thesis process fork proposal artifact for discussion; no production change. |
@@ -25,7 +26,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-11-29</mark>
+**Last organized:** <mark class="revision">2026-12-17</mark>
 
 ## 1. Start here
 
@@ -63,6 +64,9 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - [Phase 1 plan amendment 002 — four-profile user model](delivery/phase-1/plan-amend-002-user-model.md)
 - [Phase 2 phase index](delivery/phase-2/README.md)
 - [Phase 2 planning brief](delivery/phase-2/planning-brief.md)
+- <mark class="revision">[Phase 2 plan](delivery/phase-2/plan.md)</mark>
+- <mark class="revision">[Phase 2 acceptance record](delivery/phase-2/acceptance.md)</mark>
+- <mark class="revision">[Phase 2 handoff](delivery/phase-2/handoff.md)</mark>
 - [Release record](delivery/releases.md)
 - [Pending delivery proposals](delivery/pending/README.md)
 - [Delivery record templates](delivery/templates/README.md)
@@ -87,7 +91,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 - [Theses in progress state proposal (accepted 2026-11-23)](design/theses-in-progress-proposal.html)
 - [Committee service proposal for /my-defence (accepted 2026-11-23)](design/my-defence-committee-service-proposal.html)
 - [Thesis process fork proposal](design/thesis-process-fork-proposal.html) — accepted design reference.
-- <mark class="revision">[Committee and defence overview](design/committee-defence-oversight-proposal.html) — implemented 2026-11-29.</mark>
+- [Committee and defence overview](design/committee-defence-oversight-proposal.html) — implemented 2026-11-29.
 - [UPC logo asset](design/assets/upc-logo.svg)
 
 Design files are prototypes and visual references, not production page specifications unless explicitly stated.

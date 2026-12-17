@@ -286,8 +286,26 @@ const orderThesisOverview = {
   updated_at: "2026-11-05T10:00:00Z",
 };
 
+function schedulingConsoleRoute(overrides: Record<string, unknown> = {}) {
+  return route("GET", "/api/v1/scheduling-console", () =>
+    jsonResponse({
+      calls: { items: [call], total: 1, limit: 100, offset: 0 },
+      rooms: { items: [], total: 0, limit: 100, offset: 0 },
+      default_call_id: "call-1",
+      runs: { items: [runSummary], total: 1, limit: 50, offset: 0 },
+      appointments: {
+        items: [appointment],
+        total: 1,
+        limit: 50,
+        offset: 0,
+      },
+      ...overrides,
+    }),
+  );
+}
+
 function baseRoutes(session: ReturnType<typeof makeSession>, extra: ReturnType<typeof route>[] = []) {
-  return appRoutes(session, extra);
+  return appRoutes(session, [...extra, schedulingConsoleRoute()]);
 }
 
 describe("P2.7 scheduling and committee screens", () => {
@@ -471,6 +489,14 @@ describe("P2.7 scheduling and committee screens", () => {
     };
     installFetchMock(
       baseRoutes(session, [
+        schedulingConsoleRoute({
+          calls: {
+            items: [futureCall, additionalCall, call],
+            total: 3,
+            limit: 100,
+            offset: 0,
+          },
+        }),
         route("GET", "/api/v1/defence-calls", () =>
           jsonResponse({
             items: [futureCall, additionalCall, call],
@@ -1295,6 +1321,15 @@ describe("P2.7 scheduling and committee screens", () => {
     const appointmentCalls: URLSearchParams[] = [];
     installFetchMock(
       baseRoutes(session, [
+        schedulingConsoleRoute({
+          rooms: { items: [room], total: 1, limit: 100, offset: 0 },
+          appointments: {
+            items: [appointment],
+            total: 101,
+            limit: 50,
+            offset: 0,
+          },
+        }),
         route("GET", "/api/v1/defence-calls", () =>
           jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
         ),

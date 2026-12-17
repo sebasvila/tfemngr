@@ -2,7 +2,7 @@
 
 - **Phase:** 2
 - **Type:** Plan amendment
-- **Status:** Complete — all catalogue scenarios and probes implemented 2026-11-21; owner acceptance pending
+- **Status:** <mark class="revision">Complete — all catalogue scenarios and probes implemented 2026-11-21; accepted 2026-12-17</mark>
 - **Opened:** 2026-11-21
 - **Supersedes:** —
 - **Source:** Owner request from the Phase 2 human-test review, 2026-11-21
@@ -373,3 +373,4 @@ increment.
 | 7 | 2026-11-21 | Implemented P2.9 slice 2: ordinary-single through confirmed appointment, scenario verification, idempotency, CLI/Make support, and tests; first increment complete. | — |
 | 8 | 2026-11-21 | Corrected scenario taxonomy: `clerk-review` is the required next scenario, not optional; fixed the Phase 1/Phase 2 command distinction and coverage statuses. | — |
 | 9 | 2026-11-21 | Implemented all remaining P2.9 scenarios, optional extensions, and issue-window probes; added scenario verification, idempotency, access checks, and tests; updated the catalogue. | — |
+| 10 | 2026-12-17 | Recorded owner acceptance of P2.9 with the Phase 2 acceptance. | — |

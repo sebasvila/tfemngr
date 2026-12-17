@@ -2,19 +2,34 @@
 
 - **Phase:** 2
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — findings recorded; no fix ordered
+- **Status:** Solved — observations 1–5 solved 2026-12-17.
 - **Opened:** 2026-12-17
 - **Reported by:** Volume baseline review
 - **Related:** [bugs-008 observation 6](bugs-008.md#observation-6--realistic-volume-fixture-and-human-performance-test); [plan-amend-007](plan-amend-007-volume-fixture.md); [volume baseline record](../../operations/volume-baseline.md); [volume fixture guide](../../operations/volume-fixtures.md)
-- **Applied:** —
-- **Verification:** —
+- **Applied:** 2026-12-17
+- **Verification:** `make check`; `make visual`; `make volume-baseline`
+
+<div class="revision-legend">
+
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
+
+</div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 5 | 2026-12-17 | Closed bugs-009: marked observations 1, 4, and 5 solved with batched scheduling appointment reads, SQL-pushed overview and committee-defence projections, and the vice-dean/superuser Confidentiality rail counter; recorded regression coverage and refreshed volume baseline. | — |
+| 4 | 2026-12-17 | Made the human role walk informal and optional rather than a formal step or acceptance prerequisite. | — |
+| 3 | 2026-12-17 | Marked Observation 2 solved with the batched teacher request-inbox projection, regression coverage, and updated volume baseline. | — |
+| 2 | 2026-12-17 | Marked Observation 3 solved with the shared batched single-thesis read model and bounded query-count regression coverage. | — |
+| 1 | 2026-12-17 | New document. Recorded the Phase 2 read-model and oversight-navigation findings from the volume baseline. | — |
 
 ## Purpose
 
 Collect the read-model query-count and read-performance findings from the first
 realistic-volume diagnostic baseline, together with related oversight-navigation
 gaps. These findings are separate from the Observation 6 fixture, UI-truncation
-remediation, and human walk closure.
+remediation, and informal optional human-walk
+observations.
 
 The baseline is diagnostic, not a pass/fail gate. Fixes require an explicit
 owner order. The source measurements and full probe results are in
@@ -24,10 +39,12 @@ owner order. The source measurements and full probe results are in
 
 ### Observation 1 — Scheduling appointment reads perform per-row queries
 
-- **Status:** Open — confirmed by the volume baseline; no fix ordered.
+- **Status:** <mark class="revision">Solved — implemented 2026-12-17; scheduling appointment pages and run detail use batched reads with query-count regression coverage.</mark>
 - **Reported by:** Volume baseline review
 - **Surface:** `GET /api/v1/defence-calls/{call_id}/appointments`,
-  `GET /api/v1/scheduling-runs/{run_id}`, and the scheduling read helpers.
+  `GET /api/v1/scheduling-runs/{run_id}`,
+  `GET /api/v1/defence-calls/{call_id}/appointments?state=PROVISIONAL`, and the
+  scheduling read helpers.
 
 #### Assessment
 
@@ -49,28 +66,51 @@ improvement candidate.
 
 #### Fix
 
-Not ordered. Candidate scope:
+<div class="revision">
 
-- Load attempts, theses, slots, rooms, students, and their person rows in
-  batched maps once per page or run instead of per appointment.
-- Keep the response shape and authorization unchanged.
-- Add a query-count regression test that compares one row with many rows and
-  checks that the count does not grow proportionally to the page.
-- Re-run `make volume-baseline` and compare the scheduling probes.
+Implemented:
+
+- Added batched appointment read helpers in `SchedulingService` that load
+  attempts, theses, students/persons, committees, slots, rooms, and calls once
+  per appointment page or run detail instead of once per row.
+- Kept the response shape, filtering, pagination, and authorization behavior
+  unchanged.
+- Added query-count regression coverage comparing one-row and 50-row
+  appointment pages, including the provisional filter and scheduling-run
+  detail.
+
+</div>
 
 #### Verification
 
-Pending. No fix has been applied.
+<div class="revision">
+
+Verified 2026-12-17:
+
+- Full backend test suite, Ruff, and Mypy passed.
+- `make volume-baseline`: a 50-row appointment page uses **15 SQL statements**
+  instead of **309**; median API latency is about 37–40 ms for the first page
+  and provisional filter.
+- `tests/test_query_counts.py` guards the bounded appointment and scheduling-run
+  detail reads.
+
+</div>
 
 #### Follow-ups
 
-- Confirm whether there are additional per-row reads in `list_my_appointments`
-  or other scheduling read surfaces.
-- Keep the existing scheduling diagnostic baseline as the comparison record.
+<div class="revision">
+
+- Keep the bounded query-count coverage when adding new scheduling read
+  fields or embedded run details.
+- The combined `/api/v1/scheduling-console` endpoint and rail chunk/data
+  prefetch address the browser route waterfall separately from this query
+  fan-out.
+
+</div>
 
 ### Observation 2 — Teacher request inbox has query fan-out
 
-- **Status:** Open — measured by the volume baseline; no fix ordered.
+- **Status:** Solved — implemented 2026-12-17; the teacher request inbox uses a batched page projection with query-count regression coverage.
 - **Reported by:** Volume baseline review
 - **Surface:** Teacher request inbox and the related pending-request projection.
 
@@ -88,26 +128,35 @@ per request.
 
 #### Fix
 
-Not ordered. Candidate scope:
+Implemented:
 
-- Profile the teacher request-inbox read path and identify the per-row queries.
-- Batch student, degree, topic, owner, and related-record lookups where needed.
-- Derive pending counts from the API total/status counts rather than making the
-  page projection more expensive.
-- Add a query-count regression test for the request inbox.
+- Added a batched `TopicRequestReadContext` and `_request_reads()` in
+  `ThesisService.list_requests()` for topics, degrees, latest theses per
+  `(topic_id, student_id)`, students/persons, and registrar rejections.
+- Added batch helpers for degrees and latest theses per topic/student pair, and
+  preserved single-row request responses and authorization behavior.
+- Added query-count regression coverage comparing 1 vs 25 pending teacher-inbox
+  rows.
 
 #### Verification
 
-Pending. No fix has been applied.
+Verified 2026-12-17:
+
+- Full backend test suite, Ruff, and Mypy passed.
+- `make volume-baseline`: teacher pending inbox **72 → 17 queries** for 12
+  requests; query count is now constant for non-empty pages (0 rows = 12,
+  1 row = 17, 12 rows = 17).
+- Median API latency improved from about 54 ms to 29 ms.
 
 #### Follow-ups
 
-- Check the home pending-queue summary queries after the inbox path is
-  optimized; they share the request data but may have a different projection.
+- The home teacher pending queue uses the same `/api/v1/topic-requests`
+  endpoint and projection, so it shares the batched read path; no separate
+  summary projection remains open.
 
 ### Observation 3 — `/my-thesis` and other self-scoped reads use high constant query counts
 
-- **Status:** Open — measured by the volume baseline; no fix ordered.
+- **Status:** Solved — implemented 2026-12-17; `/my-thesis` and `/theses/{id}` now share the batched `ThesisReadContext` with regression coverage.
 - **Reported by:** Volume baseline review
 - **Surface:** `/api/v1/my-thesis`, `/me/defence-appointments`,
   `/me/committees`, and teacher topic reads.
@@ -130,29 +179,40 @@ batched.
 
 #### Fix
 
-Not ordered. Candidate scope:
+Implemented:
 
-- Prefetch or batch the single-thesis projection into fewer reads while
-  preserving the response contract and role-based visibility.
-- Review the self-scoped defence and committee projections together with
-  Observation 1.
-- Add query-count regression coverage for `/my-thesis` and the self-scoped
-  reads.
-- Keep this lower priority than the scheduling appointment fan-out unless the
-  human walk or later production measurements show user-visible impact.
+- Added a shared `ThesisReadContext` for `_thesis_read()` so `/my-thesis` and
+  `/theses/{id}` batch supervisors and people, agreement, student/profile,
+  areas, registrar events, attempts, committee members/teachers, defences,
+  slots, rooms, and calls.
+- Removed duplicate read paths and short-circuited `/theses/{id}` authorization
+  lookups while preserving the response contract and role-based visibility.
+- Added bounded query-count regression coverage for `/my-thesis` and
+  `/theses/{id}`.
+- Reassessed the related self-scoped reads after Observation 1:
+  `/me/defence-appointments` is bounded at 19–20 queries and `/me/committees`
+  at about 21–22 queries for expected teacher volumes; teacher `/topics` already
+  had bounded query-count coverage.
 
 #### Verification
 
-Pending. No fix has been applied.
+Verified 2026-12-17:
+
+- Full backend test suite, Ruff, and Mypy passed.
+- `make volume-baseline`: `student.my-thesis` **34 → 20 queries**, median API
+  latency about 45 ms → 26 ms.
+- Query-count regression coverage: `GET /api/v1/my-thesis` 20 queries; student
+  and teacher `GET /api/v1/theses/{id}` 20 and 23 queries.
 
 #### Follow-ups
 
-- Decide whether `/api/v1/my-thesis` and `/api/v1/theses/{id}` should share the
-  same prefetched read model in a later optimization.
+- `/api/v1/my-thesis` and `/api/v1/theses/{id}` now share the batched
+  `ThesisReadContext`; keep the bounded query-count regression coverage when
+  adding new thesis read sections.
 
 ### Observation 4 — Overview and committee-defence process full scopes per request
 
-- **Status:** Open — measured by the volume baseline; no fix ordered.
+- **Status:** <mark class="revision">Solved — implemented 2026-12-17; filters, totals, summaries, options, sorting, and pages are pushed into SQL and related context loads only the returned page.</mark>
 - **Reported by:** Volume baseline review
 - **Surface:** `/api/v1/tfe-overview/topics`,
   `/api/v1/tfe-overview/theses`, and
@@ -186,34 +246,55 @@ volume.
 
 #### Fix
 
-Not ordered. Candidate scope:
+<div class="revision">
 
-- Push overview search, degree, confidentiality, call/term, visible-state,
-  committee, appointment, and degree-scope filters into the database query.
-- Push sorting, totals, summary counts, and filter options to database
-  aggregates or a scoped projection rather than deriving them from all rows in
+Implemented:
+
+- Pushed overview search, degree, confidentiality, call/term, visible-state,
+  committee, appointment, and coordinator degree-scope filters into database
+  queries.
+- Moved sorting, totals, summary counts, filter options, and page slicing to
+  database queries or aggregates rather than deriving them from every row in
   Python.
-- Load related context only for the returned page (or use a denormalized
-  read-model projection if the joins remain expensive).
-- Keep the response contracts and the current bounded query-count tests.
-- Re-run `make volume-baseline` and compare API latency, query count, and
-  browser route times, including later-page and filter probes.
+- Loaded related overview context only for the returned page while preserving
+  the response contracts and bounded query-count tests.
+- Standardized UI overview pages on 50-row server-paged requests and regenerated
+  the OpenAPI document and client.
+
+</div>
 
 #### Verification
 
-Pending. No fix has been applied.
+<div class="revision">
+
+Verified 2026-12-17:
+
+- Full backend test suite, Ruff, Mypy, OpenAPI drift check, and frontend suite
+  passed.
+- Filtering and work-bound tests cover search, degree, confidentiality,
+  call/term, visible-state, and committee-defence filters and later pages.
+- `make volume-baseline`: topics overview 39 ms / 18 queries; theses overview
+  first page 116 ms / 36 queries; filtered theses search 118 ms / 36 queries;
+  committee-defence first and later pages 136 / 116 ms / 28 queries.
+- Browser rows are now 50 per page; `/overview` measured 492 ms and
+  `/committee-defence` 538 ms on the refreshed baseline.
+
+</div>
 
 #### Follow-ups
 
-- Decide whether the overviews should remain continuous-table endpoints with
-  `limit`/`offset` or move to a materialized read model if database filtering
-  alone does not meet the target.
-- Keep the automated baseline diagnostic; do not turn these timings into hard
-  CI thresholds without a separate performance-programme decision.
+<div class="revision">
+
+- Keep the automated volume baseline diagnostic; do not turn these timings into
+  hard CI thresholds without a separate performance-programme decision.
+- Revisit a materialized read model only if the bounded SQL projection no
+  longer meets the target at larger history volumes.
+
+</div>
 
 ### Observation 5 — Vice-dean rail Confidentiality link lacks the pending counter
 
-- **Status:** Open — confirmed against the current rail; no fix ordered.
+- **Status:** <mark class="revision">Solved — implemented 2026-12-17; the Confidentiality rail entry shows the pending count for vice-deans and superusers.</mark>
 - **Reported by:** Project owner
 - **Surface:** Authenticated sidebar/rail link `/confidentiality` for vice-deans
   and the superuser; the pending confidentiality queue.
@@ -234,25 +315,42 @@ pending confidentiality requests are waiting for review.
 
 #### Fix
 
-Not ordered. Candidate scope:
+<div class="revision">
 
-- Query the pending confidentiality total in `Layout.tsx` when
-  `confidentialityReader` is enabled, using a minimal page (`limit=1`) or a
-  dedicated count query.
-- Add the count to `LayoutNavModel` and render the shared `.nav-count` beside the
-  `/confidentiality` rail label when the count is greater than zero.
-- Reuse the existing confidentiality query cache/invalidation so deciding a
-  request updates the rail count.
-- Add shell coverage for the vice-dean count, the hidden zero state, and denial
-  for roles without the confidentiality queue.
+Implemented:
+
+- Added a minimal pending-confidentiality count query in `Layout.tsx` using
+  `GET /api/v1/confidentiality-requests?status=PENDING&limit=1` when the
+  confidentiality queue is available to the actor.
+- Added the count to `LayoutNavModel` and rendered the shared `.nav-count`
+  beside the `/confidentiality` rail label when the count is greater than zero.
+- Reused the confidentiality query cache and invalidation so deciding a request
+  updates the rail count.
+- Added shell coverage for the vice-dean and superuser count, the hidden zero
+  state, and denial for roles without the confidentiality queue.
+
+</div>
 
 #### Verification
 
-Pending. No fix has been applied.
+<div class="revision">
+
+Verified 2026-12-17:
+
+- Full backend and frontend test suites, Ruff, Mypy, and frontend type check
+  passed.
+- `frontend/src/Shell.test.tsx` covers the visible count, hidden zero state, and
+  role gating for the Confidentiality rail entry.
+
+</div>
 
 #### Follow-ups
 
-- Keep the same title-adjacent counter placement used by the other rail
+<div class="revision">
+
+- Keep the shared title-adjacent `.nav-count` placement used by the other rail
   counters.
-- Confirm whether the superuser should see the same count; the current access
-  matrix gives the superuser the same confidentiality queue access.
+- Superusers use the same confidentiality count because they share the same
+  queue access.
+
+</div>

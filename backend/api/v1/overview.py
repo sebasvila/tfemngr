@@ -114,7 +114,7 @@ def list_committee_defence_overview(
         CommitteeDefenceAppointmentFilter,
         Query(),
     ] = CommitteeDefenceAppointmentFilter.ANY,
-    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> CommitteeDefenceListRead:
     return service.list_overview(

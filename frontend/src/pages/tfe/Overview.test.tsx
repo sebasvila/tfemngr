@@ -148,7 +148,7 @@ function filteredTopicsRoute(rows: TopicRow[]) {
     return jsonResponse({
       items,
       total: items.length,
-      limit: 100,
+      limit: 50,
       offset: 0,
       degrees,
     });
@@ -222,7 +222,7 @@ function filteredThesesRoute(rows: ThesisRow[]) {
     return jsonResponse({
       items,
       total: items.length,
-      limit: 100,
+      limit: 50,
       offset: 0,
       degrees,
       calls: Array.from(calls.values()),
@@ -483,20 +483,21 @@ describe("TFE overview", () => {
   });
   it("appends more overview pages with a load more control", async () => {
     const offsets: number[] = [];
+    const limits: number[] = [];
     installFetchMock(
       appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
         route("GET", "/api/v1/tfe-overview/topics", (request) => {
-          const offset = Number(
-            new URL(request.url).searchParams.get("offset") ?? 0,
-          );
+          const params = new URL(request.url).searchParams;
+          const offset = Number(params.get("offset") ?? 0);
           offsets.push(offset);
+          limits.push(Number(params.get("limit") ?? 0));
           return jsonResponse({
             items:
               offset === 0
                 ? [topics[0]]
                 : [{ ...topics[1], id: "topic-3", title: "More topic" }],
             total: 2,
-            limit: 100,
+            limit: 50,
             offset,
             degrees: ["GINF", "GTIC"],
           });
@@ -511,6 +512,7 @@ describe("TFE overview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(await screen.findByText("More topic")).toBeInTheDocument();
     await waitFor(() => expect(offsets).toContain(1));
+    expect(limits.every((limit) => limit === 50)).toBe(true);
     expect(screen.getByText("Showing 2 of 2")).toBeInTheDocument();
   });
 

@@ -456,6 +456,164 @@ def test_migration_reaches_head_from_empty_database(database_url: str) -> None:
         database.dispose()
 
 
+def test_phase_two_upgrades_populated_0020_database(database_url: str) -> None:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url)
+    command.upgrade(config, "0020_topic_request_closed_reason")
+    now = utc_now()
+
+    database = Database(database_url)
+    try:
+        with database.write_session() as session:
+            for statement in (
+                "INSERT INTO academic_year "
+                "(id, code, name, starts_on, ends_on, status, version, created_at, updated_at) "
+                "VALUES ('ay-1', 'MIG-YEAR', 'Migration year', '2026-09-01', '2027-08-31', "
+                "'ACTIVE', 1, :now, :now)",
+                "INSERT INTO term "
+                "(id, academic_year_id, code, name, sequence, starts_on, ends_on, "
+                "inscription_deadline, enrolment_opens_at, enrolment_closes_at, status, "
+                "version, created_at, updated_at) "
+                "VALUES ('term-1', 'ay-1', 'MIG-T1', 'Migration term', 1, "
+                "'2026-09-01', '2027-01-31', '2026-11-30 23:59:00', "
+                "'2026-09-01 08:00:00', '2026-09-30 23:59:00', 'ACTIVE', 1, :now, :now)",
+                "INSERT INTO degree "
+                "(id, code, name, level, status, version, created_at, updated_at, kind, "
+                "tfe_credits) "
+                "VALUES ('degree-1', 'MIG-DEG', 'Migration degree', 'UNDERGRADUATE', "
+                "'ACTIVE', 1, :now, :now, 'SINGLE', 12)",
+                "INSERT INTO defence_call "
+                "(id, term_id, code, name, kind, submission_deadline, defence_starts_on, "
+                "defence_ends_on, status, version, created_at, updated_at) "
+                "VALUES ('call-1', 'term-1', 'MIG-ORD', 'Migration ordinary call', "
+                "'ORDINARY', '2026-11-15 23:59:00', '2026-12-01', '2026-12-18', "
+                "'ACTIVE', 1, :now, :now)",
+                "INSERT INTO knowledge_area "
+                "(id, code, name, description, status, version, created_at, updated_at) "
+                "VALUES ('area-1', 'MIG-AREA', 'Migration area', NULL, 'ACTIVE', "
+                "1, :now, :now)",
+                "INSERT INTO person "
+                "(id, first_name, last_name, email, id_card_number, version, "
+                "created_at, updated_at) "
+                "VALUES ('person-teacher', 'Mig', 'Teacher', 'mig.teacher@example.com', "
+                "NULL, 1, :now, :now)",
+                "INSERT INTO person "
+                "(id, first_name, last_name, email, id_card_number, version, "
+                "created_at, updated_at) "
+                "VALUES ('person-student', 'Mig', 'Student', 'mig.student@example.com', "
+                "NULL, 1, :now, :now)",
+                "INSERT INTO teacher "
+                "(id, full_time, status, version, created_at, updated_at, person_id, "
+                "department, employee_id) "
+                "VALUES ('teacher-1', 1, 'ACTIVE', 1, :now, :now, 'person-teacher', "
+                "NULL, NULL)",
+                "INSERT INTO student "
+                "(id, registrar_user_id, degree_id, status, version, created_at, "
+                "updated_at, person_id) "
+                "VALUES ('student-1', 'MIG-REG-1', 'degree-1', 'ACTIVE', 1, :now, :now, "
+                "'person-student')",
+                "INSERT INTO thesis_topic "
+                "(id, owner_teacher_id, title, abstract, modality, main_area_id, "
+                "secondary_area_id, status, last_interest_at, version, created_at, "
+                "updated_at) "
+                "VALUES ('topic-1', 'teacher-1', 'Migration topic', 'Migration abstract.', "
+                "'A', 'area-1', NULL, 'ASSIGNED', NULL, 1, :now, :now)",
+                "INSERT INTO thesis_topic_degree (id, topic_id, degree_id) "
+                "VALUES ('topic-degree-1', 'topic-1', 'degree-1')",
+                "INSERT INTO topic_request "
+                "(id, topic_id, student_id, degree_id, status, version, created_at, "
+                "updated_at, closed_reason) "
+                "VALUES ('request-1', 'topic-1', 'student-1', 'degree-1', 'ACCEPTED', "
+                "1, :now, :now, NULL)",
+                "INSERT INTO thesis "
+                "(id, student_id, source_topic_id, degree_id, title, abstract, modality, "
+                "main_area_id, secondary_area_id, credits, status, version, created_at, "
+                "updated_at, registrar_reference) "
+                "VALUES ('thesis-1', 'student-1', 'topic-1', 'degree-1', 'Migration topic', "
+                "'Migration abstract.', 'A', 'area-1', NULL, 12, 'INSCRIBED', 1, :now, :now, "
+                "'MIG-INSC-1')",
+                "INSERT INTO thesis_degree "
+                "(id, thesis_id, degree_id, kind, code, name, level, tfe_credits) "
+                "VALUES ('thesis-degree-1', 'thesis-1', 'degree-1', 'PRIMARY', 'MIG-DEG', "
+                "'Migration degree', 'UNDERGRADUATE', 12)",
+                "INSERT INTO thesis_supervisor "
+                "(id, thesis_id, role, teacher_id, external_person_id) "
+                "VALUES ('supervisor-1', 'thesis-1', 'ADVISOR', 'teacher-1', NULL)",
+                "INSERT INTO thesis_agreement "
+                "(id, thesis_id, student_accepted_at, approver_accepted_at, version, "
+                "created_at, updated_at, student_accepted_by_user_id, "
+                "approver_accepted_by_user_id, student_accepted_thesis_version, "
+                "approver_accepted_thesis_version) "
+                "VALUES ('agreement-1', 'thesis-1', :now, :now, 1, :now, :now, NULL, NULL, 1, 1)",
+                "INSERT INTO registrar_task "
+                "(id, task_type, status, thesis_id, student_registrar_user_id, "
+                "student_name, degree_codes, title, modality, credits, approver_name, "
+                "confidentiality_status, academic_year_id, external_reference, "
+                "rejection_reason, notes, completed_by_user_id, completed_at, "
+                "dedupe_key, version, created_at, updated_at) "
+                "VALUES ('task-1', 'THESIS_INSCRIPTION', 'COMPLETED', 'thesis-1', "
+                "'MIG-REG-1', 'Mig Student', 'MIG-DEG', 'Migration topic', 'A', 12, "
+                "'Mig Teacher', NULL, 'ay-1', 'MIG-INSC-1', NULL, NULL, NULL, :now, "
+                "'migration-task-1', 1, :now, :now)",
+                "INSERT INTO registrar_event "
+                "(id, task_id, thesis_id, event_type, status, external_reference, "
+                "academic_year_id, rejection_reason, notes, dedupe_key, "
+                "created_by_user_id, created_at, applied_at) "
+                "VALUES ('event-1', 'task-1', 'thesis-1', 'THESIS_INSCRIPTION_CONFIRMED', "
+                "'APPLIED', 'MIG-INSC-1', 'ay-1', NULL, NULL, 'migration-event-1', "
+                "NULL, :now, :now)",
+            ):
+                session.execute(text(statement), {"now": now})
+
+        command.upgrade(config, "head")
+
+        with database.read_session() as session:
+            assert (
+                session.scalar(text("SELECT version_num FROM alembic_version")) == head_revision()
+            )
+            thesis_status = session.scalar(text("SELECT status FROM thesis WHERE id = 'thesis-1'"))
+            request_status = session.scalar(
+                text("SELECT status FROM topic_request WHERE id = 'request-1'")
+            )
+            task_status = session.scalar(
+                text("SELECT status FROM registrar_task WHERE id = 'task-1'")
+            )
+            event_status = session.scalar(
+                text("SELECT status FROM registrar_event WHERE id = 'event-1'")
+            )
+            assert thesis_status == "INSCRIBED"
+            assert request_status == "ACCEPTED"
+            assert task_status == "COMPLETED"
+            assert event_status == "APPLIED"
+            assert (
+                session.scalar(text("SELECT kind FROM thesis_degree WHERE id = 'thesis-degree-1'"))
+                == "PRIMARY"
+            )
+            call = session.execute(
+                text(
+                    "SELECT enrolment_opens_at, enrolment_closes_at "
+                    "FROM defence_call WHERE id = 'call-1'"
+                )
+            ).one()
+            assert call.enrolment_opens_at is not None
+            assert call.enrolment_closes_at is not None
+            access = session.execute(
+                text(
+                    "SELECT status FROM student_topic_request_access WHERE student_id = 'student-1'"
+                )
+            ).one()
+            assert access.status == "ALLOWED"
+            tables = set(inspect(session.connection()).get_table_names())
+            assert "student_topic_request_access" in tables
+            assert "student_academic_state" not in tables
+            assert "thesis_attempt" in tables
+            assert "committee" in tables
+            assert "scheduling_run" in tables
+            assert "defence_appointment" in tables
+    finally:
+        database.dispose()
+
+
 def test_0015_adds_degree_kind_and_credit_schema(database_url: str) -> None:
     config = Config(str(ALEMBIC_INI))
     config.set_main_option("sqlalchemy.url", database_url)

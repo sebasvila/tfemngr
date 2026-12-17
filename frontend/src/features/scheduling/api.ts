@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query";
+
 import { api } from "../../api/client";
 import { unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
@@ -13,6 +15,7 @@ type AppointmentTargetSlotList =
 type DefenceCallList = components["schemas"]["DefenceCallList"];
 type SchedulingRunList = components["schemas"]["SchedulingRunList"];
 type SchedulingRunRead = components["schemas"]["SchedulingRunRead"];
+type SchedulingConsoleRead = components["schemas"]["SchedulingConsoleRead"];
 type DefenceAppointmentList = components["schemas"]["DefenceAppointmentList"];
 type DefenceAppointmentRead = components["schemas"]["DefenceAppointmentRead"];
 type MyDefenceAppointmentList =
@@ -27,6 +30,45 @@ export async function listCallsForScheduling(): Promise<DefenceCallList> {
       params: { query: { limit: 100, offset: 0 } },
     }),
   );
+}
+
+export async function getSchedulingConsole(): Promise<SchedulingConsoleRead> {
+  return unwrap(await api.GET("/api/v1/scheduling-console"));
+}
+
+export async function listCallsForSchedulingWithConsole(
+  queryClient: QueryClient,
+): Promise<DefenceCallList> {
+  const data = await getSchedulingConsole();
+  queryClient.setQueryData(["scheduling", "rooms"], data.rooms);
+  if (data.default_call_id) {
+    queryClient.setQueryData(
+      ["scheduling", "runs", data.default_call_id, "", 0],
+      data.runs,
+    );
+    queryClient.setQueryData(
+      [
+        "scheduling",
+        "appointments",
+        data.default_call_id,
+        "",
+        "",
+        "",
+        0,
+      ],
+      data.appointments,
+    );
+  }
+  return data.calls;
+}
+
+export async function prefetchSchedulingConsole(
+  queryClient: QueryClient,
+): Promise<void> {
+  await queryClient.prefetchQuery({
+    queryKey: ["scheduling", "calls"],
+    queryFn: () => listCallsForSchedulingWithConsole(queryClient),
+  });
 }
 
 export async function listSchedulingRuns(

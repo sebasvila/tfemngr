@@ -1055,9 +1055,9 @@ Verified 2026-12-16:
 
 ### Observation 6 — Realistic-volume fixture and human performance test
 
-- **Status:** Open — feasibility confirmed; implementation pending owner order.
+- **Status:** Open — reassessed 2026-12-16; feasibility confirmed; implementation pending owner order.
 - **Reported by:** Project owner
-- **Surface:** human-verification fixture tool, `/overview`, `/committees`, `/scheduling`, student catalogue, backend read models, UI tables.
+- **Surface:** human-verification fixture tool, `/overview`, `/committee-defence`, `/committees`, `/scheduling`, student catalogue, requests, backend read models, UI tables.
 
 #### Original report
 
@@ -1120,6 +1120,143 @@ Generation approach:
 6. Provide `volume-up`, `volume-fixture`, `volume-verify`, and `volume-down`.
 
 Use realistic-looking synthetic data wherever possible: plausible personal names, degree codes and names, topic titles, abstracts, organisation names, and varied lengths and accents. Do not use labels such as `Teacher0`, `Student0`, or `Peak thesis 0` in user-visible fields; those are appropriate for automated benchmark data but make a human UI evaluation harder. Keep any synthetic marker in emails, login IDs, metadata, or an internal reference instead.
+
+**Reassessment — 2026-12-16.**
+
+The report is confirmed and feasible, but the work is still not implemented. The
+current codebase makes the UI pressure points sharper and exposes two count
+inconsistencies in the illustrative volume table above.
+
+**Current tooling and coverage**
+
+- `backend.cli.fixtures` remains the small service-first catalogue: L0–L2 plus
+  19 scenarios, with `--level` or `--scenario`, a single runtime manifest,
+  anchor support, and an HV-specific `verify` catalogue. It has no volume
+  profile or synthetic person/name generator. `backend.cli.human_verification`
+  separately creates the 10-account minimum Phase 1 fixture used by the HV
+  stack.
+- `tests/load_scenario.py` seeds only the 224-target peak call: 60 teachers,
+  eight areas, two degrees, 224 assigned topics/theses/attempts, and matching
+  Registrar tasks/events. It does **not** create requests, committees,
+  appointments, issues, replacements, scheduling/committee runs, the remaining
+  annual theses, an additional-call population, or walk personas. It uses
+  direct ORM inserts in one transaction, `Teacher0`/`Student0`/`Peak thesis 0`
+  visible names, and callers pass a random prefix.
+- `make test-load` runs `tests/test_committee_load.py` and
+  `tests/test_scheduling_load.py`. They measure the committee planner/run and
+  scheduling planner/worker on SQLite and PostgreSQL when configured; they do
+  not benchmark read endpoints or UI rendering. `tests/test_query_counts.py`
+  guards query-count growth only for `/topics` and `/tfe-overview/theses`.
+- The HV stack pattern in the Makefile is reusable: a separate Compose project
+  (`tfemngr-hv`), separate ports, an overlay file, and project-scoped volumes.
+  A `tfemngr-volume` project can follow the same pattern without touching HV
+  or development data.
+
+**Current read-model and frontend volume behaviour**
+
+| Surface | Current request/limit | Current behaviour at realistic volume |
+|---|---|---|
+| `/overview` | `OVERVIEW_LIMIT = 500` for both topics and theses; API max 500; tabs show API `total` | Filters run client-side over the loaded arrays; no pagination or load-more. The first 320 records fit, but any history or headroom above 500 shows rows truncated while the tab count remains larger. |
+| `/committee-defence` | Server-side filters/summary, `limit: 500`, API max 500; no pagination | The service loads all non-cancelled theses, builds context for all of them, then filters/sorts/summarises in Python and slices the result. The 224 peak fits the limit, but work scales with the full thesis table and rows above 500 are hidden while the summary still counts the full filtered set. |
+| `/committees` | Runs `limit: 25`, committees `limit: 50`; API max 100; `TitleWithCount` uses API `total` | At 224 peak committees the counter can report 224 while only 50 rows render. Runs also have a fixed first page. Filters are status-only and there is no pagination/load-more control. |
+| `/scheduling` | Runs `limit: 50`, appointments `limit: 100`; API max 100; no UI paging | At 224 peak appointments only the first 100 render, silently; the UI does not show the API `total`. The endpoint already supports `state`, `slot_date`, and `room_id` filters, but the page sends only the call id and has no appointment filters. |
+| `/topics` catalogue and teacher topics | `useStudentTopics`/`useTopics` default `limit: 100`; API max 100; no pagination | A catalogue with more than 100 open topics silently hides the rest; there is no search/filter or load-more control. |
+| `/requests` and home pending queues | `useTopicRequests` default `limit: 100`; API max 100; no pagination | Teacher inbox and home pending-request counts are derived from the first page only; a high-volume owner can silently lose pending requests. |
+| `/theses-in-progress`, `/my-defence` | Default `limit: 100`; API max 100; no pagination | Lower risk per persona at the proposed shape, but still a fixed page with no total indicator. |
+
+Existing `Pagination` (`frontend/src/pages/foundation/shared.tsx`) is used by
+Directory, Outbox, and reference-data CRUD with a page size of 25. Most list
+API responses already include `total`, `limit`, and `offset`, so several
+frontend truncations can be fixed without new API contracts. `/overview` needs
+server-side filters if it is to page beyond 500; `/committee-defence` already
+has server-side filters but should move filtering/slicing into the query if the
+volume run shows the in-memory pass is too costly.
+
+**Inventory corrections to settle before generation**
+
+- **Topics, students, and requests cannot all be 320 / 320 / 400–600 as
+  written.** A normal thesis originates from an accepted topic. If 320 theses
+  exist, at least 320 assigned topics exist; adding open and draft topics makes
+  the total larger than 320. Likewise, 320 students all holding theses leaves
+  no pre-thesis cohort for open-topic catalogue browsing and pending requests.
+  A coherent baseline needs explicit cohorts, for example 320 thesis-bearing
+  students plus about 40 pre-thesis students (360 student profiles), 320
+  assigned topics plus roughly 140 open and 40 draft/in-approval topics, and
+  requests split into accepted (the thesis-producing requests), pending, and
+  closed/rejected/withdrawn.
+- **Additional-call attempts break a 1:1 thesis-to-attempt count.** An
+  additional attempt is a second attempt for a thesis whose ordinary attempt
+  was cancelled/expired. If 320 theses each have one ordinary attempt, the
+  total is 320 attempts and there are no additional attempts. Including an
+  additional-call exception mix requires extra attempts beyond 320 and a
+  corresponding predecessor ordinary attempt; the peak call can still contain
+  224 ordinary targets.
+- Align the peak with the architecture: approximately 224 targets in the
+  second term's first call, with the remaining annual theses spread across the
+  first term or other calls. A realistic baseline should have an explicit
+  state matrix (active/cancelled attempts, committee status, provisional and
+  confirmed appointments, pending replacement) rather than only totals.
+- Keep **60 teachers**, mixed areas/degrees, about 10% reduced availability and
+  a small zero-capacity subset, reusing the deterministic peak shape. Create
+  login accounts only for the walk personas (superuser, vice-dean, coordinator,
+  clerk, clerk-admin, representative teachers and students); other people can
+  be profile-only records so generation does not hash 380 development
+  passwords and the directory still shows realistic names.
+
+**Recommended implementation split**
+
+1. **Fixture and verification.** Add a dedicated volume profile with
+   deterministic seed/anchor, curated plausible names and varied topic
+   titles/abstracts, stable `VOL-*` namespace, and a separate
+   `volume-manifest.json` or profile-scoped manifest so it never overwrites the
+   HV manifest. Use services for representative end-to-end records and a
+   documented fast path for high-volume rows; because plan-amend-003 is
+   service-first, a volume bulk-insert exception must be recorded explicitly
+   and followed by a strong invariant/count verification pass. Avoid per-row
+   audit/outbox noise unless the walk specifically inspects it.
+2. **Isolated stack.** Add `tfemngr-volume` with separate port defaults and a
+   `deploy/compose.volume.yaml` (or equivalent) plus `volume-up`,
+   `volume-fixture`, `volume-verify`, and `volume-down`. Keep it out of
+   `make check`, HV, and production defaults; `volume-up` should be the clean
+   reset.
+3. **Automated baseline.** Capture API latency/query counts for the target read
+   endpoints and browser metrics (route load, table render, filtering, drawer
+   open, long tasks, memory) against the volume stack. Save a baseline record;
+   treat the first run as a diagnostic baseline rather than a hard pass/fail
+   gate. Extend query-count coverage to the read models touched by the volume
+   test where useful.
+4. **Human role walk.** Provide a concise script for teacher, coordinator/
+   vice-dean, clerk/clerk-admin, and student, including expected counts,
+   searches, filters, and actions to try. Compare findings with the automated
+   baseline.
+5. **Fix confirmed issues.** Expect pagination/load-more or server-side
+   filtering for `/committees`, `/scheduling`, `/overview`, the student
+   catalogue, request queues, and any measured backend fan-out. Capture
+   baseline timings and table counts before changing these surfaces.
+
+**Decisions still needed**
+
+- **Volume:** recommend the architecture baseline **320 theses / 224 peak
+  targets** as the default acceptance dataset, optionally with a generator
+  scale/headroom factor (for example 2×) for stress exploration rather than
+  making 2× the default.
+- **Exception mix:** recommend a moderate first-version exception set
+  (provisional/confirmed/cancelled appointments, issues, a pending
+  replacement, a few late/additional enrolments, DDST/coordinator scope)
+  rather than an exhaustive exception matrix; adjust thesis/attempt counts as
+  above.
+- **First objective:** recommend fixture + verification + automated baseline
+  first, then the human role walk; the baseline makes human findings easier to
+  interpret.
+- **Scope:** recommend a one-off local volume tooling increment with a
+  repeatable baseline artifact, not a new CI/performance-test programme unless
+  separately ordered. Keep the existing planner/solver `make test-load` path
+  unchanged.
+- **Bulk insert exception:** confirm that the volume profile may use direct ORM
+  bulk inserts for high-volume records under an explicit plan-amendment
+  exception, with service-built representatives and a verification pass;
+  service-only generation of a full 224-target scheduling run is already a
+  multi-minute operation.
 
 #### Fix
 

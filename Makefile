@@ -33,7 +33,7 @@ SCHEMA_CHECK_DB ?= /tmp/tfemngr-schema-check.db
 
 .PHONY: help install migrate seed bootstrap backend-run worker-run maintenance lint format typecheck test test-load schema-check \
 	openapi api-check check frontend-install frontend-dev frontend-build frontend-build-only frontend-lint \
-	frontend-typecheck frontend-test visual visual-install docker-build up down logs backup backup-verify e2e-smoke \
+	frontend-typecheck frontend-test frontend-audit visual visual-install docker-build up down logs backup backup-verify e2e-smoke \
 	delivery-smoke security-scan pdf architecture architecture-html architecture-pdf \
 	dev-accounts dev-reset dev-reset-data fixture fixture-status fixture-verify human-verify-fixtures \
 	human-verify-up human-verify-continue \
@@ -61,6 +61,7 @@ help:
 		'  api-check           Verify generated API artifacts are current' \
 		'  check               Run all local checks' \
 		'  frontend-install    Install frontend dependencies from the lockfile' \
+		'  frontend-audit      Audit frontend dependencies' \
 		'  frontend-dev        Run the Vite development server' \
 		'  frontend-build      Build the production SPA' \
 		'  visual              Run the Playwright visual checks' \
@@ -164,7 +165,7 @@ api-check:
 	$(VENV)/bin/python tools/openapi/build.py --check
 	npm --prefix frontend run api:check
 
-check: lint typecheck test schema-check api-check frontend-test frontend-build-only
+check: lint typecheck test schema-check api-check frontend-test frontend-audit frontend-build-only
 
 frontend-install:
 	npm --prefix frontend ci
@@ -186,6 +187,9 @@ frontend-typecheck:
 
 frontend-test:
 	npm --prefix frontend run test
+
+frontend-audit:
+	npm --prefix frontend audit --audit-level=high
 
 visual:
 	npm --prefix frontend run visual
